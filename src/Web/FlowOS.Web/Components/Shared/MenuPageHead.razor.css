@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards ContentPages, PractitionerPages (the head of MembershipPlans, #10985): a 11px bold «‹ МЕНЮ» line over a 28px Cormorant h1, on the same left edge as the rows below — the page body already carries the 16px inset (measured on staging: a 16px padding here put the head 16px further in). */
+.mph-head {
+    padding: 10px 0 6px;
+}
+
+.mph-back {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+    text-decoration: none;
+}
+
+.mph-back:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.mph-title {
+    margin: 2px 0 0;
+    font-family: var(--display);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--sumi);
+}

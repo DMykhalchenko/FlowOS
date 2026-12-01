@@ -7,16 +7,27 @@ namespace FlowOS.Modules.Platform.Application.PlatformAdmin;
 
 /// <summary>One studio as the directory shows it. Carries the NUMBER of owners, never an owner (#5978 spec).</summary>
 public sealed record StudioListItem(
-    Guid Id, string Name, string Slug, TenantStatus Status, int OwnerCount, DateTimeOffset? StatusSinceUtc);
+    Guid Id, string Name, string Slug, TenantStatus Status, int OwnerCount, DateTimeOffset? StatusSinceUtc,
+    string? City = null, bool HasPro = false);
+
+/// <summary>The directory's chips (D34-S1, DEC-302): every studio, the suspended ones, the ones that grant Pro right now.</summary>
+public enum StudioListFilter
+{
+    All,
+    Suspended,
+    Pro,
+}
 
 /// <param name="TotalMatches">Every studio matching the term, across all pages.</param>
 /// <param name="CountsByStatus">Across ALL studios, not the matches — the header line states the whole set.</param>
+/// <param name="ProCount">How many studios grant Pro right now, across ALL studios — the chip «Pro N».</param>
 public sealed record StudioPage(
     IReadOnlyList<StudioListItem> Items,
     int TotalMatches,
-    IReadOnlyDictionary<TenantStatus, int> CountsByStatus);
+    IReadOnlyDictionary<TenantStatus, int> CountsByStatus,
+    int ProCount = 0);
 
-/// <summary>An owner as an operator sees it: a person, masked where a mask is the ratified floor.</summary>
+/// <summary>An owner as an operator sees it: a person, masked where a mask is the ratified floor. The e-mail is already masked here (D37-G3, DEC-315), so no full address reaches a page.</summary>
 public sealed record StudioOwner(Guid AccountId, string? Email, string? PhoneMasked, AccountKeyShape KeyShape);
 
 public sealed record StudioOwners(IReadOnlyList<StudioOwner> Items, int Total)
@@ -38,7 +49,10 @@ public sealed record StudioCore(Guid Id, string Name, string Slug, TenantStatus 
 [CrossTenantRead]
 public interface IPlatformAdminStudioRepository
 {
-    Task<StudioPage> ListAsync(string? term, int skip, int take, CancellationToken cancellationToken);
+    /// <param name="onlyStatus">Only studios in this status (the «Призупинені» chip); null = every status.</param>
+    /// <param name="onlyIds">Only these studios (the «Pro» chip — Platform's own subscriptions say which); null = no narrowing.</param>
+    Task<StudioPage> ListAsync(
+        string? term, int skip, int take, TenantStatus? onlyStatus, IReadOnlyCollection<Guid>? onlyIds, CancellationToken cancellationToken);
 
     /// <summary>Every studio's status, right now — the same counts <see cref="ListAsync"/> computes for its
     /// header line, exposed on their own for #5990's metrics page (a current-state snapshot, not a rollup:

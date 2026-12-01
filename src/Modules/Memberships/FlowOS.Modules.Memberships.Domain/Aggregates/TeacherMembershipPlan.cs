@@ -33,9 +33,19 @@ public sealed class TeacherMembershipPlan : IPlatformOwned, IHasDomainEvents
 
     public PlanScope Scope { get; private set; }
 
+    /// <inheritdoc cref="MembershipPlan.GiftValidMonths"/>
+    public int? GiftValidMonths { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
     public void ClearDomainEvents() => _events.Clear();
+
+    // #11580 — the account merge: the teacher's plans follow the person to the surviving account (DEC-137 §4). A row of another actor is left as it is.
+    public void MoveActorOnMerge(PlatformActorId retired, PlatformActorId survivor)
+    {
+        if (ActorId == retired)
+            ActorId = survivor;
+    }
 
     // Required by EF Core for materialization.
     private TeacherMembershipPlan() { }
@@ -48,9 +58,11 @@ public sealed class TeacherMembershipPlan : IPlatformOwned, IHasDomainEvents
         int validityDays,
         long priceKopecks,
         DateTimeOffset now,
-        PlanScope scope = PlanScopes.Default)
+        PlanScope scope = PlanScopes.Default,
+        int? giftValidMonths = null)
     {
         MembershipPlan.EnsureSellable(name, visitCount, isUnlimited, validityDays, priceKopecks);
+        MembershipPlan.EnsureGiftValidMonths(giftValidMonths);
 
         var plan = new TeacherMembershipPlan
         {
@@ -63,10 +75,11 @@ public sealed class TeacherMembershipPlan : IPlatformOwned, IHasDomainEvents
             PriceKopecks = priceKopecks,
             Scope = PlanScopes.Ensure(scope),
             IsActive = true,
+            GiftValidMonths = giftValidMonths,
         };
         plan._events.Add(new TeacherMembershipPlanCreated(
             teacherId, plan.Id, plan.Name, plan.VisitCount, plan.IsUnlimited, plan.ValidityDays,
-            plan.PriceKopecks, plan.Scope, now));
+            plan.PriceKopecks, plan.Scope, now, plan.GiftValidMonths));
         return plan;
     }
 

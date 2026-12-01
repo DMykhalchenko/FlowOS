@@ -136,6 +136,12 @@ file sealed class FakeMembershipPurchaseRepository : IMembershipPurchaseReposito
             .OrderByDescending(p => p.RequestedAt)
             .Select(p => (long?)p.PriceKopecks)
             .FirstOrDefault());
+    public Task<IReadOnlyList<MembershipPurchase>> GetByGiftBuyerAsync(PlatformActorId buyer, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<MembershipPurchase>>(_store.Where(p => p.GiftBuyer == buyer).ToList());
+    public Task<IReadOnlyList<MembershipPurchase>> GetGiftsOfBuyerAsync(PlatformActorId buyer, IReadOnlyCollection<MembershipPurchaseId> purchaseIds, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<MembershipPurchase>>(_store.Where(p => p.GiftBuyer == buyer && purchaseIds.Contains(p.Id)).ToList());
+    public Task<IReadOnlyList<MembershipPurchase>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<MembershipPurchaseId> ids, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<MembershipPurchase>>(_store.Where(p => p.TenantId == tenantId && ids.Contains(p.Id)).ToList());
     public Task AddAsync(MembershipPurchase purchase, CancellationToken ct) { _store.Add(purchase); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
@@ -1056,6 +1062,43 @@ public sealed class MembershipApplicationTests
                 new UpdateMembershipPlanCommand(Tenant, plan.Id, "8 занять", 8, false, 60, 120_000, PlanScope.Group, new PlanPauseAllowanceEdit(366)), CancellationToken.None));
 
         Assert.Equal("membership.plan_pause_invalid", ex.Message);
+    }
+
+    // D52-X39 (#11551) — the gift offer travels with the create, and an edit that does not draw the group (the flag is off) must not wipe it.
+    [Fact]
+    public async Task MembershipPlan_GiftOffer_IsCreatedKeptSetAndCleared()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var created = await new CreateMembershipPlanHandler(plans).HandleAsync(
+            new CreateMembershipPlanCommand(Tenant, "8 занять", 8, false, 30, 120_000, GiftValidMonths: 6), CancellationToken.None);
+        Assert.Equal(6, created.GiftValidMonths);
+        var id = new MembershipPlanId(created.Id);
+
+        Task<MembershipPlanDto> Update(PlanGiftOfferEdit? offer) => new UpdateMembershipPlanHandler(plans).HandleAsync(
+            new UpdateMembershipPlanCommand(Tenant, id, "8 занять", 8, false, 30, 130_000, PlanScope.Group, GiftOffer: offer), CancellationToken.None);
+
+        Assert.Equal(6, (await Update(null)).GiftValidMonths);
+        Assert.Equal(12, (await Update(new PlanGiftOfferEdit(12))).GiftValidMonths);
+        Assert.Null((await Update(new PlanGiftOfferEdit(null))).GiftValidMonths);
+    }
+
+    // D52-X39 (#11551) — the same command opens a gift purchase when it carries the gift's words.
+    [Fact]
+    public async Task RequestMembershipPurchase_WithAGiftIntent_OpensAGiftPurchase()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var plan = await StoredPlanAsync(plans, Tenant);
+        plan.SetGiftOffer(6, Now);
+        var purchases = new FakeMembershipPurchaseRepository();
+        var buyer = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+
+        var dto = await new RequestMembershipPurchaseHandler(plans, purchases).HandleAsync(
+            new RequestMembershipPurchaseCommand(Tenant, Client, plan.Id, new MembershipGiftIntent(buyer, "Марія", "Вітаю")), CancellationToken.None);
+
+        var stored = await purchases.FindAsync(new MembershipPurchaseId(dto.Id), Tenant, CancellationToken.None);
+        Assert.True(stored!.IsGift);
+        Assert.Equal(buyer, stored.GiftBuyer);
+        Assert.Equal("Вітаю", stored.GiftWish);
     }
 
     [Fact]

@@ -45,7 +45,8 @@ document.addEventListener('click', function (e) {
     };
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done);
+        // Refused (no user activation, no permission): the button stays as it was, and nothing is left unhandled.
+        navigator.clipboard.writeText(text).then(done).catch(function () { });
         return;
     }
 
@@ -80,6 +81,7 @@ window.flowosCrop = (function () {
     var photos = {};
     var pointers = {};
     var pinch = null;
+    var tap = null;
 
     function imgOf(stage) { return stage.querySelector('.fu-crop-img'); }
     function num(stage, key, def) { var v = parseFloat(stage.dataset[key]); return isFinite(v) ? v : def; }
@@ -129,6 +131,45 @@ window.flowosCrop = (function () {
         m.img.style.height = g.dh + 'px';
         m.img.style.left = g.left + 'px';
         m.img.style.top = g.top + 'px';
+
+        refreshCover(stage);
+    }
+
+    // D52-G1, DEC-424 (boards CoverFocus, SpaceCoverFocus) — on the cover's screen a tap on the photo puts a POINT (fx, fy: fractions of the
+    // framed photo, the stage being the frame) and «Обкладинка · як побачать» shows the framed photo cut the way each place shows it, around that point.
+    function isCover(stage) { return stage.dataset.cover === '1'; }
+
+    function placeFocus(stage) {
+        var mark = stage.querySelector('.fu-crop-focus');
+        if (!mark) return;
+        mark.style.setProperty('left', (num(stage, 'fx', 0.5) * 100) + '%');
+        mark.style.setProperty('top', (num(stage, 'fy', 0.5) * 100) + '%');
+    }
+
+    var coverFrames = {};
+    function refreshCover(stage) {
+        if (!isCover(stage)) return;
+        placeFocus(stage);
+        if (coverFrames[stage.id]) return;
+        // A drag lays out many times a frame; the previews are repainted once per frame, from a small copy of what the frame holds.
+        coverFrames[stage.id] = requestAnimationFrame(function () {
+            delete coverFrames[stage.id];
+            if (!stage.isConnected) return;
+            var canvas = renderFramed(stage, 480);
+            if (canvas === null) return;
+            var url = canvas.toDataURL('image/jpeg', 0.8);
+            var position = (num(stage, 'fx', 0.5) * 100) + '% ' + (num(stage, 'fy', 0.5) * 100) + '%';
+            document.querySelectorAll('.fu-cover-img[data-stage="' + stage.id + '"]').forEach(function (shown) {
+                shown.src = url;
+                shown.style.setProperty('object-position', position);
+            });
+        });
+    }
+
+    function setFocus(stage, fx, fy) {
+        stage.dataset.fx = geometry.clamp(fx, 0, 1);
+        stage.dataset.fy = geometry.clamp(fy, 0, 1);
+        refreshCover(stage);
     }
 
     function orientationOf(stage) {
@@ -274,19 +315,11 @@ window.flowosCrop = (function () {
             drag = null;
             var a = pointers[ids[0]], b = pointers[ids[1]];
             pinch = { stage: stage, d0: Math.hypot(a.x - b.x, a.y - b.y), z0: num(stage, 'z', 1) };
+            tap = null;
             return;
         }
 
-        var handle = e.target.closest('.fu-crop-handle');
-        if (handle !== null) {
-            var box = stage.getBoundingClientRect();
-            drag = {
-                stage: stage, frame: true, x: e.clientX, y: e.clientY, W: box.width, H: box.height,
-                sx: handle.dataset.corner.indexOf('r') >= 0 ? 1 : -1,
-                sy: handle.dataset.corner.indexOf('b') >= 0 ? 1 : -1
-            };
-            return;
-        }
+        tap = { stage: stage, id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now() };
 
         drag = { stage: stage, x: e.clientX, y: e.clientY, cx: num(stage, 'cx', 0.5), cy: num(stage, 'cy', 0.5) };
     });
@@ -306,18 +339,6 @@ window.flowosCrop = (function () {
 
         if (drag === null) return;
 
-        if (drag.frame) {
-            // Dragging a corner of a `Free` frame changes its proportion; the stage keeps its width.
-            drag.stage.dataset.ratio = geometry.frameRatio(drag.W, drag.H, e.clientX - drag.x, e.clientY - drag.y, drag.sx, drag.sy);
-            drag.stage.style.aspectRatio = drag.stage.dataset.ratio;
-            fit(drag.stage);
-            markRatio(drag.stage, 'free');
-            layout(drag.stage);
-            syncRange(drag.stage);
-            e.preventDefault();
-            return;
-        }
-
         var img = imgOf(drag.stage);
         if (!img || !img.offsetWidth) return;
 
@@ -330,6 +351,13 @@ window.flowosCrop = (function () {
     });
 
     function release(e) {
+        // A touch that did not move is a TAP, not a drag of the photo: on the cover's screen it puts the point there.
+        if (tap !== null && tap.id === e.pointerId && e.type === 'pointerup' && isCover(tap.stage)
+            && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6 && Date.now() - tap.t < 600) {
+            var box = tap.stage.getBoundingClientRect();
+            if (box.width > 0 && box.height > 0) setFocus(tap.stage, (e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height);
+        }
+        if (tap !== null && tap.id === e.pointerId) tap = null;
         delete pointers[e.pointerId];
         drag = null;
         if (Object.keys(pointers).length < 2) pinch = null;
@@ -350,6 +378,16 @@ window.flowosCrop = (function () {
     document.addEventListener('keydown', function (e) {
         var stage = e.target.closest ? e.target.closest('.fu-crop') : null;
         if (stage === null || stage.dataset.ready !== '1') return;
+
+        // Alt + an arrow moves the cover's point (the keyboard way to what a tap does); a plain arrow moves the photo.
+        if (e.altKey && isCover(stage)) {
+            var d = { ArrowLeft: [-0.05, 0], ArrowRight: [0.05, 0], ArrowUp: [0, -0.05], ArrowDown: [0, 0.05] }[e.key];
+            if (d) {
+                e.preventDefault();
+                setFocus(stage, num(stage, 'fx', 0.5) + d[0], num(stage, 'fy', 0.5) + d[1]);
+            }
+            return;
+        }
 
         var step = geometry.keyStep(e.key, e.shiftKey);
         if (step === null) return;
@@ -483,16 +521,55 @@ window.flowosCrop = (function () {
         holdPick(input.id, OPENING_LIMIT_MS, function () { failPick(input.id, 'no answer from the page', 'noanswer'); });
     });
 
+    // What is under the frame, drawn at SOURCE resolution (`maxSide` caps the longest side), or null when the photo is not painted yet. One drawing for the upload
+    // and for the cover's previews, so «як побачать» shows the very pixels that are saved.
+    function renderFramed(stage, maxSide) {
+        var img = imgOf(stage);
+        if (!img || !img.naturalWidth || !img.offsetWidth) return null;
+
+        var box = stage.getBoundingClientRect();
+        // Read the scale back off what is actually on screen, so what is cropped is exactly what the
+        // person was looking at — rather than a second, independently-derived idea of the framing.
+        var r = geometry.sourceRect({
+            W: box.width, H: box.height,
+            NW: img.naturalWidth, NH: img.naturalHeight,
+            scale: img.offsetWidth / img.naturalWidth,
+            left: img.offsetLeft, top: img.offsetTop
+        });
+
+        // The canvas is sized in SOURCE pixels, so the output carries the resolution the photo
+        // actually had under the frame. `s <= 1` is guaranteed by the zoom clamp, which is what makes
+        // this an extract rather than an enlargement (#3072).
+        var canvas = document.createElement('canvas');
+        var out = geometry.outputScale(r.sw, r.sh, maxSide);
+        canvas.width = Math.max(1, Math.round(r.sw * out));
+        canvas.height = Math.max(1, Math.round(r.sh * out));
+        // A turned photo is drawn from the oriented ORIGINAL, not from the re-encoded display copy.
+        var o = orientationOf(stage);
+        var from = o.rot === 0 && !o.flip ? img : orientedCanvas(stage);
+        canvas.getContext('2d').drawImage(from, r.sx, r.sy, r.sw, r.sh, 0, 0, canvas.width, canvas.height);
+        return canvas;
+    }
+
     return {
+        // The cover's point, «fx,fy» as fractions of the framed photo; null when this stage is not a cover's.
+        focus: function (stageId) {
+            var stage = document.getElementById(stageId);
+            if (!stage || !isCover(stage)) return null;
+            return num(stage, 'fx', 0.5) + ',' + num(stage, 'fy', 0.5);
+        },
+
         // The picked photo was refused after framing (the browser could not encode it) and the surface wired no message of its own.
         failed: function (inputId) { failPick(inputId, 'the framed photo could not be encoded', 'prepare'); },
 
         // Paint the picked file into the stage. Returns false when there is nothing to crop, so the
         // caller can fall back rather than sit in a cropping state with an empty frame.
-        begin: function (inputId, stageId, dotnet) {
+        begin: function (inputId, stageId, dotnet, url) {
             var input = document.getElementById(inputId);
             var stage = document.getElementById(stageId);
-            if (!input || !stage || !input.files || input.files.length === 0) {
+            // A stored photo (url) is read from its own address; a picked one from the input.
+            var fromUrl = typeof url === 'string' && url.length > 0;
+            if (!input || !stage || (!fromUrl && (!input.files || input.files.length === 0))) {
                 failPick(inputId, !input ? 'no input' : !stage ? 'no stage' : 'no file in the input', !input || !stage ? 'noanswer' : 'unreadable');
                 return false;
             }
@@ -528,6 +605,8 @@ window.flowosCrop = (function () {
             stage.dataset.cx = 0.5;
             stage.dataset.cy = 0.5;
             stage.dataset.z = 1;
+            stage.dataset.fx = 0.5;
+            stage.dataset.fy = 0.5;
             stage.dataset.ratio = '';
             markRatio(stage, 'free');
             delete photos[stage.id];
@@ -563,7 +642,16 @@ window.flowosCrop = (function () {
                 orig.src = reader.result;
             };
             reader.onerror = function () { fail('the file could not be read'); };
-            reader.readAsDataURL(input.files[0]);
+            if (!fromUrl) {
+                reader.readAsDataURL(input.files[0]);
+                return true;
+            }
+
+            // Same origin (`/media/…`), so the canvas is not tainted and the framed bytes can be read back.
+            fetch(url, { credentials: 'same-origin' })
+                .then(function (response) { if (!response.ok) throw new Error('status ' + response.status); return response.blob(); })
+                .then(function (blob) { reader.readAsDataURL(blob); })
+                .catch(function () { fail('the stored photo could not be read'); });
             return true;
         },
 
@@ -573,34 +661,12 @@ window.flowosCrop = (function () {
             var stage = document.getElementById(stageId);
             if (!stage) return null;
 
-            var img = imgOf(stage);
             // 'error' and 'not yet decoded' are DIFFERENT answers and must not collapse into one: the
             // first is final, the second is "ask again in a moment".
             if (stage.dataset.ready === 'error') return 'error';
-            if (!img || !img.naturalWidth || !img.offsetWidth) return null;
 
-            var box = stage.getBoundingClientRect();
-            // Read the scale back off what is actually on screen, so what is cropped is exactly what the
-            // person was looking at — rather than a second, independently-derived idea of the framing.
-            var r = geometry.sourceRect({
-                W: box.width, H: box.height,
-                NW: img.naturalWidth, NH: img.naturalHeight,
-                scale: img.offsetWidth / img.naturalWidth,
-                left: img.offsetLeft, top: img.offsetTop
-            });
-            var sx = r.sx, sy = r.sy, sw = r.sw, sh = r.sh;
-
-            // The canvas is sized in SOURCE pixels, so the output carries the resolution the photo
-            // actually had under the frame. `s <= 1` is guaranteed by the zoom clamp, which is what makes
-            // this an extract rather than an enlargement (#3072).
-            var canvas = document.createElement('canvas');
-            var out = geometry.outputScale(sw, sh, 2560);
-            canvas.width = Math.max(1, Math.round(sw * out));
-            canvas.height = Math.max(1, Math.round(sh * out));
-            // A turned photo is drawn from the oriented ORIGINAL, not from the re-encoded display copy.
-            var o = orientationOf(stage);
-            var from = o.rot === 0 && !o.flip ? img : orientedCanvas(stage);
-            canvas.getContext('2d').drawImage(from, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+            var canvas = renderFramed(stage, 2560);
+            if (canvas === null) return null;
 
             // Re-encode to the SAME allowlisted type the server accepts. Handing back a type the server
             // refuses would reproduce #2651 one layer deeper, where the error is harder to trace.

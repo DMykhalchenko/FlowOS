@@ -97,7 +97,8 @@ public sealed class GetPublicOpenSlotsHandler
                     s.Owner.Kind == Domain.ValueObjects.SlotOwnerKind.Practitioner ? s.Owner.Id : null,
                     s.EventType.ToString(),
                     s.Format.ToString(),
-                    s.BookingOpenedAtUtc);
+                    s.BookingOpenedAtUtc,
+                    s.IsConfidential);
             })
             .ToList();
     }
@@ -129,4 +130,6 @@ public sealed record PublicSlotDto(
     // #6978 — ClassFormat name, so a feed row never advertises the studio's city for an online class.
     string Format = "InPerson",
     // The moment the class was first opened for booking (ScheduleSlot.BookingOpenedAtUtc) — a stored fact, null for a class opened before the field existed. The sitemap's lastmod for a schedule page.
-    DateTimeOffset? BookingOpenedAtUtc = null);
+    DateTimeOffset? BookingOpenedAtUtc = null,
+    // #7673 — the leader's switch: the catalogue draws one bit for it, never a count (D52-X10 Q3).
+    bool Confidential = false);

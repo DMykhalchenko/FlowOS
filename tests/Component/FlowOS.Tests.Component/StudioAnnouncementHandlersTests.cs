@@ -797,4 +797,71 @@ public sealed class StudioAnnouncementHandlersTests
         Assert.DoesNotContain(logger.ReceivedCalls(), c =>
             c.GetMethodInfo().Name == nameof(ILogger.Log) && c.GetArguments()[0] is LogLevel.Error);
     }
+
+    // #11648 — a class with no studio (DEC-109) raises these events with TenantId null: there is no studio room to
+    // announce to, and the expected shape of one must not be reported as an unreadable payload.
+    [Theory]
+    [InlineData(nameof(BookingOpened))]
+    [InlineData(nameof(ScheduleUpdated))]
+    [InlineData(nameof(ClassCancelled))]
+    [InlineData(nameof(SlotSeriesOpened))]
+    public async Task StudioLessClass_SendsNothing_AndLogsNoError(string eventName)
+    {
+        var tenantId = TenantId.New();
+        var slot = AnOpenSlot(tenantId);
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var (handler, logger) = HandlerFor(eventName, FanOut(tenantId, slot, [AnActiveChannel(tenantId, -100_1)], sender));
+        object domainEvent = eventName switch
+        {
+            nameof(BookingOpened) => new BookingOpened(null, slot.Id, Now, 10),
+            nameof(ScheduleUpdated) => new ScheduleUpdated(
+                null, slot.Id, Now, slot.Title, ClassStart, ClassStart.AddHours(1), "Studio A", SlotOwner.Practitioner(PlatformActorId.New())),
+            nameof(ClassCancelled) => new ClassCancelled(null, slot.Id, Now, "host_request", WasBookingOpen: true),
+            _ => new SlotSeriesOpened(null, Guid.NewGuid(), slot.Id, slot.Title, ClassStart, OccurrenceCount: 4, Now),
+        };
+
+        await handler.HandleAsync(AnOutboxRowFor(domainEvent), CancellationToken.None);
+
+        await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
+        Assert.Equal(0, ErrorsOf(logger));
+    }
+
+    [Theory]
+    [InlineData(nameof(BookingOpened))]
+    [InlineData(nameof(ScheduleUpdated))]
+    [InlineData(nameof(ClassCancelled))]
+    [InlineData(nameof(SlotSeriesOpened))]
+    public async Task PayloadWithNothingReadable_IsStillReportedAsAnError(string eventName)
+    {
+        var tenantId = TenantId.New();
+        var sender = Substitute.For<ITelegramAnnouncementSender>();
+        var (handler, logger) = HandlerFor(eventName, FanOut(tenantId, slot: null, [AnActiveChannel(tenantId, -100_1)], sender));
+
+        await handler.HandleAsync(OutboxMessage.For(null, handler.EventType, "{}", Now), CancellationToken.None);
+
+        await sender.DidNotReceiveWithAnyArgs().SendAsync(default, default, default, default, default);
+        Assert.Equal(1, ErrorsOf(logger));
+    }
+
+    private static (IOutboxEventHandler Handler, ILogger Logger) HandlerFor(string eventName, StudioAnnouncementFanOut fanOut)
+    {
+        switch (eventName)
+        {
+            case nameof(BookingOpened):
+                var opened = Substitute.For<ILogger<BookingOpenedStudioAnnouncementHandler>>();
+                return (new BookingOpenedStudioAnnouncementHandler(fanOut, opened), opened);
+            case nameof(ScheduleUpdated):
+                var updated = Substitute.For<ILogger<ScheduleUpdatedStudioAnnouncementHandler>>();
+                return (new ScheduleUpdatedStudioAnnouncementHandler(fanOut, updated), updated);
+            case nameof(ClassCancelled):
+                var cancelled = Substitute.For<ILogger<ClassCancelledStudioAnnouncementHandler>>();
+                return (new ClassCancelledStudioAnnouncementHandler(fanOut, cancelled), cancelled);
+            default:
+                var series = Substitute.For<ILogger<SlotSeriesOpenedStudioAnnouncementHandler>>();
+                return (new SlotSeriesOpenedStudioAnnouncementHandler(fanOut, series), series);
+        }
+    }
+
+    private static int ErrorsOf(ILogger logger) =>
+        logger.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(ILogger.Log) && c.GetArguments()[0] is LogLevel.Error);
 }

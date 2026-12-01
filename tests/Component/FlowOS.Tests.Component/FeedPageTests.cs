@@ -71,6 +71,36 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Contains("Olena Focus", cut.Find("[data-testid=esv-teacher]").TextContent);
     }
 
+    // #11704 — the link «Прийняти оплату» of «Події» follows: `?pay=` opens the named class at the pay step of that booking.
+    [Fact]
+    public void TheClassLinkWithABookingToPay_OpensTheClassAtThatStep()
+    {
+        var slotId = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        Services.AddScoped<IActiveFeedStore>(_ => new SingleItemFeedStore(slotId));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient>(_ => new FakeEventDetailClient());
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => new NullAttendanceAdminClient());
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?event={slotId}&pay={booking}");
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() =>
+        {
+            var detail = cut.FindComponent<EventDetail>().Instance;
+            Assert.Equal(slotId, detail.SlotId);
+            Assert.Equal(EventDetailIntent.AcceptPayment, detail.Intent);
+            Assert.Equal(booking, detail.IntentBookingId);
+        });
+    }
+
     // #7320 (boards TabletSplit / DeskActual) — the row whose detail is open is marked aria-current on its wrapper, so the
     // list can tint it beside the panel; a row that is not open carries no mark, and closing the detail clears it.
     [Fact]
@@ -661,7 +691,8 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cfr-grp"));
 
         cut.Find(".ff-row .ff-pill[data-category='q']").Click();
-        cut.Find("button.ff-card-link").Click();
+        // The card link is drawn by the render the pill's click starts; finding it at once raced that render (red on PR #11484's run 45650123640, green elsewhere).
+        cut.WaitForElement("button.ff-card-link").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cfr-grp")));
         Assert.Empty(cut.FindAll(".ff-pop"));
@@ -1800,6 +1831,27 @@ public sealed class FeedPageTests : FlowOSTestContext
         }
     }
 
+    [Fact]
+    public void Practitioners_WithNoClassComing_StandByName_NotByTheDayTheirProfileWasMade()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new UnscheduledPractitionersFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("group", FeedGroupPolicy.PractitionersId));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Contains("Яна", cut.Markup));
+        Assert.True(cut.Markup.IndexOf("Анна", StringComparison.Ordinal) < cut.Markup.IndexOf("Яна", StringComparison.Ordinal));
+    }
+
     // #4374 — the Discover/Practitioners branch used to render straight off `_items`, bypassing the
     // `Visible` search filter every other Visible-based branch (Slots, Bookings, ...) already applies:
     // a query that matched one row, and one that matched none, both left the unfiltered list on screen.
@@ -2067,6 +2119,34 @@ public sealed class FeedPageTests : FlowOSTestContext
         private IReadOnlyList<IEventFeedItem> Students() =>
         [
             new NewStudentFeedItem(studentId, "Марта Дорошенко", "Hatha", null, null, DateTimeOffset.UtcNow.AddDays(-1), true),
+        ];
+    }
+
+    // #11449 (F5) — the teachers with no class coming have no clock (their FeedTime is the day the profile was made): they stand by the name the card shows.
+    private sealed class UnscheduledPractitionersFeedStore : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult(Practitioners());
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
+                new FeedGroup(FeedGroupPolicy.PractitionersId, "Feed.GroupPractitioners", AllowsCreate: false, FeedRole.Practitioners,
+                    (_, _) => Task.FromResult(Practitioners())),
+            ]);
+
+        private static IReadOnlyList<IEventFeedItem> Practitioners() =>
+        [
+            new PractitionerFeedItemDto(
+                Guid.NewGuid(), "Яна", AvatarRef: null, Disciplines: ["Hatha"], Element: null, City: "Київ",
+                Classes: [], ProfileCreatedUtc: new DateTimeOffset(2026, 1, 1, 9, 0, 0, TimeSpan.Zero), SubLine: "Поки без занять"),
+            new PractitionerFeedItemDto(
+                Guid.NewGuid(), "Анна", AvatarRef: null, Disciplines: ["Vinyasa"], Element: null, City: "Львів",
+                Classes: [], ProfileCreatedUtc: new DateTimeOffset(2026, 6, 1, 9, 0, 0, TimeSpan.Zero), SubLine: "Поки без занять"),
         ];
     }
 

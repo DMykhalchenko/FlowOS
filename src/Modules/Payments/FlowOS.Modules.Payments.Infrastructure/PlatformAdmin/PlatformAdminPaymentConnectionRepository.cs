@@ -19,7 +19,7 @@ public sealed class PlatformAdminPaymentConnectionRepository : IPlatformAdminPay
     public async Task<IReadOnlyList<StudioPaymentConnection>> ListForStudioAsync(Guid studioId, CancellationToken cancellationToken)
         => await _db.PaymentProviderConnections.AsNoTracking()
             .Where(c => c.Owner.Kind == ConnectionOwnerKind.Studio && c.Owner.Id == studioId)
-            .OrderBy(c => c.Provider)
+            .OrderBy(c => c.Provider).ThenBy(c => c.Id) // #11449 — a provider connected, disconnected and connected again is two rows
             .Select(c => new StudioPaymentConnection(
                 c.Provider, c.Status, c.ConnectedAt, c.DisconnectedAt, c.LastVerifiedAt))
             .ToListAsync(cancellationToken).ConfigureAwait(false);

@@ -183,6 +183,21 @@ public sealed class PlatformRolesAdminClientTests : IAsyncLifetime, IAsyncDispos
         Assert.Contains(await AuditEntries(), e => e.Action == OperatorAuditActions.RolesOpen);
     }
 
+    // #11449 — two people of one rank and one display name keep one order (the account id), not the order the roles store happened to return them in.
+    [Fact]
+    public async Task TheHolderList_OfOneRankAndOneName_ReadsByTheAccountId()
+    {
+        var owner = await UserWithAsync(FlowOSRoles.PlatformOwner);
+        var created = new List<Guid>();
+        for (var i = 0; i < 20 && (created.Count < 4 || created.SequenceEqual(created.Order())); i++)
+            created.Add(await UserWithEmailAsync("same.name@example.com", FlowOSRoles.SupportAdmin));
+
+        var result = await Client().ListHoldersAsync(owner.ToString(), CancellationToken.None);
+
+        Assert.True(result.Ok, result.Error);
+        Assert.Equal(created.Order(), result.Value!.Holders.Where(h => h.Role == FlowOSRoles.SupportAdmin).Select(h => h.AccountId));
+    }
+
     // DEC-319 (#7580): nobody gives a role — or the right «Юрист» — to himself; proven in the handler, whatever the page offers.
     [Theory]
     [InlineData(FlowOSRoles.PlatformLegal)]
@@ -258,6 +273,20 @@ public sealed class PlatformRolesAdminClientTests : IAsyncLifetime, IAsyncDispos
             Assert.True((await users.AddToRoleAsync(user, role)).Succeeded);
         }
 
+        return user.Id;
+    }
+
+    private async Task<Guid> UserWithEmailAsync(string email, string role)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var rolesManager = scope.ServiceProvider.GetRequiredService<RoleManager<FlowOSRole>>();
+
+        var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create($"+38{_phone++}"), email);
+        Assert.True((await users.CreateAsync(user)).Succeeded);
+        if (!await rolesManager.RoleExistsAsync(role))
+            await rolesManager.CreateAsync(new FlowOSRole(role));
+        Assert.True((await users.AddToRoleAsync(user, role)).Succeeded);
         return user.Id;
     }
 

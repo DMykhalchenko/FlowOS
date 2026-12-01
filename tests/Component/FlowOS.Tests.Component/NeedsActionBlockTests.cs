@@ -94,6 +94,39 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Single(row.QuerySelectorAll(".na-what"));
     }
 
+    // #11758 (board ActualTeacherMoney) — a refund of money that is not a class: «Леся К.  350 ₴» on one line and the key, with no time and no second line.
+    [Fact]
+    public void ARefundThatIsNotAClasses_ShowsWhoAndHowMuchOnOneLine()
+    {
+        var cut = RenderBlock([Row(ActionItemType.RefundOwed, "Леся К.") with { RefundKopecks = 35000 }]);
+
+        var row = cut.Find(".na-row");
+        Assert.Equal("Леся К.", row.QuerySelector(".na-name--payer")!.TextContent);
+        Assert.Equal("350 ₴", row.QuerySelector(".na-figure")!.TextContent.Replace('\u00A0', ' ').Replace('\u202F', ' '));
+        Assert.Null(row.QuerySelector(".na-when"));
+        Assert.Null(row.QuerySelector(".na-caption"));
+    }
+
+    // #11760 (board ActualTeacherMoney): the refund row has a terracotta ring with «↩», not a neutral disc with the card-return icon.
+    [Fact]
+    public void ARefundOwedRow_HasATerracottaRingWithTheReturnGlyph()
+    {
+        var cut = RenderBlock([Row(ActionItemType.RefundOwed, "Леся К.") with { RefundKopecks = 35000 }]);
+
+        Assert.Equal("↩", cut.Find(".na-disc .na-glyph").TextContent);
+        Assert.Empty(cut.FindAll(".na-disc svg"));
+        Assert.Contains("na-disc--urgent", cut.Find(".na-disc").ClassName);
+    }
+
+    // The tone is scoped to the block: «Сповіщення» reads the shared `ActionItemPresentation.Tone`, and a refund owed there stays as it was.
+    [Fact]
+    public void TheSharedTone_OfARefundOwed_IsStillNeutral_SoTheNotificationsPageDoesNotMove()
+    {
+        var item = Row(ActionItemType.RefundOwed, "Леся К.").Item;
+
+        Assert.Equal(ActionItemPresentation.ToneNeutral, ActionItemPresentation.Tone(item, Now));
+    }
+
     // #10937 H6 (board ActualHostOverpaid) — «Вечірня віньяса» with the time of the class, «Оксана Т. · переплата 300 ₴» as the caption, the pill «Record» — and no deadline anywhere.
     [Fact]
     public void AnOverSettledOrder_ShowsTheClassTime_WhoOverpaidAndBy_AndRecord()
@@ -132,6 +165,46 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Equal("Хатха для початківців", cut.Find(".na-name").TextContent);
         Assert.Equal("Ірина Ш. · not paid, by\u00a017:00", cut.Find(".na-caption").TextContent);
         Assert.Equal("Remind", cut.Find(".na-pill").TextContent);
+    }
+
+    // Board ActualRent (#11654): the row is ONE line — the time and the title «Ірина К. · оренда» — with no second line under it.
+    [Fact]
+    public void AHallRentalRequest_IsOneLine_TheTimeAndItsTitle_WithNoCaption()
+    {
+        var item = new ActionItemDto(
+            Guid.NewGuid(), ActionItemType.HallRentalRequest, ActionItemSubjectKind.HallRentalRequest, Guid.NewGuid(), null, Now.AddHours(-1), Now.AddHours(3),
+            ActionItemStatus.Open, null, true, null);
+        var cut = RenderBlock([new ActionItemRow(item, "Ірина К. · оренда", null)]);
+
+        Assert.Equal("Ірина К. · оренда", cut.Find(".na-name").TextContent);
+        Assert.Empty(cut.FindAll(".na-caption"));
+    }
+
+    // #11783 (board ActualTeacherMoneyPartly) — a seat that has paid part of its price says what is still owed instead of «not paid»; with no part paid the row stays as it was.
+    [Fact]
+    public void APartlyPaidBooking_SaysPartlyAndWhatIsLeft_WithTheDeadline_AndWithout()
+    {
+        var withDeadline = Row(ActionItemType.PaymentAwaiting, "Хатха для початківців", startsAt: Now.AddHours(3), deadline: Now.AddHours(2), slotId: Guid.NewGuid()) with
+        {
+            PayerName = "Ірина Ш.",
+            OwedKopecks = 20000,
+            OrderAmountKopecks = 30000,
+        };
+        var withoutDeadline = Row(ActionItemType.PaymentAwaiting, "Хатха", startsAt: Now.AddHours(3), slotId: Guid.NewGuid()) with { OwedKopecks = 20000, OrderAmountKopecks = 30000 };
+
+        var cut = RenderBlock([withDeadline, withoutDeadline]);
+        var captions = cut.FindAll(".na-caption").Select(e => e.TextContent).ToList();
+
+        Assert.Equal("Ірина Ш. · partly paid, 200 ₴ left, by\u00a017:00", captions[0]);
+        Assert.Equal("partly paid, 200 ₴ left", captions[1]);
+    }
+
+    [Fact]
+    public void AnUnpaidBooking_ThatHasPaidNothing_StillSaysNotPaid_EvenWithTheOwedSum()
+    {
+        var row = Row(ActionItemType.PaymentAwaiting, "Хатха", startsAt: Now.AddHours(3), slotId: Guid.NewGuid()) with { OwedKopecks = 30000 };
+
+        Assert.Equal("not paid", RenderBlock([row]).Find(".na-caption").TextContent);
     }
 
     [Fact]

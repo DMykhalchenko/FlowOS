@@ -237,9 +237,23 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    /* The top separation lives on `.fmd-master > *:first-child` above (#3332); the bottom lead-out lets
-       the last row scroll clear of the nav keys (dock + 24px; the filter lives in the dock, D52-K5). */
-    padding-block: 0 calc(var(--dock-h) + 24px);
+    /* The top separation lives on `.fmd-master > *:first-child` above (#3332). The bottom lead-out is `.fd::after` below, not a padding (#11170). */
+}
+
+/* The bottom lead-out lets the last row scroll clear of the nav keys (dock + 24px; the filter lives in the dock, D52-K5). It is an END SPACER and not a padding on purpose: the split below the scroller is a
+   flex item that SHRINKS to the scroller's height (min-height:0, above), so its rows overflow it, and a padding on a box that is overflowed sits under the box, not after the rows. The scroll then ended at the
+   last row's own bottom — 57px under the dock at 390 on an iPhone (measured, #11170) — while `.me-feed-scroll`'s padding-bottom, the same story one level up, reserved nothing either. A flex item placed after
+   the rows overflows with them, so the scroll ends dock + 24px past the last row. */
+.fd::after {
+    content: "";
+    flex: 0 0 auto;
+    height: calc(var(--dock-h) + 24px);
+}
+
+/* «Абонементи» with groups and no list: the same lead-out, as an element after the last group — those groups overflow `.fd-ct` just as rows overflow the split above (#11551, measured 84px under the dock at 320x568). */
+.fd-ct-lead {
+    flex: 0 0 auto;
+    height: calc(var(--dock-h) + 24px);
 }
 
 /* One line language, as the boards draw it (Actual, DeskActual, Payments, Statuses; audit-item-styles T3).
@@ -491,6 +505,19 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 
 .me-feed-head-main .me-feed-title {
     padding-left: 0;
+}
+
+/* Boards FeedInterest / DeskFeedInterest (#11680): the person's name in small capitals, 6px above the title. */
+.me-feed-eyebrow {
+    margin: 0;
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.me-feed-eyebrow + .me-feed-title {
+    padding-top: 6px;
 }
 
 /* Desktop, a detail open (boards DeskSpace, Actual): the head and the search stay in the list column; the panel is fixed beside them and runs the full height.

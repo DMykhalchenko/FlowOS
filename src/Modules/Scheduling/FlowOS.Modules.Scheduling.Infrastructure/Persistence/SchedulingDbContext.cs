@@ -171,6 +171,14 @@ public sealed class SchedulingDbContext : DbContext
                  id => id.HasValue ? id.Value.Value : (Guid?)null,
                  raw => raw.HasValue ? new HallId(raw.Value) : (HallId?)null)
              .HasColumnName("hall_id");
+            // #11695 — the rented hall a draft is meant for; both null on every other slot.
+            b.Property(s => s.PlannedHallStudioId).HasColumnName("planned_hall_studio_id");
+            b.Property(s => s.PlannedHallId)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new HallId(raw.Value) : (HallId?)null)
+             .HasColumnName("planned_hall_id");
+            b.Ignore(s => s.PlannedLeasedHall);
             // DEC-109/#4952 — optional GPS point for a street/outdoor/pop-up slot. Same JSON-column shape
             // as HostFacet's own GeoCoordinates? mapping (Practitioner module) — the pair-or-nothing
             // constraint already lives in the VO's own construction, not in a second column pair here.
@@ -211,6 +219,9 @@ public sealed class SchedulingDbContext : DbContext
             b.Property(s => s.EventType).HasColumnName("event_type").HasConversion<string>().HasMaxLength(32);
             b.Property(s => s.IncludeInPublicFeed).HasColumnName("include_in_public_feed").HasDefaultValue(true);
             b.Property(s => s.ByInvitation).HasColumnName("by_invitation").HasDefaultValue(false);
+            b.Property(s => s.Confidential).HasColumnName("confidential").HasDefaultValue(false);
+            b.Property(s => s.ConfidentialByDefault).HasColumnName("confidential_by_default").HasDefaultValue(false);
+            b.Ignore(s => s.IsConfidential);
             // #6978 / DEC-163 — a STRING, not ordinal, so the column has no renumbering trap (the OUTBOX
             // still serialises the enum by ordinal; ClassFormat pins its numbers for that). Existing rows
             // are all in-person, which is the default the migration backfills.

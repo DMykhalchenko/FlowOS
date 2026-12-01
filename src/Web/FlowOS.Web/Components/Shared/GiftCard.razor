@@ -1,0 +1,26 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-X39b (#11551, boards GiftBought / GiftPaying / GiftPayCancelled) — the gift as its buyer sees it: the space, what is given, to whom and until when, the wish.
+   Quiet = the money has not landed, so there is no gift yet and the card stands faded. *@
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="gift-card @(Quiet ? "is-quiet" : "")" data-testid="gift-card">
+    <div class="gift-card__eyebrow">@Localizer["Purchase.Gift.CardEyebrow", Studio]</div>
+    <div class="gift-card__title">@Title</div>
+    <div class="gift-card__for">@Localizer["Purchase.Gift.CardFor", Recipient, ValidUntil]</div>
+    @if (!string.IsNullOrWhiteSpace(Wish))
+    {
+        <div class="gift-card__wish">«@Wish»</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Studio { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Recipient { get; set; } = string.Empty;
+
+    /// <summary>The last day the gift works, already written in the reader's language.</summary>
+    [Parameter, EditorRequired] public string ValidUntil { get; set; } = string.Empty;
+
+    [Parameter] public string? Wish { get; set; }
+    [Parameter] public bool Quiet { get; set; }
+}

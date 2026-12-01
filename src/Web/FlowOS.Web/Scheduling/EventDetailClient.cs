@@ -120,7 +120,13 @@ public sealed record EventDetailViewModel(
     EventPowerOutage? PowerOutage = null,
     // #10828 (boards SlotPaused, SlotAlarm): when a Paused class goes on («Пауза · продовжимо о 12:40») and when the alarm that holds the class began («Тривога · з 12:20»); null otherwise.
     DateTimeOffset? ResumeAtUtc = null,
-    DateTimeOffset? AlarmSinceUtc = null)
+    DateTimeOffset? AlarmSinceUtc = null,
+    // #7673 — the leader's switch, or the discipline's default: a confidential class is on no public surface, so its link card is none (#11351).
+    bool Confidential = false,
+    // #11698 — the practitioner who owns a class held in a studio's hall she rents; null on every other class. Kept apart from OwnerActorId, which means «a class with no studio».
+    Guid? RentedOwnerActorId = null,
+    // #11698 — «hall · space» of the hall the owner's class rents: the one it is held in, or the one her draft plans (#11695); null on every other class.
+    string? RentedPlace = null)
 {
     public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 
@@ -152,14 +158,12 @@ public enum AttendanceChangeOutcome { Changed, HallFull, ClassStarted, Failed }
 // #3812 — BookingNotOpen is distinct from Failed: RegisterAsync/JoinWaitlistAsync already asked
 // Tenant.IsBookingOpen and refused correctly, but returning the same Failed as any other error
 // collapsed a known, dated reason into the generic «Не вдалося записатися» notice.
-// #4787 — EmailNotConfirmed is distinct from Failed, mirroring BookingNotOpen's own reasoning above: a
-// generic Failed notice cannot tell the person there is something they can actually do about it.
 // #5569 — BookedPaymentDue is distinct from Booked, and the difference is the whole of that bug: the
 // booking is created either way (presence = the act), but this outcome says the student's «Оплатити
 // зараз» — or the studio's Required policy — is still owed a checkout, so the caller must open the pay
 // step rather than land on «успішно записано». Before it, `timing` reached RegisterAsync and was never
 // read: both answers to the body's pay question did exactly the same thing.
-public enum RegisterOutcome { Booked, Waitlisted, NotFound, Failed, BookingNotOpen, EmailNotConfirmed, PhoneNotConfirmed, BookedPaymentDue }
+public enum RegisterOutcome { Booked, Waitlisted, NotFound, Failed, BookingNotOpen, PhoneNotConfirmed, BookedPaymentDue }
 
 // DEC-274 item 2 (#7474): after the window a cancellation succeeds WITHOUT a refund; ClassStarted is the one
 // refusal left on time (a started class has no seat to release).
@@ -181,7 +185,7 @@ public enum CancelOutcome { Cancelled, CancelledWithoutRefund, ClassStarted, Fai
 // #5745 — Mark mirrors the feed card's own BookingPaymentMark (#5622), so the detail screen states
 // how a booking is covered (Оплачено/Очікує оплату/Абонемент/Повернено) in the same terms as the card,
 // instead of the bare price with no status the bug found.
-public sealed record BookingPaymentState(BookingPayFlow Flow, long PriceKopecks, bool CanPay, bool HasOutstandingDebt, BookingPaymentMark Mark = BookingPaymentMark.None, long? OrderAmountDueKopecks = null, DateTimeOffset? PayByUtc = null, bool OnSiteAvailable = true)
+public sealed record BookingPaymentState(BookingPayFlow Flow, long PriceKopecks, bool CanPay, bool HasOutstandingDebt, BookingPaymentMark Mark = BookingPaymentMark.None, long? OrderAmountDueKopecks = null, DateTimeOffset? PayByUtc = null, bool OnSiteAvailable = true, IReadOnlyList<PaymentProvider>? OnlineProviders = null)
 {
     public bool NeedsPayment => Flow != BookingPayFlow.StudioOnly && CanPay;
 
@@ -255,6 +259,11 @@ public interface IEventDetailClient
     Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken);
     // The actor's active booking for this slot (read-only — does not create a CRM client), or null.
     Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
+
+    // #11737 — whether that booking was made as the person's own actor (no studio client behind it): such a booking of a class in a rented hall is not the studio's to move, so
+    // the sheet offers no «Перенести». A default so a double that knows nothing of the route draws the key as before.
+    Task<bool> IsMyBookingActorKeyedAsync(Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken)
+        => Task.FromResult(false);
 
     // #7377 / DEC-233 item 4 — how the viewer attends their own booking of a hybrid class, or null when they hold none. Defaults so a client that knows
     // nothing of the choice — and every existing test double — draws no control.
@@ -341,6 +350,12 @@ public interface IEventDetailClient
     Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
         Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
         string returnUrl, CancellationToken cancellationToken);
+
+    // #11046 — the same checkout with the acquirer the payer chose when the owner has two connected (board PayTwoOnline). A default member, so a client that has no chooser is unchanged: it ignores the choice.
+    Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
+        Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
+        string returnUrl, PaymentProvider? provider, CancellationToken cancellationToken)
+        => InitiateBookingPaymentAsync(slotId, bookingId, actor, callbackUrl, monobankWebHookUrl, returnUrl, cancellationToken);
 
     // #9365 (DEC-396) — the same checkout for a guest with no account: no actor, the booking is the one the personal link's token names
     // (resolved here, never taken from the caller), the payer is that booking's unlinked CRM client. Null as above, and for a token that
@@ -523,7 +538,9 @@ public sealed class EventDetailClient : IEventDetailClient
                 EventType: detail.EventType,
                 WhatToBring: detail.WhatToBring,
                 HallBooked: await HallBookedAsync(sp, detail, slotId, cancellationToken).ConfigureAwait(false),
-                MeetingProvider: detail.MeetingProvider);
+                MeetingProvider: detail.MeetingProvider,
+                Confidential: detail.Confidential,
+                RentedPlace: await PlannedRentedPlaceAsync(sp, detail, slotId, cancellationToken).ConfigureAwait(false));
         }
 
         var tenantId = RequireTenantId(detail);
@@ -584,7 +601,20 @@ public sealed class EventDetailClient : IEventDetailClient
             MeetingProvider: detail.MeetingProvider,
             PowerOutage: await PowerOutageAsync(sp, tenant, tenantId, detail, cancellationToken).ConfigureAwait(false),
             ResumeAtUtc: detail.ResumeAtUtc,
-            AlarmSinceUtc: detail.AlarmSinceUtc);
+            AlarmSinceUtc: detail.AlarmSinceUtc,
+            Confidential: detail.Confidential,
+            RentedOwnerActorId: detail.Owner.Kind == SlotOwnerKind.Practitioner ? detail.Owner.Id : null,
+            RentedPlace: detail.Owner.Kind == SlotOwnerKind.Practitioner ? RentedPlaceName.Join(detail.HallName, tenant?.Name) : null);
+    }
+
+    // #11695 — a draft that plans a rented hall carries no studio yet; the planned hall is read only for such a draft.
+    private static async Task<string?> PlannedRentedPlaceAsync(IServiceProvider sp, EventDetailDto detail, Guid slotId, CancellationToken cancellationToken)
+    {
+        if (detail.Owner.Kind != SlotOwnerKind.Practitioner || detail.Status != nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Draft))
+            return null;
+
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>().FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
+        return slot?.PlannedLeasedHall is { } planned ? await RentedPlaceName.ReadAsync(sp, planned.Studio, planned.Hall, cancellationToken).ConfigureAwait(false) : null;
     }
 
     // Information, never a reason the class sheet fails: any missing piece (flag, queue, region, snapshot) is no line.
@@ -690,6 +720,9 @@ public sealed class EventDetailClient : IEventDetailClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 
+        if (await IsActorClassInHallAsync(sp, slotId, cancellationToken).ConfigureAwait(false))
+            return false;
+
         var tenant = new TenantId(tenantId);
         // Read-only: resolve the client by linked actor and NEVER create one (a mere viewer of the booking
         // step must not mint a CRM record). No linked client → no membership.
@@ -708,6 +741,9 @@ public sealed class EventDetailClient : IEventDetailClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 
+        if (await IsActorClassInHallAsync(sp, slotId, cancellationToken).ConfigureAwait(false))
+            return null;
+
         var tenant = new TenantId(tenantId);
         var client = await sp.GetRequiredService<IClientRepository>()
             .FindByLinkedActorAsync(tenant, actor, cancellationToken).ConfigureAwait(false);
@@ -722,6 +758,9 @@ public sealed class EventDetailClient : IEventDetailClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
+
+        if (await IsActorClassInHallAsync(sp, slotId, cancellationToken).ConfigureAwait(false))
+            return false;
 
         var tenant = new TenantId(tenantId);
         var client = await sp.GetRequiredService<IClientRepository>()
@@ -740,7 +779,8 @@ public sealed class EventDetailClient : IEventDetailClient
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
         // A trial only means anything on a priced class in a known discipline (TrialEligibilityLookup re-checks
         // this too — the guard here just avoids the client lookup when it cannot possibly apply).
-        if (detail is null || detail.PriceKopecks is not > 0 || string.IsNullOrEmpty(detail.Discipline))
+        if (detail is null || detail.PriceKopecks is not > 0 || string.IsNullOrEmpty(detail.Discipline)
+            || sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId, detail.Confidential))
             return FlowOS.Web.Booking.TrialEligibility.None;
 
         var tenantId = RequireTenantId(detail);
@@ -751,7 +791,7 @@ public sealed class EventDetailClient : IEventDetailClient
             .FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
 
         return await sp.GetRequiredService<FlowOS.Web.Booking.TrialEligibilityLookup>()
-            .ResolveAsync(tenantId, client?.Id.Value ?? Guid.Empty, detail.Discipline, detail.PriceKopecks, cancellationToken)
+            .ResolveAsync(tenantId, client?.Id.Value ?? Guid.Empty, detail.Discipline, detail.PriceKopecks, detail.EventType, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -775,8 +815,8 @@ public sealed class EventDetailClient : IEventDetailClient
 
         // #7480 — a practitioner's class in this studio's hall is booked by the practitioner's route: no CRM client in this studio and none of
         // its gates (launch, email/phone confirmation, membership, trial, checkout), because the studio does not own the class (§9 Q3).
-        if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId))
-            return await RegisterOnActorRouteAsync(sp, slotId, tenantId, actor, detail, attendanceMode, cancellationToken).ConfigureAwait(false);
+        if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId, detail.Confidential))
+            return await RegisterOnActorRouteAsync(sp, slotId, tenantId, actor, detail, timing, attendanceMode, cancellationToken).ConfigureAwait(false);
 
         // #3745 — the launch gate. This path is reachable from /calendar, /me/event/{id}, /me/feed —
         // every one of them [Authorize] only, none scoped to the public storefront — so a signed-in
@@ -789,23 +829,8 @@ public sealed class EventDetailClient : IEventDetailClient
         if (!bookingOpen)
             return RegisterOutcome.BookingNotOpen;
 
-        // #5317 — read BEFORE the email gate below, because it is what lets a booking past it: a proven
-        // number is the contact channel that gate exists to guarantee, and since DEC-116 (ruling 3 is DEC-117's)/DEC-121 the phone
-        // is the account key while the email is optional recovery. Deliberately not the same read as
-        // `phoneUnverifiedAndGated` further down — that one folds in the host's opt-in switch and so cannot
-        // tell a verified number from a switched-off gate.
-        var hasVerifiedPhone = await sp.GetRequiredService<FlowOS.Web.Booking.ActorPhoneConfirmationLookup>()
-            .HasVerifiedPhoneAsync(actor.Value, cancellationToken).ConfigureAwait(false);
-
-        // #4787 — reverses #3665's "registration is deliberately NOT gated on confirmation": booking now is.
-        var emailConfirmed = await sp.GetRequiredService<ActorEmailConfirmationLookup>()
-            .IsConfirmedAsync(actor.Value, cancellationToken).ConfigureAwait(false);
-        if (!emailConfirmed && !hasVerifiedPhone)
-            return RegisterOutcome.EmailNotConfirmed;
-
-        // #4788 — its own outcome, not folded into EmailNotConfirmed: the two refusals send the person to
-        // two different places. The lookup answers false whenever the gate is switched off, which it is by
-        // default, so this costs one read and refuses nobody until the owner turns it on.
+        // #4788 — the lookup answers false whenever the gate is switched off, which it is by default, so
+        // this costs one read and refuses nobody until the owner turns it on.
         var phoneUnverifiedAndGated = await sp.GetRequiredService<FlowOS.Web.Booking.ActorPhoneConfirmationLookup>()
             .IsUnverifiedAndGatedAsync(actor.Value, cancellationToken).ConfigureAwait(false);
         if (phoneUnverifiedAndGated)
@@ -829,7 +854,7 @@ public sealed class EventDetailClient : IEventDetailClient
         // applied there, in the same words BookingPage.razor uses: a FREE trial owes nothing, a DISCOUNTED
         // one owes the discounted price like any other priced booking.
         var trial = await sp.GetRequiredService<FlowOS.Web.Booking.TrialEligibilityLookup>()
-            .ResolveAsync(tenantId, crmClientId.Value, detail.Discipline, detail.PriceKopecks, cancellationToken)
+            .ResolveAsync(tenantId, crmClientId.Value, detail.Discipline, detail.PriceKopecks, detail.EventType, cancellationToken)
             .ConfigureAwait(false);
 
         try
@@ -849,19 +874,15 @@ public sealed class EventDetailClient : IEventDetailClient
                     // #4343 — same shape as SlotStartUtc above, the STATUS half of IsBookableAt: this path
                     // asked nothing, so a Cancelled or Draft slot was offered «Записатися» and confirmed.
                     SlotStatusIsBookingOpen: detail.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen),
+                    SlotIsConfidential: detail.Confidential,
                     MembershipId: membershipId,
                     TrialRequested: trial.TrialApplies,
+                    SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(detail.EventType),
                     HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
                     TrialIsDiscounted: trial.IsDiscounted,
-                    // #4787 — already refused above by the pre-check; the aggregate guard is the one lock a
-                    // caller cannot forget, the same reasoning TenantBookingClosed is re-passed here for.
-                    BookerEmailNotConfirmed: !emailConfirmed,
-                    // #4788 — re-passed for exactly the reason the line above is: the early return is a
-                    // belt the caller could forget, the aggregate guard is the lock it cannot.
+                    // #4788 — re-passed because the early return is a belt the caller could forget; the
+                    // aggregate guard is the lock it cannot.
                     BookerPhoneNotConfirmed: phoneUnverifiedAndGated,
-                    // #5317 — re-passed for the same reason as its two neighbours: the early return above
-                    // is a belt, the aggregate guard is the lock.
-                    BookerHasVerifiedPhone: hasVerifiedPhone,
                     SlotFormat: AttendanceModeDefaults.Parse(detail.Format),
                     // A hybrid class asks; a class that does not offer a choice takes none (the domain fixes it), and a door that sent nothing books the hall.
                     AttendanceMode: AttendanceModeDefaults.Parse(detail.Format) == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Hybrid
@@ -903,21 +924,7 @@ public sealed class EventDetailClient : IEventDetailClient
             // itself uses (kept identical rather than picking a second number to justify), so this call
             // closes the window for whatever backlog was already in queue, up to a full worker tick's worth;
             // a backlog longer than that is not fully closed by this call and waits for the worker regardless.
-            var drainer = sp.GetService<OutboxDrainer>();
-            if (drainer is not null)
-            {
-                try
-                {
-                    await drainer.DrainAsync(100, cancellationToken).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    // Not rethrown on purpose — see the note above. The background worker still owns
-                    // eventual delivery; this is only the inline courtesy that closes the reload race.
-                    sp.GetRequiredService<ILogger<EventDetailClient>>().LogWarning(
-                        ex, "Inline outbox drain after booking on slot {SlotId} failed; the background worker will retry.", slotId);
-                }
-            }
+            await DrainOutboxNowAsync(sp, slotId, cancellationToken).ConfigureAwait(false);
 
             // #5569 — `timing` is read HERE, after the seat is held, and this is the whole of that fix:
             // the parameter reached this method and was never read on any line, so «Оплатити зараз» and
@@ -934,33 +941,8 @@ public sealed class EventDetailClient : IEventDetailClient
             // Deliberately NOT here: releasing a seat whose checkout is never completed. The public door
             // holds the seat exactly the same way (book-then-pay), and that gap is #2951 / #5566 — this
             // change must not quietly grow a second answer to it on one door only.
-            // Everything from here on runs AFTER the booking has committed, so it is wrapped for the same
-            // reason the inline drain above is: a failure here must not turn a successful booking into a
-            // reported failure. Without the catch, `SlotOwner.ToSubject()`'s own
-            // `scheduling.slot_owner_kind_unmapped` throw — or any InvalidOperationException out of the two
-            // payments reads — would be caught by this method's outer handler and answered `Failed` on a
-            // seat the student now holds. They would re-tap, `Booking.Confirm` would refuse with
-            // `booking.duplicate_active_booking`, and the same `Failed` would come back for good.
-            // Degrading to `Booked` loses the checkout, which the «Оплатити» dock key still offers; the
-            // alternative loses the truth about the booking, which nothing on the page can recover.
-            try
-            {
-                var owesNothing = membershipId is not null || (trial.TrialApplies && !trial.IsDiscounted);
-                var payFlow = owesNothing
-                    ? BookingPayFlow.StudioOnly
-                    : await ResolvePayFlowAsync(sp, detail, tenantId, cancellationToken).ConfigureAwait(false);
-
-                var paymentDue = payFlow == BookingPayFlow.OnlineRequired
-                    || (payFlow == BookingPayFlow.Choice && timing == BookingPayTiming.PayNow);
-
-                return paymentDue ? RegisterOutcome.BookedPaymentDue : RegisterOutcome.Booked;
-            }
-            catch (Exception ex)
-            {
-                sp.GetRequiredService<ILogger<EventDetailClient>>().LogWarning(
-                    ex, "Resolving the pay flow after booking slot {SlotId} failed; reported as booked with no checkout.", slotId);
-                return RegisterOutcome.Booked;
-            }
+            var owesNothing = membershipId is not null || (trial.TrialApplies && !trial.IsDiscounted);
+            return await OutcomeAfterBookingAsync(sp, detail, tenantId, slotId, timing, owesNothing, cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException)
         {
@@ -980,7 +962,8 @@ public sealed class EventDetailClient : IEventDetailClient
     }
 
     private static async Task<RegisterOutcome> RegisterOnActorRouteAsync(
-        IServiceProvider sp, Guid slotId, TenantId tenantId, PlatformActorId actor, EventDetailDto detail, AttendanceMode? attendanceMode, CancellationToken cancellationToken)
+        IServiceProvider sp, Guid slotId, TenantId tenantId, PlatformActorId actor, EventDetailDto detail, BookingPayTiming timing, AttendanceMode? attendanceMode,
+        CancellationToken cancellationToken)
     {
         var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
             .FindAsync(new ScheduleSlotId(slotId), tenantId, cancellationToken).ConfigureAwait(false);
@@ -992,11 +975,72 @@ public sealed class EventDetailClient : IEventDetailClient
             await sp.GetRequiredService<ActorSlotBooker>()
                 .BookAsync(slot, actor, bookerIsSlotInstructor: detail.InstructorActorId == actor.Value, attendanceMode, cancellationToken)
                 .ConfigureAwait(false);
-            return RegisterOutcome.Booked;
         }
         catch (InvalidOperationException)
         {
             return RegisterOutcome.Failed;
+        }
+
+        // #11737 — a class in a hall owes its price too: without the drain the sheet reloads before the order exists and shows no «Оплатити» (#3675).
+        await DrainOutboxNowAsync(sp, slotId, cancellationToken).ConfigureAwait(false);
+        // #11744 — «зараз» is owed its checkout here too. No membership and no trial on this route, so the class's price is what is owed.
+        return await OutcomeAfterBookingAsync(sp, detail, tenantId, slotId, timing, owesNothing: false, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The one decision of both booking routes. It runs AFTER the booking has committed, so it is wrapped for the same
+    // reason the inline drain is: a failure here must not turn a successful booking into a
+    // reported failure. Without the catch, `SlotOwner.ToSubject()`'s own
+    // `scheduling.slot_owner_kind_unmapped` throw — or any InvalidOperationException out of the two
+    // payments reads — would be caught by this method's outer handler and answered `Failed` on a
+    // seat the student now holds. They would re-tap, `Booking.Confirm` would refuse with
+    // `booking.duplicate_active_booking`, and the same `Failed` would come back for good.
+    // Degrading to `Booked` loses the checkout, which the «Оплатити» dock key still offers; the
+    // alternative loses the truth about the booking, which nothing on the page can recover.
+    private static async Task<RegisterOutcome> OutcomeAfterBookingAsync(
+        IServiceProvider sp, EventDetailDto detail, TenantId tenantId, Guid slotId, BookingPayTiming timing, bool owesNothing, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var payFlow = owesNothing
+                ? BookingPayFlow.StudioOnly
+                : await ResolvePayFlowAsync(sp, detail, tenantId, cancellationToken).ConfigureAwait(false);
+
+            var paymentDue = payFlow == BookingPayFlow.OnlineRequired
+                || (payFlow == BookingPayFlow.Choice && timing == BookingPayTiming.PayNow);
+
+            return paymentDue ? RegisterOutcome.BookedPaymentDue : RegisterOutcome.Booked;
+        }
+        catch (Exception ex)
+        {
+            sp.GetRequiredService<ILogger<EventDetailClient>>().LogWarning(
+                ex, "Resolving the pay flow after booking slot {SlotId} failed; reported as booked with no checkout.", slotId);
+            return RegisterOutcome.Booked;
+        }
+    }
+
+    // #11744 — a practitioner's class in this hall takes no studio membership (design note §9 Q3) and no studio trial: the actor route would book without them, so none is offered.
+    private static async Task<bool> IsActorClassInHallAsync(IServiceProvider sp, Guid slotId, CancellationToken cancellationToken)
+    {
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        return detail is not null && sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId, detail.Confidential);
+    }
+
+    // The inline half of #3675, shared by both booking routes. Best-effort: a drain failure never turns a committed booking into a reported failure.
+    private static async Task DrainOutboxNowAsync(IServiceProvider sp, Guid slotId, CancellationToken cancellationToken)
+    {
+        if (sp.GetService<OutboxDrainer>() is not { } drainer)
+            return;
+
+        try
+        {
+            await drainer.DrainAsync(100, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            // Not rethrown on purpose: the background worker still owns eventual delivery; this is only the inline courtesy that closes the reload race.
+            sp.GetRequiredService<ILogger<EventDetailClient>>().LogWarning(
+                ex, "Inline outbox drain after booking on slot {SlotId} failed; the background worker will retry.", slotId);
         }
     }
 
@@ -1038,7 +1082,7 @@ public sealed class EventDetailClient : IEventDetailClient
 
         // #7480 / DEC-282 (#8781) — a practitioner's class in this studio's hall is queued for as the person's own actor under the hall's tenant,
         // never as a studio Client: no CRM record is minted for them and the host sees a number (D27-G2). Flag off, it is queued as before.
-        var actorRoute = sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId);
+        var actorRoute = sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId, detail.Confidential);
 
         // #3745 — the launch gate: joining a waitlist is a commitment the studio makes to a person, the
         // same class of thing #3671/#3672/#3684/#3655 are still not ready to honour before 28.08.
@@ -1047,20 +1091,8 @@ public sealed class EventDetailClient : IEventDetailClient
         if (!bookingOpen)
             return RegisterOutcome.BookingNotOpen;
 
-        // #4787 — same gate as RegisterAsync above, for the same reason: joining a waitlist is a
-        // commitment the studio makes to a person, so it is gated exactly like booking a seat directly.
-        // #5317 — and it takes the same escape, for the same reason: "gated exactly like booking a seat"
-        // has to keep holding when the booking gate changes, or the waitlist becomes the way around it.
-        var hasVerifiedPhone = await sp.GetRequiredService<FlowOS.Web.Booking.ActorPhoneConfirmationLookup>()
-            .HasVerifiedPhoneAsync(actor.Value, cancellationToken).ConfigureAwait(false);
-        var emailConfirmed = await sp.GetRequiredService<ActorEmailConfirmationLookup>()
-            .IsConfirmedAsync(actor.Value, cancellationToken).ConfigureAwait(false);
-        if (!emailConfirmed && !hasVerifiedPhone)
-            return RegisterOutcome.EmailNotConfirmed;
-
-        // #4788 — its own outcome, not folded into EmailNotConfirmed: the two refusals send the person to
-        // two different places. The lookup answers false whenever the gate is switched off, which it is by
-        // default, so this costs one read and refuses nobody until the owner turns it on.
+        // #4788 — the lookup answers false whenever the gate is switched off, which it is by default, so
+        // this costs one read and refuses nobody until the owner turns it on.
         var phoneUnverifiedAndGated = await sp.GetRequiredService<FlowOS.Web.Booking.ActorPhoneConfirmationLookup>()
             .IsUnverifiedAndGatedAsync(actor.Value, cancellationToken).ConfigureAwait(false);
         if (phoneUnverifiedAndGated)
@@ -1085,14 +1117,7 @@ public sealed class EventDetailClient : IEventDetailClient
                     // this path resolved and passed nothing, so a class's own instructor could queue for (and
                     // be promoted into) their own full class with no domain-level refusal at all.
                     BookerIsSlotInstructor: detail.InstructorActorId == actor.Value,
-                    // #5317 — this path passed NEITHER contact-channel flag, so the early returns above were
-                    // the only thing enforcing the gate here and the aggregate guard was a lock with nothing
-                    // wired to it. RegisterAsync re-passes its flags for exactly this reason (#4787/#4788);
-                    // the waitlist path was simply never brought along. Noticed while making the two paths
-                    // agree on the escape — they could not agree on a rule only one of them stated.
-                    BookerEmailNotConfirmed: !emailConfirmed,
                     BookerPhoneNotConfirmed: phoneUnverifiedAndGated,
-                    BookerHasVerifiedPhone: hasVerifiedPhone,
                     // #6767 — an individual session has one seat and no queue. Resolved from the aggregate's own
                     // event type via the detail already loaded, never from the caller.
                     SlotIsIndividual: detail.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual)),
@@ -1160,25 +1185,16 @@ public sealed class EventDetailClient : IEventDetailClient
         if (detail is null)
             return null;
 
-        // #7479 — a slot with no studio is booked by the person's own actor, with no CRM client to look through.
-        if (detail.TenantId is null)
-        {
-            var own = await sp.GetRequiredService<IBookingRepository>()
-                .FindByActorSubjectAsync(actor, cancellationToken).ConfigureAwait(false);
-            return own.FirstOrDefault(b => b.SlotId == new SlotId(slotId) && b.Status == BookingStatus.Confirmed)?.Id.Value;
-        }
+        // #11737 — a class in a rented hall carries the hall's tenant and is booked as the person's own actor (#7480), so the tenant does not say how the booking is keyed.
+        return (await FindMyBookingAsync(sp, detail, slotId, actor, cancellationToken).ConfigureAwait(false))?.Id.Value;
+    }
 
-        var tenantId = RequireTenantId(detail);
-        var client = await sp.GetRequiredService<IClientRepository>().FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
-        if (client is null)
-            return null;
-
-        var bookings = await sp.GetRequiredService<IBookingRepository>()
-            .GetByClientAsync(tenantId, new ClientId(client.Id.Value), 0, 200, cancellationToken)
-            .ConfigureAwait(false);
-
-        var active = bookings.FirstOrDefault(b => b.SlotId == new SlotId(slotId) && b.Status == BookingStatus.Confirmed);
-        return active?.Id.Value;
+    public async Task<bool> IsMyBookingActorKeyedAsync(Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var own = await scope.ServiceProvider.GetRequiredService<IBookingRepository>()
+            .FindByActorSubjectAsync(actor, cancellationToken).ConfigureAwait(false);
+        return own.Any(b => b.Id.Value == bookingId);
     }
 
     public async Task<AttendanceMode?> GetMyAttendanceModeAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
@@ -1396,7 +1412,7 @@ public sealed class EventDetailClient : IEventDetailClient
         IServiceProvider sp, EventDetailDto detail, TenantId tenantId, CancellationToken cancellationToken)
     {
         var paymentsClient = sp.GetRequiredService<IPaymentProviderConnectionsClient>();
-        var policy = await paymentsClient.GetPaymentTimingPolicyAsync(tenantId.Value, cancellationToken).ConfigureAwait(false);
+        var policy = await paymentsClient.GetEffectivePaymentTimingPolicyAsync(tenantId.Value, detail.Owner.PractitionerActorId(), cancellationToken).ConfigureAwait(false);
         var connections = await paymentsClient.GetConnectionsAsync(detail.Owner.ToSubject(), cancellationToken).ConfigureAwait(false);
         // #5581 — shared with BookingPage.razor and CreateSlotPage.razor via
         // BookingPaymentFlowResolver.AnyConnectedRailCanCharge, so this can no longer drift the way it
@@ -1487,9 +1503,12 @@ public sealed class EventDetailClient : IEventDetailClient
         var canPay = status.CanPay
             && ChargeKopecks(status, booking?.IsDiscountedTrial ?? false, detail.PriceKopecks ?? 0) is not null;
         // DEC-260 D23-K7 — «На місці» offers a way only while the space takes cash or has a terminal connected.
-        var settings = await sp.GetRequiredService<GetTenantPaymentSettingsQueryHandler>()
-            .HandleAsync(new GetTenantPaymentSettingsQuery(tenantId), cancellationToken).ConfigureAwait(false);
-        var onSiteAvailable = settings.CashAccepted;
+        // #11745 / D52-X48 — a teacher's cash is her own word (not set = accepted); the hall's «no cash» does not bind her.
+        var onSiteAvailable = detail.Owner.PractitionerActorId() is { } teacher
+            ? (await sp.GetRequiredService<GetPractitionerPaymentPolicyQueryHandler>()
+                .HandleAsync(new GetPractitionerPaymentPolicyQuery(new PlatformActorId(teacher)), cancellationToken).ConfigureAwait(false)).CashAccepted ?? true
+            : (await sp.GetRequiredService<GetTenantPaymentSettingsQueryHandler>()
+                .HandleAsync(new GetTenantPaymentSettingsQuery(tenantId), cancellationToken).ConfigureAwait(false)).CashAccepted;
         if (!onSiteAvailable)
         {
             var connections = await sp.GetRequiredService<IPaymentProviderConnectionRepository>()
@@ -1497,12 +1516,25 @@ public sealed class EventDetailClient : IEventDetailClient
             onSiteAvailable = connections.Any(x => x.Status == PaymentProviderConnectionStatus.Connected && !x.Provider.IsOnline());
         }
 
-        return new BookingPaymentState(flow, OwedKopecks(status, detail.PriceKopecks ?? 0), canPay, status.HasOutstandingDebt, mark, status.OrderAmountDueKopecks, status.PayByUtc, onSiteAvailable);
+        // #11046 — the online acquirers the owner has connected: two of them make the pay step a choice (board PayTwoOnline).
+        var onlineProviders = await sp.GetRequiredService<GenerateOnlineCheckoutHandler>()
+            .ConnectedOnlineProvidersAsync(detail.Owner.ToPayee(), cancellationToken).ConfigureAwait(false);
+        // An abandoned checkout that can be resumed comes back whichever acquirer the payer now picks (the provider-facing reference is unique per booking), so no choice is offered beside it:
+        // the sheet shows the one acquirer that checkout is on, and the checkout is asked with no choice.
+        if (status.CanResumeCheckout && status.AttemptProvider is { } attemptProvider)
+            onlineProviders = [attemptProvider];
+
+        return new BookingPaymentState(flow, OwedKopecks(status, detail.PriceKopecks ?? 0), canPay, status.HasOutstandingDebt, mark, status.OrderAmountDueKopecks, status.PayByUtc, onSiteAvailable, onlineProviders);
     }
+
+    public Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
+        Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
+        string returnUrl, CancellationToken cancellationToken)
+        => InitiateBookingPaymentAsync(slotId, bookingId, actor, callbackUrl, monobankWebHookUrl, returnUrl, provider: null, cancellationToken);
 
     public async Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
         Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
-        string returnUrl, CancellationToken cancellationToken)
+        string returnUrl, PaymentProvider? provider, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -1522,6 +1554,20 @@ public sealed class EventDetailClient : IEventDetailClient
         // another student's class title and amount. Ownership is asserted here rather than trusted from the
         // two current call sites, both of which happen to derive the id from GetMyBookingIdAsync: a contract
         // that holds only while every caller remembers it is not a contract.
+        // #11737 — a booking made as the actor (a practitioner's class in this hall) has no studio client: the actor is the payer and, as on the order provisioned at
+        // confirmation, nobody is named (#7480). The same three facts are asked of it as of a client's booking.
+        var ownByActor = (await sp.GetRequiredService<IBookingRepository>().FindByActorSubjectAsync(actor, cancellationToken).ConfigureAwait(false))
+            .FirstOrDefault(b => b.Id.Value == bookingId && b.TenantIdOrNull == tenantId && b.SlotId == new SlotId(slotId) && b.Status == BookingStatus.Confirmed);
+        if (ownByActor is not null)
+        {
+            return await OpenCheckoutAsync(
+                sp, detail, tenantId, ownByActor,
+                payer: async () => (
+                    await sp.GetRequiredService<IPaymentPayerResolver>().ResolveFromActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false),
+                    null),
+                callbackUrl, monobankWebHookUrl, returnUrl, cancellationToken, provider).ConfigureAwait(false);
+        }
+
         var client = await sp.GetRequiredService<IClientRepository>()
             .FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
         if (client is null)
@@ -1544,7 +1590,7 @@ public sealed class EventDetailClient : IEventDetailClient
                 // reusing it costs nothing here and keeps this in step with the host-manual paths (RecordOfflinePaymentCommand
                 // et al.), which all thread the same FirstName/LastName join.
                 $"{client.FirstName} {client.LastName}".Trim()),
-            callbackUrl, monobankWebHookUrl, returnUrl, cancellationToken).ConfigureAwait(false);
+            callbackUrl, monobankWebHookUrl, returnUrl, cancellationToken, provider).ConfigureAwait(false);
     }
 
     // #9365 — a guest with no account pays by the same checkout. The booking is theirs by the personal link's token alone, so the token
@@ -1585,13 +1631,13 @@ public sealed class EventDetailClient : IEventDetailClient
                     .FindAsync(new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(booking.ClientId.Value), tenantId, cancellationToken).ConfigureAwait(false);
                 return (payerClientId, client is null ? null : $"{client.FirstName} {client.LastName}".Trim());
             },
-            callbackUrl, monobankWebHookUrl, returnUrl, cancellationToken).ConfigureAwait(false);
+            callbackUrl, monobankWebHookUrl, returnUrl, cancellationToken, provider: null).ConfigureAwait(false);
     }
 
     private static async Task<OnlineCheckoutResult?> OpenCheckoutAsync(
         IServiceProvider sp, EventDetailDto detail, TenantId tenantId, FlowOS.Modules.Booking.Domain.Entities.Booking booking,
         Func<Task<(PaymentClientId PayerClientId, string? DisplayName)>> payer, string callbackUrl, string monobankWebHookUrl, string returnUrl,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, PaymentProvider? provider = null)
     {
         var orderId = BookingPaymentOrderId.For(booking.Id.Value);
 
@@ -1637,7 +1683,7 @@ public sealed class EventDetailClient : IEventDetailClient
                 // #4544 — the class's owner takes the money (DEC-094 rule 1), not the venue.
                 tenantId, detail.Owner.ToPayee(), payerClientId, orderId,
                 chargeKopecks, detail.Title, callbackUrl, monobankWebHookUrl, returnUrl,
-                ClientDisplayName: clientDisplayName),
+                ClientDisplayName: clientDisplayName, Provider: provider),
             cancellationToken).ConfigureAwait(false);
     }
 

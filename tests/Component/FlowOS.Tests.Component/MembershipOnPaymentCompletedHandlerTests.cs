@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Memberships.Application.Queries;
@@ -293,6 +294,91 @@ public sealed class MembershipOnPaymentCompletedHandlerTests
         await memberships.DidNotReceive().AddAsync(Arg.Any<Membership>(), Arg.Any<CancellationToken>());
     }
 
+    // D52-X39 (#11551) — a gift purchase pays for a membership of ANOTHER person: the payer gets none, one gift is issued from the snapshot, dated by the payment, and saved with the purchase.
+    [Fact]
+    public async Task AGiftPurchase_IssuesTheGift_AndGivesThePayerNoMembership()
+    {
+        var purchase = GiftPurchase();
+        var memberships = MembershipRepository();
+        var purchases = PurchaseRepository(purchase);
+        var gifts = Substitute.For<IMembershipGiftRepository>();
+        var message = Message(purchase);
+
+        await Handler(purchase, memberships, purchases: purchases, gifts: gifts).HandleAsync(message, CancellationToken.None);
+
+        await memberships.DidNotReceive().AddAsync(Arg.Any<Membership>(), Arg.Any<CancellationToken>());
+        var gift = (MembershipGift)Assert.Single(gifts.ReceivedCalls()).GetArguments()[0]!;
+        Assert.Equal(GiftState.Issued, gift.State);
+        Assert.Equal(_tenant, gift.TenantId);
+        Assert.Equal(purchase.Id.Value, gift.PurchaseId);
+        Assert.Equal("Марія", gift.RecipientName);
+        // The studio's calendar day of the payment, six months on, to its last second.
+        var studio = new StudioTime(new ConfigurationBuilder().Build());
+        Assert.Equal(studio.EndOfDayExclusive(studio.ToDisplay(gift.IssuedAt).Date.AddMonths(6)).AddSeconds(-1), gift.ValidUntil);
+        Assert.Equal(JsonSerializer.Deserialize<PaymentCompleted>(message.Payload)!.OccurredAt, gift.IssuedAt);
+        Assert.Equal(MembershipPurchaseStatus.Completed, purchase.Status);
+        Assert.Equal(gift.Id, purchase.GiftId);
+        Assert.Null(purchase.MembershipId);
+        await purchases.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // D52-X39b — money a person confirmed by hand is recorded on the gift; a provider's confirmation names nobody.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AGiftRecordsWhoConfirmedByHand(bool byHand)
+    {
+        var purchase = GiftPurchase();
+        var gifts = Substitute.For<IMembershipGiftRepository>();
+        Guid? person = byHand ? Guid.NewGuid() : null;
+        var accepted = new PaymentAccepted(
+            _tenant, PaymentId.New(), MembershipPurchaseOrderId.For(purchase.Id.Value), "cash", Asked, null,
+            person is { } id ? new PlatformActorId(id) : null);
+        var message = OutboxMessage.For(_tenant, typeof(PaymentAccepted).FullName!, JsonSerializer.Serialize(accepted), Asked);
+        var handler = new MembershipOnPaymentAcceptedHandler(
+            PurchaseRepository(purchase), MembershipRepository(), gifts, new StudioTime(new ConfigurationBuilder().Build()), NullLogger<MembershipOnPaymentAcceptedHandler>.Instance);
+
+        await handler.HandleAsync(message, CancellationToken.None);
+
+        var gift = (MembershipGift)Assert.Single(gifts.ReceivedCalls()).GetArguments()[0]!;
+        Assert.Equal(person, gift.ConfirmedBy?.Value);
+    }
+
+    [Fact]
+    public async Task ARedeliveredSettlementOfAGift_IssuesNoSecondGift()
+    {
+        var purchase = GiftPurchase();
+        var gifts = Substitute.For<IMembershipGiftRepository>();
+        var handler = Handler(purchase, MembershipRepository(), gifts: gifts);
+        var message = Message(purchase);
+
+        await handler.HandleAsync(message, CancellationToken.None);
+        await handler.HandleAsync(message, CancellationToken.None);
+
+        await gifts.Received(1).AddAsync(Arg.Any<MembershipGift>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task MoneyOnACancelledGiftPurchase_IssuesNothing()
+    {
+        var purchase = GiftPurchase();
+        purchase.Cancel("membership_purchase.payment_expired", Asked);
+        var gifts = Substitute.For<IMembershipGiftRepository>();
+
+        await Handler(purchase, MembershipRepository(), gifts: gifts).HandleAsync(Message(purchase), CancellationToken.None);
+
+        await gifts.DidNotReceive().AddAsync(Arg.Any<MembershipGift>(), Arg.Any<CancellationToken>());
+        Assert.Equal(MembershipPurchaseStatus.Cancelled, purchase.Status);
+    }
+
+    private static readonly DateTimeOffset Asked = new(2026, 11, 27, 10, 0, 0, TimeSpan.Zero);
+
+    private MembershipPurchase GiftPurchase()
+    {
+        var plan = MembershipPlan.Create(_tenant, "8 занять", 8, false, 60, priceKopecks: 160000, giftValidMonths: 6);
+        return MembershipPurchase.RequestGift(plan, new MembershipClientId(_clientId), PlatformActorId.New(), "Марія", null, Asked);
+    }
+
     private MembershipPurchase Purchase(
         string planName = "Безліміт на місяць",
         int visits = 0,
@@ -315,9 +401,11 @@ public sealed class MembershipOnPaymentCompletedHandlerTests
         MembershipPurchase purchase,
         IMembershipRepository memberships,
         StudioTime? studioTime = null,
-        IMembershipPurchaseRepository? purchases = null) =>
+        IMembershipPurchaseRepository? purchases = null,
+        IMembershipGiftRepository? gifts = null) =>
         new(purchases ?? PurchaseRepository(purchase),
             memberships,
+            gifts ?? Substitute.For<IMembershipGiftRepository>(),
             studioTime ?? new StudioTime(new ConfigurationBuilder().Build()),
             NullLogger<MembershipOnPaymentCompletedHandler>.Instance);
 

@@ -85,6 +85,103 @@ public sealed class PaymentTransitionGuardTests
     public void MarkRefundRejected_OnARefundThatAlreadySettled_IsRefused() =>
         AssertInvalidTransition(() => SettledRefund().MarkRefundRejected("provider_declined", Now));
 
+    // #10937 — a refund closed as never opened that the bank then reports as made: the one route from RefundFailed to Completed.
+    [Fact]
+    public void MarkRefundConfirmedAfterClosure_OnARejectedRefund_CompletesItAndForgetsTheFailure()
+    {
+        var refund = RefundAttempt();
+        refund.MarkRefundRejected("terminal.link_never_used", Now);
+        refund.ClearDomainEvents();
+
+        refund.MarkRefundConfirmedAfterClosure(Now);
+
+        Assert.Equal(PaymentStatus.Completed, refund.Status);
+        Assert.Equal(Now, refund.CompletedAt);
+        Assert.Null(refund.FailureCode);
+        Assert.Null(refund.FailedAt);
+        Assert.Single(refund.DomainEvents.OfType<FlowOS.Modules.Payments.Domain.Events.PaymentRefundConfirmed>());
+    }
+
+    [Fact]
+    public void MarkRefundConfirmedAfterClosure_OnARefundThatWasNeverClosed_IsRefused() =>
+        AssertInvalidTransition(() => RefundAttempt().MarkRefundConfirmedAfterClosure(Now));
+
+    [Fact]
+    public void MarkRefundConfirmedAfterClosure_OnARefundThatAlreadySettled_IsRefused() =>
+        AssertInvalidTransition(() => SettledRefund().MarkRefundConfirmedAfterClosure(Now));
+
+    // #10937 layer 7 — a refund the provider cannot confirm is flagged for the host; the attempt stays Pending and keeps the order's refund slot.
+    [Fact]
+    public void MarkRefundUnconfirmed_FlagsAPendingRefundOnce_AndKeepsItsStatusAndFirstTime()
+    {
+        var refund = RefundAttempt();
+        refund.ClearDomainEvents();
+
+        refund.MarkRefundUnconfirmed(Now);
+        refund.MarkRefundUnconfirmed(Now.AddHours(5));
+
+        Assert.Equal(PaymentStatus.Pending, refund.Status);
+        Assert.Equal(Now, refund.RefundUnconfirmedAt);
+        Assert.Single(refund.DomainEvents.OfType<FlowOS.Modules.Payments.Domain.Events.PaymentRefundUnconfirmed>());
+    }
+
+    [Fact]
+    public void MarkRefundUnconfirmed_OnARefundThatAlreadySettled_IsRefused() =>
+        AssertInvalidTransition(() => SettledRefund().MarkRefundUnconfirmed(Now));
+
+    [Fact]
+    public void MarkRefundUnconfirmed_OnAChargeRow_IsRefused() =>
+        Assert.Equal("payment.refund_confirm_requires_refund_kind", Assert.Throws<InvalidOperationException>(() => Pending().MarkRefundUnconfirmed(Now)).Message);
+
+    [Fact]
+    public void ConfirmUnconfirmedRefundByHost_CompletesTheAttempt_AttestedByThePerson()
+    {
+        var refund = RefundAttempt();
+        refund.MarkRefundUnconfirmed(Now);
+        refund.ClearDomainEvents();
+
+        refund.ConfirmUnconfirmedRefundByHost("actor-1", Now.AddHours(30));
+
+        Assert.Equal(PaymentStatus.Completed, refund.Status);
+        Assert.Equal(Now.AddHours(30), refund.CompletedAt);
+        Assert.Equal(RefundSource.ManualReconciliation, refund.RefundSourceKind);
+        Assert.Equal("actor-1", refund.RefundActorId);
+        Assert.Single(refund.DomainEvents.OfType<FlowOS.Modules.Payments.Domain.Events.PaymentRefundConfirmed>());
+    }
+
+    [Fact]
+    public void RejectUnconfirmedRefundByHost_FailsTheAttempt_WithTheHostReportedCode()
+    {
+        var refund = RefundAttempt();
+        refund.MarkRefundUnconfirmed(Now);
+        refund.ClearDomainEvents();
+
+        refund.RejectUnconfirmedRefundByHost("actor-1", Now.AddHours(30));
+
+        Assert.Equal(PaymentStatus.RefundFailed, refund.Status);
+        Assert.Equal(Payment.HostReportedNotMadeCode, refund.FailureCode);
+        Assert.Equal("actor-1", refund.RefundActorId);
+        Assert.Single(refund.DomainEvents.OfType<FlowOS.Modules.Payments.Domain.Events.PaymentRefundRejected>());
+    }
+
+    // The host's key is for an attempt the provider could not confirm, not a way past the provider on any pending refund.
+    [Fact]
+    public void TheHostsChoice_OnARefundNotFlaggedUnconfirmed_IsRefused()
+    {
+        AssertInvalidTransition(() => RefundAttempt().ConfirmUnconfirmedRefundByHost("actor-1", Now));
+        AssertInvalidTransition(() => RefundAttempt().RejectUnconfirmedRefundByHost("actor-1", Now));
+    }
+
+    [Fact]
+    public void TheHostsChoice_IsFinal_AfterItWasMade()
+    {
+        var refund = RefundAttempt();
+        refund.MarkRefundUnconfirmed(Now);
+        refund.RejectUnconfirmedRefundByHost("actor-1", Now);
+
+        AssertInvalidTransition(() => refund.ConfirmUnconfirmedRefundByHost("actor-1", Now));
+    }
+
     [Fact]
     public void InitiatePosRefund_OnARefundThatIsNoLongerPending_IsRefused() =>
         AssertInvalidTransition(() => SettledRefund().InitiatePosRefund(Token, Now));

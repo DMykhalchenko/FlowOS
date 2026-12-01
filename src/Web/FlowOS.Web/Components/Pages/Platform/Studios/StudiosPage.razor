@@ -15,10 +15,12 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<StudiosPage> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject TimeProvider Clock
 
-@* Read-only studio directory (spec: docs/ui/pages/platform/studios/spec.md, #5978). Grouped by status, not
-   filtered: a suspended studio reaches the top without a control. No action, no dock — suspend / reactivate /
-   deactivate is #5979. Not a feed cell — PlatformAdmin is authorization, not a facet (DEC-075). *@
+@* Studio directory (spec: docs/ui/pages/platform/studios/spec.md, #5978; board PlatformSpaces, D34-S1, #7555): chips
+   «Усі / Призупинені / Pro» over a flat list — space with its city, tariff granted now, state. The chip «Налаштування»
+   waits for its definition (#7555); «Активність» is the later of the last booking and the last held class (Booking and Attendance, a moment and never a person). Not a feed cell —
+   PlatformAdmin is authorization, not a facet (DEC-075). *@
 
 <PageTitle>@Localizer["Studios.Heading"] — FlowOS</PageTitle>
 
@@ -43,6 +45,19 @@
                 <button type="submit" class="sd-key" disabled="@_isBusy">@Localizer["Studios.SearchKey"]</button>
             </form>
             <p class="sd-hint">@Localizer["Studios.SearchHint"]</p>
+            @if (_activityFailed)
+            {
+                @* Unknown is not «none»: a failed read leaves the column empty and says so, never a dash that reads as «no activity». *@
+                <p class="sd-hint" role="status">@Localizer["Studios.ActivityFailed"]</p>
+            }
+            @if (_page is not null)
+            {
+                <div class="sd-chips" role="group" aria-label="@Localizer["Studios.ChipsLabel"]">
+                    @Chip(StudioListFilter.All, Localizer["Studios.ChipAll"].Value, _page.CountsByStatus.Values.Sum())
+                    @Chip(StudioListFilter.Suspended, Localizer["Studios.ChipSuspended"].Value, _page.CountsByStatus.GetValueOrDefault(TenantStatus.Suspended))
+                    @Chip(StudioListFilter.Pro, Localizer["Studios.ChipPro"].Value, _page.ProCount)
+                </div>
+            }
         </div>
     }
 
@@ -80,7 +95,7 @@
                 @if (_page.Items.Count == 0)
                 {
                     <div class="sd-state" role="status">
-                        @if (_searched is null)
+                        @if (_searched is null && _filter == StudioListFilter.All)
                         {
                             <b>@Localizer["Studios.EmptyHeading"]</b>
                         }
@@ -93,9 +108,28 @@
                 }
                 else
                 {
-                    @Group(TenantStatus.Suspended, Localizer["Studios.GroupSuspended"], "hold")
-                    @Group(TenantStatus.Active, Localizer["Studios.GroupActive"], "ok")
-                    @Group(TenantStatus.Deactivated, Localizer["Studios.GroupDeactivated"], "off")
+                    <div class="sd-cols" aria-hidden="true">
+                        <span>@Localizer["Studios.ColSpace"]</span>
+                        <span>@Localizer["Studios.ColPlan"]</span>
+                        <span>@Localizer["Studios.ColState"]</span>
+                        <span>@Localizer["Studios.ColActivity"]</span>
+                    </div>
+                    <ul class="sd-rows" role="list">
+                        @foreach (var studio in _page.Items)
+                        {
+                            <li class="sd-row-item">
+                                <a class="sd-row" href="/platform/studios/@studio.Id">
+                                    <span class="sd-cell">
+                                        <span class="sd-name">@studio.Name</span>
+                                        <span class="sd-meta">@(studio.City ?? "—")</span>
+                                    </span>
+                                    <span class="sd-cell sd-plan">@(studio.HasPro ? Localizer["Studios.PlanPro"] : Localizer["Studios.PlanNone"])</span>
+                                    <span class="sd-cell"><span class="sd-pill"><i class="sd-dot @StateDot(studio.Status)" aria-hidden="true"></i>@StateText(studio.Status)</span></span>
+                                    <span class="sd-cell sd-activity">@ActivityText(studio.Id)</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
 
                     <p class="sd-cap">@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Shown"].Value, _page.Items.Count, _page.TotalMatches)</p>
                     @if (_page.Items.Count < _page.TotalMatches)
@@ -115,6 +149,11 @@
     [SupplyParameterFromQuery(Name = "q")]
     private string? Query { get; set; }
 
+    [SupplyParameterFromQuery(Name = "f")]
+    private string? FilterName { get; set; }
+
+    private StudioListFilter _filter = StudioListFilter.All;
+
     private PageState _state = PageState.Loading;
     private string _term = string.Empty;
     private string? _searched;
@@ -122,6 +161,8 @@
     private string? _message;
     private bool _isBusy;
     private StudioPage? _page;
+    private readonly Dictionary<Guid, DateTimeOffset> _activity = [];
+    private bool _activityFailed;
 
     protected override async Task OnInitializedAsync()
     {
@@ -146,22 +187,36 @@
 
         _state = PageState.Ready;
         _term = Query ?? string.Empty;
+        _filter = Enum.TryParse<StudioListFilter>(FilterName, ignoreCase: true, out var named) ? named : StudioListFilter.All;
         await SearchAsync();
         StateHasChanged();
     }
 
-    private async Task SearchAsync()
+    private Task SearchAsync() => LoadAsync(string.IsNullOrWhiteSpace(_term) ? null : _term.Trim());
+
+    // A chip keeps the term already searched, not whatever has been typed since and never submitted.
+    private async Task SetFilterAsync(StudioListFilter filter)
+    {
+        if (_isBusy || filter == _filter)
+            return;
+
+        _filter = filter;
+        await LoadAsync(_searched);
+    }
+
+    private async Task LoadAsync(string? term)
     {
         _message = null;
         _isBusy = true;
         try
         {
-            var term = string.IsNullOrWhiteSpace(_term) ? null : _term.Trim();
-            var result = await StudiosAdmin.ListAsync(term, 0, _operator, CancellationToken.None);
+            var result = await StudiosAdmin.ListAsync(term, 0, _operator, CancellationToken.None, _filter);
             if (result.Ok)
             {
                 _page = result.Value;
                 _searched = term;
+                _activity.Clear();
+                await LoadActivityAsync(_page!.Items);
             }
             else
             {
@@ -178,7 +233,7 @@
 
     // A failed first read has no rows to keep, so it searches again; a failed «show more» retries only ITS
     // window and leaves the loaded rows where they are.
-    private Task RetryAsync() => _page is null ? SearchAsync() : MoreAsync();
+    private Task RetryAsync() => _page is null ? LoadAsync(_searched) : MoreAsync();
 
     private async Task MoreAsync()
     {
@@ -190,9 +245,12 @@
         try
         {
             // Paging is the same search again for the next window, so it is audited like the first.
-            var result = await StudiosAdmin.ListAsync(_searched, _page.Items.Count, _operator, CancellationToken.None);
+            var result = await StudiosAdmin.ListAsync(_searched, _page.Items.Count, _operator, CancellationToken.None, _filter);
             if (result.Ok && result.Value is { } next)
-                _page = new StudioPage([.. _page.Items, .. next.Items], next.TotalMatches, next.CountsByStatus);
+            {
+                _page = new StudioPage([.. _page.Items, .. next.Items], next.TotalMatches, next.CountsByStatus, next.ProCount);
+                await LoadActivityAsync(next.Items);
+            }
             else
                 _message = Failure(result.Error);
         }
@@ -200,6 +258,46 @@
         {
             _isBusy = false;
         }
+    }
+
+    // Asked for the rows just drawn, a page at a time, and never for the whole set. One failure marks the read failed for the page; rows already
+    // answered keep their moment.
+    private async Task LoadActivityAsync(IReadOnlyList<StudioListItem> items)
+    {
+        if (items.Count == 0)
+            return;
+
+        var result = await StudiosAdmin.GetActivityAsync([.. items.Select(i => i.Id)], _operator, CancellationToken.None);
+        if (result.Ok && result.Value is { } found)
+        {
+            _activityFailed = false;
+            foreach (var (studio, at) in found)
+                _activity[studio] = at;
+        }
+        else
+        {
+            _activityFailed = true;
+            Logger.LogWarning("The studio activity read failed: {Error}", result.Error);
+        }
+    }
+
+    // «сьогодні» / «вчора» / «N дн. тому» within a week, then the date — in the studio's own days. None is a dash; a failed read draws nothing.
+    private string ActivityText(Guid studio)
+    {
+        if (_activityFailed)
+            return string.Empty;
+        if (!_activity.TryGetValue(studio, out var at))
+            return "—";
+
+        var today = StudioTime.ToDisplay(Clock.GetUtcNow()).Date;
+        var day = StudioTime.ToDisplay(at).Date;
+        return (today - day).Days switch
+        {
+            <= 0 => Localizer["Studios.ActivityToday"],
+            1 => Localizer["Studios.ActivityYesterday"],
+            < 7 => string.Format(CultureInfo.CurrentCulture, Localizer["Studios.ActivityDaysAgo"].Value, (today - day).Days),
+            _ => day.ToString(day.Year == today.Year ? "d MMM" : "d MMM yyyy", CultureInfo.CurrentCulture),
+        };
     }
 
     private string Failure(string? error) => error == StudiosAdminClient.ErrorAuditFailed
@@ -225,43 +323,23 @@
             parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer[key].Value, n));
     }
 
-    private RenderFragment Group(TenantStatus status, string heading, string dot) => @<text>
-        @{
-            var rows = _page!.Items.Where(i => i.Status == status).ToList();
-        }
-        @if (rows.Count > 0)
-        {
-            <h2 class="sd-group">@heading · @rows.Count</h2>
-            <ul class="sd-rows" role="list">
-                @foreach (var studio in rows)
-                {
-                    <li class="sd-row-item">
-                        <a class="sd-row" href="/platform/studios/@studio.Id">
-                            <span class="sd-name">@studio.Name</span>
-                            <span class="sd-meta">/s/@studio.Slug · @string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Owners"].Value, studio.OwnerCount)</span>
-                            <span class="sd-pill"><i class="sd-dot @dot" aria-hidden="true"></i>@StatusText(studio)</span>
-                        </a>
-                    </li>
-                }
-            </ul>
-        }
-    </text>;
+    private RenderFragment Chip(StudioListFilter filter, string label, int count) => @<button type="button"
+            class="sd-chip @(_filter == filter ? "sd-chip-on" : null)" aria-pressed="@(_filter == filter ? "true" : "false")"
+            disabled="@_isBusy" @onclick="() => SetFilterAsync(filter)">@label @count</button>;
 
-    private string StatusText(StudioListItem studio)
+    private string StateText(TenantStatus status) => status switch
     {
-        var name = studio.Status switch
-        {
-            TenantStatus.Suspended => Localizer["Studios.StatusSuspended"].Value,
-            TenantStatus.Deactivated => Localizer["Studios.StatusDeactivated"].Value,
-            _ => Localizer["Studios.StatusActive"].Value,
-        };
+        TenantStatus.Suspended => Localizer["Studios.StateSuspended"],
+        TenantStatus.Deactivated => Localizer["Studios.StateClosed"],
+        _ => Localizer["Studios.StateActive"],
+    };
 
-        // «Since» is derived from the audit trail; a studio whose change predates it has none and says nothing
-        // rather than inventing a date.
-        return studio.StatusSinceUtc is { } since
-            ? string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Since"].Value, name, StudioTime.ToDisplay(since).ToString("d MMM", CultureInfo.CurrentCulture))
-            : name;
-    }
+    private static string StateDot(TenantStatus status) => status switch
+    {
+        TenantStatus.Suspended => "hold",
+        TenantStatus.Deactivated => "off",
+        _ => "ok",
+    };
 
     private enum PageState { Loading, Ready, Denied }
 }

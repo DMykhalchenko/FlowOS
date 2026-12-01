@@ -367,6 +367,23 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #11449 L5: the keys read oldest first, the order they were added; two added at the same moment fall back to their credential id.
+    [Fact]
+    public void Passkeys_ListOldestFirst_ThenByCredentialId()
+    {
+        static UserPasskeyInfo Key(byte id, int day) =>
+            new([id], [4], new DateTimeOffset(2026, 10, day, 0, 0, 0, TimeSpan.Zero), 0, null, false, false, false, [5], [6]);
+        _fakePasskeys = [Key(9, 1), Key(1, 3), Key(5, 1)];
+        WireUp(UserWithPhone(), []);
+
+        var cut = RenderBody();
+
+        string[] expected = [.. new byte[] { 5, 9, 1 }.Select(id => System.Buffers.Text.Base64Url.EncodeToString([id]))];
+        cut.WaitForAssertion(() => Assert.Equal(
+            expected,
+            cut.FindAll("form[action='/account/passkey/remove'] input[name='CredentialId']").Select(i => i.GetAttribute("value")!).ToArray()));
+    }
+
     // #7147 — with no passkey registered the row says so and offers the add control, hidden until the browser has WebAuthn.
     [Fact]
     public void Passkey_WithNone_SaysNotAdded_AndOffersAHiddenAdd()
@@ -676,7 +693,46 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
             Assert.Equal(2, rows.Count);
             Assert.All(rows, r => Assert.Equal("true", r.QuerySelector("button[role=switch]")!.GetAttribute("aria-checked")));
             Assert.Equal(["Phone", "Email"], rows.Select(r => r.GetAttribute("data-channel")!).ToArray());
-            Assert.All(rows, r => Assert.Equal("Show to teachers", r.QuerySelector(".sec-share-title")!.TextContent.Trim()));
+            Assert.All(rows, r => Assert.Equal("Teachers can see it", r.QuerySelector(".sec-share-title")!.TextContent.Trim()));
+            Assert.All(rows, r => Assert.Equal("Teachers", r.GetAttribute("data-audience")));
+        });
+    }
+
+    // D52-X7b (boards SecurityFull, SecurityFullShareOff): behind the spaces flag a channel has TWO switches, «Бачать викладачі» and «Бачать простори» — one for both audiences showed «on» while teachers could not see the contact.
+    [Fact]
+    public void WithTheSpaceFlagOn_EachChannelHasTwoSwitches_OneForTeachersAndOneForSpaces_EachWhereItIs()
+    {
+        WireUp(UserWithPhone(), []);
+        Services.AddSingleton<IContactSharingClient>(new FakeContactSharing(new ContactSharingDto(true, false, false, PhoneWithSpaces: true, EmailWithSpaces: false, SpacesSwitches: true)));
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll(".sec-share");
+            Assert.Equal(4, rows.Count);
+            Assert.Equal(["Phone/Teachers", "Phone/Spaces", "Email/Teachers", "Email/Spaces"], rows.Select(r => r.GetAttribute("data-channel") + "/" + r.GetAttribute("data-audience")).ToArray());
+            Assert.Equal(["Teachers can see it", "Spaces can see it", "Teachers can see it", "Spaces can see it"], rows.Select(r => r.QuerySelector(".sec-share-title")!.TextContent.Trim()).ToArray());
+            Assert.Equal(["false", "true", "false", "false"], rows.Select(r => r.QuerySelector("button[role=switch]")!.GetAttribute("aria-checked")!).ToArray());
+        });
+    }
+
+    [Fact]
+    public void TheSpacesSwitch_WritesTheSpacesAudience_AndLeavesTheTeachersSwitchAlone()
+    {
+        WireUp(UserWithPhone(), []);
+        var sharing = new FakeContactSharing(new ContactSharingDto(true, false, false, PhoneWithSpaces: true, EmailWithSpaces: false, SpacesSwitches: true));
+        Services.AddSingleton<IContactSharingClient>(sharing);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".sec-share").Count));
+
+        cut.Find(".sec-share[data-channel=Phone][data-audience=Spaces] button[role=switch]").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal((TeacherContactDisclosureKind.Phone, FlowOS.Modules.Relationships.Domain.ValueObjects.ContactAudience.Spaces, false), Assert.Single(sharing.Writes));
+            Assert.Equal("false", cut.Find(".sec-share[data-channel=Phone][data-audience=Spaces] button[role=switch]").GetAttribute("aria-checked"));
+            Assert.Equal("false", cut.Find(".sec-share[data-channel=Phone][data-audience=Teachers] button[role=switch]").GetAttribute("aria-checked"));
         });
     }
 
@@ -706,7 +762,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal((TeacherContactDisclosureKind.Phone, false), Assert.Single(sharing.Writes));
+            Assert.Equal((TeacherContactDisclosureKind.Phone, FlowOS.Modules.Relationships.Domain.ValueObjects.ContactAudience.Teachers, false), Assert.Single(sharing.Writes));
             Assert.Equal("false", cut.Find(".sec-share[data-channel=Phone] button[role=switch]").GetAttribute("aria-checked"));
             Assert.Equal("true", cut.Find(".sec-share[data-channel=Email] button[role=switch]").GetAttribute("aria-checked"));
         });
@@ -732,16 +788,23 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     private sealed class FakeContactSharing(ContactSharingDto state) : IContactSharingClient
     {
         public bool Refuse { get; init; }
-        public List<(TeacherContactDisclosureKind Channel, bool Shared)> Writes { get; } = [];
+        public List<(TeacherContactDisclosureKind Channel, FlowOS.Modules.Relationships.Domain.ValueObjects.ContactAudience Audience, bool Shared)> Writes { get; } = [];
         private ContactSharingDto _state = state;
 
         public Task<ContactSharingDto> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(_state);
 
-        public Task SetAsync(PlatformActorId actorId, TeacherContactDisclosureKind channel, bool shared, CancellationToken cancellationToken)
+        public Task SetAsync(PlatformActorId actorId, TeacherContactDisclosureKind channel, FlowOS.Modules.Relationships.Domain.ValueObjects.ContactAudience audience, bool shared, CancellationToken cancellationToken)
         {
             if (Refuse) throw new InvalidOperationException("student.profile_not_found");
-            Writes.Add((channel, shared));
-            _state = channel == TeacherContactDisclosureKind.Phone ? _state with { Phone = shared } : _state with { Email = shared };
+            Writes.Add((channel, audience, shared));
+            var spaces = audience == FlowOS.Modules.Relationships.Domain.ValueObjects.ContactAudience.Spaces;
+            _state = (channel, spaces) switch
+            {
+                (TeacherContactDisclosureKind.Phone, false) => _state with { Phone = shared },
+                (TeacherContactDisclosureKind.Phone, true) => _state with { PhoneWithSpaces = shared },
+                (_, false) => _state with { Email = shared },
+                _ => _state with { EmailWithSpaces = shared },
+            };
             return Task.CompletedTask;
         }
     }

@@ -39,5 +39,9 @@ public interface ITelegramSignInCodeRepository
     /// </remarks>
     Task<TelegramSignInCode?> FindClaimedUnresolvedAsync(long telegramUserId, CancellationToken cancellationToken);
 
+    /// <summary>How many sign-in codes were minted in the window — a count, for the platform home's weekly numbers (#7553). The
+    /// rows are IPlatformGlobal: a code belongs to a browser session, not to a studio.</summary>
+    Task<int> CountIssuedAsync(DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

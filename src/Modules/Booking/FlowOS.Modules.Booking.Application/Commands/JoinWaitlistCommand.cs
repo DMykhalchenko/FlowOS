@@ -24,23 +24,18 @@ public sealed record JoinWaitlistCommand(
     bool BookerIsSlotInstructor,
     // #3745 — see WaitlistEntry.Join's tenantBookingClosed for why this trails and defaults false.
     bool TenantBookingClosed = false,
-    // #4787 — see WaitlistEntry.Join's bookerEmailNotConfirmed for why this trails and defaults false.
-    bool BookerEmailNotConfirmed = false,
     bool BookerPhoneNotConfirmed = false,
-    // #5317 — see WaitlistEntry.Join's bookerHasVerifiedPhone.
-    bool BookerHasVerifiedPhone = false,
     // #6767 — see WaitlistEntry.Join's slotIsIndividual.
     bool SlotIsIndividual = false)
 {
     public JoinWaitlistCommand(
         TenantId TenantId, ClientId ClientId, SlotId SlotId, int SlotCapacity, DateTimeOffset SlotStartUtc,
         bool SlotStatusIsBookingOpen, bool BookerIsSlotInstructor, bool TenantBookingClosed = false,
-        bool BookerEmailNotConfirmed = false, bool BookerPhoneNotConfirmed = false, bool BookerHasVerifiedPhone = false,
-        bool SlotIsIndividual = false)
+        bool BookerPhoneNotConfirmed = false, bool SlotIsIndividual = false)
         : this(
             TenantId, BookingSubject.OfClient(ClientId), SlotId, SlotCapacity, SlotStartUtc, SlotStatusIsBookingOpen,
-            BookerIsSlotInstructor, TenantBookingClosed, BookerEmailNotConfirmed, BookerPhoneNotConfirmed,
-            BookerHasVerifiedPhone, SlotIsIndividual)
+            BookerIsSlotInstructor, TenantBookingClosed, BookerPhoneNotConfirmed,
+            SlotIsIndividual)
     {
     }
 }
@@ -94,8 +89,8 @@ public sealed class JoinWaitlistHandler
         var entry = WaitlistEntry.Join(
             command.TenantId, command.Subject, command.SlotId, command.BookerIsSlotInstructor,
             slotAtCapacity, duplicate is not null, command.SlotStatusIsBookingOpen, nextPosition,
-            command.SlotStartUtc, _clock.GetUtcNow(), hasActiveBooking, command.TenantBookingClosed, command.BookerEmailNotConfirmed, command.BookerPhoneNotConfirmed,
-            command.BookerHasVerifiedPhone, command.SlotIsIndividual);
+            command.SlotStartUtc, _clock.GetUtcNow(), hasActiveBooking, command.TenantBookingClosed, command.BookerPhoneNotConfirmed,
+            command.SlotIsIndividual);
 
         await _waitlist.AddAsync(entry, cancellationToken).ConfigureAwait(false);
         await _waitlist.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

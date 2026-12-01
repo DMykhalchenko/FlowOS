@@ -1994,6 +1994,101 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     private void WizardFlagOn() => Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
         new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard));
 
+    // ── #11720: «Дублювати» of a teacher's own class in a rented hall opens in the wizard as her own class ──
+
+    private static SlotEditDto OwnRentedSlot(Guid id, Guid studio, Guid hall) =>
+        EditableSlot(id, hall: null, start: new DateTimeOffset(2020, 1, 6, 16, 30, 0, TimeSpan.Zero)) with { Location = "Камерний зал", RentedStudioId = studio, RentedHallId = hall };
+
+    private EventWizardHost OpenOwnClone(Guid actor, Guid id, Guid leasedStudio, Guid leasedHall)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf));
+        Services.AddSingleton<FlowOS.Web.Leasing.IHostLeaseClient>(new FixedHostLeaseClient(leasedStudio, actor, leasedHall, "Камерний зал", "Йога-лофт «Тиша»"));
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={id}");
+
+        var cut = RenderPage(actorId: actor);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wiz")));
+        return cut.FindComponent<EventWizardHost>().Instance;
+    }
+
+    [Fact]
+    public void EventWizardSelf_ACloneOfAnOwnClassInARentedHall_OpensTheWizardAsHerOwnClass_WithTheCoveringRentalChosen()
+    {
+        var actor = Guid.NewGuid();
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _scheduleClient.VenuelessSlotForEdit = OwnRentedSlot(id, studio, hall);
+
+        var host = OpenOwnClone(actor, id, studio, hall);
+
+        Assert.True(host.Resume!.IsSelf);
+        Assert.False(host.Resume.IsEditing);
+        Assert.Equal((studio, hall), (host.Resume.RentalStudioId, host.Resume.RentalHallId));
+        Assert.Equal("Ранкова хатха", host.Resume.Title);
+    }
+
+    [Fact]
+    public void EventWizardSelf_ACloneOfAnOwnClassInARentedHall_WhenNoRentalCoversIt_LeavesTheHallToBeChosen()
+    {
+        var actor = Guid.NewGuid();
+        var studio = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _scheduleClient.VenuelessSlotForEdit = OwnRentedSlot(id, studio, Guid.NewGuid());
+
+        var host = OpenOwnClone(actor, id, studio, leasedHall: Guid.NewGuid());    // the person now rents ANOTHER hall
+
+        Assert.True(host.Resume!.IsSelf);
+        Assert.Null(host.Resume.RentalHallId);
+    }
+
+    // The tenant-scoped read finds nothing, the person-scoped one finds nothing either: the id is not hers, and the ordinary form with its message stays — never somebody else's class.
+    [Fact]
+    public void EventWizardSelf_ACloneOfAnIdThatIsNotHers_KeepsTheOrdinaryForm()
+    {
+        var actor = Guid.NewGuid();
+        WizardSelfOn();
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={Guid.NewGuid()}");
+
+        var cut = RenderPage(actorId: actor);
+
+        cut.WaitForAssertion(() => Assert.Equal(1, _scheduleClient.VenuelessReads));
+        Assert.Empty(cut.FindAll(".wiz"));
+    }
+
+    // A personal class with only an address keeps the form it had: this layer is about the rented hall.
+    [Fact]
+    public void EventWizardSelf_ACloneOfAnOwnClassAtAnAddress_KeepsTheOrdinaryForm()
+    {
+        var actor = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _scheduleClient.VenuelessSlotForEdit = EditableSlot(id, hall: null) with { Location = "вул. Тестова, 1" };
+        WizardSelfOn();
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={id}");
+
+        var cut = RenderPage(actorId: actor);
+
+        cut.WaitForAssertion(() => Assert.Equal(1, _scheduleClient.VenuelessReads));
+        Assert.Empty(cut.FindAll(".wiz"));
+    }
+
+    // With the personal path off nothing is read on its behalf: the clone behaves as it did.
+    [Fact]
+    public void EventWizardSelf_WithTheFlagOff_TheCloneReadsNothingAsThePersonsOwn()
+    {
+        WizardFlagOn();
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={Guid.NewGuid()}");
+
+        var cut = RenderPage(actorId: Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wiz")));
+        Assert.Equal(0, _scheduleClient.VenuelessReads);
+    }
+
+    private void WizardSelfOn() => Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
+        FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf));
+
     private static SlotEditDto EditableSlot(Guid id, Guid? hall, string eventType = "Class", ClassFormat format = ClassFormat.InPerson, DateTimeOffset? start = null, int? following = null, string status = "BookingOpen")
     {
         var at = start ?? DateTimeOffset.UtcNow.AddDays(3);
@@ -2489,18 +2584,36 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
     }
 
-    // The draft of a personal class in a rented hall places nothing: a draft is hers to finish, the rental is asked about when it is published.
+    // The draft of a personal class in a rented hall places nothing: a draft stays the person's alone, and it remembers the hall to take when it is opened (#11695).
     [Fact]
-    public async Task EventWizardSelf_DraftInARentedHall_IsOnlyADraft()
+    public async Task EventWizardSelf_DraftInARentedHall_IsOnlyADraft_ThatRemembersTheHall()
     {
         var (cut, host, _) = RenderWizardAs();
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
         var model = SelfModel();
         model.SetPlace(EventPlace.InStudio);
-        model.SetRental(Guid.NewGuid(), Guid.NewGuid());
+        model.SetRental(studio, hall);
 
         await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(model));
 
         Assert.Equal(["draft"], _scheduleClient.RentedSequence);
+        Assert.Null(_scheduleClient.LastDraftTenant);
+        Assert.Equal(new PlannedLeasedHall(new TenantId(studio), new HallId(hall)), _scheduleClient.LastDraftRentedHall);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EventWizardSelf_ADraftHeldElsewhereOrOnline_RemembersNoHall(bool online)
+    {
+        var (cut, host, _) = RenderWizardAs();
+        var model = SelfModel(online);
+
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(model));
+
+        Assert.Equal(["draft"], _scheduleClient.RentedSequence);
+        Assert.Null(_scheduleClient.LastDraftRentedHall);
     }
 
     // The step lists the teacher's ACTIVE rentals of a NAMED hall, read by the page once the personal path is on; a lease for «every hall» has no hall to choose and is left out.
@@ -2840,6 +2953,133 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.False(_scheduleClient.VenuelessCalled);
         Assert.False(_scheduleClient.CreateCalled);
         Assert.Contains("unexpected error", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // ── #11693: a teacher with NO studio — no tenant claim at all — runs their own class in the same wizard ──
+
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, EventWizardHost Host, Guid Actor) RenderWizardWithNoStudio(
+        string url = "/admin/schedule/new", Guid? actorId = null, bool selfPath = true)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(selfPath
+            ? [FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf]
+            : [FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard]));
+        Services.GetRequiredService<NavigationManager>().NavigateTo(url);
+        ViewAs(AppFacet.Teacher);
+        var actor = actorId ?? Guid.NewGuid();
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Teacher with no studio"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
+            new Claim("platform_actor_id", actor.ToString()),
+        ], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<CreateSlotPage>());
+        var hosts = cut.FindComponents<EventWizardHost>();
+        return (cut, hosts.Count == 0 ? null! : hosts[0].Instance, actor);
+    }
+
+    [Fact]
+    public void ATeacherWithNoStudio_CanPickADiscipline()
+    {
+        var (cut, host, _) = RenderWizardWithNoStudio();
+
+        cut.WaitForAssertion(() => Assert.Contains(host.Disciplines, d => d.Value == "Ashtanga Mysore"));
+    }
+
+    // No organiser row is drawn (there is no choice), so the wizard itself must start as the person's own class.
+    [Fact]
+    public void ATeacherWithNoStudio_StartsAsTheOrganiser()
+    {
+        var (cut, _, _) = RenderWizardWithNoStudio();
+
+        Assert.True(cut.FindComponent<EventWizardPreview>().Instance.Model.IsSelf);
+    }
+
+    [Fact]
+    public void ATeacherWithNoStudio_SeesTheRentalTheWizardWasOpenedFor()
+    {
+        var actor = Guid.NewGuid();
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        Services.AddSingleton<FlowOS.Web.Leasing.IHostLeaseClient>(new FixedHostLeaseClient(studio, actor, hall, "Камерний зал", "Йога-лофт «Тиша»"));
+
+        var (cut, host, _) = RenderWizardWithNoStudio(
+            $"/admin/schedule/new?rentalStudio={studio}&rentalHall={hall}&at=2099-05-04T10:00:00Z&minutes=90", actor);
+
+        cut.WaitForAssertion(() => Assert.Single(host.Rentals));
+        var model = cut.FindComponent<EventWizardPreview>().Instance.Model;
+        Assert.Equal((true, studio, hall), (model.IsSelf, model.RentalStudioId, model.RentalHallId));
+    }
+
+    [Fact]
+    public async Task ATeacherWithNoStudio_SavesADraft_AndLandsOnTheCalendar()
+    {
+        var (cut, host, actor) = RenderWizardWithNoStudio();
+
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(SelfModel()));
+
+        Assert.Equal(["draft"], _scheduleClient.RentedSequence);
+        Assert.Null(_scheduleClient.LastDraftTenant);
+        Assert.Equal(new PlatformActorId(actor), _scheduleClient.LastDraftActor);
+        Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
+    }
+
+    [Fact]
+    public async Task ATeacherWithNoStudio_PublishesAClassInARentedHall()
+    {
+        var (cut, host, actor) = RenderWizardWithNoStudio();
+        var model = SelfModel();
+        model.SetPlace(EventPlace.InStudio);
+        model.SetRental(Guid.NewGuid(), Guid.NewGuid());
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+
+        Assert.Equal(["draft", "place", "open-own"], _scheduleClient.RentedSequence);
+        Assert.Equal((new PlatformActorId(actor), _scheduleClient.LastDraftId!.Value), _scheduleClient.OpenedOwn);
+        Assert.False(_scheduleClient.CreateCalled);
+    }
+
+    [Fact]
+    public async Task ATeacherWithNoStudio_PublishesAClassAtAnAddressOfTheirOwn()
+    {
+        var (cut, host, _) = RenderWizardWithNoStudio();
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(SelfModel()));
+
+        Assert.True(_scheduleClient.VenuelessCalled);
+        Assert.False(_scheduleClient.CreateCalled);
+    }
+
+    [Fact]
+    public void ATeacherWithNoStudio_IsOfferedPrepayment_WhenTheirOwnRailCanCharge()
+    {
+        var actor = Guid.NewGuid();
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(
+            new PerSubjectPaymentsClient(connectedSubject: PaymentsSubject.Practitioner(actor), provider: PaymentProvider.Monobank));
+
+        var (cut, host, _) = RenderWizardWithNoStudio(actorId: actor);
+
+        cut.WaitForAssertion(() => Assert.True(host.PrepayAvailable));
+    }
+
+    [Fact]
+    public void ATeacherWithNoStudio_CancelsToTheCalendar_NotToAStudioSchedule()
+    {
+        var (_, host, _) = RenderWizardWithNoStudio();
+
+        Assert.Equal("/calendar", host.CancelHref);
+    }
+
+    // With the personal path off there is nothing this wizard could save for them: the page says so (#4796) instead of drawing keys that do nothing.
+    [Fact]
+    public void ATeacherWithNoStudio_WithThePersonalPathOff_IsNotGivenAWizardThatCannotSave()
+    {
+        var (cut, _, _) = RenderWizardWithNoStudio(selfPath: false);
+
+        Assert.Empty(cut.FindComponents<EventWizardHost>());
+        Assert.Equal("/practitioner/collaborations", cut.Find("a.flow-btn-link").GetAttribute("href"));
     }
 
     // The studio's own organiser is unchanged by any of the above: the same model with the default organiser still creates in the studio.
@@ -3703,6 +3943,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public string? LastDraftMeetingLink { get; private set; }
         public long? LastDraftPriceKopecks { get; private set; }
         public TenantId? LastDraftTenant { get; private set; }
+        public PlannedLeasedHall? LastDraftRentedHall { get; private set; }
         public FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? LastDraftTerms { get; private set; }
         public FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? LastVenuelessTerms { get; private set; }
         public FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? LastVenuelessSeriesTerms { get; private set; }
@@ -3714,7 +3955,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public TenantId? LastSeriesDraftTenant { get; private set; }
         public PlatformActorId? LastSeriesDraftActor { get; private set; }
 
-        public Task<IReadOnlyList<Guid>> CreateSlotSeriesDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, FlowOS.Modules.Scheduling.Domain.ValueObjects.RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null)
+        public Task<IReadOnlyList<Guid>> CreateSlotSeriesDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, FlowOS.Modules.Scheduling.Domain.ValueObjects.RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false)
         {
             SeriesDraftCalled = true;
             LastSeriesDraftCount = explicitStartsUtc?.Count ?? occurrenceCount;
@@ -3723,11 +3964,12 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             return Task.FromResult<IReadOnlyList<Guid>>([Guid.NewGuid()]);
         }
 
-        public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null)
+        public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false, FlowOS.Modules.Scheduling.Domain.ValueObjects.PlannedLeasedHall? rentedHall = null)
         {
             DraftCalled = true;
             RentedSequence.Add("draft");
             LastDraftTenant = tenantId;
+            LastDraftRentedHall = rentedHall;
             LastDraftTerms = paymentTerms;
             LastDraftActor = createdByActorId;
             LastDraftTitle = title;
@@ -3743,7 +3985,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<ScheduleSlotDto> CreateSlotAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
             int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken,
-            ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null)
+            ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false)
         {
             if (CreateErrorKey is not null)
                 throw new InvalidOperationException(CreateErrorKey);
@@ -3782,7 +4024,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public int? LastVenuelessSeriesCount { get; private set; }
         public string? LastVenuelessSeriesLocation { get; private set; }
 
-        public Task<IReadOnlyList<ScheduleSlotDto>> CreateVenuelessSeriesAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, FlowOS.Modules.Scheduling.Domain.ValueObjects.RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken ct, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null)
+        public Task<IReadOnlyList<ScheduleSlotDto>> CreateVenuelessSeriesAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, FlowOS.Modules.Scheduling.Domain.ValueObjects.RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken ct, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false)
         {
             VenuelessSeriesCalled = true;
             LastVenuelessSeriesTerms = paymentTerms;
@@ -3792,7 +4034,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             return Task.FromResult<IReadOnlyList<ScheduleSlotDto>>([new ScheduleSlotDto(Guid.NewGuid(), title, startUtc, endUtc, capacity, "BookingOpen", ScheduleEventType.Series.ToString())]);
         }
 
-        public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null)
+        public Task<ScheduleSlotDto> CreateVenuelessSlotAsync(PlatformActorId createdByActorId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, string? location, FlowOS.BuildingBlocks.Domain.Geo.GeoCoordinates? geoLocation, long? priceKopecks, string? description, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false)
         {
             VenuelessCalled = true;
             LastVenuelessTerms = paymentTerms;
@@ -3804,8 +4046,15 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         // #6523 — the venue-less manage page's own client calls, this page's edit route never calls.
         public Task<SlotEditDto?> GetVenuelessSlotForEditAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
-        public Task<SeriesEditResult> UpdateSlotSeriesAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null)
+        {
+            VenuelessReads++;
+            return Task.FromResult(VenuelessSlotForEdit);
+        }
+
+        // #11720 — «Дублювати» of the person's own class: the person-scoped read the clone falls back to when the tenant-scoped one finds nothing.
+        public SlotEditDto? VenuelessSlotForEdit { get; set; }
+        public int VenuelessReads { get; private set; }
+        public Task<SeriesEditResult> UpdateSlotSeriesAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null, bool? confidential = null)
         {
             SeriesCalled = true;
             LastSeriesSlotId = slotId;
@@ -3820,7 +4069,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public string? LastSeriesTitle { get; private set; }
         public SeriesEditResult? SeriesResult { get; set; }
 
-        public Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken)
+        public Task<ScheduleSlotDto> UpdateVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken, bool? confidential = null)
             => throw new NotSupportedException();
         public Task<ScheduleSlotDto> PauseSlotAsync(TenantId tenantId, Guid slotId, DateTimeOffset resumeAtUtc, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<ScheduleSlotDto> ResumeSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -3830,7 +4079,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity,
             RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount,
-            Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null)
+            Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true, PlatformActorId? createdByActorId = null, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false)
         {
             SeriesCreated = true;
             LastSeriesFormat = format;
@@ -3939,7 +4188,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<ScheduleSlotDto> UpdateSlotAsync(
             TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
             int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken,
-            ScheduleEventType? eventType = null, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null)
+            ScheduleEventType? eventType = null, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null, bool? confidential = null)
         {
             UpdateCalled = true;
             LastUpdateStartUtc = startUtc;
@@ -4053,7 +4302,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             => throw new NotSupportedException();
 
         public Task RemindAsync(Guid tenantId, string subjectRef, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId requestedBy, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<HostSettleRefundResult> SettleRefundAsync(
+        public Task<HostSettleRefund> SettleRefundAsync(
             Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }

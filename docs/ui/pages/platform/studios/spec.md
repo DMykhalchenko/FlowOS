@@ -49,8 +49,7 @@ Host ring.
 
 Canon vocabulary ([`../../../component-canon.md`](../../../component-canon.md)): **Header** · one
 **line-field** (§4a) · flat divided rows · status **pill** (dot + text). No **Plate**, no card-fills, no
-filter pills, no Inspector, no table. Status is not a filter: the directory is **grouped** by status, which
-is how a suspended studio reaches the top without a control.
+Inspector. The directory has the three chips of the board `PlatformSpaces` over a flat list (below).
 
 ### Directory (`/platform/studios`)
 
@@ -59,29 +58,46 @@ is how a suspended studio reaches the top without a control.
   [`../home/spec.md`](../home/spec.md) → *Navigation*).
 - **Search line-field** — «Назва, адреса студії або власник». Submitted with Enter or the trailing key,
   **never per keystroke** (every search is audited; a row per keystroke would bury the real ones).
-- **Groups** — «Призупинені», «Активні», «Деактивовані», in that order, each a heading over rows. An empty
-  group is **omitted**, not shown with a zero: the header line carries the counts. Suspended goes first
-  because it is the state that means somebody decided something and may be waiting.
+- **Chips** (board `PlatformSpaces`, D34-S1, #7555 layer 2) — «Усі N», «Призупинені N», «Pro N» above the list; one is
+  pressed (`aria-pressed`), the default is «Усі». The counts are of the whole set, not of the search. A chip reads the list
+  again with its filter and keeps the term last searched; `?f=suspended|pro` opens the page on one. «Налаштування N» (the
+  setup-incomplete spaces) is on the board and is **not built yet**: the check behind
+  `/account/tenant-unavailable?state=setup-incomplete` is not a reusable read on `main`.
+- **List** — one flat list in the server's order, no status groups (a suspended space is one tap away on its chip). From
+  768 px a header row «Простір · Тариф · Стан»; on a phone the name takes the first line, tariff and state share the second.
+  **Активність** (#7555 layer 4) is the later of the last booking requested (Booking) and the last class held and closed (Attendance) — a moment, never a
+  person — read for the rows drawn (a page at a time, «Показати ще» asks only for the new rows) and shown as «сьогодні», «вчора», «N дн. тому» within a week, then
+  the date, in the studio's own days; a space with neither shows a dash. A failed read draws no value and says «Активність не вдалося отримати», never a dash
+  that would read as «no activity».
 - **Studio row** — the whole row is one link to the detail:
 
 ```
-[ Студія «Дзеркало»                                                     ]
-[ /s/dzerkalo · власників: 1                                            ]
-[ ● Призупинена · з 3 верес.                                            ]
+[ Студія «Дзеркало»        Pro        ● призупинено ]
+[ Львів                                              ]
 ```
 
-  Name; the public address (`/s/{slug}`); the **number** of owners; the status pill in words with, for a
-  non-active studio, **since when** — taken from the latest audit entry for that studio, and **omitted when
-  no entry exists** rather than invented (below, *Status history*). A row never shows an owner's name, a raw
-  GUID, an email or a phone: a row is a list of studios, and the personal data of an owner stays behind the
-  detail (which is audited). **No owner display name, by construction:** `FlowOSUser` carries none — a
-  display name lives on `PractitionerProfile` in the Practitioner module, and a Platform query cannot read
-  it without crossing the module boundary. An earlier draft of this spec showed «власник: Олена К.»; it was
-  dropped when implementation found the name absent from the module that owns the query (#5978).
+  Name; the city of the space's address (a dash when it has none); the tariff granted **now** — «Pro» (Trialing / Active /
+  PastDue) or «без Pro»; the state in words — «активний», «призупинено», «закрито власником» (Deactivated). A row never shows
+  an owner's name, a raw GUID, an email or a phone: a row is a list of studios, and the personal data of an owner stays
+  behind the detail (which is audited). The public address and the owner count left the row with the board; the «since when»
+  of a status stays on the detail.
 - **Bounded** — a page of at most 50 rows, then «Показати ще». Says «показано N з M» whenever it is not
   the whole set; a capped list that reads as complete is the defect named in AGENTS.md → *Evidence*.
 
 ### Detail (`/platform/studios/{StudioId}`)
+
+**The card** (board `PlatformSpaces`, D34-S2, #7555 layer 3) opens the detail: five rows above the sections —
+**Стан** («Призупинено з 10 жовтня», the date of the newest recorded change, none when the trail has none; under it the
+closed display reason of #7540, «оплата тарифу не пройшла», never the operator's text — that stays in the history),
+**Власник** (the first owner by NAME — #7555 layer 6: the student profile's, the practitioner profile's as the fallback, the one name every place shows — over the masked phone,
+«і ще N» for more; an owner with no profile, or a name that could not be read, stays by the masked e-mail `n•••@gmail.com` — masked in the read, DEC-315), **Тариф** (the plan, its state and since when, «без Pro» with none), **Учні** and **Цього тижня**
+(two numbers, never a person; a failed read says «Не вдалося отримати» with a retry, never a zero), and the line that the
+operator does not open a space's schedule, students or payments. **Not built yet:** the owner's name (no module the
+Platform query may read holds it), **Ліміти** (#7555 layer 5, owner answer 2026-11-26): the plan's limit and the space's use in ONE row. Without Pro «зали в оренду 2 з 3 · онлайн 4 з 5 на тиждень»
+(the limit from `IPlanQuotaQuery`, the halls counted by the very arithmetic the guard on the rental terms uses, the online classes of the studio's current Monday-to-Monday week counted
+as the weekly quota counts them; «· понад ліміт» when a number is over); with Pro «без ліміту» and, under it, the use «зали в оренду 2 · онлайн 4 на тиждень». Numbers only; a failed
+read says «Не вдалося отримати» with a retry, never «без ліміту». **«+7 днів»** (#7555 layer 7, DEC-320) sits in the action row beside «Відновити»: the ONE grace of a case of non-payment, 1–7 days, a reason, an audit entry — the very command of the subscription's page (`GrantGraceAsync`, Operator+), through the same confirmation sheet. It is drawn only where the aggregate would accept it (the subscription is PastDue or lapsed by dunning, not the operator's own suspension, no grace given in this case — `StudioSubscriptionSummary.GraceOffered`), and after it the card says «Відстрочку надано» without re-reading the studio (opening a studio is itself audited). The name comes through the narrow contract `IStudioOwnerNameReader` (Platform asks, the composition root fills it from the two profiles), for the studio's own owners only and after the opening was audited. **Not built yet:** the action
+«Написати власнику» (a later layer, after D52-X28).
 
 Header: back link to the directory, the studio's name, the status pill. Then sections, each a heading over
 plain rows, each **fetched from its own module** (below) so one failing does not blank the page:

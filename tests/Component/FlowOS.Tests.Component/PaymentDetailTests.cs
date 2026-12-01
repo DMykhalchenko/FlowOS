@@ -21,6 +21,9 @@ public sealed class PaymentDetailTests : FlowOSTestContext
 {
     private static readonly Guid TenantGuid = Guid.NewGuid();
 
+    // One fixed instant for the dates this class builds (time-and-clocks.md); the older tests below still read the clock.
+    private static readonly DateTimeOffset Anchor = new(2026, 11, 20, 9, 0, 0, TimeSpan.Zero);
+
     private IRenderedComponent<PaymentDetail> RenderDetail(
         FakePaymentClient paymentClient, Action? onAccepted = null, Action? onClose = null,
         PaymentFeedItem? item = null, Action? onSettled = null, Action<PaymentDto>? onLiveStatusChanged = null)
@@ -61,10 +64,105 @@ public sealed class PaymentDetailTests : FlowOSTestContext
     {
         var cut = RenderDetail(new FakePaymentClient());
 
-        Assert.Equal("Daria Koval", cut.Find(".pd-hero-ctx").TextContent.Trim());
-        Assert.Contains("150", cut.Find(".pd-hero-title").TextContent);
-        Assert.Equal("Vinyasa drop-in", cut.Find(".pd-hero-sub").TextContent.Trim());
+        // Boards PaymentDetail / DeskPaymentDetail (D52-D1, layer 4f of #10828): the payer's initials and name, ONE state under the name, the amount with ONE outlined state on its line, «За що» as a row.
+        Assert.Equal("DK", cut.Find(".pd-av").TextContent.Trim());
+        Assert.Equal("Daria Koval", cut.Find("h2.pd-name").TextContent.Trim());
+        Assert.Equal(AdminText.Get("Payments.Head.Pending"), cut.Find(".pd-head-sub").TextContent.Trim());
+        Assert.Contains("150", cut.Find(".pd-amount-n").TextContent);
+        Assert.Equal("Vinyasa drop-in", RowValue(cut, "Payments.SubjectLabel"));
         Assert.Equal(3, cut.FindAll(".pd-opt").Count);
+        Assert.Empty(cut.FindAll(".pd-hero"));
+    }
+
+    [Fact]
+    public void TheStateIsOnTheAmountLine_NotAnotherBadgeRowBelowTheFacts()
+    {
+        var cut = RenderDetail(new FakePaymentClient());
+
+        var badge = Assert.Single(cut.FindAll(".pd-badge"));
+        Assert.Contains("pd-amount", badge.ParentElement!.ClassList);
+        Assert.Empty(cut.FindAll(".pd-badges"));
+    }
+
+    // «Як отримано» is the accept's input, and on the board it is a caption over three plain rows: the dot, the way, nothing under it.
+    [Fact]
+    public void PendingMethodRows_AreADotAndTheWay_UnderTheCaption()
+    {
+        var cut = RenderDetail(new FakePaymentClient());
+
+        Assert.Equal(AdminText.Get("Payments.ReceivedHow"), cut.Find(".pd-methods-cap").TextContent.Trim());
+        Assert.Equal(
+            [AdminText.Get("Payments.MethodCash"), AdminText.Get("Payments.MethodPos"), AdminText.Get("Payments.MethodOnline")],
+            cut.FindAll(".pd-opt .pd-opt-label").Select(l => l.TextContent.Trim()));
+        Assert.Empty(cut.FindAll(".pd-opt-sub"));
+    }
+
+    [Fact]
+    public void PendingOnline_NamesTheRailUnderTheName_AndPutsTheWayAfterCreated()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: PendingOnlineItem("Monobank"));
+
+        Assert.Equal(string.Format(AdminText.Get("Payments.Head.PendingOnline"), "monobank"), cut.Find(".pd-head-sub").TextContent.Trim());
+        Assert.Equal(
+            [AdminText.Get("Payments.SubjectLabel"), AdminText.Get("Payments.CreatedOn"), AdminText.Get("Payments.MethodLabel")],
+            RowLabels(cut));
+    }
+
+    [Fact]
+    public void ContactResolved_DrawsTheCaptionBeforeTheGlyphs()
+    {
+        var view = new HostPaymentView(
+            Guid.NewGuid(), "order-1", 15000, "Vinyasa drop-in", "Pending", "Daria Koval",
+            Anchor, null, null, null, null, null, "Charge", null,
+            ClientId: Guid.NewGuid(), ClientPhone: "+380501112233", ClientEmail: null);
+        var (cut, _) = RenderDetailWithViewer(new FakePaymentClient(contactView: view));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-reach-btn")));
+        Assert.Equal(AdminText.Get("Payments.Reach"), cut.Find(".pd-reach .pd-reach-lbl").TextContent.Trim());
+    }
+
+    // Board PaymentLateAfterFailure: a payment that arrived after a refusal. Both keys, one line saying what each does, and the record is the failure and the late payment on the same invoice — no «Створено», no owed-back row.
+    [Fact]
+    public void LateAfterFailure_IsDrawnAsItsBoard()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: LateAfterFailureItem());
+
+        Assert.Equal(AdminText.Get("Payments.Head.LateAfterFailure"), cut.Find(".pd-head-sub").TextContent.Trim());
+        var badge = Assert.Single(cut.FindAll(".pd-badge"));
+        Assert.Contains("pd-badge--owe", badge.ClassList);
+        Assert.Equal(AdminText.Get("Payments.Badge.LateAfterFailure"), badge.TextContent.Trim());
+        Assert.Equal(
+            [AdminText.Get("Payments.SubjectLabel"), AdminText.Get("Payments.MethodLabel"), AdminText.Get("Payments.FailedOn"), AdminText.Get("Payments.CompletedOn")],
+            RowLabels(cut));
+        var sub = Assert.Single(cut.FindAll(".pd-row-sub"));
+        Assert.Equal(AdminText.Get("Payments.SameInvoice"), sub.TextContent.Trim());
+        Assert.NotEmpty(cut.FindAll("p.pd-note"));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var keys = dock.Current!.Keys!.Where(k => k.IconName == "check").ToList();
+        Assert.Equal(2, keys.Count);
+        // The board: «Повернути» is the rose key, «Зарахувати» the lit one.
+        Assert.Equal(AdminText.Get("Payments.Settle"), Assert.Single(keys, k => k.Kind == DockKeyKind.Destructive).Label);
+        Assert.Equal(AdminText.Get("Payments.CreditLate.Key"), Assert.Single(keys, k => k.Kind == DockKeyKind.Primary).Label);
+    }
+
+    [Fact]
+    public void AnOrdinaryRefundOwed_KeepsTheLitRefundKey()
+    {
+        RenderDetail(new FakePaymentClient(), item: RefundOwedItem());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        var key = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        Assert.Equal(DockKeyKind.Primary, key.Kind);
+    }
+
+    [Fact]
+    public void AnOrdinaryRefundOwed_HasNoLateNote_AndKeepsItsOwedRow()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: RefundOwedItem());
+
+        Assert.Empty(cut.FindAll("p.pd-note"));
+        Assert.Equal(AdminText.Get("Payments.Head.RefundOwed"), cut.Find(".pd-head-sub").TextContent.Trim());
+        Assert.Contains(AdminText.Get("Payments.RefundOwedOn"), RowLabels(cut));
     }
 
     [Fact]
@@ -147,6 +245,20 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.True(settled);
     }
 
+    // #11670 (board PaymentsRefundCash) — the toast names what went back on this press, not the payment's own 150 ₴: 100 ₴ of it was returned earlier.
+    [Fact]
+    public async Task SettleKey_ReturningTheRestInCash_ToastsTheAmountReturnedNow()
+    {
+        var paymentClient = new FakePaymentClient(settleResult: HostSettleRefundResult.ConfirmedInCash, returnedKopecks: 5000);
+        var cut = RenderDetail(paymentClient, item: RefundOwedItem());
+        var notices = Services.GetRequiredService<ShellNotices>();
+
+        var settleKey = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => settleKey.OnClick.InvokeAsync());
+
+        Assert.Equal(string.Format(AdminText.Get("Payments.RefundDoneCash"), AdminMoneyDisplay.Format(5000)), notices.Toast!.Text);
+    }
+
     // #10937 M5 (board PaymentDetailTerminal) — «Повернути» of a Tap-to-Phone charge starts the refund through the terminal, never the provider API.
     [Fact]
     public async Task SettleKey_OnATerminalCharge_StartsTheTerminalRefund_NotTheProviderRefund()
@@ -162,6 +274,21 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.True(paymentClient.TerminalRefundStarted);
         Assert.False(paymentClient.SettleRefundCalled);
         Assert.True(settled);
+    }
+
+    // #11619 — a row meant for the terminal but accepted by hand was never charged there.
+    [Fact]
+    public async Task SettleKey_OnATerminalRowAcceptedByHand_RecordsTheReturn_NotTheTerminalRefund()
+    {
+        var paymentClient = new FakePaymentClient();
+        var cut = RenderDetail(paymentClient, item: With(RefundOwedItem(), p => p with { Provider = "MonobankTerminal", AcceptedAt = new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero), AcceptedMethod = "cash" }));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var settleKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => settleKey.OnClick.InvokeAsync());
+
+        Assert.True(paymentClient.SettleRefundCalled);
+        Assert.False(paymentClient.TerminalRefundStarted);
     }
 
     [Fact]
@@ -225,9 +352,9 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         var cut = RenderDetail(new FakePaymentClient(), item: CompletedOnlineItem());
 
         Assert.Equal(
-            [AdminText.Get("Payments.MethodLabel"), AdminText.Get("Payments.CreatedOn"), AdminText.Get("Payments.CompletedOn")],
+            [AdminText.Get("Payments.SubjectLabel"), AdminText.Get("Payments.MethodLabel"), AdminText.Get("Payments.CreatedOn"), AdminText.Get("Payments.CompletedOn")],
             RowLabels(cut));
-        Assert.Equal(AdminText.Get("Payments.MethodMonobank"), cut.Find(".pd-row .pd-row-rt").TextContent.Trim());
+        Assert.Equal(AdminText.Get("Payments.MethodMonobank"), RowValue(cut, "Payments.MethodLabel"));
     }
 
     [Fact]
@@ -241,7 +368,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
             AcceptedMethod = "cash",
         }));
 
-        Assert.Equal(AdminText.Get("Payments.MethodCash"), cut.Find(".pd-row .pd-row-rt").TextContent.Trim());
+        Assert.Equal(AdminText.Get("Payments.MethodCash"), RowValue(cut, "Payments.MethodLabel"));
         Assert.Contains(AdminText.Get("Payments.AcceptedOn"), RowLabels(cut));
     }
 
@@ -574,7 +701,9 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         var row = cut.Find("a.pd-row--link");
         Assert.Equal(href, row.GetAttribute("href"));
         Assert.Equal(AdminText.Get("Payments.SubjectLabel"), row.QuerySelector(".pd-row-tx")!.TextContent.Trim());
-        Assert.Equal(AdminText.Get(labelKey), row.QuerySelector(".pd-row-rt")!.TextContent.Trim());
+        // The board writes what was paid for («Хатха-йога · …»), not the kind of thing: the payment's own description is the value, the kind is the fallback and the link's name.
+        Assert.Equal("Vinyasa drop-in", row.QuerySelector(".pd-row-rt")!.TextContent.Trim());
+        Assert.Equal(string.Format(AdminText.Get("Payments.OpenSubject"), AdminText.Get(labelKey)), row.GetAttribute("aria-label"));
         // The first record row: what it was for, before how and when.
         Assert.True(cut.Find(".pd-rows").FirstElementChild!.ClassList.Contains("pd-row--link"));
         // No reach row came back, and that stays independent of the subject.
@@ -599,38 +728,57 @@ public sealed class PaymentDetailTests : FlowOSTestContext
     private static IReadOnlyList<string> RowLabels(IRenderedComponent<PaymentDetail> cut) =>
         cut.FindAll(".pd-row").Select(r => r.QuerySelector(".pd-row-tx")!.ChildNodes[0].TextContent.Trim()).ToList();
 
+    private static string RowValue(IRenderedComponent<PaymentDetail> cut, string labelKey) =>
+        cut.FindAll(".pd-row")
+            .Single(r => r.QuerySelector(".pd-row-tx")!.ChildNodes[0].TextContent.Trim() == AdminText.Get(labelKey))
+            .QuerySelector(".pd-row-rt")!.TextContent.Trim();
+
     private static PaymentFeedItem With(PaymentFeedItem item, Func<PaymentDto, PaymentDto> change) =>
         new(change(item.Payment));
 
-    // #6726 — the sheet grammar: the payment's state is ONE outlined badge, never hero text.
+    // A monobank payment whose first attempt failed and which then arrived on the same invoice (RefundOwed for exactly this reason): FailedAt and CompletedAt both stand, CompletedAt is also the owed-since moment.
+    private static PaymentFeedItem LateAfterFailureItem() => With(RefundOwedItem(), p => p with
+    {
+        Provider = "Monobank",
+        RefundReason = RefundOwedReason.LateSettlementAfterFailure,
+        FailedAt = Anchor.AddMinutes(-4),
+        CompletedAt = Anchor,
+        RefundOwedAt = Anchor,
+    });
+
+    // #6726 — the sheet grammar: the payment's state is ONE outlined badge, at the end of the amount line.
     [Fact]
-    public void Pending_ShowsOneWaitBadge_AndTheHeroSubStaysTheDescription()
+    public void Pending_ShowsOneWaitBadge_AndTheDescriptionIsTheForWhatRow()
     {
         var cut = RenderDetail(new FakePaymentClient());
 
         var badge = Assert.Single(cut.FindAll(".pd-badge"));
         Assert.Contains("pd-badge--wait", badge.ClassList);
-        Assert.Equal(AdminText.Get("State.Payment.Pending"), badge.TextContent.Trim());
-        Assert.Equal("Vinyasa drop-in", cut.Find(".pd-hero-sub").TextContent.Trim());
+        Assert.Equal(AdminText.Get("Payments.Badge.Pending"), badge.TextContent.Trim());
+        Assert.Equal("Vinyasa drop-in", RowValue(cut, "Payments.SubjectLabel"));
     }
 
+    // Boards: «очікує» wait (dashed), «оплачено» ok, «повернути» owe (rose), the rest term; the head names the same state in its own words.
     [Theory]
-    [InlineData("Accepted", "ok")]
-    [InlineData("RefundOwed", "wait")]
-    [InlineData("Failed", "term")]
-    [InlineData("Refunded", "term")]
-    [InlineData("Expired", "term")]
-    public void EveryState_ShowsOneBadge_ToneFollowingTheState(string status, string tone)
+    [InlineData("Pending", "wait", "Pending", "Pending")]
+    [InlineData("Accepted", "ok", "Completed", "Completed")]
+    [InlineData("Completed", "ok", "Completed", "Completed")]
+    [InlineData("RefundOwed", "owe", "RefundOwed", "RefundOwed")]
+    [InlineData("Failed", "term", "Failed", "Failed")]
+    [InlineData("Refunded", "term", "Refunded", "Refunded")]
+    [InlineData("Expired", "term", "Expired", "Expired")]
+    public void EveryState_ShowsOneBadge_ToneFollowingTheState(string status, string tone, string badgeKey, string headKey)
     {
         var item = new PaymentFeedItem(new PaymentDto(
             Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 15000,
-            "Vinyasa drop-in", status, DateTimeOffset.UtcNow,
+            "Vinyasa drop-in", status, Anchor,
             null, null, null, "Daria Koval", null, null, null, null, null, "Charge"));
         var cut = RenderDetail(new FakePaymentClient(), item: item);
 
         var badge = Assert.Single(cut.FindAll(".pd-badge"));
         Assert.Contains($"pd-badge--{tone}", badge.ClassList);
-        Assert.Equal(AdminText.Get($"State.Payment.{status}"), badge.TextContent.Trim());
+        Assert.Equal(AdminText.Get($"Payments.Badge.{badgeKey}"), badge.TextContent.Trim());
+        Assert.Equal(AdminText.Get($"Payments.Head.{headKey}"), cut.Find(".pd-head-sub").TextContent.Trim());
     }
 
     [Fact]
@@ -643,6 +791,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         var cut = RenderDetail(new FakePaymentClient(), item: item);
 
         Assert.Empty(cut.FindAll(".pd-badge"));
+        Assert.Empty(cut.FindAll(".pd-head-sub"));
         Assert.DoesNotContain("Disputed", cut.Markup);
     }
 
@@ -678,7 +827,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
 
         var badge = Assert.Single(cut.FindAll(".pd-badge"));
         Assert.Contains("pd-badge--ok", badge.ClassList);
-        Assert.Equal(AdminText.Get("State.Payment.Completed"), badge.TextContent.Trim());
+        Assert.Equal(AdminText.Get("Payments.Badge.Completed"), badge.TextContent.Trim());
     }
 
     private static PaymentFeedItem Item() => new(
@@ -711,7 +860,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
     private sealed class FakePaymentClient(
         Exception? acceptException = null, Exception? refundException = null,
         HostSettleRefundResult settleResult = HostSettleRefundResult.Confirmed,
-        HostPaymentView? contactView = null)
+        HostPaymentView? contactView = null, long returnedKopecks = 15000)
         : IHostPaymentClient
     {
 
@@ -815,14 +964,14 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         }
 
         public Task RemindAsync(Guid tenantId, string subjectRef, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId requestedBy, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<HostSettleRefundResult> SettleRefundAsync(
+        public Task<HostSettleRefund> SettleRefundAsync(
             Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
         {
             SettleRefundCalled = true;
             LastTenantId = tenantId;
             LastRefundReason = reason;
             if (refundException is not null) throw refundException;
-            return Task.FromResult(settleResult);
+            return Task.FromResult(new HostSettleRefund(settleResult, returnedKopecks));
         }
     }
 }

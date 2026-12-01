@@ -25,4 +25,4 @@ public enum CropShape
 /// This is deliberately NOT an `InputFileChangeEventArgs`. After a crop there is no picked file any
 /// more — fabricating one would let a caller believe it holds what the person chose from their device,
 /// when it holds a canvas re-encode of part of it.
-public sealed record CroppedImage(byte[] Bytes, string ContentType, string FileName);
+public sealed record CroppedImage(byte[] Bytes, string ContentType, string FileName, double? FocusX = null, double? FocusY = null);

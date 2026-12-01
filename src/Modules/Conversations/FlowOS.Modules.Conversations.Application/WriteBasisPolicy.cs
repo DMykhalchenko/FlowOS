@@ -30,6 +30,10 @@ public sealed class WriteBasisPolicy
 
     public async Task<WriteBasis> DecideAsync(ConversationParty one, ConversationParty other, CancellationToken cancellationToken)
     {
+        // DEC-425: «Підтримка FlowOS» — the platform with a person or with a space. Nobody is refused support; the platform with itself is no pair at all.
+        if (one.IsPlatform || other.IsPlatform)
+            return one.IsPlatform && other.IsPlatform ? WriteBasis.None : WriteBasis.Support;
+
         if (one.IsPerson && other.IsPerson)
         {
             var channel = await _platform

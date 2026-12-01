@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.Modules.Conversations.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Conversations.Application.Queries;
+
+public sealed record SupportThreadQuery(ConversationId ConversationId, int Take = 100);
+
+/// <summary>The thread the operator has open: who it is with, where it stands, the issue made from it, and its messages oldest first.</summary>
+public sealed record SupportThreadView(
+    ConversationId Id,
+    ConversationPartyKind CounterpartKind,
+    Guid CounterpartId,
+    SupportThreadState State,
+    int? TaskNumber,
+    IReadOnlyList<MessageView> Messages);
+
+/// <summary>
+/// One support thread for the operator (D52-X41). Like <see cref="SupportInboxHandler"/> it is read by the thread's id and NOT by a participant, so the caller — a
+/// Platform handler that has checked the role — is the only door. A conversation that is not a support one is «not found»: this door opens nothing else.
+/// </summary>
+public sealed class SupportThreadHandler
+{
+    private readonly IConversationRepository _conversations;
+
+    public SupportThreadHandler(IConversationRepository conversations) => _conversations = conversations;
+
+    public async Task<SupportThreadView> HandleAsync(SupportThreadQuery query, CancellationToken cancellationToken)
+    {
+        var thread = await _conversations.FindSupportAsync(query.ConversationId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException(DomainErrorCodes.Conversations.NotAParticipant);
+
+        var newestFirst = await _conversations
+            .GetMessagesAsync(thread.Id, null, Math.Clamp(query.Take, 1, 200), cancellationToken)
+            .ConfigureAwait(false);
+        var messages = newestFirst
+            .OrderBy(m => m.SentAt).ThenBy(m => m.Id.Value)
+            .Select(m => new MessageView(m.Id, m.Author, m.OnBehalfOf, m.Text, m.SentAt, m.IsRedacted, m.Context))
+            .ToList();
+
+        var counterpart = thread.PartyA.IsPlatform ? thread.PartyB : thread.PartyA;
+        var lastFromPlatform = messages.Count > 0 && messages[^1].OnBehalfOf.IsPlatform;
+        var platformWrote = messages.Any(m => m.OnBehalfOf.IsPlatform);
+        return new SupportThreadView(
+            thread.Id,
+            counterpart.Kind,
+            counterpart.Id,
+            SupportInboxHandler.StateOf(thread, lastFromPlatform, platformWrote),
+            thread.SupportTaskNumber,
+            messages);
+    }
+}

@@ -44,7 +44,12 @@ public sealed record SubjectScopedEnrollmentView(
     DateTimeOffset EnrolledAt,
     DateTimeOffset? CompletedAt,
     int RequiredTotal,
-    int RequiredComplete)
+    int RequiredComplete,
+    // D52-X44 (#11633) — the progress of a Levels or an Hours plan, which RequiredTotal / RequiredComplete (the steps) do not say.
+    string Form = nameof(Domain.ValueObjects.PathForm.Steps),
+    int? LevelIndex = null,
+    int LevelCount = 0,
+    int HoursMinutes = 0)
 {
     public static SubjectScopedEnrollmentView From(Domain.Aggregates.Enrollment e)
     {
@@ -52,6 +57,7 @@ public sealed record SubjectScopedEnrollmentView(
         return new SubjectScopedEnrollmentView(
             e.TenantId?.Value, e.PlanOwner, e.Id.Value, e.LearningPathId.Value, e.Subject,
             e.Status.ToString(), e.EnrolledAt, e.CompletedAt,
-            required.Count, required.Count(p => p.IsComplete));
+            required.Count, required.Count(p => p.IsComplete),
+            e.Form.ToString(), e.LevelIndex, e.LevelCount, e.HoursMinutes);
     }
 }

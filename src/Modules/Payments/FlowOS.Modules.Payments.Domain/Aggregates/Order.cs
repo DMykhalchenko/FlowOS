@@ -74,6 +74,10 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     // not SubjectRefs[0], or a rescheduled order answers with the booking it no longer covers.
     public string CurrentSubjectRef => _subjectRefs[^1];
 
+    // #11596 — a surface that takes money against an existing debt often holds only the payer's bare id and would file it as a CRM client, though the debt is filed under the person
+    // (#4638: two identity spaces, one guid) — and the person's «Мої оплати» then loses the payment. The order that exists says which space its own payer is from.
+    public PaymentClientId PayerFor(PaymentClientId claimed) => claimed.Value == ClientId.Value ? ClientId : claimed;
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
     [ExemptFromMoneyTransitionCoverage("persistence lifecycle hook, not a domain transition")]
@@ -294,6 +298,22 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
         VoidedAt = now;
         VoidReason = reason;
         _events.Add(new OrderVoided(TenantId, Id, reason, now));
+    }
+
+    // D52-X17a (#11261, layer 2) — «Зарахувати» of a late payment whose booking the lapse cancelled: the obligation the void said was gone is real again (its booking is given back and the money is kept). Only an order a CANCELLED
+    // booking voided («booking.cancelled») is reopened; any other void is the host's or the system's word and stays. Idempotent on an order that is not voided. Raises no event of its own: LateSettlementCredited of the payment
+    // saved with it is the record, and the order was never announced as paid.
+    [ExemptFromMoneyTransitionCoverage("reopens an order a cancelled booking voided, together with the credit of a payment that already held the money; settles nothing and moves no money")]
+    public void ReinstateAfterLateSettlement()
+    {
+        if (!IsVoided)
+            return;
+
+        if (VoidReason is not ("booking.cancelled" or "membership_purchase.payment_failed"))
+            throw new InvalidOperationException("payment.order_void_not_reopenable");
+
+        VoidedAt = null;
+        VoidReason = null;
     }
 
     // #7329 (A7) — the host's «Нагадати»: ask for ONE reminder to the payer. Refused when there is nothing to remind about — the order is

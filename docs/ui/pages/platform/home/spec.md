@@ -157,6 +157,44 @@ and the queue cannot mean different things by «прострочений».
 - The **audit log** entry (`/platform/audit`, #5973) is a «Розділи» row — landed with that page
   (`pages/platform/audit/spec.md`).
 
+## «Потребує уваги» — the list of the 1440 frame (#7553, layer 3 of 3)
+
+From 1366 px the board `PlatformOverview` draws, in place of the phone's header, queues and sections, a list titled «Потребує уваги · N»: one row per thing that waits for the operator, each with a dot, a name, one line of counts and **one** button into the page that works it. The tree beside the page is the way to the sections. Below 1366 px the page is what it was.
+
+**Order, by term and harm:** legal terms (privacy requests) → failures to reach a person (delivery failures of the last day, stuck outbox events) → the state of spaces (suspended) → feedback and leads. The board's «documents» row (a policy draft with no translation) has no read behind it yet and is **absent, not zero**.
+
+| Row | Source | Dot | Button |
+|---|---|---|---|
+| Запити на приватність | `PrivacyRequests` queue count (open, overdue) | red when one is overdue, else amber | Відкрити |
+| Збої доставки | notifications that failed with no retry coming, last 24 h (`GetNotificationDeliveryOutcomesForOperator`) | red | Переглянути |
+| Застряглі події | stuck outbox count | amber | Переглянути |
+| Призупинені простори | `GetStudioStatusCounts` (`Suspended`) | amber | Відкрити |
+| Відгуки | feedback queue count | green | Читати |
+| Ліди | conversion-leads queue count | green | Відкрити |
+
+**No row names a person.** The board's example row names one («Запит на видалення даних · Ірина М.»); the product does not: a row is a queue with a count, and a person's data opens only through the privacy request itself. Neither a phone, a mail address nor a studio name is on a row.
+
+**Unknown is not zero.** A queue known to be empty is not a row; one that could not be counted **is** a row with a hollow dot, «Не вдалося порахувати» and a retry button, and the title says how many could not be counted. A capped count prints «200+». Nothing waiting says «Нічого не чекає».
+
+## «Тиждень у числах» — the weekly card (#7553, layer 2 of 3)
+
+Board `PlatformOverview` draws, right of the list at 1440 px, a card of six sums over the last seven days (D34-O2). It is **sums only**: no row of it names a person or a phone, and opening one person's data goes only through a privacy request.
+
+| Figure | Source | Note |
+|---|---|---|
+| Активні простори | `GetStudioStatusCounts` (`TenantStatus.Active`) | no change figure: the platform keeps no history of how many were active a week ago |
+| Записи на заняття | `CountPlatformBookings` over [now−7d, now) and the week before | every booking **requested** in the window, whatever became of it afterwards (a cancelled or declined one is counted): the read is by request time, not by status. «+N %» only when the previous week had some; a change from zero has no percentage; a drop carries no tone of its own (the board draws only a rise) |
+| Нові облікові записи | `GetNewAccountCounts` over `AspNetUsers.created_at_utc` | «з них без телефону»; **«Невідомо» until the 7 days are covered** by stamped registrations (older accounts carry no time) |
+| Коди входу · SMS | `GetSmsSpendForOperator` × `Platform:SmsPricing:PricePerCodeUah` (1,26 ₴) | the sum is an estimate: always «≈», rounded to a whole hryvnia; the count is an upper bound on the codes sent |
+| Коди входу · Telegram | `CountTelegramSignInCodes` | «0 ₴» |
+| Доставка повідомлень | `GetNotificationDeliveryOutcomesForOperator` | delivered over delivered plus **final** failures (a failure with a retry coming is not an outcome); no traffic is «Невідомо», never 100 % |
+
+Every figure is read by its own query from a fresh `IServiceScopeFactory` child scope (`IPlatformWeekClient`, ADR-0014) and settles on its own; a failed read says «Невідомо» on that figure only.
+
+The week's label names the seven days in the studio's zone (`StudioTime`), not UTC's.
+
+**Where it is drawn.** From 1366 px (the scale's widest step, `BreakpointScaleCssGuardTests`), to the right of the list (`.ph-frame` grid). Below that width the card is **not rendered**: the boards draw it at 1440 only, and a phone drawing of it is a board to be made (`board-authoring.md`), not a layout to guess in code.
+
 ## The operator frame (#8400, layer 1 of 4)
 
 Every `/platform/*` page sits in `PlatformLayout` (`Components/Pages/Platform/_Imports.razor`): from 768 px the tree `PlatformTree` — six groups, fifteen rows (D34-F2, board PlatformOverview) — stands beside the page in a 250 px column; below it nothing is drawn and the page is the phone screen it was, with its «← Платформа» link (hidden on wide, where the tree is the way back). A counter is drawn only where a count exists and is above zero (privacy requests, leads, feedback, stuck outbox; red for the legal row and delivery failures only); a row with no count source, a failed count and a zero draw none. The tree is drawn for an operator only. Layers 2–4: the selected-row card, contact masking, the routes wired to the card.

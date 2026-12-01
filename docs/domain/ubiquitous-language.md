@@ -374,7 +374,8 @@ The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, 
 - Example: "Monobank and LiqPay are online; PrivatBank Terminal and monobank Terminal are in person."
 
 ## Terminal (Tap-to-Phone)
-- Meaning: an in-person Payment Provider through which the studio's operator takes a card at the desk in a
+- Meaning: an in-person Payment Provider through which the payee — a studio at its desk, or a practitioner on
+  their own phone — takes a card in a
   bank's own app — PrivatBank's «Термінал» (`PrivatBankTerminal`, #2870) or monobank's «Термінал by mono»
   (`MonobankTerminal`, Tap-to-Phone / T2P, #6359). Its settlements are `PosCharge*` transitions of a Payment.
 - Context: Payments.
@@ -507,3 +508,6 @@ The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, 
 
 ## Teacher–student invitation
 A one-time link a teacher issues for one named person (`TeacherStudentInvitation`, `Relationships`, #6652). Accepting it records a teacher→student edge (DEC-123 point 2). Not the CRM `ClientInvitation` («Запросити як учня»), which links a studio's `Client` record and belongs to a tenant; this one is platform-owned by the teacher and creates no `Client`. The **invitee** is the person named on it before an account exists — not a `Client`. Its contact is a recognition label, never a credential.
+
+## Contact request («запит контактів»)
+A space or a teacher (the asker, «питач») asks a person who keeps their contact closed to open it (`ContactRequest`, `Relationships`, DEC-422, #11042). The person answers in «Потребує дії»: «Відкрити» switches the chosen channels on for every teacher and space (one switch, DEC-421), «Не зараз» blocks the same asker from asking the same person for 30 days. The asker sees only «запит надіслано», «запит відхилено» or the button again — never the reason, the answer time or the channels chosen. Not a disclosure (`ContactDisclosure` records a read of a contact) and not a notification.

@@ -51,6 +51,27 @@ public sealed class GetPublicClassCalendarHandlerTests
         Assert.Equal(4, openResult.BookedCount);                          // view derives Available = 6
     }
 
+    // #7673 (D52-X10 Q3) — a confidential class reports no count of the registered on the public calendar: the whole capacity is free while any seat is left, none when it is full.
+    [Theory]
+    [InlineData(4, 0)]
+    [InlineData(9, 0)]
+    [InlineData(10, 10)]
+    public async Task AConfidentialClass_ReportsNoCountOfTheRegistered(int confirmed, int expectedBooked)
+    {
+        var slot = ScheduleSlot.Create(Tenant, "Група підтримки", new TimeRange(Now.AddHours(1), Now.AddHours(2)), 10, "Hatha", Space, ownedBy: SlotOwner.Practitioner(new BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid())));
+        slot.OpenBooking();
+        slot.SetConfidential(true, leaderOwnsTheData: true, hasBookings: false);
+        var repo = new FakeScheduleSlotRepository();
+        await repo.AddAsync(slot, default);
+
+        var result = await new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository(), new AllVisibleHiddenActors())
+            .HandleAsync(new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)), _ => Task.FromResult(confirmed), default);
+
+        var row = Assert.Single(result);
+        Assert.True(row.Confidential);
+        Assert.Equal(expectedBooked, row.BookedCount);
+    }
+
     // #3391 — the page cannot show what the read does not return: the price is carried through as the raw
     // nullable, priced and unpriced alike (the view decides that null and 0 both read as free).
     [Fact]

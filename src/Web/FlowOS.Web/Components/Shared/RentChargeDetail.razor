@@ -4,46 +4,74 @@
    flag: a debt is a client's unpaid ORDER, a rent charge is a teacher's rent OBLIGATION to the studio
    that hosted them (DEC-096) — different aggregate, different next-move.
 
-   Same grammar as its siblings: no per-detail button row, «Назад»/«Не стягувати»/«Отримано» live on the
+   Same grammar as its siblings: no per-detail button row, «Назад»/«Списати»/«Отримано» live on the
    always-present contextual nav-dock, and the waive reason stays in the BODY because it is the
-   transition's input, not its trigger. Everything shown is already on the loaded row — no fetch. *@
+   transition's input, not its trigger. The row carries the amount and the state; the hall, the window and the rate are read once on selection (#10828). *@
+@using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Leasing.Domain.RentCharges
 @using FlowOS.Web.Leasing
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
 @inject IRentChargeClient RentCharges
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject StudioTime StudioTime
 @inject ILogger<RentChargeDetail> Logger
 @implements IDisposable
 
 <div class="rc-shell">
-    <header class="rc-hero">
-        <div class="rc-hero-ctx">@PayerName</div>
-        <h1 class="rc-hero-title">@AdminMoneyDisplay.Format(Charge.Charge.AmountKopecks)</h1>
-        <div class="rc-hero-sub">@AdminLocalizer["RentCharge.Subline"]</div>
+    @* Boards RentChargeDetail / RentChargeDetailWaive / DeskRentChargeDetail (D52-D1, layer 4e of #10828): the payer's avatar and name with «оренда залу» under it, the amount with ONE outlined state on the right, the facts
+       (hall, when, hourly rate) as hairline rows, and — after «Списати» — the reason field in place of the rate. The keys live on the dock, as before. *@
+    <header class="rc-head">
+        <span class="rc-av" aria-hidden="true">@Initials</span>
+        <span class="rc-head-tx">
+            <h2 class="rc-name">@PayerName</h2>
+            <span class="rc-head-sub">@AdminLocalizer["RentCharge.Subline"]</span>
+        </span>
     </header>
 
-    @if (!IsDue && ReasonLabel is not null)
-    {
-        <div class="rc-rows">
+    <div class="rc-amount">
+        <span class="rc-amount-n">@AdminMoneyDisplay.Format(Charge.Charge.AmountKopecks)</span>
+        @* #6726 — the charge's state (due / paid / waived / cancelled) is ONE outlined badge, never a row of prose. *@
+        @if (OutcomeLabel is { } outcome)
+        {
+            <span class="rc-badge rc-badge--@OutcomeTone" role="status">@outcome</span>
+        }
+    </div>
+
+    <div class="rc-rows">
+        @if (_facts is { } facts)
+        {
+            @if (facts.HallName.Length > 0)
+            {
+                <div class="rc-row">
+                    <span class="rc-row-tx">@AdminLocalizer["RentCharge.FactHall"]</span>
+                    <span class="rc-row-rt">@facts.HallName</span>
+                </div>
+            }
+            <div class="rc-row">
+                <span class="rc-row-tx">@AdminLocalizer["RentCharge.FactWhen"]</span>
+                <span class="rc-row-rt">@WhenText(facts)</span>
+            </div>
+            @if (!_waiving && facts.RatePerHourKopecks is { } perHour)
+            {
+                <div class="rc-row">
+                    <span class="rc-row-tx">@AdminLocalizer["RentCharge.FactRate"]</span>
+                    <span class="rc-row-rt">@AdminLocalizer["RentCharge.RatePerHour", AdminMoneyDisplay.Format(perHour)]</span>
+                </div>
+            }
+        }
+        @if (!IsDue && ReasonLabel is not null)
+        {
             <div class="rc-row">
                 <span class="rc-row-tx">@AdminLocalizer["RentCharge.ReasonFact"]</span>
                 <span class="rc-row-rt">@ReasonLabel</span>
             </div>
-        </div>
-    }
-
-    @* #6726 — the sheet grammar: the charge's state (due / paid / waived / cancelled) is ONE outlined badge, not a row of
-       prose. The outcome used to be the row's text; now the row is the reason alone, labelled, and only when there is one. *@
-    <div class="rc-badges">
-        @if (OutcomeLabel is { } outcome)
-        {
-            <span class="rc-badge rc-badge--@OutcomeTone" role="status">@outcome</span>
         }
     </div>
 
@@ -81,6 +109,24 @@
     private bool _busy;
     private string? _notice;
     private Guid _loadedId;
+    private RentChargeFacts? _facts;
+
+    private string Initials
+    {
+        get
+        {
+            var parts = PayerName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            return parts.Length == 0 ? string.Empty : string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+        }
+    }
+
+    // «пт, 16 жовт., 19:00–21:00» — the studio's own day and clock, in the interface language (the boards' fact row).
+    private string WhenText(RentChargeFacts facts)
+    {
+        var start = StudioTime.ToDisplay(facts.StartUtc);
+        var end = StudioTime.ToDisplay(facts.EndUtc);
+        return $"{start.ToString("ddd, d MMM", CultureInfo.CurrentUICulture)}, {start.ToString("HH:mm", CultureInfo.CurrentUICulture)}–{end.ToString("HH:mm", CultureInfo.CurrentUICulture)}";
+    }
 
     private bool IsDue => string.Equals(Charge.Charge.Status, "Due", StringComparison.Ordinal);
 
@@ -98,7 +144,7 @@
     // A status this sheet has no word for shows no badge: the enum name would be an English identifier in a pill.
     private string? OutcomeLabel => Charge.Charge.Status switch
     {
-        "Due" => AdminLocalizer["RentCharges.StatusDue"].Value,
+        "Due" => AdminLocalizer["RentCharge.StateDue"].Value,
         "Settled" => AdminLocalizer["RentCharge.OutcomeSettled"].Value,
         "Waived" => AdminLocalizer["RentCharge.OutcomeWaived"].Value,
         "Cancelled" => AdminLocalizer["RentCharge.OutcomeCancelled"].Value,
@@ -111,7 +157,7 @@
         ? null
         : DomainErrorLocalizer.TryLocalize(Charge.Charge.TerminalReasonCode, out var sentence) ? sentence : Charge.Charge.TerminalReasonCode;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         // Same re-entrancy guard as its siblings: the feed's own re-renders must not clear an in-progress
         // waive prompt — only a real selection change resets the sheet.
@@ -123,7 +169,22 @@
         _reason = null;
         _notice = null;
         _busy = false;
+        _facts = null;
         RefreshDock();
+
+        var loading = _loadedId;
+        try
+        {
+            var facts = await RentCharges.GetFactsAsync(new TenantId(LandlordTenantId), Charge.Charge.OccurrenceRef, CancellationToken.None);
+            // A selection that changed while the read was out keeps its own facts.
+            if (loading == _loadedId)
+                _facts = facts;
+        }
+        catch (Exception ex)
+        {
+            // The facts are context under the amount, not the decision: the keys must still work when they cannot be read.
+            Logger.LogWarning(ex, "Reading the facts of rent charge {RentChargeId} failed", Charge.Charge.Id);
+        }
     }
 
     private void RefreshDock()
@@ -136,12 +197,12 @@
             {
                 keys.Add(new DockKey(AdminLocalizer["RentCharge.CancelWaive"].Value, "close", EventCallback.Factory.Create(this, CancelWaiveAsync),
                     DockKeyKind.Default, Enabled: !_busy));
-                keys.Add(new DockKey(AdminLocalizer["RentCharge.Waive"].Value, "cancel", EventCallback.Factory.Create(this, WaiveAsync),
+                keys.Add(new DockKey(AdminLocalizer["RentCharge.Waive"].Value, "minus-circle", EventCallback.Factory.Create(this, WaiveAsync),
                     DockKeyKind.Primary, Enabled: !string.IsNullOrWhiteSpace(_reason) && !_busy));
             }
             else
             {
-                keys.Add(new DockKey(AdminLocalizer["RentCharge.Waive"].Value, "cancel", EventCallback.Factory.Create(this, StartWaiveAsync),
+                keys.Add(new DockKey(AdminLocalizer["RentCharge.Waive"].Value, "minus-circle", EventCallback.Factory.Create(this, StartWaiveAsync),
                     DockKeyKind.Default, Enabled: !_busy));
                 keys.Add(new DockKey(AdminLocalizer["RentCharge.Settle"].Value, "check", EventCallback.Factory.Create(this, SettleAsync),
                     DockKeyKind.Primary, Enabled: !_busy));

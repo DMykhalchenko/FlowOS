@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "ci-fast", "format", "lint", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration", "mutate")]
+    [ValidateSet("fast", "guards", "build", "test", "coverage", "integration", "e2e", "dast", "ci", "ci-fast", "nightly", "history-secrets", "format", "lint", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration", "mutate")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -192,6 +192,41 @@ function Invoke-Build {
     }
 }
 
+# flowos-ops#3198 — the architecture guards that read SOURCE TEXT only, in seconds instead of the whole project (2 min 16 s, measured 2026-11-28 on a 4-core host: 126 tests of
+# 18 classes in 22 s against 1627 in 136 s). The list is tests/Architecture/FlowOS.Tests.Architecture/FastGuards.txt; what it does not cover is
+# docs/process/fast-architecture-guards.md. A green `guards` is NOT a green Architecture project: run the project once, right before the PR, or leave it to CI.
+# It builds only the test project (BuildProjectReferences=false) when that project is missing or older than its own sources: the guards read the working tree's text, not
+# the application, so a stale application build does not change their answer. When the application was never built (no outputs to reference) it falls back to a normal build.
+function Invoke-FastGuardRun {
+    $project = "tests/Architecture/FlowOS.Tests.Architecture/FlowOS.Tests.Architecture.csproj"
+    $projectDir = Split-Path -Parent $project
+    $listPath = Join-Path $projectDir "FastGuards.txt"
+    $names = @(Get-Content -LiteralPath $listPath | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith("#") })
+    if ($names.Count -eq 0) { throw "FastGuards.txt names no guard class: $listPath" }
+    $filter = ($names | ForEach-Object { "FullyQualifiedName~$_" }) -join "|"
+
+    $dll = Join-Path $projectDir "bin/$Configuration/net10.0/FlowOS.Tests.Architecture.dll"
+    $newest = Get-ChildItem -LiteralPath $projectDir -Recurse -File -Include *.cs, *.txt, *.csproj, *.json |
+        Where-Object { $_.FullName -notmatch "[\\/](bin|obj)[\\/]" } |
+        Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+    $stale = -not (Test-Path -LiteralPath $dll) -or ($null -ne $newest -and (Get-Item -LiteralPath $dll).LastWriteTimeUtc -lt $newest.LastWriteTimeUtc)
+
+    if ($stale) {
+        Invoke-Step -Name "Build the architecture test project only ($Configuration)" -Action {
+            & dotnet build $project -c $Configuration --nologo -v minimal -p:BuildProjectReferences=false
+            if ($LASTEXITCODE -ne 0) {
+                Write-Host "  [guards] no application outputs to reference (never built?) — building the project with its references, once." -ForegroundColor Yellow
+                Invoke-DotNet -Arguments @("build", $project, "-c", $Configuration, "--nologo", "-v", "minimal")
+            }
+        }
+    }
+
+    Invoke-Step -Name "Architecture guards that read source text ($($names.Count) classes)" -Action {
+        Invoke-DotNet -Arguments @("test", $project, "-c", $Configuration, "--no-build", "--nologo", "-v", "minimal", "--filter", $filter)
+    }
+    Write-Host "  [guards] SUBSET: $($names.Count) guard classes that read source text. NOT covered: the guards that reflect over the built application (handler scope, DI lifetimes, ...) — see docs/process/fast-architecture-guards.md. Run the whole project once before the PR: dotnet test $project" -ForegroundColor Yellow
+}
+
 # FlowOS#5215 — `ci` builds Debug and the container publishes Release, so an entire class of defect
 # passed the gate green and failed at `container-build`. The escalation is deliberate and lives in
 # Directory.Build.props: TreatWarningsAsErrors is true ONLY when Configuration is Release. On
@@ -213,7 +248,8 @@ function Invoke-ReleasePublishCheck {
         try {
             Invoke-DotNet -Arguments @(
                 "publish", "./src/Web/FlowOS.Web/FlowOS.Web.csproj",
-                "-c", "Release", "-o", $publishDir, "--nologo", "-v", "minimal")
+                "-c", "Release", "-r", "linux-x64", "--self-contained", "false",
+                "-o", $publishDir, "--nologo", "-v", "minimal")
 
             # The Containerfile's own `test -f` assert, kept verbatim in meaning: a publish that exits
             # 0 without writing the Blazor bundle produces an image that serves no app, and the exit
@@ -854,11 +890,112 @@ function Invoke-SecretScan {
             & tar -x -f $archive -C $tree
             if ($LASTEXITCODE -ne 0) { throw "Extracting the committed tree failed — cannot scan it." }
 
+            # gitleaks --no-git prints no count, so «no leaks found» reads the same whether it walked the tree or nothing (#11311): count what was handed to it, and an empty tree is no scan.
+            $scanned = @(Get-ChildItem -LiteralPath $tree -Recurse -File -Force).Count
+            if ($scanned -eq 0) {
+                Write-StepCount -Checked 0 -Failed $null -Note "the extracted tree is empty"
+                throw "The committed tree extracted to no files — nothing was scanned, which is no result and not a clean one."
+            }
+
             & $gitleaks detect --no-git --source $tree -c $config --redact --no-banner --exit-code 1
             if ($LASTEXITCODE -ne 0) {
+                Write-StepCount -Checked $scanned -Failed $null -Note "gitleaks matched"
                 throw "Secret scan FAILED — gitleaks matched sensitive data in the committed tree (see the finding above). Remove the secret, or add a scoped allowlist entry to .gitleaks.toml if it is a false positive."
             }
-            Write-Host "  [secrets] No leaks in the committed tree." -ForegroundColor Green
+            Write-StepCount -Checked $scanned -Failed 0
+            Write-Host "  [secrets] No leaks in the committed tree ($scanned files read)." -ForegroundColor Green
+        }
+        finally {
+            Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+# #11157 — the secret scan of the WHOLE history, not of the tree a pull request carries. `Invoke-SecretScan` above reads
+# `git archive HEAD`; what becomes public with the repository (#1080) is every commit, and past commits still carry what HEAD
+# no longer does (#4183). Report-only against a baseline of the findings already known: a finding whose fingerprint is not in
+# `.gitleaks-history-baseline.txt` fails the run, and the remaining baseline count is what shows the burn-down.
+#
+# The baseline is a list of fingerprints and NOT a gitleaks report on purpose. gitleaks' own `--baseline-path` compares every
+# field of a finding, author, e-mail and commit message included, so a usable baseline file would put those into a public
+# repository; a fingerprint is `commit:file:rule:line`, which the history already says. The comparison is therefore done here.
+# Nothing printed or written ever carries the matched text: gitleaks runs with --redact and only rule, file, line and commit are kept.
+# `FLOWOS_HISTORY_BASELINE_WRITE=1` rewrites the baseline from the current findings (a deliberate act, reviewed as a diff).
+function Invoke-HistorySecretScan {
+    Invoke-Step -Name "Secret scan (gitleaks, full git history)" -Action {
+        $config = Join-Path $repoRoot ".gitleaks.toml"
+        if (-not (Test-Path -LiteralPath $config)) { throw "No .gitleaks.toml — the history scan has no rules to apply." }
+
+        $exeSuffix = if ($IsWindows) { ".exe" } else { "" }
+        $gitleaks = Join-Path $repoRoot ".flowos-tooling/bin/gitleaks$exeSuffix"
+        if (-not (Test-Path -LiteralPath $gitleaks)) {
+            $found = Get-Command "gitleaks$exeSuffix" -ErrorAction SilentlyContinue
+            if (-not $found) { $found = Get-Command "gitleaks" -ErrorAction SilentlyContinue }
+            if ($found) { $gitleaks = $found.Source } else { Install-Gitleaks; $gitleaks = Join-Path $repoRoot ".flowos-tooling/bin/gitleaks$exeSuffix" }
+        }
+        if (-not (Test-Path -LiteralPath $gitleaks)) { throw "gitleaks not found and could not be installed — the history scan cannot be skipped silently." }
+
+        # A shallow clone scans only the commits it has and would report a clean history: say so instead.
+        if ((& git -C $repoRoot rev-parse --is-shallow-repository).Trim() -eq "true") {
+            throw "This checkout is shallow — a scan of it is not a scan of the history. Fetch full history (actions/checkout fetch-depth: 0)."
+        }
+
+        $work = Join-Path ([System.IO.Path]::GetTempPath()) ("flowos-history-secrets-" + [Guid]::NewGuid().ToString("N"))
+        New-Item -ItemType Directory -Path $work -Force | Out-Null
+        try {
+            $report = Join-Path $work "report.json"
+            & $gitleaks detect --source $repoRoot -c $config --redact --no-banner --report-format json --report-path $report --exit-code 0
+            if ($LASTEXITCODE -ne 0) { throw "gitleaks failed to scan the history (exit $LASTEXITCODE) — that is no result, not a clean one." }
+            if (-not (Test-Path -LiteralPath $report)) { throw "gitleaks wrote no report — the scan did not complete." }
+
+            $findings = @(Get-Content -LiteralPath $report -Raw | ConvertFrom-Json)
+            $baselinePath = Join-Path $repoRoot ".gitleaks-history-baseline.txt"
+
+            if ($env:FLOWOS_HISTORY_BASELINE_WRITE -eq "1") {
+                $header = @(
+                    "# Known findings of the full-history secret scan (#11157): one gitleaks fingerprint (commit:file:rule:line) per line.",
+                    "# Written by FLOWOS_HISTORY_BASELINE_WRITE=1 ./dev.ps1 history-secrets. A line leaves this file only when its commit leaves the history (#4183)."
+                )
+                Set-Content -LiteralPath $baselinePath -Value ($header + @($findings | ForEach-Object { $_.Fingerprint } | Sort-Object -Unique)) -Encoding utf8NoBOM
+                Write-Host "  [history-secrets] baseline rewritten: $(@($findings).Count) fingerprint(s) in $baselinePath" -ForegroundColor Yellow
+            }
+
+            $baseline = @()
+            if (Test-Path -LiteralPath $baselinePath) {
+                $baseline = @(Get-Content -LiteralPath $baselinePath | Where-Object { $_ -and -not $_.StartsWith("#") })
+            }
+            $known = [System.Collections.Generic.HashSet[string]]::new([string[]]$baseline)
+            $seen = [System.Collections.Generic.HashSet[string]]::new([string[]]@($findings | ForEach-Object { $_.Fingerprint }))
+
+            $new = @($findings | Where-Object { -not $known.Contains($_.Fingerprint) })
+            $remaining = @($baseline | Where-Object { $seen.Contains($_) }).Count
+            $gone = @($baseline | Where-Object { -not $seen.Contains($_) }).Count
+
+            $commitsScanned = [int](& git -C $repoRoot rev-list --count --all)
+            Write-StepCount -Checked $commitsScanned -Failed $new.Count -Note "commits"
+            if ($commitsScanned -eq 0) { throw "The history has no commits to scan — that is no result, not a clean one." }
+
+            $summaryDir = Join-Path $repoRoot "artifacts"
+            New-Item -ItemType Directory -Path $summaryDir -Force | Out-Null
+            [ordered]@{
+                generatedAt       = [datetime]::UtcNow.ToString("o")
+                commitsScanned    = $commitsScanned
+                baselineRemaining = $remaining
+                baselineGone      = $gone
+                newFindings       = @($new | ForEach-Object { [ordered]@{ rule = $_.RuleID; file = $_.File; line = $_.StartLine; commit = $_.Commit } })
+            } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $summaryDir "history-secrets.json") -Encoding utf8NoBOM
+
+            $line = "history secret scan: $commitsScanned commit(s) read, $remaining known finding(s) remain in the baseline ($gone gone from history), $($new.Count) new"
+            Write-Host "  [history-secrets] $line" -ForegroundColor $(if ($new.Count -gt 0) { "Red" } else { "Green" })
+            if ($env:GITHUB_STEP_SUMMARY) {
+                Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "**$line**"
+                foreach ($f in $new) { Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- NEW ``$($f.RuleID)`` in ``$($f.File):$($f.StartLine)`` at ``$($f.Commit.Substring(0, 9))``" }
+            }
+
+            if ($new.Count -gt 0) {
+                foreach ($f in $new) { Write-Host "  NEW  $($f.RuleID)  $($f.File):$($f.StartLine)  commit $($f.Commit.Substring(0, 9))" -ForegroundColor Red }
+                throw "History secret scan FAILED — $($new.Count) finding(s) outside the baseline (rule, file, line and commit above; the value is never printed). Remove the secret from the history, or, for a documented placeholder, scope an allowlist entry in .gitleaks.toml."
+            }
         }
         finally {
             Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
@@ -1048,6 +1185,35 @@ function Invoke-CoverageReport {
     }
 }
 
+# #11149 — the one number the nightly run exists to produce, read off the Cobertura file reportgenerator merged
+# from every test run of the stage. Unlike Invoke-CoverageReport (which skips with a yellow line when the tool or
+# the XML is missing, right for a developer's laptop), this THROWS: a night that measured nothing must report
+# `failed`, never a green with no figure, and no threshold is applied to the number (policy: trend first).
+function Invoke-CoverageFigure {
+    Invoke-Step -Name "Coverage figure (ci-summary)" -Action {
+        $cobertura = Join-Path $coverageReportDir "Cobertura.xml"
+        if (-not (Test-Path -LiteralPath $cobertura)) {
+            throw "No merged coverage report at $cobertura — the coverage step did not run (reportgenerator missing, or no test produced coverage), so there is no figure to report."
+        }
+
+        $root = ([xml](Get-Content -LiteralPath $cobertura -Raw)).coverage
+        $line = [double]::Parse($root.'line-rate', [System.Globalization.CultureInfo]::InvariantCulture) * 100
+        if ($line -le 0) {
+            throw "The merged coverage report says $line % line coverage — a report that counted nothing is not a measurement."
+        }
+
+        $figure = [ordered]@{ line = [math]::Round($line, 2) }
+        $branchRaw = $root.'branch-rate'
+        if ($branchRaw) {
+            $branch = [double]::Parse($branchRaw, [System.Globalization.CultureInfo]::InvariantCulture) * 100
+            if ($branch -gt 0) { $figure.branch = [math]::Round($branch, 2) }
+        }
+
+        $script:CoverageFigure = $figure
+        Write-Host "  line coverage $($figure.line) %$(if ($figure.Contains('branch')) { ", branch $($figure.branch) %" })" -ForegroundColor Green
+    }
+}
+
 # Resolve a local flowos-ops checkout: FLOWOS_OPS_PATH env override, else a sibling directory of
 # this repo. Shared by Invoke-Tool (packs the flowos CLI from source) and the demo-* stages
 # (flowos-ops#909 moved compose.demo.yaml's canonical home into flowos-ops/deploy/flowos/demo/).
@@ -1228,10 +1394,55 @@ function Invoke-DemoReset {
     }
 }
 
-function Invoke-E2ETest {
-    param([switch]$NoBuild)
+# #11439 — the self-contained stack a runner brings up for the E2E suite and the ZAP scan: compose.yaml plus compose.e2e.yaml
+# (the demo seed profile). podman-compose on a developer machine, the docker compose plugin on a GitHub runner (no podman there).
+# #11452 — the e2e stack runs with the release flags STAGING runs. The boards, the help articles and the tests describe staging,
+# while the stack's Development environment has every flag off; the help clip of «create a class» met the flat form because the
+# five-step wizard is behind Release.Scheduling.EventWizard (on in staging). The flags are read from appsettings.Staging.json — one
+# source, no second list to drift — and written as a compose override under .tmp/ (git-ignored). Only `true` values are carried.
+function Write-E2EReleaseFlagsOverride {
+    $source = Join-Path $repoRoot "src/Web/FlowOS.Web/appsettings.Staging.json"
+    if (-not (Test-Path -LiteralPath $source)) { return $null }
+    $text = (Get-Content -LiteralPath $source -Raw) -replace '(?m)^\s*//.*$', ''
+    $release = ($text | ConvertFrom-Json).Release
+    if ($null -eq $release) { return $null }
+    $lines = @()
+    foreach ($group in $release.PSObject.Properties) {
+        if ($group.Value -isnot [pscustomobject]) { continue }
+        foreach ($flag in $group.Value.PSObject.Properties) {
+            if ($flag.Value -eq $true) { $lines += "      Release__$($group.Name)__$($flag.Name): ""true""" }
+        }
+    }
+    if ($lines.Count -eq 0) { return $null }
+    $dir = Join-Path $repoRoot ".tmp/flowos/e2e"
+    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    $path = Join-Path $dir "compose.release-flags.yaml"
+    (@("services:", "  web:", "    environment:") + $lines) | Set-Content -LiteralPath $path -Encoding utf8
+    Write-Host "  Release flags: $($lines.Count) from appsettings.Staging.json" -ForegroundColor DarkGray
+    return $path
+}
 
-    $e2eProject = Join-Path $repoRoot "tests\UI\FlowOS.UI.E2E.Tests\FlowOS.UI.E2E.Tests.csproj"
+function Get-E2EStack {
+    $command = $null
+    $base = @()
+    if (Get-Command "podman-compose" -ErrorAction SilentlyContinue) {
+        $command = "podman-compose"
+    }
+    elseif (Get-Command "docker" -ErrorAction SilentlyContinue) {
+        $command = "docker"
+        $base = @("compose")
+    }
+    else {
+        throw "Neither podman-compose nor docker compose is on PATH."
+    }
+    $files = $base + @("-f", "compose.yaml", "-f", "compose.e2e.yaml")
+    $flags = Write-E2EReleaseFlagsOverride
+    if ($flags) { $files += @("-f", $flags) }
+    return @{ Command = $command; Files = $files; BaseUrl = "http://localhost:8080" }
+}
+
+function Invoke-E2EStackUp {
+    param([hashtable]$Stack)
 
     Invoke-Step -Name "Container runtime check" -Action {
         $runtime = $null
@@ -1244,19 +1455,44 @@ function Invoke-E2ETest {
         }
         & $runtime info *>$null
         if ($LASTEXITCODE -ne 0) {
-            throw "$runtime daemon is not running. Start it before running E2E tests."
+            throw "$runtime daemon is not running. Start it before running this stage."
         }
         Write-Host "  Runtime: $runtime" -ForegroundColor DarkGray
     }
 
-    Invoke-Step -Name "Start app stack (Podman Compose)" -Action {
-        & podman-compose -f compose.yaml up -d --build
+    Invoke-Step -Name "Start app stack (compose)" -Action {
+        # Podman/buildah read .containerignore; docker reads only .dockerignore. Without one, `COPY . .` of the image build pulls the
+        # host's bin/ and obj/ in over the image's own restore (NETSDK1047: no linux-x64 target in the host's project.assets.json,
+        # the first runner run of #11439), so docker gets the same exclusions from the one source file. The copy is generated and ignored by git.
+        if ($Stack.Command -eq "docker" -and -not (Test-Path -LiteralPath ".dockerignore")) {
+            Copy-Item -LiteralPath ".containerignore" -Destination ".dockerignore"
+        }
+        $files = $Stack.Files
+        # #11466 (layer 3): when the workflow names the image main already built (`ghcr.io/…/flowos-web:<sha12>`, image.yml), the
+        # stack runs THAT image — the one staging runs — instead of building the tree again; compose.yaml's `image:` reads
+        # FLOWOS_IMAGE_TAG. Without it (a local run, a commit the image job skipped) the stack builds as before.
+        $prebuilt = $env:FLOWOS_E2E_IMAGE
+        if ($prebuilt) {
+            Write-Host "  Image: $prebuilt (prebuilt, not built here)" -ForegroundColor DarkGray
+            $env:FLOWOS_IMAGE_TAG = $prebuilt
+            # The runtime pulls a single image; `podman-compose pull <image>` is not a thing, `podman pull` is.
+            $puller = if ($Stack.Command -eq "podman-compose") { "podman" } else { $Stack.Command }
+            & $puller pull $prebuilt
+            if ($LASTEXITCODE -ne 0) {
+                throw "pull of $prebuilt failed."
+            }
+            & $Stack.Command @files up -d --no-build
+        }
+        else {
+            & $Stack.Command @files up -d --build
+        }
         if ($LASTEXITCODE -ne 0) {
-            throw "podman-compose up failed."
+            throw "compose up failed."
         }
 
-        $healthUrl = "http://localhost:8080/health/ready"
-        $deadline = [datetime]::UtcNow.AddSeconds(90)
+        $healthUrl = "$($Stack.BaseUrl)/health/ready"
+        # The demo seed profile runs at boot (compose.e2e.yaml), so a cold runner needs longer than a warm laptop.
+        $deadline = [datetime]::UtcNow.AddSeconds(300)
         Write-Host "  Waiting for $healthUrl ..." -ForegroundColor DarkGray
         $ready = $false
         while ([datetime]::UtcNow -lt $deadline) {
@@ -1269,31 +1505,116 @@ function Invoke-E2ETest {
             Start-Sleep -Seconds 3
         }
         if (-not $ready) {
-            throw "App did not become healthy at $healthUrl within 90 seconds."
+            throw "App did not become healthy at $healthUrl within 300 seconds."
         }
         Write-Host "  App ready." -ForegroundColor Green
+
+        # #11452 — SeedRunner catches a failed scenario, logs it at Error and carries on, so a stack whose demo seed half-failed
+        # is "ready" and the suite then fails far from the cause (run 45618199183: every /admin/* page landed on the disciplines
+        # gate). Name the failed scenarios here, where the cause is, and keep them beside the results.
+        $bootLog = (& $Stack.Command @files logs --no-color web 2>&1) | Out-String
+        $failedScenarios = @($bootLog -split "`n" |
+            Where-Object { $_ -match "Seed scenario '\{Scenario\}' failed" -or $_ -match "Seed scenario '[^']+' failed" } |
+            ForEach-Object { if ($_ -match '"Scenario":"([^"]+)"') { $Matches[1] } elseif ($_ -match "Seed scenario '([^']+)' failed") { $Matches[1] } } |
+            Select-Object -Unique)
+        if ($failedScenarios.Count -gt 0) {
+            $resultsDir = Join-Path "artifacts" "e2e-results"
+            if (-not (Test-Path -LiteralPath $resultsDir)) { New-Item -ItemType Directory -Path $resultsDir -Force | Out-Null }
+            $failedScenarios | Set-Content -LiteralPath (Join-Path $resultsDir "seed-failures.txt")
+            Write-Warning "Demo seed scenario(s) failed at boot — tests that need their data will fail for that reason: $($failedScenarios -join ', ')"
+        }
     }
+}
+
+# The web log is written BEFORE the stack goes down: after `down` the container is gone and a stack that never came up
+# would leave an empty log exactly when it is needed.
+function Invoke-E2EStackDown {
+    param([hashtable]$Stack, [switch]$Failed)
+
+    Invoke-Step -Name "Stop app stack (compose)" -Action {
+        $files = $Stack.Files
+        if ($Failed) {
+            if (-not (Test-Path -LiteralPath "artifacts")) { New-Item -ItemType Directory -Path "artifacts" -Force | Out-Null }
+            & $Stack.Command @files logs --no-color web *> (Join-Path "artifacts" "e2e-web.log")
+        }
+        & $Stack.Command @files down
+    }
+}
+
+function Invoke-E2ETest {
+    param([switch]$NoBuild)
+
+    $e2eProject = Join-Path $repoRoot "tests\UI\FlowOS.UI.E2E.Tests\FlowOS.UI.E2E.Tests.csproj"
+    $stack = Get-E2EStack
 
     $testError = $null
     try {
-        $env:FLOWOS_E2E_BASE_URL = "http://localhost:8080"
+        Invoke-E2EStackUp -Stack $stack
+
+        $env:FLOWOS_E2E_BASE_URL = $stack.BaseUrl
+        # The studio host of the demo seed (credentials.md: a throwaway local account written by DemoStudiosWithScheduleScenario).
+        # Left alone when the caller already set them, so a developer can point the suite at another person.
+        if (-not $env:FLOWOS_E2E_EMAIL) { $env:FLOWOS_E2E_EMAIL = "flow.kyiv@demo.flowos.ua" }
+        if (-not $env:FLOWOS_E2E_PASSWORD) { $env:FLOWOS_E2E_PASSWORD = "Demo!Studio#2026" }
+
+        $e2eResults = Join-Path "artifacts" "e2e-results"
+        if (-not (Test-Path -LiteralPath $e2eResults)) { New-Item -ItemType Directory -Path $e2eResults -Force | Out-Null }
+        Get-ChildItem -LiteralPath $e2eResults -Filter "*.trx" -File -ErrorAction SilentlyContinue | Remove-Item -Force
+
         $dotnetArgs = @("test", $e2eProject, "-c", $Configuration, "--nologo", "-v", "normal",
-                        "--filter", "Category=RequiresE2E")
+                        # The help capture (HelpArticleCaptureTests) is its own run against a stand (docs/help/README.md): it photographs every step of every
+                        # article in four variants and reports nothing until the end, so inside this suite it ran past the hang timeout and every run
+                        # ended aborted (#11452, read from the hang dumps of runs 45687848894, 45690306629, 45694986129).
+                        "--filter", "Category=RequiresE2E&FullyQualifiedName!~HelpArticleCaptureTests", "--logger:trx", "--results-directory", $e2eResults,
+                        # A test that hangs holds the whole run (#11452: the first full run was cancelled by hand after 27 minutes among failing
+                        # tests). The host is killed after five minutes without progress (the first complete run printed nothing for six minutes after its ninth failure, then was cancelled by hand) and the run fails with the hung test named.
+                        "--blame-hang-timeout", "5m")
         if ($NoBuild) { $dotnetArgs += "--no-build" }
 
         Invoke-Step -Name "E2E Tests ($Configuration)" -Action {
             & dotnet @dotnetArgs
-            if ($LASTEXITCODE -ne 0) { throw "E2E tests failed." }
+            $exit = $LASTEXITCODE
+            Write-TrxReport -Directory $e2eResults
+            if ($exit -ne 0) { throw "E2E tests failed." }
+            # The suite SKIPS what it cannot run (#3390), and a skip is not a failure to xUnit: a run that executed nothing
+            # must say so instead of reading as green.
+            if ($null -eq $script:LastTrxSummary -or $script:LastTrxSummary.Executed -le 0) {
+                throw "No E2E test executed - every one was skipped or none was found, so this run proved nothing."
+            }
         }
     } catch {
         $testError = $_
     } finally {
-        Invoke-Step -Name "Stop app stack (Podman Compose)" -Action {
-            & podman-compose -f compose.yaml down
-        }
+        Invoke-E2EStackDown -Stack $stack -Failed:($null -ne $testError)
     }
 
     if ($null -ne $testError) { throw $testError }
+}
+
+# #11439 — the ZAP baseline scan of the same self-contained stack. dast.ps1 is the one scanner script (the staging DAST of
+# #9892 runs it too); -Scanners zap leaves Nuclei and testssl out, and a run with no report is exit 4, which fails the step.
+function Invoke-DastScan {
+    $stack = Get-E2EStack
+    $dastScript = Join-Path $repoRoot "scripts/security/dast.ps1"
+    $outDir = Join-Path $repoRoot "artifacts/dast"
+    # The scanner containers run on the runtime the stack runs on: docker on a runner, podman on a developer machine.
+    $scanRuntime = if ($stack.Command -eq "docker") { "docker" } else { "podman" }
+
+    $scanError = $null
+    try {
+        Invoke-E2EStackUp -Stack $stack
+
+        Invoke-Step -Name "ZAP baseline scan" -Action {
+            & pwsh -NoProfile -File $dastScript -BaseUrl $stack.BaseUrl -Mode passive -Runtime $scanRuntime -Scanners zap -OutDir $outDir
+            if ($LASTEXITCODE -ne 0) { throw "dast.ps1 exited $LASTEXITCODE (1 = a confirmed High finding, 4 = no report: a scan that produced nothing is not clean)." }
+        }
+    } catch {
+        $scanError = $_
+    } finally {
+        Invoke-E2EStackDown -Stack $stack -Failed:($null -ne $scanError)
+    }
+
+    if ($null -ne $scanError) { throw $scanError }
 }
 
 function Write-BuildStamp {
@@ -1761,6 +2082,9 @@ Confirm-Solution
 Initialize-Environment
 
 switch ($Stage) {
+    "guards" {
+        Invoke-FastGuardRun
+    }
     "fast" {
         Invoke-Restore
         Invoke-Build -NoRestore
@@ -1789,9 +2113,15 @@ switch ($Stage) {
         Invoke-CoverageReport
     }
     "e2e" {
-        Invoke-Restore
-        Invoke-Build -NoRestore
-        Invoke-E2ETest -NoBuild
+        # #11466 (layer 3): the E2E project references no project of the solution, so `dotnet test` builds just it; the app under
+        # test is the container (prebuilt when FLOWOS_E2E_IMAGE names one). The whole-solution build here was a second build of
+        # a tree the image already holds.
+        Invoke-E2ETest
+    }
+    "dast" {
+        # #11439 — the ZAP baseline scan on a runner (.github/workflows/dast.yml), against the same self-contained stack as `e2e`.
+        # The image is built by the compose bring-up, so no solution build here.
+        Invoke-DastScan
     }
     "ci" {
         if ($ChangeScope -eq "none") {
@@ -1850,6 +2180,22 @@ switch ($Stage) {
             # hook a full `ci` already passed on this tree.
             Write-BuildStamp -Stage "ci"
         }
+    }
+    "nightly" {
+        # #11149 — the scheduled full run (.github/workflows/nightly.yml): every suite including the container-backed
+        # ones, with coverage, and the coverage figure in ci-summary.json (flowos-ops#3067 reads it). Same steps as the
+        # `integration` stage plus the figure; strict build so it compiles what `ci` compiles. Not a gate and no
+        # build stamp: it proves nothing a later push could lean on.
+        Invoke-Restore
+        Invoke-Build -NoRestore -StrictWarnings
+        Invoke-Test -NoBuild -CollectCoverage
+        Invoke-ContainerTest -NoBuild -CollectCoverage
+        Invoke-CoverageReport
+        Invoke-CoverageFigure
+    }
+    "history-secrets" {
+        # #11157 — the weekly full-history scan (.github/workflows/history-secrets.yml). No restore, no build: it reads git, not code.
+        Invoke-HistorySecretScan
     }
     "ci-fast" {
         # FlowOS#7710: the set a push to a DRAFT pull request runs (docs/agents/coordination.md → Draft →

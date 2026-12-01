@@ -96,6 +96,83 @@ public sealed class FlowIconTests : FlowOSTestContext
         Assert.StartsWith("fi-m-", firstId);
     }
 
+    // D33-I3 (DEC-300, #7548) — the 14 base+state pairs of the board IconAudit, each at the three sizes the
+    // line weight is specified for (16 / 20 / 24). Both themes draw the same markup: the stroke is
+    // currentColor and only the two dots take --take / --fire, which the theme resolves.
+    public static TheoryData<string, FlowIconState> Pairs => new()
+    {
+        { "calendar", FlowIconState.Plus },
+        { "calendar", FlowIconState.Check },
+        { "calendar", FlowIconState.Clock },
+        { "calendar", FlowIconState.Cross },
+        { "person", FlowIconState.Plus },
+        { "person", FlowIconState.Check },
+        { "person", FlowIconState.Clock },
+        { "mail", FlowIconState.TakeDot },
+        { "studio", FlowIconState.Plus },
+        { "studio", FlowIconState.FireDot },
+        { "ticket", FlowIconState.Check },
+        { "ticket", FlowIconState.Clock },
+        { "bell", FlowIconState.TakeDot },
+        { "bell", FlowIconState.FireDot },
+    };
+
+    [Theory]
+    [MemberData(nameof(Pairs))]
+    public void Pair_DrawsTheBoardBase_CutsTheCorner_AndKeepsTheSignInsideTheCutOut(string name, FlowIconState state)
+    {
+        foreach (var size in new[] { 16, 20, 24 })
+        {
+            var cut = Render<FlowIcon>(p => p.Add(x => x.Name, name).Add(x => x.State, state).Add(x => x.Size, size));
+
+            var svg = cut.Find("svg");
+            Assert.Equal(size.ToString(CultureInfo.InvariantCulture), svg.GetAttribute("width"));
+            Assert.Equal(1.1 * 24 / size, double.Parse(svg.GetAttribute("stroke-width")!, CultureInfo.InvariantCulture), precision: 2);
+
+            var masked = cut.Find("g[mask]");
+            Assert.Equal($"url(#{cut.Find("mask").GetAttribute("id")})", masked.GetAttribute("mask"));
+            Assert.NotEmpty(masked.QuerySelectorAll("path, rect, circle"));
+            Assert.DoesNotContain(masked.QuerySelectorAll("circle"), c => c.GetAttribute("r") == "9");
+        }
+    }
+
+    // The base is drawn so the corner carries no meaning: nothing of it reaches the (18.5, 5.5) sign, and the
+    // sign is the only thing drawn outside the masked group.
+    [Theory]
+    [MemberData(nameof(Pairs))]
+    public void Pair_DrawsExactlyOneSign_OutsideTheMaskedBase(string name, FlowIconState state)
+    {
+        var cut = Render<FlowIcon>(p => p.Add(x => x.Name, name).Add(x => x.State, state));
+
+        var sign = cut.FindAll("svg > g").Single(g => g.GetAttribute("mask") is null);
+        Assert.NotEmpty(sign.Children);
+        Assert.Contains(state is FlowIconState.TakeDot or FlowIconState.FireDot ? "var(--" : "currentColor", cut.Markup);
+    }
+
+    [Theory]
+    [InlineData("person")]
+    [InlineData("studio")]
+    [InlineData("ticket")]
+    public void NewBases_HaveAGlyphOfTheirOwn_NotTheFallbackCircle(string name)
+    {
+        var cut = Render<FlowIcon>(p => p.Add(x => x.Name, name));
+
+        Assert.DoesNotContain(cut.FindAll("circle"), c => c.GetAttribute("r") == "9");
+        Assert.Empty(cut.FindAll("mask"));
+    }
+
+    // D33-K-I2: the other names are not touched — `calendar`, `mail` and `bell` without a State keep their glyph.
+    [Theory]
+    [InlineData("calendar", """<rect x="3" y="4" width="18" height="17" rx="2""")]
+    [InlineData("mail", """<rect x="3" y="5" width="18" height="14" rx="2""")]
+    [InlineData("bell", "M12,3 C8.69,3 6,5.69 6,9")]
+    public void WithoutAState_TheExistingBase_IsUnchanged(string name, string fragment)
+    {
+        var cut = Render<FlowIcon>(p => p.Add(x => x.Name, name));
+
+        Assert.Contains(fragment, cut.Markup);
+    }
+
     // #10560 (boards AlarmManual / AlarmManualOn): the dock key of an announced alarm is a siren, not the warning triangle.
     [Fact]
     public void Siren_DrawsTheLampAndItsRays_NotTheTriangle()

@@ -471,15 +471,6 @@
   <data name="CompletePhoneSignup.Error.CreateFailed" xml:space="preserve">
     <value>Не вдалося створити акаунт. Спробуйте ще раз.</value>
   </data>
-  <data name="SignOut.PageTitle" xml:space="preserve">
-    <value>Вихід</value>
-  </data>
-  <data name="SignOut.Title" xml:space="preserve">
-    <value>Вихід</value>
-  </data>
-  <data name="SignOut.Message" xml:space="preserve">
-    <value>Ви впевнені, що хочете вийти з FlowOS?</value>
-  </data>
   <data name="Home.PageTitle" xml:space="preserve">
     <value>FlowOS — платформа, де довіра має значення</value>
   </data>
@@ -508,16 +499,10 @@
     <value>Твої знання. Твої люди. Твоя Довіра.</value>
   </data>
   <data name="Home.HeroLede" xml:space="preserve">
-    <value>Розклад, запис, оплата, оренда залів і звʼязок з учнями — в одному місці. Йога чи скрипка, мови чи домедична допомога — для викладачів, просторів і тих, хто шукає своє заняття.</value>
+    <value>Розклад, запис, оплата, оренда залів і звʼязок з учнями в одному місці. Йога чи скрипка, мови чи домедична допомога — для викладачів, просторів і тих, хто шукає своє заняття.</value>
   </data>
   <data name="Home.HeroLedeStrong" xml:space="preserve">
     <value>FlowOS не бере відсотка з вашого доходу.</value>
-  </data>
-  <data name="Home.HeroLedePhone" xml:space="preserve">
-    <value>Розклад, запис, оплата, оренда залів і звʼязок з учнями — для будь-якого вміння.</value>
-  </data>
-  <data name="Home.HeroLedePhoneStrong" xml:space="preserve">
-    <value>Без відсотка FlowOS з доходу.</value>
   </data>
   <data name="Home.HeroStart" xml:space="preserve">
     <value>Почати безкоштовно</value>
@@ -559,7 +544,7 @@
     <value>Створити свою практику</value>
   </data>
   <data name="Home.StepsTitle" xml:space="preserve">
-    <value>Почніть за один день</value>
+    <value>Як почати</value>
   </data>
   <data name="Home.Step1Title" xml:space="preserve">
     <value>Створіть або імпортуйте розклад</value>
@@ -585,53 +570,17 @@
   <data name="Home.PaymentPartnerLiqPayAlt" xml:space="preserve">
     <value>LiqPay</value>
   </data>
-  <data name="Home.BarrierTitle" xml:space="preserve">
-    <value>Навчання - це спілкування, у процесі якого відтворюються та засвоюються знання та досвід (у тому числі й досвід творчої діяльності), накопичені людством.</value>
+  <data name="Home.FactsAria" xml:space="preserve">
+    <value>Факти про FlowOS</value>
   </data>
-  <data name="Home.BarrierBody1" xml:space="preserve">
-    <value>Викладацька діяльність потребує постійного вдосконалення методів та підходів і адаптації навчального матеріалу для досягнення кращого сприйняття серед учнів.</value>
+  <data name="Home.Fact1" xml:space="preserve">
+    <value>Ваша сторінка є в каталозі міста</value>
   </data>
-  <data name="Home.BarrierBody2" xml:space="preserve">
-    <value>Організація освітнього процесу - це створення сприятливих умов для навчання або ж спілкування учнів з викладачами.</value>
+  <data name="Home.Fact2" xml:space="preserve">
+    <value>Після заняття учень може відповісти на «Як пройшло?»</value>
   </data>
-  <data name="Home.BarrierBody3" xml:space="preserve">
-    <value>FlowOS створено, як інструмент для викладачів та власників освітніх просторів, призначення якого полягає в спрощенні керування записом та веденням, розрахунками та іншими операціями. Підтримка публікації власного контенту, інтеграції з календарями та соціальними мережами допомогають підтримувати видимість для ваших учнів.</value>
-  </data>
-  <data name="Home.BarrierStep1Label" xml:space="preserve">
-    <value>Прагнете вміти більше.</value>
-  </data>
-  <data name="Home.BarrierStep1Sub" xml:space="preserve">
-    <value>Шукаєте того, хто справді може навчити.</value>
-  </data>
-  <data name="Home.BarrierStep2Label" xml:space="preserve">
-    <value>Обирайте викладачів по дисциплінах у вашому місті</value>
-  </data>
-  <data name="Home.BarrierStep2Sub" xml:space="preserve">
-    <value>Записуйтесь самостійно на події викладачів</value>
-  </data>
-  <data name="Home.BarrierStep3Label" xml:space="preserve">
-    <value>Будуйте стосунки основані на довірі</value>
-  </data>
-  <data name="Home.BarrierStep3Sub" xml:space="preserve">
-    <value>Після кожного спільного заняття приватно скажіть, чи змінилася ваша довіра, — так ви впливаєте на якість навчання.</value>
-  </data>
-  <data name="Home.BarrierInstrument1Label" xml:space="preserve">
-    <value>Видимість</value>
-  </data>
-  <data name="Home.BarrierInstrument1Body" xml:space="preserve">
-    <value>Створюйте події, як самостійно так і як частина навчального простору.</value>
-  </data>
-  <data name="Home.BarrierInstrument2Label" xml:space="preserve">
-    <value>Зворотний зв’язок</value>
-  </data>
-  <data name="Home.BarrierInstrument2Body" xml:space="preserve">
-    <value>Якщо подія вплинула на довіру між вами та викладачем, ви можете вказати це приватно.</value>
-  </data>
-  <data name="Home.BarrierInstrument3Label" xml:space="preserve">
-    <value>Переносність</value>
-  </data>
-  <data name="Home.BarrierInstrument3Body" xml:space="preserve">
-    <value>Викладайте самостійно, або співпрацюйте з навчальними просторами. Змінюючи місто чи локацію, ваші учні завжди з вами.</value>
+  <data name="Home.Fact3" xml:space="preserve">
+    <value>Змінюєте зал, а посилання на ваш розклад те саме</value>
   </data>
   <data name="Home.FaqEyebrow" xml:space="preserve">
     <value>Перш ніж почати</value>
@@ -649,19 +598,19 @@
     <value>Це лише для йоги й руху?</value>
   </data>
   <data name="Home.FaqA2" xml:space="preserve">
-    <value>Ні. Рух, музика, мови, ремесла, домедична допомога, терапія, репетиторство — будь-яке знання, що передається особисто.</value>
+    <value>Ні. Рух, музика, мови, ремесла, домедична допомога, психологічна підтримка, репетиторство — будь-яке знання, що передається особисто.</value>
   </data>
   <data name="Home.FaqQ4" xml:space="preserve">
     <value>Чи бере FlowOS відсоток?</value>
   </data>
   <data name="Home.FaqA4" xml:space="preserve">
-    <value>Ні. Нуль відсотків із вашого доходу — назавжди, а не лише на старті.</value>
+    <value>Ні. FlowOS не бере відсотка з вашого доходу. За онлайн-оплату провайдер бере свою комісію.</value>
   </data>
   <data name="Home.FaqQ5" xml:space="preserve">
     <value>Це безкоштовно?</value>
   </data>
   <data name="Home.FaqA5" xml:space="preserve">
-    <value>Так. Безкоштовно назавжди все, що потрібно, щоб збирати людей і вести заняття: профіль, розклад, запис, учні, оплата на місці. Платите лише тоді, коли хочете, щоб рутину робила система, — наприклад, приймала оплату карткою онлайн. Відсотка з доходу немає ніколи. Власний хостинг з’явиться з релізом відкритого ядра під ліцензією Apache-2.0.</value>
+    <value>Учням — завжди безкоштовно. Викладачам і просторам — безкоштовно з лімітами; Pro знімає ліміти й відкриває онлайн-оплату.</value>
   </data>
   <data name="Home.FaqQ6" xml:space="preserve">
     <value>Яка роль Довіри в інструменті?</value>
@@ -834,6 +783,9 @@
   <data name="Booking.MetaDescription" xml:space="preserve">
     <value>Запишіться на «{0}» у {1} на FlowOS.</value>
   </data>
+  <data name="Booking.MetaDescriptionConfidential" xml:space="preserve">
+    <value>Запис на заняття на FlowOS.</value>
+  </data>
   <data name="Booking.NotAvailableTitle" xml:space="preserve">
     <value>Заняття недоступне</value>
   </data>
@@ -887,6 +839,9 @@
   </data>
   <data name="Booking.Cancelled.SeenStudio" xml:space="preserve">
     <value>Простір бачить скасування</value>
+  </data>
+  <data name="Booking.Cancelled.SeenTeacher" xml:space="preserve">
+    <value>{0} бачить скасування</value>
   </data>
   <data name="Booking.Cancelled.Other" xml:space="preserve">
     <value>Інші заняття</value>
@@ -993,6 +948,9 @@
   <data name="Booking.ConsentLine" xml:space="preserve">
     <value>Записуючись, ви погоджуєтесь з &lt;a href="{0}"&gt;умовами FlowOS&lt;/a&gt; і &lt;a href="{1}"&gt;політикою приватності&lt;/a&gt;. Простір бачить ваші імʼя й телефон.</value>
   </data>
+  <data name="Booking.ConsentLinePractitioner" xml:space="preserve">
+    <value>Записуючись, ви погоджуєтесь з &lt;a href="{0}"&gt;умовами FlowOS&lt;/a&gt; і &lt;a href="{1}"&gt;політикою приватності&lt;/a&gt;.</value>
+  </data>
   <data name="Booking.PriceChangedNote" xml:space="preserve">
     <value>Безкоштовне перше заняття вам недоступне — ось ціна цього заняття.</value>
   </data>
@@ -1078,7 +1036,7 @@
     <value>У вас уже є запис на це заняття.</value>
   </data>
   <data name="Booking.Error.TenantSuspended" xml:space="preserve">
-    <value>Запис до цього простору тимчасово недоступний.</value>
+    <value>Цей простір зараз не приймає записи.</value>
   </data>
   <data name="Booking.Error.InstructorOwnClass" xml:space="preserve">
     <value>Ви ведете це заняття, тож не можете записатися на нього.</value>
@@ -1104,11 +1062,11 @@
   <data name="Booking.Error.ClassAlreadyStarted" xml:space="preserve">
     <value>Це заняття вже почалося.</value>
   </data>
-  <data name="Booking.Error.EmailNotConfirmed" xml:space="preserve">
-    <value>Підтвердьте свою електронну пошту, перш ніж записуватися.</value>
-  </data>
   <data name="Booking.Error.PhoneNotConfirmed" xml:space="preserve">
     <value>Підтвердьте свій номер телефону, перш ніж записуватися.</value>
+  </data>
+  <data name="Booking.Error.LinkedElsewhere" xml:space="preserve">
+    <value>Цей контакт уже пов’язаний з іншим акаунтом. Увійдіть у той акаунт або запишіться з іншою поштою чи номером телефону.</value>
   </data>
   <data name="Booking.Guest.Phone" xml:space="preserve">
     <value>Номер телефону</value>
@@ -1900,6 +1858,27 @@
   <data name="Feed.MembershipsExpiring" xml:space="preserve">
     <value>Закінчуються</value>
   </data>
+  <data name="Feed.MembershipsGifts" xml:space="preserve">
+    <value>Подарунки · не активовані</value>
+  </data>
+  <data name="Feed.MembershipsGiftFrom" xml:space="preserve">
+    <value>{0} · подарунок від: {1}</value>
+  </data>
+  <data name="Feed.MembershipsGiftUntil" xml:space="preserve">
+    <value>{0} · дійсний до {1}</value>
+  </data>
+  <data name="Feed.MembershipsGiftWaiting" xml:space="preserve">
+    <value>не активовано</value>
+  </data>
+  <data name="Feed.MembershipsGiftsReturned" xml:space="preserve">
+    <value>Подарунки · повернені</value>
+  </data>
+  <data name="Feed.MembershipsGiftReturned" xml:space="preserve">
+    <value>повернено</value>
+  </data>
+  <data name="Feed.MembershipsGiftPaidReturned" xml:space="preserve">
+    <value>{0} · оплачено {1} · повернено {2}</value>
+  </data>
   <data name="Feed.MembershipsPaused" xml:space="preserve">
     <value>На паузі</value>
   </data>
@@ -2076,6 +2055,9 @@
   </data>
   <data name="Slot.CancelConsequences" xml:space="preserve">
     <value>Усі активні записи на це заняття буде скасовано, а записані отримають повідомлення. За сплачені записи буде зафіксовано, що кошти треба повернути.</value>
+  </data>
+  <data name="Slot.CancelConsequencesSolo" xml:space="preserve">
+    <value>Усі активні записи на це заняття буде скасовано, а записані отримають повідомлення.</value>
   </data>
   <data name="Slot.CancelDone" xml:space="preserve">
     <value>Заняття скасовано</value>
@@ -3014,6 +2996,18 @@
   <data name="Detail.PayWay.Card" xml:space="preserve">
     <value>Карткою</value>
   </data>
+  <data name="Detail.PayWay.Monobank" xml:space="preserve">
+    <value>monobank</value>
+  </data>
+  <data name="Detail.PayWay.MonobankHint" xml:space="preserve">
+    <value>Apple Pay · Google Pay</value>
+  </data>
+  <data name="Detail.PayWay.LiqPay" xml:space="preserve">
+    <value>LiqPay</value>
+  </data>
+  <data name="Detail.PayWay.LiqPayHint" xml:space="preserve">
+    <value>картка · Приват24</value>
+  </data>
   <data name="Detail.PayWay.OnSite" xml:space="preserve">
     <value>На місці</value>
   </data>
@@ -3049,9 +3043,6 @@
   </data>
   <data name="Detail.BookingFailed" xml:space="preserve">
     <value>Не вдалося записатися.</value>
-  </data>
-  <data name="Detail.EmailNotConfirmed" xml:space="preserve">
-    <value>Підтвердьте email перед записом — перевірте посилання, яке ми надіслали.</value>
   </data>
   <data name="Detail.EventNotFound" xml:space="preserve">
     <value>Заняття не знайдено.</value>
@@ -3395,12 +3386,6 @@
   <data name="DateTimeField.Time" xml:space="preserve">
     <value>Час</value>
   </data>
-  <data name="DateTimeField.Hours" xml:space="preserve">
-    <value>Години</value>
-  </data>
-  <data name="DateTimeField.Minutes" xml:space="preserve">
-    <value>Хвилини</value>
-  </data>
   <data name="DateTimeField.Done" xml:space="preserve">
     <value>Готово</value>
   </data>
@@ -3608,8 +3593,11 @@
   <data name="Invite.Gone.SignIn" xml:space="preserve">
     <value>Увійти телефоном</value>
   </data>
+  <data name="Invite.RateLimited.Title" xml:space="preserve">
+    <value>Забагато запрошень</value>
+  </data>
   <data name="Invite.Gone.RateLimited" xml:space="preserve">
-    <value>З цього підключення відкрито забагато запрошень. Спробуйте за кілька хвилин.</value>
+    <value>З цього підключення відкрито забагато запрошень. Саме посилання ми не перевіряли: спробуйте ще раз за кілька хвилин.</value>
   </data>
   <data name="SecuritySettings.DisplayName" xml:space="preserve">
     <value>Ім’я</value>
@@ -3855,16 +3843,19 @@
     <value>Згода на файли cookie</value>
   </data>
   <data name="Consent.NoticeText" xml:space="preserve">
-    <value>Ми використовуємо файли cookie для роботи сайту та, за вашою згодою, для аналітики.</value>
+    <value>Потрібні — для входу й запису, без них сайт не працює. Аналітика допомагає нам покращувати FlowOS — лише з вашої згоди.</value>
+  </data>
+  <data name="Consent.NoticeTitle" xml:space="preserve">
+    <value>Cookie</value>
   </data>
   <data name="Consent.AcceptAll" xml:space="preserve">
-    <value>Прийняти всі</value>
+    <value>Дозволити все</value>
   </data>
   <data name="Consent.RejectNonEssential" xml:space="preserve">
-    <value>Відхилити необов’язкові</value>
+    <value>Лише потрібні</value>
   </data>
   <data name="Consent.Manage" xml:space="preserve">
-    <value>Керувати</value>
+    <value>Налаштувати</value>
   </data>
   <data name="Consent.ManagerTitle" xml:space="preserve">
     <value>Налаштування cookie</value>
@@ -3931,6 +3922,27 @@
   </data>
   <data name="Legal.EffectiveFrom" xml:space="preserve">
     <value>Чинна з {0}</value>
+  </data>
+  <data name="Legal.Previous" xml:space="preserve">
+    <value>Попередні версії</value>
+  </data>
+  <data name="Legal.PreviousItem" xml:space="preserve">
+    <value>v{0}</value>
+  </data>
+  <data name="Legal.Changed.Title" xml:space="preserve">
+    <value>Нове у версії {0}</value>
+  </data>
+  <data name="SocialCard.Eyebrow.space" xml:space="preserve">
+    <value>Простір</value>
+  </data>
+  <data name="SocialCard.Eyebrow.instructor" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="SocialCard.Eyebrow.event" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="SocialCard.Free" xml:space="preserve">
+    <value>Безкоштовно</value>
   </data>
   <data name="Legal.Loading" xml:space="preserve">
     <value>Завантаження документа…</value>
@@ -4180,14 +4192,26 @@
   <data name="StudioHome.PlansHeading" xml:space="preserve">
     <value>Абонементи</value>
   </data>
-  <data name="StudioHome.PlanVisits" xml:space="preserve">
-    <value>Занять: {0}</value>
+  <data name="StudioHome.PlanVisits.One" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="StudioHome.PlanVisits.Few" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="StudioHome.PlanVisits.Many" xml:space="preserve">
+    <value>{0} занять</value>
   </data>
   <data name="StudioHome.PlanUnlimited" xml:space="preserve">
-    <value>Безліміт</value>
+    <value>без ліміту</value>
   </data>
-  <data name="StudioHome.PlanValidity" xml:space="preserve">
-    <value>строк дії: {0} дн.</value>
+  <data name="StudioHome.PlanDays.One" xml:space="preserve">
+    <value>{0} день</value>
+  </data>
+  <data name="StudioHome.PlanDays.Few" xml:space="preserve">
+    <value>{0} дні</value>
+  </data>
+  <data name="StudioHome.PlanDays.Many" xml:space="preserve">
+    <value>{0} днів</value>
   </data>
   <data name="StudioHome.PlanBuy" xml:space="preserve">
     <value>Придбати</value>
@@ -4201,6 +4225,30 @@
   <data name="StudioHome.TeacherRentsHall" xml:space="preserve">
     <value>Орендує приміщення</value>
   </data>
+  <data name="StudioHome.Off.Title" xml:space="preserve">
+    <value>«{0}» зараз не приймає записи</value>
+  </data>
+  <data name="StudioHome.Off.Body" xml:space="preserve">
+    <value>Простір призупинив роботу у FlowOS. Причину знає власник простору.</value>
+  </data>
+  <data name="StudioHome.Off.Kept" xml:space="preserve">
+    <value>Ваші записи й оплати збережені — нічого не зникло</value>
+  </data>
+  <data name="StudioHome.Off.Teachers" xml:space="preserve">
+    <value>Мої викладачі</value>
+  </data>
+  <data name="StudioHome.Off.Contact" xml:space="preserve">
+    <value>Звʼязатися з простором: {0}</value>
+  </data>
+  <data name="StudioHome.Off.Others" xml:space="preserve">
+    <value>Інші простори й ваші викладачі працюють як завжди</value>
+  </data>
+  <data name="StudioHome.Off.Back" xml:space="preserve">
+    <value>До «Актуальне»</value>
+  </data>
+  <data name="StudioHome.Off.PageTitle" xml:space="preserve">
+    <value>Простір недоступний</value>
+  </data>
   <data name="StudioHome.CallLabel" xml:space="preserve">
     <value>Зателефонувати</value>
   </data>
@@ -4212,6 +4260,9 @@
   </data>
   <data name="StudioHome.PagesHeading" xml:space="preserve">
     <value>Сторінки</value>
+  </data>
+  <data name="StudioHome.HeroMore" xml:space="preserve">
+    <value>Ще</value>
   </data>
   <data name="PractitionerPublic.SocialLinkAria" xml:space="preserve">
     <value>{0} — {1} (відкриється в новій вкладці)</value>
@@ -4447,9 +4498,6 @@
   <data name="Purchase.Eyebrow" xml:space="preserve">
     <value>абонемент</value>
   </data>
-  <data name="Purchase.Title.Visits" xml:space="preserve">
-    <value>{0} занять</value>
-  </data>
   <data name="Purchase.PerVisit" xml:space="preserve">
     <value>{0} за заняття</value>
   </data>
@@ -4498,9 +4546,6 @@
   <data name="Purchase.Paid" xml:space="preserve">
     <value>Сплачено {0}</value>
   </data>
-  <data name="Purchase.Terms.Visits" xml:space="preserve">
-    <value>Занять: {0}</value>
-  </data>
   <data name="Purchase.Terms.Unlimited" xml:space="preserve">
     <value>Безліміт</value>
   </data>
@@ -4535,7 +4580,7 @@
     <value>Тарифи</value>
   </data>
   <data name="Pricing.MetaDescription" xml:space="preserve">
-    <value>Тарифи платформи FlowOS: безкоштовний тариф назавжди для роботи вручну і Pro — за автоматизацію, яку він уже дає. Умови оплати, повернення коштів і реквізити продавця.</value>
+    <value>Тарифи платформи FlowOS: безкоштовний тариф для роботи вручну і Pro — за автоматизацію, яку він уже дає. Умови оплати, повернення коштів і реквізити продавця.</value>
   </data>
   <data name="Pricing.Title" xml:space="preserve">
     <value>Ціни</value>
@@ -4835,7 +4880,7 @@
     <value>Одна стрічка: ваші заняття, ваші люди, ваш розклад.</value>
   </data>
   <data name="Home.ScopeDisciplines" xml:space="preserve">
-    <value>Фортепіано|Вокал|Сучасний танець|Акторська майстерність|Мобільність|Медитація|Скелелазіння|Гітара|Айкідо|Звукова терапія|Кулінарія|Хлібопечення|Столярство|Ковальство|Ткацтво|Каліграфія|Живопис|Фотографія|Шахи|Математика|Дихальні практики|Арт-терапія|Садівництво</value>
+    <value>Фортепіано|Вокал|Сучасний танець|Акторська майстерність|Мобільність|Медитація|Скелелазіння|Гітара|Айкідо|Звукові практики|Кулінарія|Хлібопечення|Столярство|Ковальство|Ткацтво|Каліграфія|Живопис|Фотографія|Шахи|Математика|Дихальні практики|Арт-практики|Садівництво</value>
   </data>
   <data name="Home.ScopeOpenEnd" xml:space="preserve">
     <value>…і те, чого ми ще не бачили</value>
@@ -5236,6 +5281,9 @@
   <data name="Detail.FactPrice" xml:space="preserve">
     <value>Ціна</value>
   </data>
+  <data name="Detail.FactSeats" xml:space="preserve">
+    <value>Місця</value>
+  </data>
   <data name="Detail.FactEnrolled" xml:space="preserve">
     <value>Записані</value>
   </data>
@@ -5443,6 +5491,15 @@
   <data name="Widget.Confirm" xml:space="preserve">
     <value>Записатись</value>
   </data>
+  <data name="Widget.Header" xml:space="preserve">
+    <value>{0} · лише вільні місця</value>
+  </data>
+  <data name="Widget.City.Kyiv" xml:space="preserve">
+    <value>Київ</value>
+  </data>
+  <data name="Widget.Tomorrow" xml:space="preserve">
+    <value>Завтра</value>
+  </data>
   <data name="Widget.StudioClock" xml:space="preserve">
     <value>Час студії · {0}</value>
   </data>
@@ -5460,6 +5517,30 @@
   </data>
   <data name="Widget.BookAnother" xml:space="preserve">
     <value>Записатись ще</value>
+  </data>
+  <data name="Widget.Consent.AccountAfter" xml:space="preserve">
+    <value>Обліковий запис FlowOS можна створити після запису.</value>
+  </data>
+  <data name="Widget.CreateAccount" xml:space="preserve">
+    <value>Створити акаунт</value>
+  </data>
+  <data name="Widget.CreateAccount.Hint" xml:space="preserve">
+    <value>З акаунтом FlowOS ваші записи будуть в одному місці. Відкриється сайт FlowOS — тут нічого не змінюється.</value>
+  </data>
+  <data name="Widget.Taken.Title" xml:space="preserve">
+    <value>Останнє місце щойно зайняли</value>
+  </data>
+  <data name="Widget.Taken.Body" xml:space="preserve">
+    <value>Поки ви заповнювали, хтось записався раніше. Ваші імʼя й телефон збережено — можна стати в чергу: звільниться місце, ми напишемо.</value>
+  </data>
+  <data name="Widget.Taken.Hint" xml:space="preserve">
+    <value>Черга відкриється на сторінці запису простору — у цьому вікні її немає.</value>
+  </data>
+  <data name="Widget.Taken.Queue" xml:space="preserve">
+    <value>Стати в чергу на сайті FlowOS</value>
+  </data>
+  <data name="Widget.Taken.Others" xml:space="preserve">
+    <value>Інші заняття ›</value>
   </data>
   <data name="Widget.PayAtStudio" xml:space="preserve">
     <value>Оплата в студії.</value>
@@ -6012,6 +6093,12 @@
   <data name="EventFollower.Seats" xml:space="preserve">
     <value>Місця</value>
   </data>
+  <data name="Public.SeatsBitOpen" xml:space="preserve">
+    <value>Є місця</value>
+  </data>
+  <data name="Public.SeatsBitFull" xml:space="preserve">
+    <value>Запис закрито</value>
+  </data>
   <data name="EventFollower.HasSpots" xml:space="preserve">
     <value>Є місця</value>
   </data>
@@ -6057,11 +6144,29 @@
   <data name="EventOwner.StripAria" xml:space="preserve">
     <value>Заняття в цифрах</value>
   </data>
+  <data name="EventOwner.FewerThanMinimum" xml:space="preserve">
+    <value>менше 3</value>
+  </data>
+  <data name="EventOwner.ConcealedLabel" xml:space="preserve">
+    <value>Учасники</value>
+  </data>
+  <data name="EventOwner.ConcealedFew" xml:space="preserve">
+    <value>Записаних менше трьох, тому число не показуємо: за такою кількістю можна впізнати людей. Імена бачить лише ведуча. Коли записаних стане три й більше, тут з’явиться кількість.</value>
+  </data>
+  <data name="EventOwner.ConcealedCount" xml:space="preserve">
+    <value>Учасників: {0}. Імена бачить лише ведуча — так домовлено для груп психологічної підтримки й ветеранських груп. Вам — кількість, щоб підготувати зал.</value>
+  </data>
   <data name="EventOwner.Booked" xml:space="preserve">
     <value>записано</value>
   </data>
   <data name="EventOwner.Paid" xml:space="preserve">
     <value>оплатили</value>
+  </data>
+  <data name="EventOwner.Cancelled" xml:space="preserve">
+    <value>скасовано</value>
+  </data>
+  <data name="EventOwner.FactWhere" xml:space="preserve">
+    <value>Де</value>
   </data>
   <data name="EventOwner.Finished" xml:space="preserve">
     <value>завершено</value>
@@ -6096,6 +6201,9 @@
   <data name="EventOwner.YouOwner" xml:space="preserve">
     <value>ви · власник простору</value>
   </data>
+  <data name="EventOwner.RosterEmpty" xml:space="preserve">
+    <value>Поки нікого не записано</value>
+  </data>
   <data name="EventOwner.Roster" xml:space="preserve">
     <value>Записані</value>
   </data>
@@ -6104,6 +6212,12 @@
   </data>
   <data name="EventOwner.First" xml:space="preserve">
     <value>вперше</value>
+  </data>
+  <data name="EventOwner.PartlyPaid" xml:space="preserve">
+    <value>частково</value>
+  </data>
+  <data name="EventOwner.StillOwed" xml:space="preserve">
+    <value>ще {0}</value>
   </data>
   <data name="EventOwner.Unpaid" xml:space="preserve">
     <value>не оплачено</value>
@@ -6207,6 +6321,12 @@
   <data name="Settings.List.SpaceSubscription" xml:space="preserve">
     <value>Тариф і рахунки</value>
   </data>
+  <data name="EventOwner.Share" xml:space="preserve">
+    <value>Поділитися</value>
+  </data>
+  <data name="EventOwner.ShareCopied" xml:space="preserve">
+    <value>Скопійовано</value>
+  </data>
   <data name="EventOwner.CancelOwn" xml:space="preserve">
     <value>Скасувати свій запис</value>
   </data>
@@ -6225,14 +6345,17 @@
   <data name="EventOwner.Leader" xml:space="preserve">
     <value>ведучий</value>
   </data>
-  <data name="EventOwner.YouLeader" xml:space="preserve">
-    <value>ви</value>
-  </data>
   <data name="EventOwner.YourClass" xml:space="preserve">
     <value>Ваше заняття</value>
   </data>
   <data name="EventOwner.NotesHintLeaderOnly" xml:space="preserve">
     <value>нотатки — лише ведучому</value>
+  </data>
+  <data name="EventOwner.NotesHintOwn" xml:space="preserve">
+    <value>нотатки бачите лише ви</value>
+  </data>
+  <data name="EventOwner.NotesHintLeader" xml:space="preserve">
+    <value>ви бачите нотатки · записи змінює простір</value>
   </data>
   <data name="SecuritySettings.MethodsTitle" xml:space="preserve">
     <value>Способи входу</value>
@@ -6278,6 +6401,21 @@
   </data>
   <data name="SecuritySettings.NotConfirmedBadge" xml:space="preserve">
     <value>не підтверджено</value>
+  </data>
+  <data name="SecuritySettings.DeviceTitle" xml:space="preserve">
+    <value>На цьому пристрої</value>
+  </data>
+  <data name="SecuritySettings.DeviceSnapshot" xml:space="preserve">
+    <value>Зберігати розклад на цьому пристрої</value>
+  </data>
+  <data name="SecuritySettings.DeviceOff" xml:space="preserve">
+    <value>вимкнено</value>
+  </data>
+  <data name="SecuritySettings.DeviceOn" xml:space="preserve">
+    <value>увімкнено</value>
+  </data>
+  <data name="SecuritySettings.DeviceRule" xml:space="preserve">
+    <value>Ваші заняття на найближчі 14 днів відкриваються без інтернету. Вони лежать лише на цьому пристрої, без оплат і даних інших людей, не довше 7 днів, і зникають, щойно ви виходите з облікового запису.</value>
   </data>
   <data name="SecuritySettings.PrivacyDetail" xml:space="preserve">
     <value>cookie, копія даних, видалення</value>
@@ -6471,9 +6609,6 @@
   <data name="StudioSheet.TeacherNoClasses" xml:space="preserve">
     <value>занять поки немає</value>
   </data>
-  <data name="StudioSheet.TeachersMore" xml:space="preserve">
-    <value>Ще викладачів: {0}</value>
-  </data>
   <data name="StudioSheet.TrialFirst" xml:space="preserve">
     <value>Перше заняття</value>
   </data>
@@ -6571,7 +6706,7 @@
     <value>Без світла</value>
   </data>
   <data name="Home.Trust2Text" xml:space="preserve">
-    <value>Генератор, Starlink, укриття — серед умов простору; учень бачить їх у розкладі</value>
+    <value>Генератор, Starlink, укриття — серед умов простору; учень бачить їх на сторінці простору й заняття</value>
   </data>
   <data name="Home.Trust3Name" xml:space="preserve">
     <value>Українські оплати</value>
@@ -6673,42 +6808,48 @@
     <value>Леся Коваленко</value>
   </data>
   <data name="Home.TeacherBlock1Title" xml:space="preserve">
-    <value>Ваші учні</value>
+    <value>Своя сторінка</value>
   </data>
   <data name="Home.TeacherBlock1Text" xml:space="preserve">
-    <value>Кожен, хто прийшов на ваше заняття, з'являється у вашому списку. Ви бачите історію занять, абонементи й плани навчання кожного учня, де б він не займався з вами.</value>
+    <value>Одне посилання на ваш розклад і запис, хоч би в якому залі ви викладали.</value>
   </data>
   <data name="Home.TeacherBlock2Title" xml:space="preserve">
-    <value>Гнучкий розклад</value>
+    <value>Ваші учні</value>
   </data>
   <data name="Home.TeacherBlock2Text" xml:space="preserve">
-    <value>Створюйте разові заняття, серії та курси в одному календарі. Якщо потрібно змінити час, місце чи перейти в онлайн, записані учні отримають сповіщення.</value>
+    <value>Кожен, хто прийшов на ваше заняття, з'являється у вашому списку. Ви бачите історію занять, абонементи й плани навчання кожного учня, де б він не займався з вами.</value>
   </data>
   <data name="Home.TeacherBlock3Title" xml:space="preserve">
-    <value>Зал на годину</value>
+    <value>Гнучкий розклад</value>
   </data>
   <data name="Home.TeacherBlock3Text" xml:space="preserve">
-    <value>Знаходьте й бронюйте зручні для викладання години в просторах поруч.</value>
+    <value>Створюйте разові заняття, серії та курси в одному календарі. Якщо потрібно змінити час, місце чи перейти в онлайн, записані учні отримають сповіщення.</value>
   </data>
   <data name="Home.TeacherBlock4Title" xml:space="preserve">
-    <value>Онлайн і в залі</value>
+    <value>Зал на годину</value>
   </data>
   <data name="Home.TeacherBlock4Text" xml:space="preserve">
-    <value>Створюйте онлайн-заняття з посиланням на відеоконференцію або вмикайте автоматичне створення посилань через підключені сервіси, як-от Google Meet. Якщо заняття йде одночасно в залі й онлайн, учень сам обирає зручний формат.</value>
-  </data>
-  <data name="Home.TeacherBlock4TextBefore" xml:space="preserve">
-    <value>Онлайн-заняття працюють з будь-яким посиланням на відео. Для занять просто неба вкажіть адресу або точку на мапі.</value>
+    <value>Знаходьте зал за датою, часом і районом та надсилайте запит власнику.</value>
   </data>
   <data name="Home.TeacherBlock5Title" xml:space="preserve">
-    <value>Запис і оплата</value>
+    <value>Онлайн і в залі</value>
   </data>
   <data name="Home.TeacherBlock5Text" xml:space="preserve">
-    <value>Учні записуються й оплачують самі. Коли місць немає, вони стають у чергу, і звільнене місце отримує наступний. На місці оплату можна прийняти через QR monobank чи готівкою.</value>
+    <value>Створюйте онлайн-заняття з посиланням на відеоконференцію або вмикайте автоматичне створення посилань через підключені сервіси, як-от Google Meet. Якщо заняття йде одночасно в залі й онлайн, учень сам обирає зручний формат.</value>
+  </data>
+  <data name="Home.TeacherBlock5TextBefore" xml:space="preserve">
+    <value>Онлайн-заняття працюють з будь-яким посиланням на відео. Для занять просто неба вкажіть адресу або точку на мапі.</value>
   </data>
   <data name="Home.TeacherBlock6Title" xml:space="preserve">
-    <value>Власні заняття</value>
+    <value>Запис і оплата</value>
   </data>
   <data name="Home.TeacherBlock6Text" xml:space="preserve">
+    <value>Учні записуються самі, а оплачують на місці або онлайн (з Pro). Коли місць немає, вони стають у чергу, і наступний у черзі отримує пропозицію взяти звільнене місце. На місці оплату можна прийняти через QR monobank чи готівкою.</value>
+  </data>
+  <data name="Home.TeacherBlock7Title" xml:space="preserve">
+    <value>Власні заняття</value>
+  </data>
+  <data name="Home.TeacherBlock7Text" xml:space="preserve">
     <value>Оголошуйте заняття від себе або пропонуйте їх просторам. За потреби ви також можете знайти заміну.</value>
   </data>
   <data name="Home.SpaceEyebrow" xml:space="preserve">
@@ -6733,7 +6874,7 @@
     <value>Оренда вільних годин</value>
   </data>
   <data name="Home.SpaceBlock2Text" xml:space="preserve">
-    <value>Позначте години, коли зал вільний, і встановіть ціну та правила оренди, зокрема вечірній тариф. Викладачі надсилають запит, а ви підтверджуєте.</value>
+    <value>Вкажіть години для оренди й ціну за годину, зокрема вечірню. Запити викладачів підтверджуйте вручну або автоматично.</value>
   </data>
   <data name="Home.SpaceBlock3Title" xml:space="preserve">
     <value>Умови й тривога</value>
@@ -6751,16 +6892,16 @@
     <value>Ведучі й інструктори</value>
   </data>
   <data name="Home.SpaceBlock5Text" xml:space="preserve">
-    <value>У розкладі можуть бути викладачі з акаунтом та інструктори без нього. Скоро з'явиться заміна ведучого, і учні дізнаватимуться про неї одразу.</value>
+    <value>У розкладі можуть бути викладачі з акаунтом та інструктори без нього. Ведучого можна замінити, і записані учні отримають сповіщення.</value>
   </data>
   <data name="Home.SpaceBlock6Title" xml:space="preserve">
     <value>Сторінка й віджет</value>
   </data>
   <data name="Home.SpaceBlock6Text" xml:space="preserve">
-    <value>Простір отримує власну сторінку в каталозі міста й району, яку знаходить Google, а запис можна вбудувати у ваш сайт.</value>
+    <value>Простір отримує власну сторінку в каталозі міста й району, яку знаходить Google, а запис можна вбудувати у ваш сайт (з Pro).</value>
   </data>
   <data name="Home.SpaceBlock6TextBefore" xml:space="preserve">
-    <value>Простір отримує власну сторінку, а запис можна вбудувати у ваш сайт.</value>
+    <value>Простір отримує власну сторінку, а запис можна вбудувати у ваш сайт (з Pro).</value>
   </data>
   <data name="Home.SpaceMockTitle" xml:space="preserve">
     <value>Зал «Світло»</value>
@@ -6823,7 +6964,7 @@
     <value>Учням</value>
   </data>
   <data name="Home.StudentTitle" xml:space="preserve">
-    <value>Знайдіть своє заняття за хвилину</value>
+    <value>Знайдіть своє заняття й своїх людей</value>
   </data>
   <data name="Home.StudentLede" xml:space="preserve">
     <value>Записуйтеся на заняття своїх викладачів і просторів чи онлайн без директу й дзвінків. Для учнів FlowOS завжди безкоштовний.</value>
@@ -6835,7 +6976,7 @@
     <value>Пошук і запис</value>
   </data>
   <data name="Home.StudentBlock1Text" xml:space="preserve">
-    <value>Шукайте за напрямом, від йоги до мов, музики й домедичної допомоги. Запис і оплата займають хвилину, а якщо місць немає, можна стати в чергу.</value>
+    <value>Запишіться за посиланням викладача або знайдіть заняття в пошуку. Якщо місць немає, станьте в чергу: коли місце звільниться, вам запропонують його взяти.</value>
   </data>
   <data name="Home.StudentBlock2Title" xml:space="preserve">
     <value>Умови простору</value>
@@ -6847,7 +6988,7 @@
     <value>Абонемент</value>
   </data>
   <data name="Home.StudentBlock3Text" xml:space="preserve">
-    <value>Ви завжди знаєте, скільки занять лишилось і до якого дня діє абонемент. Перед заняттям приходить нагадування, а якщо заняття скасували, абонемент чи гроші повертаються самі.</value>
+    <value>Ви завжди знаєте, скільки занять лишилось і до якого дня діє абонемент. Перед заняттям приходить нагадування, а скасоване заняття з абонемента не списується.</value>
   </data>
   <data name="Home.StudentBlock4Title" xml:space="preserve">
     <value>Ваші викладачі</value>
@@ -6961,7 +7102,7 @@
     <value>Оренда залів</value>
   </data>
   <data name="Home.Tool4Text" xml:space="preserve">
-    <value>зали в оренду, правила й бронювання від пів години</value>
+    <value>зали в оренду, години й ціна, запит і підтвердження</value>
   </data>
   <data name="Home.Tool4TextBefore" xml:space="preserve">
     <value>зали в оренду й правила; запити — незабаром</value>
@@ -6991,7 +7132,7 @@
     <value>Нагадування</value>
   </data>
   <data name="Home.Tool8Text" xml:space="preserve">
-    <value>push, Telegram, SMS; тихі години — ви вирішуєте</value>
+    <value>перед заняттям; тихі години — ви вирішуєте</value>
   </data>
   <data name="Home.Tool9Name" xml:space="preserve">
     <value>Тривога й умови</value>
@@ -7003,16 +7144,16 @@
     <value>Сторінка й віджет</value>
   </data>
   <data name="Home.Tool10Text" xml:space="preserve">
-    <value>/s і /p у каталозі міста й району; запис на вашому сайті</value>
+    <value>/s і /p у каталозі міста й району; запис на вашому сайті (з Pro)</value>
   </data>
   <data name="Home.Tool10TextBefore" xml:space="preserve">
-    <value>/s простору, /p викладача, запис на вашому сайті</value>
+    <value>/s простору, /p викладача, запис на вашому сайті (з Pro)</value>
   </data>
   <data name="Home.Tool11Name" xml:space="preserve">
     <value>Плани навчання</value>
   </data>
   <data name="Home.Tool11Text" xml:space="preserve">
-    <value>кроки, серія тижнів і значки за відвідування</value>
+    <value>кроки плану; учень бачить свій поступ</value>
   </data>
   <data name="Home.Tool12Name" xml:space="preserve">
     <value>Імпорт розкладу</value>
@@ -7030,7 +7171,7 @@
     <value>Заміна ведучого</value>
   </data>
   <data name="Home.Tool14Text" xml:space="preserve">
-    <value>запит колезі, учні дізнаються одразу</value>
+    <value>запит колезі; записані учні отримують сповіщення</value>
   </data>
   <data name="Home.Tool15Name" xml:space="preserve">
     <value>Розмови</value>
@@ -7060,13 +7201,13 @@
     <value>Автоскасування</value>
   </data>
   <data name="Home.Tool19Text" xml:space="preserve">
-    <value>мало записів — заняття скасується в обраний час, оплата повернеться</value>
+    <value>мало записів — заняття скасується в обраний час, оплата карткою повертається</value>
   </data>
   <data name="Home.Tool20Name" xml:space="preserve">
     <value>Підключення</value>
   </data>
   <data name="Home.Tool20Text" xml:space="preserve">
-    <value>Google Календар і Бізнес-профіль, Instagram і Facebook, Telegram</value>
+    <value>Google Календар і Telegram; Instagram, Facebook і Бізнес-профіль Google — незабаром</value>
   </data>
   <data name="Conversion.Req.Eyebrow" xml:space="preserve">
     <value>Привести FlowOS</value>
@@ -7335,6 +7476,12 @@
   <data name="Detail.WhoCame.Title" xml:space="preserve">
     <value>Хто прийшов</value>
   </data>
+  <data name="Detail.WhoCame.AddShort" xml:space="preserve">
+    <value>+ Без запису</value>
+  </data>
+  <data name="Detail.WhoCame.Empty" xml:space="preserve">
+    <value>На це заняття ніхто не записався. Хто прийшов — додайте через «+ Без запису».</value>
+  </data>
   <data name="Detail.WhoCame.Of" xml:space="preserve">
     <value>з</value>
   </data>
@@ -7572,8 +7719,11 @@
   <data name="Detail.Booked.WalletSoon" xml:space="preserve">
     <value>Пропуск у Wallet поки недоступний. Заняття можна додати в календар.</value>
   </data>
-  <data name="SecuritySettings.ShowToTeachers" xml:space="preserve">
-    <value>Показувати викладачам</value>
+  <data name="SecuritySettings.SeenByTeachers" xml:space="preserve">
+    <value>Бачать викладачі</value>
+  </data>
+  <data name="SecuritySettings.SeenBySpaces" xml:space="preserve">
+    <value>Бачать простори</value>
   </data>
   <data name="SecuritySettings.ShareFailed" xml:space="preserve">
     <value>Не вдалося зберегти. Спробуйте ще раз.</value>
@@ -7741,7 +7891,7 @@
     <value>Будь-яке вміння — від людини до людини</value>
   </data>
   <data name="Home.DirLede" xml:space="preserve">
-    <value>Йога й танець, домедична допомога, групи підтримки, реабілітація, мови, музика — у тих самих просторах, онлайн чи на вулиці. Напрям — це фільтр пошуку; що саме веде викладач, видно в його занятті.</value>
+    <value>Йога й танець, домедична допомога, групи підтримки, відновлення після травм, мови, музика — у тих самих просторах, онлайн чи на вулиці. Напрям — це фільтр пошуку; що саме веде викладач, видно в його занятті.</value>
   </data>
   <data name="Home.DirFind" xml:space="preserve">
     <value>Знайти →</value>
@@ -7756,7 +7906,7 @@
     <value>Психологічна підтримка</value>
   </data>
   <data name="Home.Dir2Lines" xml:space="preserve">
-    <value>групи підтримки · арт-терапія · робота зі стресом</value>
+    <value>групи підтримки · арт-практики · робота зі стресом</value>
   </data>
   <data name="Home.Dir2Note" xml:space="preserve">
     <value>веде фахівець; учасників бачить лише ведучий · незабаром</value>
@@ -7768,10 +7918,10 @@
     <value>домедична · тактична медицина · цивільний захист</value>
   </data>
   <data name="Home.Dir4Name" xml:space="preserve">
-    <value>Реабілітація</value>
+    <value>Відновлення після травм</value>
   </data>
   <data name="Home.Dir4Lines" xml:space="preserve">
-    <value>після поранень · адаптивний спорт · ерготерапія</value>
+    <value>після поранень · адаптивний спорт</value>
   </data>
   <data name="Home.Dir5Name" xml:space="preserve">
     <value>Музика</value>
@@ -7832,6 +7982,9 @@
   </data>
   <data name="Home.DirAud9" xml:space="preserve">
     <value>Після поранень</value>
+  </data>
+  <data name="Home.Dir2NoteOpen" xml:space="preserve">
+    <value>веде фахівець; учасників бачить лише ведучий</value>
   </data>
   <data name="Home.DirAudSoon" xml:space="preserve">
     <value>пунктир — незабаром</value>
@@ -7895,6 +8048,33 @@
   </data>
   <data name="EventStudent.Nearby" xml:space="preserve">
     <value>Поруч: {0}</value>
+  </data>
+  <data name="EventStudent.ContactLineBoth" xml:space="preserve">
+    <value>{0} і {1} побачать ваш телефон.</value>
+  </data>
+  <data name="EventStudent.ContactLineSpace" xml:space="preserve">
+    <value>{0} побачить ваш телефон.</value>
+  </data>
+  <data name="EventStudent.ContactLineTeacher" xml:space="preserve">
+    <value>{0} побачить ваш телефон.</value>
+  </data>
+  <data name="EventStudent.ContactChange" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
+  <data name="EventStudent.ContactPhoneLabel" xml:space="preserve">
+    <value>Телефон для простору · необовʼязково</value>
+  </data>
+  <data name="EventStudent.ContactPhoneHint" xml:space="preserve">
+    <value>{0} побачить його, щоб повідомити про зміни.</value>
+  </data>
+  <data name="EventStudent.ContactPhoneInvalid" xml:space="preserve">
+    <value>Це не схоже на номер телефону.</value>
+  </data>
+  <data name="EventStudent.ContactPhoneTaken" xml:space="preserve">
+    <value>Цей номер належить іншому акаунту.</value>
+  </data>
+  <data name="EventStudent.ContactSpace" xml:space="preserve">
+    <value>Простір {0}</value>
   </data>
   <data name="EventStudent.CancelFreeUntil" xml:space="preserve">
     <value>Скасування без втрат — до {0}</value>
@@ -7988,6 +8168,9 @@
   </data>
   <data name="Detail.LeaderAdd.Empty" xml:space="preserve">
     <value>У вашому списку поки нікого. Запишіть людину за телефоном.</value>
+  </data>
+  <data name="Detail.LeaderAdd.EmptyOwn" xml:space="preserve">
+    <value>У вашому списку поки нікого. Тут з’являться люди, які запишуться на ваші заняття.</value>
   </data>
   <data name="Detail.LeaderAdd.NoMatch" xml:space="preserve">
     <value>За таким ім’ям у вашому списку нікого немає.</value>
@@ -8090,6 +8273,18 @@
   </data>
   <data name="Help.No" xml:space="preserve">
     <value>Ні</value>
+  </data>
+  <data name="Help.AskSupport" xml:space="preserve">
+    <value>Не знайшли відповіді? Напишіть нам — відповімо в розмові «Підтримка FlowOS».</value>
+  </data>
+  <data name="Help.AskSupportPublic" xml:space="preserve">
+    <value>Не знайшли відповіді? Напишіть нам.</value>
+  </data>
+  <data name="Help.AskWrite" xml:space="preserve">
+    <value>Написати ›</value>
+  </data>
+  <data name="Help.AskScreen" xml:space="preserve">
+    <value>Довідка: {0}</value>
   </data>
   <data name="Help.Thanks" xml:space="preserve">
     <value>Дякуємо за відповідь.</value>
@@ -8639,6 +8834,12 @@
   <data name="Detail.PayMethod.CashOff" xml:space="preserve">
     <value>простір не приймає готівку</value>
   </data>
+  <data name="Detail.PayMethod.SumHintRest" xml:space="preserve">
+    <value>залишок за заняття · можна змінити</value>
+  </data>
+  <data name="Detail.PayMethod.SumHintSingle" xml:space="preserve">
+    <value>разове заняття · можна змінити</value>
+  </data>
   <data name="Detail.PayWay.OnSiteNoCash" xml:space="preserve">
     <value>тут не беруть готівку</value>
   </data>
@@ -8858,11 +9059,11 @@
   <data name="SignIn.Welcome.OtherSms" xml:space="preserve">
     <value>Інший спосіб · код із SMS</value>
   </data>
-  <data name="SignIn.Welcome.More" xml:space="preserve">
-    <value>Інші способи · Telegram, Google, e-mail</value>
+  <data name="SignIn.Welcome.MoreLine" xml:space="preserve">
+    <value>Інші способи · {0}</value>
   </data>
-  <data name="SignIn.Welcome.MoreAfterPasskey" xml:space="preserve">
-    <value>Інші способи · Google, e-mail</value>
+  <data name="SignIn.Welcome.MoreEmail" xml:space="preserve">
+    <value>e-mail</value>
   </data>
   <data name="SignIn.Ways.Title" xml:space="preserve">
     <value>Інші способи</value>
@@ -8871,10 +9072,13 @@
     <value>Ті самі кнопки — і для входу, і для нового облікового запису.</value>
   </data>
   <data name="SignIn.Ways.Foot" xml:space="preserve">
-    <value>Телефон знадобиться для запису на заняття — попросимо тоді. Кілька способів входу — один обліковий запис: додайте їх у Профіль → Безпека.</value>
+    <value>Телефон для простору можна залишити під час запису. Кілька способів входу — один обліковий запис: додайте їх у Профіль → Безпека.</value>
   </data>
   <data name="SignIn.Welcome.Back" xml:space="preserve">
     <value>Назад</value>
+  </data>
+  <data name="SignIn.SignedOut" xml:space="preserve">
+    <value>Ви вийшли</value>
   </data>
   <data name="SignInWays.FacebookHint" xml:space="preserve">
     <value>обліковий запис Facebook</value>
@@ -8929,6 +9133,9 @@
   </data>
   <data name="Membership.Issue.Student" xml:space="preserve">
     <value>Учень</value>
+  </data>
+  <data name="Membership.Issue.NewKind" xml:space="preserve">
+    <value>+ Новий вид</value>
   </data>
   <data name="Membership.Issue.Kind" xml:space="preserve">
     <value>Вид абонемента</value>
@@ -9003,7 +9210,7 @@
     <value>{0} активних</value>
   </data>
   <data name="Membership.Plans.New" xml:space="preserve">
-    <value>+ Новий вид</value>
+    <value>Новий вид</value>
   </data>
   <data name="Membership.Plans.Template" xml:space="preserve">
     <value>Вид — це шаблон. Видаючи абонемент учневі, ви обираєте вид, і його умови копіюються в абонемент; зміна виду не змінює вже виданих.</value>
@@ -9016,6 +9223,9 @@
   </data>
   <data name="Membership.Plans.BackMenu" xml:space="preserve">
     <value>Меню</value>
+  </data>
+  <data name="Pages.OwnTitle.Teacher" xml:space="preserve">
+    <value>Мої сторінки</value>
   </data>
   <data name="Membership.Issue.Visits.One" xml:space="preserve">
     <value>{0} заняття</value>
@@ -9031,5 +9241,435 @@
   </data>
   <data name="Membership.Issue.StudentFind" xml:space="preserve">
     <value>Знайти учня</value>
+  </data>
+  <data name="EventStudent.BookingOpensOn" xml:space="preserve">
+    <value>Запис відкриється {0}</value>
+  </data>
+  <data name="Purchase.Gift.Tabs" xml:space="preserve">
+    <value>Для кого абонемент</value>
+  </data>
+  <data name="Purchase.Gift.TabSelf" xml:space="preserve">
+    <value>Собі</value>
+  </data>
+  <data name="Purchase.Gift.TabGift" xml:space="preserve">
+    <value>У подарунок</value>
+  </data>
+  <data name="Purchase.Gift.Title" xml:space="preserve">
+    <value>{0} у подарунок</value>
+  </data>
+  <data name="Purchase.Gift.AllClasses" xml:space="preserve">
+    <value>усі заняття</value>
+  </data>
+  <data name="Purchase.Gift.Recipient" xml:space="preserve">
+    <value>Кому · імʼя на подарунку</value>
+  </data>
+  <data name="Purchase.Gift.RecipientPlaceholder" xml:space="preserve">
+    <value>Імʼя</value>
+  </data>
+  <data name="Purchase.Gift.Wish" xml:space="preserve">
+    <value>Побажання · необовʼязково</value>
+  </data>
+  <data name="Purchase.Gift.ValidUntil" xml:space="preserve">
+    <value>Подарунок дійсний до {0}. Строк абонемента почнеться, коли {1} його активує.</value>
+  </data>
+  <data name="Purchase.Gift.RecipientFallback" xml:space="preserve">
+    <value>одержувач</value>
+  </data>
+  <data name="Purchase.Gift.RecipientRequired" xml:space="preserve">
+    <value>Вкажіть, кому подарунок</value>
+  </data>
+  <data name="Purchase.Gift.WishTooLong" xml:space="preserve">
+    <value>До {0} символів · зараз {1}</value>
+  </data>
+  <data name="Purchase.Gift.ResumeTitle" xml:space="preserve">
+    <value>Оплату не завершено</value>
+  </data>
+  <data name="Purchase.Gift.ResumeBody" xml:space="preserve">
+    <value>{0}. Дані збережено — продовжіть з того ж місця.</value>
+  </data>
+  <data name="Purchase.Gift.MinutesAgo" xml:space="preserve">
+    <value>{0} хв тому</value>
+  </data>
+  <data name="Purchase.Gift.HoursAgo" xml:space="preserve">
+    <value>{0} год тому</value>
+  </data>
+  <data name="Purchase.Gift.Continue" xml:space="preserve">
+    <value>Продовжити оплату {0}</value>
+  </data>
+  <data name="Purchase.Gift.ClosedTitle" xml:space="preserve">
+    <value>Запис зараз закрито</value>
+  </data>
+  <data name="Purchase.Gift.ClosedBody" xml:space="preserve">
+    <value>— {0} не приймає нових абонементів. Подарунок можна буде купити, коли запис відкриють.</value>
+  </data>
+  <data name="Purchase.Gift.RestoredTitle" xml:space="preserve">
+    <value>Ви увійшли</value>
+  </data>
+  <data name="Purchase.Gift.RestoredBody" xml:space="preserve">
+    <value>— імʼя й побажання збережено</value>
+  </data>
+  <data name="Purchase.Gift.PayingEyebrow" xml:space="preserve">
+    <value>Оплата · {0}</value>
+  </data>
+  <data name="Purchase.Gift.PayingTitle" xml:space="preserve">
+    <value>Оплата обробляється</value>
+  </data>
+  <data name="Purchase.Gift.PayingBody" xml:space="preserve">
+    <value>Зазвичай це до хвилини. Сторінку можна закрити: коли банк підтвердить оплату, подарунок зʼявиться в «Мої оплати» і прийде сповіщення.</value>
+  </data>
+  <data name="Purchase.Gift.ToPayments" xml:space="preserve">
+    <value>До «Мої оплати»</value>
+  </data>
+  <data name="Purchase.Gift.CancelledEyebrow" xml:space="preserve">
+    <value>Оплата не пройшла</value>
+  </data>
+  <data name="Purchase.Gift.CancelledTitle" xml:space="preserve">
+    <value>Оплату скасовано</value>
+  </data>
+  <data name="Purchase.Gift.CancelledBody" xml:space="preserve">
+    <value>Гроші не списано, подарунок не створено. Імʼя й побажання збережено — можна спробувати ще раз.</value>
+  </data>
+  <data name="Purchase.Gift.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="Purchase.Gift.CardEyebrow" xml:space="preserve">
+    <value>Подарунок · {0}</value>
+  </data>
+  <data name="Purchase.Gift.CardFor" xml:space="preserve">
+    <value>Кому: {0} · дійсний до {1}</value>
+  </data>
+  <data name="Purchase.Gift.BoughtEyebrow" xml:space="preserve">
+    <value>Оплачено · {0}</value>
+  </data>
+  <data name="Purchase.Gift.BoughtTitle" xml:space="preserve">
+    <value>Подарунок готовий</value>
+  </data>
+  <data name="Purchase.Gift.BoughtBody" xml:space="preserve">
+    <value>Надішліть посилання — за ним {0} активує абонемент у своєму FlowOS.</value>
+  </data>
+  <data name="Purchase.Gift.LinkLabel" xml:space="preserve">
+    <value>Посилання на подарунок</value>
+  </data>
+  <data name="Purchase.Gift.Copy" xml:space="preserve">
+    <value>Скопіювати посилання</value>
+  </data>
+  <data name="Purchase.Gift.Copied" xml:space="preserve">
+    <value>Посилання скопійовано</value>
+  </data>
+  <data name="Purchase.Gift.QrCaption" xml:space="preserve">
+    <value>QR — показати з телефону або роздрукувати</value>
+  </data>
+  <data name="Purchase.Gift.QrAria" xml:space="preserve">
+    <value>QR-код подарунка</value>
+  </data>
+  <data name="Purchase.Gift.BoughtNote" xml:space="preserve">
+    <value>Не активований до {0} — можна повернути гроші за правилами простору. Подарунок є в «Мої оплати».</value>
+  </data>
+  <data name="Purchase.Gift.Share" xml:space="preserve">
+    <value>Поділитися посиланням</value>
+  </data>
+  <data name="Purchase.Gift.ReceiptDescription" xml:space="preserve">
+    <value>Передплата за послуги: абонемент {0} (подарунок)</value>
+  </data>
+  <data name="Purchase.Gift.Error.NotGiftable" xml:space="preserve">
+    <value>Цей абонемент зараз не продається в подарунок.</value>
+  </data>
+  <data name="Purchase.Gift.Validity" xml:space="preserve">
+    <value>{0} днів</value>
+  </data>
+  <data name="Gift.Redeem.PageTitle" xml:space="preserve">
+    <value>Подарунок</value>
+  </data>
+  <data name="Gift.Redeem.Eyebrow" xml:space="preserve">
+    <value>Вам подарунок</value>
+  </data>
+  <data name="Gift.Redeem.Eyebrow.Gift" xml:space="preserve">
+    <value>Подарунок</value>
+  </data>
+  <data name="Gift.Redeem.TitleFrom" xml:space="preserve">
+    <value>{0} дарує вам {1}</value>
+  </data>
+  <data name="Gift.Redeem.TitleNoName" xml:space="preserve">
+    <value>Вам подарунок — {0}</value>
+  </data>
+  <data name="Gift.Redeem.Where" xml:space="preserve">
+    <value>У {0} · {1}.</value>
+  </data>
+  <data name="Gift.Redeem.AllClasses" xml:space="preserve">
+    <value>усі заняття</value>
+  </data>
+  <data name="Gift.Redeem.ValidUntil" xml:space="preserve">
+    <value>Дійсний до</value>
+  </data>
+  <data name="Gift.Redeem.Term" xml:space="preserve">
+    <value>Строк абонемента</value>
+  </data>
+  <data name="Gift.Redeem.TermFromActivation" xml:space="preserve">
+    <value>{0} від активації</value>
+  </data>
+  <data name="Gift.Redeem.TermFromFirstVisit" xml:space="preserve">
+    <value>{0} від першого заняття</value>
+  </data>
+  <data name="Gift.Redeem.SignInNote" xml:space="preserve">
+    <value>Подарунок стане абонементом на ваше імʼя — увійдіть або створіть акаунт за номером телефону.</value>
+  </data>
+  <data name="Gift.Redeem.SignedInNote" xml:space="preserve">
+    <value>Після активації абонемент буде на ваше імʼя. Розклад і запис — як зазвичай.</value>
+  </data>
+  <data name="Gift.Redeem.Consent.Before" xml:space="preserve">
+    <value>Активуючи, ви погоджуєтесь з </value>
+  </data>
+  <data name="Gift.Redeem.Consent.Terms" xml:space="preserve">
+    <value>умовами FlowOS</value>
+  </data>
+  <data name="Gift.Redeem.Consent.Between" xml:space="preserve">
+    <value> і </value>
+  </data>
+  <data name="Gift.Redeem.Consent.Rules" xml:space="preserve">
+    <value>правилами простору</value>
+  </data>
+  <data name="Gift.Redeem.Consent.After" xml:space="preserve">
+    <value>.</value>
+  </data>
+  <data name="Gift.Redeem.Activate" xml:space="preserve">
+    <value>Активувати</value>
+  </data>
+  <data name="Gift.Redeem.SignInAndActivate" xml:space="preserve">
+    <value>Увійти й активувати</value>
+  </data>
+  <data name="Gift.Redeem.Home" xml:space="preserve">
+    <value>На головну</value>
+  </data>
+  <data name="Gift.Redeem.Done.Eyebrow" xml:space="preserve">
+    <value>Подарунок активовано</value>
+  </data>
+  <data name="Gift.Redeem.Done.Title" xml:space="preserve">
+    <value>Абонемент ваш</value>
+  </data>
+  <data name="Gift.Redeem.Done.Lead" xml:space="preserve">
+    <value>{0} у {1} — тепер ваші. Записуйтесь — абонемент спишеться сам.</value>
+  </data>
+  <data name="Gift.Redeem.Done.LeadUnlimited" xml:space="preserve">
+    <value>Абонемент у {0} — тепер ваш. Записуйтесь — абонемент спишеться сам.</value>
+  </data>
+  <data name="Gift.Redeem.Done.Membership" xml:space="preserve">
+    <value>Абонемент</value>
+  </data>
+  <data name="Gift.Redeem.Done.NoneUsed" xml:space="preserve">
+    <value>{0} · 0 використано</value>
+  </data>
+  <data name="Gift.Redeem.Done.Term" xml:space="preserve">
+    <value>Строк</value>
+  </data>
+  <data name="Gift.Redeem.Done.GiftFrom" xml:space="preserve">
+    <value>Подарунок від: {0}. Ми повідомили, що ви його активували.</value>
+  </data>
+  <data name="Gift.Redeem.Done.GiftFromUnnamed" xml:space="preserve">
+    <value>Ми повідомили того, хто подарував, що ви його активували.</value>
+  </data>
+  <data name="Gift.Redeem.ChooseClass" xml:space="preserve">
+    <value>Обрати заняття</value>
+  </data>
+  <data name="Gift.Redeem.Spent.Eyebrow" xml:space="preserve">
+    <value>Уже активовано</value>
+  </data>
+  <data name="Gift.Redeem.Mine.Title" xml:space="preserve">
+    <value>Цей подарунок уже ваш</value>
+  </data>
+  <data name="Gift.Redeem.Mine.Lead" xml:space="preserve">
+    <value>Ви активували його {0}. Записуйтесь на заняття — абонемент спишеться сам.</value>
+  </data>
+  <data name="Gift.Redeem.Mine.LeadSuspended" xml:space="preserve">
+    <value>Ви активували його {0}.</value>
+  </data>
+  <data name="Gift.Redeem.Taken.Title" xml:space="preserve">
+    <value>Подарунок уже активовано</value>
+  </data>
+  <data name="Gift.Redeem.Taken.Lead" xml:space="preserve">
+    <value>Його активували з іншого акаунта. Якщо це не ви — напишіть тому, хто подарував.</value>
+  </data>
+  <data name="Gift.Redeem.Expired.Eyebrow" xml:space="preserve">
+    <value>Строк минув</value>
+  </data>
+  <data name="Gift.Redeem.Expired.Title" xml:space="preserve">
+    <value>Подарунок уже не діє</value>
+  </data>
+  <data name="Gift.Redeem.Expired.Lead" xml:space="preserve">
+    <value>Він був дійсний до {0}. Гроші повертаються тому, хто подарував, за правилами простору.</value>
+  </data>
+  <data name="Gift.Redeem.Refunded.Eyebrow" xml:space="preserve">
+    <value>Повернено</value>
+  </data>
+  <data name="Gift.Redeem.Refunded.Title" xml:space="preserve">
+    <value>Подарунок скасовано</value>
+  </data>
+  <data name="Gift.Redeem.Refunded.Lead" xml:space="preserve">
+    <value>Гроші за нього повернули тому, хто подарував. Якщо це помилка — напишіть йому.</value>
+  </data>
+  <data name="Gift.Redeem.Unknown.Title" xml:space="preserve">
+    <value>Такого подарунка немає</value>
+  </data>
+  <data name="Gift.Redeem.Unknown.Lead" xml:space="preserve">
+    <value>Перевірте, що посилання відкрилось повністю, — його легко обрізати при копіюванні.</value>
+  </data>
+  <data name="Gift.Redeem.TooMany.Title" xml:space="preserve">
+    <value>Забагато спроб</value>
+  </data>
+  <data name="Gift.Redeem.TooMany.Lead" xml:space="preserve">
+    <value>Спробуйте ще раз за 15 хвилин.</value>
+  </data>
+  <data name="Gift.Redeem.Refused.Eyebrow" xml:space="preserve">
+    <value>Не вдалося активувати</value>
+  </data>
+  <data name="Gift.Redeem.Blocked.Title" xml:space="preserve">
+    <value>Зверніться до простору</value>
+  </data>
+  <data name="Gift.Redeem.Blocked.Lead" xml:space="preserve">
+    <value>{0} зараз не може прийняти цей абонемент — контакти є на сторінці простору. Подарунок не згорає: він дійсний до {1}.</value>
+  </data>
+  <data name="Gift.Redeem.Blocked.LeadSuspended" xml:space="preserve">
+    <value>{0} зараз не може прийняти цей абонемент. Подарунок не згорає: він дійсний до {1}.</value>
+  </data>
+  <data name="Gift.Redeem.Blocked.SpacePage" xml:space="preserve">
+    <value>Сторінка простору</value>
+  </data>
+  <data name="Gift.Redeem.Error.Title" xml:space="preserve">
+    <value>Щось пішло не так</value>
+  </data>
+  <data name="Gift.Redeem.Error.Lead" xml:space="preserve">
+    <value>Подарунок не активовано й не змінено. Спробуйте ще раз за хвилину.</value>
+  </data>
+  <data name="Gift.Redeem.Error.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="Detail.PaySolo.Title" xml:space="preserve"><value>Прийняти оплату</value></data>
+  <data name="Detail.PaySolo.Sum" xml:space="preserve"><value>Сума</value></data>
+  <data name="Detail.PaySolo.SumHint" xml:space="preserve"><value>ціна заняття</value></data>
+  <data name="Detail.PaySolo.How" xml:space="preserve"><value>Як</value></data>
+  <data name="Detail.PaySolo.Cash" xml:space="preserve"><value>Готівка</value></data>
+  <data name="Detail.PaySolo.CashHint" xml:space="preserve"><value>відмітити отримано</value></data>
+  <data name="Detail.PaySolo.Mark" xml:space="preserve"><value>Відмітити</value></data>
+  <data name="Detail.PaySolo.Failed" xml:space="preserve"><value>Не вдалося відмітити оплату. Спробуйте ще раз.</value></data>
+  <data name="Detail.PaySolo.Done" xml:space="preserve"><value>Оплату відмічено.</value></data>
+  <data name="EventOwner.OnSpot" xml:space="preserve"><value>на місці</value></data>
+  <data name="MyPlans.Title" xml:space="preserve">
+    <value>Мої плани</value>
+  </data>
+  <data name="MyPlans.Completed" xml:space="preserve">
+    <value>Завершені · {0}</value>
+  </data>
+  <data name="MyPlans.Done" xml:space="preserve">
+    <value>Пройдено</value>
+  </data>
+  <data name="MyPlans.Empty" xml:space="preserve">
+    <value>Ви ще не записані на жоден план навчання.</value>
+  </data>
+  <data name="MyPlans.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити плани.</value>
+  </data>
+  <data name="MyPlans.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="MyPlans.Kind.Steps" xml:space="preserve">
+    <value>кроки</value>
+  </data>
+  <data name="MyPlans.Kind.Levels" xml:space="preserve">
+    <value>рівні</value>
+  </data>
+  <data name="MyPlans.Kind.Hours" xml:space="preserve">
+    <value>години практики</value>
+  </data>
+  <data name="MyPlans.Progress" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="MyPlans.HoursOf" xml:space="preserve">
+    <value>{0} з {1} год</value>
+  </data>
+  <data name="MyPlans.Hours" xml:space="preserve">
+    <value>{0} год</value>
+  </data>
+  <data name="MyMemberships.Title" xml:space="preserve">
+    <value>Мої абонементи</value>
+  </data>
+  <data name="MyMemberships.Eyebrow" xml:space="preserve">
+    <value>Моє</value>
+  </data>
+  <data name="MyMemberships.Active" xml:space="preserve">
+    <value>Діють</value>
+  </data>
+  <data name="MyMemberships.Finished" xml:space="preserve">
+    <value>Завершені</value>
+  </data>
+  <data name="MyMemberships.Meta" xml:space="preserve">
+    <value>{0} · до {1}</value>
+  </data>
+  <data name="MyMemberships.Progress" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="MyMemberships.Unlimited" xml:space="preserve">
+    <value>безліміт</value>
+  </data>
+  <data name="MyMemberships.Left" xml:space="preserve">
+    <value>лишилось</value>
+  </data>
+  <data name="MyMemberships.Ending" xml:space="preserve">
+    <value>закінчується</value>
+  </data>
+  <data name="MyMemberships.Spent" xml:space="preserve">
+    <value>використано</value>
+  </data>
+  <data name="MyMemberships.TermOver" xml:space="preserve">
+    <value>строк минув</value>
+  </data>
+  <data name="MyMemberships.Paused" xml:space="preserve">
+    <value>пауза</value>
+  </data>
+  <data name="MyMemberships.StartsOn" xml:space="preserve">
+    <value>діє з {0}</value>
+  </data>
+  <data name="MyMemberships.DaysLeft.One" xml:space="preserve">
+    <value>лишилось {0} день</value>
+  </data>
+  <data name="MyMemberships.DaysLeft.Few" xml:space="preserve">
+    <value>лишилось {0} дні</value>
+  </data>
+  <data name="MyMemberships.DaysLeft.Many" xml:space="preserve">
+    <value>лишилось {0} днів</value>
+  </data>
+  <data name="MyMemberships.PaymentsNote.Before" xml:space="preserve">
+    <value>Оплати абонементів — у «</value>
+  </data>
+  <data name="MyMemberships.PaymentsNote.Link" xml:space="preserve">
+    <value>Мої оплати</value>
+  </data>
+  <data name="MyMemberships.PaymentsNote.After" xml:space="preserve">
+    <value>».</value>
+  </data>
+  <data name="MyMemberships.Empty.Title" xml:space="preserve">
+    <value>Абонементів поки немає</value>
+  </data>
+  <data name="MyMemberships.Empty.Line" xml:space="preserve">
+    <value>Абонемент купують на сторінці простору або викладача.</value>
+  </data>
+  <data name="MyMemberships.Empty.Find" xml:space="preserve">
+    <value>Знайти заняття</value>
+  </data>
+  <data name="MyMemberships.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити абонементи.</value>
+  </data>
+  <data name="MyMemberships.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="Learning.Rewards" xml:space="preserve">
+    <value>Нагороди</value>
+  </data>
+  <data name="Learning.RewardFreeClass" xml:space="preserve">
+    <value>Безкоштовне заняття</value>
+  </data>
+  <data name="Learning.RewardLine" xml:space="preserve">
+    <value>{0} · до {1}</value>
+  </data>
+  <data name="Learning.RewardUse" xml:space="preserve">
+    <value>Використати</value>
   </data>
 </root>

@@ -69,7 +69,12 @@ public sealed record PublicSlotDetail(
     // #9977, DEC-139 — whether the teacher may be NAMED in this page's structured data: false when the person is hidden from the catalogue (or the hiding projection is not seeded); the name on the card is untouched.
     bool InstructorNameableInMarkup = true,
     // #10148 — when the class was published (ScheduleSlot.BookingOpenedAtUtc); null for a class opened before the field existed. Says Offer.validFrom in the page's Event markup.
-    DateTimeOffset? BookingOpenedAtUtc = null)
+    DateTimeOffset? BookingOpenedAtUtc = null,
+    // #7673 — the leader's confidentiality switch: the Client route of this page refuses a confidential class (R1). Never shown.
+    bool Confidential = false,
+    // #11751 — ActorSlotBooker.CanBook for this slot: a practitioner's class in this studio's hall is booked as the person's own actor, with no
+    // studio client, membership or trial (DEC-276). Never shown.
+    bool ActorRoute = false)
 {
     public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 }
@@ -336,7 +341,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
             return new PublicSlotLookup(null, AlreadyStarted: false);
 
         var confirmed = await sp.GetRequiredService<IBookingRepository>().CountConfirmedForSlotAsync(tenant.Id, new SlotId(slotId), cancellationToken).ConfigureAwait(false);
-        var available = SeatsLeft(slot.Capacity, confirmed);
+        var available = ClassConfidentiality.SeatsToShow(slot.IsConfidential, slot.Capacity ?? 0, SeatsLeft(slot.Capacity, confirmed));
 
         // #3884 — the slot's own cover image, or its hall's photo, or nothing (same chain the discovery
         // views resolve in GetAvailableSlotsHandler.ImageUrl — one slot here, so no batching to do).
@@ -385,7 +390,12 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc, slot.Capacity ?? 0, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl, slot.Description, instructorName, instructorProfileSlug,
             instructorAvatarUrl, string.IsNullOrEmpty(tenant.LogoRef) ? null : $"/media/{tenant.LogoRef}",
             slot.EventType.ToString(), slot.Format.ToString(), tenant.Accent?.Hex, tenant.Accent?.InkHex, instructorNameable);
-        detail = detail with { BookingOpenedAtUtc = slot.BookingOpenedAtUtc };   // #10148 — Offer.validFrom
+        detail = detail with
+        {
+            BookingOpenedAtUtc = slot.BookingOpenedAtUtc,   // #10148 — Offer.validFrom
+            Confidential = slot.IsConfidential,
+            ActorRoute = sp.GetRequiredService<FlowOS.Web.Booking.ActorSlotBooker>().CanBook(slot),
+        };
         return new PublicSlotLookup(detail, AlreadyStarted: false);
     }
 
@@ -409,7 +419,9 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         // ownership. One slot is one row however many of the two match.
         var mine = slots
             .Where(s => s.InstructorActorId == instructorActorId || s.OwnerActorId == instructorActorId)
+            // #11449 — the slot id breaks a tie: the profile's booking key books «the first» row, and two classes at one start must not swap places between reads.
             .OrderBy(s => s.StartUtc)
+            .ThenBy(s => s.SlotId)
             .Take(20)
             .ToList();
         if (mine.Count == 0) return [];

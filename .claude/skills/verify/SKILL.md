@@ -26,6 +26,7 @@ file names and the Claude-in-Chrome limit (its window cannot be sized to 390): [
 viewport, real clicks, `check()`/`run()` and a built-in negative control; a probe states what it measures and
 nothing else. The raw transport under it is `_cdp.js`. Claims live in `scripts/claims/<area>.js`; the runner is
 `scripts/claims.js` (DoD gate — [`references/sweeps-and-claims.md`](references/sweeps-and-claims.md)).
+**Which click?** Neither path is trusted alone (measured, #3113): on 2026-11-23 a real CDP click on a staging chip returned `true` and changed nothing while `el.click()` toggled and saved it; on 2026-08-28 the browser extension's `left_click` failed the other way. So a click whose effect matters is CHECKED — `clickWhere(pred, label, afterMs, effectSrc)` with `effectSrc` = `() => the-state-moved` — and a real click that moved nothing (read twice, to let a slow circuit render) is a FAILED check that says whether `el.click()` moved it (the click path is dead here) or not (the feature is). That fallback is a second press and it writes — use `effectSrc` where a second press is safe; `clickWhere` then returns `false` for «moved nothing» and `s.lastClick` is `real` / `synthetic` / `none`. Never report a feature dead, or alive, on a click that returned `true`.
 
 ## The six gates, and why they are here and not in a reference
 
@@ -59,7 +60,11 @@ when you open a reference is not a rule (the lesson of FlowOS#4705).
    page; `claims.js` reported host-only claims as INCONCLUSIVE, which reads as a missing fixture,
    not as a logged-out session, so nobody chased it. Measured before/after on one claim and one
    server: 0 PASS / 4 INCONCLUSIVE → 4 PASS. The helper now verifies the door is GONE and throws
-   otherwise. **Never let a sign-in path report failure as a value a caller can mistake for
+   otherwise. **What the door looks like now** (DEC-156, flowos-ops#3185): the phone number first, and the way to
+   the email form depends on the width — from 768px a row «Продовжити з email» on the door
+   (`.auth-ways [data-way="email"]`), below it the «Інші способи» key (`[data-testid="welcome-more"]`) and then the
+   email row of the ways sheet; either opens `.auth-sheet #af-email`. The helper clicks whichever is VISIBLE and throws,
+   naming the selectors, when neither is. **Never let a sign-in path report failure as a value a caller can mistake for
    success** — and note `check-drift.js` cannot catch this class: the selector still exists in the
    tree, it just moved behind two clicks.
 

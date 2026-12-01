@@ -11,6 +11,7 @@ using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
+using FlowOS.Web.People;
 using FlowOS.Web.Profile;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -264,6 +265,8 @@ internal sealed class PractitionerDiscoveryFeedSource
                     ? tenantIds
                         .Where(studioNames.ContainsKey)
                         .Select(id => new PractitionerStudioDto(id, studioNames[id], studioSlugs.GetValueOrDefault(id, ""), studioLogos.GetValueOrDefault(id)))
+                        // #11449 — «Де веде» reads by the studio's name; the roster rows come back in no order.
+                        .ByName(s => s.Name, s => s.TenantId)
                         .ToList()
                     : (IReadOnlyList<PractitionerStudioDto>)[];
 

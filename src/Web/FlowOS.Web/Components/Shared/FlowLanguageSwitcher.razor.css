@@ -43,6 +43,7 @@
 }
 
 .flow-lang-opt {
+    position: relative;
     border: none;
     background: transparent;
     padding: 0;
@@ -56,6 +57,19 @@
 
 @media (hover: hover) {
     .flow-lang-opt:hover:not(:disabled) { color: var(--take-ink); }
+}
+
+/* #11475 — the boards draw «UA · EN» as 13px text (Welcome, LandingPhoneMenu); a phone target is at least 44px (D41, PickerRules),
+   so the key that can be pressed reaches 44x44 through an invisible box, drawing nothing. The active language is disabled and
+   gets none, so the overlap between the two boxes never swallows a tap on the other one. */
+.flow-lang-opt:not(:disabled)::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
 }
 
 .flow-lang-opt.flow-lang-opt--on {

@@ -136,10 +136,41 @@
         <p class="esv-cancel" data-testid="esv-cancel">@CancelLine</p>
     }
 
+    @* D52-V2 (boards DetailContactLine, DetailContactPhone): who will see the phone after «Записатися», and — for an account with no phone — the optional field whose value is saved to the account.
+       Both are drawn only when the caller has them (flag on, the phone switched on in «Безпека», someone to name). *@
+    @if (!string.IsNullOrWhiteSpace(ContactLine))
+    {
+        <p class="esv-contact" data-testid="esv-contact">@ContactLine <button type="button" class="esv-contact-change" data-testid="esv-contact-change" @onclick="OnContactChange">@ContactChangeLabel</button></p>
+    }
+    @if (ContactPhoneAsk)
+    {
+        <div class="esv-contact-phone" data-testid="esv-contact-phone">
+            <label class="esv-contact-phone-label" for="esv-contact-phone-input">@ContactPhoneLabel</label>
+            <input id="esv-contact-phone-input" class="flow-input" type="tel" inputmode="tel" autocomplete="tel" placeholder="+380"
+                   value="@ContactPhone" aria-invalid="@(string.IsNullOrEmpty(ContactPhoneError) ? "false" : "true")"
+                   @oninput="e => ContactPhoneChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
+            @if (!string.IsNullOrWhiteSpace(ContactPhoneHint))
+            {
+                <p class="esv-contact-phone-hint">@ContactPhoneHint</p>
+            }
+            @if (!string.IsNullOrEmpty(ContactPhoneError))
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="esv-contact-phone-error">@ContactPhoneError</p>
+            }
+        </div>
+    }
+
     @* What the sheet has to say about the viewer's last action (a refused booking, a place in the queue): the dock acts whatever body is drawn, so its answer must be seen. *@
     @if (!string.IsNullOrWhiteSpace(Notice))
     {
         <p class="flow-inline-message" role="status">@Notice</p>
+    }
+
+    @* #11012 (boards DetailGateClosed, DeskDetailGateClosed) — the space's booking gate is still closed: no «Записатися» key and no disabled one, and in the dock's place, centred, ONE passive line
+       that says when booking opens. It is the reason, not a control (#3812). *@
+    @if (!string.IsNullOrWhiteSpace(GateLine))
+    {
+        <p class="esv-gate" role="status" data-testid="esv-gate">@GateLine</p>
     }
 </div>
 
@@ -174,6 +205,20 @@
     [Parameter] public string? Nearby { get; set; }
     [Parameter] public string? CancelLine { get; set; }
     [Parameter] public string? Notice { get; set; }
+
+    // D52-V2 — «Простір … і <викладач> побачать ваш телефон · Змінити», and the optional «Телефон для простору».
+    [Parameter] public string? ContactLine { get; set; }
+    [Parameter] public string ContactChangeLabel { get; set; } = string.Empty;
+    [Parameter] public EventCallback OnContactChange { get; set; }
+    [Parameter] public bool ContactPhoneAsk { get; set; }
+    [Parameter] public string ContactPhoneLabel { get; set; } = string.Empty;
+    [Parameter] public string? ContactPhoneHint { get; set; }
+    [Parameter] public string ContactPhone { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> ContactPhoneChanged { get; set; }
+    [Parameter] public string? ContactPhoneError { get; set; }
+
+    /// <summary>«Запис відкриється 24 жовтня» — set only while the space's booking gate is closed (the storefront's own wording, #3745/#3763); drawn where the booking key would stand.</summary>
+    [Parameter] public string? GateLine { get; set; }
     [Parameter] public RenderFragment? PayChoice { get; set; }
     [Parameter] public RenderFragment? AttendanceChoice { get; set; }
 

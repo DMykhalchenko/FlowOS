@@ -514,7 +514,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - a stored way is never invalidated by another setting: choosing `Cash` while cash is off is allowed, and the choice is resolved at refund time
 - Behaviors (commands `SetCashAccepted`, `SetRefundDestination`; query `GetTenantPaymentSettings`):
   - `RefundWay.Resolve(chosen, cashAccepted, wholePayment)` — the chosen way is honoured, or the refund goes `SameWay` with a typed reason: `payment.refund_way_cash_not_accepted` (cash is off) or `payment.refund_way_cash_whole_payment_only` (a cash refund is one fact against the payment, so a part of it goes the way the charge came)
-  - `RefundByChosenWayCommand` — «Повернути» of a refund-owed payment by that way. `Cash` records the attestation (`MarkRefundedManually`, reference `cash`, no provider call); `SameWay` is `SettleRefundCommand` unchanged (DEC-094 rule 1). The result carries the way taken and the fallback reason, if any.
+  - `RefundByChosenWayCommand` — «Повернути» of a refund-owed payment by that way. `Cash` records the attestation (`MarkRefundedManually`, reference `cash`, no provider call); `SameWay` is `SettleRefundCommand` unchanged (DEC-094 rule 1). A payment the host took by hand (`AcceptedAt` set on a `Charge` or `Cash` row, #11619) never went through a provider: under either setting it is recorded with `MarkRefundedManually` — reference `cash` when the cash way applies, else the way it was taken — only as a whole remainder (`payment.refund_amount_invalid` for a part). The result carries the way taken and the fallback reason, if any.
 - Events: none (a setting, not a fact about money).
 
 ### Aggregate: Invoice
@@ -797,6 +797,32 @@ Scope: **no marker** — a conversation has a person on one side and a person or
   - WorkflowFailed
 
 ---
+
+## Relationships
+
+This file lists one aggregate of the module so far; the others (`StudentProfile`, `TeacherStudentEdge`, `FollowEdge`, `CollaborationRecommendation` …) are described in `invariants.md` (INV-REL-*) and `.tmp/flowos/diagrams/modules/Relationships.mmd`.
+
+### Aggregate: ContactRequest
+- Purpose: a space or a teacher asks a person who keeps their contact closed to open it («Попросити контакти», DEC-422, D52-V3, #11042).
+- Scope: platform-scoped, `IPlatformOwned` — the person asked owns it (`ActorId`). The asker is a `ContactAskerRef` (Space or Teacher, a Guid), never a `TenantId`. No tenant filter protects a read by the asker, so the Web layer proves the right to ask and to read.
+- Invariants:
+  - the same asker may not ask the same person again until 30 days after the latest decline (INV-REL-015, enforced by the handler through `EnsureMayAsk`)
+  - one open request at most per asker and person (partial unique index, persistence layer)
+  - nobody asks themselves; the reason is at most 500 characters
+  - an answer is legal only from Open; «Відкрити» needs at least one channel
+  - an open request nobody answered in 30 days (`ExpiresAfter`) expires; there is no withdrawal (owner, D52-X7a)
+- State machine: `Open → Opened | Declined | Expired`
+- Behaviors:
+  - ask (with an optional reason)
+  - open (the person chooses the channels)
+  - decline («Не зараз»)
+  - expire (the sweep, after 30 days without an answer; no answer time is recorded, no waiting time follows)
+  - anonymise the requester when their account is erased
+- Domain events:
+  - ContactAsked
+  - ContactAskOpened
+  - ContactAskDeclined
+  - ContactAskExpired
 
 ## Cross-Aggregate Policies
 

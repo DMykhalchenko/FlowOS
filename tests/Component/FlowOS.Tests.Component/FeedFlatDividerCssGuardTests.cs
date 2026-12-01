@@ -30,7 +30,12 @@ public sealed class FeedFlatDividerCssGuardTests
         Assert.Matches(@"\.fc-card\s*\{[^}]*border-bottom:\s*1px solid var\(--line-row\)", card);
 
         Assert.DoesNotContain(".fd-item::after", feed);
-        Assert.DoesNotContain("::after", feed);
+        // #11170 — the feed has exactly ONE pseudo-element rule, `.fd::after`: the invisible end spacer that lets the last row scroll clear of the dock. It paints nothing; any other one, or one that draws, is a line of the
+        // feed's own.
+        var afterRules = Regex.Matches(feed, @"(?<sel>[\w.\-:>\s]*)::after\s*\{(?<body>[^}]*)\}").ToList();
+        Assert.Single(afterRules);
+        Assert.Equal(".fd", afterRules[0].Groups["sel"].Value.Trim());
+        Assert.DoesNotMatch(@"border|background|box-shadow|outline", afterRules[0].Groups["body"].Value);
         Assert.DoesNotMatch(@"\.fd\s+::deep\s+\.fc-card\s*\{[^}]*border-bottom:\s*0", feed);
     }
 

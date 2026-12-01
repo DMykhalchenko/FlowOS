@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Payments.Application.Commands;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
@@ -46,6 +47,7 @@ public sealed class PaymentRefundOwedOnOrderVoidedHandler : IOutboxEventHandler
         var owed = settlements
             .Where(p => p.Status is PaymentStatus.Completed or PaymentStatus.Accepted
                      && p.Kind is SettlementKind.Charge or SettlementKind.Cash)
+            .Where(p => !RefundLedger.IsFullyRefunded(p, settlements))
             .ToList();
 
         if (owed.Count == 0)

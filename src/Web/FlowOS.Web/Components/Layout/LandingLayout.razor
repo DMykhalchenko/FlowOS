@@ -10,6 +10,7 @@
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IOptions<PlatformBillingOptions> BillingOptions
 @inject IOptions<PublicSocialLinksOptions> SocialLinks
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 
 @* #4129 — this layout carries NO data-theme of its own. It used to force a flat washi light on
    anonymous visitors (#1990/#2233), which is not what either report asked for: #2233's own words
@@ -173,7 +174,11 @@
                     <a class="lp-link" href="@Href("/terms")">@Localizer["Legal.Terms.Title"]</a>
                     <a class="lp-link" href="@Href("/offer")">@Localizer["Home.FooterOffer"]</a>
                     <a class="lp-link" href="@Href("/refund-policy")">@Localizer["Home.FooterRefunds"]</a>
-                    <button type="button" class="lp-link" data-cc-open>@Localizer["Consent.ManagerTitle"]</button>
+                    @* #7533 — the cookie notice is mounted only where the GTM container is set, so the way back into its manager is too. *@
+                    @if (!string.IsNullOrWhiteSpace(Configuration["Analytics:Gtm:ContainerId"]))
+                    {
+                        <button type="button" class="lp-link" data-cc-open>@Localizer["Consent.ManagerTitle"]</button>
+                    }
                     </div>
                 </nav>
                 @* #4161 — the seller-requisites page the acquirer review expects. #4153 — the public
@@ -225,7 +230,7 @@
     private const string MainLandmarkId = "lp-main";
 
     // #6975 — the footer's "create your practice" link targets the same route Home's hero uses.
-    private const string TeachHref = "/account/sign-in?mode=register&intent=teach";
+    private const string TeachHref = "/account/sign-in?intent=teach";
     private static int CurrentYear => DateTime.UtcNow.Year;
 
     // The sections of the landing the boards list (six; five today), in the boards' order. Every item points at the landing by an absolute `/#…`, so it works from any public

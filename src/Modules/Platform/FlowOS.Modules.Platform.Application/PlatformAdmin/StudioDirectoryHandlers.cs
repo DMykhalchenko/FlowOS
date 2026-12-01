@@ -5,11 +5,13 @@ using FlowOS.Modules.Platform.Application.Audit;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
+using FlowOS.Modules.Platform.Domain.Tenants;
 
 namespace FlowOS.Modules.Platform.Application.PlatformAdmin;
 
 public sealed record ListStudiosForOperatorQuery(
-    OperatorContext Operator, string? Term, int Skip = 0, int Take = ListStudiosForOperatorQuery.DefaultPageSize)
+    OperatorContext Operator, string? Term, int Skip = 0, int Take = ListStudiosForOperatorQuery.DefaultPageSize,
+    StudioListFilter Filter = StudioListFilter.All)
 {
     public const int DefaultPageSize = 50;
     public const int MaxPageSize = 50;
@@ -23,12 +25,17 @@ public sealed record ListStudiosForOperatorQuery(
 public sealed class ListStudiosForOperatorHandler
 {
     private readonly IPlatformAdminStudioRepository _studios;
+    private readonly ISubscriptionRepository _subscriptions;
     private readonly OperatorAuditTrail _trail;
+    private readonly TimeProvider _clock;
 
-    public ListStudiosForOperatorHandler(IPlatformAdminStudioRepository studios, OperatorAuditTrail trail)
+    public ListStudiosForOperatorHandler(
+        IPlatformAdminStudioRepository studios, ISubscriptionRepository subscriptions, OperatorAuditTrail trail, TimeProvider clock)
     {
         _studios = studios;
+        _subscriptions = subscriptions;
         _trail = trail;
+        _clock = clock;
     }
 
     public async Task<StudioPage> HandleAsync(ListStudiosForOperatorQuery query, CancellationToken cancellationToken)
@@ -37,7 +44,23 @@ public sealed class ListStudiosForOperatorHandler
         var take = Math.Clamp(query.Take, 1, ListStudiosForOperatorQuery.MaxPageSize);
         var skip = Math.Max(query.Skip, 0);
 
-        var page = await _studios.ListAsync(term, skip, take, cancellationToken).ConfigureAwait(false);
+        // Which studios grant Pro right now is the aggregate's own rule (Subscription.GrantsPro), read here once so the chip, its count and the
+        // rows' tariff all say the same thing; the directory query only narrows by ids.
+        var now = _clock.GetUtcNow();
+        var proIds = (await _subscriptions.ListForStudiosAsync(cancellationToken).ConfigureAwait(false))
+            .Where(s => s.GrantsPro(now))
+            .Select(s => s.Subject.Id)
+            .ToHashSet();
+
+        var onlyStatus = query.Filter == StudioListFilter.Suspended ? TenantStatus.Suspended : (TenantStatus?)null;
+        IReadOnlyCollection<Guid>? onlyIds = query.Filter == StudioListFilter.Pro ? proIds : null;
+
+        var page = await _studios.ListAsync(term, skip, take, onlyStatus, onlyIds, cancellationToken).ConfigureAwait(false);
+        page = page with
+        {
+            Items = [.. page.Items.Select(i => i with { HasPro = proIds.Contains(i.Id) })],
+            ProCount = proIds.Count,
+        };
 
         if (term is not null)
             await ReadAudit.RunAsync(
@@ -70,7 +93,7 @@ public sealed record GetStudioForOperatorQuery(OperatorContext Operator, Guid St
 
 /// <summary>The subscription's state as the studio detail shows it — a summary, not the invoice detail (#5983).</summary>
 public sealed record StudioSubscriptionSummary(
-    SubscriptionPlan Plan, SubscriptionStatus Status, DateTimeOffset StartedAtUtc, bool CancelRequested);
+    SubscriptionPlan Plan, SubscriptionStatus Status, DateTimeOffset StartedAtUtc, bool CancelRequested, bool GraceOffered = false);
 
 public sealed record StudioDetail(
     StudioCore Studio,
@@ -124,6 +147,9 @@ public sealed class GetStudioForOperatorHandler
             owners,
             subscription is null
                 ? null
-                : new StudioSubscriptionSummary(subscription.Plan, subscription.Status, subscription.StartedAt, subscription.CancelRequested));
+                : new StudioSubscriptionSummary(
+                    subscription.Plan, subscription.Status, subscription.StartedAt, subscription.CancelRequested,
+                    GraceOffered: subscription.Status is SubscriptionStatus.PastDue or SubscriptionStatus.Suspended
+                        && !subscription.SuspendedByOperator && !subscription.GraceGrantedInCase));
     }
 }

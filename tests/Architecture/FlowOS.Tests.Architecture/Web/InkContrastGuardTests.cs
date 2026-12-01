@@ -88,6 +88,7 @@ public sealed class InkContrastGuardTests
         "--ink-on-take", "--cta-ink", "--take-glass-ink", "--paper", "--sakura",
         "--cover-ink", "--cover-ink-2", "--cover-ink-3", "--cover-sign-ink", "--avatar-ink",
         "--accent-ink-light", "--accent-ink-dark",   // #7444 — the text of the space's accent key, on the accent fill; `TenantAccent` checks every pair on the server (AA 4.5 : 1)
+        "--gift-card-ink",   // D52-X39 (#11551) — the words of the gift card, on its own dark green gradient in both themes
     ];
 
     /// <summary>

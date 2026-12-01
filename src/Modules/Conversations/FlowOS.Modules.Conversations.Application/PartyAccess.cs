@@ -48,6 +48,10 @@ public sealed class PartyAccess
 
     public async Task EnsureMayActAsAsync(PlatformActorId actor, ConversationParty party, CancellationToken cancellationToken)
     {
+        // DEC-425: nobody acts as the platform through a person's or a space's door — only an operator writes for it, through the operator side.
+        if (party.IsPlatform)
+            throw new InvalidOperationException(DomainErrorCodes.Conversations.NotAParticipant);
+
         if (party.IsPerson)
         {
             if (party.Id != actor.Value)

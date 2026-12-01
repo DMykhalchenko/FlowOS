@@ -95,7 +95,28 @@
     <value>Drag the photo so what matters sits in the frame. Only what is in the frame is saved.</value>
   </data>
   <data name="Common.Crop.InstructionFree" xml:space="preserve">
-    <value>Drag the photo and pull the frame corners. Only what is in the frame is saved.</value>
+    <value>Drag the photo and pinch to zoom. What is in the frame is saved.</value>
+  </data>
+  <data name="Common.Crop.CoverInstruction" xml:space="preserve">
+    <value>This is the cover: tap what matters — both shapes are cropped around it.</value>
+  </data>
+  <data name="Common.Crop.CoverPreview" xml:space="preserve">
+    <value>Cover · how it will look</value>
+  </data>
+  <data name="Common.Crop.CoverPageYours" xml:space="preserve">
+    <value>Your page</value>
+  </data>
+  <data name="Common.Crop.CoverPageSpace" xml:space="preserve">
+    <value>Space page</value>
+  </data>
+  <data name="Common.Crop.CoverPageSub" xml:space="preserve">
+    <value>phone and computer</value>
+  </data>
+  <data name="Common.Crop.CoverCardTitle" xml:space="preserve">
+    <value>Catalogue and links</value>
+  </data>
+  <data name="Common.Crop.CoverCardSub" xml:space="preserve">
+    <value>card, Telegram, Instagram</value>
   </data>
   <data name="Common.Crop.Rotate" xml:space="preserve">
     <value>Rotate</value>
@@ -107,10 +128,10 @@
     <value>Frame proportions</value>
   </data>
   <data name="Common.Crop.RatioFree" xml:space="preserve">
-    <value>Free</value>
+    <value>Original</value>
   </data>
   <data name="Common.Crop.HintTouch" xml:space="preserve">
-    <value>Pinching with two fingers zooms too.</value>
+    <value>The frame stays put — the photo moves.</value>
   </data>
   <data name="Common.Crop.HintKeys" xml:space="preserve">
     <value>The arrow keys move the photo and plus and minus zoom it. The mouse wheel zooms too.</value>
@@ -943,6 +964,9 @@
   <data name="Notifications.Type.BookingReminderUpcoming" xml:space="preserve">
     <value>Upcoming class</value>
   </data>
+  <data name="Notifications.Type.BookingReminderLeader" xml:space="preserve">
+    <value>Start of your class</value>
+  </data>
   <data name="Notifications.Type.WaitlistPromoted" xml:space="preserve">
     <value>A seat freed up for you</value>
   </data>
@@ -1118,6 +1142,18 @@ TraceId: {TraceId}</value>
   </data>
   <data name="Notifications.Type.SubscriptionDiscountExpired" xml:space="preserve">
     <value>Your subscription discount ended</value>
+  </data>
+  <data name="Email.platform.subscription.grace_granted.Subject" xml:space="preserve">
+    <value>You were given a grace period for your FlowOS payment</value>
+  </data>
+  <data name="Email.platform.subscription.grace_granted.Body" xml:space="preserve">
+    <value>You were given a grace period for your FlowOS payment. See Settings for the date.</value>
+  </data>
+  <data name="Email.platform.subscription.grace_granted.Body.Templated" xml:space="preserve">
+    <value>You were given a grace period for your FlowOS payment: {Days} day(s), until {GraceUntil}. Pro stays available until then.</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionGraceGranted" xml:space="preserve">
+    <value>You were given a grace period</value>
   </data>
   <data name="Notifications.Type.SubscriptionTrialExtended" xml:space="preserve">
     <value>Your trial was extended</value>
@@ -1306,6 +1342,18 @@ TraceId: {TraceId}</value>
   <data name="Email.booking.reminder.upcoming.Body.TemplatedWhere" xml:space="preserve">
     <value>"{ClassName}" starts {When}. Where: {Where}. See you there.</value>
   </data>
+  <data name="Email.booking.reminder.leader.Subject" xml:space="preserve">
+    <value>Your class starts soon</value>
+  </data>
+  <data name="Email.booking.reminder.leader.Body" xml:space="preserve">
+    <value>A class you lead starts soon. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.booking.reminder.leader.Body.Templated" xml:space="preserve">
+    <value>You lead {ClassName}: it starts {When}.</value>
+  </data>
+  <data name="Email.booking.reminder.leader.Body.TemplatedWhere" xml:space="preserve">
+    <value>You lead "{ClassName}": it starts {When}. Where: {Where}.</value>
+  </data>
   <data name="Email.booking.participant_cancelled.Subject" xml:space="preserve">
     <value>Your booking was cancelled</value>
   </data>
@@ -1368,7 +1416,7 @@ TraceId: {TraceId}</value>
     <value>An order was paid twice</value>
   </data>
   <data name="Email.payment.host_over_settled.Body" xml:space="preserve">
-    <value>An order in your studio has been settled twice, leaving a credit that hasn't been resolved. See the details in FlowOS.</value>
+    <value>An order has been settled twice, and the credit hasn't been resolved. See the details in FlowOS.</value>
   </data>
   <data name="Email.payment.host_over_settled.Body.Templated" xml:space="preserve">
     <value>An order from {Name} has been settled twice, leaving a credit of {Price} that hasn't been resolved. See the details in FlowOS.</value>
@@ -1377,7 +1425,7 @@ TraceId: {TraceId}</value>
     <value>You owe money back to a payer</value>
   </data>
   <data name="Email.payment.host_refund_owed.Body" xml:space="preserve">
-    <value>A payment in your studio is owed back to the person who paid it. See the details in FlowOS.</value>
+    <value>A payment is owed back to the person who paid it. See the details in FlowOS.</value>
   </data>
   <data name="Email.payment.host_refund_owed.Body.Templated" xml:space="preserve">
     <value>A payment of {Price} from {Name} is owed back to them. See the details in FlowOS.</value>
@@ -1410,10 +1458,10 @@ TraceId: {TraceId}</value>
     <value>Payment reminder</value>
   </data>
   <data name="Email.payment.client_payment_reminder.Body" xml:space="preserve">
-    <value>The studio is reminding you about the payment for a class you booked. Complete the payment in FlowOS or get in touch with the studio.</value>
+    <value>A reminder about the payment for a class you booked. Complete the payment in FlowOS.</value>
   </data>
   <data name="Email.payment.client_payment_reminder.Body.Templated" xml:space="preserve">
-    <value>The studio is reminding you about the payment of {Price} for a class you booked. Complete the payment in FlowOS or get in touch with the studio.</value>
+    <value>A reminder about the payment of {Price} for a class you booked. Complete the payment in FlowOS.</value>
   </data>
   <data name="Email.platform.subscription.charge_failed.Subject" xml:space="preserve">
     <value>A subscription charge failed</value>
@@ -2075,6 +2123,24 @@ Submitted: {SubmittedAt}</value>
   <data name="MeFeedback.HandOverHint" xml:space="preserve">
     <value>the space gets the text and the error number, not your contact</value>
   </data>
+  <data name="MeFeedback.ReplyInConversation" xml:space="preserve">
+    <value>The answer will come into the conversation</value>
+  </data>
+  <data name="MeFeedback.ReplyInConversationName" xml:space="preserve">
+    <value>«FlowOS Support»</value>
+  </data>
+  <data name="MeFeedback.ReplyInConversationWhere" xml:space="preserve">
+    <value>in your «Messages» — you can clarify there too.</value>
+  </data>
+  <data name="MeFeedback.NoteChat" xml:space="preserve">
+    <value>We send the technical error number (TraceId) with the report so we can find what happened. FlowOS does not open your bookings or payments.</value>
+  </data>
+  <data name="MeFeedback.DoneBodyConversation" xml:space="preserve">
+    <value>We will answer in the «FlowOS Support» conversation in your «Messages» during working hours.</value>
+  </data>
+  <data name="MeFeedback.ThreadScreen" xml:space="preserve">
+    <value>Screen: {0}</value>
+  </data>
   <data name="MeFeedback.Note" xml:space="preserve">
     <value>“No need” is only for signed-in people; without signing in an e-mail is required. With the feedback we send a technical error number (TraceId) so we can find what happened. FlowOS does not open your bookings or payments.</value>
   </data>
@@ -2219,14 +2285,50 @@ Submitted: {SubmittedAt}</value>
   <data name="Picker.ColOutstanding" xml:space="preserve">
     <value>Outstanding</value>
   </data>
-  <data name="TimeField.Hour" xml:space="preserve">
-    <value>Hour</value>
+  <data name="TimeField.Title" xml:space="preserve">
+    <value>Time</value>
   </data>
-  <data name="TimeField.Minute" xml:space="preserve">
-    <value>Minute</value>
+  <data name="TimeField.Morning" xml:space="preserve">
+    <value>Morning</value>
   </data>
-  <data name="TimeField.Done" xml:space="preserve">
-    <value>Done</value>
+  <data name="TimeField.Day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="TimeField.Evening" xml:space="preserve">
+    <value>Evening</value>
+  </data>
+  <data name="TimeField.TypeOther" xml:space="preserve">
+    <value>Enter another time</value>
+  </data>
+  <data name="TimeField.TypedLabel" xml:space="preserve">
+    <value>Time, hours and minutes</value>
+  </data>
+  <data name="TimeField.Placeholder" xml:space="preserve">
+    <value>HH:MM</value>
+  </data>
+  <data name="TimeField.Err.NotATime" xml:space="preserve">
+    <value>Enter a time like 19:00.</value>
+  </data>
+  <data name="TimeField.Err.OffStep" xml:space="preserve">
+    <value>Pick a time in steps of {0} minutes.</value>
+  </data>
+  <data name="TimeField.Err.Busy" xml:space="preserve">
+    <value>The hall is taken at this time ({0}–{1}).</value>
+  </data>
+  <data name="TimeField.Legend" xml:space="preserve">
+    <value>Struck through — the hall is taken. Toned — with the chosen length the class will run into the next one.</value>
+  </data>
+  <data name="TimeField.Crosses" xml:space="preserve">
+    <value>Runs into the next class at {0}</value>
+  </data>
+  <data name="TimeField.RowBusy" xml:space="preserve">
+    <value>taken</value>
+  </data>
+  <data name="TimeField.RowCrosses" xml:space="preserve">
+    <value>overlap</value>
+  </data>
+  <data name="TimeField.BusyDays" xml:space="preserve">
+    <value>Taken on {0} of {1} days: {2}</value>
   </data>
   <data name="WhatsNew.PageTitle" xml:space="preserve">
     <value>What's new</value>
@@ -2483,6 +2585,18 @@ Submitted: {SubmittedAt}</value>
   <data name="Inbox.Row.Redacted" xml:space="preserve">
     <value>Message deleted</value>
   </data>
+  <data name="Support.Title" xml:space="preserve">
+    <value>FlowOS Support</value>
+  </data>
+  <data name="Support.Hours" xml:space="preserve">
+    <value>we reply on working days, 10:00–19:00</value>
+  </data>
+  <data name="Support.SpaceSeen" xml:space="preserve">
+    <value>{0} · seen by the owner and administrators</value>
+  </data>
+  <data name="Support.EmptyText" xml:space="preserve">
+    <value>Write what happened — FlowOS Support will answer here.</value>
+  </data>
   <data name="Inbox.Row.UnknownName" xml:space="preserve">
     <value>User</value>
   </data>
@@ -2550,10 +2664,7 @@ Submitted: {SubmittedAt}</value>
     <value>No templates yet. Make the first — it becomes the draft of a message.</value>
   </data>
   <data name="Templates.New" xml:space="preserve">
-    <value>+ New template</value>
-  </data>
-  <data name="Templates.Back" xml:space="preserve">
-    <value>Back</value>
+    <value>New template</value>
   </data>
   <data name="Templates.Edit" xml:space="preserve">
     <value>Edit template</value>
@@ -2893,6 +3004,15 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Wizard.Who.Price" xml:space="preserve">
     <value>Price, ₴</value>
+  </data>
+  <data name="Wizard.Who.Confidential" xml:space="preserve">
+    <value>Confidential class</value>
+  </data>
+  <data name="Wizard.Who.ConfidentialSub" xml:space="preserve">
+    <value>Only you see the names. The space sees the count, and there is no counter on the page.</value>
+  </data>
+  <data name="Wizard.Who.ConfidentialLocked" xml:space="preserve">
+    <value>It cannot be switched off: someone has already booked on this promise.</value>
   </data>
   <data name="Wizard.Who.MinBookings" xml:space="preserve">
     <value>Cancel if too few bookings</value>
@@ -3809,6 +3929,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.Owner" xml:space="preserve">
     <value>owner</value>
   </data>
+  <data name="Menu.Administrator" xml:space="preserve">
+    <value>administrator</value>
+  </data>
   <data name="Menu.SearchAll" xml:space="preserve">
     <value>Search everything</value>
   </data>
@@ -4268,11 +4391,20 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Actions.Verb.Remind" xml:space="preserve">
     <value>Remind</value>
   </data>
+  <data name="Actual.Actions.Rental" xml:space="preserve">
+    <value>rental</value>
+  </data>
   <data name="Actual.Actions.Unpaid" xml:space="preserve">
     <value>not paid</value>
   </data>
   <data name="Actual.Actions.UnpaidUntil" xml:space="preserve">
     <value>not paid, by {0}</value>
+  </data>
+  <data name="Actual.Actions.Partly" xml:space="preserve">
+    <value>partly paid, {0} left</value>
+  </data>
+  <data name="Actual.Actions.PartlyUntil" xml:space="preserve">
+    <value>partly paid, {0} left, by {1}</value>
   </data>
   <data name="UnpaidBooking.Title" xml:space="preserve">
     <value>Unpaid booking</value>
@@ -4283,6 +4415,9 @@ Submitted: {SubmittedAt}</value>
   <data name="UnpaidBooking.Sub" xml:space="preserve">
     <value>has not paid for the booking</value>
   </data>
+  <data name="UnpaidBooking.SubPartly" xml:space="preserve">
+    <value>paid part of the booking</value>
+  </data>
   <data name="UnpaidBooking.When" xml:space="preserve">
     <value>Class</value>
   </data>
@@ -4291,6 +4426,9 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="UnpaidBooking.Owed" xml:space="preserve">
     <value>Owed</value>
+  </data>
+  <data name="UnpaidBooking.OwedOfTotal" xml:space="preserve">
+    <value>{0} left of {1}</value>
   </data>
   <data name="UnpaidBooking.PayBy" xml:space="preserve">
     <value>Pay by</value>
@@ -4354,6 +4492,108 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="MyStudentCard.NotFound" xml:space="preserve">
     <value>This student is not in your list</value>
+  </data>
+  <data name="MyStudentCard.AskContacts" xml:space="preserve">
+    <value>Ask for contacts</value>
+  </data>
+  <data name="MyStudentCard.ContactsAsked" xml:space="preserve">
+    <value>request sent</value>
+  </data>
+  <data name="MyStudentCard.ContactsDeclined" xml:space="preserve">
+    <value>request declined</value>
+  </data>
+  <data name="MyStudentCard.AskFailed" xml:space="preserve">
+    <value>Could not send the request. Try again.</value>
+  </data>
+  <data name="ContactAsk.Sheet" xml:space="preserve">
+    <value>Request for contacts</value>
+  </data>
+  <data name="ContactAsk.Title" xml:space="preserve">
+    <value>{0} asks for your contacts</value>
+  </data>
+  <data name="ContactAsk.TitleBare" xml:space="preserve">
+    <value>Someone asks for your contacts</value>
+  </data>
+  <data name="ContactAsk.WhatSpace" xml:space="preserve">
+    <value>What to open to the space</value>
+  </data>
+  <data name="ContactAsk.WhatTeacher" xml:space="preserve">
+    <value>What to open to the teacher</value>
+  </data>
+  <data name="ContactAsk.Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="ContactAsk.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="ContactAsk.Messages" xml:space="preserve">
+    <value>Messages in FlowOS</value>
+  </data>
+  <data name="ContactAsk.Always" xml:space="preserve">
+    <value>always</value>
+  </data>
+  <data name="ContactAsk.NoteSpace" xml:space="preserve">
+    <value>You can change this any time in «Security». If you put it off, the space can ask again no sooner than in 30 days.</value>
+  </data>
+  <data name="ContactAsk.NoteTeacher" xml:space="preserve">
+    <value>You can change this any time in «Security». If you put it off, the teacher can ask again no sooner than in 30 days.</value>
+  </data>
+  <data name="ContactAsk.NotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="ContactAsk.Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="ContactAsk.Gone" xml:space="preserve">
+    <value>This request is no longer there.</value>
+  </data>
+  <data name="Actual.Actions.ContactAsk" xml:space="preserve">
+    <value>Request for contacts · {0}</value>
+  </data>
+  <data name="Actual.Actions.ContactAskBare" xml:space="preserve">
+    <value>Request for contacts</value>
+  </data>
+  <data name="MyStudentCard.RowContacts" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="MyStudentCard.ContactsExpired" xml:space="preserve">
+    <value>no answer to the request</value>
+  </data>
+  <data name="ContactOffer.Sheet" xml:space="preserve">
+    <value>Show the contact to teachers</value>
+  </data>
+  <data name="ContactOffer.Title" xml:space="preserve">
+    <value>Teachers cannot see your contact</value>
+  </data>
+  <data name="ContactOffer.Body" xml:space="preserve">
+    <value>The teachers you train with cannot see your phone and e-mail. Show them, so they can tell you about changes?</value>
+  </data>
+  <data name="ContactOffer.Sees" xml:space="preserve">
+    <value>They will see: {0}</value>
+  </data>
+  <data name="ContactOffer.More" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
+  <data name="ContactOffer.Note" xml:space="preserve">
+    <value>We ask once. You can change this any time in «Security», and for one teacher in «My teachers».</value>
+  </data>
+  <data name="ContactOffer.Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="ContactOffer.Gone" xml:space="preserve">
+    <value>This offer is no longer there.</value>
+  </data>
+  <data name="Actual.Actions.ContactOffer" xml:space="preserve">
+    <value>Teachers cannot see your contact</value>
+  </data>
+  <data name="Actual.Actions.Verb.Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="MyNotifications.Action.DoneContactOpened" xml:space="preserve">
+    <value>contacts opened</value>
+  </data>
+  <data name="MyNotifications.Action.DoneContactDeferred" xml:space="preserve">
+    <value>put off</value>
   </data>
   <data name="MyStudentCard.Call" xml:space="preserve">
     <value>Call</value>
@@ -4688,6 +4928,18 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.Type.OwnDisciplineTakenDown.Templated" xml:space="preserve">
     <value>«{Discipline}» was taken down from your page: {Reason}</value>
   </data>
+  <data name="Notifications.Type.GiftReady" xml:space="preserve">
+    <value>Gift ready</value>
+  </data>
+  <data name="Notifications.Type.GiftReady.Templated" xml:space="preserve">
+    <value>Gift ready · For: {Name} · {Plan} · {Space}</value>
+  </data>
+  <data name="Notifications.Type.GiftActivated" xml:space="preserve">
+    <value>Gift activated</value>
+  </data>
+  <data name="Notifications.Type.GiftActivated.Templated" xml:space="preserve">
+    <value>Gift activated · For: {Name} · {Plan} · {Space}</value>
+  </data>
   <data name="Menu.D.Demand" xml:space="preserve">
     <value>Demand</value>
   </data>
@@ -4775,6 +5027,9 @@ Submitted: {SubmittedAt}</value>
   <data name="EventDetail.Open" xml:space="preserve">
     <value>Open</value>
   </data>
+  <data name="EventDetail.CreateClass" xml:space="preserve">
+    <value>Create the class</value>
+  </data>
   <data name="EventDetail.OpenClass" xml:space="preserve">
     <value>To the class</value>
   </data>
@@ -4792,6 +5047,12 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="InterfaceSettings.PressSoundHint" xml:space="preserve">
     <value>a quiet click when you press a key or a switch</value>
+  </data>
+  <data name="InterfaceSettings.NotifySound" xml:space="preserve">
+    <value>Notification sound</value>
+  </data>
+  <data name="InterfaceSettings.NotifySoundHint" xml:space="preserve">
+    <value>while FlowOS is open: a payment, a message, a booking, «now»</value>
   </data>
   <data name="InterfaceSettings.Note" xml:space="preserve">
     <value>Kept in your profile and applies on all your devices.</value>
@@ -5249,6 +5510,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Push.Device.On" xml:space="preserve">
     <value>on ✓</value>
   </data>
+  <data name="Offline.Offer.Title" xml:space="preserve">
+    <value>Schedule without internet</value>
+  </data>
+  <data name="Offline.Offer.Enable" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
   <data name="Push.Device.Enable" xml:space="preserve">
     <value>Turn on</value>
   </data>
@@ -5442,7 +5709,7 @@ Submitted: {SubmittedAt}</value>
     <value>Notifications</value>
   </data>
   <data name="Notifications.Types.Urgency" xml:space="preserve">
-    <value>FlowOS decides the urgency: urgent goes to the phone, the rest to FlowOS and the daily digest. Here a type can only be switched off.</value>
+    <value>FlowOS decides the urgency: urgent goes to the phone, the rest to FlowOS and the daily digest. A type that is switched off does not reach the phone; a cancelled class and a payment debt then come by Telegram or e-mail.</value>
   </data>
   <data name="Notifications.Types.Mandatory" xml:space="preserve">
     <value>mandatory</value>
@@ -5458,5 +5725,158 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Actual.Actions.DoublePaid" xml:space="preserve">
     <value>paid twice {0}</value>
+  </data>
+  <data name="Actual.Actions.Verb.Check" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="Actual.Actions.RefundUnconfirmed" xml:space="preserve">
+    <value>refund not confirmed</value>
+  </data>
+  <data name="Notifications.Push.Group.Learn" xml:space="preserve">
+    <value>I attend</value>
+  </data>
+  <data name="Notifications.Push.Group.Lead" xml:space="preserve">
+    <value>I lead</value>
+  </data>
+  <data name="Notifications.Push.Group.Space" xml:space="preserve">
+    <value>My space</value>
+  </data>
+  <data name="Notifications.Push.Group.Conversations" xml:space="preserve">
+    <value>Conversations</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.reminder" xml:space="preserve">
+    <value>Class reminder</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.reminder.Detail" xml:space="preserve">
+    <value>by your countdown · 15 min</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.changes" xml:space="preserve">
+    <value>Class changes</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.changes.Detail" xml:space="preserve">
+    <value>time, online, leader, terms</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.cancellation" xml:space="preserve">
+    <value>Cancellation</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.cancellation.Detail" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="Notifications.Push.Row.learn.payment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.payment.Detail" xml:space="preserve">
+    <value>reminders, unfinished payment, gifts</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.reminder" xml:space="preserve">
+    <value>Class start reminder</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.reminder.Detail" xml:space="preserve">
+    <value>by your countdown · 15 min</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.bookings" xml:space="preserve">
+    <value>New bookings</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.bookings.Detail" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="Notifications.Push.Row.lead.roster" xml:space="preserve">
+    <value>Class roster</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.roster.Detail" xml:space="preserve">
+    <value>cancellations, changes after closing</value>
+  </data>
+  <data name="Notifications.Push.Row.space.bookingsPayments" xml:space="preserve">
+    <value>Bookings and payments</value>
+  </data>
+  <data name="Notifications.Push.Row.space.bookingsPayments.Detail" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="Notifications.Push.Row.space.refunds" xml:space="preserve">
+    <value>Refunds and overpayments</value>
+  </data>
+  <data name="Notifications.Push.Row.space.refunds.Detail" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="Notifications.Push.Row.messages.new" xml:space="preserve">
+    <value>New messages</value>
+  </data>
+  <data name="Notifications.Push.Row.messages.new.Detail" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="Notifications.Push.HowWasIt" xml:space="preserve">
+    <value>«How did it go?»</value>
+  </data>
+  <data name="Notifications.Push.HowWasIt.Detail" xml:space="preserve">
+    <value>only in FlowOS and in the digest</value>
+  </data>
+  <data name="Notifications.Type.RentalConfirmed" xml:space="preserve">
+    <value>Hall rental confirmed</value>
+  </data>
+  <data name="Notifications.Type.RentalConfirmed.Templated" xml:space="preserve">
+    <value>Hall rental confirmed · {Name} · {Window} · {Price}</value>
+  </data>
+  <data name="Menu.D.MyMemberships" xml:space="preserve">
+    <value>My memberships</value>
+  </data>
+  <data name="RentalRequest.Title" xml:space="preserve">
+    <value>Rental request</value>
+  </data>
+  <data name="RentalRequest.Rent" xml:space="preserve">
+    <value>Rent</value>
+  </data>
+  <data name="Email.booking.confirmed_solo.Subject" xml:space="preserve">
+    <value>Booking confirmed</value>
+  </data>
+  <data name="Email.booking.confirmed_solo.Body" xml:space="preserve">
+    <value>Your place is confirmed. The details are in FlowOS.</value>
+  </data>
+  <data name="Email.booking.confirmed_solo.Body.Templated" xml:space="preserve">
+    <value>Your place in «{ClassName}» is confirmed: {When}, {Where}. Price: {Price}. This letter was sent to {DeliveredTo}.</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenHeading" xml:space="preserve">
+    <value>When to pay</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenIntro" xml:space="preserve">
+    <value>This is for your classes in a space that is not yours. “Like the space” means its rule applies.</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenSpace" xml:space="preserve">
+    <value>Like the space</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenSpaceSub" xml:space="preserve">
+    <value>the rule of the space where the class is held</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnSite" xml:space="preserve">
+    <value>On the spot</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnSiteSub" xml:space="preserve">
+    <value>no online payment</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnSiteLocked" xml:space="preserve">
+    <value>turn cash on or connect a terminal</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenChoice" xml:space="preserve">
+    <value>The student chooses</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenChoiceSub" xml:space="preserve">
+    <value>online or on the spot</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnline" xml:space="preserve">
+    <value>Online in advance</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnlineSub" xml:space="preserve">
+    <value>prepayment is required</value>
+  </data>
+  <data name="PaymentsSettings.TeacherCashOnSub" xml:space="preserve">
+    <value>you take it on the spot</value>
+  </data>
+  <data name="PaymentsSettings.TeacherCashOffSub" xml:space="preserve">
+    <value>you do not offer it on the spot</value>
+  </data>
+  <data name="PaymentsSettings.TeacherCashLockedSub" xml:space="preserve">
+    <value>Without it students have no way to pay. Connect a payment to turn it off.</value>
+  </data>
+  <data name="Menu.D.Rewards" xml:space="preserve">
+    <value>Rewards</value>
   </data>
 </root>

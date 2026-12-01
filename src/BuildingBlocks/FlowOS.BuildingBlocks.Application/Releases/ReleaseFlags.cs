@@ -249,6 +249,23 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The phone-gate exemption of a time-limited review account (#10222, DEC-401). On at staging; off in production until a review runs and the owner says so.");
 
+    /// <summary>D52-V1 (#11042, owner 20.11): the one switch beside a person's phone and e-mail in «Безпека» shows the contact to teachers AND to the spaces where the person trains, and a space reads the
+    /// account's contact under the student's own choice instead of only the phone its record carries (DEC-032). It changes what a space sees and what the switch means, so it merges dark; on at staging for the
+    /// live check, on in production by the owner's word. «Попросити контакти» (D52-V3, DEC-422) rides on it: the asker's button, the send and the state of an ask — the person's answer to an ask already sent is not gated.</summary>
+    public static readonly ReleaseFlag AccountSpaceContactSharing = new(
+        name: "Release.Account.SpaceContactSharing",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 2, 28),
+        purpose: "The two switches «Бачать викладачі» / «Бачать простори» and the space reading the shared contact (D52-V1, D52-X7b, #11042). Also «Попросити контакти» for the asker (D52-V3, DEC-422). Dark until staging shows a space card reading the contact; then the flag goes.");
+
+    /// <summary>DEC-422 item 7 (D52-V4, D52-X7b, #11042): the ONE-TIME offer to a person who closed their contact to teachers before the DEC-391 migration («Викладачі не бачать ваших контактів · Показати»). It puts a row into the
+    /// «Потребує дії» of every such old account (27 on production when measured, 2026-11-23), so it merges dark and the sweep does nothing while it is off; on at staging for the live check, on in production by the owner's word.</summary>
+    public static readonly ReleaseFlag AccountContactOfferOnce = new(
+        name: "Release.Account.ContactOfferOnce",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 2, 28),
+        purpose: "The one-time offer to show the contact to the teachers (D52-V4, DEC-422): the sweep, the row in «Потребує дії» and its sheet. Dark until staging shows the row for an old closed profile; then the flag goes.");
+
     /// <summary>The space's Google Business Profile (#10258, google-integration-v2.md G4): connect it in «Інтеграції», then take the name, address and phone into the space page and point the
     /// profile's booking link at the space's page. Dark because the Business Profile API has zero quota until Google approves the access request, so a connected profile cannot yet be read; and
     /// because <c>business.manage</c> is a sensitive scope that needs the verification. On at staging for the live check; on in production by the owner's word once Google approved the request.</summary>
@@ -294,5 +311,40 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The real air-alarm source: the platform poll of the provider, the held region state, then the space binding and the Scheduling consumer (#10378, DEC-409). Dark until the token is issued and the poll is read against the real provider.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource];
+    /// <summary>The confidential class (#7673, DEC-354, D49-D12, D52-X10): the leader's switch «Конфіденційне заняття» in the wizard's step 4 and the edit form — names only for the leader, a count from three for the space,
+    /// no counter on the public side. The read side and the booking route are merged and need no flag: nothing can set the switch without this one. On at staging for the live check; in production only after the
+    /// privacy-policy paragraph has been through the lawyer (D52-X10 Q7) and the owner says so.</summary>
+    public static readonly ReleaseFlag SchedulingConfidentialClass = new(
+        name: "Release.Scheduling.ConfidentialClass",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The leader's «Конфіденційне заняття» switch (#7673, D49-D12). Dark in production until the privacy-policy paragraph (D52-X10 Q7) is through the lawyer; then the flag goes.");
+
+    /// <summary>ADR-0031 (#11319, D29-K1): the person's own upcoming schedule kept on this device in IndexedDB so the installed app can show it with no connection. It stores personal data on a device that
+    /// may be shared, so it merges dark: the setting «Зберігати розклад на цьому пристрої», the writer and every cleaning event are layer 1, the offline page is layer 2. The owner flips it after the
+    /// cleaning events are read on a real phone.</summary>
+    public static readonly ReleaseFlag PwaOfflineSnapshot = new(
+        name: "Release.Pwa.OfflineSnapshot",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The offline snapshot of the person's own schedule in IndexedDB: the setting, the writer and its cleaning (layer 1), the offline page and its band (layer 2). Dark until the cleaning "
+            + "events are read on a real phone; then the flag goes.");
+
+    /// <summary>Gift memberships (D52-X39, DEC-426, #11551): the plan's group «Подарунок», the purchase «У подарунок», the activation at <c>/gift/{Code}</c>, the expiry and refund, the seller's list. Built as a stack of
+    /// layers and dark until all of them are merged and walked: a switch that puts a plan on gift sale means nothing while no one can buy the gift.</summary>
+    public static readonly ReleaseFlag MembershipsGift = new(
+        name: "Release.Memberships.Gift",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "Gift memberships (#11551, DEC-426): the plan's «Подарунок» group, the gift purchase, the activation page, the expiry and the seller's view. Dark in production until the whole path is walked on staging; then the flag goes.");
+
+    /// <summary>The owner's reward rules (D20, DEC-248, DEC-369, D52-X45, #6274): the page «Нагороди» at <c>/admin/gamification</c>, its row in «Усе про простір → Люди», and the editor of the rules «за що → що».
+    /// Built as a stack of layers and dark until the editor and the rewards of «Навчання» are merged and walked: a row that opens a list nobody can fill means nothing.</summary>
+    public static readonly ReleaseFlag GamificationOwnerRules = new(
+        name: "Release.Gamification.OwnerRules",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The owner's reward rules (#6274, DEC-369): the page «Нагороди», its menu row, the rule editor and the rewards of «Навчання». Dark in production until the whole path is walked on staging; then the flag goes.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules];
 }

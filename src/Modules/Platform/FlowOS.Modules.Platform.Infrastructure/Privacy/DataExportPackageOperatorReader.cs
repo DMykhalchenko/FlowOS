@@ -21,7 +21,7 @@ public sealed class DataExportPackageOperatorReader : IDataExportPackageOperator
     {
         var packages = await _db.DataExportPackages.AsNoTracking()
             .Where(p => p.Status != DataExportPackageStatus.Delivered || p.DeliveredAtUtc >= deliveredSince)
-            .OrderByDescending(p => p.RequestedAtUtc)
+            .OrderByDescending(p => p.RequestedAtUtc).ThenByDescending(p => p.Id) // #11449 — the cut at `limit` keeps one set
             .Take(limit)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

@@ -59,7 +59,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         // #2860 — booking.confirmed is Transactional (mandatory, no switch); the waitlist promotion is Operational
         // (a live switch). Four switches in all: waitlist plus the three #5724 reminders (upcoming class, the two
         // payment-abandoned stages).
-        Assert.Equal(4, cut.FindAll(".ns-list:not(.ns-digest) .asr [role=switch]").Count);
+        Assert.Equal(4, cut.FindAll(".ns-list:not(.ns-digest):not([data-push-list]) .asr [role=switch]").Count);
     }
 
     [Fact]
@@ -468,6 +468,154 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     // receipt of a booking they made. #5603 removed the per-row "always on" badge; #5730 removed the
     // category header's own "· always on" suffix too (owner ruling, chat 2026-09-17) — nothing on this
     // surface states the fact anymore, it is simply true.
+    // D52-X27 (#11364): the groups of push types show only to a person who has that relation.
+    [Fact]
+    public void AStudent_SeesTheGroupIAttend_AndNotTheLeadersOrTheSpaces()
+    {
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true);
+
+        Assert.NotEmpty(cut.FindAll("[data-push-group=Learn]"));
+        Assert.NotEmpty(cut.FindAll("[data-push-group=Conversations]"));
+        Assert.Empty(cut.FindAll("[data-push-group=Lead]"));
+        Assert.Empty(cut.FindAll("[data-push-group=Space]"));
+    }
+
+    [Fact]
+    public void ALeader_SeesIAttendOnlyWhenAStudent_AndTheLeadersGroup()
+    {
+        var cut = RenderFor(openTypes: true, teacher: true, isClient: false, scope: NotificationsScope.Account, openChannelMenu: false);
+
+        Assert.NotEmpty(cut.FindAll("[data-push-group=Lead]"));
+        Assert.Empty(cut.FindAll("[data-push-group=Learn]"));
+        Assert.Empty(cut.FindAll("[data-push-group=Space]"));
+    }
+
+    // #11364 review: a student whose only bookings are studio-less (no CRM client) and an instructor linked to an account with no Teacher role are pushed too, so they see their groups.
+    [Fact]
+    public void AStudentWhoOnlyBooksWithoutAStudio_SeesTheGroupIAttend()
+    {
+        _client.Relations = new PushRelations(HasBookings: true, LeadsAClass: false, HasPaid: false);
+
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: false, scope: NotificationsScope.Account, openChannelMenu: false);
+
+        Assert.NotEmpty(cut.FindAll("[data-push-group=Learn]"));
+        Assert.Empty(cut.FindAll("[data-push-group=Lead]"));
+    }
+
+    [Fact]
+    public void AnInstructorLinkedToTheAccount_WithNoTeacherRole_SeesTheLeadersGroup()
+    {
+        _client.Relations = new PushRelations(HasBookings: false, LeadsAClass: true, HasPaid: false);
+
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: false, scope: NotificationsScope.Account, openChannelMenu: false);
+
+        Assert.NotEmpty(cut.FindAll("[data-push-group=Lead]"));
+        Assert.Empty(cut.FindAll("[data-push-group=Learn]"));
+    }
+
+    // D52-X39e (#11551): «Оплата» also covers gifts, so a person who has paid sees it though they learn nowhere — that row alone, and no other of «Я вчуся».
+    [Fact]
+    public void APayerWhoLearnsNowhere_SeesThePaymentRowAlone()
+    {
+        _client.Relations = new PushRelations(HasBookings: false, LeadsAClass: false, HasPaid: true);
+
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: false, scope: NotificationsScope.Account, openChannelMenu: false);
+
+        Assert.NotEmpty(cut.FindAll("[data-push-group=Learn]"));
+        Assert.Equal(["learn.payment"], cut.FindAll("[data-push-row]").Select(r => r.GetAttribute("data-push-row")).Where(id => id!.StartsWith("learn.", StringComparison.Ordinal)));
+        Assert.Contains("reminders, unfinished payment, gifts", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AStudentWhoHasPaidToo_SeesEveryRowOfIAttend()
+    {
+        _client.Relations = new PushRelations(HasBookings: true, LeadsAClass: false, HasPaid: true);
+
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: false, scope: NotificationsScope.Account, openChannelMenu: false);
+
+        Assert.Equal(
+            ["learn.reminder", "learn.changes", "learn.cancellation", "learn.payment"],
+            cut.FindAll("[data-push-row]").Select(r => r.GetAttribute("data-push-row")).Where(id => id!.StartsWith("learn.", StringComparison.Ordinal)));
+    }
+
+    // #11551, board NotifTypes — every row of the second level is the board's row: no icon disc, whatever list it stands in.
+    [Fact]
+    public void EveryRowOfTheSecondLevel_IsTheBoardsRow_WithoutAnIconDisc()
+    {
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true);
+
+        var rows = cut.FindAll(".asr");
+        Assert.True(rows.Count >= 8, $"only {rows.Count} rows");
+        Assert.All(rows, r => Assert.Contains("asr--types", r.ClassList));
+        Assert.Empty(cut.FindAll(".asr-av"));
+        Assert.All(cut.FindAll(".ns-cat"), c => Assert.Contains("ns-cat-types", c.ClassList));
+    }
+
+    // The Teacher body has no board of this kind: it keeps its list.
+    [Fact]
+    public void TheTeacherBody_KeepsItsRows()
+    {
+        var cut = RenderFor(teacher: true, isClient: false, scope: NotificationsScope.Teacher, openChannelMenu: false);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".asr--settings .asr-av")));
+        Assert.Empty(cut.FindAll(".asr--types"));
+        Assert.Empty(cut.FindAll(".ns-cat-types"));
+    }
+
+    [Fact]
+    public void ANobody_SeesNeitherRelationGroup_OnlyTheConversations()
+    {
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: false, scope: NotificationsScope.Account, openChannelMenu: false);
+
+        Assert.Empty(cut.FindAll("[data-push-group=Learn]"));
+        Assert.Empty(cut.FindAll("[data-push-group=Lead]"));
+        Assert.NotEmpty(cut.FindAll("[data-push-group=Conversations]"));
+    }
+
+    [Fact]
+    public void AHost_SeesMySpace()
+    {
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: false, host: true, scope: NotificationsScope.Account, openChannelMenu: false);
+
+        Assert.NotEmpty(cut.FindAll("[data-push-group=Space]"));
+        Assert.Empty(cut.FindAll("[data-push-group=Lead]"));
+    }
+
+    // The switch of a row writes the WebPush preference of its key, against the person — also for a cancellation, a receipt whose other channels stay on.
+    [Fact]
+    public void SwitchingTheCancellationRowOff_SavesTheWebPushPreference_AgainstThePerson()
+    {
+        var actorId = Guid.NewGuid();
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true, actorId: actorId);
+
+        PushRowSwitch(cut, "Cancellation").Click();
+
+        Assert.Equal(actorId, _client.LastPlatformSetActorId);
+        Assert.Equal("booking.participant_cancelled", _client.LastPlatformSetNotificationType);
+        Assert.Equal(NotificationChannel.WebPush, _client.LastPlatformSetChannel);
+        Assert.False(_client.LastPlatformSetIsEnabled);
+        Assert.Equal("false", PushRowSwitch(cut, "Cancellation").GetAttribute("aria-checked"));
+    }
+
+    [Fact]
+    public void ARowWhosePushIsSwitchedOff_IsShownOff_AndNeverForTheHowWasItRow()
+    {
+        _client.PlatformPreferences =
+        [
+            new NotificationPreferenceDto(Guid.NewGuid(), "actor:x", "booking.participant_cancelled", NotificationChannel.WebPush.ToString(), false),
+        ];
+
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true);
+
+        Assert.Equal("false", PushRowSwitch(cut, "Cancellation").GetAttribute("aria-checked"));
+        Assert.Equal("true", PushRowSwitch(cut, "Class changes").GetAttribute("aria-checked"));
+        var howWasIt = cut.FindAll(".asr").Single(r => r.QuerySelector(".asr-title")?.TextContent == "«How did it go?»");
+        Assert.Null(howWasIt.QuerySelector("[role=switch]"));
+    }
+
+    private static AngleSharp.Dom.IElement PushRowSwitch(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string title) =>
+        cut.FindAll("[data-push-list] .asr").Single(r => r.QuerySelector(".asr-title")?.TextContent == title).QuerySelector("[role=switch]")!;
+
     [Fact]
     public void BookingConfirmed_IsMandatory_WithNoSwitch()
     {
@@ -480,7 +628,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Null(row.QuerySelector("[role=switch]"));
         Assert.NotNull(row.QuerySelector(".ns-mandatory"));
         // The Operational rows switch (waitlist plus the three #5724 reminders) — never one for booking.confirmed itself.
-        Assert.Equal(4, cut.FindAll(".ns-list:not(.ns-digest) .asr [role=switch]").Count);
+        Assert.Equal(4, cut.FindAll(".ns-list:not(.ns-digest):not([data-push-list]) .asr [role=switch]").Count);
     }
 
     // #2860 — a Telegram-delivered row's toggle is live only when Telegram is connected. Disconnected, the
@@ -1807,6 +1955,10 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         // #2862 — digest cadence.
         public DigestCadence DigestCadence { get; set; } = DigestCadence.Off;
         public DigestCadence? LastSetCadence { get; private set; }
+
+        public PushRelations Relations { get; set; } = new(false, false, false);
+
+        public Task<PushRelations> GetPushRelationsAsync(Guid actorId, CancellationToken ct) => Task.FromResult(Relations);
 
         public Task<NotificationsAdminResult<DigestPreferenceDto>> GetDigestCadenceAsync(Guid actorId, CancellationToken ct)
             => Task.FromResult(NotificationsAdminResult<DigestPreferenceDto>.Success(new DigestPreferenceDto(DigestCadence)));

@@ -11,6 +11,7 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // DEC-260 D23-O2 — the host's «Повернути» of a refund-owed payment, by the way the studio chose. A cash refund is
 // recorded without a provider call (the money is handed back at the desk); anything else, and any cash refund the
 // facts cannot honour, goes the same way as the charge through SettleRefundHandler with the reason in the result.
+// A payment the host took by hand never went through a provider, so under either setting it is recorded the same way.
 public sealed record RefundByChosenWayCommand(
     TenantId TenantId,
     ConnectionOwner ActingParty,
@@ -20,7 +21,8 @@ public sealed record RefundByChosenWayCommand(
     string Reason,
     string ActorId);
 
-public sealed record RefundByChosenWayResult(Payment Refund, RefundDestination Way, string? FallbackReason);
+// ReturnedKopecks — what went back on this press, zero while the provider has refused or not answered. A refund by hand is written on the original row, whose own amount stays the whole payment (#11670).
+public sealed record RefundByChosenWayResult(Payment Refund, RefundDestination Way, string? FallbackReason, long ReturnedKopecks);
 
 public sealed class RefundByChosenWayHandler
 {
@@ -48,34 +50,62 @@ public sealed class RefundByChosenWayHandler
         var original = await _payments.FindAsync(command.OriginalPaymentId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("payment.not_found");
 
-        var policy = await _policies.FindByTenantAsync(command.TenantId, cancellationToken).ConfigureAwait(false);
+        var order = await _orders.FindAsync(original.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException(DomainErrorCodes.Payment.OrderNotFoundForRefund);
+
+        // #11704 — «Куди повертаємо» and «готівку приймаємо» are the studio's settings for the studio's own money: a practitioner payee's refund goes the same way as the charge.
+        var policy = order.Payee.Kind == ConnectionOwnerKind.Studio
+            ? await _policies.FindByTenantAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            : null;
         var chosen = policy?.RefundDestination ?? RefundDestination.SameWay;
         var cashAccepted = policy?.CashAccepted ?? true;
 
         var settlements = await _payments.GetByOrderAsync(original.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
         var alreadyRefunded = RefundLedger.AlreadyRefunded(original, settlements);
         var amount = command.AmountKopecks ?? original.AmountKopecks - alreadyRefunded;
+
+        // #11684 — a row already owed back with nothing left of it (the cancellation handlers used to make one of a charge returned in full) is CLOSED, not refused: no sum is
+        // returned, and the host's «Потребує дії» item has to be able to end. A sum above what is left, or a return of 0 asked for by name, is refused as SettleRefundHandler does.
+        var remainder = original.AmountKopecks - alreadyRefunded;
+        if (remainder <= 0 && command.AmountKopecks is null && original.Status is PaymentStatus.RefundOwed)
+        {
+            order.EnsureActedOnBy(command.ActingParty);
+            if (settlements.Any(p => p.Kind is SettlementKind.Refund && p.Status is PaymentStatus.Pending))
+                throw new InvalidOperationException(DomainErrorCodes.Payment.RefundAlreadyPending);
+
+            original.MarkRefundedManually(command.Reason, command.ActorId, original.AcceptedMethod ?? CashReference, _clock.GetUtcNow());
+            if (!await _payments.TrySaveConcurrentlyAsync(original, cancellationToken).ConfigureAwait(false))
+                throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);
+
+            return new RefundByChosenWayResult(original, RefundDestination.SameWay, null, 0);
+        }
+
+        if (amount <= 0 || amount > remainder)
+            throw new InvalidOperationException("payment.refund_amount_invalid");
+
         var wholePayment = alreadyRefunded == 0 && amount == original.AmountKopecks;
 
         var way = RefundWay.Resolve(chosen, cashAccepted, wholePayment);
 
+        // #11619 — accepted by hand (cash, a terminal of the host's own, a transfer), whatever provider the row was first meant for: there is no rail to send it back on.
+        var takenByHand = original.AcceptedAt is not null && original.Kind is SettlementKind.Charge or SettlementKind.Cash;
+
         // #10905 — which way a refund goes is decided here from the studio's policy and the ledger; when a cash refund falls back to the charge's own
         // rail, the reason is the answer to «why did it not go the way I chose».
         _logger?.LogInformation(
-            "Refund of payment {OriginalPaymentId} (order {OrderId}, tenant {TenantId}) asked by {ActorId}: studio chose {Chosen} (cash accepted {CashAccepted}), whole payment {WholePayment}, resolved to {Way}{Fallback}.",
-            original.Id, original.OrderId, command.TenantId.Value, command.ActorId, chosen, cashAccepted, wholePayment, way.Way,
+            "Refund of payment {OriginalPaymentId} (order {OrderId}, tenant {TenantId}) asked by {ActorId}: studio chose {Chosen} (cash accepted {CashAccepted}), whole payment {WholePayment}, taken by hand {TakenByHand}, resolved to {Way}{Fallback}.",
+            original.Id, original.OrderId, command.TenantId.Value, command.ActorId, chosen, cashAccepted, wholePayment, takenByHand, way.Way,
             way.FallbackReason is null ? string.Empty : $" (fallback: {way.FallbackReason})");
-        if (way.Way is not RefundDestination.Cash)
+        if (way.Way is not RefundDestination.Cash && !takenByHand)
         {
             var refund = await _settleRefund.HandleAsync(
                 new SettleRefundCommand(command.TenantId, command.ActingParty, command.OriginalPaymentId, command.AmountKopecks, command.Reason),
                 cancellationToken).ConfigureAwait(false);
-            return new RefundByChosenWayResult(refund, RefundDestination.SameWay, way.FallbackReason);
+            var returned = refund.Status is PaymentStatus.Completed ? refund.AmountKopecks : 0;
+            return new RefundByChosenWayResult(refund, RefundDestination.SameWay, way.FallbackReason, returned);
         }
 
         // The same guards SettleRefundHandler applies before it writes anything: only the payee, only an owed refund.
-        var order = await _orders.FindAsync(original.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException(DomainErrorCodes.Payment.OrderNotFoundForRefund);
         order.EnsureActedOnBy(command.ActingParty);
 
         if (original.Status is not PaymentStatus.RefundOwed)
@@ -91,18 +121,27 @@ public sealed class RefundByChosenWayHandler
             throw new InvalidOperationException(DomainErrorCodes.Payment.RefundAlreadyPending);
         }
 
-        original.MarkRefundedManually(command.Reason, command.ActorId, CashReference, _clock.GetUtcNow());
+        // The attestation covers the whole row: a part of a payment taken by hand cannot be written down.
+        if (takenByHand && amount != original.AmountKopecks - alreadyRefunded)
+            throw new InvalidOperationException(DomainErrorCodes.Payment.RefundAmountInvalid);
+
+        // Going back the way it came, a hand-taken payment names that way; a cash refund the studio chose names cash.
+        var reference = way.Way is RefundDestination.Cash ? CashReference : original.AcceptedMethod ?? CashReference;
+        original.MarkRefundedManually(command.Reason, command.ActorId, reference, _clock.GetUtcNow());
 
         if (!await _payments.TrySaveConcurrentlyAsync(original, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);
 
         _logger?.LogInformation(
-            "Cash refund recorded for payment {OriginalPaymentId} (order {OrderId}, tenant {TenantId}) by {ActorId}: {Amount} kopecks ({Reason}).",
-            original.Id, original.OrderId, command.TenantId.Value, command.ActorId, amount, command.Reason);
+            "Refund by hand ({Reference}) recorded for payment {OriginalPaymentId} (order {OrderId}, tenant {TenantId}) by {ActorId}: {Amount} kopecks ({Reason}).",
+            reference, original.Id, original.OrderId, command.TenantId.Value, command.ActorId, amount, command.Reason);
 
-        return new RefundByChosenWayResult(original, RefundDestination.Cash, null);
+        // A hand-taken transfer or terminal payment went back its own way, so the result does not name cash for it; the row is the record in both cases.
+        return reference == CashReference
+            ? new RefundByChosenWayResult(original, RefundDestination.Cash, null, amount)
+            : new RefundByChosenWayResult(original, RefundDestination.SameWay, way.FallbackReason, amount);
     }
 
-    // The attestation needs a reference; for cash handed over at the desk there is no provider's one.
+    // The attestation needs a reference; for money handed back at the desk there is no provider's one.
     private const string CashReference = "cash";
 }

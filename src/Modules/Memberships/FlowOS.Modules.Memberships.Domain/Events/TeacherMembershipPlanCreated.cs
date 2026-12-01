@@ -13,4 +13,6 @@ public sealed record TeacherMembershipPlanCreated(
     int ValidityDays,
     long PriceKopecks,
     PlanScope Scope,
-    DateTimeOffset OccurredAt);
+    DateTimeOffset OccurredAt,
+    // D52-X39 (#11551) — appended: how many months a gift of this plan can be activated (null = not sold as a gift).
+    int? GiftValidMonths = null);

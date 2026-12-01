@@ -67,6 +67,10 @@ public interface IActOccurrenceRepository
     // #10291 (DEC-404) — the id of every occurrence sealed before the instant, across every tenant: what the one-time replay of the
     // attended-visit history walks. Ids only; each is then read through GetSealedStudentPresenceQuery, the same read the live path uses.
     Task<IReadOnlyList<ActOccurrenceId>> ListSealedIdsAsync(DateTimeOffset sealedBefore, CancellationToken cancellationToken);
+    // #7555 — «Активність» of the operator's studios list (D34-S1): when each of these spaces last SEALED a class (a class that was held and closed).
+    // Cross-tenant by design, scoped by the ids the caller passes; a space with none is absent. Default member so the test fakes stay unchanged.
+    Task<IReadOnlyDictionary<TenantId, DateTimeOffset>> LastSealedAtForTenantsAsync(IReadOnlyCollection<TenantId> tenants, CancellationToken cancellationToken)
+        => throw new NotSupportedException("LastSealedAtForTenantsAsync must be implemented by the real repository.");
 
     // DEC-059 — occurrences still Open at/before the cutoff (OpenedAt &lt;= cutoff), for
     // OccurrenceTimeoutService to seal via TimeoutSealActOccurrenceCommand. System-wide (all tenants) —

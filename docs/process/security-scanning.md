@@ -302,9 +302,26 @@ three production hostnames in both modes.
   one-directive policy and goes with it. Pinned by an integration test that counts the header on four rendered pages and fails when the default returns.
 - **No CAA record on the staging zone** (the same scan) is a DNS setting, not an application one: recorded for the owner, not changed here.
 
+**Also on a runner, against a stack of its own (#11439, owner 25.11).** `.github/workflows/dast.yml` (weekly cron + `workflow_dispatch`, no
+required status) runs `./dev.ps1 dast`: the ZAP baseline scan, through the same `scripts/security/dast.ps1` (`-Scanners zap`, so Nuclei and testssl are not
+run and not required in the verdict), against the self-contained stack `compose.yaml` + `compose.e2e.yaml` brings up on the runner — the stack the
+`e2e.yml` run uses. It needs no staging, no secret and no Cloudflare Access, so nothing has to be provisioned. The verdict is the one above (a
+confirmed High fails the run) and a run with no ZAP report is exit 4, never green; the report is uploaded as the `zap-report` artifact. The first
+`workflow_dispatch` run is the measurement of its duration, and the schedule is the owner's to tighten. It does not replace the staging scan: the
+demo seed profile is not what staging serves.
+
 **Not covered by a scanner, by design** — the manual runbook, `docs/process/pentest-runbook.md`:
 Burp, the SignalR circuit, ASVS L2, the paywall, webhook forgery. A scanner does not understand that
 swapping an id in a circuit message is the attack.
+
+## Secrets in history — weekly, against a baseline (#11157)
+
+`ci` scans `git archive HEAD`, the tree a pull request carries. What becomes public with the repository (#1080) is every commit, and past commits still carry what HEAD no longer does (#4183). `./dev.ps1 history-secrets` — run weekly by `.github/workflows/history-secrets.yml` (Mondays 03:00 UTC, and `workflow_dispatch`) — scans the whole history with `.gitleaks.toml` and compares the findings with `.gitleaks-history-baseline.txt`.
+
+- **A finding outside the baseline turns the run red**, named by rule, file, line and commit; the value is never printed or stored (`--redact`, and only those four fields are kept).
+- **The baseline is a list of fingerprints, not a gitleaks report**, because gitleaks' own baseline compares every field of a finding, author, e-mail and commit message included, and a usable report file would carry those into a public repository. A fingerprint is `commit:file:rule:line`, which the history already says. Measured 2026-11-23 on 8,795 commits: 7 findings, all `flowos-connection-string-password`, scan time 1m47s.
+- **The burn-down** is `baselineRemaining` in the step summary and in the `history-secrets` artifact: it falls only when the commit holding a finding leaves the history (#4183).
+- **Updating the baseline is a reviewed act:** `FLOWOS_HISTORY_BASELINE_WRITE=1 ./dev.ps1 history-secrets` rewrites the file, and the diff is what a reviewer reads. A shallow checkout refuses to scan instead of reporting a clean history.
 
 ## Net posture after #2395
 

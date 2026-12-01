@@ -25,6 +25,7 @@ public static class ActionItemPresentation
         ActionItemType.AlarmUnended => "bell",
         ActionItemType.ClassInvitation => "add",
         ActionItemType.SpaceAccessInvitation => "key",
+        ActionItemType.ContactAsk or ActionItemType.ContactOffer => "phone",
         ActionItemType.SubstitutionRequest or ActionItemType.LeaderNeeded or ActionItemType.LeaderChanged => "swap",
         _ => "info",
     };
@@ -56,7 +57,8 @@ public static class ActionItemPresentation
         ActionItemType.AlarmUnended => "Actual.Actions.Verb.EndAlarm",
         ActionItemType.LeaderNeeded => "Actual.Actions.Verb.Replace",
         ActionItemType.LeaderChanged => "Actual.Actions.Verb.View",
-        ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest => "Actual.Actions.Verb.Reply",
+        ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest or ActionItemType.ContactAsk => "Actual.Actions.Verb.Reply",
+        ActionItemType.ContactOffer => "Actual.Actions.Verb.Show",
         _ => "Actual.Actions.Verb.Open",
     };
 
@@ -65,6 +67,10 @@ public static class ActionItemPresentation
     // an item that ran out of time did not get its thing done (a freed seat nobody took is not «місце взято»), and an alarm the host ended is not one that ended by itself.
     public static string DoneKey(ActionItemDto item)
     {
+        // D52-X7c (board ActualContact): the two contact rows read «контакти відкрито» once opened and «відкладено» once the person put them off.
+        if (item.Type is ActionItemType.ContactAsk or ActionItemType.ContactOffer && item.Status == ActionItemStatus.Expired && item.ClosedBy == ActionItemClosedBy.Person)
+            return "MyNotifications.Action.DoneContactDeferred";
+
         if (item.Status == ActionItemStatus.Expired)
             return item.ClosedBy == ActionItemClosedBy.Person ? "MyNotifications.Action.DoneDismissed" : "MyNotifications.Action.DoneExpired";
 
@@ -80,6 +86,7 @@ public static class ActionItemPresentation
             ActionItemType.MovedClass => "MyNotifications.Action.DoneMoved",
             ActionItemType.ClassPlace => "MyNotifications.Action.DonePlace",
             ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest => "MyNotifications.Action.DoneReply",
+            ActionItemType.ContactAsk or ActionItemType.ContactOffer => "MyNotifications.Action.DoneContactOpened",
             ActionItemType.LeaderNeeded => "MyNotifications.Action.DoneLeaderFound",
             ActionItemType.LeaderChanged => "MyNotifications.Action.DoneLeaderChanged",
             ActionItemType.AlarmUnended => item.ClosedBy == ActionItemClosedBy.Person ? "MyNotifications.Action.DoneAlarmEnded" : "MyNotifications.Action.DoneAlarmClear",

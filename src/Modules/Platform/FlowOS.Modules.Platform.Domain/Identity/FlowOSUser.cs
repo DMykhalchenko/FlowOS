@@ -39,6 +39,12 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     // modelling accident — asked as #2681. This change is correct under either answer.
     public string? AvatarRef { get; private set; }
 
+    // #7553 / DEC-301 — when the account was registered. Stamped by the database on insert (a column default),
+    // so no factory takes a clock; NULL for every account that existed before the column did, because no exact
+    // source of that time is held anywhere — the weekly panel counts only rows that carry it and says «невідомо»
+    // until a full week of them exists. Never written by the application.
+    public DateTimeOffset? CreatedAtUtc { get; private set; }
+
     // #4521 — the Facebook app-scoped user id, RETAINED past a deauthorisation and for one purpose only.
     //
     // Meta fires two callbacks when a person removes the app AND asks for their data to be deleted, in no
@@ -424,6 +430,16 @@ public sealed class FlowOSUser : IdentityUser<Guid>
         DeauthorizedFacebookUserId = null;
         Attribution = null;
         ActiveFacetRole = null;
+    }
+
+    // FlowOS#11048, layer 3 — an account of a STAND generation that was archived: it is erased exactly as a deleted account is, then its tombstone name records the generation it ended in, so the weekly purge
+    // finds it by that name and an account a person deleted (`released-…`) is never taken for one. Like DisableAndFreeKeys it gives a key up and assigns nobody a new one. Only the stand reset calls it,
+    // and only for an account on a stand domain (StandScope).
+    public void EraseForStandArchive(DateTimeOffset now, string generation)
+    {
+        EraseForDeletion(now);
+        UserName = $"old-{generation}-{Id:N}";
+        NormalizedUserName = UserName.ToUpperInvariant();
     }
 
     private void DisableAndFreeKeys()

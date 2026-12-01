@@ -192,6 +192,32 @@ def run():
             == 2,
         )
 
+        check(
+            "an added shortcut: with a limit and an upgrade trigger passes",
+            edit(
+                "src/Old.cs",
+                "var a = 1;",
+                "// shortcut: one node only, add a lock when we scale out",
+            ).returncode
+            == 0,
+        )
+        r = edit("src/Old.cs", "var a = 1;", "// shortcut: one node only")
+        check(
+            "an added shortcut: with no upgrade trigger is refused and the form is named",
+            r.returncode == 2 and "<when to upgrade>" in r.stderr,
+        )
+        check(
+            "the word shortcut: inside a string is not a marker",
+            edit("src/Old.cs", "var a = 1;", 'var a = "shortcut: x";').returncode == 0,
+        )
+        check(
+            "a shortcut: refusal is overridable with flowos-guard:allow",
+            edit(
+                "src/Old.cs", "var a = 1;", "// shortcut: one node flowos-guard:allow"
+            ).returncode
+            == 0,
+        )
+
     print(f"{'FAILED' if failures else 'OK'}: {len(failures)} failure(s)")
     return 1 if failures else 0
 

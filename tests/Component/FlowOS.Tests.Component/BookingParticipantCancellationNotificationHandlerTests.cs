@@ -18,6 +18,7 @@ using FlowOS.Web.Notifications;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Localization;
+using FlowOS.Web.Payments;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
@@ -32,7 +33,7 @@ namespace FlowOS.Tests.Component;
 public sealed class BookingParticipantCancellationNotificationHandlerTests
 {
     private static (BookingParticipantCancellationNotificationHandler Handler, List<(NotificationChannel Channel, string RecipientRef, string TemplateKey, IReadOnlyDictionary<string, string> Parameters)> Attempted)
-        Build(Func<NotificationChannel, bool> tryAddSucceeds, Client? client, bool telegramBound = true, ScheduleSlot? slot = null, Hall? hall = null)
+        Build(Func<NotificationChannel, bool> tryAddSucceeds, Client? client, bool telegramBound = true, ScheduleSlot? slot = null, Hall? hall = null, bool device = false)
     {
         var attempted = new List<(NotificationChannel, string, string, IReadOnlyDictionary<string, string>)>();
 
@@ -79,6 +80,7 @@ public sealed class BookingParticipantCancellationNotificationHandlerTests
             halls,
             new StudioTime(new ConfigurationBuilder().Build()),
             RealLocalizer(),
+            new HostPushRequester(request, PushDevices.For(device ? client?.LinkedActorId : null), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
             NullLogger<BookingParticipantCancellationNotificationHandler>.Instance);
 
         return (handler, attempted);
@@ -124,6 +126,7 @@ public sealed class BookingParticipantCancellationNotificationHandlerTests
             Substitute.For<IHallRepository>(),
             new StudioTime(new ConfigurationBuilder().Build()),
             RealLocalizer(),
+            new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
             NullLogger<BookingParticipantCancellationNotificationHandler>.Instance);
 
         return (handler, attempted);
@@ -248,6 +251,40 @@ public sealed class BookingParticipantCancellationNotificationHandlerTests
         Assert.All(attempted, a => Assert.Equal("Ranok Vinyasa", a.Parameters["ClassName"]));
         Assert.All(attempted, a => Assert.Equal("Studio Hall A", a.Parameters["Where"]));
         Assert.All(attempted, a => Assert.Equal($"/me/event/{slot.Id.Value}", a.Parameters[NotificationParameterKeys.TargetRoute]));
+    }
+
+    // «Скасування» is «Термін» within 24 h of the class and «Інфо» later; a class that is not found has no start and is not pushed.
+    [Theory]
+    [InlineData(3, true)]
+    [InlineData(72, false)]
+    public async Task HandleAsync_StudentWithADevice_IsPushed_OnlyWhenTheClassIsWithin24Hours(int hours, bool pushed)
+    {
+        var tenantId = TenantId.New();
+        var clientId = Guid.NewGuid();
+        var hall = Hall.Create(tenantId, "Studio Hall A", capacity: 20);
+        var startUtc = TimeProvider.System.GetUtcNow().AddHours(hours);
+        var slot = ScheduleSlot.Create(
+            tenantId, "Ranok Vinyasa", new TimeRange(startUtc, startUtc.AddHours(1)), capacity: 10, discipline: "yoga", hall.Id, instructorId: null);
+        var client = ALinkedClient(tenantId, clientId);
+        var (handler, attempted) = Build(_ => true, client, slot: slot, hall: hall, device: true);
+
+        await handler.HandleAsync(
+            AClientCancellation(tenantId, Guid.NewGuid(), clientId, slot.Id.Value, "host_added_in_error"), CancellationToken.None);
+
+        Assert.Equal(pushed ? 1 : 0, attempted.Count(a => a.Item1 == NotificationChannel.WebPush));
+    }
+
+    [Fact]
+    public async Task HandleAsync_StudentWithADevice_AClassThatIsNotFound_IsNotPushed()
+    {
+        var tenantId = TenantId.New();
+        var clientId = Guid.NewGuid();
+        var (handler, attempted) = Build(_ => true, ALinkedClient(tenantId, clientId), slot: null, device: true);
+
+        await handler.HandleAsync(
+            AClientCancellation(tenantId, Guid.NewGuid(), clientId, Guid.NewGuid(), "host_added_in_error"), CancellationToken.None);
+
+        Assert.DoesNotContain(attempted, a => a.Item1 == NotificationChannel.WebPush);
     }
 
     [Fact]

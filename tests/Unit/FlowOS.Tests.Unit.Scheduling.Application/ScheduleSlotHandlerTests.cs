@@ -134,6 +134,20 @@ public sealed class ScheduleSlotHandlerTests
 
     // #6479 — a venue-less (TenantId: null) create needs its OWN display location and (optional) GPS
     // point, since it has no hall.Name for the handler to fall back to.
+    // #7673 — a class made confidential from the wizard's step 4: stored on the new slot, for a practitioner-owned one.
+    [Fact]
+    public async Task CreateSlot_Venueless_CanBeMadeConfidentialFromTheStart()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader(), new FakeLeasedHostGrantRepository());
+
+        var dto = await handler.HandleAsync(
+            new CreateScheduleSlotCommand(TenantId: null, DefaultTitle, Now, Later, 10, "Hatha", CreatedByActorId: PlatformActorId.New(), Location: "Park", Confidential: true),
+            CancellationToken.None);
+
+        Assert.True((await repo.FindByIdAsync(new ScheduleSlotId(dto.Id), CancellationToken.None))!.Confidential);
+    }
+
     [Fact]
     public async Task CreateSlot_Venueless_PersistsPractitionerOwnerLocationAndGeoLocation()
     {
@@ -816,6 +830,77 @@ public sealed class ScheduleSlotHandlerTests
         Assert.Equal("Cancelled", dto.Status);
     }
 
+    // #7673 (D49-D12, D52-X10) — the leader's confidentiality switch through the edit: only where the leader owns the data, locked once anyone is booked.
+    private static async Task<(FakeScheduleSlotRepository Repo, UpdateScheduleSlotHandler Handler, ScheduleSlot Slot, PlatformActorId Actor)> OwnVenuelessClassAsync(ISlotBookedCountReader? counts = null, bool studioOwned = false)
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var halls = await SeededHallsAsync();
+        var hallId = (await halls.GetByTenantAsync(Tenant, CancellationToken.None))[0].Id;
+        var slot = studioOwned
+            ? ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, "Yin", hallId)
+            : ScheduleSlot.Create(null, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, "Yin", null, location: "Park", ownedBy: SlotOwner.Practitioner(actor));
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeStudioInstructorRepository(), new FakePractitionerAvailabilityRepository(), new FakeDisciplineTaxonomyReader(), bookedCounts: counts);
+        return (repo, handler, slot, actor);
+    }
+
+    private static UpdateScheduleSlotCommand EditConfidential(ScheduleSlot slot, PlatformActorId actor, bool? confidential)
+        => new(null, slot.Id, DefaultTitle, Now.AddDays(1), Now.AddDays(1).AddHours(1), 5, Discipline: "Yin", RequestingActorId: actor, Confidential: confidential);
+
+    [Fact]
+    public async Task UpdateSlot_Confidential_OnAPractitionersOwnClass_SwitchesItOn_AndNullLeavesIt()
+    {
+        var (repo, handler, slot, actor) = await OwnVenuelessClassAsync(new FakeSlotBookedCountReader());
+
+        await handler.HandleAsync(EditConfidential(slot, actor, true), CancellationToken.None);
+        Assert.True((await repo.FindByIdAsync(slot.Id, CancellationToken.None))!.Confidential);
+
+        await handler.HandleAsync(EditConfidential(slot, actor, null), CancellationToken.None);
+        Assert.True((await repo.FindByIdAsync(slot.Id, CancellationToken.None))!.Confidential);
+    }
+
+    [Fact]
+    public async Task UpdateSlot_Confidential_OnAStudiosOwnClass_IsRefused()
+    {
+        var (_, handler, slot, _) = await OwnVenuelessClassAsync(new FakeSlotBookedCountReader(), studioOwned: true);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, Now.AddDays(1), Now.AddDays(1).AddHours(1), 5, HallId: slot.HallId, Discipline: "Yin", Confidential: true), CancellationToken.None));
+
+        Assert.Equal("schedule.confidential_requires_leader_owned", ex.Message);
+    }
+
+    [Fact]
+    public async Task UpdateSlot_Confidential_SwitchingOff_IsLockedOnceAnyoneHasBooked_ButNotBefore()
+    {
+        var counts = new FakeSlotBookedCountReader();
+        var (repo, handler, slot, actor) = await OwnVenuelessClassAsync(counts);
+        await handler.HandleAsync(EditConfidential(slot, actor, true), CancellationToken.None);
+
+        counts.Booked(slot.Id, 1);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(EditConfidential(slot, actor, false), CancellationToken.None));
+        Assert.Equal("schedule.confidential_locked", ex.Message);
+        Assert.True((await repo.FindByIdAsync(slot.Id, CancellationToken.None))!.Confidential);
+
+        // The edit form resubmits the current value: silent, and the booking count is not even read for it.
+        await handler.HandleAsync(EditConfidential(slot, actor, true), CancellationToken.None);
+
+        counts.Booked(slot.Id, 0);
+        await handler.HandleAsync(EditConfidential(slot, actor, false), CancellationToken.None);
+        Assert.False((await repo.FindByIdAsync(slot.Id, CancellationToken.None))!.Confidential);
+    }
+
+    [Fact]
+    public async Task UpdateSlot_Confidential_SwitchingOff_WithNoCountReader_ReadsAsBooked()
+    {
+        var (repo, handler, slot, actor) = await OwnVenuelessClassAsync(counts: null);
+        await handler.HandleAsync(EditConfidential(slot, actor, true), CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(EditConfidential(slot, actor, false), CancellationToken.None));
+        Assert.True((await repo.FindByIdAsync(slot.Id, CancellationToken.None))!.Confidential);
+    }
+
     // #6523 — the manage page's own «Скасувати подію», by the owning practitioner.
     [Fact]
     public async Task CancelSlot_VenuelessSlot_OwningActor_TransitionsToCancelled()
@@ -1455,6 +1540,70 @@ public sealed class ScheduleSlotHandlerTests
         var dto = await handler.HandleAsync(new GetSlotForEditQuery(TenantId: null, slot.Id), CancellationToken.None);
 
         Assert.Null(dto);
+    }
+
+    // #11698 — a class a practitioner holds in a rented hall carries the studio as its venue: its owner reads it for editing as themselves, with the hall it rents named.
+    [Fact]
+    public async Task GetSlotForEdit_RentedClass_ItsOwner_ReadsItWithTheRentedHall()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var owner = new PlatformActorId(Guid.NewGuid());
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 7, "Yin", Space, ownedBy: SlotOwner.Practitioner(owner));
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new GetSlotForEditHandler(repo);
+
+        var dto = await handler.HandleAsync(new GetSlotForEditQuery(TenantId: null, slot.Id, RequestingActorId: owner), CancellationToken.None);
+
+        Assert.NotNull(dto);
+        Assert.Equal(Tenant.Value, dto.RentedStudioId);
+        Assert.Equal(Space.Value, dto.RentedHallId);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GetSlotForEdit_TenantsClass_ByItselfOrByAStranger_IsNotAnsweredAsAPerson(bool rented)
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var owner = new PlatformActorId(Guid.NewGuid());
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 7, "Yin", Space, ownedBy: rented ? SlotOwner.Practitioner(owner) : null);
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new GetSlotForEditHandler(repo);
+
+        // A stranger to a rented class, and anyone at all to the studio's own.
+        var dto = await handler.HandleAsync(new GetSlotForEditQuery(TenantId: null, slot.Id, RequestingActorId: rented ? new PlatformActorId(Guid.NewGuid()) : owner), CancellationToken.None);
+
+        Assert.Null(dto);
+    }
+
+    [Fact]
+    public async Task GetSlotForEdit_TheStudiosOwnClass_NamesNoRentedHall()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 7, "Yin", Space);
+        await repo.AddAsync(slot, CancellationToken.None);
+
+        var dto = await new GetSlotForEditHandler(repo).HandleAsync(new GetSlotForEditQuery(Tenant, slot.Id), CancellationToken.None);
+
+        Assert.NotNull(dto);
+        Assert.Null(dto.RentedStudioId);
+        Assert.Null(dto.RentedHallId);
+    }
+
+    [Fact]
+    public async Task GetSlotForEdit_ADraftThatPlansARentedHall_NamesIt()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var owner = new PlatformActorId(Guid.NewGuid());
+        var slot = ScheduleSlot.CreateDraft(null, DefaultTitle, SlotOwner.Practitioner(owner), new(Now, Later), 7, "Yin");
+        slot.PlanLeasedHall(new PlannedLeasedHall(Tenant, Space));
+        await repo.AddAsync(slot, CancellationToken.None);
+
+        var dto = await new GetSlotForEditHandler(repo).HandleAsync(new GetSlotForEditQuery(TenantId: null, slot.Id, RequestingActorId: owner), CancellationToken.None);
+
+        Assert.NotNull(dto);
+        Assert.Equal(Tenant.Value, dto.RentedStudioId);
+        Assert.Equal(Space.Value, dto.RentedHallId);
     }
 
     // ── GetTenantScheduleQueryHandler ────────────────────────────────────

@@ -203,6 +203,29 @@ public sealed class EventWizardWhenStepTests : FlowOSTestContext
         Assert.Equal(new DateOnly(2026, 10, 14), _picking.Date);
     }
 
+    // D52-G1a (owner 22.11, #11174) — the pills follow the calendar: a day tapped in it lights the pill of its weekday, and the counter names that weekday.
+    [Fact]
+    public void ATapOnADay_LightsThePillOfItsWeekday_AndTheCounterNamesIt_AndNothingIsLitBeforeTheFirstTouch()
+    {
+        var cut = RenderPicking();
+        Assert.All(cut.FindAll(".wzdy-pill"), pill => Assert.Equal("false", pill.GetAttribute("aria-pressed")));
+
+        cut.FindAll(".wzdy-pill")[2].Click();                   // Wed
+        cut.FindAll(".wzdy-chip")[1].Click();                   // 4 weeks
+        Assert.Equal("false", cut.FindAll(".wzdy-pill")[5].GetAttribute("aria-pressed"));
+
+        Cell(cut, 0, 17).Click();                               // a Saturday, by hand
+
+        Assert.Equal("true", cut.FindAll(".wzdy-pill")[5].GetAttribute("aria-pressed"));
+        Assert.Equal("true", cut.FindAll(".wzdy-pill")[2].GetAttribute("aria-pressed"));
+        Assert.Contains("Sat", cut.Find(".wzdy-count-text").TextContent);
+
+        Cell(cut, 0, 17).Click();                               // tapped again: off, and the pill goes out with it
+
+        Assert.Equal("false", cut.FindAll(".wzdy-pill")[5].GetAttribute("aria-pressed"));
+        Assert.DoesNotContain("Sat", cut.Find(".wzdy-count-text").TextContent);
+    }
+
     [Fact]
     public void ATapOnADay_AddsOrTakesOffThatOneDay_AndTheCounterNamesTheDifference()
     {

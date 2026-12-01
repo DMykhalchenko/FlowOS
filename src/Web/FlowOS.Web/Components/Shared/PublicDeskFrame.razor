@@ -10,7 +10,7 @@
         {
             @* #9972 — hidden below 48rem (PublicHero is the phone screen), so lazy: a browser does not fetch a lazy image it never lays out. *@
             <img class="pub-desk-photo-img" src="@MediaImage.Src(PhotoSrc)" srcset="@MediaImage.SrcSet(PhotoSrc)" sizes="(min-width: 48rem) 46vw, 1px"
-                 loading="lazy" decoding="async" alt="" />
+                 loading="lazy" decoding="async" alt="" data-cover-focus="@CoverFocusAttribute.Format(CoverFocusX, CoverFocusY)" />
         }
         else
         {
@@ -86,10 +86,7 @@
                 @foreach (var tab in Tabs)
                 {
                     <a class="pub-desk-tab@(tab.Selected ? " pub-desk-tab--on" : "")" href="@tab.Href" aria-current="@(tab.Selected ? "page" : null)">
-                        @tab.Label@if (tab.Count is { } count)
-                        {
-                            <span class="pub-desk-tab-count"> @count.ToString(System.Globalization.CultureInfo.CurrentCulture)</span>
-                        }
+                        @tab.Label
                     </a>
                 }
             </nav>
@@ -138,10 +135,8 @@
                 }
                 @if (ShowFavorite)
                 {
-                    <button type="button" class="pub-desk-fav flow-round-key flow-round-key--lg" disabled="@FavoriteBusy" @onclick="OnFavorite"
-                            aria-label="@FavoriteLabel" aria-pressed="@(Favorited ? "true" : "false")">
-                        <FlowIcon Name="heart" Size="22" Decorative="true" />
-                    </button>
+                    <button type="button" class="pub-desk-fav" disabled="@FavoriteBusy" @onclick="OnFavorite"
+                            aria-pressed="@(Favorited ? "true" : "false")">@FavoriteLabel</button>
                 }
             </div>
         }
@@ -185,6 +180,11 @@
 
     // A media URL ("/media/{key}"); null draws the board's empty-photo state.
     [Parameter] public string? PhotoSrc { get; set; }
+
+    /// <summary>D52-G1, DEC-424: where the cover is cropped around (0…1); the tall half of the frame follows it.</summary>
+    [Parameter] public double? CoverFocusX { get; set; }
+
+    [Parameter] public double? CoverFocusY { get; set; }
 
     // D52-P10 — false on the owner's own view of a profile that has no public page: there is nothing to share.
     [Parameter] public bool ShowShare { get; set; } = true;

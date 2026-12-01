@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -123,7 +124,9 @@ public sealed class PaymentsDbContext : DbContext
     public DbSet<PaymentProviderConnection> PaymentProviderConnections => Set<PaymentProviderConnection>();
     public DbSet<StoredPaymentMethod> StoredPaymentMethods => Set<StoredPaymentMethod>();
     public DbSet<QueuedMonobankCallback> QueuedMonobankCallbacks => Set<QueuedMonobankCallback>();
+    public DbSet<QueuedLiqPayCallback> QueuedLiqPayCallbacks => Set<QueuedLiqPayCallback>();
     public DbSet<TenantPaymentPolicy> TenantPaymentPolicies => Set<TenantPaymentPolicy>();
+    public DbSet<PractitionerPaymentPolicy> PractitionerPaymentPolicies => Set<PractitionerPaymentPolicy>();
     public DbSet<TenantTrialPolicy> TenantTrialPolicies => Set<TenantTrialPolicy>();
     public DbSet<TrialPolicyChangeAudit> TrialPolicyChangeAudits => Set<TrialPolicyChangeAudit>();
 
@@ -210,6 +213,7 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(p => p.ClientDisplayName).HasColumnName("client_display_name").HasMaxLength(256);
             b.Property(p => p.AcceptedAt).HasColumnName("accepted_at");
             b.Property(p => p.AcceptedMethod).HasColumnName("accepted_method").HasMaxLength(32);
+            b.Property(p => p.CardLastDigits).HasColumnName("card_last_digits").HasMaxLength(4);
             b.Property(p => p.RefundReason).HasColumnName("refund_reason").HasMaxLength(512);
             b.Property(p => p.MonobankInvoiceId)
              .HasConversion(id => id.HasValue ? id.Value.Value : null, raw => raw != null ? new MonobankInvoiceId(raw) : (MonobankInvoiceId?)null)
@@ -236,6 +240,7 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(p => p.FailedAt).HasColumnName("failed_at");
             b.Property(p => p.RefundedAt).HasColumnName("refunded_at");
             b.Property(p => p.RefundOwedAt).HasColumnName("refund_owed_at");
+            b.Property(p => p.CreditedAt).HasColumnName("credited_at");
             b.Property(p => p.ExpiredAt).HasColumnName("expired_at");
             // #3832 — when a refused attempt's grace ran out. Null on every row that has not been through
             // the refusal sweep, which is what makes the sweep idempotent (see Payment.LapseAfterFailure).
@@ -250,6 +255,7 @@ public sealed class PaymentsDbContext : DbContext
              .HasColumnName("refund_of_payment_id");
             b.Property(p => p.RefundSourceKind).HasColumnName("refund_source");
             b.Property(p => p.RefundActorId).HasColumnName("refund_actor_id").HasMaxLength(128);
+            b.Property(p => p.RefundUnconfirmedAt).HasColumnName("refund_unconfirmed_at");
             b.Property(p => p.RefundProviderTransactionReference).HasColumnName("refund_provider_transaction_reference").HasMaxLength(256);
             b.Ignore(p => p.DomainEvents);
 
@@ -432,6 +438,37 @@ public sealed class PaymentsDbContext : DbContext
              .HasDatabaseName("ix_queued_monobank_callbacks_status_received_at");
         });
 
+        // #10937 B6 — a LiqPay callback held until its payee's credential resolves again; see the aggregate's own doc comment.
+        builder.Entity<QueuedLiqPayCallback>(b =>
+        {
+            b.ToTable("queued_liqpay_callbacks", "payments");
+            b.HasKey(q => q.Id);
+            b.Property(q => q.Id)
+             .HasConversion(id => id.Value, raw => new QueuedLiqPayCallbackId(raw))
+             .HasColumnName("id");
+            b.Property(q => q.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(q => q.ProviderOrderRef).HasColumnName("provider_order_ref").HasMaxLength(128);
+            b.Property(q => q.PaymentId)
+             .HasConversion(id => id.Value, raw => new PaymentId(raw))
+             .HasColumnName("payment_id");
+            b.Property(q => q.BodyHash).HasColumnName("body_hash").HasMaxLength(64);
+            b.Property(q => q.DataCipherText).HasColumnName("data_ciphertext");
+            b.Property(q => q.Signature).HasColumnName("signature");
+            b.Property(q => q.ReceivedAt).HasColumnName("received_at");
+            b.Property(q => q.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32);
+            b.Property(q => q.ResolvedAt).HasColumnName("resolved_at");
+            // ADR-0029 — xmin-backed optimistic concurrency, as on Payment (#5064): two sweeps cannot both move one entry out of Pending. A lost race surfaces as a failed row in the sweep, retried next tick.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+
+            b.HasIndex(nameof(QueuedLiqPayCallback.TenantId), nameof(QueuedLiqPayCallback.ProviderOrderRef), nameof(QueuedLiqPayCallback.BodyHash))
+             .IsUnique()
+             .HasDatabaseName("uq_queued_liqpay_callbacks_tenant_order_ref_body");
+            b.HasIndex(nameof(QueuedLiqPayCallback.Status), nameof(QueuedLiqPayCallback.ReceivedAt))
+             .HasDatabaseName("ix_queued_liqpay_callbacks_status_received_at");
+        });
+
         // #2949 — a singleton per tenant: TenantId IS the key (no surrogate id), one policy row per studio.
         builder.Entity<TenantPaymentPolicy>(b =>
         {
@@ -444,6 +481,19 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(p => p.ExpirySeatPolicy).HasColumnName("expiry_seat_policy");
             b.Property(p => p.CashAccepted).HasColumnName("cash_accepted").HasDefaultValue(true);
             b.Property(p => p.RefundDestination).HasColumnName("refund_destination").HasDefaultValue(RefundDestination.SameWay);
+            b.Property(p => p.UpdatedAt).HasColumnName("updated_at");
+        });
+
+        // #11745 — a teacher's own payment rules: a singleton per PERSON (ActorId is the key), platform-owned, with no tenant column. Both rules are nullable: null is «not set», and the studio's governs.
+        builder.Entity<PractitionerPaymentPolicy>(b =>
+        {
+            b.ToTable("practitioner_payment_policies", "payments");
+            b.HasKey(p => p.ActorId);
+            b.Property(p => p.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(p => p.TimingPolicy).HasColumnName("timing_policy");
+            b.Property(p => p.CashAccepted).HasColumnName("cash_accepted");
             b.Property(p => p.UpdatedAt).HasColumnName("updated_at");
         });
 

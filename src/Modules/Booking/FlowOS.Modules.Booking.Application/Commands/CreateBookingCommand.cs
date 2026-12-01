@@ -38,6 +38,9 @@ public sealed record CreateBookingCommand(
     // Trailing and defaulted so the non-trial callers stay unchanged; Booking.Create re-guards them.
     bool TrialRequested = false,
     bool HasPriorConfirmedBookingInDiscipline = false,
+    // #11190 — the event-type half of «may this be a trial»: Booking cannot reference Scheduling, so the caller reports whether the slot is an ordinary group class (ScheduleEventType.Class). Trailing like the facts above but
+    // defaulted FALSE, the safe side: a caller that asks for a trial and does not say the slot is a class is refused by the domain (trial.not_eligible_for_event_type), never given one by silence.
+    bool SlotIsRegularClass = false,
     // #3745 — the tenant's booking-acceptance gate (Tenant.IsBookingOpen), resolved by the caller: Booking
     // cannot reference Platform. Trailing and defaulted like the trial facts above, for the same reason —
     // only a caller that actually resolves the gate (the public storefront's HTTP API, the Telegram bot)
@@ -46,19 +49,17 @@ public sealed record CreateBookingCommand(
     // #3643 (Feature B) — which billing mode the caller resolved this trial claim under. Trailing/defaulted
     // like its siblings above so a caller that omits it books a Free-mode trial (today's only behaviour).
     bool TrialIsDiscounted = false,
-    // #4787 — see Booking.Create's bookerEmailNotConfirmed for why this trails and defaults false.
-    bool BookerEmailNotConfirmed = false,
     bool BookerPhoneNotConfirmed = false,
-    // #5317 — see Booking.Create's bookerHasVerifiedPhone: the escape from the email gate, and a
-    // different fact from BookerPhoneNotConfirmed, which folds in the host's opt-in switch.
-    bool BookerHasVerifiedPhone = false,
     // #7370 / DEC-233 — the class's format and how the person attends, trailing and defaulted: a caller that omits them books
     // an in-person class exactly as before. The format is Scheduling's fact, so the caller reports it; a hybrid class
     // requires AttendanceMode (the domain refuses without), an in-person-only or online-only one fixes it.
     ClassFormat SlotFormat = ClassFormat.InPerson,
     AttendanceMode? AttendanceMode = null,
     // DEC-281 — the platform terms and policy in force at a door that records consent by the act (the public page, the widget); null where none is recorded.
-    ConsentRecord? Consent = null);
+    ConsentRecord? Consent = null,
+    // #7673 (R1) — the slot's confidentiality switch, reported by the caller (Booking cannot reference Scheduling). A confidential class is booked by the person's own route and mints no CRM client of the space, so this
+    // command, which is the Client route, refuses it. Trailing and defaulted like its siblings: the guard is the last line, the route choice at each door is the first (ActorSlotBooker).
+    bool SlotIsConfidential = false);
 
 public sealed class CreateBookingHandler
 {
@@ -83,6 +84,9 @@ public sealed class CreateBookingHandler
 
     public async Task<BookingDto> HandleAsync(CreateBookingCommand command, CancellationToken cancellationToken)
     {
+        if (command.SlotIsConfidential)
+            throw new InvalidOperationException(DomainErrorCodes.Booking.ConfidentialClassHasNoClient);
+
         // #10012, DEC-139 — a class of a person hidden everywhere is not there to be booked; the lists leave it out and so does the write.
         if (_hidingGate is not null && await _hidingGate.IsHiddenAsync(command.SlotId, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException(DomainErrorCodes.Booking.SlotNotFound);
@@ -108,7 +112,7 @@ public sealed class CreateBookingHandler
             // booking now REMEMBERS which one admitted this person, so consumption (#3104) spends from the
             // same one rather than resolving a second time against a later state of the data.
             var now = _clock.GetUtcNow();
-            var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed, command.TrialIsDiscounted, command.BookerEmailNotConfirmed, command.BookerPhoneNotConfirmed, command.BookerHasVerifiedPhone, command.SlotFormat, command.AttendanceMode);
+            var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed, command.TrialIsDiscounted, command.BookerPhoneNotConfirmed, command.SlotFormat, command.AttendanceMode, command.SlotIsRegularClass);
             if (command.Consent is { } consent)
                 booking.RecordConsent(consent);
             booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now, command.SlotFormat);

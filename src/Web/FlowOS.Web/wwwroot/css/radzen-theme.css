@@ -568,6 +568,12 @@
 
     /* Hairline borders */
     --line:   rgba(42,38,32,.10);
+    /* D52-X39 (#11551): the gift card and its QR are the same in both themes — a printed or photographed object, not a surface. */
+    --gift-card-from: #6e8c4a;
+    --gift-card-to:   #495e30;
+    --gift-card-ink:  #f9f5ee;
+    --qr-paper: #f9f5ee;
+    --qr-ink:   #2a2620;
     --line-1: rgba(42,38,32,.18);
     --line-row: rgba(42,38,32,.13);
 
@@ -759,6 +765,8 @@
     --take-glass-ink:    var(--sumi);
     --take-glass-blur:   blur(14px);
     /* component-canon §3a (#6688) — a public surface's clear-glass secondary key. */
+    /* #11426 — the dark glass of the follow pill on a photo (boards SpacePublic, PublicProfile). */
+    --hero-pill-glass: rgba(30,27,22,.34);
     --key-glass:       rgba(255,255,255,.25);
     --key-glass-hover: rgba(255,255,255,.40);
     --take-rgb:   88,115,58;
@@ -902,6 +910,8 @@
     --avatar-tone-4: #d3a98f;
     --avatar-space: #f4eee4;
     --avatar-ink: #2a2620;
+    /* D31-T2 (#7520, board Access): the avatar of a teacher in «Доступи» is a pale sage with the dark ink — 5.15 against 2.94 for the dark take fill and the same ink it had. The same in both themes, like the tones above. */
+    --avatar-teacher: #8a9e6c;
     /* The catalog card's cover (#7574, D36-P2): dark in both themes on purpose, so these do not move with the theme. */
     --cover-ink: #f6f0e4;
     --cover-ink-2: rgb(246 240 228 / 82%);

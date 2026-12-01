@@ -41,4 +41,21 @@ public sealed class PlatformAdminNotificationRepository : IPlatformAdminNotifica
                 r.TenantIdOrNull!.Value.Value, r.Channel, r.FailureCode, r.Count, r.LastFailedAtUtc))
             .ToList();
     }
+
+    public async Task<NotificationDeliveryOutcomes> CountDeliveryOutcomesAsync(
+        DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+    {
+        var delivered = await _context.Notifications
+            .CountAsync(n => n.Status == NotificationDeliveryStatus.Sent
+                && n.DeliveredAtUtc != null && n.DeliveredAtUtc >= fromUtc && n.DeliveredAtUtc <= toUtc, cancellationToken)
+            .ConfigureAwait(false);
+
+        // A failure with a retry coming is not an outcome yet (#3672: Status == Failed alone cannot say whether another attempt is coming).
+        var failed = await _context.Notifications
+            .CountAsync(n => n.Status == NotificationDeliveryStatus.Failed && !n.WillRetry
+                && n.FailedAtUtc != null && n.FailedAtUtc >= fromUtc && n.FailedAtUtc <= toUtc, cancellationToken)
+            .ConfigureAwait(false);
+
+        return new NotificationDeliveryOutcomes(delivered, failed);
+    }
 }

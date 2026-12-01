@@ -23,7 +23,7 @@ public sealed class OutboxRequeueSafetyRegistry
     /// subscribes.</summary>
     public IReadOnlyList<string> SubscribersFor(string eventType) =>
         _handlers.TryGetValue(eventType, out var subscribers)
-            ? subscribers.Select(h => h.GetType().Name).ToArray()
+            ? subscribers.Select(h => h.GetType().Name).Order(StringComparer.Ordinal).ToArray() // #11449 — by name, not in the order DI registered them
             : [];
 
     /// <summary>False iff at least one subscriber of <paramref name="eventType"/> carries

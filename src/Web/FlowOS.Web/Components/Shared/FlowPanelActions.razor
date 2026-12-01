@@ -10,16 +10,22 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @implements IDisposable
 
-@if (Dock.ContextActive && Dock.Current!.Keys is { Count: > 0 } allKeys)
+@if (Dock.ContextActive && (Dock.Current!.Keys is { Count: > 0 } || Dock.Current!.Note is { Length: > 0 }))
 {
     @* The drill-in exit key («Назад») is the dock's way back to a list a phone cannot show beside the detail; from 768 px the list is beside the panel
        and no board draws it in the panel's bar (#9340). A detail whose only key is that one keeps an EMPTY bar in the page, hidden: its presence is what
        keeps the contextual dock from drawing the key at the bottom of the screen instead (app.css). *@
-    var keys = allKeys.Where(k => k.Role is not (DockRoles.Exit or DockRoles.PageBack)).ToList();
-    <div class="fpa @(Dock.Current!.HiddenOnDesktop ? "fpa--own" : null) @(keys.Count == 0 ? "fpa--none" : null)">
+    var keys = (Dock.Current!.Keys ?? []).Where(k => k.Role is not (DockRoles.Exit or DockRoles.PageBack)).ToList();
+    var note = Dock.Current!.Note is { Length: > 0 } text ? text : null;
+    <div class="fpa @(Dock.Current!.HiddenOnDesktop ? "fpa--own" : null) @(keys.Count == 0 && note is null ? "fpa--none" : null)">
         @if (keys.Count > 0)
         {
             <ActionRow Keys="keys" Variant="foot" ButtonClass="fpa-key" Label="@Localizer["Panel.Actions"]" />
+        }
+        @* #11012 (board DeskDetailGateClosed) — the line that stands where the key would, in the foot of the panel (DockContext.Note). *@
+        @if (note is not null)
+        {
+            <p class="fpa-note" role="status" data-testid="fpa-note">@note</p>
         }
     </div>
 }

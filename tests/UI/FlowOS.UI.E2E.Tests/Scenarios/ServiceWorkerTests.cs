@@ -104,22 +104,24 @@ public sealed class ServiceWorkerTests : IClassFixture<PlaywrightFixture>
         }
     }
 
-    // The logout form (FlowAccountMenu.razor) only exists in the DOM while the account-menu popover
-    // is open (@if (_open)) — the trigger must be clicked first.
+    // #11452: sign-out is a POST form whose place depends on the release flags. With the «Меню» panel on (staging, and the e2e stack
+    // since layer 9) /me/account redirects to /me/feed?menu=me and the form is the panel's `.dp-out` (LauncherSheet.razor, D52-N12);
+    // with it off it is the account page's `.acc-signout`. Wait for whichever the page draws.
     [SkippableFact]
     public async Task SignOut_NavigatesWithSignedOutFlag()
     {
         await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, BrowserProfile.Desktop);
         var page = await context.NewPageAsync();
 
-        await page.GotoAsync($"{_pw.BaseUrl}/");
+        await page.GotoAsync($"{_pw.BaseUrl}/me/account");
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-        await page.ClickAsync(".fam-trigger");
         // Selector avoids the literal "/account/logout" substring: FoldedRouteDeclarationGuardTests
         // (tests/Architecture) treats any /account/... string in this suite as a navigated route and
         // demands a matching @page — but this is a POST endpoint (AccountEndpoints.MapPost), not a page.
-        await page.EvalOnSelectorAsync("form[action$='logout']", "form => form.submit()");
+        var signOut = page.Locator("form.dp-out[action$='logout'], form.acc-signout[action$='logout']").First;
+        await signOut.WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 15_000 });
+        await signOut.EvaluateAsync("form => form.submit()");
 
         await page.WaitForURLAsync(
             url => url.Contains("/account/sign-in") && url.Contains("signedOut=1"),

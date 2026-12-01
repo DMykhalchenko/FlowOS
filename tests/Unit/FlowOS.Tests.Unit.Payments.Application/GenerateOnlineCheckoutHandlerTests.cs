@@ -110,9 +110,9 @@ public sealed class GenerateOnlineCheckoutHandlerTests
                 Payments, new OrderProvisioner(Orders), new FakeMonobankApiClient(),
                 new OnlineCheckoutCredentialResolver(Connections), Connections, new OnlineCheckoutAlwaysProEntitlement()));
 
-        public GenerateOnlineCheckoutCommand Command(string orderId = OrderRef, string? clientDisplayName = null) => new(
+        public GenerateOnlineCheckoutCommand Command(string orderId = OrderRef, string? clientDisplayName = null, PaymentProvider? provider = null) => new(
             Tenant, Payee, Client, orderId, 10000, "Class",
-            LiqPayCallbackUrl, MonobankWebHookUrl, ReturnUrl, ClientDisplayName: clientDisplayName);
+            LiqPayCallbackUrl, MonobankWebHookUrl, ReturnUrl, ClientDisplayName: clientDisplayName, Provider: provider);
     }
 
     private static Harness NewHarness() => new(new(), new(), new());
@@ -157,6 +157,61 @@ public sealed class GenerateOnlineCheckoutHandlerTests
         var result = await h.Handler.HandleAsync(h.Command(), CancellationToken.None);
 
         Assert.Equal(PaymentProvider.LiqPay, result.Provider);
+    }
+
+    // #11046 — the payer chooses between two connected acquirers; the choice reaches the checkout.
+    [Theory]
+    [InlineData(PaymentProvider.Monobank)]
+    [InlineData(PaymentProvider.LiqPay)]
+    public async Task BothConnected_TheChosenAcquirerReachesTheCheckout(PaymentProvider chosen)
+    {
+        var h = NewHarness();
+        h.Connections.SeedConnected(Payee, PaymentProvider.Monobank);
+        h.Connections.SeedConnected(Payee, PaymentProvider.LiqPay);
+
+        var result = await h.Handler.HandleAsync(h.Command(provider: chosen), CancellationToken.None);
+
+        Assert.Equal(chosen, result.Provider);
+    }
+
+    [Fact]
+    public async Task AChoiceOfAnAcquirerThePayeeDidNotConnect_IsRefused_NotRoutedElsewhere()
+    {
+        var h = NewHarness();
+        h.Connections.SeedConnected(Payee, PaymentProvider.LiqPay);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => h.Handler.HandleAsync(h.Command(provider: PaymentProvider.Monobank), CancellationToken.None));
+
+        Assert.Equal("payment.provider_not_connected", ex.Message);
+    }
+
+    // Review of #11216 — a choice that names an in-person provider is refused even when both online rails are connected: those are never in the online list.
+    [Fact]
+    public async Task AChoiceOfAnInPersonProvider_IsRefused_EvenWithBothOnlineRailsConnected()
+    {
+        var h = NewHarness();
+        h.Connections.SeedConnected(Payee, PaymentProvider.Monobank);
+        h.Connections.SeedConnected(Payee, PaymentProvider.LiqPay);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => h.Handler.HandleAsync(h.Command(provider: PaymentProvider.PrivatBankTerminal), CancellationToken.None));
+
+        Assert.Equal("payment.provider_not_connected", ex.Message);
+    }
+
+    [Fact]
+    public async Task ConnectedOnlineProviders_AreListedInOneFixedOrder_AndOnlyTheConnectedOnes()
+    {
+        var both = NewHarness();
+        both.Connections.SeedConnected(Payee, PaymentProvider.LiqPay);
+        both.Connections.SeedConnected(Payee, PaymentProvider.Monobank);
+        var one = NewHarness();
+        one.Connections.SeedConnected(Payee, PaymentProvider.LiqPay);
+
+        Assert.Equal([PaymentProvider.Monobank, PaymentProvider.LiqPay], await both.Handler.ConnectedOnlineProvidersAsync(Payee, CancellationToken.None));
+        Assert.Equal([PaymentProvider.LiqPay], await one.Handler.ConnectedOnlineProvidersAsync(Payee, CancellationToken.None));
+        Assert.Empty(await NewHarness().Handler.ConnectedOnlineProvidersAsync(Payee, CancellationToken.None));
     }
 
     // #5389 — CreateMonobankInvoiceCommand.HandleAsync used to drop ClientDisplayName on the floor: the

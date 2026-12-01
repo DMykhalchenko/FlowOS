@@ -25,6 +25,9 @@ public sealed class PlatformContentPage : IPlatformOwned, IHasDomainEvents
 
     public EffectiveSeo EffectiveSeo => Seo.Effective(Title, _blocks.FirstRichTextMarkdown(), _blocks.FirstImageMediaRef());
 
+    /// <summary>D52-X36 — the line under the page's title in a space's «Сторінки» list (the twin of <see cref="ContentPage.ListExcerpt"/>).</summary>
+    public string? ListExcerpt => MarkdownExcerpt.FirstParagraphOf(_blocks.FirstRichTextMarkdown(), ContentPage.ListExcerptMaxLength);
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
 

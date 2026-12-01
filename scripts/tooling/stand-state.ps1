@@ -4,7 +4,8 @@
     Lists the stand-state catalogue, or resets one state to a NEW GENERATION on the stand (FlowOS#11048).
 .DESCRIPTION
     Signs a short-lived token over `action:<action>:<subject>|<exp>` with the stand secret and calls the signed door
-    (`GET /stand/states`, `POST /stand/states/{name}/reset`). A reset archives the state's current spaces and accounts
+    (`GET /stand/states`, `POST /stand/states/{name}/reset`, `POST /stand/states/{name}/archive`). `-Archive` only hides the state's
+    current generation (the end of a session state) and seeds nothing; the weekly purge erases it. A reset archives the state's current spaces and accounts
     under tombstone names and seeds the state's scenarios again under their usual names. It exists only where
     VerificationStand:Enabled is set (staging, local, demo) and answers 404 everywhere else, production included, and a state that
     owns a non-stand account (the reference studio) is refused. The secret is read from $env:FLOWOS_STAND_SECRET or
@@ -17,19 +18,23 @@ param(
     [Parameter(Mandatory)][string]$BaseUrl,
     [switch]$List,
     [string]$Reset,
+    [string]$Archive,
     [int]$Minutes = 10
 )
 
 $ErrorActionPreference = 'Stop'
-if (-not $List -and -not $Reset) { throw 'Give -List or -Reset <state>.' }
+if (-not $List -and -not $Reset -and -not $Archive) { throw 'Give -List, -Reset <state> or -Archive <state>.' }
+if ($Reset -and $Archive) { throw 'Give -Reset or -Archive, not both.' }
 if ($Minutes -lt 1 -or $Minutes -gt 60) { throw 'Minutes must be 1..60 — the server refuses a longer token.' }
 
 $secret = $env:FLOWOS_STAND_SECRET
 if (-not $secret) {
-    $file = Join-Path $HOME '.flowos/stand-secret'
-    if (Test-Path $file) { $secret = (Get-Content -Raw $file).Trim() }
+    foreach ($name in 'stand-secret', 'stand-secret-local') {
+        $file = Join-Path $HOME ".flowos/$name"
+        if (Test-Path $file) { $secret = (Get-Content -Raw $file).Trim(); break }
+    }
 }
-if (-not $secret) { throw 'No stand secret: set FLOWOS_STAND_SECRET or put it in ~/.flowos/stand-secret.' }
+if (-not $secret) { throw 'No stand secret: set FLOWOS_STAND_SECRET or put it in ~/.flowos/stand-secret (staging) or ~/.flowos/stand-secret-local (a local stand).' }
 
 function Get-Signature([string]$Payload) {
     $hmac = [System.Security.Cryptography.HMACSHA256]::new([Text.Encoding]::UTF8.GetBytes($secret))
@@ -71,9 +76,10 @@ if ($List) {
     return $reply.Content
 }
 
-$name = $Reset.Trim()
-$sig = Get-Signature "action:reset:${name}|${exp}"
-$reply = Invoke-WebRequest -Method Post -Uri "$base/stand/states/$name/reset" -Body @{ exp = $exp; sig = $sig } `
+$action = if ($Archive) { 'archive' } else { 'reset' }
+$name = ($Archive ? $Archive : $Reset).Trim()
+$sig = Get-Signature "action:${action}:${name}|${exp}"
+$reply = Invoke-WebRequest -Method Post -Uri "$base/stand/states/$name/$action" -Body @{ exp = $exp; sig = $sig } `
     -Headers $cfHeaders -SkipHttpErrorCheck -TimeoutSec 900
-if ($reply.StatusCode -ne 200) { throw "reset of '$name' refused: HTTP $($reply.StatusCode) $($reply.Content)" }
+if ($reply.StatusCode -ne 200) { throw "$action of '$name' refused: HTTP $($reply.StatusCode) $($reply.Content)" }
 return $reply.Content

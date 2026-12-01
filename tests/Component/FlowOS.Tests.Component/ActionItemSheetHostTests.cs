@@ -1,8 +1,16 @@
+using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Web.Access;
+using FlowOS.Web.Attendance;
+using FlowOS.Web.Booking;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Notifications.ActionItems;
+using FlowOS.Web.Scheduling;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -34,6 +42,45 @@ public sealed class ActionItemSheetHostTests : FlowOSTestContext
 
         Assert.Equal(ActionItemSheetKind.UnpaidBooking, ActionItemSheets.KindOf(withStudio));
         Assert.Equal(ActionItemSheetKind.Class, ActionItemSheets.KindOf(personal));
+    }
+
+    // DEC-422 (D52-V3, board ActualContact) — a request for the person's contacts opens its sheet from the row: the row is a control, with the glyph and verb of an answer, whoever asks (a teacher has no space, so no tenant).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AContactAsk_IsAControlThatOpensItsSheet_WithOrWithoutASpace(bool bySpace)
+    {
+        var row = Row(ActionItemType.ContactAsk, ActionItemSubjectKind.ContactRequest, tenantId: bySpace ? Guid.NewGuid() : null);
+
+        Assert.Equal(ActionItemSheetKind.ContactAsk, ActionItemSheets.KindOf(row));
+        Assert.True(row.IsControl);
+        Assert.Equal("Actual.Actions.Verb.Reply", ActionItemPresentation.VerbKey(row.Item));
+        Assert.Equal("phone", ActionItemPresentation.Icon(row.Item.Type));
+    }
+
+    // D52-V4 (board ActualContact): the one-time contact offer opens its own sheet, is a control, and has no space.
+    [Fact]
+    public void TheOneTimeContactOffer_IsAControlThatOpensItsSheet_WithNoSpace()
+    {
+        var row = Row(ActionItemType.ContactOffer, ActionItemSubjectKind.StudentProfile);
+
+        Assert.Equal(ActionItemSheetKind.ContactOffer, ActionItemSheets.KindOf(row));
+        Assert.True(row.IsControl);
+        Assert.Equal("Actual.Actions.Verb.Show", ActionItemPresentation.VerbKey(row.Item));
+        Assert.Equal("phone", ActionItemPresentation.Icon(row.Item.Type));
+    }
+
+    // D52-X7c (board ActualContact): the two contact rows read «контакти відкрито» once opened and «відкладено» once the person put them off — and «час минув» once it lapsed.
+    [Theory]
+    [InlineData(ActionItemType.ContactAsk)]
+    [InlineData(ActionItemType.ContactOffer)]
+    public void TheContactRows_ReadOpened_PutOff_OrLapsed_InThePastTense(ActionItemType type)
+    {
+        var item = Row(type, ActionItemSubjectKind.ContactRequest).Item;
+
+        Assert.Equal("MyNotifications.Action.DoneContactOpened", ActionItemPresentation.DoneKey(item with { Status = ActionItemStatus.Done }));
+        Assert.Equal("MyNotifications.Action.DoneContactDeferred", ActionItemPresentation.DoneKey(item with { Status = ActionItemStatus.Expired, ClosedBy = ActionItemClosedBy.Person }));
+        Assert.Equal("MyNotifications.Action.DoneExpired", ActionItemPresentation.DoneKey(item with { Status = ActionItemStatus.Expired, ClosedBy = ActionItemClosedBy.Event }));
     }
 
     // Bug #10301 — a refund owed after a cancelled class resolves to a slot through its payment's booking, and used to open that (cancelled) class, which has no refund on it.
@@ -166,5 +213,281 @@ public sealed class ActionItemSheetHostTests : FlowOSTestContext
         });
 
         Assert.Equal(string.Empty, cut.Markup.Trim());
+    }
+
+    // Layer 2/4 of #11308 (the hotspot «ActionItemSheetHost.BuildRenderTree», 11 % of its branches ran): each kind of row draws ITS sheet with the row's own ids, and only in the pane that owns it.
+    private static readonly PlatformActorId Viewer = new(Guid.NewGuid());
+
+    private bool _clientsRegistered;
+
+    // A bUnit context takes registrations only before its first service is read, so a test that renders the host twice registers once.
+    private void RegisterTheSheetsClients()
+    {
+        if (_clientsRegistered)
+            return;
+
+        _clientsRegistered = true;
+        Services.AddScoped(_ => Substitute.For<ISlotPlaceClient>());
+        Services.AddScoped(_ => Substitute.For<IClassInvitationClient>());
+        Services.AddScoped(_ => Substitute.For<ISpaceAccessClient>());
+        Services.AddScoped(_ => Substitute.For<IWalkInUnmarkedClient>());
+        Services.AddScoped(_ => Substitute.For<IMergeDoublePaidClient>());
+    }
+
+    private IRenderedComponent<ActionItemSheetHost> RenderHost(
+        ActionItemRow? row, ActionItemSheetPane pane = ActionItemSheetPane.Sheet, Action<ActionItemRow>? resolved = null, Action? closed = null)
+    {
+        RegisterTheSheetsClients();
+        return Render<ActionItemSheetHost>(p =>
+        {
+            p.Add(x => x.Actor, Viewer);
+            p.Add(x => x.Pane, pane);
+            p.Add(x => x.Row, row);
+            p.Add(x => x.OnResolved, EventCallback.Factory.Create<ActionItemRow>(this, r => resolved?.Invoke(r)));
+            p.Add(x => x.OnClose, EventCallback.Factory.Create(this, () => closed?.Invoke()));
+        });
+    }
+
+    [Fact]
+    public void ClassPlace_DrawsItsDetail_InTheDetailPaneOnly()
+    {
+        var studioless = Row(ActionItemType.ClassPlace, slotId: Guid.NewGuid());
+
+        var detail = RenderHost(studioless, ActionItemSheetPane.Detail).FindComponent<ClassPlaceDetail>().Instance;
+        Assert.Equal(studioless.SlotId, detail.SlotId);
+        Assert.Equal(Viewer, detail.Actor);
+        Assert.Equal("Mat Pilates", detail.Title);
+
+        Assert.Empty(RenderHost(studioless, ActionItemSheetPane.Sheet).FindComponents<ClassPlaceDetail>());
+    }
+
+    [Fact]
+    public void UnpaidBooking_DrawsItsSheet_OverThePageOnly()
+    {
+        var row = Row(ActionItemType.PaymentAwaiting, ActionItemSubjectKind.Booking, Guid.NewGuid(), tenantId: Guid.NewGuid());
+
+        var sheet = RenderHost(row).FindComponent<UnpaidBookingSheet>().Instance;
+        Assert.Same(row, sheet.Row);
+        Assert.Equal(Viewer, sheet.Actor);
+
+        Assert.Empty(RenderHost(row, ActionItemSheetPane.Detail).FindComponents<UnpaidBookingSheet>());
+    }
+
+    [Fact]
+    public void RefundOwed_OpensTheRefundSheet_OfTheItemsPaymentInTheItemsStudio()
+    {
+        var studio = Guid.NewGuid();
+        var row = Row(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, tenantId: studio);
+
+        var sheet = RenderHost(row).FindComponent<RefundOwedSheet>().Instance;
+
+        Assert.Equal(studio, sheet.TenantId);
+        Assert.Equal(row.Item.SubjectId, sheet.PaymentId);
+    }
+
+    [Fact]
+    public void OverSettled_OpensTheCreditSheet_OfTheItemsOrderInTheItemsStudio()
+    {
+        var studio = Guid.NewGuid();
+        var row = Row(ActionItemType.OverSettled, ActionItemSubjectKind.Order, tenantId: studio);
+
+        var sheet = RenderHost(row).FindComponent<OverSettledSheet>().Instance;
+
+        Assert.Equal(studio, sheet.TenantId);
+        Assert.Equal(row.Item.SubjectId, sheet.OrderId);
+    }
+
+    [Fact]
+    public void MergeDoublePaid_OpensItsSheet_OfTheItemsOrderInTheItemsStudio()
+    {
+        var studio = Guid.NewGuid();
+        var row = Row(ActionItemType.MergeDoublePaid, ActionItemSubjectKind.Order, tenantId: studio);
+
+        var sheet = RenderHost(row).FindComponent<MergeDoublePaidSheet>().Instance;
+
+        Assert.Equal(studio, sheet.TenantId);
+        Assert.Equal(row.Item.SubjectId, sheet.OrderId);
+    }
+
+    [Fact]
+    public void ClassInvitation_OpensTheAnswerSheet_OfTheItemsBooking()
+    {
+        var row = Row(ActionItemType.ClassInvitation, ActionItemSubjectKind.Booking);
+
+        var sheet = RenderHost(row).FindComponent<ClassInvitationSheet>().Instance;
+
+        Assert.Equal(row.Item.SubjectId, sheet.BookingId);
+        Assert.Equal(Viewer, sheet.Actor);
+    }
+
+    [Fact]
+    public void SpaceInvitation_OpensTheAnswerSheet_ForTheInvitingSpace()
+    {
+        var space = Guid.NewGuid();
+        var row = Row(ActionItemType.SpaceAccessInvitation, ActionItemSubjectKind.Slot, tenantId: space);
+
+        var sheet = RenderHost(row).FindComponent<SpaceInvitationSheet>().Instance;
+
+        Assert.Equal(space, sheet.Space.Value);
+    }
+
+    [Fact]
+    public void ContactAsk_OpensItsSheet_OfTheItemsRequest()
+    {
+        var row = Row(ActionItemType.ContactAsk, ActionItemSubjectKind.ContactRequest);
+
+        var sheet = RenderHost(row).FindComponent<ContactAskSheet>().Instance;
+
+        Assert.Equal(row.Item.SubjectId, sheet.RequestId.Value);
+    }
+
+    [Fact]
+    public void ContactOffer_OpensTheOneTimeOfferSheet()
+    {
+        var row = Row(ActionItemType.ContactOffer, ActionItemSubjectKind.StudentProfile);
+
+        Assert.Single(RenderHost(row).FindComponents<ContactOfferSheet>());
+    }
+
+    [Fact]
+    public void HostingRequest_OpensTheStudiosAnswerSheet_OfTheRowsRequest()
+    {
+        var studio = Guid.NewGuid();
+        var request = Guid.NewGuid();
+        var row = Row(ActionItemType.SlotHostingRequest, ActionItemSubjectKind.Slot, requestId: request, tenantId: studio);
+
+        Assert.Equal(ActionItemSheetKind.HostingRequest, ActionItemSheets.KindOf(row));
+        var sheet = RenderHost(row).FindComponent<HostingRequestSheet>().Instance;
+
+        Assert.Equal(studio, sheet.StudioTenantId);
+        Assert.Equal(request, sheet.RequestId);
+    }
+
+    [Fact]
+    public void SubstitutionRequest_OpensTheAskedTeachersSheet_OfTheRowsRequest()
+    {
+        var studio = Guid.NewGuid();
+        var request = Guid.NewGuid();
+        var row = Row(ActionItemType.SubstitutionRequest, ActionItemSubjectKind.Slot, requestId: request, tenantId: studio);
+
+        var sheet = RenderHost(row).FindComponent<SubstitutionRequestSheet>().Instance;
+
+        Assert.Equal(studio, sheet.StudioTenantId);
+        Assert.Equal(request, sheet.RequestId);
+    }
+
+    // #11641 — a rental request names a hall, not a class: the row is a control all the same, and opens the studio's sheet of that request.
+    [Fact]
+    public void AHallRentalRequest_IsAControlThatOpensTheStudiosSheet_OfThatRequest()
+    {
+        var studio = Guid.NewGuid();
+        var row = Row(ActionItemType.HallRentalRequest, ActionItemSubjectKind.HallRentalRequest, tenantId: studio);
+
+        Assert.True(row.IsControl);
+        Assert.Equal(ActionItemSheetKind.HallRentalRequest, ActionItemSheets.KindOf(row));
+        var sheet = RenderHost(row).FindComponent<HallRentalRequestSheet>().Instance;
+        Assert.Equal(studio, sheet.StudioTenantId);
+        Assert.Equal(row.Item.SubjectId, sheet.RequestId);
+    }
+
+    // #11653 — an owed refund names a payment, not a class: the row was drawn static, so «Повернути» opened nothing.
+    [Fact]
+    public void AnOwedRefund_IsAControl_ThoughItNamesNoClass()
+    {
+        var row = Row(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, tenantId: Guid.NewGuid());
+
+        Assert.Equal(ActionItemSheetKind.RefundOwed, ActionItemSheets.KindOf(row));
+        Assert.True(row.IsControl);
+    }
+
+    [Fact]
+    public void ARowWithNothingToOpen_IsNotAControl()
+    {
+        Assert.False(Row(ActionItemType.PaymentAwaiting, ActionItemSubjectKind.Booking).IsControl);
+    }
+
+    [Fact]
+    public void LeaderNeeded_OpensTheHostsReplacementSheet_OfTheRowsClass()
+    {
+        var studio = Guid.NewGuid();
+        var slot = Guid.NewGuid();
+        var row = Row(ActionItemType.LeaderNeeded, slotId: slot, tenantId: studio);
+
+        var sheet = RenderHost(row).FindComponent<SubstitutionHostSheet>().Instance;
+
+        Assert.Equal(studio, sheet.StudioTenantId);
+        Assert.Equal(slot, sheet.SlotId);
+    }
+
+    [Fact]
+    public void WalkInUnmarked_OpensItsSheet_WithTheRow()
+    {
+        var row = Row(ActionItemType.WalkInUnmarked, ActionItemSubjectKind.Booking, Guid.NewGuid(), tenantId: Guid.NewGuid());
+
+        var sheet = RenderHost(row).FindComponent<WalkInUnmarkedSheet>().Instance;
+
+        Assert.Same(row, sheet.Row);
+    }
+
+    // The classes and an alarm that did not end are handled by the pages themselves: the host draws nothing for them, on either pane.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AClassAndAnAlarm_DrawNothing_InTheHost(bool alarm)
+    {
+        var row = alarm
+            ? Row(ActionItemType.AlarmUnended, tenantId: Guid.NewGuid())
+            : Row(ActionItemType.MarkAttendance, slotId: Guid.NewGuid());
+
+        Assert.Equal(string.Empty, RenderHost(row).Markup.Trim());
+        Assert.Equal(string.Empty, RenderHost(row, ActionItemSheetPane.Detail).Markup.Trim());
+    }
+
+    // Every kind that is a sheet over the page leaves the detail pane empty (the master-detail has its own instance of the host).
+    [Fact]
+    public void EverySheetKind_ButClassPlace_DrawsNothing_InTheDetailPane()
+    {
+        var studio = Guid.NewGuid();
+        var rows = new[]
+        {
+            Row(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, tenantId: studio),
+            Row(ActionItemType.OverSettled, ActionItemSubjectKind.Order, tenantId: studio),
+            Row(ActionItemType.MergeDoublePaid, ActionItemSubjectKind.Order, tenantId: studio),
+            Row(ActionItemType.ClassInvitation, ActionItemSubjectKind.Booking),
+            Row(ActionItemType.SpaceAccessInvitation, tenantId: studio),
+            Row(ActionItemType.ContactAsk, ActionItemSubjectKind.ContactRequest),
+            Row(ActionItemType.ContactOffer, ActionItemSubjectKind.StudentProfile),
+            Row(ActionItemType.SubstitutionRequest, requestId: Guid.NewGuid(), tenantId: studio),
+            Row(ActionItemType.LeaderNeeded, slotId: Guid.NewGuid(), tenantId: studio),
+            Row(ActionItemType.WalkInUnmarked, slotId: Guid.NewGuid(), tenantId: studio),
+        };
+
+        Assert.All(rows, row => Assert.Equal(string.Empty, RenderHost(row, ActionItemSheetPane.Detail).Markup.Trim()));
+    }
+
+    // The host owns which sheet the row is; what the page does next is told through the callbacks, and the row handed back is the one that was open.
+    [Fact]
+    public async Task AnsweringASheet_HandsTheOpenRowBack_ThroughOnResolved()
+    {
+        ActionItemRow? resolvedRow = null;
+        var row = Row(ActionItemType.ContactOffer, ActionItemSubjectKind.StudentProfile);
+        var cut = RenderHost(row, resolved: r => resolvedRow = r);
+
+        await cut.InvokeAsync(() => cut.FindComponent<ContactOfferSheet>().Instance.OnAnswered.InvokeAsync());
+
+        Assert.Same(row, resolvedRow);
+    }
+
+    [Fact]
+    public async Task ClosingASheet_RaisesOnClose_AndResolvesNothing()
+    {
+        var closed = 0;
+        var resolved = 0;
+        var cut = RenderHost(Row(ActionItemType.ContactOffer, ActionItemSubjectKind.StudentProfile), resolved: _ => resolved++, closed: () => closed++);
+
+        await cut.InvokeAsync(() => cut.FindComponent<ContactOfferSheet>().Instance.OnClose.InvokeAsync());
+
+        Assert.Equal(1, closed);
+        Assert.Equal(0, resolved);
     }
 }

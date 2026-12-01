@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using System.Security.Claims;
 using FlowOS.Modules.Integrations.Application.Queries;
 using FlowOS.Web.Admin;
@@ -69,6 +70,36 @@ public sealed class IntegrationsSettingsBodyTests : FlowOSTestContext
 
         Assert.Single(cut.FindAll(".isb-sheet"));
         Assert.Contains(cut.FindAll(".isb-sheet button"), b => b.TextContent.Contains("Disconnect", StringComparison.OrdinalIgnoreCase));
+    }
+
+    // #11449 L3: «Інші підключення» read in the order of the labels the rows show («Вхід через соцмережу», «Конверсії реклами», «Повідомлення»), not of the provider and capability keys.
+    [Fact]
+    public void OtherConnections_ReadInTheOrderOfTheCapabilityLabels_NotTheProviderAndCapabilityKeys()
+    {
+        var previousCulture = CultureInfo.CurrentCulture;
+        var previousUi = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("uk");
+            CultureInfo.CurrentUICulture = new CultureInfo("uk");
+            var items = new[]
+            {
+                new TenantIntegrationAdminItem("Acme", "Messaging", "Inactive", null, null, false, false, false, false),
+                new TenantIntegrationAdminItem("Google", "AdsConversion", "Inactive", null, null, false, false, false, false),
+                new TenantIntegrationAdminItem("Google", "SocialLogin", "Active", null, null, true, true, true, false),
+            };
+            var cut = RenderWith(new FakeIntegrationsAdminClient(items), part: IntegrationsSettingsBody.IntegrationsPart.Others);
+
+            cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("[name^=other-]").Count));
+            Assert.Equal(
+                ["Вхід через соцмережу", "Конверсії реклами", "Повідомлення"],
+                cut.FindAll("[name^=other-] .isb-line-name").Select(n => n.TextContent.Trim()).ToArray());
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+            CultureInfo.CurrentUICulture = previousUi;
+        }
     }
 
     // Meta v2 L2 (#10243, meta-integration-v2.md §3.7): «Конверсії реклами», «Бізнес-профіль» and «Імпорт лідів» of Meta give way to the one

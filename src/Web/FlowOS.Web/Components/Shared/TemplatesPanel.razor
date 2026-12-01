@@ -7,12 +7,16 @@
 @using System.Security.Claims
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Modules.Conversations.Domain.ValueObjects
+@using FlowOS.Web.Components
 @using FlowOS.Web.Conversations
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Security
 @inject IUserTemplatesClient Templates
 @inject IStringLocalizer<SharedResource> Localizer
 
+@* D52-X6b (#11183, board ConvoTpl, D52-K20, D52-E2): the panel is a SHEET over the conversation — it closes by a swipe down, a tap on the scrim and Escape (FlowSheet), has no «Назад», and its one action,
+   «Новий шаблон», is the round key in the sheet's OWN foot, centred, never a button at the end of the list and never a key of the app dock (the dock is not drawn on a conversation screen on a phone). *@
+<FlowSheet Label="@Localizer["Templates.Title"]" OnClose="() => OnClose.InvokeAsync()" CssClass="tp-sheet">
 <section class="tp" aria-label="@Localizer["Templates.Title"]">
     <header class="tp-head">
         <h2 class="tp-title">@Localizer["Templates.Title"]</h2>
@@ -45,14 +49,10 @@
             {
                 <p class="tp-error" role="alert">@_failure</p>
             }
-            <div class="tp-acts">
-                <button type="button" class="tp-act tp-act--primary" @onclick="SaveAsync" disabled="@_busy">@Localizer["Templates.Save"]</button>
-                <button type="button" class="tp-act" @onclick="CancelEdit" disabled="@_busy">@Localizer["Templates.Cancel"]</button>
-                @if (_editingId is not null)
-                {
-                    <button type="button" class="tp-act tp-act--danger" @onclick="DeleteAsync" disabled="@_busy">@Localizer["Templates.Delete"]</button>
-                }
-            </div>
+        </div>
+        @* The actions of the form are round keys of the sheet's foot too (D52-K20, FlowSheetBodyActionGuardTests): «Зберегти», «Скасувати» and, for a saved template, «Видалити». *@
+        <div class="tp-foot">
+            <ActionRow Keys="EditKeys" Variant="foot" Label="@Localizer["Templates.Title"]" />
         </div>
     }
     else
@@ -90,13 +90,24 @@
         }
 
         <div class="tp-foot">
-            <button type="button" class="tp-act tp-act--primary" @onclick="NewTemplate">@Localizer["Templates.New"]</button>
-            <button type="button" class="tp-act" @onclick="() => OnClose.InvokeAsync()">@Localizer["Templates.Back"]</button>
+            <ActionRow Keys="NewKeys" Variant="foot" Label="@Localizer["Templates.Title"]" />
         </div>
     }
 </section>
+</FlowSheet>
 
 @code {
+    private IReadOnlyList<DockKey> EditKeys =>
+    [
+        new(Localizer["Templates.Save"].Value, "check", EventCallback.Factory.Create(this, SaveAsync), DockKeyKind.Primary, Enabled: !_busy),
+        new(Localizer["Templates.Cancel"].Value, "close", EventCallback.Factory.Create(this, CancelEdit), DockKeyKind.Default, Enabled: !_busy),
+        .. _editingId is not null
+            ? [new DockKey(Localizer["Templates.Delete"].Value, "trash", EventCallback.Factory.Create(this, DeleteAsync), DockKeyKind.Default, Enabled: !_busy)]
+            : Array.Empty<DockKey>(),
+    ];
+
+    private IReadOnlyList<DockKey> NewKeys => [new(Localizer["Templates.New"].Value, "plus", EventCallback.Factory.Create(this, NewTemplate), DockKeyKind.Default)];
+
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     // The side the templates belong to: null = the person's own, a space's id = that space's (the owner and administrators').

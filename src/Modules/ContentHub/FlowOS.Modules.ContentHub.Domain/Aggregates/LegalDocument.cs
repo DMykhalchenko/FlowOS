@@ -74,26 +74,33 @@ public sealed class LegalDocument : IHasDomainEvents, IPlatformGlobal
     }
 
     /// <summary>Adds or replaces one locale's text. Only while the version is still a draft.</summary>
-    public void SetTranslation(LocaleCode locale, string title, LegalBody body, DateTimeOffset now)
+    public void SetTranslation(LocaleCode locale, string title, LegalBody body, DateTimeOffset now, string? changeSummary = null)
     {
         EnsureDraft();
 
         var existing = _translations.SingleOrDefault(t => t.Locale == locale);
         if (existing is null)
-            _translations.Add(LegalDocumentTranslation.Create(locale, title, body));
+            _translations.Add(LegalDocumentTranslation.Create(locale, title, body, changeSummary));
         else
-            existing.Replace(title, body);
+            existing.Replace(title, body, changeSummary);
 
         UpdatedAt = now;
     }
 
-    public void Publish(DateTimeOffset effectiveFrom, DateTimeOffset now, PlatformActorId? operatorId = null, string? reason = null)
+    /// <param name="previousVersionExists">
+    /// True when an earlier version of this kind was ever published (current or superseded) — the aggregate cannot see its siblings, so the caller says.
+    /// Then every translation must carry its «Що змінилося» (D32-K-L2): a reader of a new version is told what moved, in the language they read.
+    /// </param>
+    public void Publish(DateTimeOffset effectiveFrom, DateTimeOffset now, PlatformActorId? operatorId = null, string? reason = null, bool previousVersionExists = false)
     {
         if (Status != LegalDocumentStatus.Draft)
             throw new InvalidOperationException("legal.invalid_status_transition");
 
         if (_translations.Count == 0)
             throw new InvalidOperationException("legal.translation_required");
+
+        if (previousVersionExists && _translations.Any(t => t.ChangeSummary is null))
+            throw new InvalidOperationException("legal.change_summary_required");
 
         // A future effective date would mean "published" and "in force" are different things, and the
         // public read would need a date comparison it does not do. Scheduled activation needs a

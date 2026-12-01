@@ -61,6 +61,9 @@ public sealed class EmptinessProbeRegistryCoverageTests
         // #9266 (DEC-417) — a teacher's package plan, and the package a student holds from it.
         ["FlowOS.Modules.Memberships.Domain.Aggregates.TeacherMembershipPlan"] = "Memberships.TeacherMembership",
         ["FlowOS.Modules.Memberships.Domain.Aggregates.TeacherMembership"] = "Memberships.TeacherMembership",
+        // #11551 (D52-X39) — a gift by its buyer and by whoever activated it, and the gift purchase that has not settled yet.
+        ["FlowOS.Modules.Memberships.Domain.Aggregates.MembershipGift"] = "Memberships.MembershipGift",
+        ["FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPurchase"] = "Memberships.MembershipGift",
         // Zoom Z1 (#10373) — a person own Zoom connection and the meeting requests made in their name.
         ["FlowOS.Modules.Integrations.Domain.Zoom.ZoomConnection"] = "Integrations.ZoomConnection",
         ["FlowOS.Modules.Integrations.Domain.Zoom.ZoomMeetingRequest"] = "Integrations.ZoomMeetingRequest",
@@ -98,6 +101,8 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Platform.Domain.Hiding.SubjectHiding"] = "Platform.SubjectHiding",
         ["FlowOS.Modules.Platform.Domain.Privacy.DataExportPackage"] = "Platform.DataExportPackage",
         ["FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequest"] = "Platform.PrivacyRequest",
+        // #11745 — a teacher's own payment rules (timing and cash), a singleton per person.
+        ["FlowOS.Modules.Payments.Domain.Aggregates.PractitionerPaymentPolicy"] = "Payments.PractitionerPaymentPolicy",
         ["FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile"] = "Practitioner.PractitionerProfile",
         ["FlowOS.Modules.Practitioner.Domain.Collaborations.StudioCollaboration"] = "Practitioner.StudioCollaboration",
         ["FlowOS.Modules.Practitioner.Domain.Feeds.PractitionerFeedToken"] = "Practitioner.PractitionerFeedToken",
@@ -109,6 +114,7 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustLedger"] = "Practitioner.TrustLedger",
         ["FlowOS.Modules.Relationships.Domain.Aggregates.FollowBlock"] = "Relationships.FollowBlock",
         ["FlowOS.Modules.Relationships.Domain.Aggregates.CollaborationRecommendation"] = "Relationships.CollaborationRecommendation",
+        ["FlowOS.Modules.Relationships.Domain.Aggregates.ContactRequest"] = "Relationships.ContactRequest",
         ["FlowOS.Modules.Relationships.Domain.Aggregates.FollowEdge"] = "Relationships.FollowEdge",
         ["FlowOS.Modules.Relationships.Domain.Aggregates.SessionInterestRequest"] = "Relationships.SessionInterestRequest",
         ["FlowOS.Modules.Relationships.Domain.Aggregates.TeacherStudentInvitation"] = "Relationships.TeacherStudentInvitation",

@@ -205,6 +205,23 @@ body:has(.lp-root) {
     overflow: visible;
 }
 
+/* #11264 — the reading frame (ReadingLayout: /help, a public article, a content page) is a flowing page too and never sits in `.flow-shell`; with the lock above it
+   showed one screen on a phone. Same un-lock as the landing, and the same #9035 reason for body staying visible. Before the sheet rules below so a modal layer over it
+   still locks the document (#8457, #9232). `.rd-root` itself is `display: contents`, so the mark changes no layout. */
+html:has(body .rd-root), body:has(.rd-root) {
+    height: auto;
+    overflow: auto;
+    overscroll-behavior: auto;
+}
+
+body:has(.rd-root) {
+    overflow: visible;
+}
+
+.rd-root {
+    display: contents;
+}
+
 /* #8457 — a phone sheet over the flowing public page (StudioSheetFrame, `?sheet=…`) leaves the document scrollable
    behind it, and in-app browsers (Instagram) hand the sheet's drag to that document. Lock it while a sheet is up;
    from 48rem the sheet is not drawn (display:none), so the lock is phone-only too. Here for the reason above —
@@ -233,6 +250,14 @@ html:has(body .bk-over-page), body:has(.bk-over-page) {
    choosing. The dock's own band (29-31, FlowSheetPanel.razor.css) is above the scrim so the lit key is always reachable; the bar joins it while a sheet is open. */
 body:has(.fsh-scrim) .fpa {
     z-index: 31;
+}
+
+/* #11241 (board DeskIntegrationsTelegramOn) — a sheet that brings its own foot (an EnterOver sheet with <FlowPanelActions /> inside it, from 1024 px a side panel) draws the dock's keys itself;
+   the foot of the page's panel behind it draws the same keys, so a strip of it showed beside the sheet. While such a sheet is open, only its foot is drawn. */
+@media (min-width: 1024px) {
+    body:has(.fsh-sheet .fpa) .fpa:not(.fsh-sheet .fpa) {
+        display: none;
+    }
 }
 
 @media (max-width: 63.99rem) {
@@ -1036,13 +1061,13 @@ a {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    max-height: calc(2 * 44px + 8px);
-    overflow: hidden;
 }
 
-.opt-inline[data-expanded="true"] {
-    max-height: none;
-    overflow: visible;
+/* #11756 — only a container that can lift the clamp carries it: OptionPicker writes `data-expanded`, draws «Показати всі»
+   and drops the clamp when its measurement is unavailable. The duration rows borrow the chips and always show them all. */
+.opt-inline[data-expanded="false"] {
+    max-height: calc(2 * 44px + 8px);
+    overflow: hidden;
 }
 
 /* #6723 — the two-row clamp is for a long list. With 2–3 options it hides one of three behind
@@ -2342,6 +2367,18 @@ html.flow-reconnecting::after {
     padding-top: 0;
 }
 
+/* #11731 (boards TerminalReturn*) — one short message centred in the content area, which never scrolls for it: below 1024 only the dock's height is kept clear under it (not the
+   roll-off ramp too), and from 1024, where there is no dock, nothing is: the message takes the whole height. */
+.flow-content:has(.tcr-shell) {
+    padding-bottom: var(--dock-h);
+}
+
+@media (min-width: 1024px) {
+    .flow-content:has(.tcr-shell) {
+        padding: 0;
+    }
+}
+
 /* Inner scroll body — clears the close button (32px btn + 12px top + 8px gap) */
 
 /* Close button — absolute top-right of inspector */
@@ -2463,8 +2500,8 @@ html.flow-reconnecting::after {
     margin: 0 0 20px;
 }
 
-/* #9483 (boards DeskWizard…) — a wizard's foot from 1024 px takes the FORM's column of the three-zone grid (FlowWizardShell.razor.css), under the form and not under the page; the keys are its own (`.fpa` belongs to FlowPanelActions, hence here). */
-@media (min-width: 1024px) {
+/* #9483 (boards DeskWizard…) — a wizard's foot in the wide frame (D52-X18: a content width of 1164 px, one column below it) takes the FORM's column of the three-zone grid (FlowWizardShell.razor.css), under the form and not under the page; the keys are its own (`.fpa` belongs to FlowPanelActions, hence here). */
+@container wizhost (min-width: 1164px) {
     .flow-create-view.wiz > .fpa {
         grid-column: 2;
         grid-row: 4;
@@ -2475,8 +2512,8 @@ html.flow-reconnecting::after {
     }
 }
 
-/* D52-K1 / D52-L5 (#9636, boards DeskEditOverview, DeskRentRequest, DeskWizard): from 1024 px the foot of a create/edit form or wizard puts the keys on the EDGES of the form column — back/cancel (first) at the left edge, the main key (last) at the right edge, a secondary key between them — not on equal cells centred in it. Below 1024 the foot keeps ActionRow's equal cells (768–1023) and the dock. */
-@media (min-width: 1024px) {
+/* D52-K1 / D52-L5 (#9636, boards DeskEditOverview, DeskRentRequest, DeskWizard): in the wide frame (D52-X18: a content width of 1164 px) the foot of a create/edit form or wizard puts the keys on the EDGES of the form column — back/cancel (first) at the left edge, the main key (last) at the right edge, a secondary key between them — not on equal cells centred in it. Below 1024 the foot keeps ActionRow's equal cells (768–1023) and the dock. */
+@container wizhost (min-width: 1164px) {
     .flow-create-view > .fpa .ar--foot {
         justify-content: space-between;
     }
@@ -2545,8 +2582,8 @@ html.flow-reconnecting::after {
 
 .flow-create-summary { display: none; }
 
-/* D52-L5 / page-canon §2 (owner 2026-11-04, #9605): a create or edit form on a wide screen is never a narrow centred column. From 1024 px the form takes the list column — 760 px from the rail, left-aligned — and its foot sits under that column. A form with a live summary card is a wizard (`.wiz`, the three-zone grid above) and keeps its own geometry; a form without one — «Новий абонемент», «Новий вид абонемента», «Нова сторінка», the schedule import — has the column and the foot and nothing at its right (the Summary slot stays empty, owner ruling). */
-@media (min-width: 1024px) {
+/* D52-L5 / page-canon §2 (owner 2026-11-04, #9605): a create or edit form on a wide screen is never a narrow centred column. D52-X18 (#11275, owner 23.11): from 768 to 1279 px a page without a feed is ONE centred column of up to 640 px; from a content width of 1164 px (a 1280 px window less the rail and its gap, 116 px; a desktop browser with a 15 px classic scrollbar reaches it 15 px later) the form takes the list column — 760 px from the rail, left-aligned — and its foot sits under that column. A form with a live summary card is a wizard (`.wiz`, the three-zone grid above) and keeps its own geometry; a form without one — «Новий абонемент», «Новий вид абонемента», «Нова сторінка», the schedule import — has the column and the foot and nothing at its right (the Summary slot stays empty, owner ruling). */
+@container wizhost (min-width: 1164px) {
     .flow-create-view:not(.wiz) .flow-create-head {
         max-width: 800px;
         margin: 0;
@@ -2736,4 +2773,90 @@ html.lp-menu-open { overflow: hidden; }
     .account-card:has(.auth-view--choose) .account-card-top {
         display: none;
     }
+}
+
+/* D52-X31 — the press click is played by KIND, not by a class list in the script: an element that carries --flow-press: 1 gets the pop on release (press-sound.js reads it).
+   The ten classes the script named before stay marked whatever the element (first rule); every other round key, pill, switch and stepper family is named here, behind an element test, so a family cannot be silent by being forgotten; PressSoundMarkGuardTests fails the build when a *-key class of any
+   stylesheet is missing from the list below. Text buttons (.lp-btn, .flow-btn*), plain links and rows with a chevron are not marked and stay silent. @property keeps the mark off the
+   children of a key. */
+@property --flow-press {
+    syntax: '<integer>';
+    inherits: false;
+    initial-value: 0;
+}
+
+:is(.ar-key, .dk-key, .fha-cell, .dka-key, .flow-stepper__key, .seg-item, .flow-switch, .flow-well, .flow-round-key, .flow-price-key) {
+    --flow-press: 1;
+}
+
+:where(button, a[href], [role='button'], [role='menuitem'], [role='switch'], [role='tab'], [role='radio'], [role='checkbox']):is(
+        .acs-key,
+        .ar-key,
+        .au-key,
+        .auth-resend-key,
+        .bws-key,
+        .cc-key,
+        .cc-row-key,
+        .chm-resend-key,
+        .chs-key,
+        .cl-key,
+        .cs-key,
+        .ct-key,
+        .dd-key,
+        .dka-key,
+        .dk-key,
+        .fb-key,
+        .fha-key,
+        .flow-price-key,
+        .flow-round-key,
+        .frl-key,
+        .fsr-key,
+        .gr-key,
+        .gre-key,
+        .hv-ask-key,
+        .hv-vote-key,
+        .ic-search-key,
+        .ip-key,
+        .le-key,
+        .lp-menu-key,
+        .lp-nav-key,
+        .ltr-key,
+        .mas-key,
+        .mm-text-key,
+        .mp-text-key,
+        .mpl-text-key,
+        .mt-text-key,
+        .ots-key,
+        .ov-bars-key,
+        .ov-eyebrow-key,
+        .ox-key,
+        .ox-sheet-key,
+        .pd-key,
+        .pd-own-key,
+        .pp-key,
+        .ppl-filter-key,
+        .pq-key,
+        .prd-key,
+        .pr-key,
+        .pub-content-closing-key,
+        .reds-key,
+        .rl-key,
+        .rq-key,
+        .sab-key,
+        .sas-key,
+        .sb-key,
+        .sd-key,
+        .sh-key,
+        .sl-key,
+        .sls-key,
+        .ss-key,
+        .sub-cancel-confirm-key,
+        .sub-doc-key,
+        .sub-signer-key,
+        .sw-key,
+        .tbrs-key,
+        .tc-search-key,
+        .us-ac-key,
+        .us-key):not(.lp-btn):not([class*='flow-btn']) {
+    --flow-press: 1;
 }

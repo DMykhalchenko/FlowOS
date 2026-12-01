@@ -1,4 +1,5 @@
 using FlowOS.Web.Components.Shared;
+using Bunit;
 using Microsoft.AspNetCore.Components;
 using Xunit;
 
@@ -56,6 +57,73 @@ public sealed class FlowEmptyErrorStateTests : FlowOSTestContext
 
         var action = cut.Find("a.fes-action");
         Assert.Equal("/me/feed", action.GetAttribute("href"));
+    }
+
+    // D29-E1 / D29-K10 (#7507) — the titled variant: title, one line, the numbered ways in the order given, the one action; no circle.
+    private IRenderedComponent<FlowEmptyState> Titled(Action<ComponentParameterCollectionBuilder<FlowEmptyState>>? more = null) => Render<FlowEmptyState>(ps =>
+    {
+        ps.Add(p => p.Title, "Учнів ще немає")
+            .Add(p => p.Message, "Тут будуть люди, які ходять саме до вас.")
+            .Add(p => p.Steps, (IReadOnlyList<string>)new[] { "Записалися на ваше заняття", "Прийняли ваше запрошення", "Прийшли на ваше заняття в студії" })
+            .Add(p => p.ActionText, "Запросити учня")
+            .Add(p => p.ActionHref, "/practitioner/students");
+        more?.Invoke(ps);
+    });
+
+    [Fact]
+    public void Titled_RendersTitleThenMessageThenTheNumberedSteps_ThenTheOneAction_InThatOrder()
+    {
+        var cut = Titled();
+
+        var order = cut.Find(".fes").Children.Select(c => c.ClassName ?? string.Empty).ToArray();
+        Assert.Equal(["fes-title", "fes-msg", "fes-steps", "fes-action"], order);
+        Assert.Equal("H2", cut.Find(".fes-title").TagName);
+        Assert.Equal("Учнів ще немає", cut.Find(".fes-title").TextContent.Trim());
+        Assert.Equal(["Записалися на ваше заняття", "Прийняли ваше запрошення", "Прийшли на ваше заняття в студії"], cut.FindAll("ol.fes-steps > li.fes-step").Select(li => li.TextContent.Trim()));
+        Assert.Single(cut.FindAll(".fes-action"));
+        Assert.Contains("fes--titled", cut.Find(".fes").ClassName);
+    }
+
+    [Fact]
+    public void Titled_DrawsNoCircle_NeitherTheSignNorTheIcon()
+    {
+        var cut = Titled(ps => ps.Add(p => p.Sign, "+").Add(p => p.Icon, "info"));
+
+        Assert.Empty(cut.FindAll(".fes-icon"));
+        Assert.Empty(cut.FindComponents<FlowIcon>());
+    }
+
+    [Fact]
+    public void Titled_HasAtMostOneAction_EvenWhenALinkAndACallbackAreBothGiven()
+    {
+        var cut = Titled(ps => ps.Add(p => p.OnAction, EventCallback.Factory.Create(this, () => { })));
+
+        Assert.Single(cut.FindAll(".fes-action"));
+        Assert.Equal("A", cut.Find(".fes-action").TagName);
+    }
+
+    [Fact]
+    public void Titled_WithNoAction_DrawsNone_AndWithNoSteps_DrawsNoList()
+    {
+        var cut = Render<FlowEmptyState>(ps => ps.Add(p => p.Title, "Розмов ще немає").Add(p => p.Message, "Розмова зʼявиться тут."));
+
+        Assert.Empty(cut.FindAll(".fes-action"));
+        Assert.Empty(cut.FindAll(".fes-steps"));
+        Assert.Equal(["fes-title", "fes-msg"], cut.Find(".fes").Children.Select(c => c.ClassName ?? string.Empty).ToArray());
+    }
+
+    // The control: without a Title the component is the plain centred one, steps or not — they have nowhere to stand in the circle layout.
+    [Fact]
+    public void WithoutATitle_TheStepsAreIgnored_AndThePlainVariantIsDrawn()
+    {
+        var cut = Render<FlowEmptyState>(ps => ps
+            .Add(p => p.Message, "Нічого немає")
+            .Add(p => p.Steps, (IReadOnlyList<string>)new[] { "один", "два" }));
+
+        Assert.Empty(cut.FindAll(".fes-steps"));
+        Assert.Empty(cut.FindAll(".fes-title"));
+        Assert.DoesNotContain("fes--titled", cut.Find(".fes").ClassName);
+        cut.FindComponent<FlowIcon>();
     }
 
     [Fact]

@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Web.Payments;
 
 namespace FlowOS.Web.Notifications.ActionItems;
 
-// #7329 (A7) — a booking's order was created and it owes money: the studio has something to chase. The item is addressed to the SPACE,
+// #7329 (A7) — a booking's order was created and it owes money: the payee has something to chase. A studio's item is addressed to the SPACE,
 // not to a person (D24-Q9a), the way PaymentRefundOwed is: who sees it is decided on read, so an administrator added later sees it.
+// A practitioner's order (a class of their own in a rented hall) gives the item to them alone (#11704, D52-X47).
 // The student gets no item; reminding them is a notification (RemindToPay), not an action.
 //
 // Only an order for a BOOKING that owes something: Payments names no booking, so the subject reference is read here ("booking-<guid>"),
@@ -20,11 +22,13 @@ internal sealed class OrderCreatedPaymentAwaitingActionItemHandler : ActionItemO
 
     private readonly CreateActionItemHandler _create;
     private readonly TimeProvider _time;
+    private readonly IOrderRepository _orders;
 
-    public OrderCreatedPaymentAwaitingActionItemHandler(CreateActionItemHandler create, TimeProvider time)
+    public OrderCreatedPaymentAwaitingActionItemHandler(CreateActionItemHandler create, TimeProvider time, IOrderRepository orders)
     {
         _create = create;
         _time = time;
+        _orders = orders;
     }
 
     protected override async Task HandleAsync(OrderCreated domainEvent, CancellationToken cancellationToken)
@@ -32,10 +36,12 @@ internal sealed class OrderCreatedPaymentAwaitingActionItemHandler : ActionItemO
         if (domainEvent.AmountDueKopecks <= 0 || !BookingPaymentOrderId.TryParseBookingId(domainEvent.SubjectRef, out var bookingId))
             return;
 
+        var practitioner = await PractitionerMoney.PayeeOfOrderAsync(_orders, domainEvent.TenantId, domainEvent.OrderId, cancellationToken).ConfigureAwait(false);
+
         await _create.HandleAsync(
             new CreateActionItemCommand(
                 domainEvent.TenantId,
-                ActionItemRecipient.ForSpace(domainEvent.TenantId),
+                PractitionerMoney.RecipientOf(domainEvent.TenantId, practitioner),
                 ActionItemType.PaymentAwaiting,
                 ActionItemSubjectKind.Booking,
                 bookingId,

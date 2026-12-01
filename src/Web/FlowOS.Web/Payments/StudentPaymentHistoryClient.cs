@@ -2,6 +2,8 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -39,7 +41,13 @@ public sealed record StudentPaymentRowDto(
     DateTimeOffset? RefundedAtUtc,
     string? RefundReason,
     Guid? OrderId,
-    Guid? MembershipId);
+    Guid? MembershipId,
+    string? CardLastDigits = null,
+    StudentPaymentGift? Gift = null);
+
+// D52-X39c (#11551, board MyPaymentsGift) — the payment bought a gift membership. OpenHref is «Подарунок готовий» with its link, only while the gift is paid and not activated;
+// without it the row is an ordinary payment named as the gift.
+public sealed record StudentPaymentGift(string RecipientName, string PlanName, int VisitCount, bool IsUnlimited, string? OpenHref);
 
 public sealed record StudentPaymentMonth(DateOnly Month, IReadOnlyList<StudentPaymentRowDto> Rows);
 
@@ -79,6 +87,7 @@ public sealed class StudentPaymentHistoryClient : IStudentPaymentHistoryClient
             .HandleAsync(new GetPersonPaymentsQuery(person, clients.Select(c => c.Id.Value).ToList()), cancellationToken).ConfigureAwait(false);
 
         var rows = new List<StudentPaymentRowDto>(payments.Count);
+        var gifts = await GiftsAsync(sp, person, payments, cancellationToken).ConfigureAwait(false);
         var studioNames = new Dictionary<Guid, string>();
         var teacherNames = await TeacherNamesAsync(sp, payments, cancellationToken).ConfigureAwait(false);
         foreach (var p in payments)
@@ -89,7 +98,8 @@ public sealed class StudentPaymentHistoryClient : IStudentPaymentHistoryClient
                 : await StudioNameAsync(sp, studioNames, p.PayeeId, cancellationToken).ConfigureAwait(false);
             rows.Add(new StudentPaymentRowDto(
                 StudentPaymentRowKind.Payment, p.PaymentId, p.AtUtc, p.Description, p.TenantId, payeeName, isTeacher,
-                isTeacher ? p.PayeeId : null, p.Provider?.ToString(), p.AcceptedMethod, p.AmountKopecks, p.Status, p.RefundedAtUtc, p.RefundReason, p.OrderId, MembershipId: null));
+                isTeacher ? p.PayeeId : null, p.Provider?.ToString(), p.AcceptedMethod, p.AmountKopecks, p.Status, p.RefundedAtUtc, p.RefundReason, p.OrderId, MembershipId: null, p.CardLastDigits,
+                await GiftRowAsync(sp, gifts, p, cancellationToken).ConfigureAwait(false)));
         }
 
         // A class that was drawn from a membership: the booking says which membership covered it, and the visit is taken when the class is over, so only a class that has ended counts.
@@ -105,6 +115,38 @@ public sealed class StudentPaymentHistoryClient : IStudentPaymentHistoryClient
             ? await DebtsAsync(sp, person, cancellationToken).ConfigureAwait(false)
             : [];
         return Page(rows, beforeMonth, studioTime, debts);
+    }
+
+    // Which of these payments bought a gift of this person's. Nothing is asked of Memberships when no payment is for a membership.
+    private static async Task<Dictionary<Guid, BuyerGiftSummary>> GiftsAsync(IServiceProvider sp, PlatformActorId person, IReadOnlyList<PersonPaymentDto> payments, CancellationToken cancellationToken)
+    {
+        var purchaseIds = payments
+            .Select(p => MembershipPurchaseOrderId.TryParsePurchaseId(p.OrderRef, out var id) ? new MembershipPurchaseId(id) : (MembershipPurchaseId?)null)
+            .OfType<MembershipPurchaseId>()
+            .Distinct()
+            .ToList();
+        if (purchaseIds.Count == 0)
+            return [];
+
+        var gifts = await sp.GetRequiredService<GetBuyerGiftsQueryHandler>()
+            .HandleAsync(new GetBuyerGiftsQuery(person, purchaseIds), cancellationToken).ConfigureAwait(false);
+        return gifts.ToDictionary(g => g.PurchaseId);
+    }
+
+    private static async Task<StudentPaymentGift?> GiftRowAsync(IServiceProvider sp, Dictionary<Guid, BuyerGiftSummary> gifts, PersonPaymentDto payment, CancellationToken cancellationToken)
+    {
+        if (!MembershipPurchaseOrderId.TryParsePurchaseId(payment.OrderRef, out var purchaseId) || !gifts.TryGetValue(purchaseId, out var gift))
+            return null;
+
+        // A second payment of one purchase is owed back; it is not the gift, whose link only the payment that stands opens.
+        string? href = null;
+        if (gift.CanBeActivated && payment.Status == PersonPaymentStatus.Paid)
+        {
+            var space = await sp.GetRequiredService<ITenantRepository>().FindAsync(gift.TenantId, cancellationToken).ConfigureAwait(false);
+            href = space is null ? null : $"/s/{space.Slug}/buy/{gift.PlanId}?purchase={gift.PurchaseId}";
+        }
+
+        return new StudentPaymentGift(gift.RecipientName, gift.PlanName, gift.VisitCount, gift.IsUnlimited, href);
     }
 
     // The same reading as the feed's «Потребує дії» (#8215): a booking the person holds for a class that is not over, whose order still has something outstanding. A booking drawn from a

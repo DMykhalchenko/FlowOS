@@ -5,17 +5,20 @@
 
 | field | value |
 |---|---|
-| **Route** | `/admin/gamification` — **a redirect, not a screen** |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Gamification/GamificationPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=enrollments`, «Навчання») |
-| **Layout** | — (nothing renders; the redirect fires on init) |
-| **Auth** | auth (gate) |
-| **Archetype** | none — nothing renders; the history it once showed lives in «Навчання» |
-| **Canon** | [`../../me/feed/spec.md`](../../me/feed/spec.md) → «Навчання» · page-canon §6 (*route → flow collapse*) |
-| **Status** | **The «Досягнення» cell is retired (#6573, DEC-247, D20-A1):** its feed source, row, endpoint, role, ring id and the two module queries behind it are deleted; the history of what a person has earned is in «Навчання» (the streak, the rewards and the badges, #7358). This route is kept only as a redirect there. Retired as a screen earlier (#2506, epic #2473). |
+| **Route** | `/admin/gamification` — «Нагороди»: the owner's reward rules (D52-X45). Behind `Release.Gamification.OwnerRules`; with the flag off it stays a redirect to «Навчання» |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Gamification/GamificationPage.razor` |
+| **Entry** | Меню → Простір → Усе про простір → Люди → «Нагороди», a row after «Ведучі» (never a tile, D52-N18) — D52-X45 |
+| **Layout** | the standard shell: the space chip, the title «Нагороди», the tab line «Правила · за що → що», rows of 60 px with a switch |
+| **Auth** | auth (gate); a studio's rules for a tenant claim, a practitioner's own otherwise |
+| **Archetype** | list with a side sheet — boards `RewardRules` (390), `RewardRuleNew`, `RewardRuleNewBadge`, `RewardRuleEdit` (sheets) and `DeskRewardRuleNew` (the 1440 panel) |
+| **Canon** | the boards above and `docs/ui/redesign/decisions-D52-owner-chat.md` (D52-X45); [`../../me/feed/spec.md`](../../me/feed/spec.md) → «Навчання» for what a student earns |
+| **Status** | **Layers 1–2 of #6274:** the list, the empty state, the entry row, the sheet of a new rule (what it counts: a finished plan · visits · weeks in a row; what it gives: points or a badge, with its sign and description), the sheet of an existing rule (the count, the points and the badge change; what it counts and gives do not), the switch (turns a rule off), the line «Видано за <місяць> · N». The student's «Нагороди» in «Навчання» is layer 3. A free class is made by the domain and is not on these boards; Discount is out of scope (DEC-369, D20-R6). |
 
 ## What this route is
 
-**Nothing renders here.** `/admin/gamification` redirects to **«Навчання»** (`/me/feed?group=enrollments`), so an old link or bookmark lands where the achievement history now is. There is no studio-wide «who is progressing» list any more; one client's achievements are the CRM card's to carry when it needs them (the module query that served it was deleted with the cell — it comes back with that card).
+The owner's answer to «за що → що»: one row per rule — the trigger («За 10 відвідувань», «За будь-який план», «4 тижні поспіль») and the reward in green («→ 50 балів», «→ значок «Випускник»»). A rule that is off is drawn with its switch off; a rule is never deleted and a deactivated one is not edited (DEC-369). «Кожен учень бачить лише свої нагороди.» The line «Видано за <місяць> · N» counts what the owner's rules gave in the calendar month (UTC): the badges and free classes granted by those rules plus their points awards (a ledger entry whose source names the rule); a withdrawal's reversal is not counted.
+
+With the flag off the route is the redirect it was (#2506, #6573): the history of what a person has earned is in «Навчання» (the streak, the rewards and the badges, #7358).
 
 ## Dropped, on purpose and on the record
 
@@ -32,4 +35,5 @@ This spec previously carried an unresolved question, mirroring `docs/ui/sitemap.
 
 ## Discrepancies / backlog
 
-- None for this route: a redirect has no states, no empty case, no next-move of its own. Anything about the achievements surface belongs in [`pages/me/feed/spec.md`](../../me/feed/spec.md).
+- The switch of a rule that is off cannot be turned on again: the domain has `Deactivate` and no reactivate (DEC-369). Asked of the owner on #6274; until it is answered the switch is one-way.
+- Anything about what a student sees of their own rewards belongs in [`pages/me/feed/spec.md`](../../me/feed/spec.md).

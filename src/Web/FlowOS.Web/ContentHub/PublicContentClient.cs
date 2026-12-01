@@ -24,7 +24,9 @@ public sealed record PublicContentPageLink(string Slug, string Title);
 // pages, and those are actor-owned and portable (ADR-0013 dual-scope model), never tenant-scoped —
 // so a row's target is not always `/pages/{tenantSlug}/{slug}`. This carries the resolved href
 // instead of letting the page assume one shape for every row.
-public sealed record StudioContentPageLink(string Title, string Href);
+// D52-X36 — `Excerpt` is the first paragraph of the page's text, without markup, about a hundred characters, cut by the server;
+// null when the page has no text (the row then shows the title alone, no placeholder).
+public sealed record StudioContentPageLink(string Title, string Href, string? Excerpt = null);
 
 public interface IPublicContentClient
 {
@@ -117,12 +119,12 @@ public sealed class PublicContentClient : IPublicContentClient
         var tenant = await tenants.FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
         if (tenant is null) return [];
 
-        var tenantPages = await sp.GetRequiredService<GetTenantContentPagesQueryHandler>().HandleAsync(
-            new GetTenantContentPagesQuery(tenant.Id, ContentPageStatus.Published, PageRequest.Of(1, MaxLinks)),
-            cancellationToken).ConfigureAwait(false);
+        // Published only, newest first, bounded — and WITH the blocks, which the excerpt is cut from (D52-X36).
+        var tenantPages = await sp.GetRequiredService<IContentPageRepository>()
+            .GetPublishedWithBlocksAsync(tenant.Id, MaxLinks, cancellationToken).ConfigureAwait(false);
 
-        var links = tenantPages.Items
-            .Select(p => new StudioContentPageLink(p.Title, $"/pages/{tenantSlug}/{p.Slug}"))
+        var links = tenantPages
+            .Select(p => new StudioContentPageLink(p.Title, $"/pages/{tenantSlug}/{p.Slug.Value}", p.ListExcerpt))
             .ToList();
 
         if (links.Count < MaxLinks)
@@ -141,7 +143,7 @@ public sealed class PublicContentClient : IPublicContentClient
             .HandleAsync(new GetStudioInstructorsQuery(tenantId), ct).ConfigureAwait(false);
 
         var practitioners = sp.GetRequiredService<IPractitionerProfileRepository>();
-        var platformPages = sp.GetRequiredService<GetPlatformContentPagesQueryHandler>();
+        var platformPages = sp.GetRequiredService<IPlatformContentPageRepository>();
 
         // #9975, DEC-139 — a teacher hidden everywhere (an account lock) has no content page listed on a studio's public page; not seeded hides everyone.
         var hiddenEverywhere = await sp.GetRequiredService<IPractitionerHiddenActors>()
@@ -158,13 +160,11 @@ public sealed class PublicContentClient : IPublicContentClient
                 .FindByActorAsync(new PlatformActorId(linkedActorId), ct).ConfigureAwait(false);
             if (profile is not { IsLinkable: true }) continue;
 
-            var pages = await platformPages.HandleAsync(
-                new GetPlatformContentPagesQuery(
-                    new PlatformActorId(linkedActorId), ContentPageStatus.Published, PageRequest.Of(1, remaining - links.Count)),
-                ct).ConfigureAwait(false);
+            var pages = await platformPages
+                .GetPublishedWithBlocksAsync(new PlatformActorId(linkedActorId), remaining - links.Count, ct).ConfigureAwait(false);
 
             var actorSlug = profile.Slug.Value;
-            links.AddRange(pages.Items.Select(p => new StudioContentPageLink(p.Title, $"/p/{actorSlug}/pages/{p.Slug}")));
+            links.AddRange(pages.Select(p => new StudioContentPageLink(p.Title, $"/p/{actorSlug}/pages/{p.Slug.Value}", p.ListExcerpt)));
         }
 
         return links;

@@ -3,7 +3,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IHostEnvironment HostEnvironment
 <!DOCTYPE html>
-<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-theme="@Theme" data-press-sound="@PressSound">
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-theme="@Theme" data-press-sound="@PressSound" data-notify-sound="@NotifySound">
 <head>
     <meta charset="utf-8" />
     @* interactive-widget=resizes-content (#2803): when the on-screen keyboard opens, the browser
@@ -117,6 +117,7 @@
        with the circuit down or rejected, so they can't use Blazor's own @@onclick either; a plain
        same-origin script wiring addEventListener is the only path both CSP and a dead circuit allow. *@
     <script src="js/draft-store.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+    <script src="js/offline-snapshot.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="js/circuit-reconnect.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @if (IsEmbed)
     {
@@ -131,6 +132,8 @@
         <script src="js/theme.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         @* D52-K12 — the quiet pop of a key; reads data-press-sound on <html>. *@
         <script src="js/press-sound.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* D52-X32 — the four event sounds; reads data-notify-sound on <html>. *@
+        <script src="js/sounds.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         <script src="js/attribution.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         <script src="js/consent.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         @* After consent.js — reads window.flowosConsent to gate GTM behind analytics consent (#2636). *@
@@ -185,6 +188,10 @@
         @* #8850 — the «‹» of the public headers: shown only when there is somewhere to go back to inside FlowOS. Delegated and inert on any page
            without a `[data-pub-back]`; plain script for the same reason as the ones above. *@
         <script src="js/public-back.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* D52-G1, DEC-424 — the cover is cropped around the point the owner touched: `data-cover-focus="x,y"` on a cover image becomes its `object-position` (CSSOM, so inline-style CSP never sees it). *@
+        <script src="js/cover-focus.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* Owner 19.11 (SpacePublicShort) — the section column of a public space on a short phone keeps the keys that fit and ends with «Ще»; `data-fold="more"` on the column asks to be measured. *@
+        <script src="js/hero-fold.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         @* #9025 — a tab of a public desk frame replaces its history entry, so Back leaves the page instead of walking the tabs. Delegated and inert
            on any page without a `.pub-desk-tab`; plain script for the same reason as the ones above. *@
         <script src="js/public-tabs.js?v=@FlowOS.Web.AssetVersion.Current"></script>
@@ -209,10 +216,12 @@
 @code {
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
-    // The notice and the GTM meta are by route, not by the presence of a container (D40-K1). An embed path
-    // is never a marketing path, so this also keeps both out of the framed widget (K3).
+    // The notice and the GTM meta are by route (D40-K1), and the notice also needs the GTM container (#7533, D32-L1):
+    // without one no tag can load, so there is nothing to ask consent for. An embed path is never a marketing path,
+    // so this also keeps both out of the framed widget (K3).
     private bool ShowAnalytics =>
-        HttpContext is not null && FlowOS.Web.Analytics.AnalyticsRoutes.IsMarketing(HttpContext.Request.Path);
+        !string.IsNullOrWhiteSpace(Configuration["Analytics:Gtm:ContainerId"])
+        && HttpContext is not null && FlowOS.Web.Analytics.AnalyticsRoutes.IsMarketing(HttpContext.Request.Path);
 
     private FlowOS.Web.Analytics.AnalyticsRouteKind RouteKind =>
         HttpContext is null
@@ -226,6 +235,9 @@
     // parameter, which the loader sets from the host page; anything else is light.
     // D52-K12 — «Звук натискань» is on unless the account says off (UiPreferenceClaims); an embed never plays one.
     private string PressSound => !IsEmbed && HttpContext?.User is { } user && !FlowOS.Web.Localization.UiPreferenceClaims.PressSoundIsOff(user) ? "on" : "off";
+
+    // D52-X32 — «Звук сповіщень» is on unless the account says off; an embed never plays one.
+    private string NotifySound => !IsEmbed && HttpContext?.User is { } user && !FlowOS.Web.Localization.UiPreferenceClaims.NotifySoundIsOff(user) ? "on" : "off";
 
     private string Theme => IsEmbed
         ? (HttpContext?.Request.Query["theme"].ToString() == FlowOS.Web.ThemeCookie.Dark ? FlowOS.Web.ThemeCookie.Dark : FlowOS.Web.ThemeCookie.Light)

@@ -12,12 +12,14 @@ public sealed class MonobankPaymentSettledAfterFailureHostAlertHandler : Payment
 {
     public MonobankPaymentSettledAfterFailureHostAlertHandler(
         IPaymentRepository payments,
+        IOrderRepository orders,
         ITenantHostResolver hostResolver,
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
         IClientRepository clients,
+        HostPushRequester push,
         ILogger<MonobankPaymentSettledAfterFailureHostAlertHandler> logger)
-        : base(payments, hostResolver, reachability, requestNotification, clients, logger)
+        : base(payments, orders, hostResolver, reachability, requestNotification, clients, push, logger)
     {
     }
 

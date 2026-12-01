@@ -268,6 +268,7 @@
                         <CatalogCard Href="@($"/p/{teacher.ProfileSlug}")" Name="@teacher.DisplayName"
                                      Initials="@NameInitials.Of(teacher.DisplayName)" ImageSrc="@AvatarSrc(teacher.ActorId)"
                                      CoverSrc="@(string.IsNullOrEmpty(teacher.MainPhotoRef) ? null : $"/media/{teacher.MainPhotoRef}")"
+                                     CoverFocusX="@teacher.CoverFocusX" CoverFocusY="@teacher.CoverFocusY"
                                      AuraElements="@teacher.Disciplines.Select(x => x.Element).ToList()"
                                      Eyebrow="@TeacherEyebrow(teacher)" Line="@TeacherLine(teacher)" Schedule="@card.Schedule" />
                     }
@@ -306,12 +307,12 @@
         @if (IsStudiosFeed)
         {
             <p class="pd-forprac-text">@Localizer["Directory.ForSpaces.Prompt"]</p>
-            <a class="pd-key" href="/account/sign-in?mode=register&intent=host">@Localizer["Directory.ForSpaces.Action"]</a>
+            <a class="pd-key" href="/account/sign-in?intent=host">@Localizer["Directory.ForSpaces.Action"]</a>
         }
         else
         {
             <p class="pd-forprac-text">@Localizer["Directory.ForPractitioners.Prompt"]</p>
-            <a class="pd-key" href="/account/sign-in?mode=register&intent=teach">@Localizer["Directory.ForPractitioners.Action"]</a>
+            <a class="pd-key" href="/account/sign-in?intent=teach">@Localizer["Directory.ForPractitioners.Action"]</a>
         }
     </div>
 </div>

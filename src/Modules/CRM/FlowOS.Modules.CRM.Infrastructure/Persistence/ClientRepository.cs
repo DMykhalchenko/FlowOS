@@ -29,6 +29,7 @@ public sealed class ClientRepository : IClientRepository
     public async Task<IReadOnlyList<Client>> GetByLinkedActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => await _db.Clients
             .Where(c => c.LinkedActorId == actorId && !c.IsErased)
+            .OrderBy(c => c.TenantId).ThenBy(c => c.Id) // #11449 — a stable order for the spaces of one person (the screens re-sort by the name they show)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -71,6 +72,7 @@ public sealed class ClientRepository : IClientRepository
         => await _db.Clients
             .Where(c => c.TenantId == tenantId && c.RelationshipStartedAt >= from && c.RelationshipStartedAt <= to)
             .OrderByDescending(c => c.RelationshipStartedAt)
+            .ThenBy(c => c.Id) // #11449 — an import stamps one instant on many clients; the id keeps their order between reads
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -119,6 +121,9 @@ public sealed class ClientRepository : IClientRepository
 
         return query.CountAsync(cancellationToken);
     }
+
+    public Task<int> CountActiveAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => _db.Clients.CountAsync(c => c.TenantId == tenantId && c.Status == ClientStatus.Active && !c.IsErased, cancellationToken);
 
     public Task AddAsync(Client client, CancellationToken cancellationToken)
     {

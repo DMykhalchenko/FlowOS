@@ -459,7 +459,7 @@ public class SeedingTests
     [Fact]
     public void VerificationStandExtrasScenario_EveryAccount_LivesUnderTheMarkerDomain()
     {
-        string[] emails = [VerificationStandExtrasScenario.EmptyTeacherEmail, VerificationStandExtrasScenario.SoloTeacherEmail];
+        string[] emails = [VerificationStandExtrasScenario.EmptyTeacherEmail, VerificationStandExtrasScenario.SoloTeacherEmail, VerificationStandExtrasScenario.LastWayEmail, VerificationStandExtrasScenario.TwoWaysEmail];
 
         Assert.All(emails, e => Assert.EndsWith("@" + VerificationStandScenario.EmailDomain, e));
         Assert.Equal(emails.Length, emails.Distinct().Count());

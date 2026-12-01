@@ -11,8 +11,7 @@
     color: var(--sumi-3, #897e6c);
 }
 
-.mp-row,
-.mp-add {
+.mp-row {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -60,16 +59,32 @@
     color: var(--sumi-3);
 }
 
-.mp-add {
-    min-height: 52px;
-    justify-content: space-between;
-    font-size: 15px;
-    font-weight: 600;
+.mp-new {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 10px;
+    padding: 4px 0 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 16px;
     color: var(--take-ink);
+    text-decoration: none;
+}
+
+.mp-new-ring {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    box-sizing: border-box;
+    border: 1px solid var(--take);
+    border-radius: 50%;
 }
 
 .mp-row:focus-visible,
-.mp-add:focus-visible {
+.mp-new:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }

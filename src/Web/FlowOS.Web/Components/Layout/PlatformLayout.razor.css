@@ -5,6 +5,11 @@
     min-height: 0;
 }
 
+/* A page that is not a list scrolls as a whole in the content area, so the frame is as tall as the page. At `height: 100%` it kept the height of the area while the page overflowed it: the overflow still scrolled, but the content area's reserve for the dock and its fade (its padding-bottom) lay after the 100 % box and not after the page, so the end of the page came to rest under the fade (measured at 390 px: the studio card, 576 px frame under 1032 px of content, last line 148 px below the fade's top). */
+.plf:not(:has(.flow-list-page)) {
+    height: auto;
+}
+
 .plf-body {
     min-width: 0;
 }
@@ -70,10 +75,13 @@
         align-items: stretch;
     }
 
+    /* #11547 — the tree scrolls by itself and is a resting body, so it reserves the dock's footprint and its fade (--dock-fade-h, radzen-theme.css): its last entry rests above the fade, not under it
+       (1440x900: the last entry ended at 871 px under a fade whose top is at 728). */
     .plf:has(.flow-list-page) ::deep .fmd.fmd-detail-open > .fmd-master {
         min-height: 0;
         overflow-x: hidden;
         overflow-y: auto;
+        padding-bottom: var(--dock-fade-h);
     }
 }
 

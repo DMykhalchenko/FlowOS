@@ -55,6 +55,7 @@ NotificationsDbContext.PushSubscription	unclassified - no token, no mechanism na
 NotificationsDbContext.TenantNotificationDefaults	unclassified - no token, no mechanism named yet
 PaymentsDbContext.Order	held by the order-subject advisory lock (ADR-0029 row 9)
 PaymentsDbContext.PaymentProviderConnection	unclassified - no token, no mechanism named yet
+PaymentsDbContext.PractitionerPaymentPolicy	primary key (actor_id): one row per person; the only state is the two rules she last saved, so two of her own tabs racing is last-write-wins by intent and the next read shows the truth - #11745
 PaymentsDbContext.QueuedMonobankCallback	unclassified - raises no events, changes state through its own methods, no token, no mechanism named yet (#8833)
 PaymentsDbContext.StoredPaymentMethod	unclassified - no token, no mechanism named yet
 PaymentsDbContext.TenantPaymentPolicy	unclassified - raises no events, changes state through its own methods, no token, no mechanism named yet (#8833)

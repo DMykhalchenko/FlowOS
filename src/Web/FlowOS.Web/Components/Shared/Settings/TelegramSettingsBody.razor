@@ -18,6 +18,7 @@
 @inject ITelegramAdminClient TelegramClient
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@inject ILogger<TelegramSettingsBody> Logger
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -98,6 +99,7 @@ else
     @if (_sheet is Sheet.Detail or Sheet.Channel && _status is { IsConnected: true })
     {
         <FlowSheet CssClass="tsb-sheet" Label="@Localizer["TelegramSettings.ChannelName"]" OnClose="CloseSheet">
+          <div class="tsb-panel">
             @if (_sheet == Sheet.Detail)
             {
                 <h2 class="tsb-sheet-title">@Localizer["TelegramSettings.ChannelName"]</h2>
@@ -144,7 +146,6 @@ else
                         </div>
                     }
                 }
-                <button type="button" class="tsb-link" name="telegram-add-channel" @onclick="OpenChannelStep">@Localizer["TelegramSettings.AddChannel"]</button>
                 <button type="button" class="tsb-danger" name="telegram-disconnect" @onclick="() => ShowSheet(Sheet.DisconnectConfirm)">@Localizer["TelegramSettings.DisconnectBot"]</button>
                 @SheetMessage
             }
@@ -169,6 +170,9 @@ else
                 }
                 @SheetMessage
             }
+            @* From 1024 px the sheet is the right-hand panel and the shared dock is not drawn; the keys are the foot of this panel, at its bottom edge (board DeskIntegrationsTelegramOn, D52-K19, #11183 — an EnterOver sheet brings its own). *@
+            <FlowPanelActions />
+          </div>
         </FlowSheet>
     }
 
@@ -297,6 +301,8 @@ else
                 keys.Add(Key(Shared["Common.Done"].Value, () => { ShowSheet(Sheet.Token); return Task.CompletedTask; }));
                 break;
             case Sheet.Detail:
+                // D52-X6 (#11183, D52-K19, boards IntegrationsTelegramOn*): adding a channel is dock key 1, «Готово» key 3 — not a line at the end of the list of channels, which goes under the dock.
+                keys.Add(new DockKey(Localizer["TelegramSettings.AddChannel"].Value, "plus", EventCallback.Factory.Create(this, OpenChannelStep), DockKeyKind.Default));
                 keys.Add(Key(Shared["Common.Done"].Value, () => { CloseSheet(); return Task.CompletedTask; }));
                 break;
             case Sheet.Channel:
@@ -523,10 +529,13 @@ else
 
         // Reuses the same shareOrCopy primitive PublicCalendarFeedSettingsBody's subscribe-URL copy
         // already loads — no new clipboard mechanism for this second call site.
-        var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        var module = await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        if (module is null)
+            return;
+
         await using (module.ConfigureAwait(false))
         {
-            var result = await module.InvokeAsync<string>("shareOrCopy", ConfirmCommand(_issuedCode), Localizer["TelegramSettings.AnnouncementChannelsHeading"].Value);
+            var result = await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", ConfirmCommand(_issuedCode), Localizer["TelegramSettings.AnnouncementChannelsHeading"].Value);
             if (result is "copied" or "shared")
                 _message = Localizer["TelegramSettings.ConfirmCommandCopied"];
         }

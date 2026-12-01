@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -21,7 +22,9 @@ public sealed record CreateWalkInBookingCommand(
     bool SlotStatusIsBookingOpen,
     Guid? MembershipId = null,
     // #7370 — the class's format; a person admitted on the spot to a hybrid class is in the hall.
-    ClassFormat SlotFormat = ClassFormat.InPerson);
+    ClassFormat SlotFormat = ClassFormat.InPerson,
+    // #7673 (R1) — see CreateBookingCommand.SlotIsConfidential: this is the Client route too.
+    bool SlotIsConfidential = false);
 
 public sealed class CreateWalkInBookingHandler
 {
@@ -41,6 +44,9 @@ public sealed class CreateWalkInBookingHandler
 
     public async Task<BookingDto> HandleAsync(CreateWalkInBookingCommand command, CancellationToken cancellationToken)
     {
+        if (command.SlotIsConfidential)
+            throw new InvalidOperationException(DomainErrorCodes.Booking.ConfidentialClassHasNoClient);
+
         if (_membershipValidation is not null)
         {
             await _membershipValidation.ValidateForBookingAsync(command.TenantId, command.MembershipId, command.SlotId.Value, cancellationToken)

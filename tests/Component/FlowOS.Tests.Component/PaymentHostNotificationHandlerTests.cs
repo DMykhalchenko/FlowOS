@@ -97,7 +97,8 @@ public sealed class PaymentHostNotificationHandlerTests
             Substitute.For<ITenantNotificationDefaultsRepository>(),
             TimeProvider.System);
 
-        var reachability = HostReachability.For(host, telegramBound);
+        var reachability = HostReachability.For(
+            order is { Payee.Kind: ConnectionOwnerKind.Practitioner } ? new PlatformActorId(order.Payee.Id) : host, telegramBound);
 
         var clients = Substitute.For<IClientRepository>();
         clients.FindAsync(Arg.Any<ClientId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
@@ -111,19 +112,21 @@ public sealed class PaymentHostNotificationHandlerTests
         slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(slot));
 
+        var push = new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance);
+
         PaymentHostNotificationHandler handler = route switch
         {
             Route.Card => new PaymentCompletedHostNotificationHandler(
-                payments, orders, hostResolver, reachability, request, clients, bookings, slots,
+                payments, orders, hostResolver, reachability, request, clients, bookings, slots, push,
                 NullLogger<PaymentCompletedHostNotificationHandler>.Instance),
             Route.Monobank => new MonobankPaymentCompletedHostNotificationHandler(
-                payments, orders, hostResolver, reachability, request, clients, bookings, slots,
+                payments, orders, hostResolver, reachability, request, clients, bookings, slots, push,
                 NullLogger<MonobankPaymentCompletedHostNotificationHandler>.Instance),
             Route.Pos => new PosChargeCompletedHostNotificationHandler(
-                payments, orders, hostResolver, reachability, request, clients, bookings, slots,
+                payments, orders, hostResolver, reachability, request, clients, bookings, slots, push,
                 NullLogger<PosChargeCompletedHostNotificationHandler>.Instance),
             Route.Cash => new PaymentAcceptedHostNotificationHandler(
-                payments, orders, hostResolver, reachability, request, clients, bookings, slots,
+                payments, orders, hostResolver, reachability, request, clients, bookings, slots, push,
                 NullLogger<PaymentAcceptedHostNotificationHandler>.Instance),
             _ => throw new ArgumentOutOfRangeException(nameof(route)),
         };
@@ -384,6 +387,31 @@ public sealed class PaymentHostNotificationHandlerTests
         Assert.Equal(
             NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, slot.Id.Value),
             parameters[NotificationParameterKeys.TargetRoute]);
+    }
+
+    // #11704 — a renter's class in the studio's hall: the order carries the studio's tenant and names the practitioner as payee. They are told, the studio is not, and the key opens the class itself.
+    [Theory]
+    [InlineData(Route.Card)]
+    [InlineData(Route.Monobank)]
+    [InlineData(Route.Pos)]
+    [InlineData(Route.Cash)]
+    public async Task HandleAsync_APractitionersOrder_TellsThem_AndNotTheStudio(Route route)
+    {
+        var tenantId = TenantId.New();
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        var slot = AFutureSlot(tenantId, "Ранкова хатха");
+        var booking = ABookingOf(tenantId, slot);
+        var order = Order.Create(tenantId, ConnectionOwner.Practitioner(teacher), PaymentClientId.ForCrmClient(Guid.NewGuid()), BookingPaymentOrderId.For(booking.Id.Value), 50000, "Yoga class", ClassStart.AddDays(-2));
+        var payment = ASettledPayment(tenantId, order, route);
+        var built = Build(route, payment, order, new PlatformActorId(Guid.NewGuid()), booking: booking, slot: slot);
+
+        await built.Handler.HandleAsync(ASettlementMessage(route, tenantId, payment.Id.Value), default);
+
+        Assert.Equal(2, built.Attempted.Count);
+        Assert.All(built.Attempted, a => Assert.Equal($"actor:{teacher.Value}", a.RecipientRef));
+        Assert.Equal(
+            NotificationTarget.ForBookingHost(BookingHostRecipientKind.LinkedInstructor, slot.Id.Value),
+            built.Attempted[0].Parameters[NotificationParameterKeys.TargetRoute]);
     }
 
     // The control: an order that is not a booking's (a membership, a shop order — here the harness's own «booking-1», which is no id) carries no class, and the row keeps the key «Відкрити».

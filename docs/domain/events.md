@@ -647,6 +647,78 @@ the latter.
 Platform-scoped (`IPlatformOwned`): these events carry no TenantId. `StudioHintId` is an optional
 reference to a studio the student named — a reference, not ownership (ADR-0016). TRC-INTEREST-001.
 
+### ContactAsked
+- Classification: Domain Event
+- Description: A space or a teacher asked a person who keeps their contact closed to open it («Попросити контакти», DEC-422, D52-V3, #11042).
+- Producer Context: Relationships (`ContactRequest`)
+- Consumer Contexts: Notifications — `ContactAskedActionItemHandler` (Web, #11042) opens a `ContactAsk` item in the person's «Потребує дії» (`actor:<PlatformActorId>`; tenant = the space for a space asker, none for a teacher; no deadline; unique per request, so a redelivery opens no second one)
+- Required Data: ContactRequestId, StudentId (the person asked), Asker (`ContactAskerRef`: Space or Teacher and a Guid), RequestedBy, Reason (optional, at most 500 characters), OccurredAtUtc
+- Tenant Requirements: none — platform-scoped, the person owns it (`IPlatformOwned`); the asking space is a Guid inside `ContactAskerRef`, never a `TenantId`
+- Idempotency Considerations: dedupe by ContactRequestId
+
+### ContactAskOpened
+- Classification: Domain Event
+- Description: The person answered «Відкрити» and chose the channels to open (flags only, never the contact). The asker is not told which.
+- Producer Context: Relationships (`ContactRequest`)
+- Consumer Contexts: Notifications — `ContactAskOpenedActionItemHandler` (Web, #11042) closes the request's item as Done. The person's switches are turned on by `OpenContactRequestHandler` in the same commit (DEC-422 item 6), not by a consumer of this event
+- Required Data: ContactRequestId, StudentId, Asker, OpensPhone, OpensEmail, OccurredAtUtc
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: dedupe by ContactRequestId
+
+### ContactAskDeclined
+- Classification: Domain Event
+- Description: The person answered «Не зараз». The same asker may not ask the same person again for 30 days from this moment (INV-REL-015).
+- Producer Context: Relationships (`ContactRequest`)
+- Consumer Contexts: Notifications — `ContactAskDeclinedActionItemHandler` (Web, #11042) closes the request's item as Done
+- Required Data: ContactRequestId, StudentId, Asker, OccurredAtUtc
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: dedupe by ContactRequestId
+
+### ContactAskExpired
+- Classification: Domain Event
+- Description: An ask nobody answered for 30 days lapsed (DEC-422 item 10, owner D52-X7a). The person's row leaves «Потребує дії»; the asker reads «запит без відповіді» and may ask again at once — no waiting time, unlike a decline.
+- Producer Context: Relationships (`ContactRequest`, by `ExpireContactRequestsHandler`, run hourly by `ContactRequestExpiryWorker`)
+- Consumer Contexts: Notifications — `ContactAskExpiredActionItemHandler` (Web, #11042) closes the request's item as Expired
+- Required Data: ContactRequestId, StudentId, Asker, OccurredAtUtc
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: dedupe by ContactRequestId; an expired request is not found by the sweep again
+
+### StudentContactOfferMade
+- Classification: Domain Event
+- Description: The one-time offer to show the contact to the person's teachers was made (DEC-422 item 7, D52-V4, D52-X7b). Raised by `OfferContactOnceHandler`, run every 30 minutes by `ContactOfferWorker` behind `Release.Account.ContactOfferOnce`, for a profile created before the DEC-391 migration whose phone and e-mail are both closed to teachers and that was never offered.
+- Producer Context: Relationships (`StudentProfile`)
+- Consumer Contexts: Notifications — `ContactOfferMadeActionItemHandler` (Web, #11042) opens the `ContactOffer` item for the person, with no space, about their profile
+- Required Data: ActorId, ProfileId, OccurredAt (no contact value)
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: the aggregate offers once (`ContactOffer` is no longer null); the item is unique per subject, so a redelivery opens nothing
+
+### StudentContactOfferExpired
+- Classification: Domain Event
+- Description: The one-time offer was not answered for 30 days (D52-X7c) and counts as declined: the state is Declined, so it is never made again. Raised by `ExpireContactOffersHandler`, run by `ContactOfferWorker` behind `Release.Account.ContactOfferOnce`.
+- Producer Context: Relationships (`StudentProfile`)
+- Consumer Contexts: Notifications — `ContactOfferExpiredActionItemHandler` (Web) closes the item as Expired (lapsed)
+- Required Data: ActorId, ProfileId, OccurredAt
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: dedupe by ProfileId; a Declined profile is not found by the sweep again
+
+### StudentContactOfferDeclined
+- Classification: Domain Event
+- Description: The person answered «Не зараз»: the offer is never made again.
+- Producer Context: Relationships (`StudentProfile`)
+- Consumer Contexts: Notifications — `ContactOfferDeclinedActionItemHandler` (Web) closes the item as Expired by the person («відкладено», board ActualContact)
+- Required Data: ActorId, ProfileId, OccurredAt
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: dedupe by ProfileId
+
+### StudentContactOfferOpened
+- Classification: Domain Event
+- Description: The person answered «Показати» and chose the channels to show to TEACHERS (flags only, never the contact). The spaces' switches are not touched (D52-X7b).
+- Producer Context: Relationships (`StudentProfile`)
+- Consumer Contexts: Notifications — `ContactOfferOpenedActionItemHandler` (Web) closes the item as Done
+- Required Data: ActorId, ProfileId, OpensPhone, OpensEmail, OccurredAt
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: dedupe by ProfileId
+
 ### SessionInterestRequested
 - Classification: Domain Event
 - Description: A student asked a practitioner for a session at a specific future day/time, in a chosen format (individual or group, #6768); no slot needs to exist.
@@ -887,6 +959,15 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Required Data: TenantId, PaymentId, ProviderOrderRef, RefundOfPaymentId, FailureCode, OccurredAt
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: guarded by `IsSettleable` — a non-settleable row throws rather than re-raising
+
+### PaymentRefundUnconfirmed
+- Classification: Domain Event
+- Description: A refund attempt the provider could not confirm for the time the studio configured (`Payments:Refunds:UnconfirmedAfterHours`, 24 h by default; LiqPay answers «unknown» to most) is flagged for the host, and the status sweep stops asking about it (#10937 layer 7, owner 22.11). Raised on the Refund-kind row itself; the row stays `Pending` and keeps the order's refund slot, because the money may already have left, and the original charge stays `RefundOwed`. The host then chooses «Повернення пройшло» (`PaymentRefundConfirmed`, attested by a person) or «Не пройшло» (`PaymentRefundRejected`, code `refund.host_reported_not_made`).
+- Producer Context: Payments
+- Consumer Contexts: none. Justified absence: the host's «Потребує дії» row for the owed refund already exists and is only re-read as «повернення не підтверджено» (`RefundUnconfirmedAt` on the attempt, `ActionItemsClient`), so nothing needs to react to the flag itself; the two outcomes above close the row through the existing handlers.
+- Required Data: TenantId, PaymentId, OrderId, RefundOfPaymentId, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: `MarkRefundUnconfirmed` is idempotent and keeps the first flag's time, so a repeat sweep raises no second event
 
 ### PaymentExpired
 - Classification: Domain Event

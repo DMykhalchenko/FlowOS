@@ -539,9 +539,9 @@
     {
         try
         {
-            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/social-links.js?v={FlowOS.Web.AssetVersion.Current}");
+            _module ??= await OptionalJsModule.ImportAsync(JS, "social-links", Logger);
             // No Clipboard API (insecure context) or refused: the full URL is selectable in the row, which is the fallback.
-            if (!await _module.InvokeAsync<bool>("copyText", FullProfileUrl))
+            if (!await OptionalJsModule.InvokeAsync<bool>(_module, Logger, "copyText", FullProfileUrl))
                 return;
         }
         catch (JSDisconnectedException)

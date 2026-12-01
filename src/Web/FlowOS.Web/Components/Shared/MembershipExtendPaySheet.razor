@@ -9,6 +9,7 @@
 @inject StudioTime StudioTime
 @inject NavigationManager Nav
 @inject ShellDockState Dock
+@inject TimeProvider Clock
 @inject IJSRuntime JS
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ILogger<MembershipExtendPaySheet> Logger
@@ -127,7 +128,7 @@
     {
         try
         {
-            using var timer = new PeriodicTimer(PollInterval);
+            using var timer = new PeriodicTimer(PollInterval, Clock);
             var until = StudioTime.UtcNow.Add(LinkLifetime);
             while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
             {
@@ -176,9 +177,12 @@
         if (_checkout?.Checkout?.MonobankRedirectUrl is not { } url)
             return;
 
-        var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        var module = await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        if (module is null)
+            return;
+
         await using (module.ConfigureAwait(false))
-            await module.InvokeAsync<string>("shareOrCopy", url, Extended.ClientName);
+            await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", url, Extended.ClientName);
     }
 
     public void Dispose()

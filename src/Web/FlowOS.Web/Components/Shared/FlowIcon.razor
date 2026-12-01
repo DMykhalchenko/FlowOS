@@ -4,25 +4,6 @@
    Optical tiers: sm (≤18 px) minimal · md (19–27 px) moderate detail · lg (≥28 px) full detail.
    viewBox 24×24, 2 px padding, live area 20×20.
    Trace ID: TRC-ICON-SYSTEM-001, TRC-ICON-ADAPTER-001 *@
-@inject IIconRegistry Registry
-
-@if (_solarIcon is not null)
-{
-    <svg xmlns="http://www.w3.org/2000/svg"
-         viewBox="@_solarIcon.ViewBox"
-         width="@Size" height="@Size"
-         role="@(Decorative ? null : "img")"
-         aria-label="@(Decorative ? null : Name)"
-         aria-hidden="@(Decorative ? "true" : null)"
-         pointer-events="none">
-        @if (HasState) { @StateDefs }
-        @if (HasState) { <g mask="url(#@_maskId)">@((MarkupString)_solarIcon.Body)</g> } else { @((MarkupString)_solarIcon.Body) }
-        @if (HasState) { @StateSign }
-    </svg>
-}
-else
-{
-
 <svg xmlns="http://www.w3.org/2000/svg"
      viewBox="0 0 24 24"
      width="@Size" height="@Size"
@@ -31,13 +12,13 @@ else
      stroke-width="@_sw"
      stroke-linecap="round"
      stroke-linejoin="round"
-     role="@(Decorative ? null : "img")"
-     aria-label="@(Decorative ? null : Name)"
-     aria-hidden="@(Decorative ? "true" : null)"
+     role="@(_hidden ? null : "img")"
+     aria-label="@(_hidden ? null : Label)"
+     aria-hidden="@(_hidden ? "true" : null)"
      pointer-events="none">
     @if (HasState) { @StateDefs }
     @{ RenderFragment glyph = @<text>
-    @switch (Name)
+    @switch (_glyph)
     {
         // ── Role icons (#2653, redrawn #4798) — the owner's OWN artwork, used as drawn: the three
         // glyphs below are the vector outlines of docs/ui/components/FlowIcon/reference/role-*.svg,
@@ -317,10 +298,10 @@ else
             <path d="M10,17 C10,18.1 10.9,19 12,19 C13.1,19 14,18.1 14,17" fill="none"/>
             break;
 
-        @* D52-N12 — the «Вийти» button of the «Меню» panel's personal block: the power glyph (lucide `power`), drawn by the board DeskMenuOwner. *@
+        @* D52-N12 — the «Вийти» button of the «Меню» panel's personal block: the power glyph, drawn on the board IconRedraw (D33-I4). *@
         case "power":
-            <path d="M12 2v10" fill="none"/>
-            <path d="M18.4 6.6a9 9 0 1 1-12.77.04" fill="none"/>
+            <path d="M12 3.5v7.5" fill="none"/>
+            <path d="M7.2 6.2a7.8 7.8 0 1 0 9.6 0" fill="none"/>
             break;
 
         case "notification":
@@ -473,7 +454,6 @@ else
             break;
 
         case "mail":
-        case "email":
             <rect x="3" y="5" width="18" height="14" rx="2"/>
             <polyline points="3.5,7.5 12,13 20.5,7.5" fill="none"/>
             break;
@@ -490,11 +470,9 @@ else
             break;
 
         case "crown":
-            @* #6490 — FlowAccountMenu's «Розблокувати Pro» row, moved here from the retired workspace-grid
-               tile it replaces (WorkspaceTileIcons' own "lucide: crown" glyph, reused verbatim for visual
-               continuity). Raw Lucide path data (24×24), not hand-drawn like this file's other cases. *@
-            <path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/>
-            <path d="M5 21h14"/>
+            @* #6490 — FlowAccountMenu's «Розблокувати Pro» row. Drawn anew on the board IconRedraw (D33-I4). *@
+            <path d="M3.5 8.5l4.5 4 4-7 4 7 4.5-4-1.8 9.5H5.3z"/>
+            <path d="M5.8 21h12.4"/>
             break;
 
         case "phone":
@@ -650,31 +628,25 @@ else
             <path d="M4,21 C4,17 7.6,14 12,14 C16.4,14 20,17 20,21" fill="none"/>
             break;
 
-        case "teacher-profile":
-            <circle cx="12" cy="6" r="3.5"/>
-            <path d="M5,19 C5,15.5 8,13 12,13 C16,13 19,15.5 19,19" fill="none"/>
-            break;
-
-        @* #7181 — everything about a studio↔practitioner collaboration is a HANDSHAKE; the corner mark
-           says which kind (join = plus, lease = a building, rent = a coin). The handshake outline is
-           Lucide's "handshake" (ISC licence, compatible with Apache-2.0; https://lucide.dev/license),
-           redrawn here as inline strokes like every other glyph in this file. *@
+        @* #7181 — everything about a studio↔practitioner collaboration is a HANDSHAKE; the corner mark says which kind
+           (join = plus, lease = a building, rent = a coin). The handshake is the board IconRedraw's own drawing (two cuffs
+           and a closed clasp), not a library glyph (D33-I4). *@
         case "studio-collaboration":
         case "collaboration":
-            <path d="m11 17 2 2a1 1 0 1 0 3-3"/>
-            <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/>
-            <path d="m21 3 1 11h-2"/>
-            <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/>
-            <path d="M3 4h8"/>
+            <path d="M2.5 8h3.2v8H2.5z"/>
+            <path d="M18.3 8h3.2v8h-3.2z"/>
+            <path d="M5.7 9l3.6-1.8h4.2l2.6 2.2h2.2v5.6h-2.4l-3 3h-2.4L5.7 14.2z"/>
+            <path d="M9.6 11.4l3.4 3.4"/>
+            <path d="M12 9.6l3.4 3.4"/>
             break;
 
         case "collaboration-join":
             <g transform="scale(.78)">
-                <path d="m11 17 2 2a1 1 0 1 0 3-3"/>
-                <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/>
-                <path d="m21 3 1 11h-2"/>
-                <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/>
-                <path d="M3 4h8"/>
+                <path d="M2.5 8h3.2v8H2.5z"/>
+                <path d="M18.3 8h3.2v8h-3.2z"/>
+                <path d="M5.7 9l3.6-1.8h4.2l2.6 2.2h2.2v5.6h-2.4l-3 3h-2.4L5.7 14.2z"/>
+                <path d="M9.6 11.4l3.4 3.4"/>
+                <path d="M12 9.6l3.4 3.4"/>
             </g>
             <circle cx="18.5" cy="18.5" r="4.5" fill="var(--paper, #fff)"/>
             <path d="M18.5 16v5M16 18.5h5"/>
@@ -682,11 +654,11 @@ else
 
         case "collaboration-lease":
             <g transform="scale(.78)">
-                <path d="m11 17 2 2a1 1 0 1 0 3-3"/>
-                <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/>
-                <path d="m21 3 1 11h-2"/>
-                <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/>
-                <path d="M3 4h8"/>
+                <path d="M2.5 8h3.2v8H2.5z"/>
+                <path d="M18.3 8h3.2v8h-3.2z"/>
+                <path d="M5.7 9l3.6-1.8h4.2l2.6 2.2h2.2v5.6h-2.4l-3 3h-2.4L5.7 14.2z"/>
+                <path d="M9.6 11.4l3.4 3.4"/>
+                <path d="M12 9.6l3.4 3.4"/>
             </g>
             <path d="M13 22v-6l4-3 4 3v6z" fill="var(--paper, #fff)"/>
             <path d="M16 22v-3h2v3"/>
@@ -694,11 +666,11 @@ else
 
         case "collaboration-rent":
             <g transform="scale(.78)">
-                <path d="m11 17 2 2a1 1 0 1 0 3-3"/>
-                <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/>
-                <path d="m21 3 1 11h-2"/>
-                <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/>
-                <path d="M3 4h8"/>
+                <path d="M2.5 8h3.2v8H2.5z"/>
+                <path d="M18.3 8h3.2v8h-3.2z"/>
+                <path d="M5.7 9l3.6-1.8h4.2l2.6 2.2h2.2v5.6h-2.4l-3 3h-2.4L5.7 14.2z"/>
+                <path d="M9.6 11.4l3.4 3.4"/>
+                <path d="M12 9.6l3.4 3.4"/>
             </g>
             <circle cx="18" cy="18" r="4.5" fill="var(--paper, #fff)"/>
             <circle cx="18" cy="18" r="1.6"/>
@@ -1147,6 +1119,40 @@ else
             <path d="M12,3.5 C14.4,6 15.6,9 15.6,12 C15.6,15 14.4,18 12,20.5 C9.6,18 8.4,15 8.4,12 C8.4,9 9.6,6 12,3.5 Z" fill="none"/>
             break;
 
+        @* D33-I3 (DEC-300, #7548) — the six bases of the 14 base+state pairs, drawn on the board IconAudit
+           so the top-right corner (18.5, 5.5 ± 5.6) carries no meaning: nothing of the base is drawn there,
+           and the ⌀11.2 cut-out of a State removes nothing it would miss. `calendar`, `mail` and `bell` keep
+           their own glyph without a State (D33-K-I2: the other names are not touched) and take these
+           drawings only when a State is set; `person`, `studio` and `ticket` had no glyph before. *@
+        case "pair:calendar":
+            <rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/>
+            <path d="M3.5 9.5h17M8 3v4M16 3v4"/>
+            break;
+
+        case "pair:person":
+            <circle cx="10" cy="8.5" r="3.5"/>
+            <path d="M3.5 20.5a6.5 6.5 0 0 1 13 0"/>
+            break;
+
+        case "pair:mail":
+            <rect x="3" y="6" width="18" height="13" rx="2.5"/>
+            <path d="M3.5 7.5l8.5 6 8.5-6"/>
+            break;
+
+        case "pair:studio":
+            <path d="M4 20.5V9.5l8-5.5 8 5.5v11M3 20.5h18M10 20.5v-5h4v5"/>
+            break;
+
+        case "pair:ticket":
+            <path d="M3.5 8h17v3a1.8 1.8 0 0 0 0 3.6v3.4h-17v-3.4a1.8 1.8 0 0 0 0-3.6z"/>
+            <path d="M14.5 8.5v9"/>
+            break;
+
+        case "pair:bell":
+            <path d="M6 16.5v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/>
+            <path d="M10 20.5a2 2 0 0 0 4 0"/>
+            break;
+
         // ── Fallback ───────────────────────────────────────────────────────
         default:
             <circle cx="12" cy="12" r="9"/>
@@ -1159,8 +1165,6 @@ else
     @if (HasState) { @StateSign }
 </svg>
 
-}
-
 @code {
     [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
 
@@ -1172,11 +1176,36 @@ else
     // decorates a labelled parent.
     [Parameter] public bool Decorative { get; set; }
 
+    // D33-I5 (DEC-300) — what an icon announces is a sentence for a person, never its key. An icon with no
+    // Label is aria-hidden: it sits beside text, or inside a button that carries the aria-label itself.
+    // Only a standalone icon that must say something passes a Label.
+    [Parameter] public string? Label { get; set; }
+
+    private bool _hidden => Decorative || string.IsNullOrWhiteSpace(Label);
+
     // D33-I2 (DEC-300) — an optional status mark in the top-right corner. None (default) renders the
     // base glyph unchanged; any other value cuts a ⌀11.2 hole behind a ⌀6.6 sign at (18.5, 5.5).
     [Parameter] public FlowIconState State { get; set; } = FlowIconState.None;
 
     private bool HasState => State != FlowIconState.None;
+
+    // D33-I3 (#7548) — the bases that have a drawing of their own for the base+state pairs. `person`,
+    // `studio` and `ticket` have no other glyph (they drew the fallback circle); `calendar`, `mail` and
+    // `bell` keep theirs unless a State is set, so the ~118 names the pair package does not own render
+    // as before.
+    private static readonly HashSet<string> PairBases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "calendar", "person", "mail", "studio", "ticket", "bell",
+    };
+
+    private static readonly HashSet<string> PairOnlyBases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "person", "studio", "ticket",
+    };
+
+    private string _glyph => PairBases.Contains(Name) && (HasState || PairOnlyBases.Contains(Name))
+        ? "pair:" + Name.ToLowerInvariant()
+        : Name;
 
     // A per-INSTANCE mask id (D33-K-I2): two FlowIcon on one page must not share a <mask> — a shared id
     // would make the first instance's cut-out clip the second. Built once per component, stable across
@@ -1188,33 +1217,32 @@ else
 
     // The sign itself (not masked): the base's own weight and currentColor, except the take/fire dots,
     // which carry the only colour in the set (D33-I2). stroke attrs are set here, not inherited, so the
-    // sign renders the same over a Solar body (whose <svg> sets no stroke-width) as over a hand glyph.
+    // sign draws with its own weight whatever the base sets.
     private RenderFragment StateSign => @<g fill="none" stroke="currentColor" stroke-width="@_sw" stroke-linecap="round" stroke-linejoin="round">
         @switch (State)
         {
+            @* The signs are the board IconAudit's, not an approximation: a ⌀6.2–6.6 mark inside the ⌀11.2 cut-out. *@
             case FlowIconState.Plus:
-                <path d="M18.5 3.3V7.7M16.3 5.5H20.7" />
+                <path d="M18.5 2.4v6.2M15.4 5.5h6.2" />
                 break;
             case FlowIconState.Check:
-                <path d="M16.6 5.6 18 7l2.4-2.9" />
+                <path d="M15.6 5.6l2 2 3.6-3.8" />
                 break;
             case FlowIconState.Clock:
-                <circle cx="18.5" cy="5.5" r="2.7" />
-                <path d="M18.5 5.5V4M18.5 5.5l1.3 .8" />
+                <circle cx="18.5" cy="5.5" r="3.3" />
+                <path d="M18.5 3.8v1.8l1.2.8" />
                 break;
             case FlowIconState.Cross:
-                <path d="M16.8 3.8 20.2 7.2M20.2 3.8 16.8 7.2" />
+                <path d="M16.3 3.3l4.4 4.4M20.7 3.3l-4.4 4.4" />
                 break;
             case FlowIconState.TakeDot:
-                <circle cx="18.5" cy="5.5" r="2.2" fill="var(--take)" stroke="none" />
+                <circle cx="18.5" cy="5.5" r="2.7" fill="var(--take)" stroke="none" />
                 break;
             case FlowIconState.FireDot:
-                <circle cx="18.5" cy="5.5" r="2.2" fill="var(--fire)" stroke="none" />
+                <circle cx="18.5" cy="5.5" r="2.7" fill="var(--fire)" stroke="none" />
                 break;
         }
     </g>;
-
-    private SolarIcon? _solarIcon;
 
     private string _tier => Size <= 18 ? "sm" : Size <= 27 ? "md" : "lg";
 
@@ -1258,8 +1286,4 @@ else
         ? (_roleOutlineTier ?? 0) + StudentInkBoost
         : _roleOutlineTier;
 
-    protected override void OnParametersSet()
-    {
-        Registry.TryGet(Name, out _solarIcon);
-    }
 }

@@ -51,6 +51,26 @@ internal static class OptionalJsModule
         }
     }
 
+    public static async ValueTask<T?> InvokeAsync<T>(IJSObjectReference? module, ILogger logger, string identifier, params object?[] args)
+    {
+        if (module is null)
+            return default;
+
+        try
+        {
+            return await module.InvokeAsync<T>(identifier, args);
+        }
+        catch (JSException ex)
+        {
+            logger.LogWarning(ex, "JS module call {Identifier} failed; continuing without it.", identifier);
+            return default;
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException or ObjectDisposedException)
+        {
+            return default;
+        }
+    }
+
     public static async ValueTask FocusAsync(ElementReference element, ILogger logger)
     {
         try

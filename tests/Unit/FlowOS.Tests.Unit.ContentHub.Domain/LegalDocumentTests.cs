@@ -18,6 +18,58 @@ public sealed class LegalDocumentTests
         return document;
     }
 
+    // #7534 (D32-K-L2, DEC-293) — «Що змінилося».
+    [Fact]
+    public void ChangeSummary_IsTrimmed_AndBlankMeansNoneWritten()
+    {
+        var document = DraftWithText();
+
+        document.SetTranslation(Uk, "Політика", new LegalBody("Текст"), Now, "  Що змінилося.  ");
+        Assert.Equal("Що змінилося.", document.FindTranslation(Uk)!.ChangeSummary);
+
+        document.SetTranslation(Uk, "Політика", new LegalBody("Текст"), Now, "   ");
+        Assert.Null(document.FindTranslation(Uk)!.ChangeSummary);
+    }
+
+    [Fact]
+    public void ChangeSummary_LongerThanAPlate_IsRefusedNotCut()
+    {
+        var document = DraftWithText();
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            document.SetTranslation(Uk, "Політика", new LegalBody("Текст"), Now, new string('a', LegalDocumentTranslation.ChangeSummaryMaxLength + 1)));
+
+        Assert.Equal("legal.change_summary_too_long", error.Message);
+        document.SetTranslation(Uk, "Політика", new LegalBody("Текст"), Now, new string('a', LegalDocumentTranslation.ChangeSummaryMaxLength));
+    }
+
+    [Fact]
+    public void Publish_WhenAnEarlierVersionExists_NeedsASummaryInEveryTranslation()
+    {
+        var document = DraftWithText();
+        document.SetTranslation(En, "Privacy", new LegalBody("Text"), Now, "Changed.");
+
+        // uk has none, en has one: the first translation without a summary refuses.
+        var error = Assert.Throws<InvalidOperationException>(() => document.Publish(Now, Now, previousVersionExists: true));
+        Assert.Equal("legal.change_summary_required", error.Message);
+        Assert.Equal(LegalDocumentStatus.Draft, document.Status);
+
+        document.SetTranslation(Uk, "Політика", new LegalBody("Текст"), Now, "Змінено.");
+        document.Publish(Now, Now, previousVersionExists: true);
+        Assert.Equal(LegalDocumentStatus.Published, document.Status);
+    }
+
+    [Fact]
+    public void Publish_OfTheFirstVersion_NeedsNoSummary()
+    {
+        var document = DraftWithText();
+
+        document.Publish(Now, Now, previousVersionExists: false);
+
+        Assert.Equal(LegalDocumentStatus.Published, document.Status);
+        Assert.Null(document.FindTranslation(Uk)!.ChangeSummary);
+    }
+
     [Fact]
     public void Draft_StartsUnpublishedWithNoEffectiveDate()
     {

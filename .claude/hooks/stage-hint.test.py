@@ -56,6 +56,13 @@ check(
     r is not None and "git push -u origin HEAD" in text(r) and "stranded" in text(r),
 )
 check(
+    "commit hint names the fast architecture guards and what they do not replace (flowos-ops#3198)",
+    r is not None
+    and "./dev.ps1 guards" in text(r)
+    and "not the whole project" in text(r)
+    and "fast-architecture-guards.md" in text(r),
+)
+check(
     "a failed commit is silent",
     sh.handle(payload("git commit -m x", "error: nothing to commit"), {}) is None,
 )
@@ -129,6 +136,107 @@ with tempfile.TemporaryDirectory() as tmp:
             env=dict(os.environ, TMPDIR=tmp),
         ).stdout,
     )
+
+# flowos-ops#3076 — a declared stack reminds about the layer-scout, once per layer; a plain task and a failed command say nothing about it.
+os.environ["TMPDIR"] = tempfile.mkdtemp()
+sess = {"session_id": "scout1"}
+s = {}
+r = sh.handle(
+    {
+        **sess,
+        **payload("flowos issue start 77 --stack 3", "Branch task/x-77 created\n"),
+    },
+    s,
+)
+check(
+    "a declared stack reminds about the layer-scout, with the SAME-turn rule and the not-for clause",
+    r is not None
+    and "layer-scout" in text(r)
+    and "SAME turn" in text(r)
+    and "one-PR task" in text(r),
+)
+check("the start hint is still there beside the scout note", "implement" in text(r))
+s2 = {}
+r = sh.handle(
+    {**sess, **payload("flowos issue start 78", "Branch task/y-78 created\n")}, s2
+)
+check(
+    "a start with no stack carries no scout note",
+    r is None or "layer-scout" not in text(r),
+)
+
+os.environ["TMPDIR"] = tempfile.mkdtemp()
+sess = {"session_id": "scout2"}
+s = {}
+r1 = sh.handle(
+    {
+        **sess,
+        **payload(
+            "flowos pr open --issue 77 --relates --stack 1/3 --title t",
+            "PR #5000: https://x",
+        ),
+    },
+    s,
+)
+check(
+    "layer 1 of 3 reminds to scout layer 2",
+    r1 is not None
+    and "Layer 1/3" in text(r1)
+    and "layer 2" in text(r1)
+    and "layer-scout" in text(r1),
+)
+r2 = sh.handle(
+    {
+        **sess,
+        **payload(
+            "flowos pr open --issue 77 --relates --stack 2/3 --title t",
+            "PR #5001: https://x",
+        ),
+    },
+    s,
+)
+check(
+    "layer 2 of 3 reminds again (once per layer) and says layer 3, without repeating the PR hint",
+    r2 is not None
+    and "Layer 2/3" in text(r2)
+    and "layer 3" in text(r2)
+    and "PR open." not in text(r2),
+)
+check(
+    "the same layer twice reminds once",
+    sh.handle(
+        {
+            **sess,
+            **payload(
+                "flowos pr open --issue 77 --relates --stack 2/3 --title t",
+                "PR #5002: https://x",
+            ),
+        },
+        s,
+    )
+    is None,
+)
+r3 = sh.handle(
+    {
+        **sess,
+        **payload(
+            "flowos pr open --issue 77 --stack 3/3 --title t", "PR #5003: https://x"
+        ),
+    },
+    s,
+)
+check(
+    "the last layer has no next layer to scout",
+    r3 is None or "layer-scout" not in text(r3),
+)
+check(
+    "a failed open says nothing, scout note included",
+    sh.handle(
+        {"session_id": "scout3", **payload("flowos pr open --stack 1/2", "✗ refused")},
+        {},
+    )
+    is None,
+)
 
 # A parallel handler reads the state file BEFORE the first one wrote it, so it holds an EMPTY state.
 # Simulated deterministically: same session, two fresh states, the second must stay silent.
@@ -227,6 +335,62 @@ seen = _env_seen_by_flowos(lambda: sh.wip_note(1))
 check(
     "flowos is run with FLOWOS_OUTPUT=decorated even when the session says plain (the hook reads boxed output, flowos-ops#2928)",
     seen is not None and seen.get("FLOWOS_OUTPUT") == "decorated" and "PATH" in seen,
+)
+
+# flowos-ops#3076 item 2 — --report counts the scouts started against the stacks opened, read back from the transcript.
+tmp_state = tempfile.mkdtemp()
+tmp_tr = tempfile.mkdtemp()
+os.makedirs(os.path.join(tmp_tr, "proj"))
+env_r = dict(os.environ, TMPDIR=tmp_state, FLOWOS_STAGE_HINT_TRANSCRIPTS=tmp_tr)
+
+
+def feed(session, cmd, out):
+    subprocess.run(
+        [sys.executable, str(HOOK)],
+        input=json.dumps({"session_id": session, **payload(cmd, out)}),
+        capture_output=True,
+        text=True,
+        env=env_r,
+    )
+
+
+def transcript(session, *lines):
+    with open(os.path.join(tmp_tr, "proj", f"{session}.jsonl"), "w") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
+SCOUT = '{"type":"tool_use","name":"Agent","input":{"subagent_type":"layer-scout","prompt":"x"}}'
+OTHER = '{"type":"tool_use","name":"Agent","input":{"subagent_type":"Explore","prompt":"x"}}'
+feed("A", "flowos issue start 1 --stack 2", "Branch t-1 created")  # a stack, scouted
+transcript("A", OTHER, SCOUT)
+feed(
+    "B", "flowos issue start 2 --stack 2", "Branch t-2 created"
+)  # a stack, never scouted
+transcript("B", OTHER)
+feed("C", "flowos issue start 3", "Branch t-3 created")  # no stack, scouted anyway
+transcript("C", SCOUT, SCOUT)
+rep = subprocess.run(
+    [sys.executable, str(HOOK), "--report"], capture_output=True, text=True, env=env_r
+).stdout
+check("the report names two stacks declared", "stacks declared=2" in rep)
+check(
+    "the report counts the scout of the stack session, not the Explore agent",
+    "in those sessions=1" in rep,
+)
+check(
+    "a scout started in a session with no stack is reported apart",
+    "in other sessions=2" in rep,
+)
+check("the stage line is still printed", "fired per stage" in rep)
+rep_none = subprocess.run(
+    [sys.executable, str(HOOK), "--report"],
+    capture_output=True,
+    text=True,
+    env=dict(env_r, FLOWOS_STAGE_HINT_TRANSCRIPTS=os.path.join(tmp_tr, "missing")),
+).stdout
+check(
+    "with no transcript directory the starts are 0, never an error",
+    "in those sessions=0" in rep_none,
 )
 
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED")

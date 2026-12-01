@@ -1,0 +1,129 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Web.Platform
+@inject IPlatformWorkQueueClient WorkQueues
+@inject IPlatformAttentionClient Attention
+@inject IStringLocalizer<AdminResource> Localizer
+
+@* «Потребує уваги» (D34-O1, board PlatformOverview): what waits for the operator, ordered by term and harm — a legal term, then
+   a failure to reach a person, then the state of spaces, then feedback and leads. A queue known to be empty is not a row; one that
+   could not be counted IS a row («Невідомо») — unknown is not zero. No row names a person: each is a queue with a count and a way in. *@
+<section class="pa" aria-labelledby="pa-title">
+    <h2 id="pa-title" class="pa-title">@Title()</h2>
+
+    @if (!Loaded)
+    {
+        <div class="pa-sk" aria-busy="true"></div>
+    }
+    else if (Rows().Count == 0)
+    {
+        <p class="pa-none" role="status">@Localizer["PlatformAttention.None"]</p>
+    }
+    else
+    {
+        <ul class="pa-rows" role="list">
+            @foreach (var row in Rows())
+            {
+                <li class="pa-row">
+                    <i class="pa-dot" data-tone="@row.Tone.ToString().ToLowerInvariant()" aria-hidden="true"></i>
+                    <span class="pa-text">
+                        <span class="pa-name">@Name(row)</span>
+                        <span class="pa-sub">@Sub(row)</span>
+                    </span>
+                    @if (row.Known)
+                    {
+                        <a class="pa-act" href="@row.Href">@Localizer[ActionKey(row.Kind)]</a>
+                    }
+                    else
+                    {
+                        <button type="button" class="pa-act" @onclick="() => RetryAsync(row.Kind)">@Localizer["PlatformHome.Retry"]</button>
+                    }
+                </li>
+            }
+        </ul>
+        <p class="pa-order">@Localizer["PlatformAttention.Order"]</p>
+    }
+</section>
+
+@code {
+    private PlatformQueueCount? _privacy;
+    private OperabilitySection<int>? _delivery;
+    private PlatformQueueCount? _outbox;
+    private OperabilitySection<int>? _spaces;
+    private PlatformQueueCount? _feedback;
+    private PlatformQueueCount? _leads;
+
+    private bool Loaded => _privacy is not null && _delivery is not null && _outbox is not null
+        && _spaces is not null && _feedback is not null && _leads is not null;
+
+    protected override Task OnInitializedAsync() => Task.WhenAll(
+        LoadAsync(AttentionKind.PrivacyRequests), LoadAsync(AttentionKind.DeliveryFailures), LoadAsync(AttentionKind.StuckOutbox),
+        LoadAsync(AttentionKind.SuspendedSpaces), LoadAsync(AttentionKind.Feedback), LoadAsync(AttentionKind.Leads));
+
+    private async Task LoadAsync(AttentionKind kind)
+    {
+        switch (kind)
+        {
+            case AttentionKind.PrivacyRequests: _privacy = await WorkQueues.CountPrivacyRequestsAsync(CancellationToken.None); break;
+            case AttentionKind.DeliveryFailures: _delivery = await Attention.GetDeliveryFailuresAsync(CancellationToken.None); break;
+            case AttentionKind.StuckOutbox: _outbox = await WorkQueues.CountStuckOutboxMessagesAsync(CancellationToken.None); break;
+            case AttentionKind.SuspendedSpaces: _spaces = await Attention.GetSuspendedSpacesAsync(CancellationToken.None); break;
+            case AttentionKind.Feedback: _feedback = await WorkQueues.CountFeedbackAsync(CancellationToken.None); break;
+            default: _leads = await WorkQueues.CountConversionLeadsAsync(CancellationToken.None); break;
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private Task RetryAsync(AttentionKind kind) => LoadAsync(kind);
+
+    private IReadOnlyList<AttentionRow> Rows() => PlatformAttention.Build(_privacy, _delivery, _outbox, _spaces, _feedback, _leads);
+
+    private string Title()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        if (!Loaded)
+            return Localizer["PlatformAttention.Heading"];
+
+        var rows = Rows();
+        var known = rows.Count(r => r.Known);
+        var unknown = rows.Count - known;
+        var head = string.Format(culture, Localizer["PlatformAttention.Count"], known);
+        return unknown > 0 ? $"{head} · {string.Format(culture, Localizer["PlatformHome.SubUnknown"], unknown)}" : head;
+    }
+
+    private string Name(AttentionRow row) => row.Kind switch
+    {
+        AttentionKind.PrivacyRequests => Localizer["PrivacyQueue.Heading"],
+        AttentionKind.DeliveryFailures => Localizer["PlatformAttention.Delivery"],
+        AttentionKind.StuckOutbox => Localizer["StuckOutboxQueue.Heading"],
+        AttentionKind.SuspendedSpaces => Localizer["PlatformAttention.Spaces"],
+        AttentionKind.Feedback => Localizer["SupportInbox.Heading"],
+        _ => Localizer["ConversionLeadQueue.Heading"],
+    };
+
+    private string Sub(AttentionRow row)
+    {
+        if (!row.Known)
+            return Localizer["PlatformHome.CountFailed"];
+
+        var culture = CultureInfo.CurrentCulture;
+        var count = $"{row.Count}{(row.IsLowerBound ? "+" : string.Empty)}";
+        return row.Kind switch
+        {
+            AttentionKind.DeliveryFailures => string.Format(culture, Localizer["PlatformAttention.DeliverySub"], count),
+            AttentionKind.SuspendedSpaces => string.Format(culture, Localizer["PlatformAttention.SpacesSub"], count),
+            AttentionKind.Leads => string.Format(culture, Localizer["PlatformHome.CountUnanswered"], count),
+            _ when row.Overdue > 0 =>
+                $"{string.Format(culture, Localizer["PlatformHome.CountOpen"], count)} · {string.Format(culture, Localizer["PlatformHome.CountOverdue"], row.Overdue)}",
+            _ => string.Format(culture, Localizer["PlatformHome.CountOpen"], count),
+        };
+    }
+
+    private static string ActionKey(AttentionKind kind) => kind switch
+    {
+        AttentionKind.DeliveryFailures or AttentionKind.StuckOutbox => "PlatformAttention.ActionView",
+        AttentionKind.Feedback => "PlatformAttention.ActionRead",
+        _ => "PlatformAttention.ActionOpen",
+    };
+}

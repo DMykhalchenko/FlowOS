@@ -79,4 +79,12 @@ public enum ActionItemType
     // failure cannot lose it), closed when a refund brings the order's balance back to zero or when the host keeps the difference as an overpayment (layer 8d). Addressed to the space; the
     // subject is the kept booking's ORDER. No deadline: the money waits. Appended — the type is persisted.
     MergeDoublePaid,
+
+    // «Запит контактів · Відкрити · Не зараз» (DEC-422, D52-V3, #11042, boards ContactAsk / DeskContactAsk): a space or a teacher asked this person to open their contact. Addressed to the person (a platform actor, no space of their
+    // own); the subject is the CONTACT REQUEST. Opened by ContactAsked, closed by the person's answer — «Відкрити» or «Не зараз» — and by nothing else. No deadline: an unanswered ask waits. Appended — the type is persisted.
+    ContactAsk,
+
+    // «Ваші контакти закриті · Відкрити» (DEC-422 item 7, D52-V4, D52-X7b, board ContactOpenOnce / ActualContact): the ONE-TIME offer to a person who closed their contact to teachers before the DEC-391 migration, to show it to the teachers they
+    // train with. Addressed to the person; the subject is their STUDENT PROFILE. Opened by StudentContactOfferMade, closed by their answer — «Показати» or «Не зараз» — and by nothing else. Appended — the type is persisted.
+    ContactOffer,
 }

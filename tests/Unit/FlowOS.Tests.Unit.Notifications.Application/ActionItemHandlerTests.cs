@@ -57,11 +57,8 @@ public sealed class ActionItemHandlerTests
         var reader = ReaderOf(Teacher);
 
         var list = await OpenAsync(reader);
-        var count = await new GetOpenActionCountQueryHandler(
-            new GetOpenActionsQueryHandler(_items, new ActionItemAudience(_spaces))).HandleAsync(new GetOpenActionCountQuery(reader, Now), default);
 
         Assert.Equal(Space.Value, Assert.Single(list).TenantId);
-        Assert.Equal(1, count);
     }
 
     [Fact]
@@ -292,11 +289,8 @@ public sealed class ActionItemHandlerTests
         var reader = ReaderOf(admin, space);
 
         var list = await OpenAsync(reader);
-        var count = await new GetOpenActionCountQueryHandler(
-            new GetOpenActionsQueryHandler(_items, new ActionItemAudience(_spaces))).HandleAsync(new GetOpenActionCountQuery(reader, Now), default);
 
-        Assert.Equal(list.Count, count);
-        Assert.Equal(2, count);
+        Assert.Equal(2, list.Count);
     }
 
     [Fact]
@@ -448,6 +442,9 @@ public sealed class ActionItemHandlerTests
 
         public Task<IReadOnlyList<Guid>> GetOpenSubjectIdsAsync(ActionItemType type, ActionItemSubjectKind subjectKind, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Guid>>(_all.Where(a => a.IsOpen && a.Type == type && a.SubjectKind == subjectKind).Select(a => a.SubjectId).Distinct().ToList());
+
+        public Task<IReadOnlyList<ActionItem>> GetForSpacesAsync(IReadOnlyCollection<ActionItemType> types, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ActionItem>>(_all.Where(a => types.Contains(a.Type) && a.RecipientRef.StartsWith(ActionItemRecipient.SpaceKind + ":", StringComparison.Ordinal)).ToList());
 
         public Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ActionItem>>(_all

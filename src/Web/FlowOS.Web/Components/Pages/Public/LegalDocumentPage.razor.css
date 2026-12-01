@@ -32,6 +32,45 @@
     color: var(--sumi-3);
 }
 
+/* #7534 — «Попередні версії»: one quiet line under the meta, the labels in the order the boards draw them (v3 · v2 · v1). */
+.legal-previous {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    margin: 0.5rem 0 0;
+    font-size: 0.875rem;
+    color: var(--sumi-3);
+}
+
+.legal-previous-label {
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+/* #7534 — the plate of what this version changes (board LegalDesk, «Нове у версії N»): a framed block, the take tint only on the line, so the text stays on paper. */
+.legal-changed {
+    margin: 0 0 1.5rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--take) 40%, transparent);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--take) 8%, transparent);
+}
+
+.legal-changed-title {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.legal-changed-text {
+    margin: 0.25rem 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--sumi);
+    white-space: pre-line;
+}
+
 /* Board LegalDoc: numbered rows under the title, a hairline between them, a chevron at the end. */
 .legal-toc {
     margin-bottom: 1.5rem;

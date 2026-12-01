@@ -88,7 +88,7 @@ public sealed class EnglishLandingLinksTests : FlowOSTestContext
 
         Assert.Contains("/practitioners?intent=learn", hrefs);
         Assert.Contains("/guides", hrefs);
-        Assert.Contains("/account/sign-in?mode=register&intent=teach", hrefs);
+        Assert.Contains("/account/sign-in?intent=teach", hrefs);
         Assert.DoesNotContain(hrefs, h => h.StartsWith("/en/practitioners", StringComparison.Ordinal) || h.StartsWith("/en/guides", StringComparison.Ordinal) || h.StartsWith("/en/account", StringComparison.Ordinal));
     }
 

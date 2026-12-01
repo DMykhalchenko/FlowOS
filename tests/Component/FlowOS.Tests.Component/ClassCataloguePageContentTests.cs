@@ -40,6 +40,19 @@ public sealed class ClassCataloguePageContentTests
         Assert.Equal(25_000, page.MinPriceKopecks);
     }
 
+    // #11449 — two classes of one title at one start (two halls, one hour) keep one order whatever order the source returned them in.
+    [Fact]
+    public void ClassesOfOneTitleAndStart_AreInTheOrderOfTheirId()
+    {
+        var ids = Enumerable.Range(0, 4).Select(_ => Guid.NewGuid()).OrderByDescending(id => id).ToArray();
+        var all = ids.Select(id => new ClassCataloguePlaced("kyiv", "yoga",
+            new PublicSlotDto(id, Tenant, "Клас", Start, Start.AddHours(1), 10, "Teacher", null, "Vinyasa", null, 30_000), Place)).ToArray();
+
+        var page = ClassCataloguePageContent.For(new ClassCatalogueTarget("kyiv", "yoga"), all);
+
+        Assert.Equal(ids.Order(), page.Rows.Select(r => r.SlotId));
+    }
+
     [Fact]
     public void TheFigures_CountDistinctTeachersAndSpaces_AndTheCheapestPaidClass()
     {

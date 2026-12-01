@@ -20,6 +20,7 @@
 @inject IDisciplineTaxonomyReader Taxonomy
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IJSRuntime JS
+@inject ILogger<StudioClassesPage> Logger
 @inject TimeProvider Clock
 @implements IAsyncDisposable
 
@@ -459,7 +460,7 @@ else
     {
         var filtered = _slots.Where(MatchesFilters).ToList();
         _agendaGroups = _upcoming.Where(MatchesFilters).GroupBy(LocalDay).OrderBy(g => g.Key).ToList();
-        _slotsByDay = filtered.GroupBy(LocalDay).ToDictionary(g => g.Key, g => g.OrderBy(s => s.StartUtc).ToList());
+        _slotsByDay = filtered.GroupBy(LocalDay).ToDictionary(g => g.Key, g => g.OrderBy(s => s.StartUtc).ThenBy(s => s.Id).ToList()); // #11449 — classes of one start keep one order
     }
 
     // ── #5454: filters (canon § Filters) ──
@@ -492,7 +493,7 @@ else
         (_filterHallKey is null || slot.HallId?.ToString() == _filterHallKey);
 
     private static List<(string Key, string Label)> DistinctOptions(IEnumerable<(string Key, string Label)> raw) =>
-        raw.Distinct().OrderBy(o => o.Label, StringComparer.Ordinal).ToList();
+        raw.Distinct().OrderBy(o => o.Label, StringComparer.CurrentCultureIgnoreCase).ThenBy(o => o.Key, StringComparer.Ordinal).ToList(); // #11449 (L1) — the alphabet of the reader, the key last
 
     // Recomputes the three option lists from the just-loaded `_slots`, then drops any active filter key
     // that no longer names one of them — a stale key would otherwise keep silently excluding slots after
@@ -607,7 +608,7 @@ else
         if (Started(slot)) return "closed";
         var available = Available(slot);
         if (available == 0) return "full";
-        if (available <= FillingUpThreshold) return "urgent";
+        if (!slot.Confidential && available <= FillingUpThreshold) return "urgent";
         return "open";
     }
 
@@ -630,8 +631,8 @@ else
     {
         if (StudioName is null) return;
 
-        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
-        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug + "/classes", StudioName);
+        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        var result = await OptionalJsModule.InvokeAsync<string>(_shareModule, Logger, "shareOrCopy", PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug + "/classes", StudioName);
 
         if (result != "copied") return;
 
@@ -755,7 +756,8 @@ else
         // The list, the JSON-LD and the page's meta speak of what is still to come; the week and the month grids keep the classes that
         // already started (their rows say «Запис закрито»). The window can begin earlier than now (the week's Monday), so cut it here.
         var now = Clock.GetUtcNow();
-        _upcoming = slots.Where(s => s.StartUtc >= now).ToList();
+        // #11449 — the agenda groups this list as it comes, so it carries the order itself: the start, the id last (the grids sort their own days).
+        _upcoming = slots.Where(s => s.StartUtc >= now).OrderBy(s => s.StartUtc).ThenBy(s => s.Id).ToList();
         _trial = trial;
         // #5454 — every LoadWindowAsync caller (OnParametersSetAsync, OnViewChanged, Prev/NextWeek/Month)
         // gets its option lists refreshed and any now-stale filter key cleared from this one place.
@@ -833,6 +835,8 @@ else
         if (started) return Localizer["SlotStatus.BookingClosed"].Value;
         var available = Available(slot);
         if (individual) return available == 0 ? Localizer["Detail.SeatTaken"].Value : "";
+        // #7673 (D52-X10 Q3): a confidential class says one bit, never a number of seats.
+        if (slot.Confidential) return Localizer[available == 0 ? "Public.SeatsBitFull" : "Public.SeatsBitOpen"].Value;
         return available == 0
             ? Localizer["Feed.Full"].Value
             : ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", available);

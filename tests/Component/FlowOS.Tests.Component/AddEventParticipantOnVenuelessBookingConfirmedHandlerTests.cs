@@ -182,6 +182,12 @@ public sealed class AddEventParticipantOnVenuelessBookingConfirmedHandlerTests
         public Task<StudentProfile?> FindByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
             Task.FromResult(Added.SingleOrDefault(p => p.ActorId == actorId));
 
+        public Task<IReadOnlyList<StudentProfile>> GetContactOfferCandidatesAsync(int batchSize, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<StudentProfile>>([]);
+
+        public Task<IReadOnlyList<StudentProfile>> GetContactOffersDueAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<StudentProfile>>([]);
+
         public Task AddAsync(StudentProfile profile, CancellationToken cancellationToken)
         {
             Added.Add(profile);

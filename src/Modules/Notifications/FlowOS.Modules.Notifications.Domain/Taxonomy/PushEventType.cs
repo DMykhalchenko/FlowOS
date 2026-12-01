@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: Apache-2.0
+namespace FlowOS.Modules.Notifications.Domain.Taxonomy;
+
+// D52-X25/X26 — the types a person switches on and off for push (board NotifTypes). Not persisted yet, so the numbering is not load-bearing.
+public enum PushEventType
+{
+    Reminder = 1,
+    Booking = 2,
+    Payment = 3,
+    ClassChanges = 4,
+    Cancellation = 5,
+    Roster = 6,
+    StudentPayment = 7,
+}

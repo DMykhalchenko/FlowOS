@@ -73,6 +73,7 @@ public sealed class BookingRepository : IBookingRepository
         return await _db.Bookings
             .Where(b => ids.Contains(b.SlotId))
             .OrderByDescending(b => b.RequestedAtUtc)
+            .ThenByDescending(b => b.Id)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }
@@ -251,6 +252,28 @@ public sealed class BookingRepository : IBookingRepository
         return counts.ToDictionary(x => x.SlotId, x => x.Count);
     }
 
+    public async Task<IReadOnlyDictionary<TenantId, DateTimeOffset>> LastRequestedAtForTenantsAsync(
+        IReadOnlyCollection<TenantId> tenants, CancellationToken cancellationToken)
+    {
+        if (tenants.Count == 0)
+            return new Dictionary<TenantId, DateTimeOffset>();
+
+        // shortcut: one MAX per space of the page (at most 50), because a TenantId list against the value-converted nullable column does not translate (it throws
+        // against PostgreSQL, found by BookingLastRequestedAtTests) — upgrade when a caller asks for hundreds at once.
+        var last = new Dictionary<TenantId, DateTimeOffset>();
+        foreach (var tenant in tenants.Distinct())
+        {
+            var at = await _db.Bookings
+                .Where(b => b.TenantIdOrNull == tenant)
+                .MaxAsync(b => (DateTimeOffset?)b.RequestedAtUtc, cancellationToken)
+                .ConfigureAwait(false);
+            if (at is { } found)
+                last[tenant] = found;
+        }
+
+        return last;
+    }
+
     public async Task<IReadOnlyDictionary<SlotId, int>> CountConfirmedInPersonForSlotsAsync(
         IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken)
     {
@@ -273,7 +296,8 @@ public sealed class BookingRepository : IBookingRepository
     public async Task<IReadOnlyList<BookingAggregate>> GetBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken)
         => await _db.Bookings
             .Where(b => b.TenantIdOrNull == tenantId && b.SlotId == slotId)
-            .OrderBy(b => b.Id)
+            .OrderBy(b => b.RequestedAtUtc)
+            .ThenBy(b => b.Id)
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyDictionary<ClientId, IReadOnlyList<SlotId>>> GetActiveSlotIdsByClientsAsync(

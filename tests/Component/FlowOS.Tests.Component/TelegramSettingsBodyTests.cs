@@ -179,15 +179,48 @@ public sealed class TelegramSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // D52-X6 (#11183, D52-K19, boards IntegrationsTelegramOn*): adding a channel is dock key 1 and «Готово» key 3 — no line at the end of the list of channels, with channels or without.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheBotSheet_HasTwoDockKeys_AddAChannelThenDone_AndNoAddLineInItsBody(bool withChannels)
+    {
+        var channel = Channel("Синтез · клієнти");
+        var cut = RenderWith(On, channels: withChannels ? [channel] : []);
+        cut.WaitForAssertion(() => cut.Find("[name=telegram-row]"));
+
+        cut.Find("[name=telegram-row]").Click();
+
+        cut.WaitForAssertion(() => cut.Find("[name=telegram-disconnect]"));
+        Assert.Equal(["Add a channel", "Done"], Dock.Current!.Keys!.Select(k => k.Label).ToArray());
+        Assert.Equal("plus", Dock.Current!.Keys![0].IconName);
+        Assert.Empty(cut.FindAll("[name=telegram-add-channel]"));
+    }
+
+    // #11183, board DeskIntegrationsTelegramOn: from 1024 px the shared dock is not drawn, so the sheet must draw its own two keys as the foot of its panel — measured on staging 2026-11-23, build 95ba0a472: the keys
+    // were in the dock state and in the DOM, and the sheet stood over them.
     [Fact]
-    public void AddChannel_StepGeneratesTheCode_AndShowsTheCommandWithACopyControl()
+    public void TheBotSheet_DrawsItsTwoKeysAsItsOwnPanelFoot()
+    {
+        var cut = RenderWith(On, channels: [Channel("Синтез · клієнти")]);
+        cut.WaitForAssertion(() => cut.Find("[name=telegram-row]"));
+
+        cut.Find("[name=telegram-row]").Click();
+
+        cut.WaitForAssertion(() => cut.Find("[name=telegram-disconnect]"));
+        var foot = cut.Find(".tsb-sheet .fpa");
+        Assert.Equal(["Add a channel", "Done"], foot.QuerySelectorAll(".fpa-key").Select(k => k.GetAttribute("aria-label")!).ToArray());
+    }
+
+    [Fact]
+    public async Task AddChannel_StepGeneratesTheCode_AndShowsTheCommandWithACopyControl()
     {
         var cut = RenderWith(On, channels: [], issuedCode: "7F3K-9QRT");
         cut.WaitForAssertion(() => cut.Find("[name=telegram-row]"));
         cut.Find("[name=telegram-row]").Click();
-        cut.WaitForAssertion(() => cut.Find("[name=telegram-add-channel]"));
+        cut.WaitForAssertion(() => cut.Find("[name=telegram-disconnect]"));
 
-        cut.Find("[name=telegram-add-channel]").Click();
+        await cut.InvokeAsync(() => Dock.Current!.Keys!.Single(k => k.Label == "Add a channel").OnClick.InvokeAsync());
         cut.Find("[name=telegram-generate]").Click();
 
         cut.WaitForAssertion(() =>

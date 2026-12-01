@@ -16,7 +16,7 @@ namespace FlowOS.Web.Seeding;
 // its empty state only and a measurement of the date heads, the rows, the first-class chip, the JSON-LD list and the dark theme
 // of that page found nothing to measure (#10124, #10107 on staging, 2026-11-11).
 //
-// Same marker as the rest of the stand (the slug `vstand`), so verification-stand-cleanup removes these classes with the tenant.
+// Same marker as the rest of the stand (the slug `vstand`), so a reset of the state stand-verification archives these classes with the tenant.
 // Re-runnable and self-refreshing: each offset is filled only if no slot starts at that instant, the way demo-bookable-stand tops
 // itself up, so the stand does not age out. It does nothing for any tenant other than `vstand` and nothing when `vstand` is absent.
 internal sealed class VerificationStandClassesScenario : ISeedScenario

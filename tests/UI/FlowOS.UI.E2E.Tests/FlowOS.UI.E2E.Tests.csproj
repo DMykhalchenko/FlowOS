@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
@@ -44,6 +43,7 @@
     <Compile Include="..\..\..\src\Web\FlowOS.Web\Help\HelpArticle.cs" Link="Infrastructure\Help\Linked\HelpArticle.cs" />
     <Compile Include="..\..\..\src\Web\FlowOS.Web\Help\HelpArticleParser.cs" Link="Infrastructure\Help\Linked\HelpArticleParser.cs" />
     <Compile Include="..\..\..\src\Web\FlowOS.Web\Help\HelpShotManifest.cs" Link="Infrastructure\Help\Linked\HelpShotManifest.cs" />
+    <Compile Include="..\..\..\src\Web\FlowOS.Web\Seeding\StandBookingLink.cs" Link="Infrastructure\Help\Linked\StandBookingLink.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="baselines\**\*" CopyToOutputDirectory="PreserveNewest" />

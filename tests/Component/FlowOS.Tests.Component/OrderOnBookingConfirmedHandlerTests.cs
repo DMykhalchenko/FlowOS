@@ -86,7 +86,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
             .Returns(TenantPaymentPolicy.Create(_tenant, PaymentTimingPolicy.Required, new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero)));
         var handler = new OrderOnBookingConfirmedHandler(
             orders, new OrderProvisioner(orders), slots, new PaymentPayerResolver(clients),
-            Substitute.For<ITenantTrialPolicyRepository>(), paymentPolicies, clients,
+            Substitute.For<ITenantTrialPolicyRepository>(), paymentPolicies, Substitute.For<IPractitionerPaymentPolicyRepository>(), clients,
             NullLogger<OrderOnBookingConfirmedHandler>.Instance);
         var message = OutboxMessage.For(
             _tenant,
@@ -394,7 +394,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
 
     private OrderOnBookingConfirmedHandler Handler(
         IOrderRepository orders, ScheduleSlot? slot, Client? client = null, ITenantTrialPolicyRepository? trialPolicies = null,
-        PaymentTimingPolicy? timingPolicy = null)
+        PaymentTimingPolicy? timingPolicy = null, IPractitionerPaymentPolicyRepository? teacherPolicies = null)
     {
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(slot);
@@ -413,6 +413,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
             orders, new OrderProvisioner(orders), slots, new PaymentPayerResolver(clients),
             trialPolicies ?? Substitute.For<ITenantTrialPolicyRepository>(),
             paymentPolicies,
+            teacherPolicies ?? Substitute.For<IPractitionerPaymentPolicyRepository>(),
             clients,
             NullLogger<OrderOnBookingConfirmedHandler>.Instance);
     }
@@ -525,6 +526,58 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         var created = Assert.Single(Captured(orders).DomainEvents.OfType<PaymentsOrderCreated>());
         Assert.Equal(slot.ScheduledRange.StartUtc.AddMinutes(-30), created.PayByUtc);
         Assert.Equal(BookingPaymentOrderId.For(_bookingId), created.SubjectRef);
+    }
+
+    // #11745 — the deadline follows the teacher's own timing for her class, the hall's when she set none.
+    [Theory]
+    [InlineData(PaymentTimingPolicy.Required, PaymentTimingPolicy.Off, true)]
+    [InlineData(PaymentTimingPolicy.Optional, PaymentTimingPolicy.Required, false)]
+    [InlineData(null, PaymentTimingPolicy.Required, true)]
+    [InlineData(null, PaymentTimingPolicy.Optional, false)]
+    public async Task ATeachersClass_BookedByAStudioClient_StampsPayByFromHerTimingFirstAndTheHallsWhenNoneIsSet(
+        PaymentTimingPolicy? teachers, PaymentTimingPolicy halls, bool hasPayBy)
+    {
+        var orders = OrderRepository();
+        var teacher = PlatformActorId.New();
+        var anchor = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var own = PractitionerPaymentPolicy.Create(teacher, anchor);
+        own.Set(teachers, null, anchor);
+        var teacherPolicies = Substitute.For<IPractitionerPaymentPolicyRepository>();
+        teacherPolicies.FindByActorAsync(teacher, Arg.Any<CancellationToken>()).Returns(own);
+
+        await Handler(orders, PricedSlot(25000, SlotOwner.Practitioner(teacher)), timingPolicy: halls, teacherPolicies: teacherPolicies)
+            .HandleAsync(Message(), CancellationToken.None);
+
+        var created = Assert.Single(Captured(orders).DomainEvents.OfType<PaymentsOrderCreated>());
+        Assert.Equal(hasPayBy, created.PayByUtc is not null);
+    }
+
+    [Theory]
+    [InlineData(PaymentTimingPolicy.Required, true)]
+    [InlineData(null, false)]
+    public async Task ATeachersClass_BookedByTheStudentsOwnActor_HasADeadlineOnlyFromHerOwnWord(PaymentTimingPolicy? teachers, bool hasPayBy)
+    {
+        var orders = OrderRepository();
+        var teacher = PlatformActorId.New();
+        var anchor = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var own = PractitionerPaymentPolicy.Create(teacher, anchor);
+        own.Set(teachers, null, anchor);
+        var teacherPolicies = Substitute.For<IPractitionerPaymentPolicyRepository>();
+        teacherPolicies.FindByActorAsync(teacher, Arg.Any<CancellationToken>()).Returns(own);
+        var slot = PricedSlot(25000, SlotOwner.Practitioner(teacher));
+        var handler = Handler(orders, slot, timingPolicy: PaymentTimingPolicy.Required, teacherPolicies: teacherPolicies);
+        var message = OutboxMessage.For(
+            _tenant,
+            "FlowOS.Modules.Booking.Domain.Events.BookingConfirmed",
+            JsonSerializer.Serialize(new BookingConfirmed(
+                _tenant, new BookingId(_bookingId),
+                FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject.OfActor(PlatformActorId.New()),
+                new BookingSlotId(_slotId), MembershipId: null, IsTrial: false, new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero))),
+            new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero));
+
+        await handler.HandleAsync(message, CancellationToken.None);
+
+        Assert.Equal(hasPayBy, Assert.Single(Captured(orders).DomainEvents.OfType<PaymentsOrderCreated>()).PayByUtc is not null);
     }
 
     // Owner C-1: without ReleaseOnExpiry the seat is held, so the deadline is the start of the class itself.

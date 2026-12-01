@@ -81,7 +81,19 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
         Assert.Equal("Messages", cut.Find("h1").TextContent);
         Assert.Empty(cut.FindAll("[role=tablist]"));
         Assert.Empty(cut.FindAll("button.mn-mark-all"));
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ib-row").Count));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ib-row:not(.ib-row--support)").Count));
+    }
+
+    // DEC-425: the support row links to `/me/messages/c/new?support=1`; a bool query parameter would not parse «1» and the page threw (found live, #11550).
+    [Fact]
+    public void TheSupportAddress_WithSupportEqualsOne_OpensTheSupportPaneAndDoesNotThrow()
+    {
+        Nav.NavigateTo("/me/messages/c/new?support=1");
+
+        var cut = RenderPage<MessagesPage>();
+
+        Assert.Contains("ms-shell--convo", cut.Find(".ms-shell").ClassName);
+        Assert.DoesNotContain("ms-shell--pick", cut.Find(".ms-shell").ClassName, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -304,6 +316,12 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
 
         public Task<ConversationsResult<NewConversationView>> PrepareNewWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken) =>
             Task.FromResult(ConversationsResult<NewConversationView>.NotFound());
+
+        public Task<ConversationsResult<NewConversationView>> PrepareNewSupportAsync(Guid actorId, Guid? actingForSpaceId, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<NewConversationView>.NotFound());
+
+        public Task<ConversationsResult<Guid>> SendToSupportAsync(Guid actorId, Guid? actingForSpaceId, string? text, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<Guid>.NotFound());
 
         public Task<ConversationsResult<Guid>> StartWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken) =>
             Task.FromResult(ConversationsResult<Guid>.NotFound());

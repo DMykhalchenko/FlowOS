@@ -240,13 +240,14 @@ a.ns-menu-item { text-decoration: none; color: var(--take-ink); }
     cursor: pointer;
 }
 
-.ns-back,
-.ns-types-title {
-    margin-inline-start: 16px;
-}
-
+/* #11551 (board NotifTypes): everything on this level starts at one left edge — the rows have no side inset of their own (AssistRow `Types`), so neither do the headers, the title or the rule above them. */
 .ns-types-title + .ns-gate-hint {
     margin-bottom: 12px;
+    padding-inline: 0;
+}
+
+.ns-cat-types {
+    padding-inline: 0;
 }
 
 .ns-types-title {

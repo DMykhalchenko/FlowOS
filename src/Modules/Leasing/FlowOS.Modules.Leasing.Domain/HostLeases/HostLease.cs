@@ -100,6 +100,25 @@ public sealed class HostLease : ITenantOwned, IHasDomainEvents
         DateTimeOffset now,
         TimeZoneInfo? studioZone = null)
     {
+        var lease = Create(tenantId, granteeActorId, hallId, effectiveFromUtc, effectiveToUtc, rateKopecks, now, studioZone);
+
+        lease.AddDomainEvent(new HostLeaseProposed(
+            lease.Id, tenantId, granteeActorId, hallId, effectiveFromUtc, effectiveToUtc, rateKopecks, now));
+
+        return lease;
+    }
+
+    // The rules a lease is born under, whoever the grant comes from. Raises nothing: what a creation MEANS — an offer to answer (Propose) or an agreed window (GrantForRental) — is the caller's to say.
+    private static HostLease Create(
+        TenantId tenantId,
+        PlatformActorId granteeActorId,
+        Guid? hallId,
+        DateTimeOffset effectiveFromUtc,
+        DateTimeOffset effectiveToUtc,
+        long rateKopecks,
+        DateTimeOffset now,
+        TimeZoneInfo? studioZone)
+    {
         if (granteeActorId.Value == Guid.Empty)
             throw new InvalidOperationException("host_lease.grantee_required");
 
@@ -114,19 +133,14 @@ public sealed class HostLease : ITenantOwned, IHasDomainEvents
         if (hallId == Guid.Empty)
             throw new InvalidOperationException("host_lease.hall_required");
 
-        var lease = new HostLease(
+        return new HostLease(
             HostLeaseId.New(), tenantId, granteeActorId, hallId, effectiveFromUtc, effectiveToUtc, rateKopecks, now);
-
-        lease.AddDomainEvent(new HostLeaseProposed(
-            lease.Id, tenantId, granteeActorId, hallId, effectiveFromUtc, effectiveToUtc, rateKopecks, now));
-
-        return lease;
     }
 
     // #7337 / DEC-228 — a grant that BOTH sides already agreed to: the teacher asked for the window (HallRentalRequest) and the
-    // landlord confirmed it, so there is no separate offer to accept. Proposed and Accepted in one step, which raises both
-    // events as a proposal followed by an acceptance would; the Scheduling projection hears HostLeaseActivated and the
-    // teacher may create a class in the window. The rate is carried by the request, not by this lease (see
+    // landlord confirmed it, so there is no offer to answer: it is born Active and raises HostLeaseActivated only — the Scheduling
+    // projection hears it and the teacher may create a class in the window. It raises NO HostLeaseProposed (#11645): that event is the
+    // offer, and its notification asks the teacher to accept or decline, which this grant has no way to do. The rate is carried by the request, not by this lease (see
     // HallRentalRequest.Confirm), so it is zero here: a rented window is billed ONCE, as a charge on the window (D18-C1,
     // DEC-237), and a per-class rate on this lease would bill the same hour again at ScheduleCreated.
     public static HostLease GrantForRental(
@@ -141,7 +155,7 @@ public sealed class HostLease : ITenantOwned, IHasDomainEvents
         if (hallId == Guid.Empty)
             throw new InvalidOperationException("host_lease.hall_required");
 
-        var lease = Propose(tenantId, granteeActorId, hallId, windowFromUtc, windowToUtc, rateKopecks: 0, now, studioZone);
+        var lease = Create(tenantId, granteeActorId, hallId, windowFromUtc, windowToUtc, rateKopecks: 0, now, studioZone);
         lease.Activate(now, forRentalWindow: true);
         return lease;
     }

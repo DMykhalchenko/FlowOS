@@ -145,6 +145,11 @@ def run():
         )
         read("s1", "docs/ui/redesign/canvas/Settings.html")
         check("after opening the board → allowed", edit("s1", page).returncode == 0)
+        read("s6", ".claude/worktrees/wt1/docs/ui/redesign/canvas/Settings.html")
+        check(
+            "a board opened in a worktree under .claude/worktrees counts (flowos-ops#3191)",
+            edit("s6", page).returncode == 0,
+        )
         check("a second session starts empty", edit("s2", page).returncode == 2)
         read("s3", "docs/ui/redesign/canvas/Chips.html")
         check("an unrelated board does not unblock", edit("s3", page).returncode == 2)
@@ -422,6 +427,25 @@ def run():
             "no `Table:" in (verdict("Board: Settings.html\n") or ""),
         )
         check(
+            "PR gate: `Table: none` with a route in the diff → refused, naming the route (#3132)",
+            "/settings"
+            in (verdict("Board: Settings.html\nTable: none - SettingsPage\n") or ""),
+        )
+        bg.surface_of = lambda root, f, content="": ([], "FlowGallery")
+        check(
+            "PR gate: a component-only diff with `Table: none - <component>` → passes (#3132)",
+            verdict("Board: Gallery.html\nTable: none - FlowGallery\n") is None,
+        )
+        check(
+            "PR gate: a component-only diff with no Table line → refused, and the message names `Table: none` (#3132)",
+            "Table: none" in (verdict("Board: Gallery.html\n") or ""),
+        )
+        bg.surface_of = lambda root, f, content="": (["/settings"], "SettingsPage")
+        check(
+            "PR gate: a route diff with no Table line does not get the component hint (#3132)",
+            "Table: none" not in (verdict("Board: Settings.html\n") or ""),
+        )
+        check(
             "PR gate: stale Table state → refused",
             "says" in (verdict(good.replace("совпадает", "сверяется")) or ""),
         )
@@ -441,6 +465,19 @@ def run():
             or "no `Table:` line for the routes"
             in (verdict(good.replace("/settings", "/zzz")) or ""),
         )
+        surface_before = bg.surface_of
+        bg.surface_of = lambda root, f, content="": (["/zzz"], "ZzzPage")
+        no_row = (
+            verdict(
+                "## Summary\nBoard: Settings.html\nTable: #8226 · /zzz · сверяется\n"
+            )
+            or ""
+        )
+        bg.surface_of = surface_before
+        check(
+            "PR gate: the no-row refusal names table-set.js --add (flowos-ops#3184)",
+            "has no row" in no_row and "table-set.js --add '/zzz'" in no_row,
+        )
         check(
             "PR gate: Board: N/A with reason → exempt",
             verdict("Board: N/A — middleware only\n") is None,
@@ -448,6 +485,22 @@ def run():
         check(
             "PR gate: Board: N/A without reason → refused",
             "reason" in (verdict("Board: N/A\n") or ""),
+        )
+        na = verdict("Board: N/A\n") or ""
+        check(
+            "PR gate: the N/A refusal prints both accepted forms and the 3-character rule (#3073)",
+            "Board: N/A - <reason>" in na
+            and "Board: <board file>" in na
+            and "at least 3 characters" in na,
+        )
+        check(
+            "PR gate: the N/A refusal says the whole Bash call was refused (#3073)",
+            "whole Bash call" in na,
+        )
+        check(
+            "PR gate: the example the refusal calls rejected IS rejected, and the one it calls accepted passes (#3073)",
+            "reason" in (verdict("Board: N/A - no pixel change\n") or "")
+            and verdict("Board: N/A - pixel-free, tooling only\n") is None,
         )
         check(
             "PR gate: Board: нет доски with its Table state passes",

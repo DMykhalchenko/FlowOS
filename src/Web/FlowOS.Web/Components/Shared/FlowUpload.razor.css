@@ -207,22 +207,6 @@
     outline-offset: var(--focus-ring-offset);
 }
 
-.fu-crop-handle {
-    position: absolute;
-    width: 20px;
-    height: 20px;
-    box-sizing: border-box;
-    border-radius: 50%;
-    background: white; /* light in both themes, as on the boards: it sits ON the photo, not on the sheet */
-    border: 2px solid var(--take);
-    cursor: nwse-resize;
-}
-
-.fu-crop-handle[data-corner="tl"] { left: 6px; top: 6px; }
-.fu-crop-handle[data-corner="tr"] { right: 6px; top: 6px; cursor: nesw-resize; }
-.fu-crop-handle[data-corner="bl"] { left: 6px; bottom: 6px; cursor: nesw-resize; }
-.fu-crop-handle[data-corner="br"] { right: 6px; bottom: 6px; }
-
 .fu-crop-tools,
 .fu-ratios {
     display: flex;
@@ -387,4 +371,82 @@
 .fu-apply-error {
     margin: 12px 0 0;
     font-size: .9375rem;
+}
+
+/* D52-G1, DEC-424 (boards CoverFocus, SpaceCoverFocus, DeskSpaceCoverFocus) — the cover's screen: a ring where the person tapped, and «Обкладинка · як побачать» with the
+   two shapes the cover is shown in, each cut around that point (the script paints the images and their `object-position`). */
+.fu-crop-focus {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 28px;
+    height: 28px;
+    box-sizing: border-box;
+    transform: translate(-50%, -50%);
+    border: 2px solid white; /* light in both themes, as the corner handles were: it sits ON the photo */
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--take), 1px 1px 6px color-mix(in srgb, black 35%, transparent);
+    pointer-events: none;
+}
+
+.fu-cover {
+    margin-top: 12px;
+}
+
+.fu-cover-title {
+    margin: 0 0 8px;
+    color: var(--sumi);
+    font: 600 .8125rem/1.2 inherit;
+}
+
+.fu-cover-shapes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 14px 16px;
+}
+
+.fu-cover-shape {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.fu-cover-frame {
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--paper-2);
+}
+
+.fu-cover-frame--tall {
+    width: 84px;
+    aspect-ratio: 3 / 4;
+}
+
+.fu-cover-frame--wide {
+    width: 160px;
+    aspect-ratio: 1.91 / 1;
+}
+
+.fu-cover-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.fu-cover-shape figcaption {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: var(--sumi-2);
+    font-size: .75rem;
+    line-height: 1.3;
+}
+
+.fu-cover-shape figcaption strong {
+    color: var(--sumi);
+    font-weight: 600;
 }

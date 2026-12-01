@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Commands;
@@ -65,6 +67,9 @@ public interface IMembershipPurchaseClient
     Task<StorefrontPurchaseContext?> GetPurchaseContextAsync(
         string tenantSlug, Guid planId, CancellationToken cancellationToken);
 
+    /// <summary>The tenant's own CRM client for this actor, or null — read only, never minted (#11595).</summary>
+    Task<Guid?> FindClientIdAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken);
+
     /// <summary>The tenant's own CRM client for this actor, minted if absent (DEC-032).</summary>
     Task<Guid> ResolveClientIdAsync(
         TenantId tenantId, PlatformActorId actorId, string email, CancellationToken cancellationToken);
@@ -116,6 +121,20 @@ public interface IMembershipPurchaseClient
     /// </summary>
     Task<MembershipPurchaseDto> RequestPurchaseAsync(
         TenantId tenantId, Guid clientId, Guid planId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// D52-X39 (#11551) — opens a purchase of the plan as a gift: the payer gets no membership, a gift is issued when the money lands. Refused with
+    /// <c>membership.plan_not_giftable</c> for a plan not sold as a gift and while <c>Release.Memberships.Gift</c> is off, which hides only the sale.
+    /// </summary>
+    Task<MembershipPurchaseDto> RequestGiftPurchaseAsync(
+        TenantId tenantId, Guid clientId, Guid planId, MembershipGiftIntent gift, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The buyer's own gift purchase of this plan, with the gift once it is issued; <c>null</c> for anyone but its buyer, another plan or no gift.
+    /// Not gated by the release flag: money already paid is always shown.
+    /// </summary>
+    Task<BuyerGiftPurchase?> GetBuyerGiftPurchaseAsync(
+        TenantId tenantId, Guid purchaseId, Guid planId, PlatformActorId buyer, CancellationToken cancellationToken);
 
     /// <summary>
     /// The checkout this purchase ALREADY has, re-derived from the order correlated by
@@ -184,6 +203,16 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
             await sp.GetRequiredService<FlowOS.Web.Payments.IPaymentProviderConnectionsClient>()
                 .GetPaymentTimingPolicyAsync(tenant.Id.Value, cancellationToken).ConfigureAwait(false)
                 != FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Required);
+    }
+
+    public async Task<Guid?> FindClientIdAsync(
+        TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var client = await scope.ServiceProvider.GetRequiredService<IClientRepository>()
+            .FindByLinkedActorAsync(tenantId, actorId, cancellationToken).ConfigureAwait(false);
+
+        return client?.Id.Value;
     }
 
     public async Task<Guid> ResolveClientIdAsync(
@@ -260,6 +289,31 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
             .HandleAsync(
                 new RequestMembershipPurchaseCommand(
                     tenantId, new MembershipClientId(clientId), new MembershipPlanId(planId)),
+                cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<MembershipPurchaseDto> RequestGiftPurchaseAsync(
+        TenantId tenantId, Guid clientId, Guid planId, MembershipGiftIntent gift, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        if (!sp.GetRequiredService<IReleaseFlagGate>().IsEnabled(ReleaseFlags.MembershipsGift))
+            throw new InvalidOperationException(DomainErrorCodes.Membership.PlanNotGiftable);
+
+        return await sp.GetRequiredService<RequestMembershipPurchaseHandler>()
+            .HandleAsync(
+                new RequestMembershipPurchaseCommand(
+                    tenantId, new MembershipClientId(clientId), new MembershipPlanId(planId), gift),
+                cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<BuyerGiftPurchase?> GetBuyerGiftPurchaseAsync(
+        TenantId tenantId, Guid purchaseId, Guid planId, PlatformActorId buyer, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GetBuyerGiftPurchaseQueryHandler>()
+            .HandleAsync(
+                new GetBuyerGiftPurchaseQuery(tenantId, new MembershipPurchaseId(purchaseId), new MembershipPlanId(planId), buyer),
                 cancellationToken).ConfigureAwait(false);
     }
 

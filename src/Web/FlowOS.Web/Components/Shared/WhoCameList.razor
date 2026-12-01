@@ -9,7 +9,14 @@
 <section class="wcl" aria-label="@Localizer["Detail.WhoCame.Title"]">
     <header class="wcl-head">
         <h3 class="wcl-title">@Localizer["Detail.WhoCame.Title"]</h3>
-        <span class="wcl-count" role="status"><b>@PresentCount</b> @Localizer["Detail.WhoCame.Of"] @Rows.Count</span>
+        <span class="wcl-head-end">
+            @* D52-X38 (board AttendEmpty): with no student the counter «0 з 0» is not drawn, and the key that adds one stands in this header, where it is whether the list holds anyone or not. *@
+            @if (Rows.Count > 0)
+            {
+                <span class="wcl-count" role="status"><b>@PresentCount</b> @Localizer["Detail.WhoCame.Of"] @Rows.Count</span>
+            }
+            @HeaderAction
+        </span>
     </header>
     <ul class="wcl-list">
         @if (Host is not null)
@@ -84,6 +91,10 @@
             </li>
         }
     </ul>
+    @if (Rows.Count == 0 && !string.IsNullOrEmpty(EmptyHint))
+    {
+        <p class="wcl-empty">@EmptyHint</p>
+    }
 </section>
 
 @code {
@@ -119,6 +130,12 @@
     [Parameter] public bool HostSwitchable { get; set; }
 
     [Parameter] public EventCallback OnHostToggle { get; set; }
+
+    /// <summary>D52-X38 — the key that adds a person who came without a booking: it stands in the header, not under the list.</summary>
+    [Parameter] public RenderFragment? HeaderAction { get; set; }
+
+    /// <summary>D52-X38 (board AttendEmpty) — the one line under the organizer's row while no student is on the list; null draws nothing.</summary>
+    [Parameter] public string? EmptyHint { get; set; }
 
     private int PresentCount => Rows.Count(r => r.Fulfilment == PartFulfilment.Present);
 

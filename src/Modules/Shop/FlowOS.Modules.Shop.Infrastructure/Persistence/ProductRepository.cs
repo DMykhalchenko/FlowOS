@@ -16,10 +16,11 @@ public sealed class ProductRepository : IProductRepository
         => _db.Products.FirstOrDefaultAsync(p => p.Id == id && p.TenantId == tenantId, ct);
 
     public async Task<IReadOnlyList<Product>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct)
-        => await _db.Products.Where(p => p.TenantId == tenantId).OrderBy(p => p.Id).Skip(skip).Take(take).ToListAsync(ct);
+        => await // #11449 — by the name the picker shows, the id last: the order was the id, a Guid, and the picker keeps only the first 50.
+        _db.Products.Where(p => p.TenantId == tenantId).OrderBy(p => p.Name).ThenBy(p => p.Id).Skip(skip).Take(take).ToListAsync(ct);
 
     public async Task<IReadOnlyList<Product>> GetAllByTenantAsync(TenantId tenantId, CancellationToken ct)
-        => await _db.Products.Where(p => p.TenantId == tenantId).OrderBy(p => p.Name).ToListAsync(ct);
+        => await _db.Products.Where(p => p.TenantId == tenantId).OrderBy(p => p.Name).ThenBy(p => p.Id).ToListAsync(ct);
 
     public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct)
         => _db.Products.CountAsync(p => p.TenantId == tenantId, ct);

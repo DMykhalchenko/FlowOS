@@ -19,6 +19,26 @@
     align-self: stretch;
 }
 
+/* #7527 — «Вийти» is a form's button (a POST to /account/logout), drawn as the link it replaced. */
+.tu-signout {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.tu-signout:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+    border-radius: 4px;
+}
+
 /* SpaceOffOwner (D33-T1): eyebrow, three fact rows with a hairline between, a quiet note, the secondary key. The
    gaps are the board's own, measured on it at 390 (title→reason 10, reason→facts 18, facts→note 12), so the
    column's even row gap is dropped for this state and each block carries its own margin. */

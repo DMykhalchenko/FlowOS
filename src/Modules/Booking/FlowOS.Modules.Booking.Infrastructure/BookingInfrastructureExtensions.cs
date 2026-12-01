@@ -28,6 +28,8 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<IBookingSlotLookup, BookingSlotLookup>();
         services.AddScoped<IWaitlistRepository, WaitlistRepository>();
         services.AddScoped<CreateBookingHandler>();
+        services.AddScoped<FlowOS.Modules.Booking.Application.PlatformAdmin.GetStudioBookingsOfClassesForOperatorHandler>();
+        services.AddScoped<FlowOS.Modules.Booking.Application.PlatformAdmin.GetStudiosLastBookingForOperatorHandler>();
         services.AddScoped<CreateWalkInBookingHandler>();
         services.AddScoped<CancelWalkInBookingHandler>();
         // #5200 review: missing from this list entirely. VenuelessBookingEndpoints resolves this from
@@ -57,9 +59,11 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<GetSlotStudentNotesHandler>();
         // #7674 — the Booking half of the leader's roster; Web composes names, role and «вперше».
         services.AddScoped<GetClassRosterHandler>();
+        services.AddScoped<GetVenuelessClassRosterHandler>();
         services.AddScoped<EraseStudentNotesHandler>();
         services.AddScoped<CancelVenuelessBookingHandler>();
         services.AddScoped<CancelOwnVenuelessBookingHandler>();
+        services.AddScoped<SetVenuelessBookingPaidOnSiteHandler>();
         services.AddScoped<ChangeAttendanceModeHandler>();
         // #7368 — records an online join on the booking so OnlineJoined is published.
         services.AddScoped<MarkBookingOnlineJoinedHandler>();
@@ -74,6 +78,7 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<GetClientBookingsAcrossTenantsQueryHandler>();
         services.AddScoped<GetClientBookingCountsQueryHandler>();
         services.AddScoped<GetFirstTouchBookingCountsQueryHandler>();
+        services.AddScoped<CountPlatformBookingsHandler>();
         services.AddScoped<JoinWaitlistHandler>();
         services.AddScoped<LeaveWaitlistHandler>();
         services.AddScoped<PromoteFromWaitlistHandler>();

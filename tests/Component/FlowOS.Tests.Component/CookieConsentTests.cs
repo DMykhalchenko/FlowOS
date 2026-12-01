@@ -68,21 +68,34 @@ public sealed class CookieConsentTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AcceptAndReject_HaveEqualProminence_ManageIsTheGhost()
+    public void AcceptAndReject_AreTwoKeysOfOneWeight_NeitherLitNorPreSelected_ManageIsALink()
     {
         var cut = Render<CookieConsent>();
 
-        var acceptAll = cut.Find("[data-cc-accept-all]");
-        var reject = cut.Find("[data-cc-reject]");
-        var manage = cut.Find("[data-cc-manage]");
+        var keys = cut.FindAll("[data-cc-notice] .cc-keys > button");
+        var reject = cut.Find("[data-cc-notice] [data-cc-reject]");
+        var acceptAll = cut.Find("[data-cc-notice] [data-cc-accept-all]");
 
-        // Accept is the single lit primary; reject is a plain key of equal weight (NOT de-emphasised
-        // into a ghost); only «Керувати» is the ghost. This is the blueprint's no-asymmetric-prominence
-        // rule encoded so a later restyle that demotes reject fails here.
-        Assert.Contains("cc-key-primary", acceptAll.ClassList);
-        Assert.DoesNotContain("cc-key-ghost", reject.ClassList);
-        Assert.DoesNotContain("cc-key-primary", reject.ClassList);
-        Assert.Contains("cc-key-ghost", manage.ClassList);
+        // #7533 (D32-L1): the two keys carry the SAME class list — one rule styles both, so neither can be heavier — and neither is the
+        // lit primary. Not pre-selected: no pressed/checked/selected state, no autofocus. «Лише потрібні» stands first, as on the board.
+        Assert.Equal(2, keys.Count);
+        Assert.Same(reject.ParentElement, acceptAll.ParentElement);
+        Assert.Equal(reject.ClassName, acceptAll.ClassName);
+        Assert.DoesNotContain("cc-key-primary", acceptAll.ClassList);
+        Assert.Equal("Only necessary", reject.TextContent.Trim());
+        Assert.Equal("Allow all", acceptAll.TextContent.Trim());
+        Assert.Equal(reject, keys[0]);
+        foreach (var key in keys)
+        {
+            Assert.False(key.HasAttribute("aria-pressed") || key.HasAttribute("aria-checked") || key.HasAttribute("autofocus") || key.HasAttribute("disabled"));
+        }
+
+        // «Налаштувати» is a link of the row under the keys, with the privacy policy — not a third key.
+        var links = cut.FindAll("[data-cc-notice] .cc-links > .cc-link");
+        Assert.Equal(2, links.Count);
+        Assert.NotNull(links[0].GetAttribute("data-cc-manage"));
+        Assert.Equal("/privacy", links[1].GetAttribute("href"));
+        Assert.Empty(cut.FindAll("[data-cc-notice] .cc-key-ghost"));
     }
 
     // #3552 — the notice asserted terms the visitor could not read. Both surfaces are asserted
@@ -97,14 +110,9 @@ public sealed class CookieConsentTests : FlowOSTestContext
         var link = cut.Find("[data-cc-notice] a[href=\"/privacy\"]");
         Assert.False(string.IsNullOrWhiteSpace(link.TextContent));
 
-        // Before the keys, not after: the document has to be reachable while the choice is being
-        // made. Asserted as containment in the copy paragraph, which the markup places above .cc-keys.
-        Assert.NotNull(cut.Find("[data-cc-notice] .cc-copy a[href=\"/privacy\"]"));
-        var notice = cut.Find("[data-cc-notice]");
-        var children = notice.Children.Select(c => c.ClassName ?? string.Empty).ToArray();
-        Assert.True(
-            Array.FindIndex(children, c => c.Contains("cc-copy")) <
-            Array.FindIndex(children, c => c.Contains("cc-keys")));
+        // #7533: on the board the policy sits in the row of links UNDER the keys — on the same screen as the choice (#3552),
+        // so the document is reachable while the choice is being made.
+        Assert.NotNull(cut.Find("[data-cc-notice] .cc-links a[href=\"/privacy\"]"));
     }
 
     [Fact]

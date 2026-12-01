@@ -23,16 +23,17 @@ public sealed class StudentFacingReadModelsCarryNoOtherPersonGuardTests
         [typeof(PublicClassSlot)] =
         [
             "Id", "Title", "StartUtc", "EndUtc", "Capacity", "BookedCount", "Status", "PriceKopecks", "InstructorName", "ImageUrl", "Description",
-            "InstructorId", "Discipline", "HallName", "HallId", "TeacherAvatarRef", "EventType", "Format", "InstructorNameableInMarkup", "BookingOpenedAtUtc",
+            "InstructorId", "Discipline", "HallName", "HallId", "TeacherAvatarRef", "EventType", "Format", "InstructorNameableInMarkup", "BookingOpenedAtUtc", "Confidential",
         ],
         [typeof(PublicSlotDto)] =
         [
             "SlotId", "TenantId", "Title", "StartUtc", "EndUtc", "Capacity", "InstructorDisplayName", "InstructorActorId", "Discipline", "HallId",
-            "PriceKopecks", "OwnerActorId", "EventType", "Format", "BookingOpenedAtUtc",
+            "PriceKopecks", "OwnerActorId", "EventType", "Format", "BookingOpenedAtUtc", "Confidential",
         ],
         [typeof(PublicPractitionerProfileDto)] =
         [
             "Id", "ActorId", "DisplayName", "Slug", "Disciplines", "GalleryRefs", "Bio", "SocialLinks", "City", "PracticeSinceYear", "FollowerCount", "Audiences",
+            "CoverFocusX", "CoverFocusY", // D52-G1, DEC-424: two numbers 0…1, where the practitioner's own cover is cropped; nothing of another person
         ],
         [typeof(SpaceDemandDto)] = ["SessionRequests", "DisciplineInterest"],
         [typeof(SessionRequestDemandRow)] = ["Day", "Hour", "Format", "People"],

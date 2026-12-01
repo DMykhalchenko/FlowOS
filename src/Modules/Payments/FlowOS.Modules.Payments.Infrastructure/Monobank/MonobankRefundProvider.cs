@@ -55,7 +55,13 @@ public sealed class MonobankRefundProvider : IRefundProvider
 
         // Null is inconclusive, never a refusal (the port says so): the cancel may have executed. Unknown
         // sends it to the reconciliation sweep, which is the only thing that can tell those apart.
-        return result is null ? new RefundResult(RefundOutcome.Unknown) : MonobankCancelStatus.Read(result.Status);
+        if (result is null)
+            return new RefundResult(RefundOutcome.Unknown);
+
+        // #11291 — a definite refusal with a reason the host can act on: the acquiring balance cannot cover the refund.
+        return result.ErrorCode == "1001"
+            ? new RefundResult(RefundOutcome.ConfirmedRejected, MonobankCancelStatus.InsufficientFundsCode)
+            : MonobankCancelStatus.Read(result.Status);
     }
 
     public async Task<RefundResult> CheckStatusAsync(RefundReference reference, CancellationToken cancellationToken)

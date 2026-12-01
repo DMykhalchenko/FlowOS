@@ -33,8 +33,8 @@ public sealed class MyPaymentsBodyTests : FlowOSTestContext
     }
 
     private static StudentPaymentRowDto Paid(string what, DateTimeOffset at, string provider = "LiqPay", long kopecks = 35_000, PersonPaymentStatus status = PersonPaymentStatus.Paid,
-        string? method = null, string? reason = null, DateTimeOffset? refundedAt = null, bool teacher = false, string payee = "Простір Дихання") =>
-        new(StudentPaymentRowKind.Payment, Guid.NewGuid(), at, what, Space, payee, teacher, teacher ? Teacher : null, provider, method, kopecks, status, refundedAt, reason, Guid.NewGuid(), null);
+        string? method = null, string? reason = null, DateTimeOffset? refundedAt = null, bool teacher = false, string payee = "Простір Дихання", string? digits = null) =>
+        new(StudentPaymentRowKind.Payment, Guid.NewGuid(), at, what, Space, payee, teacher, teacher ? Teacher : null, provider, method, kopecks, status, refundedAt, reason, Guid.NewGuid(), null, digits);
 
     private static StudentPaymentHistoryPage PageOf(DateOnly? earlier, params StudentPaymentRowDto[] rows) =>
         new(rows.GroupBy(r => new DateOnly(r.AtUtc.Year, r.AtUtc.Month, 1)).OrderByDescending(g => g.Key).Select(g => new StudentPaymentMonth(g.Key, g.ToList())).ToList(), earlier, []);
@@ -95,6 +95,34 @@ public sealed class MyPaymentsBodyTests : FlowOSTestContext
             Assert.NotNull(rows[1].QuerySelector(".mp-status--rose"));
             Assert.Contains("being refunded", rows[1].TextContent);
             Assert.Null(rows[1].QuerySelector(".mp-sum--struck"));
+        });
+    }
+
+    // D52-X39c (board MyPaymentsGift) — an unactivated gift is a link to «Подарунок готовий»; once there is nothing to open, the row is an ordinary payment named as the gift.
+    [Fact]
+    public void AGift_IsNamedByWhatItGives_AndAnUnactivatedOneOpensIt()
+    {
+        var open = Paid("Передплата", new(2026, 11, 18, 15, 0, 0, TimeSpan.Zero), kopecks: 240_000)
+            with
+        { Gift = new StudentPaymentGift("Марія", "Абонемент 8", 8, false, "/s/prostir/buy/p?purchase=x") };
+        var spent = Paid("Передплата", new(2026, 11, 9, 15, 0, 0, TimeSpan.Zero))
+            with
+        { Gift = new StudentPaymentGift("Олег", "Безліміт на місяць", 0, true, null) };
+        _client.First = PageOf(null, open, spent);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var link = cut.Find("a.mp-row[data-gift]");
+            Assert.Equal("/s/prostir/buy/p?purchase=x", link.GetAttribute("href"));
+            Assert.Contains("Gift · 8 classes", link.TextContent);
+            Assert.Contains("To: Марія · Простір Дихання · card", link.TextContent);
+            Assert.Contains("not activated", link.TextContent);
+            var row = Assert.Single(cut.FindAll("button.mp-row")).TextContent;
+            Assert.Contains("Gift · Безліміт на місяць", row);
+            Assert.Contains("To: Олег", row);
+            Assert.Contains("paid", row);
         });
     }
 
@@ -198,6 +226,42 @@ public sealed class MyPaymentsBodyTests : FlowOSTestContext
             Assert.Contains("card · monobank", sheet);
             Assert.Contains("write to the space", sheet);
             Assert.Equal("/me/messages/c/new?space=" + Space, cut.Find("[data-action='write']").GetAttribute("href"));
+        });
+    }
+
+    // #11072 — «card •• 4417 · monobank» on the sheet, and the same four on a refund in flight, once the provider's four digits are on the payment.
+    [Fact]
+    public void AMonobankPaymentWithFourDigits_SaysThemOnTheSheet_AndOnAPendingRefund()
+    {
+        var paid = Paid("Абонемент · 8 занять", new(2026, 11, 12, 16, 4, 0, TimeSpan.Zero), provider: "Monobank", digits: "4417");
+        var refunding = Paid("Mat Pilates", new(2026, 11, 3, 15, 0, 0, TimeSpan.Zero), provider: "Monobank", status: PersonPaymentStatus.BeingRefunded, digits: "4417");
+        _client.First = PageOf(null, paid, refunding);
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/payments?payment=" + paid.Id);
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Contains("card •• 4417 · monobank", cut.Find("[data-sheet='payment']").TextContent));
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/payments?payment=" + refunding.Id);
+        cut.WaitForAssertion(() => Assert.Contains("to the card •• 4417, usually 1–3 days", cut.Find("[data-sheet='payment']").TextContent));
+    }
+
+    [Theory]
+    [InlineData("Monobank", null)]
+    [InlineData("LiqPay", "50")]
+    [InlineData("Monobank", "50")]
+    public void WithoutFourDigits_TheSheetKeepsTheLineItHadBefore(string provider, string? digits)
+    {
+        var row = Paid("Абонемент · 8 занять", new(2026, 11, 12, 16, 4, 0, TimeSpan.Zero), provider: provider, digits: digits);
+        _client.First = PageOf(null, row);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/payments?payment=" + row.Id);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var sheet = cut.Find("[data-sheet='payment']").TextContent;
+            Assert.Contains(provider == "LiqPay" ? "card · LiqPay" : "card · monobank", sheet);
+            Assert.DoesNotContain("••", sheet);
         });
     }
 

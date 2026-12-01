@@ -76,7 +76,7 @@ else if (ResumeDecisionPending)
 {
     @* #8266 c — a reopened draft of a request has not been read yet; neither a blank wizard nor the flat form may flash first. *@
 }
-else if (UseWizard && !_requiresSpaceOnboarding)
+else if (UseWizard && CanSaveFromWizard && !_requiresSpaceOnboarding)
 {
     @* A draft-save failure (rare — the host guards the title, the hall is the tenant's own) has no home in the flat
        form's `_message` block below, which the wizard replaces; surface it here, above the wizard, where the person is. *@
@@ -84,7 +84,7 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" OwnerTenant="_tenantId" MinBookingsDefault="_wizardMinBookingsDefault" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel ?? _demandModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" StudioTrial="@(_payContextLoaded && !_payContextFailed ? _trialPolicy : null)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" GoogleMeet="_googleMeet" Zoom="_zoom" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
+    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" OwnerTenant="_tenantId" NoStudio="@(_tenantId is null)" CancelHref="@ScheduleHrefFor(personal: _tenantId is null)" EditedSlotId="@(_editWizardModel is not null ? SlotId : (Guid?)null)" MinBookingsDefault="_wizardMinBookingsDefault" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel ?? _demandModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" StudioTrial="@(_payContextLoaded && !_payContextFailed ? _trialPolicy : null)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" GoogleMeet="_googleMeet" Zoom="_zoom" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
     @if (_addInstructorOpen && _tenantId is { } wizardAddInstructorTenant)
     {
         <QuickAddInstructorSheet TenantId="wizardAddInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
@@ -697,13 +697,22 @@ else
 
     // #9040 — «Дублювати заняття» with the wizard on: the copy opens in the wizard like any new class (a series, an off-site class stay on the flat form, as for an edit). Until the source is read
     // the page draws neither form, so the flat one does not flash.
-    private bool CloneDecisionPending => !IsEdit && WizardFlagOn && _tenantId is not null && CloneSourceId is not null && !_cloneDecided;
+    private bool CloneDecisionPending => !IsEdit && WizardFlagOn && (_tenantId is not null || OwnWizardOn) && CloneSourceId is not null && !_cloneDecided;
+
+    // #11720 — the personal path («особисто») is on: a class of the person's own can be copied into the wizard, with or without a studio of theirs.
+    private bool OwnWizardOn => WizardFlagOn && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf);
 
     private bool _cloneDecided;
 
     private EventWizardModel? _cloneModel;
 
     private bool WizardFlagOn => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard);
+
+    // #11693 — a person with no studio saves only a class of their own, so without the «особисто» path the wizard could write nothing: the page says so instead (#4796).
+    private bool CanSaveFromWizard => _tenantId is not null || ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf);
+
+    // A personal class is looked for in «Календар»: a teacher with no studio has no /admin/schedule (#10112).
+    private static string ScheduleHrefFor(bool personal) => personal ? "/calendar" : "/admin/schedule";
 
     private bool EditWizardDecisionPending => IsEdit && WizardFlagOn && _tenantId is not null && !_editDecided;
 
@@ -1429,9 +1438,15 @@ else
     private static HostingRequestDraft RequestDraftOf(EventWizardModel wizard, DateTimeOffset startUtc, DateTimeOffset endUtc, ClassFormat format, string? meetingLink, long? priceKopecks, string? description) =>
         new(wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), priceKopecks, description, format, meetingLink, wizard.TermsForSave());
 
+    // #11695 — the rented hall of «Де»: the draft remembers it and takes it when it is opened (a rented hall is one class, so a series has none).
+    private static PlannedLeasedHall? RentedHallOf(EventWizardModel wizard) =>
+        wizard.IsSelf && !wizard.IsOnline && wizard.Place == EventPlace.InStudio && wizard.RentalStudioId is { } studio && wizard.RentalHallId is { } hall
+            ? new PlannedLeasedHall(new TenantId(studio), new HallId(hall))
+            : null;
+
     // INV-SCH-020 (#8950, layer 4): a draft of the teacher's own off-site class keeps the address she typed under «Інше місце». The draft command has no field for it
     // (a draft is not yet a class), so it is given through SetSlotPlace right after the draft exists — without it the draft saved with no place and could not be opened
-    // for booking. Only a class with no studio, in person, at «Інше місце» with an address; a rented hall is placed when the draft is published (PlaceDraftInLeasedHall).
+    // for booking. Only a class with no studio, in person, at «Інше місце» with an address; a rented hall is remembered with the draft instead (RentedHallOf).
     private async Task SaveDraftPlaceAsync(EventWizardModel wizard, PlatformActorId? actor, IEnumerable<Guid> draftIds)
     {
         if (actor is not { } owner || !wizard.IsSelf || wizard.IsOnline || wizard.Place != EventPlace.Elsewhere || string.IsNullOrWhiteSpace(wizard.Address))
@@ -1444,7 +1459,7 @@ else
 
     private async Task SaveWizardDraftCoreAsync(EventWizardModel wizard)
     {
-        if (_tenantId is null)
+        if (_tenantId is null && !wizard.IsSelf)
             return;
 
         _isLoading = true;
@@ -1509,25 +1524,25 @@ else
             if (wizard.IsSeries)
             {
                 var seriesIds = await ScheduleClient.CreateSlotSeriesDraftAsync(
-                    wizard.IsSelf ? null : _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, RecurrenceFrequency.Weekly, null, null, wizard.Seats,
+                    wizard.IsSelf ? null : _tenantId, wizard.Title.Trim(), actor, startUtc, endUtc, RecurrenceFrequency.Weekly, null, null, wizard.Seats,
                     string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
-                    CancellationToken.None, paymentTerms: wizard.TermsForSave(), explicitStartsUtc: PickedStartsUtc(wizard), minBookings: wizard.MinBookingsForSave);
+                    CancellationToken.None, paymentTerms: wizard.TermsForSave(), explicitStartsUtc: PickedStartsUtc(wizard), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate);
                 await SaveDraftPlaceAsync(wizard, actor, seriesIds);
-                _afterSave = wizard.IsSelf ? "/calendar" : "/admin/schedule";
+                _afterSave = ScheduleHrefFor(wizard.IsSelf);
                 return;
             }
 
             // «Особисто» (#7431, D21-O2): a draft of the teacher's own class has no tenant — the owner is the teacher, whom the draft command names.
             var draftId = await ScheduleClient.CreateSlotDraftAsync(
-                wizard.IsSelf ? null : _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, wizard.Seats,
+                wizard.IsSelf ? null : _tenantId, wizard.Title.Trim(), actor, startUtc, endUtc, wizard.Seats,
                 discipline: string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
-                CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave);
+                CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate, rentedHall: RentedHallOf(wizard));
             await SaveDraftPlaceAsync(wizard, actor, [draftId]);
             await RecordMeetAsync(wizard, meet, draftId);
             meetKept = true;
             _zoomPendingSlotId = null;
 
-            _afterSave = wizard.IsSelf ? "/calendar" : "/admin/schedule";
+            _afterSave = ScheduleHrefFor(wizard.IsSelf);
         }
         catch (InvalidOperationException ex)
         {
@@ -1659,7 +1674,7 @@ else
     // domain refuses (e.g. a start that fell into the past), shows in the wizard's own `_message` banner.
     private async Task SaveWizardPublishCoreAsync(EventWizardModel wizard)
     {
-        if (_tenantId is null)
+        if (_tenantId is null && !wizard.IsSelf)
             return;
 
         _isLoading = true;
@@ -1739,14 +1754,14 @@ else
                     createdId = (await ScheduleClient.CreateVenuelessSeriesAsync(
                         teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, RecurrenceFrequency.Weekly, null, null,
                         discipline, online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description,
-                        CancellationToken.None, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), explicitStartsUtc: picked, minBookings: wizard.MinBookingsForSave)).FirstOrDefault()?.Id;
+                        CancellationToken.None, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), explicitStartsUtc: picked, minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate)).FirstOrDefault()?.Id;
                 }
                 else
                 {
                     createdId = (await ScheduleClient.CreateSlotSeriesAsync(
-                        _tenantId.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, RecurrenceFrequency.Weekly, null, null,
+                        _tenantId!.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, RecurrenceFrequency.Weekly, null, null,
                         hallId, discipline, wizard.InstructorId, priceKopecks, description, coverImageUrl: null,
-                        CancellationToken.None, openForBooking: true, createdByActorId: actor, format: format, meetingLink: meetingLink, explicitStartsUtc: picked, minBookings: wizard.MinBookingsForSave)).FirstOrDefault()?.Id;
+                        CancellationToken.None, openForBooking: true, createdByActorId: actor, format: format, meetingLink: meetingLink, explicitStartsUtc: picked, minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate)).FirstOrDefault()?.Id;
                 }
             }
             else
@@ -1776,7 +1791,7 @@ else
                         {
                             draftId = await ScheduleClient.CreateSlotDraftAsync(
                                 null, wizard.Title.Trim(), teacher, startUtc, endUtc, wizard.Seats, discipline, hallId: null, instructorId: null,
-                                priceKopecks, description, format, meetingLink, CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave);
+                                priceKopecks, description, format, meetingLink, CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate);
                             await ScheduleClient.PlaceDraftInLeasedHallAsync(teacher, draftId.Value, new TenantId(rentedStudio), rentedHall, CancellationToken.None);
                             await ScheduleClient.OpenOwnSlotAsync(teacher, draftId.Value, CancellationToken.None);
                             createdId = draftId;
@@ -1803,16 +1818,16 @@ else
                         createdId = (await ScheduleClient.CreateVenuelessSlotAsync(
                             teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, discipline,
                             online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description, CancellationToken.None,
-                            eventType: eventType, byInvitation: false, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave)).Id;
+                            eventType: eventType, byInvitation: false, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate)).Id;
                     }
                 }
                 else
                 {
                     createdId = (await ScheduleClient.CreateSlotAsync(
-                        _tenantId.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, discipline,
+                        _tenantId!.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, discipline,
                         wizard.InstructorId, priceKopecks, description, coverImageUrl: null, CancellationToken.None,
                         eventType: eventType, openForBooking: true, createdByActorId: actor, byInvitation: false,
-                        format: format, meetingLink: meetingLink, minBookings: wizard.MinBookingsForSave)).Id;
+                        format: format, meetingLink: meetingLink, minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate)).Id;
                 }
             }
 
@@ -1820,7 +1835,7 @@ else
             meetKept = true;
             _zoomPendingSlotId = null;
 
-            _afterSave = AfterCreate(wizard.IsSelf ? "/calendar" : "/admin/schedule", startUtc, createdId);
+            _afterSave = AfterCreate(ScheduleHrefFor(wizard.IsSelf), startUtc, createdId);
         }
         catch (InvalidOperationException ex)
         {
@@ -1858,7 +1873,7 @@ else
     // honest state: we do not yet know whether there is anything to say.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || _payContextLoaded || _tenantId is null)
+        if (!firstRender || _payContextLoaded || (_tenantId is null && !(UseWizard && CanSaveFromWizard)))
             return;
 
         _payContextLoaded = true;
@@ -2049,11 +2064,25 @@ else
     // instead of the note being frozen on whichever hall happened to be selected at first render.
     private async Task LoadPaymentContextAsync()
     {
-        if (_tenantId is null)
-            return;
-
         try
         {
+            // #7431 (review of #8216) — a PERSONAL class is always the person's own: the booking flow pays the owner of the slot (Practitioner → Practitioner), whatever rail the studio
+            // has. «Передоплата» of step 4 is only drawn for that class, so it asks about THEIR rail, never the studio's below, and it asks with or without a studio (#11693).
+            _personalPayProviderConnected = false;
+            if (await GetActorIdAsync() is { } personalActor)
+            {
+                _personalPayProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(
+                    await Payments.GetConnectionsAsync(PaymentsSubject.Practitioner(personalActor.Value), CancellationToken.None));
+                _ownName = (await PractitionerClient.GetOwnProfileAsync(personalActor, CancellationToken.None))?.DisplayName;
+            }
+
+            // Everything below is the studio's.
+            if (_tenantId is null)
+            {
+                _payContextFailed = false;
+                return;
+            }
+
             _payPolicy = await Payments.GetPaymentTimingPolicyAsync(_tenantId.Value.Value, CancellationToken.None);
 
             // #5571 — DEC-094 rule 2 (#4626): the slot this form is about to create is owned by the
@@ -2074,17 +2103,11 @@ else
                 var leases = await HostLeases.GetForGranteeAsync(actorId, CancellationToken.None);
                 var hasLiveLease = leases.Any(l => l.StudioTenantId == _tenantId.Value.Value && l.AuthorisesAt(now, selectedHallId));
                 if (hasLiveLease)
+                {
                     payerSubject = PaymentsSubject.Practitioner(actorId.Value);
-            }
-
-            // #7431 (review of #8216) — a PERSONAL class is always the person's own: the booking flow pays the owner of the slot (Practitioner → Practitioner), whatever rail the studio
-            // has. «Передоплата» of step 4 is only drawn for that class, so it asks about HER rail, not the studio's above.
-            _personalPayProviderConnected = false;
-            if (await GetActorIdAsync() is { } personalActor)
-            {
-                _personalPayProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(
-                    await Payments.GetConnectionsAsync(PaymentsSubject.Practitioner(personalActor.Value), CancellationToken.None));
-                _ownName = (await PractitionerClient.GetOwnProfileAsync(personalActor, CancellationToken.None))?.DisplayName;
+                    // #11745 — a class she leases the hall for is hers, so the note follows HER timing first, as the booking page does.
+                    _payPolicy = await Payments.GetEffectivePaymentTimingPolicyAsync(_tenantId.Value.Value, actorId.Value, CancellationToken.None);
+                }
             }
 
             var connections = await Payments.GetConnectionsAsync(payerSubject, CancellationToken.None);
@@ -2170,6 +2193,8 @@ else
 
         if (_tenantId is not null && !IsEdit && !_cloneLoaded && CloneSourceId is { } cloneSourceId)
             await LoadForCloneAsync(_tenantId.Value, cloneSourceId);
+        else if (_tenantId is null && !IsEdit && !_cloneLoaded && CloneSourceId is { } ownCloneSourceId)
+            await LoadOwnForCloneAsync(ownCloneSourceId);
 
         if (_tenantId is not null && !IsEdit && !_resumeLoaded && ResumeDraftId is { } resumeDraftId)
             await LoadRequestDraftAsync(resumeDraftId);
@@ -2182,7 +2207,7 @@ else
 
         // #5871 — deliberately last: on create this runs with no instructor chosen yet (falls back to
         // the full taxonomy, below), on edit it already sees the loaded slot's _selectedInstructorId.
-        if (_tenantId is not null && !_disciplinesLoaded)
+        if (!_disciplinesLoaded)
         {
             _disciplinesLoaded = true;
             await LoadDisciplinesAsync();
@@ -2321,6 +2346,10 @@ else
         _cloneDecided = true;
         if (slot is null)
         {
+            // #11720 — a class of the person's own in a rented hall belongs to no tenant, so the tenant-scoped read does not find it: it is read as the person's own.
+            if (await LoadOwnForCloneAsync(sourceId))
+                return;
+
             _isSuccess = false;
             _message = Localizer["EditSlot.NotFound"];
             return;
@@ -2335,6 +2364,26 @@ else
             var hallCapacity = slot.HallId is { } sourceHall ? _halls.FirstOrDefault(h => h.Id == sourceHall)?.Capacity : null;
             _cloneModel = EventWizardModel.AsCopyOf(slot, StudioTime, Clock.GetUtcNow(), hallCapacity);
         }
+    }
+
+    // #11720 — «Дублювати» of a teacher's own class in a rented hall: read as the person's own (the read collapses «does not exist» and «is not yours» into null, so a foreign id leaves the
+    // ordinary form), and opened in the wizard with the organiser «особисто». Only a class that holds a rented hall comes here; any other personal class keeps the form it had. The rentals are
+    // read first, so the hall is taken when one of them covers the new time.
+    private async Task<bool> LoadOwnForCloneAsync(Guid sourceId)
+    {
+        _cloneLoaded = true;
+        _cloneDecided = true;
+        if (!OwnWizardOn || await GetActorIdAsync() is not { } actor)
+            return false;
+
+        var slot = await ScheduleClient.GetVenuelessSlotForEditAsync(actor, sourceId, CancellationToken.None);
+        if (slot is not { RentedStudioId: not null, RentedHallId: not null })
+            return false;
+
+        await LoadRentalsAsync();
+        _cloneModel = EventWizardModel.AsCopyOfOwn(slot, StudioTime, Clock.GetUtcNow(), _rentals);
+        _calendarBadge = Localizer["CreateSlot.CloneBadge", slot.Title];
+        return true;
     }
 
     // The fields edit and clone share. They differ in three places only: a clone proposes a NEW date (never

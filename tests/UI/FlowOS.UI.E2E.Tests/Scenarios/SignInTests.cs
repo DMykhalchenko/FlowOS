@@ -18,9 +18,22 @@ public sealed class SignInTests : IClassFixture<PlaywrightFixture>
         await page.GotoAsync($"{_pw.BaseUrl}/account/sign-in");
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-        await Expect(page.Locator("#af input[name=Email]")).ToBeVisibleAsync();
-        await Expect(page.Locator("#af input[name=Password]")).ToBeVisibleAsync();
-        await Expect(page.Locator("button.adk-confirm[form=af]")).ToBeVisibleAsync();
+        // #11452: the door offers ways in; the email way opens `#af-email` in the auth sheet — the same path AuthHelper signs in
+        // through (the old `#af` email form and its `adk-confirm` key are not drawn any more). On a phone the door opens on the
+        // choice screen (board Welcome), where `.auth-ways` is hidden; `?method=email` is how the page itself opens the sheet
+        // from there (SignInPage `_choose`).
+        if (await page.Locator("[data-testid=welcome-more]").IsVisibleAsync())
+        {
+            await page.GotoAsync($"{_pw.BaseUrl}/account/sign-in?method=email");
+            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        }
+        else
+        {
+            await Expect(page.Locator(".auth-ways [data-way=email]")).ToBeVisibleAsync();
+            await page.Locator(".auth-ways [data-way=email]").ClickAsync();
+        }
+        await Expect(page.Locator(".auth-sheet #af-email input[name=Email]")).ToBeVisibleAsync();
+        await Expect(page.Locator(".auth-sheet #af-email input[name=Password]")).ToBeVisibleAsync();
     }
 
     [SkippableTheory]

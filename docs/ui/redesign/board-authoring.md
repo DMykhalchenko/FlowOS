@@ -28,7 +28,7 @@ Supersedes: `board-index.md` → *Правило* items 2–3 («агент не
 5. **Edit safely.** Remove the `data-dc-tpl="…"` attributes before string replacements, because they break exact matches. Keep the rest of the markup as it is.
 6. **Render and look** (§4) at native size, both themes where a dark board exists. Check for clipping, overflow and a dock covering content.
 7. **Header comment:** `RATIFIED BY THE OWNER via PR #<N>` once the PR exists (§3). Before the PR number is known, `RATIFIED BY THE OWNER PENDING`.
-8. **Index.** Add or extend the rows in `board-index.md` for the route or component: phone, `Desk*`, states. Remove a wrong binding instead of leaving it.
+8. **Index.** Add or extend the rows in `board-index.md` for the route or component: phone, `Desk*`, states. Remove a wrong binding instead of leaving it. A row that flips between «нет доски» and a board changes the first line of its component's `mockup.html` in the same change (`<!-- Board: canvas/X.html -->` or `<!-- No board: … -->`): `MockupBoardGuardTests` turns `main` red on a mockup that disagrees with its row, and the pre-commit hook names that mockup (`scripts/tooling/mockup-board-check.ps1`, `pwsh tests/Scripts/Test-MockupBoardCheck.ps1`; flowos-ops#3128).
 9. **Docs PR.** Commit with `git commit -s` plus the session trailers, then `flowos issue finish` / `flowos pr open`. **Disarm native auto-merge right away**: `gh pr merge <N> --disable-auto` — otherwise a green check plus any agent review merges an unapproved board. Attach the PNGs with `flowos pr attach <N> <png>… --caption "<board> 390 light"` (before/after for an edit). The body lists every new or changed board, its source boards, what was invented, and any data gap (§7). Request the owner as reviewer; agents do not review board PRs.
 10. **Chat.** One message to `#ops-general` (untagged) addressed to the owner with the PR link: the boards, what each shows, what was invented and needs a look.
 11. **Approval.** The owner approves the PR (ratified, merge with `flowos pr merge`) or requests changes (fix and re-render on the same PR). A board the owner rejects is removed from the PR, never merged as PENDING. Special cases the owner raises in the design chat come back as changes on the same PR.
@@ -92,6 +92,7 @@ Run with `NODE_PATH=$(npm root -g) node shot.js Board.html Board.png 390 844`.
 - **One scroll per surface.** The dock reserve `var(--dock-h) + 8px` applies only where the dock is visible. No lists with their own `max-height` scroll inside sheets: show N rows and then «Ще N» **(D52-L0)**. The focus is never covered by the dock: `scroll-padding-bottom: var(--dock-h)` (D41-F2, component-canon).
 - **No sizes derived from the 844 / 900 board height.** Use flex layout. The tab indicator is the active tab's own border, not a separately positioned bar **(D52-L1)**.
 - **Empty states** are centred in the free area, one line plus at most one action (`CalendarMonthEmpty`, `ActualEmpty`).
+- **Every surface that shows a list has a board of its state 0** (D52-X38): the screen with no rows, drawn as its own board (`…Empty`). The action that adds to the list (додати, записати, створити, запросити) lives **outside the list** — in the section header, the screen header or the dock — never as a row inside it and never only inside a filled list, so it is there when the list is empty. Audit and gaps: `empty-states-audit.md`.
 
 **Sheets and public pages**
 - **Sheet** (D13-L5): a gradient of the background bottom tone (`#f4eee4 → #ece3d2` light, `#2c2b24 → #211f1a` dark), a top edge, no «white plate», a scrim of about 50 % with a 2 px blur, and a handle.
@@ -137,6 +138,7 @@ Run with `NODE_PATH=$(npm root -g) node shot.js Board.html Board.png 390 844`.
 - [ ] Header comment `RATIFIED BY THE OWNER via PR #<N> …`, `data-sc-name`, Ukrainian `<title>`, `lang="uk"`.
 - [ ] Rendered and looked at: no clipping, no overflow, no dock over content, one scroll per surface.
 - [ ] Dock ≤ 3 keys; no «Назад» in a sheet dock; desktop actions in the panel.
+- [ ] A list surface has its state-0 board; the add action is outside the list (D52-X38).
 - [ ] Focus and disabled per D41; no `opacity` for disabled.
 - [ ] Copy in plain sentences, no role labels, varied disciplines, «· незабаром» only on unshipped features.
 - [ ] No data the domain lacks; every gap is listed in the PR.

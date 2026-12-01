@@ -186,6 +186,7 @@ defeat provenance.
 | `process/ai-assisted-engineering/documentation-freshness.md` | TRC-TBD-GOVERNANCE | Documentation freshness (TRC pending) |
 | `process/bug-reporting.md` | TRC-PROC-BUG-001 | Bug reporting process |
 | `process/change-rules.md` | TRC-PROC-CHANGE-RULES-001 | Change rules |
+| `process/ci-cd-restructure-design.md` | TRC-PROC-CI-RESTRUCTURE-001 | CI/CD inventory and restructuring design (FlowOS + flowos-ops) |
 | `process/constitution-governance.md` | TRC-CONSTITUTION-GOV-001 | Constitution governance |
 | `process/context-routing.md` | TRC-KNOWLEDGE-ROUTING | Context routing and knowledge ownership |
 | `process/definition-of-done.md` | TRC-PROC-DOD-001 | Definition of Done |

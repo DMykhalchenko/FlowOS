@@ -78,6 +78,7 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<GetPendingPaymentsForHostQueryHandler>();
         services.AddScoped<AcceptPaymentHandler>();
         services.AddScoped<RefundPaymentHandler>();
+        services.AddScoped<CreditLateSettlementHandler>();
         services.AddScoped<RecordRefundHandler>();
         services.AddScoped<MarkMergeDuplicateRefundOwedHandler>();
         // DEC-069-A (#3419) — LiqPay-only v1 behind the IRefundProvider seam (ruling #3). #5054 made the
@@ -103,11 +104,15 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<SettleRefundHandler>();
         services.AddScoped<RefundByChosenWayHandler>();
         services.AddScoped<SetCashAcceptedHandler>();
+        services.AddScoped<SetPractitionerPaymentPolicyHandler>();
+        services.AddScoped<GetPractitionerPaymentPolicyQueryHandler>();
         services.AddScoped<SetRefundDestinationHandler>();
         services.AddScoped<GetTenantPaymentSettingsQueryHandler>();
         // Ruling #6 — resolves an ambiguous provider outcome that SettleRefundHandler deliberately left
         // Pending, the same "handler + its only caller registered together" shape as ExpireStalePaymentsHandler.
         services.AddScoped<ReconcileStuckRefundsHandler>();
+        // #10937 layer 7 — the host's choice on a refund the provider could not confirm.
+        services.AddScoped<ResolveUnconfirmedRefundHandler>();
         services.AddHeartbeatWorker<RefundReconciliationWorker>(
             "payments-refund-reconciliation", RefundReconciliationWorker.SweepInterval);
         // #5053 — the charge-side sibling of the pair above: an `expired` invoice is never delivered by
@@ -117,6 +122,10 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<ReconcileMonobankInvoicesHandler>();
         services.AddHeartbeatWorker<MonobankInvoiceReconciliationWorker>(
             "payments-monobank-invoice-reconciliation", MonobankInvoiceReconciliationWorker.SweepInterval);
+        // #10937 B6 — the replay of a LiqPay callback that arrived while its payee's credential could not be resolved.
+        services.AddScoped<ReplayQueuedLiqPayCallbacksHandler>();
+        services.AddHeartbeatWorker<LiqPayCallbackReplayWorker>(
+            "payments-liqpay-callback-replay", LiqPayCallbackReplayWorker.SweepInterval);
         services.AddScoped<RecordOfflinePaymentHandler>();
         services.AddScoped<RecordCompHandler>();
         // #3443 — resolved by RescheduleClient, which moves the order onto the new booking instead of
@@ -212,6 +221,8 @@ public static class PaymentsInfrastructureExtensions
 
         // #2949 — per-studio booking payment-timing policy (required/optional/off).
         services.AddScoped<ITenantPaymentPolicyRepository, TenantPaymentPolicyRepository>();
+        services.AddScoped<IPractitionerPaymentPolicyRepository, PractitionerPaymentPolicyRepository>();
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IEmptinessProbe, FlowOS.Modules.Payments.Infrastructure.PlatformAdmin.PractitionerPaymentPolicyEmptinessProbe>();
         services.AddScoped<SetPaymentTimingPolicyHandler>();
         services.AddScoped<GetPaymentTimingPolicyQueryHandler>();
         // #3639 — the payment-expiry seat policy, second field on the same aggregate. Get is
@@ -245,6 +256,7 @@ public static class PaymentsInfrastructureExtensions
         // #5887 — the credential-resolve queue ProcessMonobankCallbackHandler writes to and
         // ReconcileMonobankInvoicesHandler's replay sweep reads from.
         services.AddScoped<IQueuedMonobankCallbackRepository, QueuedMonobankCallbackRepository>();
+        services.AddScoped<IQueuedLiqPayCallbackRepository, QueuedLiqPayCallbackRepository>();
         services.AddScoped<SaveStoredPaymentMethodHandler>();
         services.AddScoped<RevokeStoredPaymentMethodHandler>();
         services.AddScoped<EraseStoredPaymentTokensHandler>();

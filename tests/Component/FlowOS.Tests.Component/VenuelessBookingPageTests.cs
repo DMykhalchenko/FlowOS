@@ -308,6 +308,53 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
     // A date no clock will reach during a run — the page compares it with the real clock, and a test that reads the real clock fails when the clock moves (epic #8540).
     private static readonly DateTimeOffset FutureStart = new(2099, 6, 1, 9, 0, 0, TimeSpan.Zero);
 
+    // #11351: the page links the card its endpoint source accepts — the venue-less id, the hash of what the card shows — a confidential class (next test) links none.
+    [Fact]
+    public void PublicClass_PrintsTheLinkCardOfItsBareId()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart, teacher: "Оксана") with { InstructorProfileSlug = "oksana" };
+        var cut = RenderPageWithHead();
+
+        cut.WaitForAssertion(() =>
+        {
+            var card = cut.Find("meta[property='og:image']").GetAttribute("content")!;
+            Assert.Contains("/og/event/" + _eventDetailClient.Model!.SlotId.ToString("D") + "-", card);
+            Assert.EndsWith(".png", card);
+            Assert.Equal(card, cut.Find("meta[name='twitter:image']").GetAttribute("content"));
+            Assert.Equal("summary_large_image", cut.Find("meta[name='twitter:card']").GetAttribute("content"));
+        });
+    }
+
+    [Fact]
+    public void ConfidentialClass_PrintsNoLinkCard()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart) with { Confidential = true };
+        var hidden = RenderPageWithHead();
+
+        hidden.WaitForAssertion(() => Assert.Contains("vlb-sheet", hidden.Markup, StringComparison.Ordinal));
+        Assert.Empty(hidden.FindAll("meta[property='og:image']"));
+    }
+
+    private IRenderedComponent<IComponent> RenderPageWithHead()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var authState = Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity())));
+        return Render(builder =>
+        {
+            builder.OpenComponent<Microsoft.AspNetCore.Components.Web.HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<CascadingValue<Task<AuthenticationState>>>(1);
+            builder.AddComponentParameter(2, nameof(CascadingValue<Task<AuthenticationState>>.Value), authState);
+            builder.AddComponentParameter(3, nameof(CascadingValue<Task<AuthenticationState>>.ChildContent), (RenderFragment)(inner =>
+            {
+                inner.OpenComponent<VenuelessBookingPage>(0);
+                inner.AddComponentParameter(1, nameof(VenuelessBookingPage.SlotId), _slotId);
+                inner.CloseComponent();
+            }));
+            builder.CloseComponent();
+        });
+    }
+
     private static EventDetailViewModel MakeModel(
         Guid? tenantId, DateTimeOffset startUtc, string teacher = "", string? avatarRef = null, int booked = 3) => new(
         SlotId: Guid.NewGuid(),
@@ -364,7 +411,7 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         public PlatformActorId? LastActorId { get; private set; }
         public Guid? LastSlotId { get; private set; }
 
-        public Task<FlowOS.Modules.Booking.Application.Queries.VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, CancellationToken cancellationToken)
+        public Task<FlowOS.Modules.Booking.Application.Queries.VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo? attribution, CancellationToken cancellationToken)
         {
             BookCalled = true;
             LastActorId = actorId;

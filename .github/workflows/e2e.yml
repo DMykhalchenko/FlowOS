@@ -1,0 +1,143 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# FlowOS#11439 — the E2E suite (Category=RequiresE2E) on a runner, against a SELF-CONTAINED stack: compose.yaml plus
+# compose.e2e.yaml (the demo seed profile) brought up on the runner itself. No staging, no secret, no Cloudflare Access:
+# a run touches nothing outside its own VM. The suite had never run on a runner — it is excluded from every gate and its
+# only other trigger, the daemon's E2EStagingScheduler, is off by default — so it was correct and unobserved (#3394).
+#
+# Not a gate and not a required check: nothing waits for it and nothing merges on it. Like ci.yml and nightly.yml this file
+# declares no test filter and no step list — `./dev.ps1 e2e` is the one entry point. A run that executed nothing is RED:
+# the suite skips what it cannot run (#3390), and `dev.ps1 e2e` fails when no test executed, so a night with no
+# measurement is never a green one. The summary is uploaded `if: always()`.
+#
+# Cost: one Ubicloud runner for an unmeasured time (image build + seed + browser install + the suite); the first
+# `workflow_dispatch` run is the measurement and the timeout is a ceiling on money, not a prediction. It runs weekly, not
+# nightly, until that number is known: the owner may tighten it.
+name: e2e
+
+"on":
+  schedule:
+    # Sunday 03:30 UTC — off the hours the daily PR traffic and the nightly (01:30) use the same runners.
+    - cron: "30 3 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  e2e:
+    runs-on: ubicloud-standard-4-ubuntu-2404
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Use the image main built
+        # #11466 (layer 3): image.yml pushes ghcr.io/dmykhalchenko/flowos-web:<sha12> for every push to main. When it exists for this
+        # commit, the stack runs it (the image staging runs) instead of building the tree again; when it does not (the image job's
+        # batching skipped this commit, or it failed), FLOWOS_E2E_IMAGE stays unset and dev.ps1 builds as before.
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/dmykhalchenko/flowos-web:$(git rev-parse --short=12 HEAD)"
+          echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GHCR_USER}" --password-stdin
+          if docker manifest inspect "${image}" > /dev/null 2>&1; then
+            echo "FLOWOS_E2E_IMAGE=${image}" >> "${GITHUB_ENV}"
+            echo "using ${image}"
+          else
+            echo "no image for this commit; the stack builds"
+          fi
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: false
+
+      - name: Build the E2E project
+        # Produces the E2E test assembly and, beside it, the playwright.ps1 the next step installs the browsers with. Only the E2E
+        # project (it references nothing of the solution): the app under test is the container (#11466 layer 3).
+        shell: pwsh
+        run: dotnet build tests/UI/FlowOS.UI.E2E.Tests -c Release --nologo -v minimal
+
+      # Step 7 of docs/process/ci-cd-restructure-design.md (owner 2026-11-26: «давай кеш»). Measured on run 45702541073: 48 s for this
+      # pair of steps, 29 s of them the system libraries (apt, root — not cached) and 19 s the browser downloads. The downloads are
+      # cached under the Playwright version, so a version bump downloads once; `install` below finds them present and fetches nothing.
+      - name: Playwright version
+        id: playwright
+        shell: bash
+        # An empty version would key every run to one cache and hide a version bump: fail here instead.
+        run: |
+          version="$(grep -oP 'Include="Microsoft.Playwright" Version="\K[^"]+' Directory.Packages.props)"
+          test -n "$version" || { echo "::error::no Microsoft.Playwright version in Directory.Packages.props"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-webkit
+
+      - name: Install Playwright browsers
+        # The system libraries need root; the browser binaries do not and must land in the runner user's cache.
+        # Both engines PlaywrightFixture launches: Chromium for Desktop/DesktopWide, WebKit for IPhone11/IPhone15/IPad.
+        # With chromium alone every WebKit profile failed at launch («Executable doesn't exist at …/webkit-…/pw_run.sh», #11452).
+        shell: bash
+        run: |
+          script="$(find tests/UI/FlowOS.UI.E2E.Tests/bin/Release -name playwright.ps1 | head -n 1)"
+          test -n "$script"
+          sudo "$(command -v pwsh)" "$script" install-deps chromium webkit
+          pwsh "$script" install chromium webkit
+
+      - name: dev.ps1 e2e
+        shell: pwsh
+        env:
+          FLOWOS_E2E_TRACE_DIR: ${{ github.workspace }}/artifacts/e2e-traces
+        run: ./dev.ps1 e2e -Configuration Release
+
+      # #11452 — a run that blame-hang aborted leaves a hang dump, and a dump nobody can open here names nothing. Read it on the
+      # runner: every managed thread's stack and every pending async state machine (dumpasync — an await holds no thread) go to artifacts/e2e-results/hang-stacks.txt, and the frames of this repository's
+      # code and of Playwright go to the log, so the next abort says what the host was waiting on (the first reading, #11452, found the help capture running, not hung).
+      - name: Read the hang dump
+        if: always()
+        shell: bash
+        run: |
+          dump=$(find artifacts/e2e-results -name '*hangdump.dmp' 2>/dev/null | head -1)
+          if [ -z "$dump" ]; then echo "No hang dump: the test host ended by itself."; exit 0; fi
+          dotnet tool install --global dotnet-dump --version 10.0.745401 >/dev/null
+          "$HOME/.dotnet/tools/dotnet-dump" analyze "$dump" -c "clrstack -all" -c "dumpasync" -c "exit" > artifacts/e2e-results/hang-stacks.txt 2>&1 || true
+          echo "Hang dump: $dump"
+          grep -nE "OS Thread Id|FlowOS\.|Microsoft\.Playwright|Xunit|xunit|Npgsql|Process" artifacts/e2e-results/hang-stacks.txt | head -200 || true
+
+      - name: Upload CI summary
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ci-summary
+          path: artifacts/ci-summary.json
+          if-no-files-found: ignore
+          retention-days: 14
+          overwrite: true
+
+      - name: Upload E2E results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: e2e-results
+          # flowos-ops#3227 — the hang DUMP itself (a .dmp of 400-540 MB) is not uploaded: the run has already read it on the runner
+          # (the step above writes hang-stacks.txt, which IS uploaded), and twenty-three dumps filled the account's Actions storage.
+          path: |
+            artifacts/e2e-results
+            !artifacts/e2e-results/**/*.dmp
+            artifacts/e2e-traces
+            artifacts/e2e-web.log
+          if-no-files-found: ignore
+          retention-days: 3

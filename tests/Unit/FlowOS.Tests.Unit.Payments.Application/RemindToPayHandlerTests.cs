@@ -23,9 +23,9 @@ public sealed class RemindToPayHandlerTests
 
     private RemindToPayHandler Handler() => new(_orders, _payments, _clock);
 
-    private Order Seed(TenantId tenant, string subject = "booking-1", long amount = 30000)
+    private Order Seed(TenantId tenant, string subject = "booking-1", long amount = 30000, ConnectionOwner? payee = null)
     {
-        var order = Order.Create(tenant, ConnectionOwner.Studio(tenant), Client, subject, amount, "class", Now.AddDays(-1));
+        var order = Order.Create(tenant, payee ?? ConnectionOwner.Studio(tenant), Client, subject, amount, "class", Now.AddDays(-1));
         order.ClearDomainEvents();
         _orders.Seed(order);
         return order;
@@ -36,7 +36,7 @@ public sealed class RemindToPayHandlerTests
     {
         var order = Seed(_tenant);
 
-        await Handler().HandleAsync(new RemindToPayCommand(_tenant, "booking-1", _host), default);
+        await Handler().HandleAsync(new RemindToPayCommand(_tenant, ConnectionOwner.Studio(_tenant), "booking-1", _host), default);
 
         Assert.Equal(_host, Assert.Single(order.DomainEvents.OfType<PaymentReminderRequested>()).RequestedBy);
         Assert.Equal(Now, order.LastReminderRequestedAt);
@@ -48,7 +48,7 @@ public sealed class RemindToPayHandlerTests
         Seed(_tenant);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Handler().HandleAsync(new RemindToPayCommand(_tenant, "booking-404", _host), default));
+            () => Handler().HandleAsync(new RemindToPayCommand(_tenant, ConnectionOwner.Studio(_tenant), "booking-404", _host), default));
 
         Assert.Equal("payment.order_not_found", ex.Message);
     }
@@ -61,7 +61,7 @@ public sealed class RemindToPayHandlerTests
         var otherStudio = TenantId.New();
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Handler().HandleAsync(new RemindToPayCommand(otherStudio, "booking-1", PlatformActorId.New()), default));
+            () => Handler().HandleAsync(new RemindToPayCommand(otherStudio, ConnectionOwner.Studio(otherStudio), "booking-1", PlatformActorId.New()), default));
 
         Assert.Equal("payment.order_not_found", ex.Message);
         Assert.Empty(order.DomainEvents);
@@ -72,13 +72,32 @@ public sealed class RemindToPayHandlerTests
     public async Task ASecondRequestInTheSameDay_IsRefused()
     {
         Seed(_tenant);
-        await Handler().HandleAsync(new RemindToPayCommand(_tenant, "booking-1", _host), default);
+        await Handler().HandleAsync(new RemindToPayCommand(_tenant, ConnectionOwner.Studio(_tenant), "booking-1", _host), default);
         _clock.Now = Now.AddHours(3);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Handler().HandleAsync(new RemindToPayCommand(_tenant, "booking-1", PlatformActorId.New()), default));
+            () => Handler().HandleAsync(new RemindToPayCommand(_tenant, ConnectionOwner.Studio(_tenant), "booking-1", PlatformActorId.New()), default));
 
         Assert.Equal("payment.reminder_too_soon", ex.Message);
+    }
+
+    // #11704 (INV-PAY-040) — an order owed to a practitioner is theirs alone to chase: the studio whose hall it is may not ask for the money.
+    [Fact]
+    public async Task ThePractitionerPayee_RemindsTheirOrder_AndTheStudioOfTheHallIsRefused()
+    {
+        var teacher = PlatformActorId.New();
+        var order = Seed(_tenant, payee: ConnectionOwner.Practitioner(teacher));
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Handler().HandleAsync(new RemindToPayCommand(_tenant, ConnectionOwner.Studio(_tenant), "booking-1", _host), default));
+
+        Assert.Equal("payment.actor_not_payee", refused.Message);
+        Assert.Empty(order.DomainEvents);
+        Assert.Null(order.LastReminderRequestedAt);
+
+        await Handler().HandleAsync(new RemindToPayCommand(_tenant, ConnectionOwner.Practitioner(teacher), "booking-1", teacher), default);
+
+        Assert.Equal(teacher, Assert.Single(order.DomainEvents.OfType<PaymentReminderRequested>()).RequestedBy);
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

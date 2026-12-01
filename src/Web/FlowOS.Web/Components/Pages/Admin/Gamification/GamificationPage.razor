@@ -1,14 +1,247 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/admin/gamification"
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Gamification.Application.Queries
+@using FlowOS.Modules.Gamification.Domain.ValueObjects
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Components
 @using FlowOS.Web.Feed
+@using FlowOS.Web.Gamification
+@using FlowOS.Web.Settings
+@implements IDisposable
 @inject NavigationManager Nav
+@inject TimeProvider Clock
+@inject FlowOS.Web.Components.ShellDockState Dock
+@inject IReleaseFlagGate ReleaseGate
+@inject IRewardRulesClient Rules
+@inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
+@inject ShellSpaceNameState SpaceName
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<GamificationPage> Logger
 
-@* /admin/gamification is not a screen (#2506) and the «Досягнення» cell that replaced it is gone too (#6573, DEC-247 / D20-A1): the history of
-   what a person has earned lives in «Навчання» — the streak, the rewards and the badges (#7358). This route survives only as a redirect, so an old
-   link or bookmark lands where that history is now. One client's achievement list is the CRM card's to carry
-   (docs/ui/pages/admin/gamification/spec.md → "Dropped, on purpose"); the module query behind it (GetClientAchievementsQuery) survives for that. *@
+@* «Нагороди» (board RewardRules, D52-X45): what the owner gives and for what — «за що → що», one row per rule. Behind Release.Gamification.OwnerRules
+   (#6274); with the flag off the route stays the redirect it was since #2506 / #6573: the history of what a person has earned is in «Навчання» (#7358).
+   A rule opens its sheet (RewardRuleEdit) and its switch turns it off; a rule that is off stays off and is not edited (DEC-369: the domain has no way back), so a new
+   one is made instead (RewardRuleNew, the dock key «Нове правило»). *@
+
+<PageTitle>@Localizer["Rewards.Page.Title"] — FlowOS</PageTitle>
+
+<section class="rwd flow-list-page" aria-labelledby="rwd-title">
+    @if (_space is { } space)
+    {
+        <a class="rwd-chip" href="@SettingsPlaces.Href(SettingsPlace.Space)" data-testid="rewards-space">
+            <span class="rwd-chip-mark" aria-hidden="true">@ShellSpaceNameState.Monogram(space.Name)</span>@space.Name
+        </a>
+    }
+    <h1 id="rwd-title" class="rwd-title">@Localizer["Rewards.Page.Title"]</h1>
+
+    @if (_loading)
+    {
+        <div aria-busy="true"><FlowSkeleton Lines="3" /></div>
+    }
+    else if (_owner is null || _error is not null)
+    {
+        <FlowErrorState Title="@(_error ?? Localizer["Rewards.Page.LoadError"].Value)" OnRetry="LoadAsync" />
+    }
+    else
+    {
+        <div class="rwd-sec"><span>@Localizer["Rewards.Page.Rules"]</span><span>@Localizer["Rewards.Page.RulesHint"]</span></div>
+        @if (_rules.Count == 0)
+        {
+            <p class="rwd-empty" data-testid="rewards-empty">@Localizer["Rewards.Page.Empty"]</p>
+        }
+        @foreach (var rule in _rules)
+        {
+            var current = rule;
+            <div class="rwd-row" data-testid="reward-rule">
+                @if (rule.IsActive)
+                {
+                    <button type="button" class="rwd-text rwd-open" aria-haspopup="dialog" data-testid="reward-rule-open" @onclick="() => OpenRule(current)">
+                        <span class="rwd-what">@WhenLine(rule)</span>
+                        <span class="rwd-gives">@GivesLine(rule)</span>
+                    </button>
+                    <button type="button" role="switch" class="rwd-switch rwd-switch--on" aria-checked="true" aria-label="@Localizer["Rewards.Page.TurnOff", WhenLine(rule)]"
+                            disabled="@_busy" data-testid="reward-rule-switch" @onclick="() => TurnOffAsync(current)"></button>
+                }
+                else
+                {
+                    <span class="rwd-text">
+                        <span class="rwd-what">@WhenLine(rule)</span>
+                        <span class="rwd-gives">@GivesLine(rule)</span>
+                    </span>
+                    <span class="rwd-switch" role="switch" aria-checked="false" aria-disabled="true" aria-label="@WhenLine(rule)" data-testid="reward-rule-switch"></span>
+                }
+            </div>
+        }
+        @if (_rules.Count > 0)
+        {
+            <p class="rwd-issued" data-testid="rewards-issued"><span>@Localizer["Rewards.Page.Issued", _month]</span><span>@_issued</span></p>
+        }
+        @if (_actionError is not null)
+        {
+            <p class="rwd-error" role="alert" data-testid="rewards-error">@_actionError</p>
+        }
+        <p class="rwd-note">@Localizer["Rewards.Page.Note"]</p>
+    }
+</section>
+
+@if (_sheet && _owner is { } sheetOwner)
+{
+    <RewardRuleSheet Owner="sheetOwner" Rule="_editing" OnClose="CloseSheet" OnSaved="SavedAsync" />
+}
 
 @code {
-    protected override void OnInitialized() =>
-        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.EnrollmentsId}", replace: true);
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private RewardOwner? _owner;
+    private SpaceMark? _space;
+    private bool _loading = true;
+    private string? _error;
+    private IReadOnlyList<RewardRuleDto> _rules = [];
+    private RewardRuleDto? _editing;
+    private bool _sheet;
+    private bool _busy;
+    private string? _actionError;
+    private int _issued;
+    private string _month = string.Empty;
+    private int _dockToken;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!ReleaseGate.IsEnabled(ReleaseFlags.GamificationOwnerRules))
+        {
+            Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.EnrollmentsId}", replace: true);
+            return;
+        }
+
+        if (AuthenticationStateTask is { } stateTask)
+            _owner = ResolveOwner((await stateTask).User);
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            if (_owner is not { } owner) return;
+
+            if (owner.TenantId is { } tenant)
+                _space = await SpaceName.GetAsync(tenant, async t => (await StudioSettings.GetAsync(t, CancellationToken.None)) is { } settings ? new SpaceMark(settings.Name, settings.LogoRef) : null);
+
+            _rules = await Rules.GetRulesAsync(owner, CancellationToken.None);
+
+            var now = Clock.GetUtcNow();
+            var from = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
+            _month = System.Globalization.CultureInfo.CurrentUICulture.DateTimeFormat.MonthNames[now.Month - 1].ToLowerInvariant();
+            _issued = await Rules.CountIssuedAsync(owner, from, from.AddMonths(1), CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading the reward rules failed for owner {OwnerKind}", _owner?.Kind);
+            _error = Localizer["Rewards.Page.LoadError"];
+        }
+        finally
+        {
+            _loading = false;
+            SyncDock();
+        }
+    }
+
+    private void SyncDock()
+    {
+        Dock.Exit(_dockToken);
+        _dockToken = 0;
+        if (_owner is null || _error is not null)
+            return;
+
+        var keys = new List<FlowOS.Web.Components.DockKey>
+        {
+            new(Localizer["Rewards.Page.NewRule"].Value, "plus", EventCallback.Factory.Create(this, OpenNew), FlowOS.Web.Components.DockKeyKind.Primary),
+        };
+        _dockToken = Dock.Enter(new FlowOS.Web.Components.DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private void OpenNew()
+    {
+        _editing = null;
+        _actionError = null;
+        _sheet = true;
+    }
+
+    private void OpenRule(RewardRuleDto rule)
+    {
+        _editing = rule;
+        _actionError = null;
+        _sheet = true;
+    }
+
+    private void CloseSheet() => _sheet = false;
+
+    private async Task SavedAsync()
+    {
+        _sheet = false;
+        await LoadAsync();
+    }
+
+    // A rule that is turned off cannot be turned on again (DEC-369): the switch only goes one way, and a new rule is made for another.
+    private async Task TurnOffAsync(RewardRuleDto rule)
+    {
+        if (_busy || _owner is not { } owner)
+            return;
+
+        _busy = true;
+        _actionError = null;
+        try
+        {
+            var rejection = await DomainAction.TryAsync(() => Rules.DeactivateAsync(owner, rule.Id, CancellationToken.None));
+            _actionError = rejection is null ? null : rejection.IsKnown ? rejection.Message : Localizer["Rewards.Page.LoadError"].Value;
+            _rules = await Rules.GetRulesAsync(owner, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Turning a reward rule off failed for owner {OwnerKind}", owner.Kind);
+            _actionError = Localizer["Rewards.Page.LoadError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+
+    // A studio's rules for the tenant claim; otherwise a practitioner's own (the same split as the learning-path editor).
+    private static RewardOwner? ResolveOwner(System.Security.Claims.ClaimsPrincipal user)
+    {
+        if (TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+            return RewardOwner.Studio(tenantId);
+
+        var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return Guid.TryParse(actor, out var actorId) && actorId != Guid.Empty
+            ? RewardOwner.Practitioner(new PlatformActorId(actorId))
+            : null;
+    }
+
+    private string WhenLine(RewardRuleDto rule) => rule.Trigger switch
+    {
+        RewardTrigger.Attendances => Localizer["Rewards.When.Attendances", rule.Threshold].Value,
+        RewardTrigger.StreakWeeks => Localizer["Rewards.When.StreakWeeks", rule.Threshold].Value,
+        RewardTrigger.PlanCompleted => Localizer["Rewards.When.PlanCompleted"].Value,
+        _ => Localizer["Rewards.When.Other"].Value,
+    };
+
+    private string GivesLine(RewardRuleDto rule) => rule.Kind switch
+    {
+        RewardKind.Points => Localizer["Rewards.Gives.Points", rule.Value].Value,
+        RewardKind.FreeClass => Localizer["Rewards.Gives.FreeClass"].Value,
+        RewardKind.Discount => Localizer["Rewards.Gives.Discount", rule.Value].Value,
+        RewardKind.Badge => Localizer["Rewards.Gives.Badge", rule.Badge?.Name ?? string.Empty].Value,
+        _ => string.Empty,
+    };
 }

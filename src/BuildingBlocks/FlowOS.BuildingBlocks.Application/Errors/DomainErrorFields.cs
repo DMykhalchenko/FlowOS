@@ -26,6 +26,7 @@ public static class DomainErrorFields
         public const string UnderName = "under_name";
         public const string Amount = "amount";
         public const string Body = "body";
+        public const string ChangeSummary = "change_summary";
         public const string CancellationWindow = "cancellation_window";
         public const string Capacity = "capacity";
         public const string Contact = "contact";
@@ -49,6 +50,7 @@ public static class DomainErrorFields
         public const string Quantity = "quantity";
         public const string Pause = "pause";
         public const string FirstVisitStart = "first_visit_start";
+        public const string GiftMonths = "gift_months";
         public const string Reason = "reason";
         public const string Recurrence = "recurrence";
         public const string Slug = "slug";
@@ -142,6 +144,30 @@ public static class DomainErrorFields
         [DomainErrorCodes.Conversations.NoBasis] = Names.General,
         [DomainErrorCodes.Conversations.ParticipantDeleted] = Names.General,
         [DomainErrorCodes.Conversations.InvalidParties] = Names.General,
+        [DomainErrorCodes.Conversations.NotASupportThread] = Names.General,
+        [DomainErrorCodes.Gift.Invalid] = Names.General,
+        [DomainErrorCodes.Gift.CodeInvalid] = Names.General,
+        [DomainErrorCodes.Gift.NotFound] = Names.General,
+        [DomainErrorCodes.Gift.PlanNameInvalid] = Names.General,
+        [DomainErrorCodes.Gift.RecipientNameInvalid] = Names.General,
+        [DomainErrorCodes.Gift.WishTooLong] = Names.General,
+        [DomainErrorCodes.Gift.ValidMonthsInvalid] = Names.General,
+        [DomainErrorCodes.Gift.AlreadyActivated] = Names.General,
+        [DomainErrorCodes.Gift.Expired] = Names.General,
+        [DomainErrorCodes.Gift.Refunded] = Names.General,
+        [DomainErrorCodes.Gift.NotIssued] = Names.General,
+        [DomainErrorCodes.Gift.NotDue] = Names.General,
+        [DomainErrorCodes.Gamification.RuleLimitReached] = Names.General,
+        [DomainErrorCodes.Gamification.RuleNotFound] = Names.General,
+        [DomainErrorCodes.Gamification.RuleNotActive] = Names.General,
+        [DomainErrorCodes.Gamification.RuleThresholdInvalid] = Names.Quantity,
+        [DomainErrorCodes.Gamification.RuleValueInvalid] = Names.Amount,
+        [DomainErrorCodes.Gamification.RuleBadgeRequired] = Names.Name,
+        [DomainErrorCodes.Gamification.BadgeNameInvalid] = Names.Name,
+        [DomainErrorCodes.Gamification.BadgeIconInvalid] = Names.General,
+        [DomainErrorCodes.Gamification.BadgeDescriptionTooLong] = Names.Note,
+        [DomainErrorCodes.Conversations.InvalidTaskNumber] = Names.General,
+        [DomainErrorCodes.Conversations.BasisMismatch] = Names.General,
         [DomainErrorCodes.Conversations.NotAParticipant] = Names.General,
         [DomainErrorCodes.Conversations.TeamTooManyMentions] = Names.General,
         [DomainErrorCodes.Conversations.TeamNotifyLevelUnknown] = Names.General,
@@ -177,6 +203,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.Schedule.SlotAlreadyClaimed] = Names.General,
         [DomainErrorCodes.Schedule.SlotCapacityExceedsHall] = Names.Capacity,
         [DomainErrorCodes.Schedule.CapacityBelowBooked] = Names.Capacity,
+        [DomainErrorCodes.Schedule.ConfidentialRequiresLeaderOwned] = Names.General,
+        [DomainErrorCodes.Schedule.ConfidentialLocked] = Names.General,
         [DomainErrorCodes.Schedule.PriceNegative] = Names.Price,
         [DomainErrorCodes.Schedule.DisciplineRequired] = Names.Disciplines,
         [DomainErrorCodes.Schedule.RecurrenceFrequencyInvalid] = Names.Recurrence,
@@ -244,6 +272,9 @@ public static class DomainErrorFields
         [DomainErrorCodes.SlotHosting.NotTheRequester] = Names.General,
         [DomainErrorCodes.SlotHosting.StudioNotAskable] = Names.General,
 
+        // Trial (#11190)
+        [DomainErrorCodes.Trial.NotEligibleForEventType] = Names.General,
+
         // Booking
         [DomainErrorCodes.Booking.ClassIsFull] = Names.General,
         [DomainErrorCodes.Booking.ConsentVersionInvalid] = Names.General,
@@ -262,6 +293,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Booking.CancellationReasonRequired] = Names.Reason,
         [DomainErrorCodes.Booking.NotVenueless] = Names.General,
         [DomainErrorCodes.Booking.SlotNotFound] = Names.General,
+        [DomainErrorCodes.Booking.ConfidentialClassHasNoClient] = Names.General,
         [DomainErrorCodes.Booking.CancelNotSlotOwner] = Names.General,
         [DomainErrorCodes.Booking.DuplicateWaitlistEntry] = Names.General,
         [DomainErrorCodes.Booking.SlotNotAtCapacity] = Names.General,
@@ -377,6 +409,10 @@ public static class DomainErrorFields
         [DomainErrorCodes.Payment.LiqPayPublicKeyMissing] = Names.General,
         [DomainErrorCodes.Payment.OrderNotOverSettled] = Names.General,
         [DomainErrorCodes.Payment.OrderNotFoundForRefund] = Names.General,
+        [DomainErrorCodes.Payment.CreditRequiresLateSettlement] = Names.General,
+        [DomainErrorCodes.Payment.CreditNeedsLiveBooking] = Names.General,
+        [DomainErrorCodes.Payment.CreditSeatTaken] = Names.General,
+        [DomainErrorCodes.Payment.CreditNotSupportedForSubject] = Names.General,
         [DomainErrorCodes.Payment.ActorNotPayee] = Names.General,
         [DomainErrorCodes.Payment.LiqPayNotConfigured] = Names.General,
         [DomainErrorCodes.Payment.LiqPayDemoCredential] = Names.General,
@@ -416,8 +452,12 @@ public static class DomainErrorFields
         [DomainErrorCodes.Membership.PlanPriceInvalid] = Names.Price,
         [DomainErrorCodes.Membership.PlanPauseInvalid] = Names.Pause,
         [DomainErrorCodes.Membership.PlanFirstVisitStartInvalid] = Names.FirstVisitStart,
+        [DomainErrorCodes.Membership.PlanGiftMonthsInvalid] = Names.GiftMonths,
         [DomainErrorCodes.Membership.PauseNotAllowed] = Names.General,
         [DomainErrorCodes.Membership.PlanNotAvailable] = Names.General,
+        [DomainErrorCodes.Membership.PlanNotGiftable] = Names.General,
+        [DomainErrorCodes.Membership.PurchaseIsGift] = Names.General,
+        [DomainErrorCodes.Membership.PurchaseNotAGift] = Names.General,
         [DomainErrorCodes.Membership.PurchaseAlreadyCompleted] = Names.General,
         [DomainErrorCodes.Membership.PurchaseCancelled] = Names.General,
 
@@ -504,6 +544,16 @@ public static class DomainErrorFields
         [DomainErrorCodes.Relationships.TooManyOpenRecommendations] = Names.General,
         [DomainErrorCodes.Relationships.AlreadyCollaborating] = Names.General,
         [DomainErrorCodes.Relationships.RecommendationNotFound] = Names.General,
+        [DomainErrorCodes.Relationships.ContactAskSelfForbidden] = Names.General,
+        [DomainErrorCodes.Relationships.ContactAskReasonTooLong] = Names.Note,
+        [DomainErrorCodes.Relationships.ContactAskNotOpen] = Names.General,
+        [DomainErrorCodes.Relationships.ContactOfferNotPending] = Names.General,
+        [DomainErrorCodes.Relationships.ContactAskChannelRequired] = Names.General,
+        [DomainErrorCodes.Relationships.ContactAskCooldown] = Names.General,
+        [DomainErrorCodes.Relationships.ContactAskerInvalid] = Names.General,
+        [DomainErrorCodes.Relationships.ContactAskAlreadyOpen] = Names.General,
+        [DomainErrorCodes.Relationships.ContactAlreadyShared] = Names.General,
+        [DomainErrorCodes.Relationships.ContactAskNotFound] = Names.General,
         [DomainErrorCodes.Relationships.NoClientRelationship] = Names.General,
         [DomainErrorCodes.Relationships.EdgeNotFound] = Names.General,
         [DomainErrorCodes.Relationships.CannotBlockSelf] = Names.General,
@@ -550,6 +600,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.Legal.EffectiveDateInFuture] = Names.EffectiveDate,
         [DomainErrorCodes.Legal.TitleRequired] = Names.Title,
         [DomainErrorCodes.Legal.BodyTooLong] = Names.Body,
+        [DomainErrorCodes.Legal.ChangeSummaryTooLong] = Names.ChangeSummary,
+        [DomainErrorCodes.Legal.ChangeSummaryRequired] = Names.ChangeSummary,
         [DomainErrorCodes.Legal.ConcurrentPublish] = Names.General,
         [DomainErrorCodes.Legal.ConcurrentChange] = Names.General,
         [DomainErrorCodes.Legal.TranslationConflict] = Names.General,

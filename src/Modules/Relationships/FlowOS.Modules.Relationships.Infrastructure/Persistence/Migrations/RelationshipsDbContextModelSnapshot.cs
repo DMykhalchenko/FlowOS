@@ -268,6 +268,75 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                     b.ToTable("collaboration_recommendations", "relationships");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.ContactRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AnsweredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("answered_at");
+
+                    b.Property<Guid>("AskerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("asker_id");
+
+                    b.Property<string>("AskerKind")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("asker_kind");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_actor_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_actor_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestedBy")
+                        .HasDatabaseName("ix_contact_requests_requested_by");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_contact_requests_student");
+
+                    b.HasIndex("AskerKind", "AskerId", "StudentId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_contact_requests_open_pair")
+                        .HasFilter("status = 'Open'");
+
+                    b.HasIndex("AskerKind", "AskerId", "StudentId", "AnsweredAtUtc")
+                        .HasDatabaseName("ix_contact_requests_declined_pair")
+                        .HasFilter("status = 'Declined'");
+
+                    b.ToTable("contact_requests", "relationships");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.FollowBlock", b =>
                 {
                     b.Property<Guid>("Id")
@@ -414,6 +483,15 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("actor_id");
 
+                    b.Property<string>("ContactOffer")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("contact_offer");
+
+                    b.Property<DateTimeOffset?>("ContactOfferedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("contact_offered_at");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
@@ -446,9 +524,17 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("share_contact_email");
 
+                    b.Property<bool>("ShareContactEmailWithSpaces")
+                        .HasColumnType("boolean")
+                        .HasColumnName("share_contact_email_with_spaces");
+
                     b.Property<bool>("ShareContactPhone")
                         .HasColumnType("boolean")
                         .HasColumnName("share_contact_phone");
+
+                    b.Property<bool>("ShareContactPhoneWithSpaces")
+                        .HasColumnType("boolean")
+                        .HasColumnName("share_contact_phone_with_spaces");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer")

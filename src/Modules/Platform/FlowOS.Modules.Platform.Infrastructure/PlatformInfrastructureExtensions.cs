@@ -198,6 +198,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<AddTenantGalleryItemHandler>();
         services.AddScoped<RemoveTenantGalleryItemHandler>();
         services.AddScoped<ReorderTenantGalleryHandler>();
+        services.AddScoped<SetTenantCoverFocusHandler>();
         services.AddScoped<SetBillingContactEmailHandler>();
         services.AddScoped<SetStudioAboutHandler>();
         services.AddScoped<UpdateTenantAccentHandler>();
@@ -297,10 +298,22 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IPlatformAdminStudioRepository, FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.PlatformAdminStudioRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.ListStudiosForOperatorHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetStudioForOperatorHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetStudioOwnerNameForOperatorHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.WriteToStudioOwnersHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.ReplyToSupportThreadHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.OperatorCloseSupportThreadHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.OperatorLinkSupportTaskHandler>();
 
         // #5988 — SMS issuance count for the operator operability view.
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IPlatformAdminSmsRepository, FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.PlatformAdminSmsRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetSmsSpendForOperatorHandler>();
+
+        // #7553 — the platform home's weekly numbers: new accounts (sums only) and the configured price of an SMS.
+        services.Configure<FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.SmsPricingOptions>(
+            configuration.GetSection(FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.SmsPricingOptions.SectionName));
+        services.AddSingleton<FlowOS.Modules.Platform.Application.PlatformAdmin.ISmsPriceSource, FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.ConfiguredSmsPriceSource>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IPlatformAdminAccountsRepository, FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.PlatformAdminAccountsRepository>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetNewAccountCountsHandler>();
 
         // #5990 — the metrics page's current-state studio counts, unaudited (no subject named).
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetStudioStatusCountsQueryHandler>();
@@ -338,6 +351,8 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.ResolveFeedbackSubmissionHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.ReplyToFeedbackSubmissionHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.HandOverFeedbackSubmissionHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.AttachFeedbackSupportThreadHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.GetFeedbackForSupportThreadHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Releases.IReleasePublicationRepository,
             FlowOS.Modules.Platform.Infrastructure.Releases.ReleasePublicationRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Releases.PublishReleaseWindowsHandler>();

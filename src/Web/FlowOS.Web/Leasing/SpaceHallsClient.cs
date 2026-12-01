@@ -40,6 +40,11 @@ public sealed record SpaceHallsOverview(IReadOnlyList<DateOnly> Dates, IReadOnly
 /// <see cref="RequesterName"/> is short («Марія Б.») or null when the person has no profile name to show.</summary>
 public sealed record HallRequestRow(Guid RequestId, Guid HallId, string HallName, string? RequesterName, DateTimeOffset StartLocal, DateTimeOffset EndLocal);
 
+/// <summary>One request as its sheet shows it (board RentRequest, #11641): who asks by their whole name, the hall, the window on the studio's clock and the rent the confirmation would record —
+/// null when the hall no longer has rental terms, which the confirmation itself refuses.</summary>
+public sealed record HallRequestDetail(
+    Guid RequestId, string HallName, string? RequesterName, DateTimeOffset StartLocal, DateTimeOffset EndLocal, long? PriceKopecks);
+
 /// <summary>#7360 — the Web seam of «Зали» inside the space's «Розклад». The tenant is the signed-in host's, passed by the caller from the session and never read from a field.</summary>
 public interface ISpaceHallsClient
 {
@@ -53,6 +58,9 @@ public interface ISpaceHallsClient
     /// <summary>The requests that still wait for the studio and can still be confirmed, soonest window first. Under automatic confirmation there are none: a request is
     /// confirmed in the same unit of work as the asking (D16-R3).</summary>
     Task<IReadOnlyList<HallRequestRow>> PendingRequestsAsync(TenantId tenant, CancellationToken cancellationToken);
+
+    /// <summary>The one request a row of «Потребує дії» names; null once it can no longer be confirmed (answered, cancelled, its window begun) or is not this studio's.</summary>
+    Task<HallRequestDetail?> PendingRequestAsync(TenantId tenant, Guid requestId, CancellationToken cancellationToken);
 
     /// <summary>Confirms through the hall-rental command; a refusal (<c>hall_rental.window_taken</c>, <c>not_pending</c>, …) travels as its code.</summary>
     Task ConfirmAsync(TenantId tenant, Guid requestId, CancellationToken cancellationToken);
@@ -151,6 +159,33 @@ public sealed class SpaceHallsClient : ISpaceHallsClient
                 r.Id.Value, r.HallId, halls.GetValueOrDefault(r.HallId, string.Empty), names[r.RequesterActorId],
                 TimeZoneInfo.ConvertTime(r.WindowStartUtc, zone), TimeZoneInfo.ConvertTime(r.WindowEndUtc, zone))),
         ];
+    }
+
+    public async Task<HallRequestDetail?> PendingRequestAsync(TenantId tenant, Guid requestId, CancellationToken cancellationToken)
+    {
+        using var scope = _scopes.CreateScope();
+        var services = scope.ServiceProvider;
+
+        var request = await services.GetRequiredService<IHallRentalRequestRepository>()
+            .FindAsync(tenant, new HallRentalRequestId(requestId), cancellationToken).ConfigureAwait(false);
+        if (request is not { Status: HallRentalStatus.Pending } || request.WindowStartUtc <= services.GetRequiredService<TimeProvider>().GetUtcNow())
+            return null;
+
+        var studio = await services.GetRequiredService<ITenantRepository>().FindAsync(tenant, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("hall_rental.not_found");
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(studio.TimeZoneId);
+        var halls = await services.GetRequiredService<IHallRepository>().GetByTenantAsync(tenant, cancellationToken).ConfigureAwait(false);
+        var terms = await services.GetRequiredService<IRentalTermsRepository>().ResolveAsync(tenant, request.HallId, cancellationToken).ConfigureAwait(false);
+        var profile = await services.GetRequiredService<IPractitionerProfileRepository>().FindByActorAsync(request.RequesterActorId, cancellationToken).ConfigureAwait(false);
+
+        return new HallRequestDetail(
+            request.Id.Value,
+            halls.FirstOrDefault(h => h.Id.Value == request.HallId)?.Name ?? string.Empty,
+            string.IsNullOrWhiteSpace(profile?.DisplayName) ? null : profile.DisplayName.Trim(),
+            TimeZoneInfo.ConvertTime(request.WindowStartUtc, zone),
+            TimeZoneInfo.ConvertTime(request.WindowEndUtc, zone),
+            // The same sum the confirmation records (HallRentalConfirmation): the terms' price of this window on the studio's clock.
+            terms is { IsRentable: true } ? terms.PriceOf(request.WindowStartUtc, request.WindowEndUtc, zone) : null);
     }
 
     public async Task ConfirmAsync(TenantId tenant, Guid requestId, CancellationToken cancellationToken)

@@ -9,11 +9,11 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Scheduling.Application.Commands;
 
-// #6523 — TenantId is nullable so this same command serves a venue-less slot's own manage page too,
+// #6523 — TenantId is nullable so this same command serves a practitioner's OWN class too,
 // the same shape DEC-109 already gave CreateScheduleSlotCommand: one aggregate operation, not a second
-// command for the tenant-less case. On that path Hall/Instructor/EventType must be null (the venue-less
-// edit form has no hall or instructor concept to offer) and RequestingActorId carries the ownership
-// check GetSlotForEditQuery's own null-tenant branch already states the reasoning for.
+// command for the tenant-less case. On that path Instructor is not assigned and RequestingActorId carries the ownership
+// check GetSlotForEditQuery's own null-tenant branch already states the reasoning for. A class with no studio names no hall; a class
+// held in a RENTED hall (#11698, D52-X46) keeps its hall, or takes another of the same studio, only inside what the owner rents.
 public sealed record UpdateScheduleSlotCommand(
     TenantId? TenantId,
     ScheduleSlotId SlotId,
@@ -59,7 +59,10 @@ public sealed record UpdateScheduleSlotCommand(
     // #7476 — null = leave the current text; blank = clear it; otherwise replace it. Silent: an edit after bookings notifies nobody.
     string? WhatToBring = null,
     // D52-B1 (#10300) — null = leave the rule as it is; an edit with a null Rule switches it off; otherwise sets it. On a series edit every repeat gets it.
-    MinBookingsEdit? MinBookings = null);
+    MinBookingsEdit? MinBookings = null,
+    // #7673 (D49-D12, D52-X10) — the leader's confidentiality switch: null = leave it; true/false sets it. Unlike the payment terms the booking fact is NOT the caller's: the handler reads it (ISlotBookedCountReader) and the
+    // owner fact from the slot itself, so neither can be stated wrongly from a form. On a series edit every later repeat gets it; a repeat that has bookings refuses the switching off and is listed as a conflict of the series result, the others change.
+    bool? Confidential = null);
 
 public sealed record MinBookingsEdit(MinBookingsRule? Rule);
 
@@ -70,9 +73,11 @@ public sealed class UpdateScheduleSlotHandler
     private readonly IStudioInstructorRepository _instructors;
     private readonly IPractitionerAvailabilityRepository _availability;
     private readonly IDisciplineTaxonomyReader _taxonomy;
+    private readonly IConfidentialClassDefaults? _confidentialDefaults;
     private readonly TimeProvider _clock;
     private readonly IHallRentalClosure? _closure;
     private readonly ISlotBookedCountReader? _bookedCounts;
+    private readonly ILeasedHostGrantRepository? _leases;
 
     public UpdateScheduleSlotHandler(
         IScheduleSlotRepository repository,
@@ -82,8 +87,12 @@ public sealed class UpdateScheduleSlotHandler
         IDisciplineTaxonomyReader taxonomy,
         TimeProvider? clock = null,
         IHallRentalClosure? closure = null,
-        ISlotBookedCountReader? bookedCounts = null)
+        ISlotBookedCountReader? bookedCounts = null,
+        IConfidentialClassDefaults? confidentialDefaults = null,
+        ILeasedHostGrantRepository? leases = null)
     {
+        _leases = leases;
+        _confidentialDefaults = confidentialDefaults;
         _closure = closure;
         _bookedCounts = bookedCounts;
         _repository = repository;
@@ -161,21 +170,21 @@ public sealed class UpdateScheduleSlotHandler
         }
         else
         {
-            // #6523 — a venue-less slot: no tenant to scope the lookup or the hall/instructor/availability
-            // machinery above on, none of which this shape has. Ownership is re-asserted here, exactly as
+            // #6523 — a practitioner's own class. Ownership is re-asserted here, exactly as
             // GetSlotForEditQuery's own null-tenant branch does — the Web layer's own check (the edit page
-            // never opens for a slot GetSlotForEditQuery already refused) is not trusted alone. Deliberately
+            // never opens for a slot GetSlotForEditQuery already refused) is not trusted alone. A class with no studio is deliberately
             // NOT covered by SlotAvailabilityGuard's own double-booking check — that guard is tenant-scoped
             // by shape, and giving a venue-less practitioner the same cross-check against their OWN other
             // slots is a real, separate gap this issue does not close.
             slot = await _repository.FindByIdAsync(command.SlotId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("schedule.slot_not_found");
-            if (slot.TenantId is not null
-                || command.RequestingActorId is not { } actorId
+            if (command.RequestingActorId is not { } actorId
                 || slot.Owner.Kind != SlotOwnerKind.Practitioner
                 || slot.Owner.Id != actorId.Value)
                 throw new InvalidOperationException("schedule.slot_not_found");
-            if (command.HallId is not null)
+            if (slot.TenantId is { } venue)
+                hall = await RentedHallForAsync(slot, venue, actorId, command, cancellationToken).ConfigureAwait(false);
+            else if (command.HallId is not null)
                 throw new InvalidOperationException("schedule.hall_requires_tenant");
         }
 
@@ -226,6 +235,19 @@ public sealed class UpdateScheduleSlotHandler
         if (command.MinBookings is { } minBookings)
             slot.SetMinBookingsRule(minBookings.Rule, _clock.GetUtcNow());
 
+        // #7673 — R2: only a class whose data its leader owns (a practitioner-owned slot) may be confidential; R5: once anyone has booked, it cannot be switched off. An unreadable booking count reads as «has bookings» —
+        // the safe side for the one direction that needs it.
+        if (command.Confidential is { } confidential)
+        {
+            var hasBookings = confidential == slot.Confidential
+                ? false
+                : _bookedCounts is null || await _bookedCounts.CountAsync(slot.Id, cancellationToken).ConfigureAwait(false) > 0;
+            slot.SetConfidential(confidential, leaderOwnsTheData: slot.Owner.Kind == SlotOwnerKind.Practitioner, hasBookings);
+        }
+
+        // D52-X10b — an edit can change what the class is (its discipline); the default only ever turns on here, never off.
+        await ConfidentialDefaultStamp.ApplyAsync(slot, _confidentialDefaults, cancellationToken).ConfigureAwait(false);
+
         // #3261 — reassign the instructor only when one is named AND it actually changed, so an ordinary edit does not raise a spurious SlotInstructorAssigned event on
         // every save. A null InstructorId means "leave the current assignment" (a caller that does not manage the instructor at all). Deliberately the LAST mutation before
         // the end of the edit (review of #8145): the calls above can still refuse, and a refused class must not keep an instructor it was never successfully edited into —
@@ -240,5 +262,30 @@ public sealed class UpdateScheduleSlotHandler
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return ScheduleSlotDto.From(slot);
+    }
+
+    // #11698 (D52-X46) — a class the person holds in a rented hall: the studio is only its venue, so its owner edits it, and its time and hall stay inside what they rent.
+    // The rental is asked only when the class MOVES (as the closure of a rented window is, D16-R6), so its words can still be corrected after the rental ended.
+    private async Task<Domain.Entities.Hall?> RentedHallForAsync(
+        ScheduleSlot slot, TenantId venue, PlatformActorId owner, UpdateScheduleSlotCommand command, CancellationToken cancellationToken)
+    {
+        var hall = (command.HallId ?? slot.HallId) is { } hallId
+            ? await _halls.FindAsync(hallId, venue, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("schedule.hall_not_found")
+            : null;
+        var moves = slot.TimeRange is not { } current || current.StartUtc != command.StartUtc || current.EndUtc != command.EndUtc || hall?.Id != slot.HallId;
+        if (!moves || hall is null)
+            return hall;
+
+        if (_leases is null)
+            throw new InvalidOperationException("schedule.no_lease_for_hall");
+
+        await LeasedHallCoverage
+            .EnsureAsync(_halls, _leases, owner, new PlannedLeasedHall(venue, hall.Id), command.StartUtc, command.EndUtc, cancellationToken)
+            .ConfigureAwait(false);
+        await SlotAvailabilityGuard.EnsureAvailableAsync(
+            _repository, venue, command.StartUtc, command.EndUtc, hall.Id, slot.InstructorId, excludeSlotId: slot.Id, cancellationToken).ConfigureAwait(false);
+        await HallRentalClosureGuard.EnsureOpenAsync(_closure, slot.Owner, venue, hall.Id, command.StartUtc, command.EndUtc, cancellationToken).ConfigureAwait(false);
+        return hall;
     }
 }

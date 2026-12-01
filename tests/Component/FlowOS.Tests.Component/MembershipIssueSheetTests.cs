@@ -51,6 +51,36 @@ public sealed class MembershipIssueSheetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".mis-opt-price").Skip(2));
     }
 
+    // D52-X6 (#11183) — creating a kind starts at the label «Вид абонемента», on its right (board MembershipIssue), not as a row after the kinds.
+    [Fact]
+    public void NewKind_IsALinkOnTheRightOfTheLabel_ThatComesBackWithTheStudent()
+    {
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".mis-opt").Count));
+
+        var link = cut.Find(".mis-kind-head a.mis-new");
+        Assert.Equal("+ New kind", link.TextContent.Trim());
+        var href = link.GetAttribute("href")!;
+        Assert.StartsWith("/admin/memberships/plans/new?returnUrl=", href);
+        var back = Uri.UnescapeDataString(href["/admin/memberships/plans/new?returnUrl=".Length..]);
+        Assert.Equal($"/me/feed?group=memberships&issue=true&for={Student.Id}", back);
+        Assert.Empty(cut.FindAll(".mis-opt a"));
+    }
+
+    [Fact]
+    public void ReturningFromTheNewKindForm_ChoosesThatKind()
+    {
+        var cut = Render<MembershipIssueSheet>(p => p
+            .Add(c => c.TenantId, Tenant)
+            .Add(c => c.PresetClient, Student)
+            .Add(c => c.PresetPlanId, Unlimited.Id));
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".mis-opt").Count));
+        var chosen = cut.FindAll(".mis-opt").Where(o => o.GetAttribute("aria-checked") == "true").ToList();
+        Assert.Single(chosen);
+        Assert.Contains("Unlimited", chosen[0].TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public void NothingChosen_IssueIsNotOffered()
     {

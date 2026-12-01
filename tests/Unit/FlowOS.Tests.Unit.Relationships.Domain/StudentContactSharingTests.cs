@@ -106,4 +106,82 @@ public sealed class StudentContactSharingTests
 
         Assert.Equal("student.profile_not_found", ex.Message);
     }
+
+    // D52-V1 (#11042) — the same switch speaks for the spaces where the person trains.
+
+    [Fact]
+    public void ANewProfile_SharesBothChannelsWithSpaces()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Student");
+
+        Assert.True(profile.ShareContactPhoneWithSpaces);
+        Assert.True(profile.ShareContactEmailWithSpaces);
+    }
+
+    [Fact]
+    public void TheSwitchWithSpaces_WritesTheTeacherAndTheSpaceFlagTogether_AndLeavesTheOtherChannel()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Student");
+
+        profile.SetContactShared(TeacherContactDisclosureKind.Phone, false, DateTimeOffset.UnixEpoch, withSpaces: true);
+
+        Assert.False(profile.ShareContactPhone);
+        Assert.False(profile.ShareContactPhoneWithSpaces);
+        Assert.True(profile.ShareContactEmail);
+        Assert.True(profile.ShareContactEmailWithSpaces);
+    }
+
+    [Fact]
+    public void TheSwitchWithoutSpaces_LeavesTheSpaceFlagAsItWas()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Student");
+
+        profile.SetContactShared(TeacherContactDisclosureKind.Phone, false, DateTimeOffset.UnixEpoch);
+
+        Assert.False(profile.ShareContactPhone);
+        Assert.True(profile.ShareContactPhoneWithSpaces);
+    }
+
+    [Fact]
+    public void TheSwitchWithSpaces_RaisesAnEventWhenOnlyTheSpaceFlagChanges_AndNoneOnARepeat()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Student");
+        profile.SetContactShared(TeacherContactDisclosureKind.Phone, false, DateTimeOffset.UnixEpoch);
+        profile.ClearDomainEvents();
+
+        profile.SetContactShared(TeacherContactDisclosureKind.Phone, false, DateTimeOffset.UnixEpoch, withSpaces: true);
+        profile.SetContactShared(TeacherContactDisclosureKind.Phone, false, DateTimeOffset.UnixEpoch, withSpaces: true);
+
+        Assert.False(profile.ShareContactPhoneWithSpaces);
+        Assert.Single(profile.DomainEvents.OfType<StudentContactSharingSet>());
+    }
+
+    [Fact]
+    public async Task ASpaceReadsWhatTheStudentSharesWithSpaces_AndSwitchingOffTakesItAway()
+    {
+        var student = PlatformActorId.New();
+        var profiles = new FakeStudentProfileRepository();
+        await profiles.AddAsync(StudentProfile.Provision(student, "Student"), CancellationToken.None);
+        var read = new GetStudentContactForSpaceHandler(profiles);
+
+        var before = await read.HandleAsync(new GetStudentContactForSpaceQuery(student), CancellationToken.None);
+        await new SetStudentContactSharingHandler(profiles).HandleAsync(
+            new SetStudentContactSharingCommand(student, TeacherContactDisclosureKind.Phone, false, ContactAudience.Spaces), CancellationToken.None);
+        var after = await read.HandleAsync(new GetStudentContactForSpaceQuery(student), CancellationToken.None);
+
+        Assert.True(before.Phone);
+        Assert.True(before.Email);
+        Assert.False(after.Phone);
+        Assert.True(after.Email);
+    }
+
+    [Fact]
+    public async Task APersonWithNoProfile_ReadsToASpaceAsBefore_ThePhoneOfItsRecordAndNoEmail()
+    {
+        var seen = await new GetStudentContactForSpaceHandler(new FakeStudentProfileRepository())
+            .HandleAsync(new GetStudentContactForSpaceQuery(PlatformActorId.New()), CancellationToken.None);
+
+        Assert.True(seen.Phone);
+        Assert.False(seen.Email);
+    }
 }

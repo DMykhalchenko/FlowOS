@@ -6,6 +6,7 @@ GetSealedStudentPresenceQueryHandler	id-addressed
 GetPendingReflectionsForSubjectQueryHandler	id-addressed
 CancelBookingsForCancelledSlotHandler	id-addressed
 CancelOwnVenuelessBookingHandler	id-addressed
+SetVenuelessBookingPaidOnSiteHandler	id-addressed
 CloseWaitlistForCancelledSlotHandler	id-addressed
 ExchangeBookingReturnKeyHandler	id-addressed
 GetBookingsForSlotsQueryHandler	id-addressed
@@ -23,7 +24,6 @@ PlatformMessengerInboundHandler	inbound-webhook
 DismissActionItemHandler	person-addressed
 GetClosedActionsQueryHandler	person-addressed
 GetNotificationsByRecipientQueryHandler	person-addressed
-GetOpenActionCountQueryHandler	person-addressed
 GetOpenActionsQueryHandler	person-addressed
 GetUnreadNotificationCountByRecipientQueryHandler	person-addressed
 GetUnreadNotificationRefsByRecipientQueryHandler	person-addressed
@@ -34,6 +34,7 @@ MarkNotificationsReadByRecipientHandler	person-addressed
 AdvanceConversionLeadHandler	platform-scope
 CaptureConversionLeadHandler	platform-scope
 CollectExpiredDataExportArchivesHandler	platform-scope
+OfferContactOnceHandler	platform-scope
 ConsumeDataExportLinkHandler	platform-scope
 CountOpenFeedbackSubmissionsQueryHandler	platform-scope
 FailStalledDataExportPackagesHandler	platform-scope
@@ -49,6 +50,9 @@ GetOrphanedDataExportRequestsQueryHandler	platform-scope
 GetPrivacyRequestByIdQueryHandler	platform-scope
 GetPrivacyRequestQueueQueryHandler	platform-scope
 GetPrivacyRequestsAwaitingEscalationQueryHandler	platform-scope
+CountPlatformBookingsHandler	platform-scope
+CountTelegramSignInCodesHandler	platform-scope
+GetNewAccountCountsHandler	platform-scope
 GetStudioStatusCountsQueryHandler	platform-scope
 GetSubscriptionStatusCountsQueryHandler	platform-scope
 GetUnalertedPrivacyRequestsQueryHandler	platform-scope
@@ -108,3 +112,12 @@ SetPractitionerFlowOsCalendarHandler	id-addressed
 ReceiveZoomParticipantEventHandler	inbound-webhook
 AdvancePrivacyRequestStepHandler	platform-scope
 NotifyMergeSurvivorHandler	platform-scope
+SupportInboxHandler	platform-scope
+SupportThreadHandler	platform-scope
+CloseSupportThreadHandler	platform-scope
+LinkSupportTaskHandler	platform-scope
+ReplyToSupportThreadHandler	platform-scope
+OperatorCloseSupportThreadHandler	platform-scope
+OperatorLinkSupportTaskHandler	platform-scope
+AttachFeedbackSupportThreadHandler	id-addressed
+GetFeedbackForSupportThreadHandler	id-addressed

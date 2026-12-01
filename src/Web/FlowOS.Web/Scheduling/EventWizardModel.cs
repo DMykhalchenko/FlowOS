@@ -221,6 +221,17 @@ public sealed class EventWizardModel
 
     // A discount needs a price to take it from: a free class carries no offer whatever the control last said (the domain refuses one: scheduling.discount_on_free_class).
     public PaymentTerms? TermsForSave() => IsPersonal ? PaymentTerms.Create(PayTiming, Price > 0 ? TrialOffer : TrialOffer.None) : null;
+
+    // #7673 (D49-D12, D52-X10; boards EventPayTermsConfidential, EventPayLockedConfidential) — the leader's switch «Конфіденційне заняття». Offered only for «особисто»: the class of a teacher whose data it is (R2); a studio's class, a
+    // hall's rental or a request has no such row. Once anyone has booked a confidential class it stays so (R5) — the same lock the payment terms have, stated by the count the page already holds; the handler is the authority.
+    public bool Confidential { get; set; }
+
+    public bool ConfidentialLocked => IsEditing && Confidential && BookedCount > 0;
+
+    public bool ConfidentialForCreate => IsSelf && Confidential;
+
+    public bool? ConfidentialForEdit => IsSelf ? Confidential : null;
+
     public Guid? HallId { get; set; }
     // The chosen hall's capacity travels with its id so the seat ceiling is a MODEL bound every path sees — the stepper,
     // a progress-jump and the save — not a UI-only clamp that holds solely while step 4 is on screen (code review #7317 S4a).
@@ -263,6 +274,10 @@ public sealed class EventWizardModel
 
     // «Індивідуальне» is a one-on-one class: exactly one seat, and step 4 hides the «Місць» control for it (owner Q5).
     public bool IsIndividual => Type == EventType.Individual;
+
+    // #11235 (owner 2026-11-22, #11190) — the trial price is for an ordinary group class and nothing else: not an individual, not a masterclass, not a series (several days chosen now, or a class that already belongs to one:
+    // a series slot is read back as a Class, the wizard locks its type, so only InSeries tells it apart). What the wizard shows about a trial must ask this, as the booking does.
+    public bool TrialPriceApplies => Type == EventType.Class && !IsSeries && !InSeries;
 
     // Step 4 «Хто й скільки». The teacher «Веде», the seats and the price; the memberships, the trial/queue switches and the
     // person/space payment blocks arrive in later slices. Seats default to the chosen hall's capacity (set by the host and
@@ -339,7 +354,6 @@ public sealed class EventWizardModel
     private readonly SortedSet<DateOnly> _removed = [];
     private IReadOnlyList<DateOnly> _days = [];
 
-    public IReadOnlySet<DayOfWeek> RepeatWeekdays => _weekdays;
     public EventRepeatSpan Span { get; private set; } = EventRepeatSpan.Once;
     public DateOnly? UntilDate { get; private set; }
 
@@ -359,10 +373,26 @@ public sealed class EventWizardModel
 
     public bool IsSeries => Days.Count > 1;
 
+    // D52-G1a (owner 22.11) — a weekday pill is lit when a class day falls on that weekday, whether the rule drew it or a tap added it. The single day the form opened on is only a default and lights nothing: a pill tapped
+    // while lit takes its weekday off, and that would take away the very day the person meant to repeat weekly.
+    public bool IsWeekdayLit(DayOfWeek day) => DaysTouched && _days.Any(d => d.DayOfWeek == day);
+
+    // A tap on a lit pill takes that weekday off whole (what the rule drew and what was added by hand); a tap on an unlit one adds it, and forgets the days of that weekday that were taken off, so a weekday whose every day
+    // was tapped off lights again instead of leaving a dead pill. Works on the days as of the last ApplyDays, which the picker calls after every change.
     public void ToggleWeekday(DayOfWeek day)
     {
-        if (!_weekdays.Remove(day))
+        if (IsWeekdayLit(day))
+        {
+            _weekdays.Remove(day);
+            _added.RemoveWhere(d => d.DayOfWeek == day);
+            _removed.RemoveWhere(d => d.DayOfWeek == day);
+        }
+        else
+        {
             _weekdays.Add(day);
+            _removed.RemoveWhere(d => d.DayOfWeek == day);
+        }
+
         DaysTouched = true;
     }
 
@@ -584,18 +614,28 @@ public sealed class EventWizardModel
             FollowingInSeries = slot.InSeries ? slot.FollowingCount : null,
             IncludeInPublicFeed = slot.IncludeInPublicFeed,
             OriginalIncludeInPublicFeed = slot.IncludeInPublicFeed,
+            Confidential = slot.Confidential,
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
         model.ReadMinBookings(slot.MinBookingsCount, slot.MinBookingsHoursBefore);
         return model;
     }
 
-    // #10112 — a class of a teacher WITHOUT a studio, opened on the overview. The teacher organises it herself, and the address it was created with (#6538) is not editable: booked people
+    // #10112 — a teacher's own class, opened on the overview. The teacher organises it herself, and the address it was created with (#6538) is not editable: booked people
     // travel to it, so the update has no place to carry one and the overview draws the «Де» row without «Змінити» (PlaceLocked). An online class has no address to lock.
-    public static EventWizardModel FromVenuelessSlot(SlotEditDto slot, DateTime startLocal, int bookedCount = 0)
+    // #11698 — a class in a hall she rents (or a draft that plans one) keeps that hall the same way: `rentedPlaceName` is what the row says, and the update leaves the hall as it is.
+    public static EventWizardModel FromVenuelessSlot(SlotEditDto slot, DateTime startLocal, int bookedCount = 0, string? rentedPlaceName = null)
     {
         var model = FromSlot(slot, startLocal, null, bookedCount);
         model.SetOrganiser(EventOrganiser.Self);
+        if (!model.IsOnline && slot.RentedStudioId is { } studio && slot.RentedHallId is { } hall)
+        {
+            model.SetRental(studio, hall);
+            model.LockedPlaceName = rentedPlaceName;
+            model.PlaceLocked = true;
+            return model;
+        }
+
         if (model.IsOnline || string.IsNullOrWhiteSpace(slot.Location))
             return model;
 
@@ -607,6 +647,9 @@ public sealed class EventWizardModel
 
     // The address of this class cannot be changed any more (see FromVenuelessSlot): the overview shows the place and offers no «Змінити» for it.
     public bool PlaceLocked { get; private set; }
+
+    // #11698 — the name of a locked rented hall: the edit overview is given no rentals to look it up in.
+    public string? LockedPlaceName { get; private set; }
 
     // #9040 — «Дублювати заняття»: the wizard's state for a NEW class made from an existing one. The settings travel (what it is, where, who leads, seats, price, how long, at what time of day
     // and its feed choice); the DAY does not — a copy on the original's own day and hall would clash with it — so the date is the nearest day on which its time is still ahead, and the person
@@ -638,9 +681,29 @@ public sealed class EventWizardModel
             Start = timeOfDay,
             DurationMinutes = (int)Math.Round((slot.EndUtc - slot.StartUtc).TotalMinutes),
             IncludeInPublicFeed = slot.IncludeInPublicFeed,
+            Confidential = slot.Confidential,
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
         model.ReadMinBookings(slot.MinBookingsCount, slot.MinBookingsHoursBefore);
+        return model;
+    }
+
+    // #11720 — «Дублювати» of a teacher's OWN class in a rented hall: the copy is the teacher's own class again (organiser «особисто», no studio roster hall, no instructor to pick), with the
+    // settings of AsCopyOf and its day. The rented hall travels only when a rental of the person (`rentals`, the step's own list) covers the NEW time: a rental that covers only the original's
+    // day is not a choice (the step's own rule), so the hall is left to be chosen on «Де». The hall's name is not an address, and the place stays choosable: this is a new class.
+    public static EventWizardModel AsCopyOfOwn(SlotEditDto slot, StudioTime studio, DateTimeOffset nowUtc, IReadOnlyList<WizardRental> rentals)
+    {
+        var model = AsCopyOf(slot, studio, nowUtc, hallCapacity: null);
+        model.SetOrganiser(EventOrganiser.Self);
+
+        if (model.IsOnline || slot.RentedStudioId is not { } rentedStudio || slot.RentedHallId is not { } rentedHall)
+            return model;
+
+        var startUtc = studio.FromWallClock(model.StartLocal);
+        var endUtc = studio.FromWallClock(model.EndLocal);
+        if (rentals.Any(r => r.StudioTenantId == rentedStudio && r.HallId == rentedHall && r.Covers(startUtc, endUtc)))
+            model.SetRental(rentedStudio, rentedHall);
+
         return model;
     }
 

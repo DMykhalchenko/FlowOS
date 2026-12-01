@@ -55,6 +55,8 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<ILeasedHostGrantRepository, LeasedHostGrantRepository>();
         services.AddScoped<IPersonOccurrenceRelationRepository, PersonOccurrenceRelationRepository>();
         services.AddScoped<OccurrenceRelationHandler>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.PlatformAdmin.GetStudioClassIdsInWindowForOperatorHandler>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.PlatformAdmin.GetStudioOnlineClassesWeekForOperatorHandler>();
         services.AddScoped<CreateScheduleSlotHandler>();
         services.AddScoped<CreateScheduleSlotDraftHandler>();
         services.AddScoped<CreateSlotSeriesDraftHandler>();
@@ -128,6 +130,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<GetPublicOpenSlotsHandler>();
         services.AddScoped<GetHallsHandler>();
         services.AddScoped<GetHallOccupancyHandler>();
+        services.AddScoped<GetHallBusyIntervalsHandler>();
         services.AddScoped<MoveSlotOnlineHandler>();
         services.AddScoped<SetSlotPlaceHandler>();
         services.AddScoped<GetOnlineWeekQuotaHandler>();

@@ -5,6 +5,9 @@ namespace FlowOS.UI.E2E.Tests.Infrastructure;
 
 public static class AxeHelper
 {
+    private const int MaxNodesShown = 8;
+    private const int MaxTextShown = 160;
+
     // excludeSelectors: purely decorative regions that are ALSO aria-hidden="true" (so already
     // outside the accessibility tree) — e.g. Home's .lp-b2-wheel, a blurred/faded 3D carousel of
     // illustrative cards where the real content is the adjacent, non-hidden heading/copy. axe's
@@ -26,8 +29,15 @@ public static class AxeHelper
 
         if (violations.Length == 0) return;
 
+        // #11476 — a count alone could not tell a real colour from a frame caught mid-animation; the first nodes, with axe's own
+        // measurement (ratio, foreground, background), can.
         var details = string.Join("\n  ", violations.Select(v =>
-            $"[{v.Impact}] {v.Id}: {v.Description} (nodes: {v.Nodes.Length})"));
+            $"[{v.Impact}] {v.Id}: {v.Description} (nodes: {v.Nodes.Length})"
+            + string.Concat(v.Nodes.Take(MaxNodesShown).Select(n =>
+                $"\n      {Shorten(n.Html)} — {Shorten(string.Join("; ", n.Any.Concat(n.All).Concat(n.None).Select(c => c.Message)))}"))));
         Assert.Fail($"WCAG AA violations on {page.Url}:\n  {details}");
     }
+
+    private static string Shorten(string? text) =>
+        text is null ? "" : text.Length <= MaxTextShown ? text : text[..MaxTextShown] + "…";
 }

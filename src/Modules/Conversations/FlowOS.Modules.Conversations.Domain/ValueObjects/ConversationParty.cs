@@ -21,6 +21,14 @@ public readonly record struct ConversationParty(ConversationPartyKind Kind, Guid
 
     public bool IsSpace => Kind == ConversationPartyKind.Space;
 
+    public bool IsPlatform => Kind == ConversationPartyKind.Platform;
+
+    /// <summary>The one id of the platform party (DEC-425). A constant, not a tenant and not a person: the platform is not a row anywhere.</summary>
+    public static readonly Guid PlatformId = new("f10a05ff-0000-4000-8000-000000000001");
+
+    /// <summary>The platform as the other side of «Підтримка FlowOS» (DEC-425, D52-X28). A message on its behalf is written by an operator, who is stored as the author.</summary>
+    public static ConversationParty Platform => new(ConversationPartyKind.Platform, PlatformId);
+
     /// <summary>The canonical order of a pair: by kind, then by id — so «A with B» and «B with A» are one pair. Not <c>IComparable</c> on purpose: nothing else orders parties.</summary>
     public int CompareTo(ConversationParty other)
     {

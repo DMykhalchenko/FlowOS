@@ -24,7 +24,10 @@ public sealed record PractitionerProfileDto(
     // the fields above, so positional test fakes need no change.
     int CancellationWindowHours = PractitionerProfile.DefaultCancellationWindowHours,
     // «Для кого» (D49-D6, #9311): catalogue keys.
-    IReadOnlyList<string>? Audiences = null)
+    IReadOnlyList<string>? Audiences = null,
+    // D52-G1, DEC-424: where the cover (the first photo) is cropped around, 0…1. Trailing-and-defaulted: the centre.
+    double CoverFocusX = 0.5,
+    double CoverFocusY = 0.5)
 {
     public static PractitionerProfileDto From(PractitionerProfile profile) => new(
         profile.Id.Value,
@@ -40,7 +43,9 @@ public sealed record PractitionerProfileDto(
         profile.PracticeSince?.Year,
         profile.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList(),
         profile.CancellationWindowHours,
-        profile.Audiences.ToList());
+        profile.Audiences.ToList(),
+        profile.CoverFocusX,
+        profile.CoverFocusY);
 }
 
 // IsMain / SinceYear / Credential are what the teacher wrote about the discipline (D49-D11) and are public on /p;

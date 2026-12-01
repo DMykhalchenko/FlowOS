@@ -93,7 +93,7 @@ public sealed class PlatformAdminStudioRepositoryTests(SharedPostgresContainer p
         await SuspendAsync(suspended, "customer complaint");
 
         await using var db = Db();
-        var page = await new PlatformAdminStudioRepository(db).ListAsync(null, 0, 50, default);
+        var page = await new PlatformAdminStudioRepository(db).ListAsync(null, 0, 50, null, null, default);
 
         Assert.Equal(TenantStatus.Suspended, page.Items[0].Status);
         Assert.Contains(page.Items, i => i.Id == active.Value && i.Status == TenantStatus.Active);
@@ -110,7 +110,7 @@ public sealed class PlatformAdminStudioRepositoryTests(SharedPostgresContainer p
         await SuspendAsync(suspended, "customer complaint");
 
         await using var db = Db();
-        var page = await new PlatformAdminStudioRepository(db).ListAsync(null, 0, 50, default);
+        var page = await new PlatformAdminStudioRepository(db).ListAsync(null, 0, 50, null, null, default);
 
         Assert.NotNull(page.Items.Single(i => i.Id == suspended.Value).StatusSinceUtc);
         Assert.Null(page.Items.Single(i => i.Id == active.Value).StatusSinceUtc);
@@ -125,10 +125,44 @@ public sealed class PlatformAdminStudioRepositoryTests(SharedPostgresContainer p
         await SeedHostOwnerAsync(withOwner, "+380671234502", "second@example.com");
 
         await using var db = Db();
-        var page = await new PlatformAdminStudioRepository(db).ListAsync(null, 0, 50, default);
+        var page = await new PlatformAdminStudioRepository(db).ListAsync(null, 0, 50, null, null, default);
 
         Assert.Equal(2, page.Items.Single(i => i.Id == withOwner.Value).OwnerCount);
         Assert.Equal(0, page.Items.Single(i => i.Id == without.Value).OwnerCount);
+    }
+
+    // #7555 (D34-S1) — the city is the studio's own address locality; the chips narrow by status or by the ids Platform's subscriptions name.
+    [Fact]
+    public async Task List_FindsAStudioByItsCity_ReturnsItOnTheRow_AndTheChipsNarrow()
+    {
+        var kyiv = await SeedStudioAsync("Простір дихання", $"dyh-{Guid.NewGuid():N}"[..16]);
+        var lviv = await SeedStudioAsync("Студія Рух", $"rukh-{Guid.NewGuid():N}"[..16]);
+        await using (var write = Db())
+        {
+            var tenant = await write.Tenants.SingleAsync(t => t.Id == kyiv);
+            tenant.UpdateStudioSettings("owner@studio.com", "вул. Сагайдачного, 12", "Київ", null, null, Tenant.DefaultTimeZoneId, null, new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero));
+            await write.SaveChangesAsync();
+        }
+
+        await SuspendAsync(lviv, "Non-payment of the plan");
+
+        await using var db = Db();
+        var repository = new PlatformAdminStudioRepository(db);
+
+        var byCity = await repository.ListAsync("київ", 0, 50, null, null, default);
+        var row = Assert.Single(byCity.Items);
+        Assert.Equal(kyiv.Value, row.Id);
+        Assert.Equal("Київ", row.City);
+
+        Assert.Null((await repository.ListAsync("рух", 0, 50, null, null, default)).Items.Single().City);
+
+        var suspended = await repository.ListAsync(null, 0, 50, TenantStatus.Suspended, null, default);
+        Assert.Equal(lviv.Value, suspended.Items.Single().Id);
+
+        var named = await repository.ListAsync(null, 0, 50, null, [kyiv.Value], default);
+        Assert.Equal(kyiv.Value, named.Items.Single().Id);
+
+        Assert.Empty((await repository.ListAsync(null, 0, 50, null, [], default)).Items);
     }
 
     [Fact]
@@ -141,15 +175,15 @@ public sealed class PlatformAdminStudioRepositoryTests(SharedPostgresContainer p
         await using var db = Db();
         var repository = new PlatformAdminStudioRepository(db);
 
-        Assert.Equal(studio.Value, (await repository.ListAsync("дзерк", 0, 50, default)).Items.Single().Id);
-        Assert.Equal(studio.Value, (await repository.ListAsync("mirror", 0, 50, default)).Items.Single().Id);
-        Assert.Equal(studio.Value, (await repository.ListAsync("olena.k@example.com", 0, 50, default)).Items.Single().Id);
-        Assert.Equal(studio.Value, (await repository.ListAsync("+380671234511", 0, 50, default)).Items.Single().Id);
-        Assert.Empty((await repository.ListAsync("nobody-at-all", 0, 50, default)).Items);
+        Assert.Equal(studio.Value, (await repository.ListAsync("дзерк", 0, 50, null, null, default)).Items.Single().Id);
+        Assert.Equal(studio.Value, (await repository.ListAsync("mirror", 0, 50, null, null, default)).Items.Single().Id);
+        Assert.Equal(studio.Value, (await repository.ListAsync("olena.k@example.com", 0, 50, null, null, default)).Items.Single().Id);
+        Assert.Equal(studio.Value, (await repository.ListAsync("+380671234511", 0, 50, null, null, default)).Items.Single().Id);
+        Assert.Empty((await repository.ListAsync("nobody-at-all", 0, 50, null, null, default)).Items);
     }
 
     [Fact]
-    public async Task ListOwners_MasksThePhone_AndNeverReturnsAnotherStudiosOwner()
+    public async Task ListOwners_MasksThePhoneAndTheEmail_AndNeverReturnsAnotherStudiosOwner()
     {
         var studio = await SeedStudioAsync("Потік", $"potik-{Guid.NewGuid():N}"[..16]);
         var other = await SeedStudioAsync("Ритм", $"rytm-{Guid.NewGuid():N}"[..16]);
@@ -160,7 +194,8 @@ public sealed class PlatformAdminStudioRepositoryTests(SharedPostgresContainer p
         var owners = await new PlatformAdminStudioRepository(db).ListOwnersAsync(studio.Value, 20, default);
 
         var owner = Assert.Single(owners.Items);
-        Assert.Equal("mine@example.com", owner.Email);
+        Assert.Equal("m•••@example.com", owner.Email);
+        Assert.DoesNotContain("mine", owner.Email, StringComparison.Ordinal);
         Assert.DoesNotContain("1234521", owner.PhoneMasked!, StringComparison.Ordinal);
         Assert.Equal(1, owners.Total);
     }

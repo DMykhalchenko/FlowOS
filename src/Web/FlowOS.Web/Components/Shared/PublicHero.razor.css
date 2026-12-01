@@ -94,6 +94,16 @@
     gap: 12px;
 }
 
+/* SpacePublicLong / SpacePublicShort — on the page of a space the column is the first thing in the identity's flow: 22px above the photo
+   dots (or the name), keys 10px apart, right-aligned. A two-line name makes the identity taller and the column rises with it. */
+.pub-hero-sections--flow {
+    --fold-room: none;
+    position: static;
+    width: fit-content;
+    margin: 0 0 22px auto;
+    gap: 10px;
+}
+
 .pub-hero-section {
     display: flex;
     align-items: center;
@@ -124,23 +134,6 @@
     height: 48px;
     box-sizing: border-box;
     border-radius: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.pub-hero-section-count {
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 4px;
-    box-sizing: border-box;
-    border-radius: 9px;
-    background: var(--cover-ink);
-    color: var(--cover-sign-ink);
-    font: 700 11px/1 var(--sans);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -243,6 +236,40 @@
     gap: 12px;
 }
 
+/* #11426 (boards SpacePublic, PublicProfile): the follow control is a glass pill, 108 x 60, 1.5 px line, 15 px bold — beside the main key, on the photo. Chosen = the line at full ink. */
+.pub-hero-fav {
+    flex: none;
+    min-width: 108px;
+    height: 60px;
+    box-sizing: border-box;
+    padding: 0 18px;
+    border-radius: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--hero-pill-glass);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1.5px solid color-mix(in srgb, var(--cover-ink) 60%, transparent);
+    color: var(--cover-ink);
+    font: 700 15px/1 var(--sans);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.pub-hero-fav[aria-pressed="true"] {
+    border-color: var(--cover-ink);
+}
+
+.pub-hero-fav:disabled {
+    cursor: default;
+}
+
+.pub-hero-fav:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
 /* D52-K14 N9 (D52-K14c; boards PublicProfileNeu, DeskSpacePublic): the main key is a SOLID opaque fill — the space's accent when it chose one (below), else the primary pair
    --cta-fill / --cta-ink — 54 px on a phone (the desktop frame's pinned key is 52). It stands in the page's flow, so no shadow: the neumorphic pair is nowhere, and the one soft
    separation shadow (K6g) is the pinned key's alone. Replaces the tinted glass of D13-L6. */
@@ -328,59 +355,30 @@
     outline-offset: 3px;
 }
 
-/* D19-S2 — the space's sections are ONE ROW of tiles above the primary key (count over label, tinted glass), and the
-   identity block rises to clear them. The board's own numbers: tile 60px / radius 16, row 100px from the foot, the
-   identity 176px. */
-.pub-hero-screen--tiles .pub-hero-sections {
-    left: 16px;
-    right: 16px;
-    bottom: calc(100px + var(--hero-foot-extra, 0px));
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    gap: 6px;
+/* Owner 19.11, boards SpacePublicShort / SpacePublicLong — on a short phone the column keeps the keys that fit between the top
+   bar and the photo dots and ends with «Ще», which opens the rest above it. hero-fold.js measures and sets data-fold-hidden on the
+   keys that do not fit and data-folded on the column; without the script every key is drawn, as before. */
+.pub-hero-sections[data-folded] .pub-hero-section[data-fold-hidden] { display: none; }
+
+.pub-hero-sections[data-folded][data-open] .pub-hero-section[data-fold-hidden] { display: flex; }
+
+/* Opened, the column is never taller than the room above its foot (set by the script): past that it scrolls, so it cannot cover the top bar. */
+.pub-hero-sections[data-folded][data-open] {
+    max-height: var(--fold-room);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
 }
 
-.pub-hero-screen--tiles .pub-hero-id {
-    bottom: calc(176px + var(--hero-foot-extra, 0px));
+.pub-hero-more {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
 }
 
-.pub-hero-tile {
-    height: 60px;
-    box-sizing: border-box;
-    border-radius: 16px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    background: color-mix(in srgb, var(--cover-glass-base) 34%, transparent);
-    border: 1px solid color-mix(in srgb, var(--cover-ink) 28%, transparent);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    color: var(--cover-ink);
-    text-decoration: none;
-}
-
-.pub-hero-tile-count,
-.pub-hero-tile-glyph {
-    font: 700 17px/1 var(--sans);
-}
-
-.pub-hero-tile-glyph {
-    font-family: var(--display);
-    font-style: italic;
-}
-
-.pub-hero-tile-label {
-    font: 600 10px/1.2 var(--sans);
-    white-space: nowrap;
-}
-
-.pub-hero-tile:focus-visible {
-    outline: 2px solid var(--cover-ink);
-    outline-offset: 3px;
-}
+.pub-hero-more[hidden] { display: none; }
 
 /* From 48rem the layout's sticky banner is back above the hero (LandingLayout hides it on the phone only), so the
    screen is what is left under it — otherwise the last row falls off the bottom of a 1024x768 window (#8390). */

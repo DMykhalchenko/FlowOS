@@ -19,7 +19,9 @@ namespace FlowOS.Web.Notifications;
 /// mandatory letters (D22-M1). The team chat is NOT this handler's: it pushes only on an @-mention, by its own consumer.
 /// </summary>
 /// <remarks>
-/// The push carries no name and no text — the event never has the body (ADR-0026 item 2) and a lock screen is not where a conversation is read.
+/// The push says who writes and what (D52-X30, owner 2026-11-24, #11384): the sender as the title — «Марія · Простір Дихання» when a space writes — and the start of the text as the line, read from the
+/// conversation's read model (<see cref="IMessagePushContent"/>), because the event never has the body. ADR-0026 item 2 is about the live signals, not the push. When the text cannot be read the push
+/// goes by its template and is not lost. There is no «hide the text» switch yet (owner). The row is not for the bell: the bell does not read a message's template (NotificationTaxonomy.MessageTemplateKeys).
 /// One tag per conversation (<see cref="NotificationParameterKeys.ActionItemTag"/>) so a newer message replaces the previous push of the same
 /// conversation (D22-P4), while the correlation key is the MESSAGE — the notification's uniqueness guard is per correlation, so keying it by
 /// conversation would refuse every message after the first. A person with no push device is skipped here rather than given a row the dispatcher
@@ -29,6 +31,7 @@ internal sealed class ConversationMessagePushHandler(
     RequestNotificationHandler requestNotification,
     IPushSubscriptionRepository pushSubscriptions,
     ISpaceAuthority spaces,
+    IMessagePushContent content,
     ILogger<ConversationMessagePushHandler> logger) : IOutboxEventHandler
 {
     public const string Key = "conversations.message_received";
@@ -40,15 +43,25 @@ internal sealed class ConversationMessagePushHandler(
         var sent = JsonSerializer.Deserialize<MessageSent>(message.Payload)
             ?? throw new InvalidOperationException($"outbox.payload_not_readable:{EventType}");
 
-        var recipients = sent.Recipient.IsSpace
-            ? await spaces.GetOwnersAndAdminsAsync(new TenantId(sent.Recipient.Id), cancellationToken).ConfigureAwait(false)
-            : [new PlatformActorId(sent.Recipient.Id)];
+        // The platform is no person to push to: its operators are told by their own side (DEC-425).
+        IEnumerable<PlatformActorId> recipients = sent.Recipient.IsPlatform
+            ? []
+            : sent.Recipient.IsSpace
+                ? await spaces.GetOwnersAndAdminsAsync(new TenantId(sent.Recipient.Id), cancellationToken).ConfigureAwait(false)
+                : [new PlatformActorId(sent.Recipient.Id)];
 
         var parameters = new Dictionary<string, string>
         {
             [NotificationParameterKeys.TargetRoute] = $"/me/messages/c/{sent.ConversationId.Value}",
             [NotificationParameterKeys.ActionItemTag] = sent.ConversationId.Value.ToString(),
         };
+
+        // D52-X30 (#11384): the push says who writes and what — read once for all the recipients, from the conversation's read model (the event never has the text).
+        if (await content.ForMessageAsync(sent, cancellationToken).ConfigureAwait(false) is { } text)
+        {
+            parameters[NotificationParameterKeys.PushTitle] = text.Title;
+            parameters[NotificationParameterKeys.PushBody] = text.Body;
+        }
 
         foreach (var recipient in recipients.Where(r => r != sent.Author).Distinct())
         {

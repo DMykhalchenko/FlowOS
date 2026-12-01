@@ -202,6 +202,141 @@ public sealed class EventWizardModelTests
         Assert.Equal(friday, model.Date);
     }
 
+    // D52-G1a (owner 22.11) — a weekday pill is lit when a class day falls on that weekday.
+
+    [Fact]
+    public void NothingIsLit_UntilSomethingIsTouched_EvenThoughTheDefaultDayIsAClass()
+    {
+        var model = Valid();                                   // Wednesday 14 Oct 2026
+
+        Assert.Equal([model.Date], model.Days);
+        Assert.All(Enum.GetValues<DayOfWeek>(), d => Assert.False(model.IsWeekdayLit(d)));
+    }
+
+    [Fact]
+    public void ADayTappedInTheCalendar_LightsThePillOfItsWeekday_AndTappingItAgainPutsTheLightOut()
+    {
+        var model = Valid();
+        var today = model.Date;
+        model.ToggleWeekday(DayOfWeek.Monday);
+        model.ApplyDays(today);                                // Monday 19 Oct
+        var saturday = new DateOnly(2026, 10, 17);
+
+        model.TapDay(saturday, today);
+        model.ApplyDays(today);
+
+        Assert.True(model.IsWeekdayLit(DayOfWeek.Saturday));
+        Assert.True(model.IsWeekdayLit(DayOfWeek.Monday));
+        Assert.False(model.IsWeekdayLit(DayOfWeek.Wednesday));
+
+        model.TapDay(saturday, today);
+        model.ApplyDays(today);
+
+        Assert.False(model.IsWeekdayLit(DayOfWeek.Saturday));
+        Assert.True(model.IsWeekdayLit(DayOfWeek.Monday));
+    }
+
+    [Fact]
+    public void ALitPill_TakesItsWeekdayOffWhole_TheDaysTheRuleDrewAndTheOnesAddedByHand()
+    {
+        var model = Valid();
+        var today = model.Date;
+        model.ToggleWeekday(DayOfWeek.Monday);
+        model.SetSpan(EventRepeatSpan.Weeks4);
+        model.TapDay(new DateOnly(2026, 10, 26), today);       // a Monday of the rule: taken off
+        model.TapDay(new DateOnly(2026, 10, 17), today);       // a Saturday: added by hand
+        model.ApplyDays(today);
+
+        model.ToggleWeekday(DayOfWeek.Monday);                 // lit: off, whole
+        model.ApplyDays(today);
+
+        Assert.False(model.IsWeekdayLit(DayOfWeek.Monday));
+        Assert.DoesNotContain(model.Days, d => d.DayOfWeek == DayOfWeek.Monday);
+        Assert.Empty(model.RemovedDays);                       // the Monday that was taken off is not remembered
+        Assert.Equal([new DateOnly(2026, 10, 17)], model.Days);
+    }
+
+    [Fact]
+    public void APillLitByOneHandAddedDay_RemovesThatDayWhenTapped_WhileAnUnlitOneAddsEveryDayOfTheSpan()
+    {
+        var model = Valid();
+        var today = model.Date;
+        model.ToggleWeekday(DayOfWeek.Monday);
+        model.SetSpan(EventRepeatSpan.Weeks4);
+        model.TapDay(new DateOnly(2026, 10, 17), today);       // one Saturday by hand
+        model.ApplyDays(today);
+
+        model.ToggleWeekday(DayOfWeek.Saturday);               // lit by that one day: it goes
+        model.ApplyDays(today);
+
+        Assert.False(model.IsWeekdayLit(DayOfWeek.Saturday));
+        Assert.Empty(model.AddedDays);
+
+        model.ToggleWeekday(DayOfWeek.Saturday);               // unlit: the rule draws every Saturday of the four weeks
+        model.ApplyDays(today);
+
+        Assert.True(model.IsWeekdayLit(DayOfWeek.Saturday));
+        Assert.Equal(
+            [new DateOnly(2026, 10, 17), new DateOnly(2026, 10, 24), new DateOnly(2026, 10, 31), new DateOnly(2026, 11, 7)],
+            model.Days.Where(d => d.DayOfWeek == DayOfWeek.Saturday));
+    }
+
+    [Fact]
+    public void AWeekdayWhoseEveryDayWasTappedOff_LightsAgainOnATap_InsteadOfLeavingADeadPill()
+    {
+        var model = Valid();
+        var today = model.Date;
+        model.ToggleWeekday(DayOfWeek.Monday);
+        model.SetSpan(EventRepeatSpan.Weeks4);
+        model.ApplyDays(today);
+        foreach (var monday in model.Days.ToList())
+            model.TapDay(monday, today);                       // every Monday of the rule off
+        model.TapDay(new DateOnly(2026, 10, 17), today);       // and one Saturday, so the class is not empty
+        model.ApplyDays(today);
+        Assert.False(model.IsWeekdayLit(DayOfWeek.Monday));
+
+        model.ToggleWeekday(DayOfWeek.Monday);
+        model.ApplyDays(today);
+
+        Assert.True(model.IsWeekdayLit(DayOfWeek.Monday));
+        Assert.Equal(4, model.Days.Count(d => d.DayOfWeek == DayOfWeek.Monday));
+    }
+
+    // A resumed draft keeps the dates, not the weekdays (SetPickedDays): the pills are derived from the dates, so they light for the restored days (#11174 follow-up).
+    [Fact]
+    public void AResumedDraft_LightsThePillsOfItsRestoredDays_WithNoRuleBehindThem()
+    {
+        var model = Valid();                                   // Wednesday 14 Oct 2026
+        var today = model.Date;
+
+        model.SetPickedDays([new DateOnly(2026, 10, 17), new DateOnly(2026, 10, 19), new DateOnly(2026, 10, 26)], today);   // Sat, Mon, Mon
+
+        Assert.True(model.IsWeekdayLit(DayOfWeek.Saturday));
+        Assert.True(model.IsWeekdayLit(DayOfWeek.Monday));
+        Assert.False(model.IsWeekdayLit(DayOfWeek.Wednesday));
+
+        model.ToggleWeekday(DayOfWeek.Monday);                 // a lit pill: takes both Mondays off
+        model.ApplyDays(today);
+
+        Assert.Equal([new DateOnly(2026, 10, 17)], model.Days);
+    }
+
+    [Fact]
+    public void TheWeekdaysTheCounterNames_AreTheOnesTheClassDaysFallOn_SoAHandAddedSaturdayIsInThem()
+    {
+        var model = Valid();
+        var today = model.Date;
+        model.ToggleWeekday(DayOfWeek.Monday);
+        model.ToggleWeekday(DayOfWeek.Wednesday);
+        model.SetSpan(EventRepeatSpan.Weeks4);
+        model.TapDay(new DateOnly(2026, 10, 17), today);
+        model.ApplyDays(today);
+
+        Assert.Equal(
+            [DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Saturday],
+            model.Days.Select(d => d.DayOfWeek).Distinct().OrderBy(d => ((int)d + 6) % 7));
+    }
+
     [Fact]
     public void TappingTheDefaultDayItself_TakesItOff_AndLeavesNoClass()
     {
@@ -633,6 +768,77 @@ public sealed class EventWizardModelTests
 
         Assert.Equal(new DateOnly(2026, 11, 3), copy.Date);
         Assert.Equal(new TimeOnly(12, 0), copy.Start);
+    }
+
+    // #11720 — «Дублювати» of a teacher's own class in a rented hall: the copy is the teacher's own class again (organiser «особисто»), its settings travel, and the hall is taken only when a rental of the person covers the NEW time.
+    private static readonly StudioTime Kyiv = new(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+    private static readonly DateTimeOffset CopyNow = new(2026, 11, 2, 9, 0, 0, TimeSpan.Zero);   // the class's 12:00 Kyiv is still ahead on 2 Nov: 10:00-11:15 UTC
+
+    private static SlotEditDto RentedSlot(Guid studio, Guid hall) => Slot(hall: hall, price: 25000) with { Location = "Камерний зал", RentedStudioId = studio, RentedHallId = hall };
+
+    [Fact]
+    public void AsCopyOfOwn_OfAClassInARentedHall_TakesTheRentalThatCoversTheNewTime_AndCarriesTheSettings()
+    {
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        var rental = new WizardRental(studio, hall, "Камерний зал", "Простір Дихання", new DateTimeOffset(2026, 11, 2, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 2, 20, 0, 0, TimeSpan.Zero));
+
+        var copy = EventWizardModel.AsCopyOfOwn(RentedSlot(studio, hall), Kyiv, CopyNow, [rental]);
+
+        Assert.True(copy.IsSelf);
+        Assert.False(copy.IsEditing);
+        Assert.Equal((studio, hall), (copy.RentalStudioId, copy.RentalHallId));
+        Assert.Equal(EventPlace.InStudio, copy.Place);                       // «Орендований зал» is the first place of a personal class
+        Assert.Null(copy.HallId);                                            // never a hall of a studio roster
+        Assert.False(copy.PlaceLocked);                                      // it is a new class: the place stays choosable
+        Assert.Equal("Ранкова хатха", copy.Title);
+        Assert.Equal(12, copy.Seats);
+        Assert.Equal(250m, copy.Price);
+        Assert.Equal(75, copy.DurationMinutes);
+        Assert.Equal(new DateOnly(2026, 11, 2), copy.Date);
+        Assert.Null(copy.OriginalStartLocal);
+        Assert.Equal(string.Empty, copy.Address);                            // the hall's name is not an address
+    }
+
+    [Fact]
+    public void AsCopyOfOwn_WhenNoRentalCoversTheNewTime_LeavesTheHallToBeChosenOnWhere()
+    {
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        var thatWasOnlyTheOriginalsDay = new WizardRental(studio, hall, "Камерний зал", "Простір Дихання", new DateTimeOffset(2026, 10, 20, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 10, 20, 20, 0, 0, TimeSpan.Zero));
+
+        var copy = EventWizardModel.AsCopyOfOwn(RentedSlot(studio, hall), Kyiv, CopyNow, [thatWasOnlyTheOriginalsDay]);
+
+        Assert.True(copy.IsSelf);
+        Assert.Null(copy.RentalStudioId);
+        Assert.Null(copy.RentalHallId);
+        Assert.Equal("Ранкова хатха", copy.Title);
+    }
+
+    [Fact]
+    public void AsCopyOfOwn_NeverTakesARentalOfAnotherHall_EvenWhenItCoversTheTime()
+    {
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        var another = new WizardRental(studio, Guid.NewGuid(), "Інший зал", "Простір Дихання", new DateTimeOffset(2026, 11, 2, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 2, 20, 0, 0, TimeSpan.Zero));
+
+        var copy = EventWizardModel.AsCopyOfOwn(RentedSlot(studio, hall), Kyiv, CopyNow, [another]);
+
+        Assert.Null(copy.RentalHallId);
+    }
+
+    [Fact]
+    public void AsCopyOfOwn_WhenTheTimeOfDayHasPassedToday_LandsOnTheNextDay_AndAsksTheRentalForThatDay()
+    {
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 11, 2, 15, 0, 0, TimeSpan.Zero);   // 17:00 in Kyiv; the class began at 12:00
+        var tomorrow = new WizardRental(studio, hall, "Камерний зал", "Простір Дихання", new DateTimeOffset(2026, 11, 3, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 3, 20, 0, 0, TimeSpan.Zero));
+
+        var copy = EventWizardModel.AsCopyOfOwn(RentedSlot(studio, hall), Kyiv, now, [tomorrow]);
+
+        Assert.Equal(new DateOnly(2026, 11, 3), copy.Date);
+        Assert.Equal((studio, hall), (copy.RentalStudioId, copy.RentalHallId));
     }
 
     [Fact]
@@ -1082,6 +1288,24 @@ public sealed class EventWizardModelTests
         Assert.Equal(string.Empty, model.Address);
     }
 
+    // #11698 — a class in a rented hall (or a draft that plans one) keeps the hall: the «Де» row is locked, names it, and the wizard asks for no other place.
+    [Fact]
+    public void FromVenuelessSlot_AClassInARentedHall_LocksTheHall_AndAsksForNoOtherPlace()
+    {
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        var dto = Slot(hall: hall) with { Location = "Камерний зал", RentedStudioId = studio, RentedHallId = hall };
+
+        var model = EventWizardModel.FromVenuelessSlot(dto, new DateTime(2026, 10, 20, 12, 0, 0), rentedPlaceName: "Камерний зал · Простір Дихання");
+
+        Assert.True(model.IsSelf);
+        Assert.True(model.PlaceLocked);
+        Assert.Equal(EventPlace.InStudio, model.Place);
+        Assert.Equal((studio, hall), (model.RentalStudioId, model.RentalHallId));
+        Assert.Equal("Камерний зал · Простір Дихання", model.LockedPlaceName);
+        Assert.Empty(model.ValidateWhere());
+    }
+
     [Fact]
     public void FromSlot_NeverLocksThePlace()
     {
@@ -1157,5 +1381,32 @@ public sealed class EventWizardModelTests
         model.SetFormat(EventFormat.Offline);
 
         Assert.Null(model.ZoomPicked);
+    }
+
+    // #7673 — the switch is the personal class's: a studio's class never carries it, and once a confidential class has a booking the form holds it locked (the handler is the authority).
+    [Fact]
+    public void Confidential_IsSentOnlyForAPersonalClass()
+    {
+        var model = EventWizardModel.CreateDefault(new DateTime(2026, 10, 14, 17, 25, 0));
+        model.Confidential = true;
+
+        Assert.False(model.ConfidentialForCreate);
+        Assert.Null(model.ConfidentialForEdit);
+
+        model.SetOrganiser(EventOrganiser.Self);
+
+        Assert.True(model.ConfidentialForCreate);
+        Assert.True(model.ConfidentialForEdit);
+    }
+
+    [Fact]
+    public void Confidential_StaysLockedOnceAnEditedClassHasBookings()
+    {
+        var slot = new SlotEditDto(
+            Guid.NewGuid(), "Група", new DateTimeOffset(2030, 1, 7, 10, 0, 0, TimeSpan.Zero), new DateTimeOffset(2030, 1, 7, 11, 0, 0, TimeSpan.Zero), 10, null, "Yin", null, "BookingOpen",
+            Confidential: true);
+
+        Assert.False(EventWizardModel.FromSlot(slot, new DateTime(2030, 1, 7, 10, 0, 0), null, bookedCount: 0).ConfidentialLocked);
+        Assert.True(EventWizardModel.FromSlot(slot, new DateTime(2030, 1, 7, 10, 0, 0), null, bookedCount: 1).ConfidentialLocked);
     }
 }

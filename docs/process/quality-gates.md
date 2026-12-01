@@ -378,6 +378,10 @@ Repository baseline defaults:
   - `[TIME-004]`: a file lost reads, so the baseline is higher than the code. Lower it with `FLOWOS_UPDATE_CLOCK_BASELINE=1 dotnet test tests/Architecture/FlowOS.Tests.Architecture --filter WallClockRead`; that run refuses to raise a count.
   - The baseline only shrinks. Concurrent cleanups touching the same file will conflict on its line; take the lower number.
   - What the guard does not see: counts are per file, so removing one read and adding another in the same file passes; a read inside a `/* */` block comment is counted (only `//` lines are skipped); a read through an alias or `using static` is missed. Shifted-clock runs (epic `#8540`) are the net for those.
+- List-read order ratchet (`#11449`): `ListReadOrderGuardTests` counts, per file under `src/Modules/**/*Infrastructure*` and `src/Web/**`, the `ToListAsync`/`ToArrayAsync` reads whose statement has no `OrderBy`/`ThenBy` (either direction), against `tests/Architecture/FlowOS.Tests.Architecture/ListReadOrderBaseline.txt`. A query without an order returns whatever the database returns, which is how the event list of a manual booking came back out of order (#11448); `docs/ui/redesign/list-order-audit.md` classifies the reads and names the layer that fixes each list a person sees.
+  - `[ORDER-001]`: a file gained an unordered list read, or a new file has one. State the order: `.OrderBy(<the key the person reads>).ThenBy(x => x.Id)` before `Skip/Take` and `ToListAsync` (a paged list on a non-unique key drops or repeats rows). When the rows are not a list a person reads (a worker's batch, a set the caller folds into a dictionary, a count), write `// order-free: <why>` inside the statement. An order on the primary key counts for the guard; whether it is the key the person reads is the audit's question.
+  - `[ORDER-002]`: a file lost unordered reads, so the baseline is higher than the code. Lower it with `FLOWOS_UPDATE_LIST_ORDER_BASELINE=1 dotnet test tests/Architecture/FlowOS.Tests.Architecture --filter ListReadOrder`; that run refuses to raise a count.
+  - **The review rule that goes with it:** a PR that adds a read of a list a person sees says in its body, or in the test it adds, which order the person reads and shows the test going red when the `OrderBy` is removed; a test that feeds a fake already-ordered input pins nothing. The `/me/feed` switch (`FeedPage.razor`) sets each cell's order after the source returns, so a change of a feed source's order is not a change of what the person sees until that chain says so.
 
 ## Coverage Governance
 
@@ -405,6 +409,10 @@ Coverage workflow baseline:
 - CI: `dotnet test` with `XPlat Code Coverage` and `trx` logs, on the **default branch only** — one
   data point per merge. Collecting it on every PR head roughly doubles a run and PR CI is the
   throughput bottleneck, so a PR's coverage section is deliberately empty.
+- Nightly (#11149): `./dev.ps1 nightly`, run by `.github/workflows/nightly.yml` at 01:30 UTC and on `workflow_dispatch` — every suite including the
+  container-backed ones, with coverage, and `coverage.line` (and `coverage.branch` when known) in the `ci-summary` artifact. Not a required check and no
+  threshold. A night with no merged coverage report fails the run, so «not measured» never reads as a green; the ingest into the badge and the line in
+  the `ci` topic are flowos-ops#3067.
 
 ### Where the numbers actually surface (FlowOS#4211)
 
@@ -447,6 +455,18 @@ as one that is green and wrong.
   `ssh <host> "bash -s"` round-trip (credentials piped over stdin, never argv) rather than going
   through the `deploy-staging` job-dispatch/`PipelineRunner` path — that reporter assumes every job
   has an owning commit/PR to post a GitHub status against, which a nightly probe doesn't have.
+- **Also on a runner (#11439, owner 25.11):** `.github/workflows/e2e.yml` (weekly cron + `workflow_dispatch`, no
+  required status) runs `./dev.ps1 e2e` against a SELF-CONTAINED stack on the runner — `compose.yaml` plus
+  `compose.e2e.yaml` (the `demo` seed profile), the studio host `flow.kyiv@demo.flowos.ua` of that seed. It needs no staging, no
+  secret and no Cloudflare Access, so nothing here has to be provisioned. `dev.ps1 e2e` FAILS when no test executed (the suite
+  skips what it cannot run), so a run that measured nothing is red, never green. Measured 2026-11-25 (run 45618199183): 16 min 33 s
+  wall, 664 s of tests, 68 executed. The runner installs Chromium AND WebKit, because the IPhone and IPad profiles launch WebKit
+  (#11461). A hung test is killed after 5 min by `--blame-hang-timeout` and named (#11453, #11458); the workflow then reads the hang dump on the runner (`dotnet-dump`: every thread's stack and every pending async state machine) into `artifacts/e2e-results/hang-stacks.txt`. The help capture (`HelpArticleCaptureTests`) is NOT part of this suite: it is its own run against a stand (`docs/help/README.md`), and inside the suite it photographed silently past the hang timeout, so every run ended «Test Run Aborted» (#11452). A demo-seed scenario that
+  failed at boot is named in `artifacts/e2e-results/seed-failures.txt`, and the whole web log is kept (#11470). The stack runs the release flags staging runs (`appsettings.Staging.json` → a compose override under `.tmp/`,
+  #11452), because the boards, the help articles and the tests describe staging; a flag that is off in staging is off here too.
+  The result
+  reaches the `ci` topic as `ci.scheduled_result` (the ci-summary ingest), and the triage of its failures lives on #11452. The
+  schedule is the owner's to tighten. The staging run below stays the one that needs the credentials.
 - **Environment**: staging (`E2E:BaseUrl`), executed via SSH (`E2E:SshHost`) on a host with the
   product checkout (`E2E:WorkingDir`) and Playwright browsers — the daemon's own runtime host (the
   VPS) does not have those.
@@ -489,7 +509,7 @@ as `-ChangeScope`:
   mixes light and heavy paths, an empty or unreadable diff, a push to `main`, a manual dispatch. Local runs,
   the pre-push gate and the daemon pipeline never pass the flag, so they stay `full`.
 - **`docs/` is not wholly light.** `docs/changelog/*.md` is embedded in `FlowOS.Web` and
-  `docs/ui/icon-registry.solar.reference.json` is COPYed by the Containerfile; the classifier derives such
+  `docs/help/articles/*.md` is COPYed by the Containerfile; the classifier derives such
   paths from the build files themselves (a csproj attribute value, a Containerfile `COPY`/`ADD`), so a new
   embed is covered without anyone remembering to list it.
 - **The skipped half is guarded.** `LightCiScopeSkippedSuitesDoNotReadDocumentationTests` (Architecture) fails
@@ -535,6 +555,21 @@ exits.
 - Container baseline for FlowOS is Podman/Podman Compose (see `docs/architecture/deployment.md` and `docs/architecture/stack.md`).
 - Docker compatibility is allowed where needed, but quality gates and docs must avoid Docker-only assumptions.
 - Container-related smoke checks must be runnable with Podman-compatible commands/configuration.
+
+## Accessibility audit — axe-core in the component tests (#7522, D31-P1, DEC-289)
+
+A new screen passes **axe A/AA = 0** before hand-over. The check lives in the component tests (`tests/Component/FlowOS.Tests.Component/Accessibility/`): `AxeAudit.RunAsync(markup, theme)` hands the markup a test rendered to a Node process (`axe-runner.js`: jsdom + axe-core, tags `wcag2a` and `wcag2aa`) and gets the violations back as data. A failing rule fails the test with **the rule id and the node** (`AxeResult.Describe()`).
+
+| | |
+|---|---|
+| Dependencies | `axe-core` **4.10.3** (MPL-2.0 — a test-time tool, not shipped) and `jsdom` **26.1.0** (MIT), both exact devDependencies in the root `package.json`, locked in `package-lock.json`. 34 new packages in the lock (26 MIT, the rest ISC / BSD / Apache-2.0 / MIT-0 and the one MPL-2.0), about 7 MB in `node_modules` (axe-core 2.8 MB, jsdom 4.5 MB) |
+| Network | none at test time: the packages come from `npm ci` (which `ci.yml` and `nightly.yml` run before the tests), jsdom is given no `resources` and loads nothing — checked by running the runner in a network-less namespace (`unshare -rn`) on a page with a remote image |
+| What it sees | the structure jsdom can compute: names, roles, labels, landmarks, language. **`color-contrast` is off** — jsdom has no layout and no cascade from the app's stylesheets, so the rule could only answer «incomplete»; the contrast of the tokens is held by `InkContrastGuardTests` and `IdentityAvatarContrastGuardTests`, and the live pass reads the rest |
+| Themes | `<html data-theme>` is carried as the app does; the structure does not change with it, so a screen is audited under both |
+| Missing toolchain | an exception, never a pass: without Node or `node_modules` the audit throws («run `npm ci`») — «0 violations» must not be what an audit that could not run says. A fresh clone or a git worktree has no `node_modules`, so every audit test of a Component run fails with that one message (8 in one run, flowos-ops#3127): it is the checkout, not the change — run `npm ci` once in the tree you test from, then rerun |
+| The control | `TheAudit_ReportsAnImageWithNoAlt_AndAButtonWithNoName_ByRuleIdAndNode`: the instrument reports both oldest A-level failures by id and node, and runs at least 7 rules |
+
+Adding a screen: render its component in `AxeAccessibilityTests`, audit the markup under `light` and `dark`, and assert `Violations.Count == 0` with `result.Describe()` as the message. The screens covered today are `CookieConsent`, `AppearanceSettingsBody` and the titled `FlowEmptyState`; the others of the key list (`StudioSettingsBody`, `BookingSettingsBody`, …) join as their harnesses are made.
 
 ## Mutation testing (advisory)
 

@@ -15,7 +15,7 @@ skip: /(bin|obj)/
 sample: src/Modules/Booking/FlowOS.Modules.Booking.Domain/Booking.cs in
 sample: tests/Unit/FlowOS.Tests.Unit.Booking/BookingTests.cs in
 sample: src/Web/FlowOS.Web/Components/Shared/CreditDetail.razor in
-sample: src/Web/FlowOS.Web/bin/Debug/net10.0/Generated.cs out
+sample: src/Web/FlowOS.Web/bin/Debug/netX/Generated.cs out
 sample: tests/Unit/FlowOS.Tests.Unit.Booking/obj/Debug/Gen.cs out
 sample: docs/process/quality-gates.md out
 sample: src/Web/FlowOS.Web/wwwroot/js/app.js out

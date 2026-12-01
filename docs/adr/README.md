@@ -64,3 +64,4 @@ Each ADR must include:
 | [0028](0028-public-api-and-install-consent-protocol.md) | Public API and Install/Consent Protocol — Opaque Hashed Tokens, Authorization Code + PKCE, Derived Per-Pair Webhook Secrets, Per-(Tenant,App) Rate Limits | Proposed |
 | [0029](0029-one-concurrency-mechanism-per-kind-of-invariant.md) | One Concurrency Mechanism per Kind of Invariant — Constraint, Advisory Lock, Row Version; No Pessimistic Row Lock | Proposed |
 | [0030](0030-wallet-passes-for-bookings.md) | Wallet Passes for Bookings — Google Wallet First, Then Apple; One Platform Issuer per Platform; the Pass Is Best-Effort, the Reminder Stays the Notification | Proposed |
+| [0031](0031-offline-snapshot-of-own-data-in-indexeddb.md) | An Offline Snapshot of the Person's Own Schedule — a Narrow Read Model in IndexedDB, Off by Default, Keyed by Actor, Short-Lived | Accepted |

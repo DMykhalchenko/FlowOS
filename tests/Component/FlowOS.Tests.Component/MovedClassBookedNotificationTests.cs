@@ -17,6 +17,7 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Notifications;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Configuration;
+using FlowOS.Web.Payments;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
@@ -57,10 +58,30 @@ public sealed class MovedClassBookedNotificationTests
 
     private Client LinkedClient() => Client.CreateLinked(_studio, PlatformActorId.New(), $"{Guid.NewGuid():N}@example.test", "Ірина");
 
+    // The student planned for the time the class HAD: «час уточнюється» is a matter of that time, so a class that was in 3 hours pushes and one that was in 3 days does not.
+    [Theory]
+    [InlineData(3, true)]
+    [InlineData(72, false)]
+    public async Task APendingMove_PushesAStudentWithADevice_OnlyWhenTheTimeTheClassHadIsWithin24Hours(int hours, bool pushed)
+    {
+        var now = TimeProvider.System.GetUtcNow();
+        var slot = ScheduleSlot.Create(_studio, "Хатха", new TimeRange(now.AddHours(hours), now.AddHours(hours + 1)), 10, "yoga", HallId.New());
+        slot.OpenBooking();
+        var ira = LinkedClient();
+        var (notifier, sent) = Build(slot, [Booked(slot, ira, MovedAt.AddDays(-3))], [ira], device: true);
+        var message = OutboxMessage.For(
+            slot.TenantId, typeof(ClassMovedPending).FullName!,
+            JsonSerializer.Serialize(new ClassMovedPending(slot.TenantId, slot.Id, MovedAt, now.AddHours(hours))), MovedAt);
+
+        await new ClassMovedPendingNotificationHandler(notifier).HandleAsync(message, CancellationToken.None);
+
+        Assert.Equal(pushed ? 1 : 0, sent.Count(s => s.Channel == NotificationChannel.WebPush));
+    }
+
     private sealed record Sent(TenantId? Tenant, NotificationChannel Channel, string Recipient, string Template, string Correlation, IReadOnlyDictionary<string, string> Parameters);
 
     private (ClassMoveBookedNotifier Notifier, List<Sent> Sent) Build(
-        ScheduleSlot slot, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients, bool duplicate = false, PlatformActorId? person = null)
+        ScheduleSlot slot, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients, bool duplicate = false, PlatformActorId? person = null, bool device = false)
     {
         var sent = new List<Sent>();
 
@@ -98,7 +119,7 @@ public sealed class MovedClassBookedNotificationTests
 
         var notifier = new ClassMoveBookedNotifier(
             bookingRepo, slots, clientRepo, HostReachability.For(person ?? clients.FirstOrDefault()?.LinkedActorId, true), request,
-            new StudioTime(new ConfigurationBuilder().Build()), NullLogger<ClassMoveBookedNotifier>.Instance);
+            new StudioTime(new ConfigurationBuilder().Build()), new HostPushRequester(request, PushDevices.For(device ? clients.FirstOrDefault()?.LinkedActorId : null), TimeProvider.System, NullLogger<HostPushRequester>.Instance), NullLogger<ClassMoveBookedNotifier>.Instance);
         return (notifier, sent);
     }
 

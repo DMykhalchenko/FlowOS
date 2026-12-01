@@ -31,7 +31,9 @@ public sealed class SetPlatformNotificationPreferenceHandler
     {
         // A Transactional type is always-on by definition (NotificationTaxonomy): the caller's flag can only
         // add a restriction, never lift this one. AUD-NOTI-002.
-        var isMandatory = command.IsMandatory || !NotificationTaxonomy.Classify(command.NotificationType).IsOptOutable;
+        // D52-X26 (#11364) — except the PUSH: any type can be switched off for the phone, and its other channels stay on (RequestNotificationHandler honours the same exception).
+        var isMandatory = command.IsMandatory
+            || (command.Channel is not NotificationChannel.WebPush && !NotificationTaxonomy.Classify(command.NotificationType).IsOptOutable);
 
         var existing = await _repository.FindAsync(
             command.ActorId, command.NotificationType, command.Channel, cancellationToken).ConfigureAwait(false);

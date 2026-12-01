@@ -119,6 +119,54 @@ public sealed class BookingWidgetClientTests
             (view.Slug, view.StudioName, view.ColourHex, view.InkHex, view.FirstStep));
     }
 
+    // D30-K2 (#7516, DEC-288) — the keys are the space's accent; a colour set in the widget's own settings overrides it.
+    [Fact]
+    public async Task TheSpacesAccent_ColoursTheKeys_WhenTheWidgetHasNoColourOfItsOwn()
+    {
+        _tenant.SetAccent("#3d5a80");
+
+        var view = await Build().GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(view);
+        Assert.Equal("#3d5a80", view.ColourHex);
+        Assert.True(WidgetColour.Contrast(view.ColourHex, view.InkHex) >= WidgetColour.MinimumContrast);
+    }
+
+    [Fact]
+    public async Task AColourSetInTheWidget_WinsOverTheSpacesAccent()
+    {
+        _tenant.SetAccent("#3d5a80");
+        var settings = BookingWidgetSettings.Create(_tenant.Id, Now);
+        settings.SetColour(WidgetColour.Parse("#c08a7a"), Now);
+        _settings.FindByTenantAsync(_tenant.Id, Arg.Any<CancellationToken>()).Returns(settings);
+
+        var view = await Build().GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(view);
+        Assert.Equal(("#c08a7a", WidgetColour.DarkInk), (view.ColourHex, view.InkHex));
+    }
+
+    [Fact]
+    public async Task ASpaceWithNoAccent_KeepsTheWidgetsDefaultColour()
+    {
+        var view = await Build().GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(view);
+        Assert.Equal((WidgetColour.Default.Hex, WidgetColour.Default.InkHex), (view.ColourHex, view.InkHex));
+    }
+
+    // The control: a grey that the space's own rule accepts (4.9 : 1 on its light ink) and the widget's does NOT (4.2 : 1 on the widget's light ink, 3.3 on the dark) must not become the key's fill.
+    [Fact]
+    public async Task AnAccentTheWidgetsInkCannotCarryAtAA_IsNotUsed()
+    {
+        _tenant.SetAccent("#6a6a6a");
+
+        var view = await Build().GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(view);
+        Assert.Equal(WidgetColour.Default.Hex, view.ColourHex);
+    }
+
     [Fact]
     public async Task OnlyClassesAVisitorCouldBookNow_AreListed_InStartOrder()
     {
@@ -134,6 +182,17 @@ public sealed class BookingWidgetClientTests
         var view = await Build().GetAsync(Slug, CancellationToken.None);
 
         Assert.Equal(["sooner", "later"], view!.Classes.Select(c => c.Title));
+    }
+
+    // #11449 — classes that start together keep one order between two reads of the page.
+    [Fact]
+    public async Task ClassesOfOneStart_AreListedByTheirId()
+    {
+        _slots = [.. new[] { Slot("a", 3), Slot("b", 3), Slot("c", 3), Slot("d", 3) }.OrderByDescending(s => s.Id)];
+
+        var view = await Build().GetAsync(Slug, CancellationToken.None);
+
+        Assert.Equal(_slots.Select(s => s.Id).Order(), view!.Classes.Select(c => c.SlotId));
     }
 
     [Fact]

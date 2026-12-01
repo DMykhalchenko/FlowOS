@@ -289,7 +289,8 @@ public sealed class PeopleClient : IPeopleClient
             .HandleAsync(new GetEnrollmentsForSubjectsQuery([EnrollmentSubject.OfActor(studentId)]), cancellationToken).ConfigureAwait(false);
         var on = enrollments.Where(e => e.PlanOwner == own && e.Status == nameof(EnrollmentStatus.Active)).Select(e => e.LearningPathId).ToHashSet();
 
-        return [.. plans.Items.Select(p => new PlanChoice(p.Id, p.Title, p.StepCount, on.Contains(p.Id)))];
+        // #11449 — the sheet reads titles, so it lists them by title (the 500 the plans are cut to are still the newest).
+        return [.. plans.Items.Select(p => new PlanChoice(p.Id, p.Title, p.StepCount, on.Contains(p.Id))).ByName(c => c.Title, c => c.PathId)];
     }
 
     public async Task EnrolTeacherStudentIntoPlanAsync(PlatformActorId teacherId, PlatformActorId studentId, Guid learningPathId, CancellationToken cancellationToken)
@@ -568,7 +569,7 @@ public sealed class PeopleClient : IPeopleClient
     // one profile per follower, per load). Per PEOPLE-003 each row takes its name from its own source: a student
     // from StudentProfile, then the teacher's private chain label, then — for a follower — whichever profile the
     // follower holds.
-    private static async Task<IReadOnlyList<PersonRowDto>> ResolveNamesAsync(
+    internal static async Task<IReadOnlyList<PersonRowDto>> ResolveNamesAsync(
         IServiceProvider sp, IReadOnlyList<PersonRowDto> page, CancellationToken cancellationToken)
     {
         if (page.Count == 0) return [];

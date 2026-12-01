@@ -39,6 +39,17 @@ public sealed class SubscriptionOperatorActionHandler
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task GrantGraceAsync(
+        GrantSubscriptionGraceCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var reason = RequireReason(command.Reason);
+        var subscription = await FindAsync(command.Subject, cancellationToken).ConfigureAwait(false);
+
+        subscription.GrantGrace(command.Days, now);
+        _audit.StageSubscriptionChange(command.Operator, OperatorAuditActions.SubscriptionsGraceGrant, command.Subject, reason);
+        await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task RetryChargeAsync(
         RetrySubscriptionChargeCommand command, DateTimeOffset now, CancellationToken cancellationToken)
     {

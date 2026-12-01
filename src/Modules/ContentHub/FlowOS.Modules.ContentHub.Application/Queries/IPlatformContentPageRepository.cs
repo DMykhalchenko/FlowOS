@@ -14,6 +14,9 @@ public interface IPlatformContentPageRepository
     Task AddAsync(PlatformContentPage page, CancellationToken ct);
     Task<PagedResult<ContentPageListItemDto>> GetPagedAsync(PlatformActorId actorId, ContentPageStatus? status, PageRequest page, CancellationToken ct);
 
+    // D52-X36 — the twin of IContentPageRepository.GetPublishedWithBlocksAsync: the newest Published pages of the actor WITH their blocks.
+    Task<IReadOnlyList<PlatformContentPage>> GetPublishedWithBlocksAsync(PlatformActorId actorId, int take, CancellationToken ct);
+
     // #3726 — every Published actor page, across all actors, for /sitemap.xml. See the twin on
     // IContentPageRepository for why this one read is not actor-scoped and why it is unpaged.
     Task<IReadOnlyList<PublishedPlatformContentPageRef>> ListPublishedPagesAsync(CancellationToken ct);

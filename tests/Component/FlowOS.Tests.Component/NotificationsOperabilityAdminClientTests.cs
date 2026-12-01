@@ -101,6 +101,29 @@ public sealed class NotificationsOperabilityAdminClientTests
         Assert.Equal(0, section.Value);
     }
 
+    // #11449 — as the integrations list: studios of one name and one count keep their own rows, ordered by tenant then by the failure.
+    [Fact]
+    public async Task Failures_OfTwoStudiosOfOneName_AndOneCount_ReadByTenantThenByTheFailure()
+    {
+        var ids = new[] { TenantId.New(), TenantId.New() }.OrderBy(t => t.Value).ToArray();
+        var (first, second) = (ids[0], ids[1]);
+        var notifications = Substitute.For<IPlatformAdminNotificationRepository>();
+        notifications.ListFailureGroupsAsync(default, default, default).ReturnsForAnyArgs(new List<NotificationFailureGroup>
+        {
+            new(second.Value, NotificationChannel.Telegram, "b_code", 3, new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero)),
+            new(first.Value, NotificationChannel.Telegram, "z_code", 3, new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero)),
+            new(first.Value, NotificationChannel.Telegram, "a_code", 3, new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero)),
+        });
+        var tenants = Substitute.For<ITenantRepository>();
+        tenants.FindAsync(default, default).ReturnsForAnyArgs(call => Tenant.Create(call.Arg<TenantId>(), "Студія", $"studio-{Guid.NewGuid():N}"));
+
+        var section = await ClientWith(notifications: notifications, tenants: tenants).GetFailuresAsync(CancellationToken.None);
+
+        Assert.Equal(
+            [(first.Value, "a_code"), (first.Value, "z_code"), (second.Value, "b_code")],
+            section.Value!.Select(v => (v.TenantId, v.FailureCode)));
+    }
+
     private static NotificationsOperabilityAdminClient ClientWith(
         IPlatformAdminNotificationRepository? notifications = null,
         IPlatformAdminSmsRepository? sms = null,

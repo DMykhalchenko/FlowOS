@@ -23,6 +23,18 @@ public interface IConversationRepository
     /// <summary>Conversations this party is in, most recently active first.</summary>
     Task<IReadOnlyList<Conversation>> ListForParticipantAsync(ConversationParty participant, int skip, int take, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The newest <paramref name="take"/> support threads (one side is the platform), most recently active first. **Not scoped to a participant** — it is the operator's read
+    /// (D52-X41): the caller is a Platform handler that has checked the role, and never a person's or a space's door.
+    /// </summary>
+    Task<IReadOnlyList<Conversation>> ListSupportAsync(int take, CancellationToken cancellationToken);
+
+    /// <summary>A support thread by id alone, or null when there is none or the conversation is not a support one. The operator's read, like <see cref="ListSupportAsync"/>.</summary>
+    Task<Conversation?> FindSupportAsync(ConversationId id, CancellationToken cancellationToken);
+
+    /// <summary>Which of these conversations hold at least one message written on behalf of the platform — one query, for the queue's «new» state.</summary>
+    Task<IReadOnlySet<ConversationId>> GetPlatformWrittenAsync(IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken);
+
     /// <summary>A page of messages, newest first, strictly older than the <paramref name="before"/> cursor when given.</summary>
     Task<IReadOnlyList<Message>> GetMessagesAsync(ConversationId id, MessageCursor? before, int take, CancellationToken cancellationToken);
 

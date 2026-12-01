@@ -113,6 +113,18 @@ thing that changes is that it does not wait for Thursday.
 by-digest promote. If an incident is so severe that even those steps are in question, that is an incident
 decision (`#ops-incidents`), not a release-policy one.
 
+## After a promotion — the public materials about the product
+
+Help articles ship with the product (`definition-of-done.md`, the help-article item). Public materials about the
+product do not: they live in the private marketing repository and go stale silently. So **after every promotion,
+window or hotfix, what changed is compared with what those materials show**. The procedure and its report live
+with the materials (`process/release.md` there), not here.
+
+It runs the other way too. A main user path that fails while such a material is being made is an ordinary
+`type:bug` here, with `priority:P1` and the label `marketing-blocker`
+([label-taxonomy.md](label-taxonomy.md) → *Cross-cutting*). The material waits until the fix is on production and
+the path has been walked again — a closed issue alone does not release it.
+
 ## Freeze rules
 
 A **freeze** suspends window promotions for a stated period. During a freeze, **only hotfix-lane changes

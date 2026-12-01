@@ -23,6 +23,13 @@ public static class OperatorAuditActions
     public const string UsersReleaseKeys = "platform.users.release_keys";
     public const string StudiosSearch = "platform.studios.search";
     public const string StudiosOpen = "platform.studios.open";
+    // #7555, D52-X40, DEC-425 — an operator wrote to a studio's owners and administrators in the space's thread «Підтримка FlowOS»; the reason is the entry's.
+    public const string StudiosWriteToOwner = "platform.studios.write_to_owner";
+
+    // D52-X41, DEC-425 — an operator answered, closed, or linked an issue to a support thread «Підтримка FlowOS»; the reason is the entry's.
+    public const string SupportReply = "platform.support.reply";
+    public const string SupportClose = "platform.support.close";
+    public const string SupportLinkTask = "platform.support.link_task";
 
     public const string TenantsSuspend = "platform.tenants.suspend";
     public const string TenantsActivate = "platform.tenants.activate";
@@ -69,6 +76,7 @@ public static class OperatorAuditActions
     // #5985/DEC-140 — the operator lifecycle actions on a subscription.
     public const string SubscriptionsTrialExtend = "platform.subscriptions.trial_extend";
     public const string SubscriptionsChargeRetry = "platform.subscriptions.charge_retry";
+    public const string SubscriptionsGraceGrant = "platform.subscriptions.grace_grant";
     public const string SubscriptionsDunningStop = "platform.subscriptions.dunning_stop";
     public const string SubscriptionsDunningRestart = "platform.subscriptions.dunning_restart";
     public const string SubscriptionsCancel = "platform.subscriptions.cancel";

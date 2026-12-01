@@ -68,7 +68,8 @@
     <FlowLineField Label="@Shared["Wizard.What.Bring"].Value" Name="wzt-bring" Value="@Model.BringWhat" ValueChanged="OnBringChanged" Optional="true" />
 
     @* D52-R6 (owner 27.10, board EventForm): the schedule import has ONE entry, this line at the foot of the first step of a NEW class; the cell «Розклад» carries no row of its own for it. *@
-    @if (!Model.IsEditing)
+    @* #11697 (owner 29.11: hide): a person with no studio is not offered the import — it reads a studio's schedule and answers «forbidden» without one. *@
+    @if (!Model.IsEditing && ImportOffered)
     {
         <a class="wzt-import" href="/admin/schedule/import">@Shared["Wizard.What.Import"]</a>
     }
@@ -84,6 +85,9 @@
     [Parameter] public IReadOnlyList<PickerOption<string>> Disciplines { get; set; } = [];
 
     [Parameter] public EventCallback OnChanged { get; set; }
+
+    // The schedule import needs a studio to read; the host turns it off for a person with none (#11697).
+    [Parameter] public bool ImportOffered { get; set; } = true;
 
     // The display order of the type segment, decoupled from the enum's numeric values: the labels and the ActiveIndex
     // both read it, so a value added mid-enum (EventType is persisted by name, not ordinal) cannot silently mis-map here.

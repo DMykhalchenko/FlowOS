@@ -28,7 +28,7 @@ public sealed class AuthProviderButtonsTests : FlowOSTestContext
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider("Facebook"));
 
         Services.GetRequiredService<NavigationManager>()
-            .NavigateTo("http://localhost/account/sign-in?mode=register");
+            .NavigateTo("http://localhost/account/sign-in");
 
         var cut = Render<SignInPage>();
 

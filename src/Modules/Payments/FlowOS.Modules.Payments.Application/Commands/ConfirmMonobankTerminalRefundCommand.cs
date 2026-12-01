@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -36,8 +37,11 @@ public enum TerminalRefundOutcome
     /// <summary>No usable answer (transport, credential, rate limit, a success without a reference): ask again.</summary>
     Inconclusive = 7,
     /// <summary>The attempt had been closed as never opened (<see cref="ConfirmMonobankTerminalRefundHandler.NeverOpenedCode"/>) and monobank now says the
-    /// refund WAS made: money left with no record that settles it. Nothing is changed here; an Error is logged for a person to reconcile.</summary>
+    /// refund WAS made for the amount the attempt asked: the attempt is settled (Completed), and the original row Refunded once the ledger shows nothing left.</summary>
     PaidAfterClosed = 8,
+    /// <summary>The same, but the bank's amount is not the attempt's: the money that left is not the money the ledger would record, so nothing is changed here and an
+    /// Error is logged for a person to reconcile (#10937).</summary>
+    PaidAfterClosedAmountDiffers = 9,
 }
 
 public sealed class ConfirmMonobankTerminalRefundHandler
@@ -52,15 +56,17 @@ public sealed class ConfirmMonobankTerminalRefundHandler
     public const string NeverOpenedCode = "terminal.link_never_used";
 
     private readonly IPaymentRepository _payments;
+    private readonly IOrderRepository _orders;
     private readonly IPaymentProviderCredentialResolver _credentials;
     private readonly IMonobankTerminalApiClient _monobank;
     private readonly ILogger<ConfirmMonobankTerminalRefundHandler> _logger;
 
     public ConfirmMonobankTerminalRefundHandler(
-        IPaymentRepository payments, IPaymentProviderCredentialResolver credentials, IMonobankTerminalApiClient monobank,
+        IPaymentRepository payments, IOrderRepository orders, IPaymentProviderCredentialResolver credentials, IMonobankTerminalApiClient monobank,
         ILogger<ConfirmMonobankTerminalRefundHandler>? logger = null)
     {
         _payments = payments;
+        _orders = orders;
         _credentials = credentials;
         _monobank = monobank;
         _logger = logger ?? NullLogger<ConfirmMonobankTerminalRefundHandler>.Instance;
@@ -76,11 +82,13 @@ public sealed class ConfirmMonobankTerminalRefundHandler
         if (!attempt.IsSettleable && !closedAsNeverOpened)
             return TerminalRefundOutcome.AlreadyResolved;
 
+        var payee = await _orders.PayeeOfAsync(command.TenantId, attempt.OrderId, cancellationToken).ConfigureAwait(false);
+
         string merchantToken;
         try
         {
             var resolved = await _credentials
-                .ResolveAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.MonobankTerminal, cancellationToken)
+                .ResolveAsync(payee, PaymentProvider.MonobankTerminal, cancellationToken)
                 .ConfigureAwait(false);
             merchantToken = MonobankTerminalCredential.Decode(resolved.PlaintextCredential).MerchantToken;
         }
@@ -100,7 +108,7 @@ public sealed class ConfirmMonobankTerminalRefundHandler
         }
 
         if (closedAsNeverOpened)
-            return ReadAfterClosure(attempt, answer, command);
+            return await ReadAfterClosureAsync(attempt, answer, command, cancellationToken).ConfigureAwait(false);
 
         if (answer.Kind is MonobankTerminalStatusKind.NotFound)
         {
@@ -116,7 +124,7 @@ public sealed class ConfirmMonobankTerminalRefundHandler
             attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.OrderId, command.TenantId.Value, status, answer.ResponseCode, answer.ErrorMessage, attempt.Status);
 
         if (status.Equals(SuccessStatus, StringComparison.OrdinalIgnoreCase))
-            return await SettleAsync(command, attempt, cancellationToken).ConfigureAwait(false);
+            return await SettleAsync(command, attempt, afterClosure: false, cancellationToken).ConfigureAwait(false);
 
         if (status.Equals(PendingStatus, StringComparison.OrdinalIgnoreCase))
             return TerminalRefundOutcome.Pending;
@@ -137,7 +145,7 @@ public sealed class ConfirmMonobankTerminalRefundHandler
     }
 
     private async Task<TerminalRefundOutcome> SettleAsync(
-        ConfirmMonobankTerminalRefundCommand command, Payment attempt, CancellationToken cancellationToken)
+        ConfirmMonobankTerminalRefundCommand command, Payment attempt, bool afterClosure, CancellationToken cancellationToken)
     {
         var now = DateTimeOffset.UtcNow;
         var original = await _payments.FindAsync(attempt.RefundOfPaymentId!.Value, command.TenantId, cancellationToken).ConfigureAwait(false)
@@ -146,7 +154,15 @@ public sealed class ConfirmMonobankTerminalRefundHandler
         var settlements = await _payments.GetByOrderAsync(attempt.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
         var alreadyRefunded = RefundLedger.AlreadyRefunded(original, settlements.Where(p => p.Id != attempt.Id));
 
-        attempt.MarkRefundConfirmed(now);
+        Confirm(attempt, afterClosure, now);
+
+        // #10937 — a refund the bank made after the attempt was closed can land on a charge that a LATER attempt has already refunded: the money has left twice. The ledger
+        // records what happened rather than refusing it, and a person is told, because no code can take the second payment back.
+        if (afterClosure && alreadyRefunded + attempt.AmountKopecks > original.AmountKopecks)
+            _logger.LogError(
+                "T2P refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) was confirmed by the bank after it had been closed as never opened, "
+                + "but the charge is already refunded {AlreadyRefunded} of {Charge} kopecks by other attempts: it was refunded more than once. Reconcile with the bank by hand.",
+                attempt.Id, original.Id, attempt.OrderId, command.TenantId.Value, alreadyRefunded, original.AmountKopecks);
 
         // DEC-069-A ruling #1, same as SettleRefundHandler.ApplyRefundOutcome: no PartiallyRefunded status —
         // the original row stays RefundOwed until the ledger, recomputed with THIS attempt included, shows
@@ -165,9 +181,9 @@ public sealed class ConfirmMonobankTerminalRefundHandler
             var reloadedOriginal = await _payments.FindAsync(original.Id, command.TenantId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException(DomainErrorCodes.Payment.NotFound);
 
-            if (reloadedAttempt.IsSettleable)
+            if (afterClosure ? reloadedAttempt.Status is PaymentStatus.RefundFailed : reloadedAttempt.IsSettleable)
             {
-                reloadedAttempt.MarkRefundConfirmed(now);
+                Confirm(reloadedAttempt, afterClosure, now);
                 if (alreadyRefunded + reloadedAttempt.AmountKopecks >= reloadedOriginal.AmountKopecks && reloadedOriginal.Status is not PaymentStatus.Refunded)
                     reloadedOriginal.MarkRefunded(reloadedAttempt.Description, now);
             }
@@ -182,22 +198,43 @@ public sealed class ConfirmMonobankTerminalRefundHandler
         return TerminalRefundOutcome.Completed;
     }
 
-    // #10905 — an attempt closed as never opened is only a presumption, and the closed row can no longer be settled by this path. If the bank now says the
-    // refund was made (a very late first sync from the operator's phone), the money has left and the ledger still shows the charge RefundOwed: a host
-    // pressing «Повернути» again would pay it twice. Said at Error, which pages the incidents topic, with everything needed to reconcile by hand.
-    private TerminalRefundOutcome ReadAfterClosure(Payment attempt, MonobankTerminalStatusAnswer answer, ConfirmMonobankTerminalRefundCommand command)
+    private static void Confirm(Payment attempt, bool afterClosure, DateTimeOffset now)
     {
-        if (answer.Kind is MonobankTerminalStatusKind.Found
-            && string.Equals(answer.Status, SuccessStatus, StringComparison.OrdinalIgnoreCase))
+        if (afterClosure)
+            attempt.MarkRefundConfirmedAfterClosure(now);
+        else
+            attempt.MarkRefundConfirmed(now);
+    }
+
+    // #10905 — an attempt closed as never opened is only a presumption. If the bank now says the refund was made (a very late first sync from the operator's phone),
+    // the money has left and the ledger still shows the charge RefundOwed: a host pressing «Повернути» again would pay it twice.
+    //
+    // #10937 — so the attempt is settled, through the same path the bank's confirmation of an open attempt takes. Only when the bank's amount is the attempt's own: a refund for
+    // another amount, or one that names none, is not the refund the ledger would record, and is left at Error (which pages the incidents topic) for a person, as before.
+    private async Task<TerminalRefundOutcome> ReadAfterClosureAsync(
+        Payment attempt, MonobankTerminalStatusAnswer answer, ConfirmMonobankTerminalRefundCommand command, CancellationToken cancellationToken)
+    {
+        if (answer.Kind is not MonobankTerminalStatusKind.Found
+            || !string.Equals(answer.Status, SuccessStatus, StringComparison.OrdinalIgnoreCase))
+            return TerminalRefundOutcome.AlreadyResolved;
+
+        // An answer with no amount cannot be compared, so it is not settled either (review of #11135): for a money transition «unknown» is not «equal».
+        if (answer.AmountKopecks != attempt.AmountKopecks)
         {
             _logger.LogError(
-                "T2P refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) was closed as never opened at {ClosedAt}, but the bank now reports it succeeded "
-                + "(transaction {Transaction}, amount {Amount} kopecks): the money left and no row records it. Do not refund the charge again; settle the ledger by hand.",
-                attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.OrderId, command.TenantId.Value, attempt.FailedAt, answer.TransactionId ?? answer.InternalPaymentId, answer.AmountKopecks);
-            return TerminalRefundOutcome.PaidAfterClosed;
+                "T2P refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) was closed as never opened at {ClosedAt}, but the bank now reports a refund "
+                + "(transaction {Transaction}) of {BankAmount} kopecks where the attempt asked {AttemptAmount}: the money left and no row records it. Do not refund the charge again; settle the ledger by hand.",
+                attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.OrderId, command.TenantId.Value, attempt.FailedAt, answer.TransactionId ?? answer.InternalPaymentId, answer.AmountKopecks, attempt.AmountKopecks);
+            return TerminalRefundOutcome.PaidAfterClosedAmountDiffers;
         }
 
-        return TerminalRefundOutcome.AlreadyResolved;
+        _logger.LogWarning(
+            "T2P refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) was closed as never opened at {ClosedAt}, but the bank now reports it succeeded "
+            + "(transaction {Transaction}, amount {Amount} kopecks): settling the attempt.",
+            attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.OrderId, command.TenantId.Value, attempt.FailedAt, answer.TransactionId ?? answer.InternalPaymentId, answer.AmountKopecks);
+
+        await SettleAsync(command, attempt, afterClosure: true, cancellationToken).ConfigureAwait(false);
+        return TerminalRefundOutcome.PaidAfterClosed;
     }
 
     private static bool IsFailure(string status) =>

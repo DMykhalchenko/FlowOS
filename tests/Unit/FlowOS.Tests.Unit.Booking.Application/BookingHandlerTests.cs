@@ -28,6 +28,33 @@ public sealed class BookingHandlerTests
         Assert.NotEqual(Guid.Empty, dto.Id);
     }
 
+    // #7673 (R1) — the Client route refuses a confidential class before anything is stored: such a class has no CRM client of the space to book for.
+    [Fact]
+    public async Task CreateBooking_ForAConfidentialClass_IsRefusedAndStoresNothing()
+    {
+        var repo = new FakeBookingRepository();
+        var at = new DateTimeOffset(2030, 1, 7, 10, 0, 0, TimeSpan.Zero);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new CreateBookingHandler(repo).HandleAsync(
+            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStatusIsBookingOpen: true, SlotStartUtc: at, SlotIsConfidential: true),
+            CancellationToken.None));
+
+        Assert.Equal("booking.confidential_class_has_no_client", ex.Message);
+        Assert.Empty(await repo.GetByClientAsync(Tenant, Client, 0, 10, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CreateWalkInBooking_ForAConfidentialClass_IsRefused()
+    {
+        var repo = new FakeBookingRepository();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new CreateWalkInBookingHandler(repo).HandleAsync(
+            new CreateWalkInBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStatusIsBookingOpen: true, SlotIsConfidential: true),
+            CancellationToken.None));
+
+        Assert.Equal("booking.confidential_class_has_no_client", ex.Message);
+    }
+
     // DEC-281 — a consent the caller resolved at its door is stored on the booking; a door that records none stores none.
     [Fact]
     public async Task CreateBooking_WithConsent_StoresItOnTheBooking()
@@ -174,7 +201,7 @@ public sealed class BookingHandlerTests
         var freshlyMintedClientId = ClientId.New();
 
         var dto = await handler.HandleAsync(
-            new CreateBookingCommand(Tenant, freshlyMintedClientId, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStatusIsBookingOpen: true, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1), BookerEmailNotConfirmed: true, BookerHasVerifiedPhone: true),
+            new CreateBookingCommand(Tenant, freshlyMintedClientId, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStatusIsBookingOpen: true, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)),
             CancellationToken.None);
 
         Assert.Equal("Confirmed", dto.Status);

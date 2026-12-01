@@ -429,6 +429,22 @@ public sealed class OrderTests
 
     // The ledger's own line, read off a real Payment rather than hand-built — so a change to how a
     // settlement row reports itself cannot pass this suite while breaking the balance.
+    // D52-X39b (#11551) — the person behind a manual confirmation travels on the event, and is optional.
+    [Fact]
+    public void Accept_NamesWhoConfirmed_OnlyWhenSomeoneIsGiven()
+    {
+        var order = NewOrder();
+        var person = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+        var named = Payment.Create(Tenant, order.Id, Client, "booking-1", 30000, "Хатха-йога", SettlementKind.Cash);
+        var unnamed = Payment.Create(Tenant, order.Id, Client, "booking-2", 30000, "Хатха-йога", SettlementKind.Cash);
+
+        named.Accept("cash", Now, person);
+        unnamed.Accept("cash", Now);
+
+        Assert.Equal(person, Assert.Single(named.DomainEvents.OfType<FlowOS.Modules.Payments.Domain.Events.PaymentAccepted>()).ConfirmedBy);
+        Assert.Null(Assert.Single(unnamed.DomainEvents.OfType<FlowOS.Modules.Payments.Domain.Events.PaymentAccepted>()).ConfirmedBy);
+    }
+
     [Fact]
     public void SettlementLine_ReadsARealPaymentsKindAmountAndStatus()
     {
@@ -549,5 +565,51 @@ public sealed class OrderTests
 
         Assert.Equal(teacher, order.Payee);
         Assert.Equal(tenant, order.TenantId);
+    }
+
+    // D52-X17a (#11261, layer 2) — the order a CANCELLED booking voided is reopened with the credit of its late payment; any other void stays.
+    [Fact]
+    public void ReinstateAfterLateSettlement_ReopensAnOrderACancelledBookingVoided()
+    {
+        var order = NewOrder();
+        order.Void([], "booking.cancelled", Now);
+
+        order.ReinstateAfterLateSettlement();
+
+        Assert.False(order.IsVoided);
+        Assert.Null(order.VoidReason);
+    }
+
+    [Fact]
+    public void ReinstateAfterLateSettlement_RefusesAVoidThatWasSomeoneElsesWord()
+    {
+        var order = NewOrder();
+        order.Void([], "host_cancelled_debt", Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => order.ReinstateAfterLateSettlement());
+
+        Assert.Equal("payment.order_void_not_reopenable", ex.Message);
+        Assert.True(order.IsVoided);
+    }
+
+    [Fact]
+    public void ReinstateAfterLateSettlement_OnAnOrderThatIsNotVoided_IsSilent()
+    {
+        var order = NewOrder();
+
+        order.ReinstateAfterLateSettlement();
+
+        Assert.False(order.IsVoided);
+    }
+
+    [Fact]
+    public void ReinstateAfterLateSettlement_ReopensAnOrderAFailedMembershipPurchaseVoided()
+    {
+        var order = NewOrder();
+        order.Void([], "membership_purchase.payment_failed", Now);
+
+        order.ReinstateAfterLateSettlement();
+
+        Assert.False(order.IsVoided);
     }
 }

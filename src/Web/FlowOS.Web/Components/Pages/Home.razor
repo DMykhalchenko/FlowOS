@@ -56,10 +56,7 @@
             <span class="lp-hero-mark"><FlowWordmark Size="FlowWordmarkSize.Splash" /></span>
             <h1 id="lp-hero-title" class="lp-reveal lp-d1">@Localizer["Home.HeroTitle"]</h1>
             <div class="lp-hero-rule" aria-hidden="true"></div>
-            <p class="lp-hero-lede lp-reveal lp-d2">
-                <span class="lp-hero-lede-desk">@Localizer["Home.HeroLede"] <b>@Localizer["Home.HeroLedeStrong"]</b></span>
-                <span class="lp-hero-lede-phone">@Localizer["Home.HeroLedePhone"] <b>@Localizer["Home.HeroLedePhoneStrong"]</b></span>
-            </p>
+            <p class="lp-hero-lede lp-reveal lp-d2">@Localizer["Home.HeroLede"] <b>@Localizer["Home.HeroLedeStrong"]</b></p>
             <div class="lp-hero-cta lp-reveal lp-d3">
                 <a class="lp-btn lp-btn-fill lp-btn-lg" href="@TeachHref">@Localizer["Home.HeroStart"]</a>
                 <a class="lp-btn lp-btn-glass lp-btn-lg" href="@LearnHref">@Localizer["Home.HeroFind"]</a>
@@ -87,7 +84,7 @@
     </section>
 
     @* #7688 — the three role screens, boards Landing{Teacher,Space,Student} (W20-02…04) / LandingPhone* (390), owner 2026-10-24:
-       the promise, a paragraph, «Що відкривається» as six blocks, one action and, from 1100px, the product in a phone. The
+       the promise, a paragraph, «Що відкривається» as seven blocks (the teacher) or six, one action and, from 1100px, the product in a phone. The
        comparison «Як зараз → Як з FlowOS» is off the boards. The words are the boards', verbatim; each screen takes the id
        the hero's role row points at. «· незабаром» stays on «Зал на годину» and «Оренда вільних годин» at every width. *@
     <LandingRoleScreen Id="lp-role-teacher"
@@ -225,48 +222,15 @@
         </div>
     </section>
 
-    @* #3976 — distills narrative-foundation-the-why.md's barrier-of-distrust mechanism instead of
-       leaving the manifesto entirely implicit. Two columns ≥768px, stacked on mobile, matching the
-       lp-b3/lp-roles responsive rule.
-       #6674 — sits below the steps: a visitor meets what the product does and how to start before
-       its philosophy. It keeps the raised zone, so the FAQ after it gives the raised zone up and the
-       zones still alternate. *@
-    <section class="lp-barrier lp-zone-raised" aria-labelledby="lp-barrier-title">
-        <div class="lp-section-inner lp-barrier-inner">
-            <div class="lp-scroll">
-                <h2 id="lp-barrier-title">@Localizer["Home.BarrierTitle"]</h2>
-                <p class="lp-barrier-p">@Localizer["Home.BarrierBody1"]</p>
-                <p class="lp-barrier-p">@Localizer["Home.BarrierBody2"]</p>
-                <p class="lp-barrier-p">@Localizer["Home.BarrierBody3"]</p>
-            </div>
-            <ol class="lp-threshold lp-scroll" role="list">
-                <li class="lp-t-step">
-                    <div class="lp-t-label">@Localizer["Home.BarrierStep1Label"]</div>
-                    <p class="lp-t-sub">@Localizer["Home.BarrierStep1Sub"]</p>
-                </li>
-                <li class="lp-t-step">
-                    <div class="lp-t-label">@Localizer["Home.BarrierStep2Label"]</div>
-                    <p class="lp-t-sub">@Localizer["Home.BarrierStep2Sub"]</p>
-                </li>
-                <li class="lp-t-step lp-t-step-final">
-                    <div class="lp-t-label">@Localizer["Home.BarrierStep3Label"]</div>
-                    <p class="lp-t-sub">@Localizer["Home.BarrierStep3Sub"]</p>
-                </li>
-            </ol>
-            <div class="lp-instruments lp-scroll">
-                <div class="lp-instrument">
-                    <p class="lp-label lp-label--card">@Localizer["Home.BarrierInstrument1Label"]</p>
-                    <p>@Localizer["Home.BarrierInstrument1Body"]</p>
-                </div>
-                <div class="lp-instrument">
-                    <p class="lp-label lp-label--card">@Localizer["Home.BarrierInstrument2Label"]</p>
-                    <p>@Localizer["Home.BarrierInstrument2Body"]</p>
-                </div>
-                <div class="lp-instrument">
-                    <p class="lp-label lp-label--card">@Localizer["Home.BarrierInstrument3Label"]</p>
-                    <p>@Localizer["Home.BarrierInstrument3Body"]</p>
-                </div>
-            </div>
+    @* #11809 — the barrier-of-distrust section is gone (owner 2026-11-30): three facts of the product instead, boards LandingFacts (1440) /
+       LandingPhoneFacts (390). It keeps the raised zone, so the FAQ after it gives the raised zone up and the zones still alternate. *@
+    <section class="lp-facts lp-zone-raised" aria-label="@Localizer["Home.FactsAria"]">
+        <div class="lp-section-inner">
+            <ul class="lp-facts-list lp-scroll" role="list">
+                <li class="lp-fact"><FlowIcon Name="link" Size="28" Decorative="true" /><p>@Localizer["Home.Fact1"]</p></li>
+                <li class="lp-fact"><FlowIcon Name="feedback" Size="28" Decorative="true" /><p>@Localizer["Home.Fact2"]</p></li>
+                <li class="lp-fact"><FlowIcon Name="calendar" Size="28" Decorative="true" /><p>@Localizer["Home.Fact3"]</p></li>
+            </ul>
         </div>
     </section>
 
@@ -321,9 +285,9 @@
 
     private bool _redirecting;
 
-    private const string TeachHref = "/account/sign-in?mode=register&intent=teach";
+    private const string TeachHref = "/account/sign-in?intent=teach";
     private const string LearnHref = "/practitioners?intent=learn";
-    private const string HostHref = "/account/sign-in?mode=register&intent=host";
+    private const string HostHref = "/account/sign-in?intent=host";
 
     // #7688 — the blocks of «Що відкривається» (owner 2026-10-24): the words are the boards', in the resources; the glyph is the
     // nearest of the product's own icons to the board's. «· незабаром» only on the two rows of hourly hall rental.
@@ -332,8 +296,8 @@
     // space's «Оренда вільних годин») is «незабаром» until the search for a free hall is on; the Meet line of the teacher and the catalogue line of the space
     // change with their own flags.
     private IReadOnlyList<LandingRoleBlock> TeacherBlocks => Blocks(
-        "Teacher", ["clients", "schedule", "home", "online", "payment", "collaboration"], soon: HourlyHall ? null : 3,
-        textBefore: ReleaseGate.IsEnabled(ReleaseFlags.IntegrationsGoogleMeetLink) ? null : 4);
+        "Teacher", ["link", "clients", "schedule", "home", "online", "payment", "collaboration"], soon: HourlyHall ? null : 4,
+        textBefore: ReleaseGate.IsEnabled(ReleaseFlags.IntegrationsGoogleMeetLink) ? null : 5);
 
     private IReadOnlyList<LandingRoleBlock> SpaceBlocks => Blocks(
         "Space", ["schedule", "home", "trust", "payment", "clients", "website"], soon: HourlyHall ? null : 2,

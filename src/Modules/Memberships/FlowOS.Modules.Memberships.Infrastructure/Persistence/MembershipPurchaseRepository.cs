@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
@@ -34,6 +35,31 @@ public sealed class MembershipPurchaseRepository : IMembershipPurchaseRepository
             .OrderByDescending(p => p.RequestedAt)
             .Select(p => (long?)p.PriceKopecks)
             .FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<MembershipPurchase>> GetGiftsOfBuyerAsync(PlatformActorId buyer, IReadOnlyCollection<MembershipPurchaseId> purchaseIds, CancellationToken cancellationToken)
+    {
+        var ids = purchaseIds.Distinct().ToList();
+        return await _db.MembershipPurchases
+            .Where(p => ids.Contains(p.Id) && p.GiftBuyer == buyer) // order-free: matched to payment rows by id
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<MembershipPurchase>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<MembershipPurchaseId> ids, CancellationToken cancellationToken)
+    {
+        var wanted = ids.Distinct().ToList();
+        return await _db.MembershipPurchases
+            .Where(p => p.TenantId == tenantId && wanted.Contains(p.Id)) // order-free: matched to gift rows by id
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<MembershipPurchase>> GetByGiftBuyerAsync(PlatformActorId buyer, CancellationToken cancellationToken)
+        => await _db.MembershipPurchases
+            .Where(p => p.GiftBuyer == buyer)
+            .OrderBy(p => p.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
     public Task AddAsync(MembershipPurchase purchase, CancellationToken cancellationToken)
     {

@@ -28,7 +28,9 @@ public sealed record GenerateOnlineCheckoutCommand(
     string MonobankWebHookUrl,
     string ReturnUrl,
     bool SaveCard = false,
-    string? ClientDisplayName = null);
+    string? ClientDisplayName = null,
+    // #11046 — the acquirer the PAYER chose when the payee has both connected (board PayTwoOnline). Null is a caller with no chooser (a host's pay link, a walk-in): the payee's default as before.
+    PaymentProvider? Provider = null);
 
 // A discriminated result: LiqPay hands back a form-post payload (Data/Signature), monobank a hosted
 // checkout URL to redirect to. Exactly one of the two provider-specific halves is populated — which one is
@@ -65,7 +67,7 @@ public sealed class GenerateOnlineCheckoutHandler
 
     public async Task<OnlineCheckoutResult> HandleAsync(GenerateOnlineCheckoutCommand command, CancellationToken cancellationToken)
     {
-        var provider = await ResolveOnlineProviderAsync(command.Payee, cancellationToken).ConfigureAwait(false);
+        var provider = await ResolveOnlineProviderAsync(command.Payee, command.Provider, cancellationToken).ConfigureAwait(false);
 
         if (provider == PaymentProvider.Monobank)
         {
@@ -87,18 +89,28 @@ public sealed class GenerateOnlineCheckoutHandler
         return OnlineCheckoutResult.FromLiqPay(liqPayResult);
     }
 
-    // LiqPay wins when a payee has BOTH connected — least behaviour change for the common case today,
-    // where LiqPay is the established rail. When only one online rail is Connected, that one is used. When
-    // neither is, this falls back to LiqPay so the existing refusal path (`payment.provider_not_connected`,
-    // the demo-credential check, the missing-public-key check) still fires from the one place that already
-    // carries its messaging, rather than duplicating those refusals here.
-    private async Task<PaymentProvider> ResolveOnlineProviderAsync(ConnectionOwner payee, CancellationToken cancellationToken)
+    // #11046 — the online acquirers this payee has Connected, in one fixed order (the provider's own number: monobank, then LiqPay), so a pay step draws one row per element and preselects the
+    // first. One element is today's single «Карткою» row; none means there is nothing to pay online with.
+    public async Task<IReadOnlyList<PaymentProvider>> ConnectedOnlineProvidersAsync(ConnectionOwner payee, CancellationToken cancellationToken)
     {
         var connections = await _connections.GetByOwnerAsync(payee, cancellationToken).ConfigureAwait(false);
-        var online = connections
+        return connections
             .Where(c => c.Status == PaymentProviderConnectionStatus.Connected && c.Provider.IsOnline())
             .Select(c => c.Provider)
-            .ToHashSet();
+            .Distinct()
+            .OrderBy(p => (int)p)
+            .ToList();
+    }
+
+    // The payer's choice, when there is one, must be an acquirer the payee really has Connected — a value from a stale sheet or a tampered request is refused, never routed to a provider the payee
+    // did not connect. With no choice: LiqPay wins when a payee has BOTH connected (least behaviour change for a caller that has no chooser), the one connected rail otherwise, and LiqPay's own
+    // refusal when neither is, so the existing messaging (`payment.provider_not_connected`, the demo-credential and missing-public-key checks) still fires from the one place that carries it.
+    private async Task<PaymentProvider> ResolveOnlineProviderAsync(ConnectionOwner payee, PaymentProvider? chosen, CancellationToken cancellationToken)
+    {
+        var online = await ConnectedOnlineProvidersAsync(payee, cancellationToken).ConfigureAwait(false);
+
+        if (chosen is { } wanted)
+            return online.Contains(wanted) ? wanted : throw new InvalidOperationException("payment.provider_not_connected");
 
         if (online.Contains(PaymentProvider.LiqPay))
             return PaymentProvider.LiqPay;

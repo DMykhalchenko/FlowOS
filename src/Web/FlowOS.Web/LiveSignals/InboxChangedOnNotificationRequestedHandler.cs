@@ -44,7 +44,7 @@ internal sealed class InboxChangedOnNotificationRequestedHandler(
             if (recipient is not { } who)
                 return;
 
-            var actor = await ResolveActorAsync(who, message.TenantId, cancellationToken).ConfigureAwait(false);
+            var actor = await RecipientActors.ResolveAsync(subjects, who, message.TenantId, cancellationToken).ConfigureAwait(false);
             if (actor is not { } person)
                 return;
 
@@ -61,20 +61,6 @@ internal sealed class InboxChangedOnNotificationRequestedHandler(
         {
             logger.LogWarning(ex, "Live signal for notification message {MessageId} could not be published; the screen will catch up on its next read", message.Id);
         }
-    }
-
-    // An ACTOR ref is the person; a CLIENT ref is a studio's row for a person and is resolved to the account behind
-    // it — a client with no account has no screen open, so there is nobody to tell and the signal is dropped.
-    private async Task<PlatformActorId?> ResolveActorAsync(RecipientRef recipient, TenantId? tenant, CancellationToken cancellationToken)
-    {
-        if (recipient.IsActor)
-            return new PlatformActorId(recipient.Id);
-
-        // A client ref is tenant-scoped: without the tenant the question has no answer, and guessing one would
-        // resolve the wrong person.
-        return tenant is { } studio
-            ? await subjects.ResolveClientAsync(studio, recipient.Id, cancellationToken).ConfigureAwait(false)
-            : null;
     }
 
     private RecipientRef? ReadRecipient(string payload)

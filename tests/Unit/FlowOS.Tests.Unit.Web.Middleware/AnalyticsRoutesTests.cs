@@ -19,6 +19,13 @@ public sealed class AnalyticsRoutesTests
     [InlineData("/contacts")]
     [InlineData("/feedback")]
     [InlineData("/Pricing/")]
+    [InlineData("/classes")]
+    [InlineData("/classes/kyiv")]
+    [InlineData("/classes/kyiv/yoga")]
+    [InlineData("/classes/kyiv/yoga/podil")]
+    [InlineData("/Classes/Kyiv/")]
+    [InlineData("/guides")]
+    [InlineData("/guides/how-to-choose-a-yoga-class")]
     public void MarketingAndLegalRoutes_MayCarryTheTagLayer(string path) =>
         Assert.True(AnalyticsRoutes.IsMarketing(new PathString(path)));
 
@@ -36,6 +43,10 @@ public sealed class AnalyticsRoutesTests
     [InlineData("/account/sign-in")]
     [InlineData("/platform")]
     [InlineData("/discover")]
+    [InlineData("/s/studio/classes")]
+    [InlineData("/classesx")]
+    [InlineData("/guidesx/a")]
+    [InlineData("/me/classes")]
     public void AppStorefrontBookingAndEmbedRoutes_NeverCarryIt(string path) =>
         Assert.False(AnalyticsRoutes.IsMarketing(new PathString(path)));
 
@@ -53,6 +64,10 @@ public sealed class AnalyticsRoutesTests
     [InlineData("/help", AnalyticsRouteKind.None)]
     [InlineData("/help/articles/x", AnalyticsRouteKind.None)]
     [InlineData("/embed/s/studio", AnalyticsRouteKind.None)]
+    [InlineData("/classes", AnalyticsRouteKind.Marketing)]
+    [InlineData("/classes/kyiv/yoga", AnalyticsRouteKind.Marketing)]
+    [InlineData("/guides/how-to-choose-a-yoga-class", AnalyticsRouteKind.Marketing)]
+    [InlineData("/s/studio/classes", AnalyticsRouteKind.None)]
     public void KindOf_SeparatesMarketingFromTheAppFromTheUntagged(string path, AnalyticsRouteKind expected) =>
         Assert.Equal(expected, AnalyticsRoutes.KindOf(new PathString(path)));
 

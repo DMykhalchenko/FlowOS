@@ -139,6 +139,11 @@ public sealed class PlatformDbContext : IdentityDbContext<
                  id => id == null ? (Guid?)null : id.Value.Value,
                  raw => raw == null ? (TenantId?)null : new TenantId(raw.Value))
              .HasColumnName("tenant_id");
+            b.Property(u => u.CreatedAtUtc)
+             .HasColumnName("created_at_utc")
+             .HasDefaultValueSql("now()")
+             .ValueGeneratedOnAdd();
+            b.HasIndex(u => u.CreatedAtUtc);
             b.Property(u => u.Attribution)
              .HasColumnName("attribution")
              .HasColumnType("jsonb")
@@ -315,6 +320,9 @@ public sealed class PlatformDbContext : IdentityDbContext<
                 (a, c) => a != null && c != null && a.SequenceEqual(c),
                 v => v.Aggregate(0, (h, g) => HashCode.Combine(h, g.GetHashCode())),
                 v => (IReadOnlyCollection<MediaRef>)v.ToList()));
+            // D52-G1, DEC-424: the cover's point (see PractitionerProfileConfiguration).
+            b.Property(t => t.CoverFocusX).HasColumnName("cover_focus_x").HasDefaultValue(0.5).ValueGeneratedNever();
+            b.Property(t => t.CoverFocusY).HasColumnName("cover_focus_y").HasDefaultValue(0.5).ValueGeneratedNever();
             b.Ignore(t => t.DomainEvents);
             b.HasIndex(t => t.Slug).IsUnique().HasDatabaseName("ix_tenants_slug");
         });
@@ -786,6 +794,9 @@ public sealed class PlatformDbContext : IdentityDbContext<
              .HasDefaultValue(FeedbackReplyChannel.Unspecified);
             b.Property(f => f.RepliedAtUtc).HasColumnName("replied_at_utc");
             b.Property(f => f.ContextSpaceId).HasColumnName("context_space_id");
+            // #11550: the support thread the report's text went into — a bare id, no foreign key into another module; the operator's thread reads the report by it.
+            b.Property(f => f.SupportThreadId).HasColumnName("support_thread_id");
+            b.HasIndex(f => f.SupportThreadId).HasDatabaseName("ix_feedback_submissions_support_thread");
             b.Property(f => f.HandOverAllowed).HasColumnName("hand_over_allowed").HasDefaultValue(false);
             b.Property(f => f.HandedOverAtUtc).HasColumnName("handed_over_at_utc");
             b.Ignore(f => f.EffectiveReplyChannel);
@@ -858,6 +869,10 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // extension marker. See Subscription.StopDunning/ExtendTrial for why each exists.
             b.Property(s => s.DunningHeldAt).HasColumnName("dunning_held_at");
             b.Property(s => s.TrialExtended).HasColumnName("trial_extended");
+            // DEC-320 — the one «відстрочка» of a case of non-payment, and the marker that an operator (not billing) suspended the row.
+            b.Property(s => s.GraceUntil).HasColumnName("grace_until");
+            b.Property(s => s.GraceGrantedInCase).HasColumnName("grace_granted_in_case");
+            b.Property(s => s.SuspendedByOperator).HasColumnName("suspended_by_operator");
             // #3212 — the in-flight-charge marker: a non-null ChargeInitiatedAt excludes the row from the
             // due-for-charge sweep, and PendingChargeOrderId is the stable order_id reused across a retry.
             b.Property(s => s.ChargeInitiatedAt).HasColumnName("charge_initiated_at");

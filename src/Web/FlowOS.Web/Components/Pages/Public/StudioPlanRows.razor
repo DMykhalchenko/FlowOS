@@ -1,0 +1,56 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Payments.Domain.ValueObjects
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* #8390, owner 19.11 / 25.11 (boards SpacePlans, DeskSpacePublicPlans) — the ONE row of a space's membership plans, drawn by the phone
+   sheet «Абонементи» and by the 1440 tab alike: a row per active plan — its name, its terms in the board's small green line, and the price as
+   the tinted pill that leads to the purchase (there is no «Придбати»: the pill is the buy) — then, when the studio offers one, the trial
+   class. The terms are ONE line, «групові · онлайн · 60 днів · 8 занять» (owner 25.11, D52-X37; `StudioPlanTerms`): what the plan covers, its
+   validity and its visits — the count always, «без ліміту» for an unlimited plan, nothing guessed from the name. The board's «до 10:00» in a
+   plan's line has no source (a MembershipPlan has no hours) and is not drawn. While booking is not open the price is a look, not a link
+   (#3745: a validity window would start on the day the plan opened, not the day it was paid). *@
+
+<ul class="@(Desk ? "spl-list spl-list--desk" : "spl-list")">
+    @foreach (var plan in Home.Plans)
+    {
+        <li class="spl-row" @key="plan.Id">
+            <span class="spl-what">
+                <span class="spl-name">@plan.Name</span>
+                <span class="spl-terms" data-testid="plan-terms">@StudioPlanTerms.For(plan, Localizer)</span>
+            </span>
+            @if (Home.IsBookingOpen)
+            {
+                <a class="spl-price" href="/s/@Slug/buy/@plan.Id">@PublicPriceDisplay.Format(plan.PriceKopecks)</a>
+            }
+            else
+            {
+                <span class="spl-price spl-price--inert">@PublicPriceDisplay.Format(plan.PriceKopecks)</span>
+            }
+        </li>
+    }
+</ul>
+@if (TrialValue is { } trial)
+{
+    <p class="@(Desk ? "spl-trial spl-trial--desk" : "spl-trial")">
+        <span class="spl-trial-name">@Localizer["StudioSheet.TrialFirst"]</span>
+        <span class="spl-trial-value">@trial</span>
+    </p>
+}
+
+@code {
+    [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
+    [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
+
+    // The 1440 tab (DeskSpacePublicPlans): the row is 62px with the name at 16, the trial row 54px; the phone sheet's are 60px, 15 and 52.
+    [Parameter] public bool Desk { get; set; }
+
+    // The page's own rule for the trial line: only with classes to take it on, only when the policy is enabled.
+    private string? TrialValue => Home.UpcomingSlots.Count > 0 && Home.Trial is { Enabled: true } trial
+        ? trial.Mode == TrialPricingMode.Discounted
+            ? PublicPriceDisplay.Format(trial.DiscountedPriceKopecks!.Value)
+            : Localizer["StudioSheet.Free"].Value
+        : null;
+}

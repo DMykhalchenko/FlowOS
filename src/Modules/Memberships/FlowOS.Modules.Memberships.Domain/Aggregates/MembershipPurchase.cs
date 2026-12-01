@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Events;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Domain.Events;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
@@ -64,9 +65,35 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
     /// <summary>The membership created on completion. Null until then, and never set on a cancelled purchase.</summary>
     public MembershipId? MembershipId { get; private set; }
 
+    // ── A gift (D52-X39, DEC-426) ────────────────────────────────────────
+    //
+    // All null for an ordinary purchase. A gift purchase pays for a membership for ANOTHER person: it never produces a membership for the buyer, it produces a MembershipGift (see IssueGift).
+
+    /// <summary>The private person who pays; <see cref="ClientId"/> is their record in the space, as for any purchase.</summary>
+    public PlatformActorId? GiftBuyer { get; private set; }
+
+    public string? GiftRecipientName { get; private set; }
+
+    public string? GiftWish { get; private set; }
+
+    /// <summary>The plan's «Подарунок дійсний, місяців» when the gift was bought, snapshotted like every other term.</summary>
+    public int? GiftValidMonths { get; private set; }
+
+    /// <summary>The gift issued on completion. Null until then, and always null for an ordinary purchase.</summary>
+    public MembershipGiftId? GiftId { get; private set; }
+
+    public bool IsGift => GiftBuyer is not null;
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
     public void ClearDomainEvents() => _events.Clear();
+
+    // #11580 — the account merge: the buyer of a gift purchase moves to the surviving account (DEC-137 §4).
+    public void MoveGiftBuyerOnMerge(PlatformActorId retired, PlatformActorId survivor)
+    {
+        if (GiftBuyer == retired)
+            GiftBuyer = survivor;
+    }
 
     // Required by EF Core for materialization.
     private MembershipPurchase() { }
@@ -113,6 +140,46 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
     }
 
     /// <summary>
+    /// Opens a purchase of a plan as a gift for another person. Everything the gift will need is judged and snapshotted here, before any money moves: the settlement that issues it must not be able to refuse.
+    /// </summary>
+    public static MembershipPurchase RequestGift(MembershipPlan plan, MembershipClientId buyerClientId, PlatformActorId buyer, string? recipientName, string? wish, DateTimeOffset now)
+    {
+        if (plan.GiftValidMonths is not { } validMonths)
+            throw new InvalidOperationException("membership.plan_not_giftable");
+
+        var (recipient, wishText) = MembershipGift.EnsureWords(recipientName, wish);
+
+        var purchase = Request(plan, buyerClientId, now);
+        purchase.GiftBuyer = buyer;
+        purchase.GiftRecipientName = recipient;
+        purchase.GiftWish = wishText;
+        purchase.GiftValidMonths = validMonths;
+        return purchase;
+    }
+
+    /// <summary>
+    /// The money for a gift purchase landed: the gift is issued from the snapshot, valid from <paramref name="paidAt"/>, and the purchase is complete. No membership and no purchase event — the gift announces
+    /// itself (<c>MembershipGiftIssued</c>). The caller stores the returned gift and this purchase in one unit of work.
+    /// </summary>
+    public MembershipGift IssueGift(GiftCode code, DateTimeOffset paidAt, TimeZoneInfo sellerZone, DateTimeOffset now, PlatformActorId? confirmedBy = null)
+    {
+        if (GiftBuyer is not { } buyer || GiftValidMonths is not { } validMonths)
+            throw new InvalidOperationException("membership.purchase_not_a_gift");
+
+        if (Status == MembershipPurchaseStatus.Completed)
+            throw new InvalidOperationException("membership.purchase_already_completed");
+
+        if (Status == MembershipPurchaseStatus.Cancelled)
+            throw new InvalidOperationException("membership.purchase_cancelled");
+
+        var gift = MembershipGift.Issue(TenantId, PlanId.Value, PlanName, Id.Value, buyer, GiftRecipientName, GiftWish, validMonths, code, paidAt, sellerZone, confirmedBy);
+        Status = MembershipPurchaseStatus.Completed;
+        GiftId = gift.Id;
+        CompletedAt = now;
+        return gift;
+    }
+
+    /// <summary>
     /// Records that the purchase succeeded and which membership it produced.
     ///
     /// <para><b>Idempotent by necessity, not by courtesy.</b> The outbox delivers at least once
@@ -127,6 +194,10 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
     /// </summary>
     public void Complete(MembershipId membershipId, DateTimeOffset now)
     {
+        // A gift is paid for by someone who is not getting the membership.
+        if (IsGift)
+            throw new InvalidOperationException("membership.purchase_is_gift");
+
         if (Status == MembershipPurchaseStatus.Completed)
         {
             if (MembershipId != membershipId)
@@ -169,6 +240,24 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
     }
 
     /// <summary>
+    /// D52-X17a (#11261, layer 3) — «Зарахувати» of a late payment for this purchase: the lapse of a refused charge cancelled it (`membership_purchase.payment_failed`), the money came anyway and the host kept it, so it is
+    /// open again and the credit event grants the membership as any settlement does. ONLY a purchase the failed payment cancelled is reopened — one cancelled any other way stays cancelled
+    /// (membership.purchase_not_cancelled_by_failed_payment), and a Completed one already holds its membership (nothing to do). Raises no event: the purchase was never announced as paid.
+    /// </summary>
+    public void ReinstateAfterLateSettlement()
+    {
+        if (Status != MembershipPurchaseStatus.Cancelled)
+            return;
+
+        if (CancellationReason != "membership_purchase.payment_failed")
+            throw new InvalidOperationException("membership.purchase_not_cancelled_by_failed_payment");
+
+        Status = MembershipPurchaseStatus.Requested;
+        CancelledAt = null;
+        CancellationReason = null;
+    }
+
+    /// <summary>
     /// The validity window the membership issued from this purchase must carry, computed from the SNAPSHOT
     /// rather than the live plan. Shares its arithmetic with <see cref="MembershipPlan.ValidityWindowFrom"/>
     /// (see <see cref="MembershipValidity"/>) so the two cannot answer differently for the same terms.
@@ -193,4 +282,27 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
 
     /// <inheritdoc cref="MembershipPlan.InitialVisits"/>
     public int InitialVisits => IsUnlimited ? 0 : VisitCount;
+
+    /// <summary>
+    /// The ordinary <see cref="Membership"/> these snapshot terms make for <paramref name="clientId"/>, its term counted from <paramref name="firstDay"/> (a studio calendar day). One mapping for the two ways a
+    /// purchase turns into a membership: the payer's own on settlement, and a gift's recipient on activation (<paramref name="acquiredAt"/> is the payment's instant there, the activation's here).
+    /// </summary>
+    public Membership CreateMembership(MembershipClientId clientId, DateOnly firstDay, DateTimeOffset acquiredAt)
+    {
+        var (validFrom, validUntil, termStartLatestOn) = TermWindowFrom(firstDay);
+        return Membership.Create(
+            TenantId,
+            clientId,
+            PlanName,
+            InitialVisits,
+            validFrom,
+            validUntil,
+            IsUnlimited,
+            // #3744 — the acquisition MOMENT breaks the tie when two of a client's memberships expire on the same day.
+            purchasedAt: acquiredAt,
+            scope: Scope,
+            pauseDaysAllowed: PauseDaysAllowed,
+            termStartLatestOn: termStartLatestOn,
+            sourcePlanId: PlanId.Value);
+    }
 }

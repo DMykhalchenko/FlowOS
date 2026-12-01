@@ -12,7 +12,6 @@
 @inject NavigationManager Nav
 @inject IStudentClient Students
 @inject IPractitionerClient Practitioners
-@inject IServiceScopeFactory Scopes
 @implements IDisposable
 
 @* Authenticated Feedback page (#5404) — docs/ui/pages/me/feedback/{spec.md,mockup.html}. Reached
@@ -137,16 +136,8 @@
                 <p class="mf-context">@context</p>
             }
 
-            <p class="mf-section">@Localizer["MeFeedback.ReplyLabel"]</p>
-            <div class="mf-chips" role="radiogroup" aria-label="@Localizer["MeFeedback.ReplyAria"]">
-                @foreach (var (value, key) in ReplyChoices)
-                {
-                    <label class="mf-chip">
-                        <input type="radio" name="replyChannel" value="@value" checked="@(value == SelectedReply)" />
-                        <span>@Localizer[key]</span>
-                    </label>
-                }
-            </div>
+            @* Board FeedbackFormChat (D52-X28, DEC-425): a signed-in person is not asked where to answer — the answer comes into their conversation «Підтримка FlowOS», and the text they send is its first message. *@
+            <p class="mf-reply">@Localizer["MeFeedback.ReplyInConversation"]<br /><b>@Localizer["MeFeedback.ReplyInConversationName"]</b> @Localizer["MeFeedback.ReplyInConversationWhere"]</p>
 
             @if (!string.IsNullOrEmpty(Space))
             {
@@ -159,7 +150,7 @@
                 </label>
             }
 
-            <p class="mf-note">@Localizer["MeFeedback.Note"]</p>
+            <p class="mf-note">@Localizer["MeFeedback.NoteChat"]</p>
         </form>
 
         @* The confirm key is NOT drawn here — it is entered into ShellDockState below, the same
@@ -183,7 +174,6 @@
     [SupplyParameterFromQuery(Name = "space")] private string? Space { get; set; }
     [SupplyParameterFromQuery(Name = "spaceName")] private string? SpaceName { get; set; }
     [SupplyParameterFromQuery(Name = "kind")] private string? KindFlag { get; set; }
-    [SupplyParameterFromQuery(Name = "replyChannel")] private string? ReplyFlag { get; set; }
     [SupplyParameterFromQuery(Name = "handOver")] private string? HandOverFlag { get; set; }
 
     // The sent screen: what the endpoint put on the redirect.
@@ -197,22 +187,7 @@
         ("Bug", "MeFeedback.KindBug"), ("Complaint", "MeFeedback.KindComplaint"), ("Idea", "MeFeedback.KindIdea"),
     ];
 
-    private bool _telegramBound;
-
     private string SelectedKind => Kinds.Any(k => k.Value == KindFlag) ? KindFlag! : "Bug";
-
-    // Telegram only for an account with a platform binding, E-mail only when the account has an address, «Не треба» always (the sender is signed in).
-    private IEnumerable<(string Value, string Key)> ReplyChoices
-    {
-        get
-        {
-            if (_telegramBound) yield return ("Telegram", "MeFeedback.ReplyTelegram");
-            if (!string.IsNullOrEmpty(Email)) yield return ("Email", "MeFeedback.ReplyEmail");
-            yield return ("None", "MeFeedback.ReplyNone");
-        }
-    }
-
-    private string SelectedReply => ReplyChoices.Any(c => c.Value == ReplyFlag) ? ReplyFlag! : ReplyChoices.First().Value;
 
     private string? ContextLine
     {
@@ -242,6 +217,7 @@
 
     private string DoneBodyKey => Channel switch
     {
+        "Conversation" => "MeFeedback.DoneBodyConversation",
         "Telegram" => "MeFeedback.DoneBodyTelegram",
         "Email" => "MeFeedback.DoneBodyEmail",
         _ => "MeFeedback.DoneBodyNone",
@@ -281,34 +257,12 @@
             }
         }
 
-        // A refused send comes back with the values in the query, so this read cannot ride on the first-load branch above.
-        if (!Done && AuthState is not null
-            && Guid.TryParse((await AuthState).User.FindFirst("platform_actor_id")?.Value, out var actor))
-        {
-            await LoadTelegramBindingAsync(new PlatformActorId(actor));
-        }
-
         // One key, as on the boards: «Надіслати» before sending, «До «Актуальне»» after. «Назад» is the page's own link, not a dock key.
         var key = Done
             ? new DockKey(Localizer["MeFeedback.DoneAction"], "arrow-right", EventCallback.Factory.Create(this, GoBack), DockKeyKind.Primary)
             : new DockKey(Localizer["MeFeedback.Submit"], "check", EventCallback.Factory.Create(this, SubmitAsync), DockKeyKind.Primary);
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: [key]));
-    }
-
-    // Its own scope: the circuit's DbContext is shared by every component on screen. A failed read only means no Telegram chip.
-    private async Task LoadTelegramBindingAsync(PlatformActorId actor)
-    {
-        try
-        {
-            await using var scope = Scopes.CreateAsyncScope();
-            if (scope.ServiceProvider.GetService<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>() is { } telegram)
-                _telegramBound = await telegram.HasActiveBindingAsync(actor, CancellationToken.None);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _telegramBound = false;
-        }
     }
 
     private void GoBack() => Nav.NavigateTo("/calendar");

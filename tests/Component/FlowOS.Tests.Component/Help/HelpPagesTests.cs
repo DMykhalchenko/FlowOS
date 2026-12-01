@@ -3,6 +3,7 @@ using Bunit;
 using FlowOS.Web.Components.Pages.Help;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Help;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -47,14 +48,45 @@ public sealed class HelpPagesTests : FlowOSTestContext
         var teaching = cut.FindAll(".hi-group").Single(g => g.QuerySelector(".hf-group")!.TextContent.Contains("ВИКЛАДАННЯ", StringComparison.OrdinalIgnoreCase));
 
         Assert.Equal(3, teaching.QuerySelectorAll("a.hf-link").Length);
-        Assert.Equal("Усі 4 ›", teaching.QuerySelector("button.hi-all")!.TextContent.Trim());
-        Assert.Empty(cut.FindAll(".hi-group").Single(g => g.QuerySelector(".hf-group")!.TextContent.Contains("НАВЧАННЯ", StringComparison.OrdinalIgnoreCase)).QuerySelectorAll("button.hi-all"));
+        Assert.Equal("Усі " + Services.GetRequiredService<IHelpCatalogue>().OfRole(HelpRole.Teaching).Count + " ›", teaching.QuerySelector("button.hi-all")!.TextContent.Trim());
+        var learning = cut.FindAll(".hi-group").Single(g => g.QuerySelector(".hf-group")!.TextContent.Contains("НАВЧАННЯ", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(3, learning.QuerySelectorAll("a.hf-link").Length);
+        Assert.Equal("Усі " + Services.GetRequiredService<IHelpCatalogue>().OfRole(HelpRole.Learning).Count + " ›", learning.QuerySelector("button.hi-all")!.TextContent.Trim());
 
-        cut.Find("button.hi-all").Click();
+        teaching.QuerySelector("button.hi-all")!.Click();
 
         var opened = cut.FindAll(".hi-group").Single(g => g.QuerySelector(".hf-group")!.TextContent.Contains("ВИКЛАДАННЯ", StringComparison.OrdinalIgnoreCase));
         Assert.Equal(4, opened.QuerySelectorAll("a.hf-link").Length);
         Assert.Empty(opened.QuerySelectorAll("button.hi-all"));
+    }
+
+    // The branch the real catalogue no longer reaches (every role has more than three articles): a role with three or fewer shows them all and no «Усі N».
+    [Fact]
+    public void Index_ARoleWithThreeArticlesOrFewer_ShowsThemAll_AndNoButton()
+    {
+        HelpArticle Article(string slug) => new(slug, "Стаття " + slug, HelpRole.Learning, "Розділ", "/me/feed", 1, new DateOnly(2026, 11, 23), [], [new HelpStep(1, "Крок", "Текст", "body", "/me/feed")], string.Empty);
+        Services.AddSingleton<IHelpCatalogue>(new FixedCatalogue([Article("a"), Article("b"), Article("c")]));
+
+        var cut = Render<HelpIndexPage>();
+
+        var learning = cut.FindAll(".hi-group").Single(g => g.QuerySelector(".hf-group")!.TextContent.Contains("НАВЧАННЯ", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(3, learning.QuerySelectorAll("a.hf-link").Length);
+        Assert.Empty(learning.QuerySelectorAll("button.hi-all"));
+    }
+
+    private sealed class FixedCatalogue(IReadOnlyList<HelpArticle> all) : IHelpCatalogue
+    {
+        public IReadOnlyList<HelpArticle> All => all;
+
+        public IReadOnlyList<string> Failed => [];
+
+        public HelpArticle? Find(string slug) => all.FirstOrDefault(x => x.Slug == slug);
+
+        public IReadOnlyList<HelpArticle> OfRole(HelpRole role) => [.. all.Where(x => x.Role == role)];
+
+        public HelpArticle? ForRoute(string path) => null;
+
+        public IReadOnlyList<HelpArticle> Search(string query) => string.IsNullOrWhiteSpace(query) ? all : [];
     }
 
     [Fact]
@@ -62,6 +94,9 @@ public sealed class HelpPagesTests : FlowOSTestContext
     {
         var cut = Render<HelpIndexPage>();
 
+        // A group shows its first three and «Усі N ›»; since #11449 the first three are the first by title, so the whole group is opened before the article is looked for.
+        while (cut.FindAll("button.hi-all").Count > 0)
+            cut.Find("button.hi-all").Click();
         var link = cut.Find("a.hf-link[href='/help/create-series']");
         Assert.Equal("Як створити серію занять", link.QuerySelector("span")!.TextContent.Trim());
         Assert.Contains(cut.FindAll(".hf-group"), g => g.TextContent.Contains("ВИКЛАДАННЯ", StringComparison.Ordinal));
@@ -88,7 +123,7 @@ public sealed class HelpPagesTests : FlowOSTestContext
 
         Assert.Contains("ВИКЛАДАННЯ · РОЗКЛАД", cut.Find(".hv-eyebrow").TextContent, StringComparison.Ordinal);
         Assert.Equal("Як створити серію занять", cut.Find("h1.hv-title").TextContent.Trim());
-        Assert.Equal("4 кроки · 1 хвилина · оновлено 9 лист. 2026", cut.Find(".hv-meta").TextContent.Trim());
+        Assert.Equal("4 кроки · 1 хвилина · оновлено 23 лист. 2026", cut.Find(".hv-meta").TextContent.Trim());
         var steps = cut.FindAll("li.hv-step");
         Assert.Equal(4, steps.Count);
         Assert.Equal("1", steps[0].QuerySelector(".hv-num")!.TextContent.Trim());
@@ -158,6 +193,48 @@ public sealed class HelpPagesTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll("button.hv-vote-key"));
         Assert.Equal("Дякуємо за відповідь.", cut.Find(".hv-thanks").TextContent.Trim());
+    }
+
+    // Board HelpArticleNotHelped (D52-X28): after «Ні» the plate «Не знайшли відповіді? · Написати ›» — a visitor without sign-in gets the public form and no promise of a conversation,
+    // a signed-in reader the form that answers into «Підтримка FlowOS»; «Так» draws none.
+    [Fact]
+    public void Article_AfterNo_AVisitorWithoutSignIn_IsOfferedThePublicForm_AndNoConversationIsPromised()
+    {
+        var cut = Render<HelpArticlePage>(p => p.Add(x => x.Slug, "create-series"));
+
+        cut.FindAll("button.hv-vote-key")[1].Click();
+
+        var ask = cut.Find(".hv-ask");
+        Assert.Equal("Не знайшли відповіді? Напишіть нам.", cut.Find(".hv-ask-text").TextContent.Trim());
+        Assert.Equal("/feedback", cut.Find(".hv-ask-key").GetAttribute("href"));
+        Assert.DoesNotContain("Підтримка FlowOS", ask.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Article_AfterNo_ASignedInReader_IsOfferedTheFormThatAnswersIntoTheConversation_WithTheArticleAsTheScreen()
+    {
+        var user = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity([new System.Security.Claims.Claim("platform_actor_id", Guid.NewGuid().ToString())], "test"));
+        var cut = Render<CascadingValue<Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>>>(p => p
+            .Add(x => x.Value, Task.FromResult(new Microsoft.AspNetCore.Components.Authorization.AuthenticationState(user)))
+            .AddChildContent<HelpArticlePage>(c => c.Add(x => x.Slug, "create-series")));
+
+        cut.FindAll("button.hv-vote-key")[1].Click();
+
+        Assert.Contains("відповімо в розмові «Підтримка FlowOS»", cut.Find(".hv-ask-text").TextContent, StringComparison.Ordinal);
+        var href = cut.Find(".hv-ask-key").GetAttribute("href")!;
+        Assert.StartsWith("/me/feedback?screen=", href, StringComparison.Ordinal);
+        Assert.Contains(Uri.EscapeDataString("Довідка: "), href, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Article_AfterYes_NoAskPlateIsDrawn()
+    {
+        var cut = Render<HelpArticlePage>(p => p.Add(x => x.Slug, "create-series"));
+
+        cut.FindAll("button.hv-vote-key")[0].Click();
+
+        Assert.NotEmpty(cut.FindAll(".hv-thanks"));
+        Assert.Empty(cut.FindAll(".hv-ask"));
     }
 
     [Fact]

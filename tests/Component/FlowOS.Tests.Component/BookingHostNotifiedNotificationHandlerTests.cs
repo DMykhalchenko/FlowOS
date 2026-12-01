@@ -85,6 +85,7 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
             new BookingHostRecipientResolver(slots, instructors, hostResolver),
             HostReachability.For(ResolvedActor(instructor, hostFallback), telegramBound, messengerBound),
             request,
+            new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
             NullLogger<BookingHostNotifiedNotificationHandler>.Instance);
 
         return new Built(handler, attempted);

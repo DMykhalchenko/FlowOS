@@ -23,6 +23,15 @@ public sealed class SheetKeysAboveScrimGuardTests
         Assert.True(int.Parse(rule.Groups[1].Value) > ScrimZIndex, $"the bar's z-index must exceed the scrim's {ScrimZIndex}.");
     }
 
+    // #11241 — a sheet with a foot of its own must not share the screen with the foot of the page behind it (the same keys, drawn twice, one strip beside the sheet at 1440).
+    [Fact]
+    public void ThePageFoot_StepsAside_WhileASheetDrawsItsOwn()
+    {
+        var css = File.ReadAllText(Path.Combine(WebRoot, "wwwroot", "css", "app.css"));
+
+        Assert.Matches(@"@media\s*\(min-width:\s*1024px\)\s*\{\s*body:has\(\.fsh-sheet \.fpa\)\s+\.fpa:not\(\.fsh-sheet \.fpa\)\s*\{[^}]*display\s*:\s*none", css);
+    }
+
     [Fact]
     public void TheScrim_StillSitsAtTheIndexThisGuardAssumes()
     {

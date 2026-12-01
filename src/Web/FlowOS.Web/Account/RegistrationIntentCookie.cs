@@ -61,9 +61,11 @@ internal static class RegistrationIntentCookie
     // device, somebody else's — would inherit it.
     internal static void MarkNewAccount(HttpContext http) => http.Items[NewAccountItem] = true;
 
+    internal static bool IsNewAccount(HttpContext http) => http.Items.ContainsKey(NewAccountItem);
+
     internal static void ForgetUnlessNewAccount(HttpContext http)
     {
-        if (!http.Items.ContainsKey(NewAccountItem) && http.Request.Cookies.ContainsKey(Name))
+        if (!IsNewAccount(http) && http.Request.Cookies.ContainsKey(Name))
             http.Response.Cookies.Delete(Name, new CookieOptions { Path = CookiePath });
     }
 

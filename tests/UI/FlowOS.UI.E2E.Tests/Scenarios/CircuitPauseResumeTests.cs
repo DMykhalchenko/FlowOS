@@ -21,12 +21,28 @@ public sealed class CircuitPauseResumeTests : IClassFixture<PlaywrightFixture>
 
         await page.GotoAsync($"{_pw.BaseUrl}/");
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        await page.EvaluateAsync("() => { window.__flowosBeforeReload = true; }");
+        // #11452: record every class the framework puts on the modal, so the test can tell «the socket dropped and came back» from
+        // «the freeze never dropped the socket». On the e2e runner a 2 s freeze left the modal untouched, and the wait for `hide` below
+        // timed out on a page that had never disconnected — a hang, not a finding.
+        await page.EvaluateAsync(@"() => {
+            window.__flowosBeforeReload = true;
+            window.__reconnectSeen = [];
+            const modal = document.getElementById('components-reconnect-modal');
+            if (modal) new MutationObserver(() => window.__reconnectSeen.push(modal.className))
+                .observe(modal, { attributes: true, attributeFilter: ['class'] });
+        }");
 
         var cdp = await context.NewCDPSessionAsync(page);
         await cdp.SendAsync("Page.setWebLifecycleState", new Dictionary<string, object> { ["state"] = "frozen" });
         await page.WaitForTimeoutAsync(2000);
         await cdp.SendAsync("Page.setWebLifecycleState", new Dictionary<string, object> { ["state"] = "active" });
+
+        // Give a dropped socket time to be reported before deciding there was nothing to reconnect.
+        await page.WaitForTimeoutAsync(5000);
+        var seen = await page.EvaluateAsync<string[]>("() => window.__reconnectSeen ?? []");
+        Skip.If(seen.Length == 0,
+            "The freeze did not drop the circuit's socket on this host (the reconnect modal never changed class), so there is no "
+            + "reconnect to verify. The page is live and did not reload; a longer freeze or a host that drops the socket measures it.");
 
         // The healthy end state, waited on rather than slept for: the framework's own signal that a
         // connection is really up again. `paused` / `resume-failed` here is the dead-and-silent page.

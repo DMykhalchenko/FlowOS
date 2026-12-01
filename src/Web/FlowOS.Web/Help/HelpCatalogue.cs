@@ -35,8 +35,13 @@ public sealed class EmbeddedHelpCatalogue : IHelpCatalogue
     private readonly IReadOnlyList<HelpArticle> _all;
     private readonly IReadOnlyDictionary<string, HelpArticle> _bySlug;
 
-    public EmbeddedHelpCatalogue(Assembly assembly)
+    private readonly Func<string, bool>? _flagEnabled;
+
+    /// <param name="flagEnabled">Whether the release flag of an article's <c>flag:</c> is on, asked at every read (a flag can be turned on while the process runs). An article of a flag that is off is not in the
+    /// catalogue at all. Null shows every article — the tests that read the files.</param>
+    public EmbeddedHelpCatalogue(Assembly assembly, Func<string, bool>? flagEnabled = null)
     {
+        _flagEnabled = flagEnabled;
         var articles = new List<HelpArticle>();
         var failed = new List<string>();
 
@@ -61,13 +66,19 @@ public sealed class EmbeddedHelpCatalogue : IHelpCatalogue
         Failed = failed;
     }
 
-    public IReadOnlyList<HelpArticle> All => _all;
+    public IReadOnlyList<HelpArticle> All => _flagEnabled is null ? _all : [.. _all.Where(Published)];
 
     public IReadOnlyList<string> Failed { get; }
 
-    public HelpArticle? Find(string slug) => _bySlug.GetValueOrDefault(slug);
+    public HelpArticle? Find(string slug) => _bySlug.GetValueOrDefault(slug) is { } article && Published(article) ? article : null;
 
-    public IReadOnlyList<HelpArticle> OfRole(HelpRole role) => [.. _all.Where(a => a.Role == role)];
+    private bool Published(HelpArticle article) => article.Flag is null || _flagEnabled is null || _flagEnabled(article.Flag);
+
+    // #11449 — what a reader scans is read by the title they see, the slug last; `_all` stays in file order because ForRoute resolves a tie by it.
+    public IReadOnlyList<HelpArticle> OfRole(HelpRole role) => ByTitle(All.Where(a => a.Role == role));
+
+    private static IReadOnlyList<HelpArticle> ByTitle(IEnumerable<HelpArticle> articles) =>
+        [.. articles.OrderBy(a => a.Title, StringComparer.CurrentCultureIgnoreCase).ThenBy(a => a.Slug, StringComparer.Ordinal)];
 
     public HelpArticle? ForRoute(string path)
     {
@@ -75,8 +86,9 @@ public sealed class EmbeddedHelpCatalogue : IHelpCatalogue
         if (actual.Path.Length == 0)
             return null;
 
-        return _all.FirstOrDefault(a => Matches(a.Route, actual))
-            ?? _all.FirstOrDefault(a => a.Steps.Any(s => s.Route is not null && Matches(s.Route, actual)));
+        var published = All;
+        return published.FirstOrDefault(a => Matches(a.Route, actual))
+            ?? published.FirstOrDefault(a => a.Steps.Any(s => s.Route is not null && Matches(s.Route, actual)));
     }
 
     // A route written in an article may be a template — «{slug}» stands for any one segment — and may carry a query: then the page must carry every pair of it
@@ -118,9 +130,9 @@ public sealed class EmbeddedHelpCatalogue : IHelpCatalogue
     {
         var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (words.Length == 0)
-            return _all;
+            return ByTitle(All);
 
-        return [.. _all.Where(a => words.All(w => Haystack(a).Contains(w, StringComparison.CurrentCultureIgnoreCase)))];
+        return ByTitle(All.Where(a => words.All(w => Haystack(a).Contains(w, StringComparison.CurrentCultureIgnoreCase))));
     }
 
     private static string Haystack(HelpArticle article) =>

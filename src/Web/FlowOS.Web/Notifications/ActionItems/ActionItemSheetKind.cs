@@ -6,7 +6,7 @@ namespace FlowOS.Web.Notifications.ActionItems;
 // What a row of «Потребує дії» opens (D14-G3, #7350): the details are in a sheet over the page the person is on — a panel from 768.
 public enum ActionItemSheetKind
 {
-    /// <summary>The row has nothing to open yet (a payment that leads to no class, a hall request).</summary>
+    /// <summary>The row has nothing to open yet (a payment that leads to no class).</summary>
     None,
 
     /// <summary>The class itself — the page's own class detail, not a sheet of the host.</summary>
@@ -33,6 +33,9 @@ public enum ActionItemSheetKind
     /// <summary>A host's request to take a class over (DEC-255 D21-S3, #7432, board SubstReq): «Прийняти / Відмовитись».</summary>
     SubstitutionRequest,
 
+    /// <summary>A teacher's request for a hall that waits for the studio (D16-R3, #11641, board RentRequest): «Підтвердити».</summary>
+    HallRentalRequest,
+
     /// <summary>«Відбій не надійшов» (DEC-229 item 6, boards ActualAlarmUnended): nothing opens — the pill ends the alarm at once, with no sheet and no confirmation.</summary>
     AlarmUnended,
 
@@ -47,6 +50,12 @@ public enum ActionItemSheetKind
 
     /// <summary>«Подвійна оплата після злиття» (#7486 layer 8d, boards MergeDoublePay / DeskMergeDoublePay): a client merge left one booking paid twice — the sheet is the credit's own CreditDetail with the two payments and the keys «Повернути одну» / «Залишити як переплату».</summary>
     MergeDoublePaid,
+
+    /// <summary>«Запит контактів» (DEC-422, D52-V3, #11042, boards ContactAsk / DeskContactAsk): who asks, the reason and the two answers «Відкрити» / «Не зараз» — the sheet itself is drawn by a later layer. The asker may be a teacher, and a teacher has no space, so the item carries no tenant.</summary>
+    ContactAsk,
+
+    /// <summary>«Викладачі не бачать ваших контактів» (DEC-422 item 7, D52-V4, D52-X7b, board ContactOpenOnce): the one-time offer to show the contact to the person's teachers — «Показати» or «Не зараз».</summary>
+    ContactOffer,
 }
 
 // Which half of a page a host instance stands in: over the page, or as the detail of its master-detail.
@@ -66,8 +75,11 @@ public static class ActionItemSheets
         { Item: { Type: ActionItemType.OverSettled, SubjectKind: ActionItemSubjectKind.Order, TenantId: not null } } => ActionItemSheetKind.OverSettled,
         { Item: { Type: ActionItemType.MergeDoublePaid, SubjectKind: ActionItemSubjectKind.Order, TenantId: not null } } => ActionItemSheetKind.MergeDoublePaid,
         { SlotId: not null, Item.Type: ActionItemType.ClassPlace } => ActionItemSheetKind.ClassPlace,
+        { Item: { Type: ActionItemType.HallRentalRequest, SubjectKind: ActionItemSubjectKind.HallRentalRequest, TenantId: not null } } => ActionItemSheetKind.HallRentalRequest,
         { SlotId: not null, Item: { Type: ActionItemType.PaymentAwaiting, TenantId: not null } } => ActionItemSheetKind.UnpaidBooking,
         { Item.Type: ActionItemType.ClassInvitation } => ActionItemSheetKind.ClassInvitation,
+        { Item: { Type: ActionItemType.ContactAsk, SubjectKind: ActionItemSubjectKind.ContactRequest } } => ActionItemSheetKind.ContactAsk,
+        { Item: { Type: ActionItemType.ContactOffer, SubjectKind: ActionItemSubjectKind.StudentProfile } } => ActionItemSheetKind.ContactOffer,
         { Item: { Type: ActionItemType.SpaceAccessInvitation, TenantId: not null } } => ActionItemSheetKind.SpaceInvitation,
         { RequestId: not null, Item: { Type: ActionItemType.SubstitutionRequest, TenantId: not null } } => ActionItemSheetKind.SubstitutionRequest,
         { SlotId: not null, Item: { Type: ActionItemType.LeaderNeeded, TenantId: not null } } => ActionItemSheetKind.LeaderNeeded,

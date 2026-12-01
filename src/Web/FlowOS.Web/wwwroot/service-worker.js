@@ -9,6 +9,12 @@
 // guarantee than clearing a tenant-keyed cache on switch/sign-out: there is no tenant data in the
 // cache to leak in the first place. Sign-out still purges every cache (see the 'message' handler
 // below) as defense-in-depth, not as the load-bearing safety mechanism.
+//
+// ADR-0031 (#7506): this guarantee is about Cache Storage and is unchanged. The one place user data may sit on
+// the device outside the browser's own session is an opt-in snapshot of the person's own schedule in
+// IndexedDB, written by the page and never by this worker, off by default, with its own term and cleaning.
+// The worker never writes, reads or serves it and never intercepts a data request or a navigation; the ONE thing it does is DELETE it
+// when the page says the person signed out (CLEAR_CACHES below), because a sign-out must not wait for a page that may not load.
 const CACHE_VERSION = new URL(self.location).searchParams.get('v') || '0';
 const CACHE_NAME = 'flowos-shell-v1-' + CACHE_VERSION;
 
@@ -31,6 +37,8 @@ const SHELL_ASSETS = [
     '/css/app.css',
     '/css/radzen-theme.css',
     '/js/theme.js',
+    '/js/offline-snapshot.js',
+    '/js/offline.js',
     '/js/app.js',
     '/js/circuit-reconnect.js',
     '/js/sw-register.js',
@@ -192,13 +200,47 @@ self.addEventListener('notificationclick', (event) => {
     );
 });
 
+// ADR-0031 — sign-out deletes the person's snapshot (the keys `snapshot:*`, `lastActor`, `scope` of the `flowos-offline` store; the device
+// setting stays). Never deleteDatabase: an open page would block it, and never Clear-Site-Data, which would drop this worker and the push
+// subscription with it. Any failure is swallowed — the page-side clearing and the snapshot's own term are the other two lines.
+function clearOfflineSnapshot() {
+    if (typeof indexedDB === 'undefined') return Promise.resolve();
+    return new Promise((resolve) => {
+        try {
+            const open = indexedDB.open('flowos-offline', 1);
+            // No database yet means nothing to delete: abort the creation instead of leaving an empty one behind.
+            open.onupgradeneeded = () => open.transaction.abort();
+            open.onerror = open.onblocked = () => resolve();
+            open.onsuccess = () => {
+                const db = open.result;
+                const tx = db.transaction('kv', 'readwrite');
+                const store = tx.objectStore('kv');
+                const keys = store.getAllKeys();
+                keys.onsuccess = () => {
+                    keys.result
+                        .filter((k) => typeof k === 'string' && (k.startsWith('snapshot:') || k === 'lastActor' || k === 'scope'))
+                        .forEach((k) => store.delete(k));
+                };
+                tx.oncomplete = tx.onerror = tx.onabort = () => { db.close(); resolve(); };
+            };
+        } catch {
+            resolve();
+        }
+    });
+}
+
 self.addEventListener('message', (event) => {
     if (!event.data) return;
 
     // Sign-out defense-in-depth purge — see sw-register.js. Harmless no-op given the design above (there
     // is never tenant data in these caches), kept explicit because the DoD calls for it directly.
     if (event.data.type === 'CLEAR_CACHES') {
-        event.waitUntil(caches.keys().then((names) => Promise.all(names.map((name) => caches.delete(name)))));
+        event.waitUntil(
+            Promise.all([
+                caches.keys().then((names) => Promise.all(names.map((name) => caches.delete(name)))),
+                clearOfflineSnapshot(),
+            ]),
+        );
         return;
     }
 

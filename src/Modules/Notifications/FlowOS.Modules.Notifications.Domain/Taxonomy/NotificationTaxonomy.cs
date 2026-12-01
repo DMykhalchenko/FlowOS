@@ -16,11 +16,24 @@ public static class NotificationTaxonomy
     private static readonly NotificationClassification Default =
         new(NotificationCategory.Operational, NotificationPriority.Normal);
 
+    /// <summary>
+    /// The templates of a MESSAGE — a personal one, a team-chat mention, a team-chat message pushed to a person who chose «усі» (#9400). Their entrance is the envelope with the unread counter and
+    /// «Повідомлення»; the bell keeps events (bookings, payments, changes, cancellations), never the messages (D52-X30, owner 2026-11-24, #11384). The row still exists, because it IS the push that
+    /// is delivered; the bell's list and its badge simply do not read it.
+    /// </summary>
+    public static readonly IReadOnlyList<string> MessageTemplateKeys =
+        ["conversations.message_received", "conversations.team_mention", "conversations.team_message"];
+
+    /// <summary>True for a template the bell does not show or count (<see cref="MessageTemplateKeys"/>).</summary>
+    public static bool StaysOutOfTheBell(string templateKey) => MessageTemplateKeys.Contains(templateKey, StringComparer.Ordinal);
+
     private static readonly Dictionary<string, NotificationClassification> Catalog = new(StringComparer.Ordinal)
     {
         // A booking you made is confirmed — a receipt of your own action. The one true always-on receipt of
         // today's three: you should not be able to book a class and then not be told it went through.
         ["booking.confirmed"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        // #11647 — the same fact for a person whose booking has no studio: the letter also names what the teacher set for the session (its place and price).
+        ["booking.confirmed_solo"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
 
         // #3645 — a booking on your class, addressed to the studio side (instructor if linked, else the
         // Host-role account). Useful, not a receipt of the host's own action, so Operational (opt-out-able)
@@ -102,12 +115,18 @@ public static class NotificationTaxonomy
         // D49-D7a / #9546 — a platform operator took the teacher's OWN discipline off /p; the in-app notice carries the reason.
         // Operational/Normal: a notice to one person about their own page, with no legal deadline.
         ["practitioner.own_discipline_taken_down"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // D52-X39e (#11551) — the buyer of a gift is told it was activated: a quiet fact («Інфо»), in the app only, so Operational at Normal urgency.
+        ["memberships.gift_activated"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // D52-X39g (#11551) — and that the gift they paid for is ready: the same quiet in-app fact.
+        ["memberships.gift_ready"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #5953 — a studio has offered you a hall. The mirror of collaboration.invited directly above and
         // classified the same way: addressed to you and asking for an answer, but a person may reasonably
         // mute lease offers, so Operational (opt-out-able) at Normal urgency rather than a non-negotiable
         // receipt. Unanswered it costs the venue an unfilled hall, not the recipient a missed commitment.
         ["lease.proposed"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // #11645 — the rental the teacher asked for was confirmed: a quiet fact, in the app only.
+        ["lease.rental_confirmed"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #6233 — a student asked you for a session. Addressed to you and asking for an answer, but a person
         // may reasonably mute session requests, so Operational (opt-out-able) at Normal urgency — the same
@@ -142,6 +161,8 @@ public static class NotificationTaxonomy
         // Operational (opt-out-able) and Normal — quiet hours may defer it, matching every other reminder
         // in this catalog; a person may reasonably mute this like any other useful-not-mandatory ping.
         ["booking.reminder.upcoming"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // D52-X25 / #11364 — the leader of the class is reminded once, by push, at the countdown; a key of its own so «Нагадування про початок» is a switch apart from the student's «Нагадування про заняття».
+        ["booking.reminder.leader"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #3145 — a class you took part in has closed; go confirm you were there and move trust (the
         // closing form, #3144). A prompt to reflect, not a receipt of your own action, so Operational
@@ -260,6 +281,7 @@ public static class NotificationTaxonomy
         // The operator's lifecycle actions on a subscription (#5985, DEC-140): each notifies the owner (item 10), and each changes what they pay or whether Pro runs,
         // so each is Transactional like the four above. They were left out of the catalogue and so fell to the Operational default — a mute switch on a billing notice.
         [SubscriptionNotificationTemplateKeys.TrialExtended] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [SubscriptionNotificationTemplateKeys.GraceGranted] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.ChargeRetryRequested] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.DunningStopped] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.DunningRestarted] = new(NotificationCategory.Transactional, NotificationPriority.Normal),

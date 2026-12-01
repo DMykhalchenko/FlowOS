@@ -1,0 +1,37 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.ContentHub
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* Owner 19.11, D52-X36 (board SpacePages) — the «Сторінки» sheet over the phone front door, inside the shared StudioSheetFrame: a row
+   per published page of the space — its title and, under it, the first line of its text (one line, about a hundred characters, cut
+   by the server; a page without text shows the title alone) — leading to the page, newest first. The list is bounded by the client
+   (`PublicContentClient.MaxLinks`), so there is no «ще» and no inner scroll. The same rows are the 1440 tab (`DeskSpacePublicPages`). *@
+
+<StudioSheetFrame Id="pages" Open="Open" Home="Home" Slug="@Slug" Title="@Localizer["StudioHome.PagesHeading"]" Short="true">
+    <ul class="stp-list">
+        @foreach (var link in Pages)
+        {
+            <li>
+                <a class="stp-row" href="@link.Href">
+                    <span class="stp-what">
+                        <span class="stp-title">@link.Title</span>
+                        @if (!string.IsNullOrEmpty(link.Excerpt))
+                        {
+                            <span class="stp-excerpt">@link.Excerpt</span>
+                        }
+                    </span>
+                    <span class="stp-chev" aria-hidden="true">›</span>
+                </a>
+            </li>
+        }
+    </ul>
+</StudioSheetFrame>
+
+@code {
+    [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
+    [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public IReadOnlyList<StudioContentPageLink> Pages { get; set; } = [];
+    [Parameter] public bool Open { get; set; }
+}

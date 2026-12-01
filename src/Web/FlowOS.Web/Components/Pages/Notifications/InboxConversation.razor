@@ -94,7 +94,7 @@
                             <ClassQuote Card="card.Class" />
                         }
                         @* Boards ChatTeacher / DeskChatTeacher (#9733): the time and the ticks sit INSIDE the last line of the text, like Telegram's; a message written for a space keeps its «who wrote» caption on a line of its own (D24-I4). *@
-                        <span class="ic-bubble">@if (m.IsRedacted) { @Localizer["Inbox.Row.Redacted"].Value } else if (_search is { Query.Length: > 0 } lit) { <ChatSearchHighlight Text="@m.Text" Query="@lit.Query" Current="@(lit.CurrentId == m.Id)" /> } else { @m.Text }</span>
+                        <span class="ic-bubble">@if (!m.IsRedacted && IsFromPlatform(m) && !string.IsNullOrWhiteSpace(m.AuthorName)) { <span class="ic-op">@m.AuthorName · </span> }@if (m.IsRedacted) { @Localizer["Inbox.Row.Redacted"].Value } else if (_search is { Query.Length: > 0 } lit) { <ChatSearchHighlight Text="@m.Text" Query="@lit.Query" Current="@(lit.CurrentId == m.Id)" /> } else { @m.Text }</span>
                         <span class="ic-by @(m.WrittenForSpaceId is null ? "ic-by--inline" : "")">@CaptionOf(m)@if (m.IsMine)
                             {
                                 @* Telegram's ticks (owner 03.11): one — sent; two — the OTHER side has read up to it. *@
@@ -130,15 +130,13 @@
 
             @if (_templatesOpen)
             {
-                <div class="ic-templates">
-                    <TemplatesPanel ActingForSpaceId="thread.Header.ActingForSpaceId" Starter="true"
-                                    RecipientName="@thread.Header.CounterpartName"
-                                    SpaceName="@thread.Header.ActingForSpaceName"
-                                    About="NewestClass(thread)"
-                                    When="WhenOf"
-                                    OnChosen="UseTemplate"
-                                    OnClose="CloseTemplates" />
-                </div>
+                <TemplatesPanel ActingForSpaceId="thread.Header.ActingForSpaceId" Starter="true"
+                                RecipientName="@thread.Header.CounterpartName"
+                                SpaceName="@thread.Header.ActingForSpaceName"
+                                About="NewestClass(thread)"
+                                When="WhenOf"
+                                OnChosen="UseTemplate"
+                                OnClose="CloseTemplates" />
             }
 
             <form class="ic-input" @onsubmit="SendAsync" @onsubmit:preventDefault="true">
@@ -167,6 +165,9 @@
     // The other direction (#9400 layer 9): a teacher writing to a SPACE they collaborate with, as themselves — `NewWith` and `NewAs` stay empty.
     [Parameter] public Guid? NewWithSpace { get; set; }
 
+    // DEC-425 (D52-X28): «Підтримка FlowOS» before its first message — the thread of this person, or of the space `NewAs` they act for, with the platform. `NewAs` is a HINT, as above.
+    [Parameter] public bool NewSupport { get; set; }
+
     // Raised after the conversation was marked read, so the list beside it can drop its dot and the tab its number.
     [Parameter] public EventCallback OnRead { get; set; }
 
@@ -181,7 +182,7 @@
 
     // #7505 — what the person typed survives a lost circuit; the key is this person + this screen + this conversation (or the new one's card).
     private const string DraftScreen = "inbox-conversation";
-    private string DraftObject => $"{ConversationId}|{NewWith}|{NewAs}|{NewWithSpace}";
+    private string DraftObject => $"{ConversationId}|{NewWith}|{NewAs}|{NewWithSpace}|{NewSupport}";
     private string DraftKey => _actorId is { } actor ? Drafts.FieldKey(actor, DraftScreen, DraftObject) : string.Empty;
     private bool _sending;
     private bool _sendFailed;
@@ -219,7 +220,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        var key = $"{ConversationId}|{NewWith}|{NewAs}|{NewWithSpace}";
+        var key = $"{ConversationId}|{NewWith}|{NewAs}|{NewWithSpace}|{NewSupport}";
         if (_loaded == key || _actorId is null)
             return;
 
@@ -279,6 +280,9 @@
     // «Напишіть перше повідомлення — {Імʼя} побачить його у своїх «Повідомленнях».»: a person by their FIRST name (as the board writes «Марія»), a space by its name; with no name the sentence names nobody.
     private string EmptyText(ConversationRow header)
     {
+        if (header.CounterpartKind == ConversationCounterpartKind.Platform)
+            return Localizer["Support.EmptyText"].Value;
+
         if (string.IsNullOrWhiteSpace(header.CounterpartName))
             return Localizer["Inbox.Convo.EmptyTextNoName"].Value;
 
@@ -288,19 +292,21 @@
         return string.Format(Localizer["Inbox.Convo.EmptyText"].Value, name);
     }
 
-    private bool IsNew => ConversationId == Guid.Empty && (NewWith is not null || NewWithSpace is not null);
+    private bool IsNew => ConversationId == Guid.Empty && (NewWith is not null || NewWithSpace is not null || NewSupport);
 
     // «Написати» from a card: a pair that already has a thread opens it (never a second one, D24-Q3); a pair the reader may not write to, or
     // may not act for, is NotFound — the same answer as a missing conversation. Otherwise the pane opens empty, the field focused.
     private async Task PrepareNewAsync(Guid actor)
     {
-        var asked = $"{NewWith}|{NewAs}|{NewWithSpace}";
+        var asked = $"{NewWith}|{NewAs}|{NewWithSpace}|{NewSupport}";
         try
         {
-            var result = NewWithSpace is { } space
-                ? await Conversations.PrepareNewWithSpaceAsync(actor, space, CancellationToken.None)
-                : await Conversations.PrepareNewAsync(actor, NewAs, NewWith!.Value, CancellationToken.None);
-            if (asked != $"{NewWith}|{NewAs}|{NewWithSpace}")
+            var result = NewSupport
+                ? await Conversations.PrepareNewSupportAsync(actor, NewAs, CancellationToken.None)
+                : NewWithSpace is { } space
+                    ? await Conversations.PrepareNewWithSpaceAsync(actor, space, CancellationToken.None)
+                    : await Conversations.PrepareNewAsync(actor, NewAs, NewWith!.Value, CancellationToken.None);
+            if (asked != $"{NewWith}|{NewAs}|{NewWithSpace}|{NewSupport}")
                 return;
 
             switch (result.Kind)
@@ -311,7 +317,11 @@
                 case ConversationsResultKind.Success:
                     var view = result.Value!;
                     _thread = new ConversationThread(
-                        NewWithSpace is { } counterpartSpace
+                        NewSupport
+                            ? new ConversationRow(
+                                Guid.Empty, ConversationCounterpartKind.Platform, SupportPlatformId, null,
+                                ConversationRelation.None, NewAs, view.SpaceName, null, 0, false, null)
+                            : NewWithSpace is { } counterpartSpace
                             ? new ConversationRow(
                                 Guid.Empty, ConversationCounterpartKind.Space, counterpartSpace, view.CounterpartName,
                                 ConversationRelation.None, null, null, null, 0, false, null)
@@ -346,9 +356,11 @@
         _refusal = null;
         try
         {
-            var result = NewWithSpace is { } space
-                ? await Conversations.StartWithSpaceAsync(actor, space, _draft, CancellationToken.None)
-                : await Conversations.StartAsync(actor, NewAs, NewWith!.Value, _draft, CancellationToken.None);
+            var result = NewSupport
+                ? await Conversations.SendToSupportAsync(actor, NewAs, _draft, CancellationToken.None)
+                : NewWithSpace is { } space
+                    ? await Conversations.StartWithSpaceAsync(actor, space, _draft, CancellationToken.None)
+                    : await Conversations.StartAsync(actor, NewAs, NewWith!.Value, _draft, CancellationToken.None);
             switch (result.Kind)
             {
                 case ConversationsResultKind.Success:
@@ -600,11 +612,16 @@
         }
     }
 
+    // «Підтримка FlowOS» has no name in the data (DEC-425): the screen titles it.
     private string NameOf(ConversationRow row) =>
-        string.IsNullOrWhiteSpace(row.CounterpartName) ? Localizer["Inbox.Row.UnknownName"].Value : row.CounterpartName!;
+        row.CounterpartKind == ConversationCounterpartKind.Platform ? Localizer["Support.Title"].Value
+        : string.IsNullOrWhiteSpace(row.CounterpartName) ? Localizer["Inbox.Row.UnknownName"].Value : row.CounterpartName!;
 
     private string Initials(ConversationRow row)
     {
+        if (row.CounterpartKind == ConversationCounterpartKind.Platform)
+            return "f";
+
         var parts = NameOf(row).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         return parts.Length switch
         {
@@ -619,6 +636,12 @@
     // «who, and in what relation»: the student's relation to the space the reader acts for, and the space's name.
     private string? RelationOf(ConversationRow row)
     {
+        // Boards ChatSupport / ChatSupportSpace: a person's thread says when the platform answers, a space's says who of the space sees it.
+        if (row.CounterpartKind == ConversationCounterpartKind.Platform)
+            return row.ActingForSpaceName is { Length: > 0 } seen
+                ? string.Format(CultureInfo.CurrentCulture, Localizer["Support.SpaceSeen"].Value, seen)
+                : Localizer["Support.Hours"].Value;
+
         var parts = new List<string>(2);
         if (row.Relation == ConversationRelation.StudentOfThisSpace)
             parts.Add(Localizer["Inbox.Relation.StudiesWithYourSpace"]);
@@ -639,9 +662,16 @@
     // D24-I4 — a message written FOR a space always says who wrote it, on both sides' screens.
     // A person's avatar wears the fill of its conversation in the list (ConversationAvatarTone); a thread that has no id yet (the first message is not sent) keeps the plain one.
     private static string AvatarClass(ConversationRow header) =>
-        header.CounterpartKind == ConversationCounterpartKind.Space
-            ? "ic-avatar--space"
-            : header.ConversationId == Guid.Empty ? string.Empty : $"ic-avatar--tone-{ConversationAvatarTone.Of(header.ConversationId)}";
+        header.CounterpartKind == ConversationCounterpartKind.Platform
+            ? "ic-avatar--platform"
+            : header.CounterpartKind == ConversationCounterpartKind.Space
+                ? "ic-avatar--space"
+                : header.ConversationId == Guid.Empty ? string.Empty : $"ic-avatar--tone-{ConversationAvatarTone.Of(header.ConversationId)}";
+
+    // Board ChatSupport: the operator's line opens with their first name — «Данило · Дякуємо…» — and the platform's own id stands for the author (DEC-425).
+    private static readonly Guid SupportPlatformId = FlowOS.Modules.Conversations.Domain.ValueObjects.ConversationParty.PlatformId;
+
+    private static bool IsFromPlatform(ConversationMessage m) => m.AuthorActorId == SupportPlatformId;
 
     private string CaptionOf(ConversationMessage m)
     {

@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FlowOS — офлайн</title>
-    <link rel="icon" href="favicon.ico" sizes="any" />
-    <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="css/radzen-theme.css" />
-    <link rel="stylesheet" href="css/app.css" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/css/radzen-theme.css" />
+    <link rel="stylesheet" href="/css/app.css" />
     <style>
         /* No new visual language: reuses --paper/--sumi washi tokens from radzen-theme.css
            (design-policy.md) so this fallback reads as FlowOS, not a generic browser error page. */
@@ -34,27 +34,37 @@
             color: var(--sumi);
             cursor: pointer;
         }
+        .offline-card--wide { max-width: 35rem; }
+        .offline-schedule { margin-top: 18px; margin-bottom: 1.5rem; text-align: left; }
+        .offline-schedule[hidden] { display: none; }
+        .offline-schedule-head { display: flex; justify-content: space-between; align-items: baseline; }
+        .offline-card .offline-schedule-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
+        .offline-schedule-when { font-size: 12.5px; color: var(--sumi-2); }
+        .os-day { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+        .os-day-name { font-size: 13px; font-weight: 700; }
+        .os-day-date { font-size: 12px; color: var(--sumi-2); }
+        .os-row { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line); }
+        .os-time { width: 48px; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+        .os-what { flex: 1 1 0; min-width: 0; }
+        .os-title { display: block; font-size: 15px; font-weight: 600; }
+        .os-sub { display: block; font-size: 12.5px; color: var(--sumi-2); }
+        .os-status { font-size: 13px; font-weight: 600; color: var(--take-ink); }
+        .offline-card .offline-schedule-note { margin: 12px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--sumi-2); opacity: 1; }
     </style>
 </head>
 <body>
     <div class="offline-card">
-        <h1 data-i18n="title">Немає з'єднання</h1>
-        <p data-i18n="message">Ця сторінка ще не завантажувалась офлайн. Перевірте з'єднання й спробуйте ще раз.</p>
-        <button type="button" onclick="location.reload()" data-i18n="retry">Повторити</button>
+        <h1 data-i18n="title">Немає інтернету</h1>
+        <p data-i18n="message">Сторінка відкриється сама, щойно зʼявиться зв’язок. Ваші записи й оплати не втрачено.</p>
+        <section class="offline-schedule" data-snapshot hidden aria-label="Збережений розклад">
+            <div class="offline-schedule-head"><h2 data-snapshot-title>Ваш розклад</h2><span class="offline-schedule-when" data-snapshot-when></span></div>
+            <div data-snapshot-list></div>
+            <p class="offline-schedule-note" data-snapshot-note></p>
+        </section>
+        <button type="button" data-i18n="retry">Повторити</button>
     </div>
-    <script>
-        // No IStringLocalizer here (static file, no request pipeline) — mirrors the
-        // CookieRequestCultureProvider FlowOS.Web already sets (LocalizationExtensions.cs),
-        // Ukrainian-default per #2909.
-        (function () {
-            if (!/(?:^|;\s*)\.AspNetCore\.Culture=[^;]*c%3Den/.test(document.cookie)) return;
-            document.documentElement.lang = 'en';
-            document.querySelector('[data-i18n=title]').textContent = 'You are offline';
-            document.querySelector('[data-i18n=message]').textContent =
-                "This page hasn't been loaded offline yet. Check your connection and try again.";
-            document.querySelector('[data-i18n=retry]').textContent = 'Retry';
-        })();
-    </script>
-    <script src="js/theme.js"></script>
+    <script src="/js/offline-snapshot.js"></script>
+    <script src="/js/offline.js"></script>
+    <script src="/js/theme.js"></script>
 </body>
 </html>

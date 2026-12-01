@@ -68,6 +68,7 @@ with no generator is a second source of truth that only ever gets less true.
 | `/s/{Slug}/buy/{PlanId:guid}` | `Public/MembershipPurchasePage.razor` | `drill-in` | LandingLayout | anon — deliberately not in `/sitemap.xml` (page-canon §6) |
 | `/embed/s/{Slug}` | `Embed/BookingWidgetPage.razor` | `drill-in` | EmbedLayout | anon — the booking widget's framed page, shown inside a studio's own site (ADR-0024, #7250); dark behind `Release.Booking.EmbedWidget`; not in `/sitemap.xml` |
 | `/b/{Token}` | `Public/BookingLinkPage.razor` | `drill-in` | LandingLayout | anon — a guest's personal booking link (BookingLink board, #9046): shows the booking, the calendar and a one-tap cancel; the token is a bearer secret, noindex, `robots.txt` disallows `/b/` |
+| `/gift/{Code}` | `Public/GiftRedeemPage.razor` | `drill-in` | ReadingLayout | anon — the activation of a gift membership (boards GiftRedeem*, #11551); the code is a bearer secret, noindex, no analytics, `robots.txt` disallows `/gift/`. Spec: `docs/ui/pages/gift/[Code]/spec.md` |
 | `/events/{SlotId:guid}/book` | `Public/VenuelessBookingPage.razor` | `drill-in` | LandingLayout | anon — the venue-less counterpart of `/s/{Slug}/book/{SlotId}` (#6523) |
 
 > This table is the **route surface**; it is not the same list as what `/sitemap.xml` advertises, and
@@ -85,7 +86,7 @@ with no generator is a second source of truth that only ever gets less true.
 | Route | Page | Kind | Auth |
 |---|---|---|---|
 | `/account/sign-in` | `Account/SignInPage.razor` | `page` | anon |
-| `/account/register` | `Account/RegisterPage.razor` | `redirect` | anon (redirects to sign-in `?mode=register`) |
+| `/account/register` | `Account/RegisterPage.razor` | `redirect` | anon (redirects to the sign-in door) |
 | `/account/forgot-password` | `Account/ForgotPasswordPage.razor` | `page` | anon |
 | `/account/reset-password` | `Account/ResetPasswordPage.razor` | `page` | anon |
 | `/account/verify-email` | `Account/VerifyEmailPage.razor` | `page` | anon |
@@ -94,7 +95,6 @@ with no generator is a second source of truth that only ever gets less true.
 | `/account/complete-facebook-signup-form` | `Account/CompleteFacebookSignupPage.razor` | `page` | anon |
 | `/account/complete-phone-signup-form` | `Account/CompletePhoneSignupPage.razor` | `page` | anon — the phone-registration counterpart of the Facebook completion form below |
 | `/account/telegram-signin/waiting` | `Account/TelegramSignInWaitingPage.razor` | `page` | anon — the landing `TelegramSignInEndpoints` redirects to while the bot handshake completes; no in-app link by design |
-| `/account/sign-out` | `Account/SignOutPage.razor` | `page` | auth |
 | `/account/settings` | `Settings/LegacySettingsRoutes.razor` | `redirect` | auth — redirect into the unified `/settings` tree (#8355; it answered 404 before). Reads the student id map; every other query parameter rides along. |
 | `/account/settings/security` | `Account/SecuritySettingsPage.razor` | `redirect` | auth (default layout) — deep-link fallback (#1890), redirects to `/settings?active=security` (#8355; it went through `/me/settings` before) forwarding its query string (OAuth link/unlink status banner) |
 | `/account/tenant-unavailable` | `Account/TenantUnavailablePage.razor` | `page` | anon (middleware redirect) |
@@ -170,6 +170,8 @@ with no generator is a second source of truth that only ever gets less true.
 | `/practitioner/learning-paths` | `Practitioner/LearningPaths/TeacherLearningPathsPage.razor` | `page` | `Release.Menu.OwnPages` — a teacher's own plans, the body of the settings category as a page of its own (D52-N17, #10622); dark it leaves for `/settings?active=learning-paths` |
 | `/me/teachers` | `Student/MyTeachersPage.razor` | `page` | `Release.Menu.OwnPages` — «Мої викладачі» of a student, the body of the settings category as a page of its own (D52-N17, #10622); dark it leaves for `/settings?active=student-people`, query and all |
 | `/me/payments` | `Student/MyPaymentsPage.razor` | `page` | «Мої оплати» of a student (#11061, owner 20.11; boards MyPayments, DeskMyPayments): what they paid in every space and to teachers, a debt first, by month, the sheet of one payment; no release flag (owner 20.11) |
+| `/me/plans` | `Student/MyPlansPage.razor` | `page` | «Мої плани» of a student (D52-X44, #11633, owner 28.11; boards MyPlans, MyPlansEmpty, DeskMyPlans, DeskMyPlansEmpty): the plans they hold with their progress (steps, levels or hours), the finished ones under «Завершені · N», one line when there are none; the tiles «Мої плани · N» and «Ще N ›» of «Меню → Навчання» lead here; a row opens the plan's sheet in the cell «Навчання» (`?item=`); no release flag; `[Authorize]`. |
+| `/me/memberships` | `Student/MyMembershipsPage.razor` | `page` | «Мої абонементи» of a student (D52-X44, #11629, owner 27.11; boards MyMemberships, MyMembershipsEmpty, DeskMyMemberships, DeskMyMembershipsEmpty): every membership they hold in every space — «Діють» (what is left, till when, «закінчується» in red; a membership not begun or paused stands here too), then «Завершені»; state 0; the chip «Мої абонементи» of «Меню → Навчання» leads here; a row opens nothing yet (the detail is the next layer); no release flag; `[Authorize]`. |
 | `/practitioner/learning-paths/new` · `/practitioner/learning-paths/{Id:guid}` | `Practitioner/LearningPaths/PractitionerLearningPathPage.razor` | `drill-in` | `Practitioner` policy — a teacher's own plan (DEC-146, #6305); the studio twin is `/admin/learning-paths/*`. Route base is built in `LearningPathEditor`/`LearningPathDetail`, so a literal grep does not find the door |
 | `/practitioner/overview` | `Practitioner/TeacherOverviewPage.razor` | `page` | `Practitioner` policy — «Огляд» of a teacher (board `OverviewTeacher`, #7468 layer 2): the same numbers over every class the teacher leads, «Де ви ведете», «Запити на заняття»; reached by its address until a `MenuPlacesTeach` board draws the row |
 | `/practitioner/students` | `Practitioner/TeacherStudentsPage.razor` | `drill-in` | `Practitioner` policy — «Мої учні» of the teacher: segments Ходять · Нові · Зникли, the list, «Підписники» (D27-T1, #8762); reached by its address until the `MenuPlacesTeach` board draws the tile |
@@ -296,7 +298,8 @@ visibility section, still not written for the general case).
 | `/platform/practitioners` | `Platform/Practitioners/PractitionersPage.razor` | `admin-op` | as below — practitioner directory and catalogue hide (#5980); reached from «Розділи» |
 | `/platform/roles` | `Platform/Roles/PlatformRolesPage.razor` | `admin-op` | as below — who holds which platform role, grant and revoke; reached from «Розділи» |
 | `/platform/metrics` | `Platform/Metrics/MetricsPage.razor` | `admin-op` | as below — four independent metric sections; reached from «Розділи» |
-| `/platform/feedback` | `Platform/Feedback/FeedbackQueuePage.razor` | `admin-op` | as below — the operator end of the feedback form; reached from a queue row of `/platform` |
+| `/platform/feedback` | `Platform/Feedback/SupportInboxPage.razor` | `admin-op` | «Звернення» — the operator queue of support conversations (D52-X41); reached from a queue row of `/platform` |
+| `/platform/feedback/legacy` | `Platform/Feedback/FeedbackQueuePage.razor` | `admin-op` | as below — the earlier feedback queue; reached from the last row of «Звернення» while an old feedback is open |
 | `/platform/integrations` | `Platform/Integrations/IntegrationsOperabilityPage.razor` | `admin-op` | as below — cross-tenant integration failures and worker heartbeats (#5989). reached from «Розділи» (#6930; it had no inbound link before) |
 | `/platform/notifications` | `Platform/Notifications/NotificationsOperabilityPage.razor` | `admin-op` | as below — notification delivery operability; reached from «Розділи» (#6930; it had no inbound link before) |
 | `/platform/subscriptions/{Kind}/{SubjectId:guid}` | `Platform/Billing/SubscriptionDetailPage.razor` | `drill-in` | as below — one subscription's invoice detail (#5983); reached from `/platform/subscriptions` |

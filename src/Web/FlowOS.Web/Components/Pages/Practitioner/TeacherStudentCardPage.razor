@@ -3,6 +3,7 @@
 @attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
 @using FlowOS.Web.Booking
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Relationships.Application.Queries
 @using FlowOS.Modules.Relationships.Domain.Aggregates
 @using FlowOS.Web.People
 @implements IDisposable
@@ -12,6 +13,8 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.Web.Booking.ITeacherInvitationClient Invitations
 @inject TimeProvider Clock
+@inject FlowOS.Web.Relationships.IContactAskClient ContactAsk
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate Release
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<TeacherStudentCardPage> Logger
 
@@ -50,7 +53,7 @@
             </span>
         </div>
 
-        @if (row.ChannelOpen || _phone is not null)
+        @if (row.ChannelOpen || _phone is not null || AskVisible)
         {
             <div class="tc-acts">
                 @if (row.ChannelOpen)
@@ -61,6 +64,29 @@
                 {
                     <a class="tc-act" href="tel:@_phone" data-testid="my-student-card-call">@Shared["MyStudentCard.Call"]</a>
                 }
+                @* MyStudentCardAsk / Asked / AskDeclined: «Подзвонити» needs the phone, so where the contact is closed its place is «Попросити контакти»; once asked it is a quiet dashed cell, not a button. *@
+                @if (AskVisible && _askState is ContactAskState.None or ContactAskState.Expired)
+                {
+                    <button type="button" class="tc-act" disabled="@_askBusy" @onclick="AskContactsAsync" data-testid="my-student-card-ask">@Shared["MyStudentCard.AskContacts"]</button>
+                }
+                else if (AskVisible)
+                {
+                    <span class="tc-act tc-act--note" data-testid="my-student-card-asked">@(_askState == ContactAskState.Sent ? Shared["MyStudentCard.ContactsAsked"] : Shared["MyStudentCard.ContactsDeclined"])</span>
+                }
+            </div>
+        }
+
+        @if (_askFailed)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="my-student-card-ask-error">@Shared["MyStudentCard.AskFailed"]</p>
+        }
+
+        @* MyStudentCardAskExpired: an ask nobody answered for 30 days reads «запит без відповіді» in the body, the first row, and the button is back. *@
+        @if (AskVisible && _askState == ContactAskState.Expired)
+        {
+            <div class="tc-line" data-testid="my-student-card-contacts">
+                <span class="tc-line-k">@Shared["MyStudentCard.RowContacts"]</span>
+                <span class="tc-line-v">@Shared["MyStudentCard.ContactsExpired"]</span>
             </div>
         }
 
@@ -155,6 +181,9 @@
     private LoadState _state = LoadState.Loading;
     private PersonRowDto? _row;
     private string? _phone;
+    private ContactAskState _askState = ContactAskState.None;
+    private bool _askBusy;
+    private bool _askFailed;
     private StudentNextClass? _next;
     private StudentLastPayment? _lastPayment;
     private string? _note;
@@ -205,6 +234,7 @@
                 _invitations = await Invitations.GetOpenInvitationsAsync(teacherId, _row.ActorId, CancellationToken.None);
             if (_row is { ContactShared: true })
                 _phone = await PeopleClient.GetTeacherStudentPhoneAsync(teacherId, _row.ActorId, CancellationToken.None);
+            await LoadAskStateAsync();
             _state = LoadState.Loaded;
         }
         catch (Exception ex)
@@ -232,6 +262,49 @@
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty,
             Keys: keys));
+    }
+
+    // «Попросити контакти» (DEC-422, D52-V3): only for a student with nothing shared (the domain refuses a request where the phone or the e-mail is already open), with the channel open, while the release flag is on. Opened is no cell — the phone is then on the card. The state is read on its own: a failed read is no cell, not a failed card.
+    private bool AskVisible => _row is { ChannelOpen: true, ContactShared: false } && _phone is null && _askState != ContactAskState.Opened && Release.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AccountSpaceContactSharing);
+
+    private async Task LoadAskStateAsync()
+    {
+        _askState = ContactAskState.None;
+        if (_row is not { ChannelOpen: true } row || _teacher is not { } teacher)
+            return;
+
+        try
+        {
+            _askState = await ContactAsk.GetStateForTeacherAsync(teacher, row.ActorId, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Reading where the teacher's request for contacts stands failed");
+        }
+    }
+
+    // No reason is asked for (owner 23.11): the request goes at once, the card is read again so the cell says «запит надіслано».
+    private async Task AskContactsAsync()
+    {
+        if (_row is not { } row || _teacher is not { } teacher || _askBusy)
+            return;
+
+        _askBusy = true;
+        _askFailed = false;
+        try
+        {
+            await ContactAsk.SendForTeacherAsync(teacher, row.ActorId, reason: null, CancellationToken.None);
+            await LoadAskStateAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Sending the teacher's request for contacts failed");
+            _askFailed = true;
+        }
+        finally
+        {
+            _askBusy = false;
+        }
     }
 
     private void CloseMore() => _moreOpen = false;

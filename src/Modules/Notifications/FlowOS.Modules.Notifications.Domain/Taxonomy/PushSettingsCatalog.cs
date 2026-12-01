@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: Apache-2.0
+namespace FlowOS.Modules.Notifications.Domain.Taxonomy;
+
+// D52-X25/X26/X27 (#11364) — the rows of «Окремі сповіщення» (boards NotifTypes / NotifTypesScrolled): which template keys one switch of the push touches. A row is a group of
+// keys, not a key, because one thing a person hears of (a change of the class) is several keys. A key may stand under two rows when two relations hear of the same matter
+// (a booking is told to the leader and to the host by the same key): the person with both gets one notification (D22-R4), and one choice for it.
+public enum PushSettingsGroup
+{
+    Learn = 1,
+    Lead = 2,
+    Space = 3,
+    Conversations = 4,
+}
+
+public sealed record PushSettingsRow(string Id, PushSettingsGroup Group, IReadOnlyList<string> TemplateKeys);
+
+public static class PushSettingsCatalog
+{
+    // D52-X39e (#11551) — «Оплата» of «Я вчуся» also covers gifts, so it is seen by everyone who has paid, whether or not they learn anywhere.
+    private const string PaymentRowId = "learn.payment";
+
+    public static IReadOnlyList<PushSettingsRow> Rows { get; } =
+    [
+        new("learn.reminder", PushSettingsGroup.Learn, ["booking.reminder.upcoming"]),
+        new("learn.changes", PushSettingsGroup.Learn,
+        [
+            "booking.class_new_time", "booking.class_moved_online", "booking.class_moved_pending", "booking.leader_replaced", "booking.terms_changed",
+            "attendance.participant_added_after_close", "attendance.participant_removed_after_close",
+        ]),
+        new("learn.cancellation", PushSettingsGroup.Learn, ["booking.participant_cancelled"]),
+        new(PaymentRowId, PushSettingsGroup.Learn, ["payment.client_payment_reminder", "payment.client_checkout_abandoned_final"]),
+
+        new("lead.reminder", PushSettingsGroup.Lead, ["booking.reminder.leader"]),
+        new("lead.bookings", PushSettingsGroup.Lead, ["booking.host_notified"]),
+        new("lead.roster", PushSettingsGroup.Lead,
+        [
+            "booking.host_cancelled", "booking.host_seat_released", "class.cancelled_min_bookings", "attendance.host_registered_participant",
+        ]),
+
+        new("space.bookingsPayments", PushSettingsGroup.Space, ["booking.host_notified", "payment.host_received"]),
+        new("space.refunds", PushSettingsGroup.Space, ["payment.host_refund_owed", "payment.host_over_settled"]),
+
+        new("messages.new", PushSettingsGroup.Conversations, ["conversations.message_received"]),
+    ];
+
+    // A cancellation of the person's own class and a payment debt still reach them by the fallback chain (Telegram or e-mail) when their push is off (D22-R4): the page says so.
+    public static bool HasFallback(PushSettingsRow row) => row.Id is "learn.cancellation" or PaymentRowId;
+
+    public static bool IsSeenByAnyPayer(PushSettingsRow row) => row.Id == PaymentRowId;
+}

@@ -31,7 +31,11 @@ public sealed record PersonPaymentDto(
     DateTimeOffset? RefundedAtUtc,
     string? RefundReason,
     ConnectionOwnerKind PayeeKind,
-    Guid PayeeId);
+    Guid PayeeId,
+    // #11072 — the trailing digits of the card the provider confirmed (monobank four, LiqPay two); null for cash, terminal, membership and an old row.
+    string? CardLastDigits = null,
+    // The reference of what was paid for, as the provider saw it (it may carry a retry suffix); the host reads which of its subjects it names.
+    string OrderRef = "");
 
 // #11061 — the student's «Мої оплати»: ONE read of every payment of a person, whichever space or teacher took it. Read only.
 //
@@ -86,6 +90,6 @@ public sealed class GetPersonPaymentsQueryHandler
             p.Id.Value, p.TenantId.Value, p.OrderId.Value,
             p.CompletedAt ?? p.AcceptedAt ?? p.CreatedAt,
             p.Description, p.AmountKopecks, status, p.Kind, p.Provider, p.AcceptedMethod,
-            p.RefundedAt, p.RefundReason, s.PayeeKind, s.PayeeId);
+            p.RefundedAt, p.RefundReason, s.PayeeKind, s.PayeeId, p.CardLastDigits, p.ProviderOrderRef);
     }
 }

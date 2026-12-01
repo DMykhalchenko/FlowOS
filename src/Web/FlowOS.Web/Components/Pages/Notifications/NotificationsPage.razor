@@ -17,6 +17,7 @@
 @inject IPersonalNotificationsClient NotificationsClient
 @inject IActionItemsClient ActionItems
 @inject TimeProvider Clock
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject ShellNotices Notices
 @inject ILogger<NotificationsPage> Logger
 @inject IStringLocalizer<SharedResource> Localizer
@@ -98,7 +99,7 @@
     @* The sheets of a live action (an unpaid booking, an invitation, a hosting request): the host of «Актуальне», over this page. *@
     @if (_openAction is not null && _actorId is { } sheetActor)
     {
-        <ActionItemSheetHost Row="_openAction" Actor="new PlatformActorId(sheetActor)" OnClose="CloseOpenAction" OnResolved="ActionResolved" OnAcceptPayment="AcceptUnpaidPayment" />
+        <ActionItemSheetHost Row="_openAction" Actor="new PlatformActorId(sheetActor)" OnClose="CloseOpenAction" OnResolved="ActionResolved" OnChanged="LoadAsync" OnAcceptPayment="AcceptUnpaidPayment" />
     }
 </div>
     </Master>
@@ -207,8 +208,9 @@
             Regroup();
             State = PageState.Ready;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "The events page failed to load the notifications of {ActorId}.", _actorId);
             State = PageState.Error;
         }
     }
@@ -272,6 +274,16 @@
         // D52-E8: the detail first; the destination is behind its main key. #4139 — the stored destination first: for the host-addressed booking keys the template key alone
         // cannot say where this recipient sees the slot, and dispatch already decided it.
         var target = NotificationTarget.Resolve(n.TemplateKey, n.TargetRoute);
+        // D52-X45 (board EventDetailRental) — a confirmed rental leads to the class of its time while that time is ahead and the wizard is on; otherwise to the rented spaces, as before.
+        var createsClass = false;
+        if (FlowOS.Web.Scheduling.HallRentalPrefill.IsHref(target))
+        {
+            createsClass = FlowOS.Web.Scheduling.HallRentalPrefill.WizardOpensIt(ReleaseGate)
+                && FlowOS.Web.Scheduling.HallRentalPrefill.IsStillAhead(target!, Clock.GetUtcNow());
+            if (!createsClass)
+                target = HallRentalConfirmedNotificationHandler.SpacesRoute;
+        }
+
         var facts = new List<EventDetailFact>(NotificationEventLine.Facts(n.TemplateKey, n.LabelParameters, Localizer));
         var eventLine = NotificationEventLine.Of(n.TemplateKey, n.LabelParameters, Localizer);
         var body = NotificationEventLine.Body(n.TemplateKey, n.LabelParameters, Localizer) ?? BodyOf(n);
@@ -286,7 +298,8 @@
             body,
             facts,
             target,
-            n.TemplateKey == ReleaseNotificationTemplateKeys.ReleasePublished ? Localizer["EventDetail.AllChanges"].Value
+            createsClass ? Localizer["EventDetail.CreateClass"].Value
+                : n.TemplateKey == ReleaseNotificationTemplateKeys.ReleasePublished ? Localizer["EventDetail.AllChanges"].Value
                 : target is not null && (target.StartsWith("/me/event/", StringComparison.Ordinal) || n.LabelParameters?.ContainsKey("ClassName") == true) ? Localizer["EventDetail.OpenClass"].Value : Localizer["EventDetail.Open"].Value,
             n.Id);
     }
@@ -465,7 +478,7 @@
             case ActionItemSheetKind.ClassPlace:
                 _selectedClassPlace = row;
                 break;
-            case ActionItemSheetKind.UnpaidBooking or ActionItemSheetKind.RefundOwed or ActionItemSheetKind.OverSettled or ActionItemSheetKind.MergeDoublePaid or ActionItemSheetKind.ClassInvitation or ActionItemSheetKind.SpaceInvitation or ActionItemSheetKind.HostingRequest or ActionItemSheetKind.SubstitutionRequest or ActionItemSheetKind.LeaderNeeded or ActionItemSheetKind.WalkInUnmarked:
+            case ActionItemSheetKind.UnpaidBooking or ActionItemSheetKind.RefundOwed or ActionItemSheetKind.OverSettled or ActionItemSheetKind.MergeDoublePaid or ActionItemSheetKind.ClassInvitation or ActionItemSheetKind.SpaceInvitation or ActionItemSheetKind.ContactAsk or ActionItemSheetKind.ContactOffer or ActionItemSheetKind.HostingRequest or ActionItemSheetKind.HallRentalRequest or ActionItemSheetKind.SubstitutionRequest or ActionItemSheetKind.LeaderNeeded or ActionItemSheetKind.WalkInUnmarked:
                 _openAction = row;
                 break;
             case ActionItemSheetKind.Class:
@@ -508,12 +521,12 @@
         Regroup();
     }
 
-    // «Прийняти оплату» on an unpaid booking: the class opens at its page, where the payment is taken.
+    // «Прийняти оплату» on an unpaid booking: the class opens at the pay step of that booking (D52-P1).
     private void AcceptUnpaidPayment(ActionItemRow row)
     {
         _openAction = null;
         if (row.SlotId is { } slotId)
-            Nav.NavigateTo($"/me/event/{slotId}");
+            Nav.NavigateTo($"/me/feed?event={slotId}&pay={row.Item.SubjectId}");
     }
 
     private void Regroup()

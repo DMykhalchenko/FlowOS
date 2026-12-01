@@ -97,6 +97,18 @@ public sealed class MonobankRefundProviderTests
         Assert.Equal(RefundOutcome.ConfirmedSuccess, result.Outcome);
     }
 
+    [Fact]
+    public async Task Refund_WhenMonobankAnswersInsufficientFunds_IsRejectedWithATypedReason()
+    {
+        var (provider, api) = Build();
+        api.CancelAnswer = new MonobankCancelResult("failure", "{}", ErrorCode: "1001");
+
+        var result = await provider.RefundAsync(Reference(), 4200, CancellationToken.None);
+
+        Assert.Equal(RefundOutcome.ConfirmedRejected, result.Outcome);
+        Assert.Equal("monobank.cancel_insufficient_funds", result.FailureCode);
+    }
+
     // An inconclusive call is the case DEC-069-A ruling #6 exists for: the cancel may have executed, so
     // guessing "rejected" here is what refunds a client twice.
     [Fact]

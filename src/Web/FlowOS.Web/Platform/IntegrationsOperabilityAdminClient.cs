@@ -78,6 +78,8 @@ public sealed class IntegrationsOperabilityAdminClient : IPlatformIntegrationsAd
                     g.Provider, g.ErrorCode, g.Count, g.LastOccurredAtUtc))
                 .OrderBy(v => v.StudioName ?? v.TenantId.ToString(), StringComparer.Ordinal)
                 .ThenByDescending(v => v.Count)
+                // #11449 — the studio NAME is the first key, so two studios of one name must not merge their rows: the tenant id, then the failure itself
+                .ThenBy(v => v.TenantId).ThenBy(v => v.Provider).ThenBy(v => v.ErrorCode, StringComparer.Ordinal)
                 .ToList();
 
             return OperabilitySection<IReadOnlyList<IntegrationFailureView>>.Ok(views);

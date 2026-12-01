@@ -19,6 +19,7 @@ using FlowOS.Modules.Scheduling.Application.Hiding;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Profile;
 using Microsoft.Extensions.DependencyInjection;
+using FlowOS.Web.People;
 
 namespace FlowOS.Web.Scheduling;
 
@@ -112,7 +113,10 @@ public sealed record StudioPublicHome(
     OperatingMode OperatingMode = OperatingMode.Rental,
     CatalogRental? Rental = null,
     // D19-S3, #10444 — the keys of the line under the name of the space, in the order the host chose; null reads as none chosen.
-    IReadOnlyList<string>? UnderNameKeys = null)
+    IReadOnlyList<string>? UnderNameKeys = null,
+    // D52-G1, DEC-424 — where the cover (the FIRST of GalleryImages) is cropped around. It is the point of the space's OWN first photo: with an empty gallery the first image is a hall's photo, which has no point, so the centre stands.
+    double CoverFocusX = 0.5,
+    double CoverFocusY = 0.5)
 {
     public IReadOnlyList<string> UnderNameKeysOrEmpty => UnderNameKeys ?? [];
 
@@ -196,8 +200,17 @@ public sealed record StudioPublicConditionGroup(
 
 public sealed record StudioPublicConditions(IReadOnlyList<StudioPublicConditionGroup> Groups);
 
+/// <summary>
+/// D32-K-E3 (DEC-292, #7532) — what a visitor is told about a SUSPENDED space: its name and the contacts the home already shows to anyone. Never the reason, never anything of the owner or the money.
+/// </summary>
+public sealed record PublicSpaceStatus(string Name, string? Telephone, string? StreetAddress, string? AddressLocality, string? AddressNote);
+
 public interface IStudioPublicHomeClient
 {
+    // D32-K-E3 (#7532): the one exception to the single null below — a space whose status is Suspended is told to its visitor on its home. Null for every other case (an active space is read by GetAsync;
+    // a deactivated one, an unknown slug and a withheld review account stay the public 404).
+    Task<PublicSpaceStatus?> GetSpaceStatusAsync(string tenantSlug, CancellationToken cancellationToken) => Task.FromResult<PublicSpaceStatus?>(null);
+
     // Returns null for every reason a visitor is not owed a page — no such slug, suspended, deactivated.
     // ONE null, deliberately: the spec's required-states table makes the studio 404 a *public* 404, so the
     // caller cannot tell "no such studio" from "a studio that is not there right now", and neither can a
@@ -218,6 +231,26 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
     private readonly IServiceScopeFactory _scopeFactory;
 
     public StudioPublicHomeClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    public async Task<PublicSpaceStatus?> GetSpaceStatusAsync(string tenantSlug, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(tenantSlug))
+            return null;
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var tenant = await sp.GetRequiredService<ITenantRepository>()
+            .FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
+        if (tenant is not { Status: TenantStatus.Suspended })
+            return null;
+
+        // A review account's studio does not exist for anybody but that account (DEC-401), suspended or not.
+        if (await sp.GetRequiredService<FlowOS.Modules.Platform.Application.Tenants.IWithheldTenants>().IsWithheldAsync(tenant.Id, cancellationToken).ConfigureAwait(false))
+            return null;
+
+        return new PublicSpaceStatus(tenant.Name, tenant.Telephone, tenant.StreetAddress, tenant.AddressLocality, tenant.AddressNote);
+    }
 
     public async Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
     {
@@ -324,7 +357,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
 
         // #9278 — no row cap: the seven-day strip and the «Розклад» count read their days from this list, so a cap at five
         // left every day after the fifth class empty. The full list stays on /s/{Slug}/classes; here the window bounds it.
-        var shownSlots = slots.OrderBy(s => s.StartUtc).ToList();
+        var shownSlots = slots.OrderBy(s => s.StartUtc).ThenBy(s => s.Id).ToList(); // #11449 — the id keeps classes of one start in one order
 
         var practitionerOwnerIds = shownSlots
             .Where(s => s.InstructorName is null && s.PractitionerOwnerId is not null)
@@ -352,7 +385,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
 
         var rentingTeachers = renterActorIds
             .Select(id => profilesByActor[id])
-            .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            .ByName(p => p.DisplayName, p => p.ActorId.Value) // #11449 — a teacher with no name last; two of one name keep one order
             .Select(p => new StudioPublicTeacher(
                 p.ActorId.Value, p.DisplayName, p.ActorId.Value,
                 renterAvatars.TryGetValue(p.ActorId.Value, out var avatarRef) ? $"/media/{avatarRef}" : null,
@@ -412,7 +445,9 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             await FlowOS.Web.SEO.StudioBusinessFacts.ReadAsync(sp, tenant, cancellationToken).ConfigureAwait(false),
             tenant.OperatingMode,
             await CatalogScheduleReader.RentalOfAsync(sp, tenant, now, cancellationToken).ConfigureAwait(false),
-            conditionsRead.UnderNameKeys);
+            conditionsRead.UnderNameKeys,
+            tenant.Gallery.Count > 0 ? tenant.CoverFocusX : 0.5,
+            tenant.Gallery.Count > 0 ? tenant.CoverFocusY : 0.5);
     }
 
     // #8485 — the halls for rent. The searcher is nobody (an anonymous visitor): «безкоштовно для мене» is not drawn on the public page.

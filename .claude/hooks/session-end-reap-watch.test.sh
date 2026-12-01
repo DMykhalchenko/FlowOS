@@ -109,6 +109,33 @@ case " $owned " in *" $own "*) ok "own_watch_pids finds a watch that IS ours" ;;
 case " $owned " in *" $foreign "*) bad "own_watch_pids claimed a foreign watch (pid $foreign)" ;;
 *) ok "own_watch_pids refuses a watch with a different ancestry" ;; esac
 
+# ------------------------------------------------------------------ takeover advice (flowos-ops#3192)
+# A left-over watch (no claude ancestor) is taken over with --takeover; one held by a LIVE claude is
+# not, and neither text ever names the pkill pattern as a thing to run.
+plant_foreign_decoy
+leftover=$DECOY
+fake_dir="$(mktemp -d)"
+ln -s "$(command -v bash)" "$fake_dir/claude"
+(setsid "$fake_dir/claude" -c "bash -c \"exec -a '$TAG' sleep 30\"; :" >/dev/null 2>&1 &)
+sleep 0.5
+live="$(pgrep -f "$TAG" | grep -vx "$own\|$foreign\|$leftover" | tail -1)"
+cleanup="$cleanup $live"
+rm -rf "$fake_dir"
+if [ -z "$live" ]; then
+  bad "live-session decoy did not start; the advice control never ran"
+else
+  advice_live="$(watch_takeover_advice "$live" RECIPE)"
+  advice_left="$(watch_takeover_advice "$leftover" RECIPE)"
+  case "$advice_live" in *"do NOT take it over"*) ok "advice for a watch under a live session says not to take it over" ;;
+  *) bad "live-session advice was: $advice_live" ;; esac
+  case "$advice_live" in *"--takeover"*) bad "live-session advice still offers --takeover" ;;
+  *) ok "live-session advice offers no takeover" ;; esac
+  case "$advice_left" in *"--takeover"*RECIPE*) ok "advice for a left-over watch names --takeover and the recipe" ;;
+  *) bad "left-over advice was: $advice_left" ;; esac
+  case "$advice_left$advice_live" in *"then pkill"* | *": pkill -f"*) bad "advice tells the session to run pkill" ;;
+  *) ok "advice never tells the session to run pkill" ;; esac
+fi
+
 # ------------------------------------------------------------------ the reaper acts on that answer
 out="$("$HOOK_DIR/session-end-reap-watch.sh" </dev/null 2>&1)"
 rc=$?

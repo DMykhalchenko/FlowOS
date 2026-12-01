@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Queries;
 
@@ -47,7 +48,9 @@ public sealed record PaymentStatusView(
     DateTimeOffset? PayByUtc = null,
     // #10937 B5 — the attempt under this reference is a FAILED Monobank charge whose invoice still accepts a payment (a declined card is retried on the same hosted page): a second checkout must not
     // open beside it, and the same page is handed back instead (CanResumeCheckout).
-    bool FailedAttemptInvoiceLive = false)
+    bool FailedAttemptInvoiceLive = false,
+    // #11046 — the acquirer of the newest attempt under this reference. A checkout that can be RESUMED is handed back whichever acquirer the payer now picks, so a pay step must not offer a choice beside it.
+    PaymentProvider? AttemptProvider = null)
 {
     // Kept as the name every caller already asks by, now derived rather than passed: two fields that must
     // agree about the same row are two chances for them to disagree.
@@ -137,7 +140,7 @@ public sealed class GetPaymentStatusByOrderIdQueryHandler
         // An order with no settlement row at all still answers "nothing settled", but it can state what is
         // owed — the caller asked about money, and the amount due is the knowable part.
         return reported is null
-            ? new PaymentStatusView(null, order.AmountDueKopecks, null, outstanding, attemptUnderThisRef, order.AmountDueKopecks, order.PayByUtc, failedInvoiceLive)
-            : new PaymentStatusView(reported.Status, reported.AmountKopecks, reported.FailureCode, outstanding, attemptUnderThisRef, order.AmountDueKopecks, order.PayByUtc, failedInvoiceLive);
+            ? new PaymentStatusView(null, order.AmountDueKopecks, null, outstanding, attemptUnderThisRef, order.AmountDueKopecks, order.PayByUtc, failedInvoiceLive, lastAttempt?.Provider)
+            : new PaymentStatusView(reported.Status, reported.AmountKopecks, reported.FailureCode, outstanding, attemptUnderThisRef, order.AmountDueKopecks, order.PayByUtc, failedInvoiceLive, lastAttempt?.Provider);
     }
 }

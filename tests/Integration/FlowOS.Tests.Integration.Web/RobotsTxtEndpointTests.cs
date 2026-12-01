@@ -70,7 +70,7 @@ public sealed class AiCrawlerPolicyEndpointTests
             var group = groups.SingleOrDefault(g => g.StartsWith($"User-agent: {agent}\n", StringComparison.Ordinal));
             Assert.True(group is not null, $"{agent} has no group of its own.");
             Assert.Contains("Allow: /\n", group + "\n");
-            foreach (var path in new[] { "/admin/", "/api/", "/account/", "/s/*/book/", "/s/*/buy/", "/events/*/book/", "/b/" })
+            foreach (var path in new[] { "/admin/", "/api/", "/account/", "/s/*/book/", "/s/*/buy/", "/events/*/book/", "/b/", "/gift/" })
                 Assert.Contains($"Disallow: {path}", group);
             Assert.DoesNotContain("Disallow: /\n", group + "\n");
         }

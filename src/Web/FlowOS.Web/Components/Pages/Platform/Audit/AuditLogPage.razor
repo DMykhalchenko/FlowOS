@@ -220,7 +220,7 @@
     {
         get
         {
-            var options = AuditActionCatalog.Keys.Select(k => new PickerOption<string>(k, ActionText(k))).ToList();
+            var options = AuditActionCatalog.Keys.Select(k => new PickerOption<string>(k, ActionText(k))).OrderBy(o => o.Label, StringComparer.CurrentCultureIgnoreCase).ThenBy(o => o.Value, StringComparer.Ordinal).ToList(); // #11449 L4: by the phrase shown, the key last
             if (!string.IsNullOrEmpty(_action) && !AuditActionCatalog.Keys.Contains(_action))
                 options.Add(new PickerOption<string>(_action, _action));
             return options;

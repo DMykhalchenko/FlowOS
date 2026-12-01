@@ -53,6 +53,15 @@ public sealed class Conversation : IHasDomainEvents
     /// <summary>Once either party is erased the conversation is read-only for good.</summary>
     public bool IsReadOnly => ErasedA || ErasedB;
 
+    /// <summary>
+    /// An operator closed this support thread (D52-X41): set by <see cref="CloseSupport"/>, cleared by the next message of the counterpart. «New», «waiting»
+    /// and «answered» are not stored — they are read off the last message — so this is the one fact about the queue that is.
+    /// </summary>
+    public DateTimeOffset? SupportClosedAt { get; private set; }
+
+    /// <summary>The number of the FlowOS issue made from this thread (D52-X41, the mechanism of a feedback's linked issue), or null.</summary>
+    public int? SupportTaskNumber { get; private set; }
+
     public bool IsErased(ConversationParty party) =>
         party == PartyA ? ErasedA : party == PartyB && ErasedB;
 
@@ -68,6 +77,9 @@ public sealed class Conversation : IHasDomainEvents
     {
         if (one == other || (one.IsSpace && other.IsSpace))
             throw new InvalidOperationException("conversations.invalid_parties");
+        // DEC-425: the platform is one fixed party, never an id somebody names (and never with itself: `one == other` above).
+        if ((one.IsPlatform && one.Id != ConversationParty.PlatformId) || (other.IsPlatform && other.Id != ConversationParty.PlatformId))
+            throw new InvalidOperationException("conversations.invalid_parties");
 
         var (a, b) = one.CompareTo(other) <= 0 ? (one, other) : (other, one);
         var conversation = new Conversation(ConversationId.New(), a, b, now);
@@ -76,6 +88,9 @@ public sealed class Conversation : IHasDomainEvents
     }
 
     public bool Includes(ConversationParty party) => party == PartyA || party == PartyB;
+
+    /// <summary>«Підтримка FlowOS» (DEC-425): one side is the platform. In the canonical order the platform is always party B.</summary>
+    public bool IsSupport => PartyA.IsPlatform || PartyB.IsPlatform;
 
     /// <summary>
     /// Stores a message written by <paramref name="author"/> on behalf of <paramref name="onBehalfOf"/>. The caller has
@@ -105,12 +120,39 @@ public sealed class Conversation : IHasDomainEvents
 
         if (basis == WriteBasis.None)
             throw new InvalidOperationException("conversations.no_basis");
+        // DEC-425: the support basis belongs to a support pair and to nothing else — a made-up basis would let a person-to-person thread
+        // skip its own, and a support thread must not rest on a relationship that is not there.
+        if ((basis == WriteBasis.Support) != IsSupport)
+            throw new InvalidOperationException("conversations.basis_mismatch");
 
         var messageText = MessageText.Create(text);
 
         var recipient = onBehalfOf == PartyA ? PartyB : PartyA;
         LastMessageAt = now;
+        // D52-X41: the counterpart writing again reopens a thread an operator closed; the operator writing into it does not.
+        if (IsSupport && !onBehalfOf.IsPlatform)
+            SupportClosedAt = null;
         return Message.Create(Id, author, onBehalfOf, recipient, messageText, now, context);
+    }
+
+    /// <summary>An operator closes the support thread. Idempotent: the first close keeps its time.</summary>
+    public void CloseSupport(DateTimeOffset now)
+    {
+        if (!IsSupport)
+            throw new InvalidOperationException("conversations.not_a_support_thread");
+
+        SupportClosedAt ??= now;
+    }
+
+    /// <summary>Sets the number of the issue made from this thread, or clears it with null.</summary>
+    public void LinkSupportTask(int? number)
+    {
+        if (!IsSupport)
+            throw new InvalidOperationException("conversations.not_a_support_thread");
+        if (number is <= 0)
+            throw new InvalidOperationException("conversations.invalid_task_number");
+
+        SupportTaskNumber = number;
     }
 
     /// <summary>Advances a party's read mark. It only moves forward; an older mark changes nothing and raises nothing.</summary>

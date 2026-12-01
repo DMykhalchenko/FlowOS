@@ -286,7 +286,7 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 
 ## Behaviour
 
-- **Keys (#7567, the boards' labels):** «Знайти заняття» (Учень, outlined) → `/practitioners?intent=learn`; «Почати» (Без Pro, outlined) → `/account/sign-in?mode=register&intent=teach` (#6673: this card is where an independent practitioner starts, so the door promises a practice and routes the new
+- **Keys (#7567, the boards' labels):** «Знайти заняття» (Учень, outlined) → `/practitioners?intent=learn`; «Почати» (Без Pro, outlined) → `/account/sign-in?intent=teach` (#6673: this card is where an independent practitioner starts, so the door promises a practice and routes the new
   account to the teacher facet; a studio has its own `intent=host` entry on the landing hero; see [`../account/sign-in/spec.md`](../account/sign-in/spec.md) → *Registration intent*); «Активувати Pro» (Pro, solid `--cta-fill` — the one primary key of the page) → `/account/sign-in` (owner 2026-10-26): a checkout exists (#4477), but it is **in-app and entitlement-aware**, and this page is anonymous, so it has nobody to charge — an anonymous visitor signs in, then finds «Налаштування → Підписка» in the app. There is no `returnUrl` to the subscription tab: its place in the settings tree depends on the role (`teacher-subscription` or `space-subscription`) and a new visitor has none yet. `/bring-flowos` is the request «bring FlowOS to my space» (DEC-312), not an activation of Pro; it was the key's href until #7567 and no longer is.
 - **Locale:** `FlowLanguageSwitcher` comes from `LandingLayout`'s banner — the page adds nothing and
   must not add a second switcher (AC #4 of #4151 is satisfied by the layout, verified by test).

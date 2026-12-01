@@ -12,9 +12,11 @@
 @inject StudioTime StudioTime
 @inject TimeProvider Time
 @inject IJSRuntime JS
+@inject FlowOS.Web.Offline.IOfflineSnapshotStore OfflineSnapshot
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 <section class="na" aria-labelledby="na-title" data-testid="needs-action">
-    @if (Rows.Count == 0 && !PushRowShown)
+    @if (Rows.Count == 0 && !PushRowShown && !_offer)
     {
         <p class="na-empty" id="na-title">
             <span class="na-empty-ico" aria-hidden="true"><FlowIcon Name="check" Size="18" /></span>
@@ -24,7 +26,7 @@
     else
     {
         @* Board ActualStudent: the title at the left, the count at the right edge (12px, muted), one line under both. *@
-        <h2 class="na-title" id="na-title"><span>@Shared["Actual.Actions.Title"]</span><span class="na-count">@(Rows.Count + (PushRowShown ? 1 : 0))</span></h2>
+        <h2 class="na-title" id="na-title"><span>@Shared["Actual.Actions.Title"]</span><span class="na-count">@(Rows.Count + (PushRowShown ? 1 : 0) + (_offer ? 1 : 0))</span></h2>
         <ul class="na-list">
             @if (PushRowShown)
             {
@@ -41,6 +43,20 @@
                             </span>
                         </span>
                         <span class="na-pill">@(_pushState == "ios-tab" ? Shared["Push.Device.IosHow"] : Shared["Push.Device.Enable"])</span>
+                    </button>
+                </li>
+            }
+            @if (_offer)
+            {
+                @* #11319 (board ActualOfferSnapshot, D52-X19): the one-time offer of an INSTALLED PWA, a row of THIS device like the push row above: «Розклад без інтернету · Увімкнути». One action and no
+                   «Не зараз» — it goes when it is turned on, or by itself after 30 days; a browser tab never sees it. *@
+                <li class="na-offer" data-testid="offline-offer-row">
+                    <button type="button" class="na-row" @onclick="EnableOfflineSnapshotAsync">
+                        <span class="na-disc na-disc--offer" aria-hidden="true"><FlowIcon Name="download" Size="18" /></span>
+                        <span class="na-what">
+                            <span class="na-name na-name--whole">@Shared["Offline.Offer.Title"]</span>
+                        </span>
+                        <span class="na-pill">@Shared["Offline.Offer.Enable"]</span>
                     </button>
                 </li>
             }
@@ -79,6 +95,11 @@
                 @* D17-L2 / DEC-208: the word of money on a disc is ₴, not a card — a card reads as a payment that arrived (bug #9021). *@
                 <span class="na-glyph">₴</span>
             }
+            else if (row.Item.Type == ActionItemType.RefundOwed)
+            {
+                @* #11760 (board ActualTeacherMoney): a refund owed is the same ring as the other money rows, with «↩» in it, the glyph «Оплати» draws for the same refund. *@
+                <span class="na-glyph">↩</span>
+            }
             else
             {
                 <FlowIcon Name="@ActionItemPresentation.Icon(row.Item.Type)" Size="18" />
@@ -106,13 +127,22 @@
                 {
                     <span class="na-when">@when</span>
                 }
-                @if (!string.IsNullOrEmpty(row.Title))
+                @if (row.RefundKopecks is { } refund)
                 {
-                    <span class="@(string.IsNullOrEmpty(When(row.Item)) ? "na-name na-name--whole" : "na-name") @(Note(row) is null ? null : "na-name--lead")">@row.Title</span>
+                    @* #11758 (board ActualTeacherMoney): a refund with no class to name it says who is owed and how much, on one line. *@
+                    <span class="na-name na-name--payer">@row.Title</span>
+                    <span class="na-figure">@AdminMoneyDisplay.FormatCompact(refund)</span>
                 }
-                @if (Note(row) is { } note)
+                else
                 {
-                    <span class="na-note">@note</span>
+                    @if (!string.IsNullOrEmpty(row.Title))
+                    {
+                        <span class="@(string.IsNullOrEmpty(When(row.Item)) ? "na-name na-name--whole" : "na-name") @(Note(row) is null ? null : "na-name--lead")">@row.Title</span>
+                    }
+                    @if (Note(row) is { } note)
+                    {
+                        <span class="na-note">@note</span>
+                    }
                 }
             </span>
         }
@@ -123,6 +153,7 @@
     private string? _pushState;
     private bool _pushHidden = true;
     private bool _pushHowOpen;
+    private bool _offer;
     private double _pushTouchStartX;
     private bool PushRowShown => !_pushHidden && _pushState is "default" or "ios-tab";
 
@@ -141,8 +172,35 @@
             _pushState = "unsupported";
         }
 
-        if (PushRowShown)
+        try
+        {
+            if (ActorId is { } actor && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PwaOfflineSnapshot))
+                _offer = await OfflineSnapshot.OfferShownAsync(actor);
+        }
+        catch (Exception ex) when (ex is Microsoft.JSInterop.JSException or Microsoft.JSInterop.JSDisconnectedException)
+        {
+            _offer = false;
+        }
+
+        if (PushRowShown || _offer)
             StateHasChanged();
+    }
+
+    // The tap is the person's choice: it switches the snapshot on (written on the next live load of the schedule) and the row is gone.
+    private async Task EnableOfflineSnapshotAsync()
+    {
+        if (ActorId is not { } actor)
+            return;
+
+        _offer = false;
+        try
+        {
+            await OfflineSnapshot.SetEnabledAsync(actor, true);
+        }
+        catch (Exception)
+        {
+            // The device side is best-effort and the row is already gone: a failed switch is not worth the circuit; the setting in «Безпека» is the other way in.
+        }
     }
 
     private async Task PushTappedAsync()
@@ -183,12 +241,16 @@
         }
     }
 
+    /// The person whose device this is — the one-time offer of the offline snapshot is theirs. Null: no offer.
+    [Parameter] public Guid? ActorId { get; set; }
+
     [Parameter, EditorRequired] public IReadOnlyList<ActionItemRow> Rows { get; set; } = [];
 
     /// The row was pressed. The page decides where the action opens: a sheet on a phone, the panel on the right from 768 (D14-H6).
     [Parameter] public EventCallback<ActionItemRow> OnOpen { get; set; }
 
-    private string Tone(ActionItemDto item) => ActionItemPresentation.Tone(item, Time.GetUtcNow());
+    // #11760 (board ActualTeacherMoney): a refund owed is a terracotta ring on «Актуальне» only; the shared tone is what «Сповіщення» reads too, and no board asks that page for a terracotta refund.
+    private string Tone(ActionItemDto item) => item.Type == ActionItemType.RefundOwed ? ActionItemPresentation.ToneUrgent : ActionItemPresentation.Tone(item, Time.GetUtcNow());
 
     // The time of the class when the item has one, otherwise the deadline; today is the bare time, another day carries its weekday.
     private string When(ActionItemDto item)
@@ -239,9 +301,12 @@
         if (row.Item.Type != ActionItemType.PaymentAwaiting)
             return null;
 
+        // #11783 (board ActualTeacherMoneyPartly) — a seat that has paid part of its price says what is still owed instead of «не оплачено».
+        var left = row is { OrderAmountKopecks: not null, OwedKopecks: > 0 } ? AdminMoneyDisplay.FormatCompact(row.OwedKopecks.Value) : null;
         var state = row.Item.DeadlineUtc is { } deadline
-            ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Actions.UnpaidUntil"].Value, StudioTime.ToDisplay(deadline).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture))
-            : Shared["Actual.Actions.Unpaid"].Value;
+            ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared[left is null ? "Actual.Actions.UnpaidUntil" : "Actual.Actions.PartlyUntil"].Value,
+                left is null ? [StudioTime.ToDisplay(deadline).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture)] : [left, StudioTime.ToDisplay(deadline).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture)])
+            : left is null ? Shared["Actual.Actions.Unpaid"].Value : string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Actions.Partly"].Value, left);
         return string.IsNullOrWhiteSpace(row.PayerName) ? state : $"{row.PayerName} · {state}";
     }
 

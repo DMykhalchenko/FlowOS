@@ -79,6 +79,13 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     public IReadOnlyCollection<PractitionerDiscipline> Disciplines => _disciplines.AsReadOnly();
     public IReadOnlyCollection<MediaRef> Gallery => _gallery.AsReadOnly();
 
+    // D52-G1, DEC-424 — where the cover (the FIRST photo) is cropped around, for both of its shapes. Two columns, a point and not a rectangle; the centre until the owner touches the photo.
+    public double CoverFocusX { get; private set; } = 0.5;
+
+    public double CoverFocusY { get; private set; } = 0.5;
+
+    public CoverFocus CoverFocus => CoverFocus.From(CoverFocusX, CoverFocusY);
+
     // #5514 — the practitioner's own accounts elsewhere, rendered as the last region of /p/{slug}. Held in
     // the canon render order (SocialNetwork's own declaration order) rather than insertion order, so the
     // public page and the editor iterate one order neither of them has to define. At most one link per
@@ -339,22 +346,22 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
 
     // Replaces the whole set (the editor saves it as one). The four sensitive audiences are refused until the privacy review of
     // DEC-354 is recorded (PractitionerAudiences.Sensitive → Neutral); anything else unknown is refused too.
-    public void SetAudiences(IReadOnlyCollection<string> audienceKeys, DateTimeOffset now)
+    public void SetAudiences(IReadOnlyCollection<string> audienceKeys, DateTimeOffset now, bool allowSensitive = false)
     {
         EnsureNotDeleted();
 
         var keys = audienceKeys.Select(k => k?.Trim() ?? string.Empty).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         foreach (var key in keys)
         {
-            if (PractitionerAudiences.Sensitive.Contains(key, StringComparer.OrdinalIgnoreCase))
+            if (!allowSensitive && PractitionerAudiences.Sensitive.Contains(key, StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException("practitioner.audience_not_yet_available");
 
-            if (!PractitionerAudiences.Neutral.Contains(key, StringComparer.OrdinalIgnoreCase))
+            if (!PractitionerAudiences.All.Contains(key, StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException("practitioner.audience_unknown");
         }
 
         // Stored in the catalogue's own order, so the editor and /p read one order.
-        var ordered = PractitionerAudiences.Neutral.Where(n => keys.Contains(n, StringComparer.OrdinalIgnoreCase)).ToList();
+        var ordered = PractitionerAudiences.All.Where(n => keys.Contains(n, StringComparer.OrdinalIgnoreCase)).ToList();
         _audiences.Clear();
         _audiences.AddRange(ordered);
         AddDomainEvent(new PractitionerAudiencesSet(ActorId, Id, ordered, now));
@@ -468,7 +475,9 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
         if (existing.IsEmpty)
             throw new InvalidOperationException("practitioner.gallery_item_not_found");
 
+        var cover = CoverKey();
         _gallery.Remove(existing);
+        ResetFocusWhenCoverChanged(cover);
     }
 
     // #9377, DEC-177, D52-P7 — the gallery is an ordered list whose FIRST photo is the cover of the profile hero and the tile the drum opens on; there is no second «default» to keep in step with it. Reordering takes the whole new
@@ -483,9 +492,35 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
             || order.Any(o => _gallery.All(g => g.Key != o.Key)))
             throw new InvalidOperationException("practitioner.gallery_order_invalid");
 
+        var cover = CoverKey();
         var byKey = _gallery.ToDictionary(g => g.Key, StringComparer.Ordinal);
         _gallery.Clear();
         _gallery.AddRange(order.Select(o => byKey[o.Key]));
+        ResetFocusWhenCoverChanged(cover);
+    }
+
+    /// <summary>The cover's point of interest. A photo that is not the cover has none, so a gallery with no photo refuses it.</summary>
+    public void SetCoverFocus(CoverFocus focus)
+    {
+        EnsureNotDeleted();
+
+        if (_gallery.Count == 0)
+            throw new InvalidOperationException("practitioner.cover_focus_no_cover");
+
+        CoverFocusX = focus.X;
+        CoverFocusY = focus.Y;
+    }
+
+    private string? CoverKey() => _gallery.Count == 0 ? null : _gallery[0].Key;
+
+    // A point belongs to a photo: when another photo becomes the cover (a removal, a reorder) the new one starts at the centre (D52-X34).
+    private void ResetFocusWhenCoverChanged(string? coverBefore)
+    {
+        if (!string.Equals(coverBefore, CoverKey(), StringComparison.Ordinal))
+        {
+            CoverFocusX = 0.5;
+            CoverFocusY = 0.5;
+        }
     }
 
     // #6090, DEC-137 §4/§6 — this module's step of an operator-initiated account merge: the retired

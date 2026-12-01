@@ -22,6 +22,7 @@ public sealed class RelationshipsDbContext : DbContext
     public DbSet<SessionInterestRequest> SessionInterestRequests => Set<SessionInterestRequest>();
     public DbSet<TeacherStudentInvitation> TeacherStudentInvitations => Set<TeacherStudentInvitation>();
     public DbSet<CollaborationRecommendation> CollaborationRecommendations => Set<CollaborationRecommendation>();
+    public DbSet<ContactRequest> ContactRequests => Set<ContactRequest>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -37,5 +38,6 @@ public sealed class RelationshipsDbContext : DbContext
         builder.ApplyConfiguration(new SessionInterestRequestConfiguration());
         builder.ApplyConfiguration(new TeacherStudentInvitationConfiguration());
         builder.ApplyConfiguration(new CollaborationRecommendationConfiguration());
+        builder.ApplyConfiguration(new ContactRequestConfiguration());
     }
 }

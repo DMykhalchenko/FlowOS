@@ -225,6 +225,13 @@ public sealed class MonobankApiClient : IMonobankApiClient
                 _logger.LogWarning(
                     "Monobank cancel for invoice {InvoiceId} (extRef {ExtRef}) answered {StatusCode}: {Body} — unresolved.",
                     invoiceId, extRef, (int)response.StatusCode, error);
+
+                // #11291 — errCode 1001 «insufficient funds» is monobank saying the acquiring balance cannot cover the
+                // refund: nothing moved, so it is a definite refusal, not an unresolved call (measured on prod: two
+                // attempts held the order's refund slot for 24 h, then read as a LiqPay failure).
+                if (response.StatusCode == System.Net.HttpStatusCode.BadRequest && ReadErrorCode(error) == InsufficientFundsErrorCode)
+                    return new MonobankCancelResult("failure", error, InsufficientFundsErrorCode);
+
                 return null;
             }
 
@@ -278,6 +285,22 @@ public sealed class MonobankApiClient : IMonobankApiClient
 
     // { "status": "processing", "createdDate": ..., "modifiedDate": ... } — the two dates are monobank's
     // own bookkeeping and name nothing we correlate on, so only the status is read.
+    private const string InsufficientFundsErrorCode = "1001";
+
+    private static string? ReadErrorCode(string body)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<ErrorResponse>(body)?.ErrCode;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private sealed record ErrorResponse([property: JsonPropertyName("errCode")] string? ErrCode);
+
     private sealed record CancelResponse(
         [property: JsonPropertyName("status")] string? Status);
 }

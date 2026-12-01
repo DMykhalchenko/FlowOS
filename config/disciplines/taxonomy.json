@@ -141,8 +141,8 @@
     { "name": "Climbing",           "element": "Wood",  "nameUk": "Скелелазіння",            "nameEn": "Climbing",           "direction": "skills",        "family": "" },
     { "name": "Horse Riding",       "element": "Earth", "nameUk": "Верхова їзда",            "nameEn": "Horse Riding",       "direction": "skills",        "family": "" },
 
-    { "name": "Sound Healing",      "element": "Metal", "nameUk": "Звукова терапія",         "nameEn": "Sound Healing",      "direction": "mind-breath",   "family": "" },
-    { "name": "Art Therapy",        "element": "Water", "nameUk": "Арт-терапія",             "nameEn": "Art Therapy",        "direction": "psychological-support", "family": "art-therapy" },
+    { "name": "Sound Healing",      "element": "Metal", "nameUk": "Звукові практики",       "nameEn": "Sound Healing",      "direction": "mind-breath",   "family": "" },
+    { "name": "Art Therapy",        "element": "Water", "nameUk": "Арт-практики",           "nameEn": "Art Therapy",        "direction": "psychological-support", "family": "art-therapy" },
 
     { "name": "Mathematics",        "element": "Metal", "nameUk": "Математика",              "nameEn": "Mathematics",        "direction": "skills",        "family": "" },
     { "name": "Chess",              "element": "Metal", "nameUk": "Шахи",                    "nameEn": "Chess",              "direction": "skills",        "family": "" }

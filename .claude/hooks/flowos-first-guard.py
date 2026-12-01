@@ -401,7 +401,7 @@ def _is_pr_creation(name, rest):
     return False
 
 
-def _git(args):
+def _git(args, timeout=3):
     """Run `git <args>` and return stripped stdout, or None on any failure.
 
     Fail-open by construction (AGENTS.md → Evidence: "unknown is not a claim") — a guard that
@@ -411,7 +411,7 @@ def _git(args):
     """
     try:
         result = subprocess.run(
-            ["git", *args], capture_output=True, text=True, timeout=3
+            ["git", *args], capture_output=True, text=True, timeout=timeout
         )
     except Exception:
         return None
@@ -420,22 +420,67 @@ def _git(args):
     return result.stdout.strip()
 
 
-def _behind_main_count():
-    """How many commits `origin/main` (falling back to a local `main`) has that HEAD lacks.
+_HEAD_FLAGS = ("--branch", "--head", "-H")
 
-    None means "could not measure" (no git, detached HEAD, HEAD already on main, no `main`
-    ref at all) — never treated as "0 behind". Prefers `origin/main` since that is what the
-    merge gate actually compares against; falls back to a local `main` for a host that has
-    not fetched yet, on the theory that a stale local `main` still ancestors true main and so
-    undercounts rather than false-alarms.
+
+def _named_head(argv):
+    """The head branch a PR-creation command names — `--branch <b>` (`flowos`), `--head <b>` /
+    `-H <b>` (`gh`, where `owner:branch` is allowed) — or None when it names none.
+
+    The reminder must measure the PR's head, not the checkout: `flowos pr open --branch <head>` is
+    the documented shape for a PR whose head is not the branch the shell stands on (a worktree, a
+    cross-repo PR), and counting the checkout there said «27/32 behind» about a head that was 3 behind
+    (flowos-ops#3126).
     """
-    branch = _git(["rev-parse", "--abbrev-ref", "HEAD"])
-    if not branch or branch in ("main", "HEAD"):
-        return None
+    for i, tok in enumerate(argv):
+        for flag in _HEAD_FLAGS:
+            if tok == flag and i + 1 < len(argv):
+                value = argv[i + 1]
+            elif tok.startswith(flag + "=") and flag.startswith("--"):
+                value = tok.split("=", 1)[1]
+            else:
+                continue
+            value = value.split(":", 1)[-1].strip()
+            return value or None
+    return None
+
+
+def _behind_main_count(head=None):
+    """How many commits `origin/main` (falling back to a local `main`) has that the PR's head lacks.
+
+    `head` is the branch the command names (`_named_head`); None means the checked-out branch.
+    None back means "could not measure" (no git, detached HEAD, the head already is `main`, a named
+    head that exists neither locally nor on `origin`, no `main` ref at all) — never treated as "0
+    behind". Prefers `origin/main` since that is what the merge gate actually compares against; falls
+    back to a local `main` for a host that has not fetched yet, on the theory that a stale local
+    `main` still ancestors true main and so undercounts rather than false-alarms.
+    """
+    if head:
+        if head in ("main", "HEAD"):
+            return None
+        head_ref = next(
+            (
+                ref
+                for ref in (head, f"origin/{head}")
+                if _git(["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"])
+                is not None
+            ),
+            None,
+        )
+        if head_ref is None:
+            return None
+    else:
+        branch = _git(["rev-parse", "--abbrev-ref", "HEAD"])
+        if not branch or branch in ("main", "HEAD"):
+            return None
+        head_ref = "HEAD"
+    # A count against a main nobody fetched is the count of the last fetch, not of now. A failed fetch
+    # (offline, no origin) changes nothing: the count below then reads the refs as they are.
+    _git(["fetch", "--quiet", "origin", "main"], timeout=4)
     for ref in ("origin/main", "main"):
         if _git(["rev-parse", "--verify", "--quiet", ref]) is None:
             continue
-        count = _git(["rev-list", "--count", f"HEAD..{ref}"])
+        count = _git(["rev-list", "--count", f"{head_ref}..{ref}"])
         if count is not None and count.isdigit():
             return int(count)
         return None
@@ -451,12 +496,14 @@ def _stale_base_reminder(subcmds):
     philosophy: a guard that over-blocks gets switched off, costing every rule in the file).
     """
     resolved = [_resolve(argv) for argv in subcmds]
-    if not any(
-        name is not None and _is_pr_creation(name, rest)
+    creations = [
+        rest
         for name, rest, _override, _token in resolved
-    ):
+        if name is not None and _is_pr_creation(name, rest)
+    ]
+    if not creations:
         return None
-    behind = _behind_main_count()
+    behind = _behind_main_count(_named_head(creations[0]))
     if not behind:
         return None
     return PR_STALE_BASE_REMIND.format(n=behind)

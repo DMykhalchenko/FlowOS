@@ -1,3 +1,4 @@
+using NSubstitute;
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -48,6 +49,8 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         JSInterop.SetupVoid("flowosGalleryReorder.detach", _ => true);
         JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
         JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult(_cropResult);
+        // D52-G1, DEC-424: the cover's screen hands back the point the person tapped («fx,fy»).
+        JSInterop.Setup<string>("flowosCrop.focus", _ => true).SetResult("0.25,0.75");
     }
 
     [Fact]
@@ -71,8 +74,8 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
 
         var cut = RenderBody();
 
-        cut.WaitForAssertion(() => Assert.Contains("2", cut.Find(".pge-sub").TextContent));
-        Assert.Contains("12", cut.Find(".pge-sub").TextContent);
+        cut.WaitForAssertion(() => Assert.Contains("2", cut.Find(".ge-sub").TextContent));
+        Assert.Contains("12", cut.Find(".ge-sub").TextContent);
     }
 
     [Fact]
@@ -84,7 +87,7 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gre-add")));
         Assert.Empty(cut.FindAll(".gre-tile"));
-        Assert.Contains("cover", cut.Find(".pge-sub").TextContent);
+        Assert.Contains("cover", cut.Find(".ge-sub").TextContent);
     }
 
     // The editor stages the order and the removals; nothing reaches the server until «Зберегти».
@@ -330,20 +333,46 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
 
     // D52-P7 (4): the first photo is the cover and is framed by its hero (3:4); every other photo is framed freely.
     [Fact]
-    public void TheFirstPhotoIsFramedByTheHero_AndEveryOtherPhotoIsFramedFreely()
+    public void TheFirstPhotoIsTheCoverWithAPoint_AndEveryOtherPhotoIsFramedFreelyWithout()
     {
         _client.GalleryRefs = [];
         var empty = RenderBody();
         empty.WaitForAssertion(() => Assert.Single(empty.FindAll(".gre-add")));
-        Assert.Equal(CropShape.Portrait, empty.FindComponent<FlowUpload>().Instance.CropShape);
-        Assert.False(string.IsNullOrWhiteSpace(empty.FindComponent<FlowUpload>().Instance.CropLabel));   // «Кадр обкладинки» for the cover
+        var cover = empty.FindComponent<FlowUpload>().Instance;
+        Assert.Equal(CropShape.Free, cover.CropShape);   // one editor for every photo (D52-X34), no rectangle of its own for the cover
+        Assert.True(cover.CoverMode);
 
         _client.GalleryRefs = ["p.abc.def1"];
         var filled = RenderBody();
         filled.WaitForAssertion(() => Assert.Single(filled.FindAll(".gre-img")));
         var upload = filled.FindComponent<FlowUpload>().Instance;
         Assert.Equal(CropShape.Free, upload.CropShape);
-        Assert.Null(upload.CropLabel);
+        Assert.False(upload.CoverMode);
+    }
+
+    // D52-G1, DEC-424: the point tapped on the first photo is stored with it; a photo that is not the cover has none to store.
+    [Fact]
+    public void TheCoversPoint_IsWrittenWithTheFirstPhoto_AndNotWithTheNext()
+    {
+        var focus = Services.GetRequiredService<ICoverFocusClient>();
+        _client.GalleryRefs = [];
+        var first = RenderBody();
+        first.WaitForAssertion(() => Assert.NotEmpty(first.FindAll("input[type=file]")));
+
+        PickAndConfirm(first);
+
+        first.WaitForAssertion(() => Assert.Single(first.FindAll(".gre-img")));
+        focus.Received(1).SetPractitionerCoverFocusAsync(_actorId, 0.25, 0.75, Arg.Any<CancellationToken>());
+
+        focus.ClearReceivedCalls();
+        _client.GalleryRefs = ["p.abc.def1"];
+        var second = RenderBody();
+        second.WaitForAssertion(() => Assert.NotEmpty(second.FindAll("input[type=file]")));
+
+        PickAndConfirm(second);
+
+        second.WaitForAssertion(() => Assert.Equal(2, second.FindAll(".gre-img").Count));
+        focus.DidNotReceiveWithAnyArgs().SetPractitionerCoverFocusAsync(default, default, default, default);
     }
 
     // D52-P7 (6): the limits are said inside the «Додати» tile BEFORE a file is chosen, whatever the number of photos (boards GalleryEdit, GalleryEditEmpty), and
@@ -357,8 +386,8 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
 
         var cut = RenderBody();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gre-add .pge-add-hint")));
-        var lines = cut.FindAll(".gre-add .pge-add-hint > span").Select(l => l.TextContent).ToList();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gre-add .ge-add-hint")));
+        var lines = cut.FindAll(".gre-add .ge-add-hint > span").Select(l => l.TextContent).ToList();
         Assert.Equal(3, lines.Count);
         Assert.Contains("JPEG, PNG, WebP", lines[0]);
         Assert.Contains((PhotoLimits.MaxBytes / (1024 * 1024)).ToString(), lines[1]);
@@ -372,10 +401,10 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
     {
         var cut = RenderBody();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pge[data-fu-host] > [data-testid=fu-opening]")));
-        Assert.Single(cut.FindAll(".pge[data-fu-host] > [data-testid=fu-open-failed]"));
-        Assert.Single(cut.FindAll(".pge[data-fu-host] > [data-testid=fu-no-answer]"));
-        Assert.Single(cut.FindAll(".pge[data-fu-host] > [data-testid=fu-prepare-failed]"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ge[data-fu-host] > [data-testid=fu-opening]")));
+        Assert.Single(cut.FindAll(".ge[data-fu-host] > [data-testid=fu-open-failed]"));
+        Assert.Single(cut.FindAll(".ge[data-fu-host] > [data-testid=fu-no-answer]"));
+        Assert.Single(cut.FindAll(".ge[data-fu-host] > [data-testid=fu-prepare-failed]"));
         Assert.Empty(cut.FindAll(".gre-add [data-testid=fu-opening], .gre-add [data-testid=fu-no-answer], .gre-add [data-testid=fu-open-failed], .gre-add [data-testid=fu-prepare-failed]"));
     }
 
@@ -386,8 +415,10 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         var cut = RenderBody();
 
         cut.WaitForAssertion(() => Assert.Equal(12, cut.FindAll(".gre-img").Count));
-        Assert.Empty(cut.FindAll("input[type=file]"));
+        // The «Додати» tile and its input are gone; the edit door (no trigger, hidden, opened by a tap on a photo) stays so a full gallery can still be edited.
+        Assert.Empty(cut.FindAll(".gre-add input[type=file]"));
         Assert.Empty(cut.FindAll(".gre-add"));
+        Assert.Single(cut.FindAll(".ge-edit-door[hidden] input[type=file]"));
     }
 
     private static string FindRepoRoot()

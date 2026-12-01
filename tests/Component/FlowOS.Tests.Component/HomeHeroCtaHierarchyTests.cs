@@ -10,7 +10,7 @@ namespace FlowOS.Tests.Component;
 // (`lp-final`) is gone (owner 2026-10-26): the page ends with the trust block's closing card, asserted in LandingTrustTests.
 public sealed class HomeHeroCtaHierarchyTests : FlowOSTestContext
 {
-    private const string TeachHref = "/account/sign-in?mode=register&intent=teach";
+    private const string TeachHref = "/account/sign-in?intent=teach";
     private const string LearnHref = "/practitioners?intent=learn";
 
     [Fact]
@@ -38,12 +38,12 @@ public sealed class HomeHeroCtaHierarchyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void FirstScreen_SubtitleCarriesBothVersions_AndTheNoCommissionClaim()
+    public void FirstScreen_HasOneSubtitle_AtEveryWidth_WithTheNoCommissionClaim()
     {
         var cut = Render<Home>();
 
-        Assert.NotEmpty(cut.Find(".lp-hero-lede-desk b").TextContent);
-        Assert.NotEmpty(cut.Find(".lp-hero-lede-phone b").TextContent);
+        Assert.NotEmpty(cut.Find(".lp-hero-lede b").TextContent);
+        Assert.Empty(cut.FindAll(".lp-hero-lede-phone, .lp-hero-lede-desk"));
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Application.Entitlements;
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
@@ -216,6 +217,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             return sender;
         });
 
+        Services.AddScoped(_ => _actorBooking);
         Services.AddScoped(_ => new CreateBookingHandler(PassThroughBookingRepository()));
         Services.AddScoped(_ => WaitlistRepository());
         Services.AddScoped(_ => new JoinWaitlistHandler(WaitlistRepository(), PassThroughBookingRepository()));
@@ -575,6 +577,42 @@ public sealed class BookingPageTests : FlowOSTestContext
             Arg.Is<string>(u => u.EndsWith("/b/return/return-key-1", StringComparison.Ordinal) && !u.Contains("issued-token", StringComparison.Ordinal)), Arg.Any<CancellationToken>());
     }
 
+    // Prod 2026-11-25 — on a space with an accent colour the pay step («Місце заброньовано. Сплатіть …») painted the accent over the whole page: its key carried the accent
+    // fill, an absolutely positioned SVG, and only `.bk-sheet .bk-confirm-btn--accent` is `position: relative`, while this step is a `.bk-shell` state. The pay step keeps
+    // the tinted pill; no accent fill is drawn outside the sheet.
+    [Fact]
+    public async Task OnASpaceWithAnAccent_ThePayStepDrawsNoAccentFillOutsideTheSheet()
+    {
+        var phone = AccountPhoneKey.TryCreate("+380671237555", out var key) ? key : throw new InvalidOperationException();
+        var codes = Substitute.For<IPhoneVerificationCodeRepository>();
+        codes.FindLatestAsync(phone, PhoneOtpPurpose.UnauthenticatedBooking, Arg.Any<CancellationToken>())
+            .Returns(PhoneVerificationCode.Issue(phone, PhoneOtpPurpose.UnauthenticatedBooking, "123456", TimeProvider.System.GetUtcNow()));
+        var tenantStatus = Substitute.For<ITenantStatusQuery>();
+        tenantStatus.IsBookingOpenAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
+        var eventDetail = Substitute.For<IEventDetailClient>();
+        eventDetail.InitiateGuestBookingPaymentAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new OnlineCheckoutResult(PaymentProvider.Monobank, Guid.NewGuid(), null, null, "https://pay.example/invoice"));
+        _trialPolicy = Policy(TrialPricingMode.Discounted, 30_000);
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var detail = BookableDetail() with { AccentHex = "#58733a", AccentInkHex = "#f8f3ea" };
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser(),
+            eventDetail: eventDetail, payments: new ConnectedOptionalPayments(timing: PaymentTimingPolicy.Required),
+            tenantStatus: tenantStatus, phoneCodes: codes);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+        await cut.Find(".flow-switch").ClickAsync(new());
+        await SubmitPhoneAsync(cut, "+380671237555", "Ada Lovelace");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=code]")));
+        cut.Find("input[name=code]").Change("123456");
+        await cut.Find(".bk-guest-form .bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-pay-prompt")));
+        var payKey = cut.Find("a.bk-confirm-btn");
+        Assert.Empty(payKey.QuerySelectorAll("svg"));
+        Assert.DoesNotContain("bk-confirm-btn--accent", payKey.ClassName);
+        Assert.Empty(cut.FindAll(".bk-shell svg.akf"));
+    }
+
     // #7408 — «Абонемент» needs an account to hold it, so the way choice shows only while the registration
     // switch is on; the CRM-only no-account path keeps its minimal auto-resolve and offers no radio.
     [Fact]
@@ -656,15 +694,19 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         await SubmitPhoneAsync(cut, "+380671237020");
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("form[action='/public/book/register'] input[name=Code]")));
-        var keyed = cut.Find(".bk-guest-form").TextContent.Replace("+380671237020", "N");
+        var keyed = WithoutResendCountdown(cut.Find(".bk-guest-form").TextContent.Replace("+380671237020", "N"));
 
         await cut.Find(".bk-guest-form button.bk-back-link").ClickAsync(new());
         await SubmitPhoneAsync(cut, "+380671237021");
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("form[action='/public/book/register'] input[name=Code]")));
-        var held = cut.Find(".bk-guest-form").TextContent.Replace("+380671237021", "N");
+        var held = WithoutResendCountdown(cut.Find(".bk-guest-form").TextContent.Replace("+380671237021", "N"));
 
         Assert.Equal(keyed, held);
     }
+
+    // The code step draws a live resend countdown («1:00», then «0:59»): two captures taken a moment apart can straddle a second and differ in nothing the test is about (it failed once on CI: «in 1:00» against «in 0:59»).
+    private static string WithoutResendCountdown(string text) =>
+        System.Text.RegularExpressions.Regex.Replace(text, @"\b\d+:\d{2}\b", "T");
 
     // #6230 review — a name typed for a number that turned out NEW, then backed out of, must not ride along on a
     // sign-in's form: the door's refusal redirect carries it back, and a non-empty name there restores the
@@ -850,6 +892,119 @@ public sealed class BookingPageTests : FlowOSTestContext
         SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
         10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline, EventType: eventType);
 
+    // #11751 / DEC-276 — a teacher's class in this studio's hall (ActorRoute): booked as the person's own actor. No studio client, membership or trial.
+    private readonly FlowOS.Web.Booking.IVenuelessBookingClient _actorBooking = Substitute.For<FlowOS.Web.Booking.IVenuelessBookingClient>();
+
+    private static PublicSlotDetail RentedHallDetail() => BookableDetail() with
+    {
+        Owner = SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())),
+        ActorRoute = true,
+    };
+
+    private (IRenderedComponent<BookingPage> Cut, IClientRepository Clients) RenderRentedHall(PublicSlotDetail detail, ClaimsPrincipal user)
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        // The viewer the studio would find if it were asked: linked, and under a Free-mode trial policy.
+        var clients = Substitute.For<IClientRepository>();
+        clients.FindByLinkedActorAsync(Tenant, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns(Client.CreateLinked(Tenant, new PlatformActorId(ActorId), "student@example.com"));
+        _trialPolicy = Policy(TrialPricingMode.Free);
+        _actorBooking.BookAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+            .Returns(new VenuelessBookingDto(Guid.NewGuid(), ActorId, SlotId, "Confirmed", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch));
+        var tenantStatus = Substitute.For<ITenantStatusQuery>();
+        tenantStatus.IsBookingOpenAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), user, clientRepository: clients, tenantStatus: tenantStatus);
+        return (cut, clients);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SignedIn_ClassInARentedHall_IsBookedOnTheActorRoute_WithNoStudioClient(bool confidential)
+    {
+        var (cut, clients) = RenderRentedHall(RentedHallDetail() with { Confidential = confidential }, StudentUser());
+        JSInterop.Setup<BookingPage.CapturedAttribution?>("flowosAttribution.get")
+            .SetResult(new BookingPage.CapturedAttribution("instagram", null, null, null, null, null));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")));
+
+        await cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")[^1].ClickAsync(new());   // «На місці»
+        await cut.Find(".bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        await _actorBooking.Received(1).BookAsync(
+            SlotId, new PlatformActorId(ActorId), Arg.Is<AttributionInfo?>(a => a.HasValue && a.Value.UtmSource == "instagram"), Arg.Any<CancellationToken>());
+        await clients.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+        await clients.DidNotReceiveWithAnyArgs().FindByLinkedActorAsync(default!, default!, default);
+    }
+
+    [Fact]
+    public void SignedIn_ClassInARentedHall_OffersNoFirstClass_AndNamesTheMembershipAsNotCovering()
+    {
+        var (cut, _) = RenderRentedHall(RentedHallDetail(), StudentUser());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-pay-way")));
+        Assert.Empty(cut.FindAll(".bk-trial-badge"));
+        Assert.DoesNotContain(cut.FindAll(".bk-pay-way-name"), e => e.TextContent.Contains("First class", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("doesn’t apply to this class", cut.Find(".bk-pay-way--muted .bk-pay-way-why").TextContent);
+    }
+
+    [Fact]
+    public void Guest_ClassInARentedHall_IsOfferedTheFullPriceOnly()
+    {
+        var (cut, _) = RenderRentedHall(RentedHallDetail(), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-guest-form .bk-pay-way")));
+        Assert.Empty(cut.FindAll("[data-testid=membership-from]"));
+        Assert.Contains("350", cut.Find(".bk-confirm-btn").TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("booking.class_is_full", ".bk-taken")]
+    [InlineData("schedule.slot_not_bookable", ".bk-error-box")]
+    [InlineData("booking.slot_not_found", ".bk-error-box")]
+    public async Task SignedIn_ClassInARentedHall_SaysWhyTheActorRouteRefused(string code, string surface)
+    {
+        var (cut, _) = RenderRentedHall(RentedHallDetail(), StudentUser());
+        _actorBooking.BookAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+            .Returns<VenuelessBookingDto>(_ => throw new InvalidOperationException(code));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")));
+
+        await cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")[^1].ClickAsync(new());
+        await cut.Find(".bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(surface)));
+        Assert.DoesNotContain("Something went wrong", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(cut.FindAll(".bk-success-box"));
+    }
+
+    // The guest door books on the actor route and lands here with `?booked=`: asking who owns that booking must not mint the studio a client.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReturnWithAnActorBooking_OnAClassInARentedHall_RecognisesItsOwnerOnly_AndMintsNoStudioClient(bool own)
+    {
+        var holder = own ? ActorId : Guid.NewGuid();
+        var booking = FlowOS.Modules.Booking.Domain.Entities.Booking.CreateForActorOnTenantSlot(
+            new PlatformActorId(holder), Tenant, new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(SlotId),
+            slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: DateTimeOffset.UnixEpoch.AddDays(1), nowUtc: DateTimeOffset.UnixEpoch);
+        var bookingLookup = Substitute.For<IBookingRepository>();
+        bookingLookup.FindAsync(Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.BookingId>(), Tenant, Arg.Any<CancellationToken>()).Returns(booking);
+        var clients = Substitute.For<IClientRepository>();
+        var eventDetail = Substitute.For<IEventDetailClient>();
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(RentedHallDetail() with { PriceKopecks = 0 }, AlreadyStarted: false), StudentUser(),
+            startUri: $"/s/demo-studio/book/{SlotId}?booked={booking.Id.Value}",
+            eventDetail: eventDetail, clientRepository: clients, bookingLookup: bookingLookup);
+
+        cut.WaitForAssertion(() => Assert.Equal(own, cut.FindAll(".bk-success-box").Count > 0));
+        if (!own)
+            Assert.NotEmpty(cut.FindAll(".bk-confirm-btn"));
+        clients.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
     private bool _botConfigured = true;
     private TenantTrialPolicy? _trialPolicy;
 
@@ -1017,6 +1172,41 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".bk-guest-register"));
         Assert.Empty(cut.FindAll(".bk-guest-news"));
         Assert.Single(cut.FindAll(".bk-sheet .bk-consent-line"));
+    }
+
+    // #11765 (boards SpaceBookPractitioner): the consent line of a teacher's class does not say the space sees the person's name and phone, no space client exists.
+    [Fact]
+    public void ConsentLine_OnTheActorRoute_DoesNotSayTheSpaceSeesThePerson()
+    {
+        var practitioners = BookableDetail() with { Owner = SlotOwner.Practitioner(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid())), ActorRoute = true };
+
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(practitioners, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-sheet .bk-consent-line")));
+        Assert.Contains("FlowOS Terms", cut.Find(".bk-sheet .bk-consent-line").TextContent);
+        Assert.DoesNotContain("The space sees", cut.Find(".bk-sheet .bk-consent-line").TextContent);
+    }
+
+    // The route, not the owner (review of the PR): a teacher's class in a hall that is NOT on the actor route (the flag off, not confidential) is booked as a studio client, and the space does see the person.
+    [Fact]
+    public void ConsentLine_OfAPractitionersClassOffTheActorRoute_StillSaysTheSpaceSeesThePerson()
+    {
+        var practitioners = BookableDetail() with { Owner = SlotOwner.Practitioner(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid())), ActorRoute = false };
+
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(practitioners, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-sheet .bk-consent-line")));
+        Assert.Contains("The space sees your name and phone", cut.Find(".bk-sheet .bk-consent-line").TextContent);
+    }
+
+    // The control: a studio's class keeps the sentence, so the test above cannot pass for a line that never had it.
+    [Fact]
+    public void ConsentLine_OfAStudiosClass_StillSaysTheSpaceSeesThePerson()
+    {
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-sheet .bk-consent-line")));
+        Assert.Contains("The space sees your name and phone", cut.Find(".bk-sheet .bk-consent-line").TextContent);
     }
 
     // The control: a studio's own class still offers it, on by default (D28-B1).
@@ -1429,12 +1619,13 @@ public sealed class BookingPageTests : FlowOSTestContext
     [Theory]
     [InlineData("booking.slot_not_open_for_booking")]
     [InlineData("booking.class_already_started")]
-    [InlineData("booking.email_not_confirmed")]
     [InlineData("booking.phone_not_confirmed")]
     // #7012 — the fifth sibling: the tenant launch gate, reachable at submit since this issue.
     [InlineData("tenant.booking_not_open")]
     // #2452 — the sixth: a duplicate payment order id (prod, 2026-10-16: payment.order_id_exists).
     [InlineData("payment.order_id_exists")]
+    // #11379 — the seventh: the booker's contact matches a studio client linked to another account.
+    [InlineData("crm.client_already_linked_to_different_actor")]
     public void VisitorReachableRefusal_IsExplained_NotUnexplained(string key)
     {
         JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
@@ -1576,6 +1767,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddScoped(_ => new PublicBookingCircuitClientIp());
 
         // Invoked only by a test that clicks Confirm (#3881); the price/badge tests below never do.
+        Services.AddScoped(_ => _actorBooking);
         Services.AddScoped(_ => new CreateBookingHandler(PassThroughBookingRepository()));
         Services.AddScoped(_ => WaitlistRepository());
         Services.AddScoped(_ => new JoinWaitlistHandler(WaitlistRepository(), PassThroughBookingRepository()));
@@ -2336,6 +2528,36 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Contains("first in the queue", cut.Markup, StringComparison.Ordinal);
         Assert.EndsWith("/classes", cut.Find("a.bk-cancelled-cta").GetAttribute("href"));
         Assert.Empty(cut.FindAll(".bcl-link"));
+    }
+
+    // #11765 (board CancelDonePractitioner): on the actor route the cancelled state says the teacher alone sees it, no space client exists; off it (the flag off, a studio booking) the studio sees it as before.
+    [Theory]
+    [InlineData(true, "Olena can see the cancellation")]
+    [InlineData(false, "Olena and the studio can see the cancellation")]
+    public void CancelDone_OfAPractitionersClass_FollowsTheRoute_OnTheActorRouteTheTeacherAloneSeesIt(bool actorRoute, string expectedRow)
+    {
+        var bookingId = Guid.NewGuid();
+        var eventDetail = OwnedBookingEventDetail(bookingId, owes: false);
+        var start = new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        eventDetail.GetAsync(SlotId, Arg.Any<CancellationToken>()).Returns(new EventDetailViewModel(
+            SlotId, "Hatha Yoga", start, start.AddHours(1), "Demo Studio", Guid.NewGuid(), "Teacher", null, 10, 5,
+            "BookingOpen", null, null, CancellationWindow: TimeSpan.FromHours(4)));
+        eventDetail.CancelAsync(SlotId, bookingId, "student_cancelled", Arg.Any<CancellationToken>()).Returns(CancelOutcome.Cancelled);
+        var priced = PricedLookup().Detail! with
+        {
+            Owner = SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())),
+            InstructorName = "Olena",
+            ActorRoute = actorRoute,
+        };
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(priced, AlreadyStarted: false), StudentUser(), eventDetail: eventDetail, payments: new DisconnectedOptionalPayments());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bcl-link")));
+
+        cut.Find(".bcl-link").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Booking cancelled", cut.Find(".bk-success-title").TextContent));
+        var rows = cut.FindAll(".bk-cancelled-row").Select(e => e.TextContent).ToList();
+        Assert.Contains(expectedRow, rows);
+        Assert.Equal(actorRoute, !rows.Any(r => r.Contains("studio", StringComparison.OrdinalIgnoreCase)));
     }
 
     // A booking that was paid and is cancelled inside the free window also says what comes back.

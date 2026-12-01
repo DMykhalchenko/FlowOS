@@ -203,6 +203,24 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         Assert.Equal("Later hatha", cut.Find(".bw-class-name").TextContent);
     }
 
+    // D30-K3 / D30-W1 (#7516, board Widget) — the schedule says whose clock and what it holds, names the first two days, and has no queue key: a full class is not in the list at all.
+    [Fact]
+    public void TheSchedule_SaysTheStudiosCityAndThatOnlyFreeSeatsAreListed_AndNamesTodayAndTomorrow()
+    {
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes:
+        [
+            Class("Hatha", 0, 20, Olena, "Olena"),
+            Class("Evening hatha", 1, 19, Olena, "Olena"),
+        ]);
+
+        Assert.Equal("Kyiv · only free seats", cut.Find(".bw-sub").TextContent.Trim());
+        var days = cut.FindAll(".bw-day small").Select(d => d.TextContent.Trim()).ToList();
+        Assert.Equal(["Today", "Tomorrow"], days.Take(2));
+        Assert.DoesNotContain("Today", days.Skip(2));
+        Assert.DoesNotContain("queue", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("У чергу", cut.Markup, StringComparison.Ordinal);
+    }
+
     // The read spills into a fifteenth calendar day; the strip has fourteen. A class there must not be
     // counted in a step's rows and then be impossible to choose.
     [Fact]
@@ -426,9 +444,8 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll("input[name=widget-code]"));
     }
 
-    // «Зайнято» returns to the class list, re-read — seats are never kept.
+    // A class that closed returns to the class list, re-read — seats are never kept. (A seat that was TAKEN while the form was filled has its own screen, below.)
     [Theory]
-    [InlineData("booking.class_is_full", "This class is now full. Pick another.")]
     [InlineData("booking.class_already_started", "Booking for this class has closed. Pick another.")]
     public void AClassThatCanNoLongerBeBooked_ReturnsToTheList_ReRead_WithTheReason(string refusal, string message)
     {
@@ -446,6 +463,98 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal("Classes", Title(cut)));
         Assert.Equal(message, cut.Find(".bw-error").TextContent);
         _client.Received(2).GetAsync("sintez", Arg.Any<CancellationToken>());
+    }
+
+    // D30-K4 (board WidgetBookTaken): the last seat went while the form was filled — the plate, the way to the queue ON /s as a real link, and the way back to the classes. Not the list with an error above it.
+    [Fact]
+    public void ALastSeatTakenAfterSending_ShowsThePlate_AndALinkToTheQueueOnTheBookingPage()
+    {
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+        var proof = Proof();
+        _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+            .Returns(WidgetBookingResult.Refused("booking.class_is_full"));
+
+        ToCodeStep(cut);
+        cut.Find("input[name=widget-code]").Change("123456");
+        cut.Find("#bw-form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=widget-taken]")));
+        Assert.Contains("The last seat has just been taken", cut.Find("[data-testid=widget-taken]").TextContent);
+        var queue = cut.Find("a.bw-confirm");
+        Assert.Equal($"/s/sintez/book/{hatha.SlotId}", queue.GetAttribute("href"));
+        Assert.Equal("_blank", queue.GetAttribute("target"));
+        Assert.Contains("Join the queue on the FlowOS site", queue.TextContent);
+        Assert.Empty(cut.FindAll(".bw-error"));
+        // No queue key inside the frame: the queue is a page of /s.
+        Assert.Empty(cut.FindAll("button.bw-confirm"));
+
+        cut.Find("button.bw-link").Click();
+        cut.WaitForAssertion(() => Assert.Equal("Classes", Title(cut)));
+    }
+
+    // D30-K1 (board WidgetBook): booking is the consent, said before the key that books, and the line adds that an account can be made AFTER the booking. The legal pages open outside the frame.
+    [Fact]
+    public void TheFormSaysThatBookingIsTheConsent_AndThatAnAccountCanBeMadeAfter_WithLinksThatLeaveTheFrame()
+    {
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+
+        ToCodeStep(cut);
+
+        var line = cut.Find("[data-testid=widget-consent]");
+        Assert.Contains("An FlowOS account can be created after you book.", line.TextContent);
+        Assert.Equal(["/terms", "/privacy"], line.QuerySelectorAll("a").Select(a => a.GetAttribute("href")!).ToArray());
+        Assert.All(line.QuerySelectorAll("a"), a => Assert.Equal("_blank", a.GetAttribute("target")));
+    }
+
+    // D30-K1 / ADR-0024: a frame holds no cookie, so nothing in it can make or sign into an account — no switch, no e-mail field, no «create an account» checkbox on any step of the form.
+    [Fact]
+    public void NoStepOfTheForm_HasAnAccountSwitch_AnEmailField_OrACheckbox()
+    {
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+
+        cut.Find(".bw-class").Click();
+        AssertNoAccountControls(cut);
+        _booking.SubmitPhoneAsync("0671234567", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new WidgetPhoneResult(WidgetPhoneStep.NeedName, null, "+380671234567"));
+        cut.Find("input[name=widget-phone]").Change("0671234567");
+        cut.Find("#bw-form").Submit();
+        AssertNoAccountControls(cut);
+        Assert.NotEmpty(cut.FindAll("input[name=widget-name]"));
+    }
+
+    private static void AssertNoAccountControls(IRenderedComponent<BookingWidgetPage> cut)
+    {
+        Assert.Empty(cut.FindAll("[role=switch]"));
+        Assert.Empty(cut.FindAll("input[type=checkbox]"));
+        Assert.Empty(cut.FindAll("input[type=email]"));
+        Assert.Empty(cut.FindAll("input[name*=mail i]"));
+    }
+
+    // D30-K1 (board WidgetBookDone): the confirmed screen offers the account as a link OUT, after the booking.
+    [Fact]
+    public void TheConfirmedScreen_OffersTheAccountAsALinkOutOfTheFrame()
+    {
+        var hatha = Class("Hatha", 1, 9, Olena, "Olena");
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
+        var proof = Proof();
+        _booking.VerifyAsync("+380671234567", "123456", Arg.Any<CancellationToken>()).Returns(new WidgetVerifyResult(proof, null));
+        _booking.BookAsync("sintez", hatha.SlotId, proof, "Olha", Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
+            .Returns(new WidgetBookingResult(true, null, WidgetSettlement.PayAtStudio, 35000));
+
+        ToCodeStep(cut);
+        cut.Find("input[name=widget-code]").Change("123456");
+        cut.Find("#bw-form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Contains("You're booked", cut.Markup));
+        var link = cut.Find("[data-testid=widget-create-account]");
+        Assert.Equal("/account/sign-in", link.GetAttribute("href"));
+        Assert.Equal("_blank", link.GetAttribute("target"));
+        Assert.Equal("Create an account", link.TextContent.Trim());
+        AssertNoAccountControls(cut);
     }
 
     [Fact]

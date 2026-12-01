@@ -72,13 +72,15 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
 
         var profiles = await _db.PractitionerProfiles
             .Where(p => !internalActors.Contains(p.ActorId))
-            .OrderBy(p => p.Id)
+            // order-free: sorted below, in memory, after the filters that EF cannot translate and before Skip/Take (#11449)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
         return [.. profiles
             .Where(p => !PractitionerSlug.LooksLikePhone(p.Slug.Value))
             .Where(p => p.Disciplines.Any(d => string.Equals(d.Name, disciplineName, StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(p => p.Id.Value)
             .Skip(skip)
             .Take(take)];
     }
@@ -182,8 +184,11 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
             filtered = filtered.Where(p => p.DisplayName.Contains(needle, StringComparison.OrdinalIgnoreCase));
         }
 
+        // #11449 — by the name the card shows, the id last: the order was the id, a Guid, so WHICH teachers a window of 24 held was arbitrary,
+        // and the public JSON endpoint pages with Skip over this very sequence.
         return filtered
-            .OrderBy(p => p.Id.Value)
+            .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(p => p.Id.Value)
             .Skip(skip)
             .Take(take)
             .ToList();

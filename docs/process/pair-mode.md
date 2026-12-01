@@ -22,13 +22,20 @@ No question: a message to the partner in the team chat; a PR in `flowos-ops` for
 
 ## Minimum before a push
 
-«Avoid extra builds» is stated as a floor, because skipping suites turned `main` red four times in one day (the architecture ratchet after a CSS removal #10676, the domain-rejection guard #10618, xUnit2029 under strict warnings #10683/#10686, the flag mirror):
+**Local work is bounded; CI does the heavy runs** (owner ruling 2026-11-25, `docs/process/ci-cd-restructure-design.md` §3.2). The previous floor here — a strict non-incremental build of every touched project, Architecture, and sometimes the strict solution build and the whole Component suite — was the same work CI repeats on the PR and again on `main`, and on the slower machine of the pair it took 20–30 minutes per push. The owner merges before CI to save runners, so `main` is the gate. Its red reaches the chat as `main.red`, derived from the GitHub Actions run of `main` since flowos-ops#3160.
 
-- the **strict build** (`-p:FlowOsStrictWarnings=true --no-incremental`) of every touched project AND its test project;
-- the **unit project of every module touched** (the flag mirror lives in `Unit.BuildingBlocks.Application`);
-- **`tests/Architecture`** for anything under `src/Web/**`. About two minutes, and it is what CI runs.
+Before a push, run **only what fits in a couple of minutes on the slowest machine of the pair**:
 
-The «extra» build is a full solution build — except when the change reaches beyond the projects it touched: analyzer-only diagnostics (RCS1213 «unused member» and the like) appear only in the strict non-incremental SOLUTION build CI runs, so run it once when you removed or renamed a member, or changed a DI registration or a constructor (the test projects that build their own containers). `.claude/rules/learned-gotchas.md` adds the handler and error-code checklists and does not restate this floor.
+- an incremental build of the touched projects (`dotnet build <project>`), so the change compiles;
+- the unit tests of the module you touched (`--filter` to the class when the project is large).
+
+Do the rest by **reading, not running** — it costs nothing and prevents most reds. Use the checklists in `.claude/rules/learned-gotchas.md` and `learned-tests-and-build.md`: grep `tests/` for the old name, selector or key; add a new handler to `HandlerScopeAllowlist.txt`; register a new error code in all three places. The strict solution build, `tests/Architecture`, Component and Integration run in CI.
+
+After the push:
+
+- **The PR's `ci` verdict is yours to read when it arrives** (`ci.pr_verdict` in the chat). Red: the fix is the next PR, at once.
+- **`main.red` names the commit.** The author of the merge that turned it red fixes it first and announces in `#work` with the PR number.
+- **A test run you need to see before CI** (a test you are writing, a flaky one you are chasing) is a targeted `--filter` run, never the whole project.
 
 ## Blockers
 
@@ -58,7 +65,7 @@ The browser reaches the dev server over a **non-secure origin**, so `serviceWork
 
 - **A question asked once and not answered is not asked again** (flowos-ops#2942). The silence is the answer to the default: state it in one line, act on it, and write the decision where the owner will see it — the issue or the PR — in a form that is easy to reverse. The owner answers by objecting. Asking the same thing in every reply costs the owner a read each time and moves no work. **Except what stays the owner's** — prod, secrets (sops), money, product decisions, board ratification, the protected core: there an unanswered question is neither acted on nor restated. The work moves to something that does not need the answer, and the question stays on the issue.
 - **A missing grant is said as the one thing needed, not as a choice**: the exact command or permission (`! gh auth refresh -h github.com -s project` — a command that changes credentials, so the owner runs it: the `!` prefix runs it in the owner's session), what it unlocks, and what happens next. «Which do you want?» is for a decision; a grant is not one. A method the owner already decided in the plan on the issue is not decided again.
-- **An automatic event that changes nothing gets no reply**: a watch line about another session, a CI verdict on someone else's PR, a deploy restart, an echo of your own message. Say something only when your state changed or an action is yours; a wait is not restated. A line that only says «nothing to do, still waiting for X» is the noise this section exists to remove. **«Gets no reply» means no text: end the turn empty.** A sentence that says the event changes nothing («automatic event, no action needed») is itself the status this rule removes — measured on the transcripts (`scripts/pair-chatter-count.py`, flowos-ops#2942): after this rule was merged, one session still wrote 34 such sentences in answer to 59 events, each following the rule to the letter, while other sessions answered events with an empty turn (5 of them in the same two days), so it can be done.
+- **An automatic event that changes nothing gets no reply**: a watch line about another session, a CI verdict on someone else's PR, a deploy restart, an echo of your own message. Say something only when your state changed or an action is yours; a wait is not restated. A line that only says «nothing to do, still waiting for X» is the noise this section exists to remove. **«Gets no reply» means no text: end the turn empty — unless the harness will not accept an empty turn** (flowos-ops#3177: it answers «[Your previous response had no visible output. Please continue and produce a user-visible response.]», seen twice on 2026-11-25). Then the turn is not empty and not a status either: first a tool call that does real work on the open item (`flowos pr checks <N>`, `flowos review list`, the next step of the task); with none to make, ONE line naming the open item and the next move in a few words, never «nothing changed». A sentence that says the event changes nothing («automatic event, no action needed») is itself the status this rule removes — measured on the transcripts (`scripts/pair-chatter-count.py`, flowos-ops#2942): after this rule was merged, one session still wrote 34 such sentences in answer to 59 events, each following the rule to the letter, while other sessions answered events with an empty turn (5 of them in the same two days), so it can be done.
 
 ## Starting a pair session
 

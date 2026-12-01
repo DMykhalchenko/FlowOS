@@ -47,4 +47,8 @@ public sealed record FeedSlotDto(
     bool LeaderReplaced = false,
     // DEC-255 D21-S1 (#7432, board ActualSubst) — the class still has no replacement for a leader who cannot come: a request is awaited, or the last one was declined or lapsed. Only the host's
     // feed says it (the host is who is looking for one); every other producer leaves it false.
-    bool SeekingReplacement = false);
+    bool SeekingReplacement = false,
+    // #7673 — the leader's confidentiality switch (ScheduleSlot.Confidential), set only by the producers that need it (GetSlotsByIdsQuery, for the visit counts and the overview); every other leaves it false.
+    bool Confidential = false,
+    // #11745 — the person who owns the class when it is a practitioner's own (in a hall or not); null for a studio's class. Set only by GetSlotsByIdsQuery, for the payment rules a teacher keeps herself.
+    Guid? PractitionerOwnerActorId = null);

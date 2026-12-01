@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using System.Security.Claims;
 using FlowOS.Modules.Platform.Infrastructure.Billing;
 using FlowOS.Web.Components.Layout;
@@ -162,7 +163,7 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         var cut = RenderLayout(authenticated: false);
 
         Assert.Single(cut.FindAll("header.lp-nav a[href='/account/sign-in']"));
-        Assert.Empty(cut.FindAll("header.lp-nav a[href='/account/sign-in?mode=register']"));
+        Assert.Empty(cut.FindAll("header.lp-nav a[href*='register']"));
     }
 
     // #6836 (supersedes #6704/#6730's order) — wordmark, then «Викладачі», then the right group:
@@ -516,6 +517,23 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         }
 
         throw new InvalidOperationException($"Could not locate {relativePath}.");
+    }
+
+    // #7533 (D32-L1) — the cookie notice is mounted only where the GTM container is set, so the footer's way back into its manager is too:
+    // without a container the button would open nothing.
+    [Theory]
+    [InlineData("GTM-TEST1", 1)]
+    [InlineData("", 0)]
+    public void TheFooter_OffersTheCookieManager_OnlyWhereTheGtmContainerIsSet(string container, int expected)
+    {
+        Services.AddSingleton<IConfiguration>(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["Analytics:Gtm:ContainerId"] = container })
+                .Build());
+
+        var cut = RenderLayout(authenticated: false);
+
+        Assert.Equal(expected, cut.FindAll("footer button[data-cc-open]").Count);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderLayout(bool authenticated)

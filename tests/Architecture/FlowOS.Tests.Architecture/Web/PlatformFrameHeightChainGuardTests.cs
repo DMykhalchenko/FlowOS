@@ -37,6 +37,20 @@ public sealed class PlatformFrameHeightChainGuardTests
             $"`{selector}` must carry `{declaration}` OUTSIDE any @media: the frame hands the page its height at phone width too (#10571).");
     }
 
+    /// <summary>
+    /// A page that is not a list scrolls as a whole in the content area, so its frame is as tall as the page. At `height: 100%` the frame kept the height of the area while the
+    /// page overflowed it, and the content area's reserve for the dock and its fade (its padding-bottom) lay after the frame's box and not after the page: the end of every such page
+    /// came to rest under the fade on a phone (measured 2026-11-26: the studio card, a 576 px frame under 1032 px of content, its last line below the fade's top).
+    /// </summary>
+    [Fact]
+    public void AFrameOfAPageThatIsNotAList_IsAsTallAsThePage()
+    {
+        var block = Rule(string.Empty, ".plf:not(:has(.flow-list-page))");
+
+        Assert.Contains("height: auto", block, StringComparison.Ordinal);
+        Assert.Contains("height: 100%", Rule(string.Empty, ".plf"), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void OnAPhone_TheDetailTakesTheHeightOfTheFrame()
     {

@@ -36,6 +36,85 @@ public sealed class PaymentTests
         Assert.Single(p.DomainEvents.OfType<PaymentCompleted>());
     }
 
+    // #11072 — the trailing digits of the card the provider confirmed: set once on a settled charge, never on anything else.
+    [Fact]
+    public void RecordCardLastDigits_OnACompletedPayment_KeepsThem()
+    {
+        var p = Pending();
+        p.MarkCompleted("callback_data", Now);
+
+        p.RecordCardLastDigits("4417");
+
+        Assert.Equal("4417", p.CardLastDigits);
+    }
+
+    [Fact]
+    public void RecordCardLastDigits_IsSetOnceAndNeverOverwritten()
+    {
+        var p = Pending();
+        p.MarkCompleted("callback_data", Now);
+        p.RecordCardLastDigits("4417");
+
+        p.RecordCardLastDigits("0001");
+
+        Assert.Equal("4417", p.CardLastDigits);
+    }
+
+    [Fact]
+    public void RecordCardLastDigits_OnAPaymentThatIsNotSettled_KeepsNothing()
+    {
+        var pending = Pending();
+        var failed = Pending();
+        failed.MarkFailed("payment.provider_failed", "callback_data", Now);
+
+        pending.RecordCardLastDigits("4417");
+        failed.RecordCardLastDigits("4417");
+
+        Assert.Null(pending.CardLastDigits);
+        Assert.Null(failed.CardLastDigits);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("7")]
+    [InlineData("12345")]
+    [InlineData("44*7")]
+    [InlineData("44 7")]
+    public void RecordCardLastDigits_WithSomethingThatIsNotTwoToFourDigits_KeepsNothing(string? digits)
+    {
+        var p = Pending();
+        p.MarkCompleted("callback_data", Now);
+
+        p.RecordCardLastDigits(digits);
+
+        Assert.Null(p.CardLastDigits);
+    }
+
+    [Fact]
+    public void Erase_ClearsTheCardDigits_AndReportsChangedOnce()
+    {
+        var p = Pending();
+        p.MarkCompleted("callback_data", Now);
+        p.RecordCardLastDigits("4417");
+
+        Assert.True(p.Erase(Now));
+        Assert.Null(p.CardLastDigits);
+        Assert.False(p.Erase(Now));
+    }
+
+    [Fact]
+    public void RecordCardLastDigits_AfterTheErasure_KeepsNothing()
+    {
+        var p = Pending();
+        p.MarkCompleted("callback_data", Now);
+        p.Erase(Now);
+
+        p.RecordCardLastDigits("4417");
+
+        Assert.Null(p.CardLastDigits);
+    }
+
     [Fact]
     public void MarkCompleted_FromCompleted_Throws()
     {
@@ -255,6 +334,59 @@ public sealed class PaymentTests
         var ex = Assert.Throws<InvalidOperationException>(() => p.MarkReversedByProvider("{}", Now));
 
         Assert.Equal("payment.refund_requires_completed", ex.Message);
+    }
+
+    // D52-X17 / #11261 — «Зарахувати»: the host keeps a payment that arrived after a refusal. RefundOwed (for exactly that reason) becomes Completed, the owed-back marks leave, one event says so, and a replay is silent.
+    private static Payment LateSettled()
+    {
+        var p = Pending();
+        p.AttachMonobankInvoice(new MonobankInvoiceId("inv_credit"), "https://pay.monobank.ua/inv_credit", Now);
+        p.MarkFailedByMonobank("mono.decline", "{}", Now);
+        p.LapseAfterFailure(Now);
+        p.MarkCompletedByMonobankAfterFailure("{}", Now);
+        p.ClearDomainEvents();
+        return p;
+    }
+
+    [Fact]
+    public void CreditLateSettlement_MovesTheRowToCompleted_AndClearsTheOwedBackMarks()
+    {
+        var p = LateSettled();
+
+        p.CreditLateSettlement(Now.AddHours(1));
+
+        Assert.Equal(PaymentStatus.Completed, p.Status);
+        Assert.Null(p.RefundReason);
+        Assert.Null(p.RefundOwedAt);
+        Assert.Equal(Now.AddHours(1), p.CreditedAt);
+        Assert.Single(p.DomainEvents.OfType<LateSettlementCredited>());
+        Assert.Empty(p.DomainEvents.OfType<MonobankPaymentCompleted>());
+    }
+
+    [Fact]
+    public void CreditLateSettlement_OnAnAlreadyCreditedRow_IsSilent()
+    {
+        var p = LateSettled();
+        p.CreditLateSettlement(Now);
+        p.ClearDomainEvents();
+
+        p.CreditLateSettlement(Now.AddHours(1));
+
+        Assert.Equal(Now, p.CreditedAt);
+        Assert.Empty(p.DomainEvents);
+    }
+
+    [Fact]
+    public void CreditLateSettlement_RefusesARowThatIsNotOwedBackForALateSettlement()
+    {
+        var pending = Pending();
+        Assert.Equal("payment.credit_requires_late_settlement", Assert.Throws<InvalidOperationException>(() => pending.CreditLateSettlement(Now)).Message);
+
+        var ordinaryRefundOwed = Pending();
+        ordinaryRefundOwed.MarkCompleted("{}", Now);
+        ordinaryRefundOwed.MarkRefundOwed(RefundOwedReason.BookingCancelled, Now);
+        Assert.Equal("payment.credit_requires_late_settlement", Assert.Throws<InvalidOperationException>(() => ordinaryRefundOwed.CreditLateSettlement(Now)).Message);
+        Assert.Equal(PaymentStatus.RefundOwed, ordinaryRefundOwed.Status);
     }
 
     [Fact]

@@ -25,8 +25,11 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // NotificationTarget.Resolve, never substituted into body text (same reason the host legs below
         // never list it).
         ["booking.confirmed"] = ["ClassName", "When", "Where", "DeliveredTo"],
+        // #11647 — the studio-less twin: also the price, and the place is the free text the teacher gave.
+        [BookingConfirmedNotificationHandler.StudioLessTemplateKey] = ["ClassName", "When", "Where", "Price", "DeliveredTo"],
         // #5623 — the upcoming-class reminder (24h/2h before start).
         ["booking.reminder.upcoming"] = ["ClassName", "When"],
+        ["booking.reminder.leader"] = ["ClassName", "When"],
         // #6553 — the participant's own half of BookingCancelled. No DeliveredTo: unlike booking.confirmed,
         // the recipient can be a bare platform actor with no CRM client to read an email off of, and the
         // address is resolved at send time regardless (EmailNotificationDispatchWorker.ResolveAddressAsync) —
@@ -107,6 +110,7 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // DunningStopped/DunningRestarted are not here, same reason as Suspended/TrialExpired/DiscountExpired
         // above: no `.Body.Templated` exists for them, so no entry belongs here either.
         [SubscriptionNotificationTemplateKeys.TrialExtended] = ["Days", "NewTrialEndsAt"],
+        [SubscriptionNotificationTemplateKeys.GraceGranted] = ["Days", "GraceUntil"],
         [SubscriptionNotificationTemplateKeys.CancellationScheduled] = ["EffectiveAt"],
         [SubscriptionNotificationTemplateKeys.InvoiceSettlementConfirmed] = ["Reference"],
 

@@ -62,6 +62,18 @@ public sealed class FeedDayMarkerTests
         Assert.False(FeedDayMarkerRule.ShouldMarkDays(FeedRole.Student, oneDay, Studio));
     }
 
+    // #11665, owner 28.11 — «Запити» of the teacher is the one cell that dates a single day too: its rows say a time and nothing about the day, and a request the
+    // teacher has not answered must say which day it is for.
+    [Fact]
+    public void DayMarkers_InTheTeachersRequests_AppearEvenWhenEveryRowFallsOnOneDay()
+    {
+        IFeedItem[] oneDay = [new Row(Now), new Row(Now.AddHours(1))];
+
+        Assert.True(FeedDayMarkerRule.ShouldMarkDays(FeedRole.SessionInterest, oneDay, Studio));
+        Assert.True(FeedDayMarkerRule.ShouldMarkDays(FeedRole.SessionInterest, oneDay[..1], Studio));
+        Assert.False(FeedDayMarkerRule.ShouldMarkDays(FeedRole.SessionInterest, [], Studio));
+    }
+
     // #6190 — FlowFeedToolbar's period scope now delegates its own «зараз»-axis question to this same
     // Timeless split (`FeedDayMarkerRule.HasTimelineAxis`) instead of keeping a second, narrower role
     // list, so the two gates can no longer silently disagree. Enumerated over every FeedRole so a role

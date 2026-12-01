@@ -25,7 +25,9 @@ public sealed record BookingWidgetClass(
     string? TeacherAvatarUrl,
     string? Discipline,
     bool Online,
-    bool Individual);
+    bool Individual,
+    // #7673 (D52-X10 Q3) — a confidential class draws the bit «Є місця» in place of the fill dots, and its Booked is already the collapsed 0 (the producer never reports a count of it).
+    bool Confidential = false);
 
 public sealed record BookingWidgetView(
     string Slug,
@@ -89,6 +91,7 @@ public sealed class BookingWidgetClient : IBookingWidgetClient
         var classes = slots
             .Where(s => s.Status == PublicClassStatus.Open && s.BookedCount < s.Capacity && s.StartUtc > now)
             .OrderBy(s => s.StartUtc)
+            .ThenBy(s => s.Id) // #11449
             .Select(s => new BookingWidgetClass(
                 s.Id, s.Title, s.StartUtc, s.EndUtc, s.Capacity, s.BookedCount, s.PriceKopecks,
                 s.InstructorId,
@@ -96,10 +99,12 @@ public sealed class BookingWidgetClient : IBookingWidgetClient
                 string.IsNullOrEmpty(s.TeacherAvatarRef) ? null : $"/media/{s.TeacherAvatarRef}",
                 string.IsNullOrWhiteSpace(s.Discipline) ? null : s.Discipline,
                 Online: s.Format == "Online",
-                Individual: s.EventType == "Individual"))
+                Individual: s.EventType == "Individual",
+                Confidential: s.Confidential))
             .ToList();
 
+        var (colour, ink) = WidgetColours.For(settings.ColourHex, settings.InkHex, tenant.Accent);
         return new BookingWidgetView(
-            tenant.Slug, tenant.Name, settings.ColourHex, settings.InkHex, settings.FirstStep, classes);
+            tenant.Slug, tenant.Name, colour, ink, settings.FirstStep, classes);
     }
 }

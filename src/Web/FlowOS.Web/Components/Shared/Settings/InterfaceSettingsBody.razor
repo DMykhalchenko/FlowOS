@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* «Інтерфейс» (board SettingsInterface, D52-K12): the feel of the interface — one row, «Звук натискань», a switch that is ON by default. The setting is the attribute data-press-sound on <html> (press-sound.js) and the
-   account's claim (UiPreferenceEndpoints); the switch reads and writes both through flowosPressSound. *@
+@* «Інтерфейс» (board SettingsInterface, D52-K12): the feel of the interface — two rows, «Звук натискань» (D52-K12) and «Звук сповіщень» (D52-X32), each a switch that is ON by default. A setting is an attribute on <html> (data-press-sound by press-sound.js,
+   data-notify-sound by sounds.js) and a claim of the account (UiPreferenceEndpoints); a switch reads and writes both through its script (flowosPressSound, flowosSounds). *@
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> Shared
 
@@ -12,11 +12,19 @@
     </span>
     <FlowSwitch Checked="_on" OnToggle="ToggleAsync" aria-label="@Shared["InterfaceSettings.PressSound"].Value" data-testid="press-sound-switch" />
 </div>
+<div class="ifs-row">
+    <span class="ifs-what">
+        <span class="ifs-name">@Shared["InterfaceSettings.NotifySound"]</span>
+        <span class="ifs-sub">@Shared["InterfaceSettings.NotifySoundHint"]</span>
+    </span>
+    <FlowSwitch Checked="_notifyOn" OnToggle="ToggleNotifyAsync" aria-label="@Shared["InterfaceSettings.NotifySound"].Value" data-testid="notify-sound-switch" />
+</div>
 <p class="ifs-note">@Shared["InterfaceSettings.Note"]</p>
 
 @code {
     // On until the page says otherwise: the first render is the server's, the real value is read from the page after it.
     private bool _on = true;
+    private bool _notifyOn = true;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -31,6 +39,29 @@
         catch (JSException)
         {
             // press-sound.js is not on this page (an embed): the row stays on its default.
+        }
+
+        try
+        {
+            _notifyOn = await JS.InvokeAsync<bool>("flowosSounds.isOn");
+            StateHasChanged();
+        }
+        catch (JSException)
+        {
+            // sounds.js is not on this page (an embed): the row stays on its default.
+        }
+    }
+
+    private async Task ToggleNotifyAsync()
+    {
+        _notifyOn = !_notifyOn;
+        try
+        {
+            await JS.InvokeAsync<bool>("flowosSounds.set", _notifyOn);
+        }
+        catch (JSException)
+        {
+            _notifyOn = !_notifyOn;
         }
     }
 

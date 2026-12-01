@@ -9,7 +9,8 @@ public sealed record SetLegalDocumentTranslationCommand(
     LegalDocumentId Id,
     string Locale,
     string Title,
-    string BodyMarkdown);
+    string BodyMarkdown,
+    string? ChangeSummary = null);
 
 public sealed class SetLegalDocumentTranslationHandler
 {
@@ -29,7 +30,8 @@ public sealed class SetLegalDocumentTranslationHandler
             LocaleCode.Create(command.Locale),
             command.Title,
             new LegalBody(command.BodyMarkdown),
-            DateTimeOffset.UtcNow);
+            DateTimeOffset.UtcNow,
+            command.ChangeSummary);
 
         await _repository.SaveChangesAsync(ct).ConfigureAwait(false);
 

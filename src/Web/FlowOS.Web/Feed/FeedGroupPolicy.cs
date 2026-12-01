@@ -83,6 +83,8 @@ public static class FeedGroupPolicy
     public const string ViewOpen = "open";
     public const string ViewDrafts = "drafts";
     public const string ViewAll = "all";
+    // Not a sub-view of the studio cell: the link that opens its «Зали» switch (#11641).
+    public const string ViewHalls = "halls";
     // «Оплати» (#7354, D18-H4): «Від учнів · Оренда».
     public const string ViewStudents = "students";
     public const string ViewRent = "rent";

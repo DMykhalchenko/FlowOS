@@ -114,78 +114,94 @@
           {
             "type": "command",
             "if": "Bash(git push *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-push-main.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-push-main.sh",
+            "timeout": 15
           },
           {
             "type": "command",
             "if": "Bash(git push)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-push-main.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-push-main.sh",
+            "timeout": 15
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/flowos-first-guard.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/flowos-first-guard.sh",
+            "timeout": 10
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/grant-check.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/grant-check.sh",
+            "timeout": 15
           },
           {
             "type": "command",
             "if": "Bash(dotnet *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/filter-build-output.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/filter-build-output.sh",
+            "timeout": 5
           },
           {
             "type": "command",
             "if": "Bash(./dev.ps1 *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/filter-build-output.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/filter-build-output.sh",
+            "timeout": 5
           },
           {
             "type": "command",
             "if": "Bash(pwsh *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/filter-build-output.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/filter-build-output.sh",
+            "timeout": 5
           },
           {
             "type": "command",
             "if": "Bash(timeout *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/filter-build-output.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/filter-build-output.sh",
+            "timeout": 5
           },
           {
             "type": "command",
             "if": "Bash(git add *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/git-add-guard.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/git-add-guard.sh",
+            "timeout": 5
           },
           {
             "type": "command",
             "if": "Bash(flowos *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/msg-send-guard.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/msg-send-guard.sh",
+            "timeout": 5
           },
           {
             "type": "command",
             "if": "Bash(gh *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/msg-send-guard.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/msg-send-guard.sh",
+            "timeout": 5
           },
           {
             "type": "command",
             "if": "Bash(python3 *handoff.py write *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/msg-send-guard.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/msg-send-guard.sh",
+            "timeout": 5
           },
           {
             "type": "command",
             "if": "Bash(flowos *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/watch-gate.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/watch-gate.sh",
+            "timeout": 10
           },
           {
             "type": "command",
             "if": "Bash(flowos *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/board-gate.sh --pr-gate"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/board-gate.sh --pr-gate",
+            "timeout": 30
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/board-gate.sh --bash-gate"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/board-gate.sh --bash-gate",
+            "timeout": 10
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/core-guard.sh --bash-gate"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/core-guard.sh --bash-gate",
+            "timeout": 10
           }
         ]
       },
@@ -194,19 +210,113 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-edit-on-main.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-edit-on-main.sh",
+            "timeout": 15
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/flowos-edit-guard.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/flowos-edit-guard.sh",
+            "timeout": 10
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/board-gate.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/board-gate.sh",
+            "timeout": 10
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/core-guard.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/core-guard.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/spawn-budget.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/flowos-edit-guard.sh --bash-gate",
+            "if": "Bash(rm *)",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/flowos-edit-guard.sh --bash-gate",
+            "if": "Bash(git rm *)",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/flowos-edit-guard.sh --bash-gate",
+            "if": "Bash(mv *)",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/flowos-edit-guard.sh --bash-gate",
+            "if": "Bash(git mv *)",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/flowos-edit-guard.sh --bash-gate",
+            "if": "Bash(find *)",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/secret-guard.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/secret-guard.sh",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/danger-guard.sh",
+            "timeout": 20
           }
         ]
       }
@@ -216,23 +326,28 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/context-surface.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/context-surface.sh",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/model-tier-suggest.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/model-tier-suggest.sh",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/handoff.sh --prompt"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/handoff.sh --prompt",
+            "timeout": 15
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/core-guard.sh --prompt"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/core-guard.sh --prompt",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/grant-redeem.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/grant-redeem.sh",
+            "timeout": 20
           }
         ]
       }
@@ -243,19 +358,23 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/session-bootstrap.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/session-bootstrap.sh",
+            "timeout": 45
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/handoff.sh --inject"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/handoff.sh --inject",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/garden-due.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/garden-due.sh",
+            "timeout": 10
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/retro-improve.sh --pointer"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/retro-improve.sh --pointer",
+            "timeout": 5
           }
         ]
       },
@@ -264,19 +383,23 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/session-bootstrap.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/session-bootstrap.sh",
+            "timeout": 45
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/garden-due.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/garden-due.sh",
+            "timeout": 10
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/retro-improve.sh --pointer"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/retro-improve.sh --pointer",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "[ \"$CLAUDE_CODE_REMOTE\" != true ] || { bash \"$CLAUDE_PROJECT_DIR/scripts/cloud/setup.sh\"; bash \"$CLAUDE_PROJECT_DIR/scripts/cloud/start-docker.sh\"; } >&2"
+            "command": "[ \"$CLAUDE_CODE_REMOTE\" != true ] || { bash \"$CLAUDE_PROJECT_DIR/scripts/cloud/setup.sh\"; bash \"$CLAUDE_PROJECT_DIR/scripts/cloud/start-docker.sh\"; } >&2",
+            "timeout": 120
           }
         ]
       },
@@ -285,7 +408,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/grant-key-issue.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/grant-key-issue.sh",
+            "timeout": 20
           }
         ]
       }
@@ -296,24 +420,34 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/canon-remind.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/canon-remind.sh",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/diagram-remind.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/diagram-remind.sh",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/suite-reach.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/suite-reach.sh",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/size-guard.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/size-guard.sh",
+            "timeout": 5
           },
           {
             "type": "command",
             "async": true,
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/retro-nudge.sh --record"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/retro-nudge.sh --record",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/instructions-audit.sh",
+            "timeout": 5
           }
         ]
       },
@@ -322,19 +456,23 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/context-surface-read.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/context-surface-read.sh",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/canon-remind-read.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/canon-remind-read.sh",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/board-gate-read.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/board-gate-read.sh",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/diagram-remind-read.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/diagram-remind-read.sh",
+            "timeout": 5
           }
         ]
       },
@@ -343,59 +481,73 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/clear-remind.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/clear-remind.sh",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/handoff.sh --nudge"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/handoff.sh --nudge",
+            "timeout": 10
           },
           {
             "type": "command",
             "async": true,
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/retro-nudge.sh --record"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/retro-nudge.sh --record",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/context-surface.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/context-surface.sh",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/truncation-warn.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/truncation-warn.sh",
+            "timeout": 5
           },
           {
             "type": "command",
             "if": "Bash(flowos issue start *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stage-hint.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stage-hint.sh",
+            "timeout": 15
           },
           {
             "type": "command",
             "if": "Bash(flowos issue finish *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stage-hint.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stage-hint.sh",
+            "timeout": 15
           },
           {
             "type": "command",
             "if": "Bash(flowos pr open *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stage-hint.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stage-hint.sh",
+            "timeout": 15
           },
           {
             "type": "command",
             "if": "Bash(git commit *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stage-hint.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stage-hint.sh",
+            "timeout": 15
           },
           {
             "type": "command",
             "if": "Bash(git push *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stage-hint.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stage-hint.sh",
+            "timeout": 15
           },
           {
             "type": "command",
             "if": "Bash(git commit *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/commit-route.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/commit-route.sh",
+            "timeout": 5,
+            "async": true
           },
           {
             "type": "command",
             "if": "Bash(flowos commit *)",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/commit-route.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/commit-route.sh",
+            "timeout": 5,
+            "async": true
           }
         ]
       },
@@ -405,7 +557,8 @@
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/flowos-heartbeat.sh",
-            "async": true
+            "async": true,
+            "timeout": 5
           }
         ]
       },
@@ -415,7 +568,8 @@
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/skill-invoke-log.sh",
-            "async": true
+            "async": true,
+            "timeout": 5
           }
         ]
       }
@@ -425,7 +579,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/notify-attention.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/notify-attention.sh",
+            "timeout": 35
           }
         ]
       }
@@ -436,7 +591,8 @@
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/instructions-loaded-log.sh",
-            "async": true
+            "async": true,
+            "timeout": 5
           }
         ]
       }
@@ -446,11 +602,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/compact-skill-guard.sh --pre"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/compact-skill-guard.sh --pre",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/retro-nudge.sh --precompact"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/retro-nudge.sh --precompact",
+            "timeout": 5
           }
         ]
       }
@@ -460,7 +618,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/compact-skill-guard.sh --post"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/compact-skill-guard.sh --post",
+            "timeout": 5
           }
         ]
       }
@@ -470,19 +629,23 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/session-end-reap-watch.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/session-end-reap-watch.sh",
+            "timeout": 10
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/handoff.sh --session-end"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/handoff.sh --session-end",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/retro-improve.sh --launch"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/retro-improve.sh --launch",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/retro-nudge.sh --session-end"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/retro-nudge.sh --session-end",
+            "timeout": 5
           }
         ]
       }
@@ -492,7 +655,21 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/retro-nudge.sh --stop"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/retro-nudge.sh --stop",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PermissionDenied": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/review-denied-log.sh",
+            "async": true,
+            "timeout": 5
           }
         ]
       }
@@ -503,7 +680,42 @@
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/subagent-stop-log.sh",
-            "async": true
+            "async": true,
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "ConfigChange": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/config-watch.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/tool-failure-log.sh",
+            "async": true,
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/disk-full-hint.sh",
+            "timeout": 5
           }
         ]
       }

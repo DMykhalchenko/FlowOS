@@ -189,6 +189,7 @@ public abstract class FlowOSTestContext : BunitContext
 
         // #7317 — a page behind a release flag reads the gate; the default in every test is the production default: OFF. A test of the dark path registers its own after this.
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OffReleaseFlagGate());
+        Services.TryAddScoped<FlowOS.Web.Drafts.IDraftStore, FlowOS.Web.Drafts.DraftStore>();
         // #10379 — the premises wizard reads the outage queues of the typed city's region: by default no city resolves and no schedule is held, so the row is never drawn.
         Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>(new NoCities());
         // #10476 — the catalogue pages and the space's line look for the guide of a district: by default there is none.
@@ -205,6 +206,7 @@ public abstract class FlowOSTestContext : BunitContext
 
         // #7373 — the wizard host reads the weekly online limit and keeps what was typed across «Активувати Pro»; the default answer is a Pro owner. A test of the limit registers its own after this.
         Services.AddSingleton<FlowOS.Web.Scheduling.IOnlineWeekQuotaClient>(new FakeOnlineWeekQuotaClient());
+        Services.AddSingleton<FlowOS.Web.Leasing.IHallBusyClient>(new FakeHallBusyClient());
         // Meta v2 L1 (#10243): /p/{slug} reads a teacher's confirmed Instagram; by default nobody has one. A test about it registers its own.
         Services.AddSingleton<FlowOS.Web.Messenger.IPractitionerInstagramClient>(new NoInstagramClient());
         // Zoom Z1 (#10373): the settings page and the wizard page ask whether Zoom is on; by default the flag is off and nobody is connected. A test about Zoom registers its own.
@@ -372,10 +374,6 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddLogging();
         Services.AddLocalization(options => options.ResourcesPath = "Resources");
 
-        // FlowIcon injects IIconRegistry; register the real singleton so any component that
-        // uses FlowIcon (directly or transitively) can render without injection errors.
-        Services.AddSingleton<IIconRegistry, IconRegistry>();
-
         // #4016 — FlowAvatar injects the nebula render cache. One instance per BunitContext, i.e. per test,
         // so a test that asserts on Hits/Misses reads only its own renders and never a sibling test's.
         Services.AddSingleton<FlowOS.Web.Components.Shared.Nebula.FlowAvatarNebulaCache>();
@@ -434,6 +432,7 @@ public abstract class FlowOSTestContext : BunitContext
         // shared history for anyone, matching the rest of this file's convention — a test about the
         // region itself registers its own fake.
         Services.AddScoped<FlowOS.Web.Booking.IStudentBookingClient, NullStudentBookingClient>();
+        Services.AddScoped<FlowOS.Web.Offline.IOfflineSnapshotStore, NullOfflineSnapshotStore>();
         Services.AddScoped<FlowOS.Web.Relationships.ISessionInterestClient, NullSessionInterestClient>();
         // #6779 — PractitionerDetail injects this for its «Порадити» step. Default: the viewer follows no studio and has sent
         // nothing, so the key is absent — a test about the step registers its own fake.
@@ -482,7 +481,18 @@ public abstract class FlowOSTestContext : BunitContext
             sharing.GetAsync(NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()),
             Task.FromResult(new FlowOS.Web.Student.ContactSharingDto(false, false, false)));
         Services.AddSingleton(sharing);
+        // D52-V3: nobody has asked anyone for contacts by default (state None); a test that needs a request registers its own.
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Relationships.IContactAskClient>());
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Relationships.IContactAskAnswerClient>());
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Relationships.IContactOfferClient>());
+        // D52-V2: no «хто побачить ваш телефон» line by default; a test that needs one registers its own.
+        var bookingContact = NSubstitute.Substitute.For<FlowOS.Web.Student.IBookingContactClient>();
+        NSubstitute.SubstituteExtensions.Returns(
+            bookingContact.GetAsync(NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), NSubstitute.Arg.Any<string?>(), NSubstitute.Arg.Any<string?>(), NSubstitute.Arg.Any<CancellationToken>()),
+            Task.FromResult(FlowOS.Web.Student.BookingContactLine.None));
+        Services.AddSingleton(bookingContact);
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Admin.IStudioSettingsClient>());
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Components.Shared.ICoverFocusClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Admin.IGoogleBusinessImportClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IGoogleMeetClient>());
         Services.AddSingleton<FlowOS.Web.Scheduling.PendingSlotId>();
@@ -597,6 +607,8 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<IPaymentProviderConnectionsClient, NullPaymentProviderConnectionsClient>();
         Services.AddSingleton<FakeTenantPaymentSettingsClient>();
         Services.AddScoped<FlowOS.Web.Payments.ITenantPaymentSettingsClient>(sp => sp.GetRequiredService<FakeTenantPaymentSettingsClient>());
+        Services.AddSingleton<FakePractitionerPaymentRulesClient>();
+        Services.AddScoped<FlowOS.Web.Payments.IPractitionerPaymentRulesClient>(sp => sp.GetRequiredService<FakePractitionerPaymentRulesClient>());
 
         // #5571 — CreateSlotPage now injects IHostLeaseClient to predict whether the slot it is about to
         // create will resolve to a leasing practitioner (DEC-094 rule 2) rather than the studio, so its
@@ -651,6 +663,11 @@ public abstract class FlowOSTestContext : BunitContext
         // ActiveFacetRoles (#2762). Its one dep, the permission check, is already registered above, so this mirrors Program.cs.
         Services.AddScoped<FlowOS.Web.Components.ActiveFacetRoles>();
 
+        // The launcher reads whether the viewer owns the space (#11878): an owner unless a test says otherwise.
+        var spaceAccess = NSubstitute.Substitute.For<FlowOS.Web.Access.ISpaceAccessClient>();
+        NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(spaceAccess.GetAsync(default, default, default), new FlowOS.Web.Access.SpaceAccessView([], [], true));
+        Services.AddScoped(_ => spaceAccess);
+
         // #6368 — FlowDock renders the launcher sheet when «Меню» is pressed; the sheet imports
         // js/sheet-swipe.js for swipe-to-close and focuses itself on open (#6392). The dock is shell
         // chrome and renders across much of this suite, so its sheet's interop is declared once here (same reasoning
@@ -690,6 +707,13 @@ public abstract class FlowOSTestContext : BunitContext
 
         // EventDetail asks the roster of a class its viewer leads and owns the space of (EventOwnerLeads, #8350); the default is «not the leader, not the host»: null.
         Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => new FakeClassRosterClient());
+        Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient>(_ => new FakeOwnClassRosterClient());
+
+        // «Розсилка» of a class that has no studio (#11577): the default is «not the owner»: NotFound.
+        Services.AddScoped<FlowOS.Web.Conversations.IOwnClassBroadcastClient>(_ => new FakeOwnClassBroadcastClient());
+
+        // The mark «оплачено» of a class that has no studio (#11577): the default is «not the owner»: NotFound.
+        Services.AddScoped<FlowOS.Web.Booking.IOwnClassPaymentClient>(_ => new FakeOwnClassPaymentClient());
 
         // EventDetail asks, of a leader who is not the host of the space, why they could not add a booking (D52-E10, #9904); the default is «nothing in the way, nobody to add».
         Services.AddScoped<FlowOS.Web.Booking.ILeaderAddClient>(_ => new FakeLeaderAddClient());
@@ -890,6 +914,9 @@ public abstract class FlowOSTestContext : BunitContext
             => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>.Success(
                 new QuietHoursDto(isEnabled, start, end, timeZoneId)));
 
+        public Task<FlowOS.Web.Notifications.PushRelations> GetPushRelationsAsync(Guid actorId, CancellationToken ct) =>
+            Task.FromResult(new FlowOS.Web.Notifications.PushRelations(false, false, false));
+
         public Task<FlowOS.Web.Notifications.NotificationsAdminResult<DigestPreferenceDto>> GetDigestCadenceAsync(
             Guid actorId, CancellationToken ct)
             => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<DigestPreferenceDto>.Success(
@@ -1074,6 +1101,23 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<FlowOS.Web.Booking.EnrichedBookingDto>> GetBookingHistoryWithTeacherAsync(
             PlatformActorId studentActorId, PlatformActorId teacherActorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Booking.EnrichedBookingDto>>([]);
+    }
+
+    // ADR-0031 — the device side of the offline snapshot: switched off and empty, so a page that mounts the writer or the setting draws and writes nothing.
+    private sealed class NullOfflineSnapshotStore : FlowOS.Web.Offline.IOfflineSnapshotStore
+    {
+        public ValueTask<bool> IsEnabledAsync(Guid actorId) => ValueTask.FromResult(false);
+
+        public ValueTask<bool> OfferShownAsync(Guid actorId) => ValueTask.FromResult(false);
+
+        public ValueTask SetEnabledAsync(Guid actorId, bool on) => ValueTask.CompletedTask;
+
+        public ValueTask<bool> WriteAsync(Guid actorId, string scope, IReadOnlyList<FlowOS.Web.Offline.OfflineSnapshotEntry> entries, DateTimeOffset sessionEndsAtUtc)
+            => ValueTask.FromResult(false);
+
+        public ValueTask SyncAsync(Guid actorId, string scope) => ValueTask.CompletedTask;
+
+        public ValueTask ClearAllAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class UnavailableGeoHandler : HttpMessageHandler
@@ -1400,7 +1444,7 @@ public abstract class FlowOSTestContext : BunitContext
             => throw new NotSupportedException();
 
         public Task RemindAsync(Guid tenantId, string subjectRef, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId requestedBy, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<HostSettleRefundResult> SettleRefundAsync(
+        public Task<HostSettleRefund> SettleRefundAsync(
             Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
@@ -1579,6 +1623,23 @@ public abstract class FlowOSTestContext : BunitContext
         }
     }
 
+    // #11745 — a teacher's own payment rules; a test reads or sets .Current and sees what was written to it.
+    public sealed class FakePractitionerPaymentRulesClient : FlowOS.Web.Payments.IPractitionerPaymentRulesClient
+    {
+        public FlowOS.Modules.Payments.Application.Queries.PractitionerPaymentPolicyView Current { get; set; } = FlowOS.Modules.Payments.Application.Queries.PractitionerPaymentPolicyView.NothingSet;
+
+        public int Writes { get; private set; }
+
+        public Task<FlowOS.Modules.Payments.Application.Queries.PractitionerPaymentPolicyView> GetAsync(Guid actorId, CancellationToken cancellationToken) => Task.FromResult(Current);
+
+        public Task SetAsync(Guid actorId, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy? timing, bool? cashAccepted, CancellationToken cancellationToken)
+        {
+            Current = new(timing, cashAccepted);
+            Writes++;
+            return Task.CompletedTask;
+        }
+    }
+
     private sealed class NullPaymentProviderConnectionsClient : IPaymentProviderConnectionsClient
     {
         // #4337 — Pro, so this shared default keeps every surface that renders payment settings in the
@@ -1724,6 +1785,14 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.NewConversationView>> PrepareNewWithSpaceAsync(
             Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken) =>
             Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.NewConversationView>.NotFound());
+
+        public Task<FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.NewConversationView>> PrepareNewSupportAsync(
+            Guid actorId, Guid? actingForSpaceId, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.NewConversationView>.NotFound());
+
+        public Task<FlowOS.Web.Conversations.ConversationsResult<Guid>> SendToSupportAsync(
+            Guid actorId, Guid? actingForSpaceId, string? text, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<Guid>.NotFound());
 
         public Task<FlowOS.Web.Conversations.ConversationsResult<Guid>> StartWithSpaceAsync(
             Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken) =>

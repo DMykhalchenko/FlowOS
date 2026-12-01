@@ -46,7 +46,13 @@
     @if (ShowFill)
     {
     <div class="fef-row fef-row--fill">
-        @if (Individual)
+        @if (ConfidentialText is not null)
+        {
+            @* #7673 (D52-X10 Q3) — a confidential class: «Місця» and one bit, «Є місця» or «Запис закрито», never dots or «N з M». *@
+            <span class="fef-label">@Localizer["Detail.FactSeats"]</span>
+            <span class="fef-fill fef-individual">@ConfidentialText</span>
+        }
+        else if (Individual)
         {
             @* #6767 — one seat: «Учасник» and one word, never dots or «N з M». *@
             <span class="fef-label">@Localizer["Detail.FactParticipant"]</span>
@@ -101,6 +107,9 @@
 
     /// The one word (or participant name) an individual session shows in place of the fill.
     [Parameter] public string? IndividualText { get; set; }
+
+    /// #7673 — the bit of a confidential class (the caller picks «Є місця» or «Запис закрито»); non-null replaces the fill and the seat number altogether.
+    [Parameter] public string? ConfidentialText { get; set; }
 
     /// A confirmed card states the booking, not the seats left: it shows start and duration only.
     [Parameter] public bool ShowFill { get; set; } = true;

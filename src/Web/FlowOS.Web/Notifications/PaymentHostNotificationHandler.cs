@@ -7,6 +7,7 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -76,6 +77,7 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
     private readonly IClientRepository _clients;
     private readonly IBookingRepository _bookings;
     private readonly IScheduleSlotRepository _slots;
+    private readonly HostPushRequester _push;
     private readonly ILogger _logger;
 
     protected PaymentHostNotificationHandler(
@@ -87,6 +89,7 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
         IClientRepository clients,
         IBookingRepository bookings,
         IScheduleSlotRepository slots,
+        HostPushRequester push,
         ILogger logger)
     {
         _payments = payments;
@@ -97,6 +100,7 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
         _clients = clients;
         _bookings = bookings;
         _slots = slots;
+        _push = push;
         _logger = logger;
     }
 
@@ -130,10 +134,10 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
         if (order is not null && order.IsVoided)
             return;
 
-        // Unlike the booking legs, no slot join is needed: a payment is tied to an ORDER, not to a slot, so
-        // there is no instructor the money belongs to. The studio itself is the payee, and the tenant's
-        // Host-role account is who represents it (#3142).
-        var actorId = await _hostResolver.ResolveHostActorAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        // Unlike the booking legs, no slot join is needed: a payment is tied to an ORDER, and the order names whose the money is. #11704 — a practitioner payee (a renter's class in the studio's hall) is told
+        // themselves and the studio is not; otherwise the studio is the payee and the tenant's Host-role account is who represents it (#3142).
+        var teacher = PractitionerMoney.PayeeOf(order);
+        var actorId = teacher ?? await _hostResolver.ResolveHostActorAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
         if (actorId is null)
         {
@@ -158,7 +162,7 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
         // Prefers Payment.ClientDisplayName (set for cash/comp/POS payments); a card settlement carries
         // none, so it falls back to the CRM client record — PaymentClientId mirrors CRM's ClientId by
         // value (see StudentPaymentMethodsClient's identical construction).
-        var parameters = await BuildParametersAsync(tenantId, payment, order, cancellationToken).ConfigureAwait(false);
+        var parameters = await BuildParametersAsync(tenantId, payment, order, teacher is not null, cancellationToken).ConfigureAwait(false);
 
         foreach (var channel in channels)
         {
@@ -186,10 +190,17 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
                     channel, message.Id, ex.Message);
             }
         }
+
+        // D52-X25 — the push goes to the payee's devices: the host of the space, or the practitioner who leads the class. D22-P4: a push names no other person, so the payer's name stays out of its
+        // parameters (the template then reads its static text).
+        var pushParameters = HostPushRequester.WithoutPersonNames(parameters);
+        await _push.RequestAsync(
+            tenantId, TemplateKey, teacher is null ? EventRelation.Hosts : EventRelation.Leads, actorId.Value, payment.Id.Value.ToString(), pushParameters, message.WasRequeued, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private async Task<IReadOnlyDictionary<string, string>> BuildParametersAsync(
-        TenantId tenantId, Payment payment, Order? order, CancellationToken cancellationToken)
+        TenantId tenantId, Payment payment, Order? order, bool toPractitioner, CancellationToken cancellationToken)
     {
         var parameters = new Dictionary<string, string>
         {
@@ -201,7 +212,7 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
         if (payment.ClientId.AsCrmClientId is { } crmClientId)
             parameters[NotificationParameterKeys.SubjectClientId] = crmClientId.ToString();
 
-        await AddClassAsync(parameters, tenantId, order, cancellationToken).ConfigureAwait(false);
+        await AddClassAsync(parameters, tenantId, order, toPractitioner, cancellationToken).ConfigureAwait(false);
 
         if (!string.IsNullOrWhiteSpace(payment.ClientDisplayName))
         {
@@ -219,10 +230,10 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
     }
 
     // D52-E8 / #10171: a payment for a class booking names the class — the detail's «Заняття» row and its main key «До заняття». The order points at the booking by its subject ref and the booking at the slot; an order for anything
-    // else (a membership, a shop order) has no class and adds nothing. The destination is the host's own view of the booking (the same TenantHost target the booking-host notifications store), not /me/event, whose host view
-    // needs the active Host facet.
+    // else (a membership, a shop order) has no class and adds nothing. The destination is the recipient's own view of the class (the targets the booking-host notifications store): the host's is a sheet over the studio's
+    // «Розклад», because /me/event's host view needs the active Host facet; a practitioner payee (#11704) opens the class itself.
     private async Task AddClassAsync(
-        Dictionary<string, string> parameters, TenantId tenantId, Order? order, CancellationToken cancellationToken)
+        Dictionary<string, string> parameters, TenantId tenantId, Order? order, bool toPractitioner, CancellationToken cancellationToken)
     {
         if (order is null || !BookingPaymentOrderId.TryParseBookingId(order.CurrentSubjectRef, out var bookingId))
             return;
@@ -239,7 +250,7 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
             parameters["ClassName"] = slot.Title;
 
         parameters[NotificationParameterKeys.TargetRoute] =
-            NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, slot.Id.Value);
+            NotificationTarget.ForBookingHost(toPractitioner ? BookingHostRecipientKind.LinkedInstructor : BookingHostRecipientKind.TenantHost, slot.Id.Value);
     }
 
     // The four settlement events share this prefix; each adds members of its own (a Method, an InvoiceId)

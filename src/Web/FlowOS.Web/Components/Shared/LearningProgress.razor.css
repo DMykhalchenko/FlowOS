@@ -102,3 +102,49 @@
 }
 
 .lp-row ::deep svg { color: var(--sumi-2); }
+
+/* Board Learning, «Нагороди»: the same label as «Серія»; a row 60 tall, the reward 15/600 over the space and the date 13 muted, and «Використати» a 36 px pill in the take tint. */
+.lp-reward {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    margin-inline: 16px;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.lp-reward-text {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.lp-reward-title {
+    display: block;
+    font: 600 15px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.lp-reward-sub {
+    display: block;
+    font: 400 13px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.lp-reward-use {
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    height: 36px;
+    box-sizing: border-box;
+    padding: 0 14px;
+    border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--take) 24%, transparent);
+    color: var(--take-ink);
+    font: 700 13px/1 var(--sans);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.lp-reward-use::after { content: ""; position: absolute; inset: -4px 0; }

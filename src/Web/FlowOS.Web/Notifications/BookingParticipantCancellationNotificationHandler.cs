@@ -11,6 +11,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -61,6 +62,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
     private readonly IHallRepository _halls;
     private readonly StudioTime _studioTime;
     private readonly IStringLocalizer<SharedResource> _localizer;
+    private readonly HostPushRequester _push;
     private readonly ILogger<BookingParticipantCancellationNotificationHandler> _logger;
 
     public BookingParticipantCancellationNotificationHandler(
@@ -71,6 +73,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
         IHallRepository halls,
         StudioTime studioTime,
         IStringLocalizer<SharedResource> localizer,
+        HostPushRequester push,
         ILogger<BookingParticipantCancellationNotificationHandler> logger)
     {
         _requestNotification = requestNotification;
@@ -80,6 +83,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
         _halls = halls;
         _studioTime = studioTime;
         _localizer = localizer;
+        _push = push;
         _logger = logger;
     }
 
@@ -100,6 +104,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
         IReadOnlyList<NotificationChannel> channels;
         Client? client = null;
         ScheduleSlot? slot;
+        PlatformActorId? person;
 
         if (payload.Subject.Kind == BookingSubjectKind.Client)
         {
@@ -108,6 +113,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
 
             client = await _clients.FindAsync(new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(subjectId), clientTenantId, cancellationToken)
                 .ConfigureAwait(false);
+            person = client?.LinkedActorId;
             recipient = RecipientRef.ForClient(subjectId).ToString();
             channels = client?.LinkedActorId is { } linkedActorId
                 ? await _reachability.FilterAsync(Channels, clientTenantId, linkedActorId, cancellationToken).ConfigureAwait(false)
@@ -118,6 +124,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
         else
         {
             var actorId = new PlatformActorId(subjectId);
+            person = actorId;
             recipient = RecipientRef.ForActor(subjectId).ToString();
             channels = await _reachability.FilterAsync(Channels, TenantId.Platform, actorId, cancellationToken)
                 .ConfigureAwait(false);
@@ -136,6 +143,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
         var where = await ResolveWhereAsync(slot, tenantId, cancellationToken).ConfigureAwait(false);
         if (where is not null)
             parameters["Where"] = where;
+        ConfidentialClassNotice.Neutralise(slot, parameters);
 
         foreach (var channel in channels)
         {
@@ -165,6 +173,12 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
                     TemplateKey, channel, message.Id, ex.Message);
             }
         }
+
+        // D52-X25 — someone else cancelled the student's booking: pushed too when they have a device, «Термін» within 24 h of the class and «Інфо» later (or when the class is unknown).
+        if (person is { } actor)
+            await _push.RequestAsync(
+                requestTenantId, TemplateKey, EventRelation.Attends, actor, payload.BookingId.Value.ToString(), HostPushRequester.WithoutPersonNames(parameters),
+                message.WasRequeued, slot?.ScheduledRange.StartUtc, cancellationToken).ConfigureAwait(false);
     }
 
     // Same rule as BookingConfirmedNotificationHandler's own resolver: a venue-less slot's HallId is always

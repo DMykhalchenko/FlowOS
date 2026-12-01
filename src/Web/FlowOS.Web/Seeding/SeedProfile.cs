@@ -70,12 +70,16 @@ internal static class SeedProfile
             "demo-student-membership-ending",
             // #11048 (D4a) — a booking that waits for payment before the class, for the state «student-debt».
             "demo-student-debt",
+            // #11048 (D4a, D9) — the student who has paid, been refunded and owes, for the state «student-payments» (the help article «Мої оплати»).
+            "demo-student-payments",
             // #11048 (D4a) — an account with a Google login and no phone, for the state «student-google-sign-in-without-a-phone».
             "demo-student-google-no-phone",
             // #11048 (D4a) — a class booked to capacity with a waitlist, for the state «host-evening-with-a-full-room».
             "demo-host-full-room",
             // #11048 (D4a) — what a studio is owed and owes back, for the state «host-debts-and-refunds».
             "demo-host-debts-and-refunds",
+            // #11012/#11046/#11183 — a closed booking gate, two online acquirers and a connected bot, for the state «host-gates-and-acquirers».
+            "demo-host-gates-and-acquirers",
             // #11048 (D8) — the first prod-like state: an owner who does not teach, accounts of before DEC-391, records of before the fix of #11044.
             "demo-host-prod-like",
             // #3294 — the free-trial path (priced class + Free-mode trial policy + LiqPay connected) had no

@@ -563,3 +563,15 @@ button.dka-plaque {
 @media (max-width: 599px) {
     .dock--under-sheet { display: none; }
 }
+
+/* #11012 (boards DetailGateClosed): the line that stands where the key would — centred in the dock (D52-K20), no plate, no pill; the keys, when there are any, stand above it. */
+.dock-note {
+    flex: 1 1 100%;
+    margin: 0;
+    padding: 12px 8px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--sumi-3);
+}

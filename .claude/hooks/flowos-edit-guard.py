@@ -45,6 +45,10 @@ A private/loopback address (10./172.16-31./192.168./127.) is fine and does not t
 
 SKIP = """🚫 A skipped test needs a tracking issue (AGENTS.md — never leave a test [Skip]-ed without one).
 Add the issue reference (#N) in the Skip reason, or remove the skip."""
+SKIP_CONST = """🚫 A skipped test needs its tracking issue WRITTEN in the Skip reason (flowos-ops#3060): `Skip = SomeConstant` hides whether a #N is there.
+Put the reason as a literal with the issue reference (Skip = "flaky, #1234"), or remove the skip."""
+IGNORE = """🚫 An [Ignore]d test needs a tracking issue, like a Skip (flowos-ops#3060): a test switched off with no issue is read by nothing.
+Put the issue reference in the reason — [Ignore("blocked by #1234")] — or remove the attribute."""
 
 # Any IPv4 that is not loopback / RFC1918 / link-local / TEST-NET documentation range.
 # Two exclusions are calibrated, not guessed — measured across all 547 tracked .md, the ONLY
@@ -103,6 +107,13 @@ _BINARY_ASSET_EXT = (
 )
 
 
+_COMMENT_LINE = re.compile(r"^\s*(?://|/\*|\*)")
+_SKIP_CONSTANT = re.compile(
+    r"\[\s*\w*(?:Fact|Theory)\b[^\]\n]*\bSkip\s*=\s*[A-Za-z_][\w.]*\s*[,)\]]"
+)
+_IGNORE_ATTRIBUTE = re.compile(r"\[\s*Ignore\b(?:\s*\(([^)]*)\))?\s*\]")
+
+
 # (predicate over (file_path_lower, content), message)
 def _rules(fp, content):
     is_razor = fp.endswith(".razor")
@@ -142,9 +153,19 @@ def _rules(fp, content):
             return THROW
         # Scope the issue-ref check to the Skip value itself, so an unrelated #123 / hex
         # elsewhere in the edit can't satisfy it for a genuinely untracked skip.
-        skip = re.search(r'\bSkip\s*=\s*"([^"]*)"', content)
-        if skip and not re.search(r"#\d+", skip.group(1)):
-            return SKIP
+        # flowos-ops#3060: also a verbatim / interpolated literal (`@"…"`, `$"…"`), which the plain-quote pattern read as no Skip at all, and a Skip whose
+        # reason is a constant — an attribute only, because `Skip = x` is an ordinary assignment elsewhere. A comment line is not a skip.
+        for line in content.splitlines():
+            if _COMMENT_LINE.match(line):
+                continue
+            literal = re.search(r'\bSkip\s*=\s*[$@]*"([^"]*)"', line)
+            if literal and not re.search(r"#\d+", literal.group(1)):
+                return SKIP
+            if not literal and _SKIP_CONSTANT.search(line):
+                return SKIP_CONST
+            ignore = _IGNORE_ATTRIBUTE.search(line)
+            if ignore and not re.search(r"#\d+", ignore.group(1) or ""):
+                return IGNORE
     return None
 
 
@@ -263,6 +284,8 @@ _DEBT_EXTENSIONS = (
 )
 _DEBT_MARKER = re.compile(r"\b(?:TODO|FIXME|HACK)\b|\bWorkaround:")
 _COMMENT_OPENER = re.compile(r"//|/\*|#|<!--|@\*|^\s*\*")
+_SHORTCUT_MARKER = re.compile(r"\bshortcut:")
+_SHORTCUT_TRIGGER = re.compile(r"\bshortcut:[^,]+,\s*\S")
 _ISSUE_REFERENCE = re.compile(r"(?:[A-Za-z0-9._-]+/[A-Za-z0-9._-]+)?#\d+")
 _DEBT_EXEMPT_PREFIXES = (
     ".claude/hooks/flowos-edit-guard",
@@ -273,6 +296,12 @@ DEBT = """🚫 a `TODO` / `FIXME` / `HACK` / `Workaround:` comment without an is
 DMykhalchenko/flowos-ops` for tooling) and put `#N` (or `owner/repo#N`) on the line; the PR body's
 `## Found along the way` names each finding or says `none`. A marker that is genuinely not debt: add
 `flowos-guard:allow` to the edit."""
+
+
+SHORTCUT = """🚫 a `shortcut:` comment that names no upgrade condition ({rel}: `{line}`). The form is
+`shortcut: <the limit>, <when to upgrade>` — a deliberate shortcut without the second half is a TODO nobody can
+trigger. State the limit and the condition that makes it wrong, or do the full version now. A comment that is
+not a shortcut marker: add `flowos-guard:allow` to the edit."""
 
 
 def untracked_debt(file_path, ti):
@@ -296,6 +325,14 @@ def untracked_debt(file_path, ti):
         except OSError:
             before = set()
     for line in added:
+        shortcut = _SHORTCUT_MARKER.search(line)
+        if (
+            shortcut
+            and line.strip() not in before
+            and _COMMENT_OPENER.search(line[: shortcut.start()])
+            and not _SHORTCUT_TRIGGER.search(line)
+        ):
+            return SHORTCUT.format(rel=rel, line=line.strip()[:100])
         marker = _DEBT_MARKER.search(line)
         if (
             line.strip() in before  # a moved or re-indented line is not new debt
@@ -435,7 +472,161 @@ def scan_staged():
     return 0
 
 
+# ---------------------------------------------------------------------------------------------------------
+# Tests that vanish (flowos-ops#3060). A test deleted, moved out of `tests/` or renamed to a backup name turns a red suite green without
+# fixing anything, and the Edit/Write rules above never see it: it is a Bash command. This reads the command with shlex, the way
+# flowos-first-guard does, and refuses `rm`, `git rm`, `mv`, `git mv` and `find … -delete` that take a file under `tests/` away.
+# Idea source: `protect-tests` of karanb192/claude-code-hooks (MIT), ported. Build output under tests/ (bin, obj, TestResults, …) is not a test.
+# Heuristic, stated as one: a path built at run time (`$DIR`, a glob the shell expands) is not seen, and `if` in settings.json does not see through
+# `env`/`timeout` wrappers (hooks.md).
+# ---------------------------------------------------------------------------------------------------------
+TEST_REMOVAL = """🚫 A test is being removed or moved away: {what} (flowos-ops#3060).
+Deleting, renaming away or moving a test out of tests/ makes a red suite green without fixing it. If the test is genuinely obsolete (its subject
+was removed), say so in the PR's `## Found along the way` and put `# flowos-guard:allow` in the command (or a leading FLOWOS_GUARD_OFF=1);
+otherwise fix the test, or skip it with a tracking issue (#N) in the Skip reason."""
+
+_BUILD_DIRS = {
+    "bin",
+    "obj",
+    "TestResults",
+    "node_modules",
+    "__pycache__",
+    "playwright-report",
+    ".pytest_cache",
+}
+_BACKUP_SUFFIXES = (".bak", ".orig", ".old", ".disabled", ".skip", ".tmp", "~")
+_WRAPPERS = {
+    "sudo",
+    "command",
+    "nohup",
+    "time",
+    "exec",
+    "nice",
+    "ionice",
+    "env",
+    "timeout",
+    "stdbuf",
+    "setsid",
+}
+_HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1\n.*?\n\s*\2\b", re.S)
+
+
+def _under_tests(path, root, cwd):
+    if not path or path.startswith("$") or "`" in path:
+        return False
+    full = os.path.normpath(os.path.join(cwd, os.path.expanduser(path)))
+    rel = os.path.relpath(full, root).replace(os.sep, "/")
+    if rel.startswith("../") or rel == "..":
+        return False
+    parts = rel.split("/")
+    return parts[0] == "tests" and not (set(parts) & _BUILD_DIRS)
+
+
+def _words(segment):
+    import shlex
+
+    try:
+        tokens = shlex.split(segment)
+    except ValueError:
+        tokens = segment.split()
+    i = 0
+    while i < len(tokens):
+        t = tokens[i]
+        if (
+            re.match(r"^[A-Za-z_]\w*=", t)
+            or t in _WRAPPERS
+            or (i > 0 and tokens[i - 1] == "timeout" and re.match(r"^\d+[smhd]?$", t))
+        ):
+            i += 1
+            continue
+        break
+    return tokens[i:]
+
+
+def test_removals(command, root, cwd):
+    """What the command removes from tests/: a list of short descriptions, empty when it takes no test away."""
+    found = []
+    for segment in re.split(r"&&|\|\||;|\n|\|", _HEREDOC.sub("<<heredoc", command)):
+        words = _words(segment)
+        if not words:
+            continue
+        verb = os.path.basename(words[0])
+        rest = words[1:]
+        if verb == "cd":
+            # `cd tests/Unit && rm BarTests.cs`: the next segments run from there
+            target = next((w for w in rest if not w.startswith("-")), "")
+            if target and not target.startswith("$"):
+                cwd = os.path.normpath(os.path.join(cwd, os.path.expanduser(target)))
+            continue
+        if verb == "git":
+            skip_next = False
+            sub, args = None, []
+            for w in rest:
+                if skip_next:
+                    skip_next = False
+                elif w in ("-C", "-c"):
+                    skip_next = True
+                elif sub is None and not w.startswith("-"):
+                    sub = w
+                elif sub is not None:
+                    args.append(w)
+            verb, rest = (f"git {sub}" if sub else "git"), args
+        operands = []
+        for w in rest:
+            if w == "--" or w.startswith("-"):
+                continue
+            operands.append(w)
+        if verb in ("rm", "git rm"):
+            found += [f"{verb} {p}" for p in operands if _under_tests(p, root, cwd)]
+        elif verb in ("mv", "git mv") and len(operands) >= 2:
+            *sources, dest = operands
+            for s in sources:
+                if _under_tests(s, root, cwd) and (
+                    not _under_tests(dest, root, cwd) or dest.endswith(_BACKUP_SUFFIXES)
+                ):
+                    found.append(f"{verb} {s} → {dest}")
+        elif verb == "find" and ("-delete" in rest or "-exec" in rest):
+            roots = [w for w in rest if not w.startswith("-")][:1]
+            if any(_under_tests(p, root, cwd) for p in roots) and (
+                "-delete" in rest or "rm" in rest
+            ):
+                found.append(f"find {roots[0]} … -delete/-exec rm")
+    return found
+
+
+def bash_gate():
+    try:
+        payload = json.load(sys.stdin)
+    except Exception:
+        return 0
+    command = (
+        (payload or {}).get("tool_input", {}).get("command")
+        if isinstance(payload, dict)
+        else None
+    )
+    if not isinstance(command, str):
+        return 0
+    if (
+        os.environ.get("FLOWOS_GUARD_OFF") == "1"
+        or "flowos-guard:allow" in command
+        or re.match(r"^\s*(?:\w+=\S*\s+)*FLOWOS_GUARD_OFF=1\s", command)
+    ):
+        return 0
+    root = os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+    cwd = str((payload or {}).get("cwd") or root)
+    try:
+        found = test_removals(command, root, cwd)
+    except Exception:
+        return 0  # a bug in the guard's own parsing must never block a legit command
+    if found:
+        sys.stderr.write(TEST_REMOVAL.format(what="; ".join(found[:3])).strip() + "\n")
+        return 2
+    return 0
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--bash-gate":
+        return bash_gate()
     if len(sys.argv) > 1 and sys.argv[1] == "--scan-staged":
         try:
             return scan_staged()

@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# The architecture guards that read SOURCE TEXT only (no reflection over the built assemblies, no DI container), run by `./dev.ps1 guards`
+# in seconds instead of the whole project (flowos-ops#3198). One class name per line; `#` starts a comment.
+# A guard that needs the compiled application does NOT belong here — `FastGuardsListTests` fails when a listed class reflects.
+# What the subset does not cover is named in docs/process/fast-architecture-guards.md: a green `guards` is not a green project.
+ListReadOrderGuardTests
+OrphanedHandlerGuardTests
+WallClockReadGuardTests
+AnonymousAccountDoorsCarryARateLimitTests
+EveryClassEditConcludesGuardTests
+LicenseHeaderBoundaryGuardTests
+EditorConfigLineEndingTests
+PageSpecRouteGuardTests
+NavTargetsResolveToPagesGuardTests
+DockKeyLimitGuardTests
+MigrationSqlDoesNotCrossModuleSchemaGuardTests
+ScheduleSlotCreationSitesGuardTests
+ClientOriginCallSiteCensusTests
+DecisionLogIdGuardTests
+DocsInternalLinkGuardTests
+FontAttributionGuardTests
+ProjectDependencyRulesTests
+NuGetSourceShieldTests
+UnguardedJsImportGuardTests

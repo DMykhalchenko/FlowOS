@@ -197,6 +197,12 @@ public sealed class PaymentOutcomeConsumerCensusTests
         [("LiqPayPaymentSettledAfterFailure", Booking)] = "#5886 — read directly off Payment, same RefundOwed read path",
         [("LiqPayPaymentSettledAfterFailure", Membership)] = "#5886 — read directly off Payment, same RefundOwed read path",
         [("LiqPayPaymentSettledAfterFailure", Shop)] = "#5886 — read directly off Payment, same RefundOwed read path",
+
+        // D52-X17 (#11261) — «Зарахувати»: the host keeps a late payment that was already settled and owed back (RefundOwed → Completed). Nothing is settled a second time, so no consumer of a first-time settlement runs; the subject
+        // check (a booking still on the roster; a membership, a shop order and a walk-in are refused, D52-X17a) is HostPaymentClient.CreditLateSettlementAsync's, before the transition.
+        [("LateSettlementCredited", Booking)] = "D52-X17 — the host keeps money already settled; the booking is checked live by the caller and untouched",
+        [("LateSettlementCredited", Shop)] = "D52-X17a — refused by the caller; a shop order is refund-only",
+        [("LateSettlementCredited", WalkIn)] = "D52-X17a — refused by the caller; a walk-in is refund-only",
     };
 
     /// <summary>
@@ -340,7 +346,7 @@ public sealed class PaymentOutcomeConsumerCensusTests
     {
         var events = TerminalOutcomeEvents();
 
-        Assert.Equal(16, events.Count);
+        Assert.Equal(17, events.Count);
         Assert.Contains(EventsNamespace + "PaymentCompleted", events.Keys);
         Assert.Contains(EventsNamespace + "PaymentFailed", events.Keys);
         Assert.Contains(EventsNamespace + "PaymentExpired", events.Keys);

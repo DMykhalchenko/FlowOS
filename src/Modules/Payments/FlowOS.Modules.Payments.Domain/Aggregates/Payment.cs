@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -63,6 +64,9 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     public DateTimeOffset? RefundedAt { get; private set; }
     public string? RefundReason { get; private set; }
     public DateTimeOffset? RefundOwedAt { get; private set; }
+
+    // D52-X17 / #11261 — when the host kept a late settlement (RefundOwed → Completed through CreditLateSettlement); null for every other row. The marker that makes the credit idempotent.
+    public DateTimeOffset? CreditedAt { get; private set; }
     public DateTimeOffset? ExpiredAt { get; private set; }
 
     // #3832 / owner ruling on #3845 — when this REFUSED attempt's grace window ran out, if it ever did.
@@ -85,6 +89,10 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // attesting it happened out of band. Only set once the row is Refunded.
     public RefundSource? RefundSourceKind { get; private set; }
     public string? RefundActorId { get; private set; }
+
+    // #10937 layer 7 — set only on a Refund-kind attempt the provider could not confirm for the configured time: the status sweep no longer asks about it and the host chooses
+    // «Повернення пройшло» / «Не пройшло». It is what the sweep's filter and the host's row read; the choice itself is RefundActorId plus the attempt's own final status and time.
+    public DateTimeOffset? RefundUnconfirmedAt { get; private set; }
     public string? RefundProviderTransactionReference { get; private set; }
 
     // #2872 — the in-person terminal operation handle, recorded when the charge is handed to the terminal app
@@ -92,6 +100,10 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // JWT (check.php/reverse.php), or monobank Tap-to-Phone's deeplink id, which FlowOS mints (#6407). Null for
     // every non-POS payment.
     public PosOperationToken? PosOperationToken { get; private set; }
+
+    // #11072 — the trailing digits of the card the provider says it charged, as far as the provider discloses them (monobank: four; LiqPay's sender_card_mask2: two).
+    // Set once, when the provider confirms the charge; null for a cash, terminal-by-staff, membership or old row. Never logged and never longer than four digits.
+    public string? CardLastDigits { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -311,7 +323,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // rather than assumed, because the sibling of this bug was an enumeration claimed exhaustive after
     // one alternative was examined.
     [SettlesMoneyIn(typeof(PaymentAccepted))]
-    public void Accept(string method, DateTimeOffset now)
+    public void Accept(string method, DateTimeOffset now, PlatformActorId? confirmedBy = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(method);
 
@@ -324,7 +336,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         Status = PaymentStatus.Accepted;
         AcceptedAt = now;
         AcceptedMethod = method;
-        _events.Add(new PaymentAccepted(TenantId, Id, ProviderOrderRef, method, now, Provider));
+        _events.Add(new PaymentAccepted(TenantId, Id, ProviderOrderRef, method, now, Provider, confirmedBy));
     }
 
     // #8692 (AUD-PAYM-001) — Accept refuses a Refund-kind row (#5084); every other transition that records
@@ -353,6 +365,22 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         CallbackData = callbackData;
         CompletedAt = now;
         _events.Add(new PaymentCompleted(TenantId, Id, ProviderOrderRef, now));
+    }
+
+    [ExemptFromMoneyTransitionCoverage("records a display fact of an already settled charge; it neither settles nor abandons money")]
+    public void RecordCardLastDigits(string? digits)
+    {
+        // An erased payment has no person left to belong to (#9009), so a callback that lands after the erasure stores nothing.
+        if (Kind is SettlementKind.Refund || CardLastDigits is not null || IsClientErased)
+            return;
+
+        if (Status is not (PaymentStatus.Completed or PaymentStatus.RefundOwed))
+            return;
+
+        if (digits is not { Length: >= 2 and <= 4 } || !digits.All(char.IsAsciiDigit))
+            return;
+
+        CardLastDigits = digits;
     }
 
     [EndsWithoutMoney(typeof(PaymentFailed))]
@@ -564,10 +592,11 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // #10905 (audit H5) — the terminal rail's mirror of MarkCompletedByMonobankAfterFailure, for the same reason: a POS charge the bank
     // reported failed is Failed and its consequences may already have run, then the bank's own status read says the money did move.
     // MarkPosChargeCompleted no-ops on a Failed row (IsSettleable is false), so that success used to vanish with no event, no log, no item.
-    // The money is real and the seat may be sold on, so the row goes to RefundOwed, never to Completed.
+    // The money is real. After the grace lapse the seat may be sold on, so the row goes to RefundOwed; INSIDE the grace window (FailureLapsedAt still null) nothing the refusal implied has been undone, so — as for the monobank
+    // and LiqPay mirrors since #10908 — the success completes the payment through the ordinary path (#11263).
     [ExemptFromMoneyTransitionCoverage(
-        "lands the row in RefundOwed, not Completed/Accepted — money is real but immediately owed back, " +
-        "not a first-time settlement, and it starts from Failed rather than ending an attempt there")]
+        "after the grace lapse lands the row in RefundOwed, not Completed/Accepted — money is real but immediately owed back, " +
+        "not a first-time settlement; inside the grace it completes through MarkPosChargeCompleted, which carries the settlement coverage itself")]
     public void MarkPosChargeCompletedAfterFailure(string bankReference, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(bankReference);
@@ -579,6 +608,13 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
 
         if (PosOperationToken is null)
             throw new InvalidOperationException("payment.pos_charge_not_initiated");
+
+        if (FailureLapsedAt is null)
+        {
+            ReopenWithinFailureGrace();
+            MarkPosChargeCompleted(bankReference, now);
+            return;
+        }
 
         Status = PaymentStatus.RefundOwed;
         CallbackData = bankReference;
@@ -605,6 +641,26 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         FailureCode = failureCode;
         FailedAt = now;
         _events.Add(new PosChargeFailed(TenantId, Id, ProviderOrderRef, failureCode, now));
+    }
+
+    // D52-X17 / #11261 — «Зарахувати»: the host keeps a payment that arrived after a refusal instead of refunding it. The row held the money since it arrived and the order's own consequences (the booking, the voided order)
+    // are the caller's, in one orchestration with this transition; this method states only what the PAYMENT may do — leave RefundOwed for Completed, and only a row that is owed back for exactly this reason. It is not a
+    // widening of MarkCompleted* (which require IsSettleable and would raise a first-time settlement again). A replay on an already credited row is silent.
+    [ExemptFromMoneyTransitionCoverage(
+        "the host attests that a late settlement is kept: RefundOwed to Completed on a row that already held the money — not a first-time settlement, so no consumer of one may run")]
+    public void CreditLateSettlement(DateTimeOffset now, PlatformActorId? confirmedBy = null)
+    {
+        if (Status == PaymentStatus.Completed && CreditedAt is not null)
+            return;
+
+        if (Status != PaymentStatus.RefundOwed || RefundReason != RefundOwedReason.LateSettlementAfterFailure)
+            throw new InvalidOperationException("payment.credit_requires_late_settlement");
+
+        Status = PaymentStatus.Completed;
+        RefundReason = null;
+        RefundOwedAt = null;
+        CreditedAt = now;
+        _events.Add(new LateSettlementCredited(TenantId, Id, ProviderOrderRef, now, confirmedBy));
     }
 
     // #3444 — the host's settle action reaches a row AFTER MarkRefundOwed has already moved it to
@@ -725,6 +781,26 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PaymentRefundConfirmed(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, now));
     }
 
+    // #10937 — a refund attempt that was closed as never opened (RefundFailed, an invented presumption: the bank had not seen the link yet) and that the bank then
+    // reports as MADE. The money has left; leaving the row RefundFailed would show the charge still owed and invite a second refund. Only the attempt's own row moves —
+    // whether the charge is now fully refunded stays an application-layer question over the ledger, exactly as for MarkRefundConfirmed.
+    [ExemptFromMoneyTransitionCoverage(
+        "a refund attempt's own money leaving, reported by the bank after the attempt was closed; excluded from money-IN by definition")]
+    public void MarkRefundConfirmedAfterClosure(DateTimeOffset now)
+    {
+        if (Kind is not SettlementKind.Refund)
+            throw new InvalidOperationException("payment.refund_confirm_requires_refund_kind");
+
+        if (Status is not PaymentStatus.RefundFailed)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        Status = PaymentStatus.Completed;
+        CompletedAt = now;
+        FailureCode = null;
+        FailedAt = null;
+        _events.Add(new PaymentRefundConfirmed(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, now));
+    }
+
     // DEC-069-A (#3419) — the provider EXPLICITLY rejected this refund attempt (never for a timeout or an
     // ambiguous response — ruling #6 keeps an ambiguous attempt Pending for the reconciliation worker).
     // The original charge row is untouched: it stays RefundOwed so a host can retry the attempt.
@@ -745,6 +821,71 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         FailureCode = failureCode;
         FailedAt = now;
         _events.Add(new PaymentRefundRejected(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, failureCode, now));
+    }
+
+    // #10937 layer 7 — the provider has not confirmed this refund attempt for as long as the studio allows. Only flags it (the attempt stays Pending and holds the order's refund slot,
+    // because the money may have left); the sweep stops asking and the host decides. Idempotent: the first flag keeps its time.
+    [ExemptFromMoneyTransitionCoverage("flags a refund attempt for the host's decision; no settlement or abandonment status change")]
+    public void MarkRefundUnconfirmed(DateTimeOffset now)
+    {
+        if (Kind is not SettlementKind.Refund)
+            throw new InvalidOperationException("payment.refund_confirm_requires_refund_kind");
+
+        if (RefundUnconfirmedAt is not null)
+            return;
+
+        if (Status is not PaymentStatus.Pending)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        RefundUnconfirmedAt = now;
+        _events.Add(new PaymentRefundUnconfirmed(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, now));
+    }
+
+    // #10937 layer 7 — the host looked in the provider's cabinet and the refund WAS made. The same transition a provider confirmation makes, attested by a person
+    // (RefundSource.ManualReconciliation, the actor recorded). Only for an attempt flagged unconfirmed: any other attempt is the provider's to confirm.
+    [ExemptFromMoneyTransitionCoverage(
+        "a refund attempt's own money leaving, attested by the host; excluded from money-IN by definition")]
+    public void ConfirmUnconfirmedRefundByHost(string actorId, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorId);
+
+        if (Kind is not SettlementKind.Refund)
+            throw new InvalidOperationException("payment.refund_confirm_requires_refund_kind");
+
+        RequireFlaggedPending();
+
+        Status = PaymentStatus.Completed;
+        CompletedAt = now;
+        RefundSourceKind = RefundSource.ManualReconciliation;
+        RefundActorId = actorId;
+        _events.Add(new PaymentRefundConfirmed(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, now));
+    }
+
+    public const string HostReportedNotMadeCode = "refund.host_reported_not_made";
+
+    // #10937 layer 7 — the host looked in the provider's cabinet and the refund was NOT made: the attempt fails, the charge stays RefundOwed and the host can refund again.
+    [ExemptFromMoneyTransitionCoverage(
+        "a refund attempt's own refusal, reported by the host; the original charge stays untouched")]
+    public void RejectUnconfirmedRefundByHost(string actorId, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorId);
+
+        if (Kind is not SettlementKind.Refund)
+            throw new InvalidOperationException("payment.refund_reject_requires_refund_kind");
+
+        RequireFlaggedPending();
+
+        Status = PaymentStatus.RefundFailed;
+        FailureCode = HostReportedNotMadeCode;
+        FailedAt = now;
+        RefundActorId = actorId;
+        _events.Add(new PaymentRefundRejected(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, HostReportedNotMadeCode, now));
+    }
+
+    private void RequireFlaggedPending()
+    {
+        if (Status is not PaymentStatus.Pending || RefundUnconfirmedAt is null)
+            throw new InvalidOperationException("payment.invalid_transition");
     }
 
     // #6425 — a Refund-kind attempt handed to a terminal app (monobank Tap-to-Phone's paymentType=refund
@@ -808,13 +949,13 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // #8697 — anonymise in place: the settlement stays (amount, kind, status, provider references, every
     // timestamp) because it is the studio's ledger; the client, the free text that can name them, the raw
     // provider payload and the host-typed refund reason go. RefundActorId is the host's id and FailureCode a
-    // system code, so both stay. Idempotent by state (true when it changed something): the placeholder is derived from this row's own id.
+    // system code, so both stay; the last digits of the payer's card (#11072) go with them. Idempotent by state (true when it changed something): the placeholder is derived from this row's own id.
     [ExemptFromMoneyTransitionCoverage("anonymises the payer's identity and free text; touches no money state")]
     public bool Erase(DateTimeOffset now)
     {
         var placeholder = ClientId.AnonymisedFor(Id.Value);
         if (ClientId == placeholder && ClientDisplayName is null && Description.Length == 0
-            && CallbackData is null && RefundReason is null)
+            && CallbackData is null && RefundReason is null && CardLastDigits is null)
             return false;
 
         ClientId = placeholder;
@@ -822,6 +963,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         Description = string.Empty;
         CallbackData = null;
         RefundReason = null;
+        CardLastDigits = null;
         _events.Add(new PaymentClientErased(TenantId, Id, now));
         return true;
     }

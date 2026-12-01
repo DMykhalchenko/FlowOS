@@ -46,6 +46,43 @@ public sealed class EfConversationRepository : IConversationRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<Conversation>> ListSupportAsync(int take, CancellationToken cancellationToken)
+    {
+        // The platform is always party B in the canonical order (ConversationParty.CompareTo), so one column answers «a support thread».
+        var platform = ConversationParty.Platform;
+        return await _db.Conversations
+            .Where(c => c.PartyB == platform)
+            .OrderByDescending(c => c.LastMessageAt ?? c.StartedAt)
+            .ThenByDescending(c => c.Id)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public Task<Conversation?> FindSupportAsync(ConversationId id, CancellationToken cancellationToken)
+    {
+        var platform = ConversationParty.Platform;
+        return _db.Conversations.FirstOrDefaultAsync(c => c.Id == id && c.PartyB == platform, cancellationToken);
+    }
+
+    public async Task<IReadOnlySet<ConversationId>> GetPlatformWrittenAsync(
+        IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken)
+    {
+        if (conversations.Count == 0)
+            return new HashSet<ConversationId>();
+
+        var platform = ConversationParty.Platform;
+        var ids = conversations.ToList();
+        var written = await _db.Messages
+            .Where(m => ids.Contains(m.ConversationId) && m.OnBehalfOf == platform)
+            .Select(m => m.ConversationId)
+            .Distinct()
+            // order-free: a set of ids, tested for membership and never shown as a list
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return written.ToHashSet();
+    }
+
     public async Task<IReadOnlyList<Message>> GetMessagesAsync(
         ConversationId id, MessageCursor? before, int take, CancellationToken cancellationToken)
     {

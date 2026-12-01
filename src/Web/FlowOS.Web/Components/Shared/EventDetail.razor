@@ -50,7 +50,9 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.Web.Scheduling.IEventAccessClient EventAccessClient
 @inject FlowOS.Web.Student.IFollowClient Follows
+@inject FlowOS.Web.Student.IBookingContactClient BookingContact
 @inject FlowOS.Web.Booking.IClassRosterClient RosterClient
+@inject FlowOS.Web.Booking.IOwnClassRosterClient OwnRosterClient
 @inject FlowOS.Web.Booking.ILeaderAddClient LeaderAdd
 @inject FlowOS.Web.Scheduling.ISubstitutionClient SubstitutionApi
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
@@ -134,26 +136,31 @@
                              CanCancelOwn="@CanCancelBooking"
                              OnCancelOwn="@OpenCancelFromDock"
                              StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
-                             SpaceName="@_model.StudioName"
+                             SpaceName="@(_ownClass ? string.Empty : _model.StudioName)"
                              Description="@_model.Description"
-                             HallName="@_model.HallName"
+                             HallName="@(_ownClass ? _model.RentedPlace ?? _model.Location : _model.HallName)"
                              PowerOutage="@_model.PowerOutage"
                              LeaderName="@(_what is null ? string.Empty : _who)"
                              LeaderAvatarRef="@_model.TeacherAvatarRef"
                              CanReplaceLeader="@_canReplaceLeader"
                              OnReplaceLeader="@OpenSubstitution"
                              Roster="@_ownerRoster"
-                             Past="@_past"
-                             CanAdd="@CanAddParticipant"
+                             Past="@(_ownClass ? null : _past)"
+                             CanAdd="@(CanAddParticipant || OwnClassCanAdd)"
                              Busy="@_busy"
                              Notice="@_notice"
-                             OnAdd="@OpenAddParticipantFromDock"
+                             OnAdd="@(_ownClass ? OpenOwnClassAdd : OpenAddParticipantFromDock)"
+                             OnMarkPaid="@OwnClassMarkPaid"
+                             OwnClass="@_ownClass"
+                             SeatsPaidByOrder="@(_ownClass && _model.TenantId is not null)"
+                             Phase="@OwnPhase"
+                             PriceKopecks="@_model.PriceKopecks"
                              EyebrowOverride="@OwnerStateEyebrow"
-                             Banner="@OwnerStateBanner" />
-        @if (LeaderCannotComeRowShown)
-        {
-            @LeaderCannotComeRow
-        }
+                             CanShare="@(OwnerShareHref is not null)"
+                             OnShare="@ShareClassAsync"
+                             ShareDone="@_shareCopied"
+                             Banner="@OwnerStateBanner"
+                             AfterCounts="@(LeaderCannotComeRowShown ? LeaderCannotComeRow : null)" />
         @if (_substitutionOpen && !_substitutionStep && _canReplaceLeader && _actor is { } substitutionActor)
         {
             @* DEC-255 D21-S1/S2 (#7432, boards EventOwner, Subst, DeskSubst) — the host's «Замінити» in the leader row opens the same sheet «Заміна викладача» the action «Марія не зможе → Замінити» opens. *@
@@ -195,6 +202,16 @@
                           Conditions="@_model.ConditionBadges"
                           Nearby="@StudentNearby"
                           CancelLine="@StudentCancelLine"
+                          ContactLine="@StudentContactLine"
+                          ContactChangeLabel="@Localizer["EventStudent.ContactChange"].Value"
+                          OnContactChange="OpenContactSettings"
+                          ContactPhoneAsk="@(_contact is { Show: true, AskPhone: true })"
+                          ContactPhoneLabel="@Localizer["EventStudent.ContactPhoneLabel"].Value"
+                          ContactPhoneHint="@StudentContactPhoneHint"
+                          ContactPhone="@_contactPhone"
+                          ContactPhoneChanged="OnContactPhoneChanged"
+                          ContactPhoneError="@_contactPhoneError"
+                          GateLine="@(AsPage ? StudentGateLine : null)"
                           Notice="@_notice"
                           PayChoice="@PayChoice()"
                           AttendanceChoice="@AttendanceChoice()" />
@@ -612,7 +629,7 @@
                         }
                     </div>
                 }
-                @if (!_model.IsIndividual && _model.Capacity > 0)
+                @if (!_model.IsIndividual && _model.Capacity > 0 && _bookedCountVisible)
                 {
                     <div class="ev-bfact" data-testid="ev-booked-others">
                         <span class="ev-bfact-label">@Localizer["Detail.Booked.Others"]</span>
@@ -796,7 +813,8 @@
                     <Consequences>
                         @if (_paidBookings.Count == 0)
                         {
-                            @Localizer["Slot.CancelConsequences"]
+                            @* A class with no studio has no order: nothing is recorded as owed back, so the line does not say it did (#11577, found live as vstand.solo). *@
+                            @Localizer[_model.TenantId is null ? "Slot.CancelConsequencesSolo" : "Slot.CancelConsequences"]
                         }
                         else
                         {
@@ -1092,7 +1110,17 @@
                         break;
                     case PhoneAddPhase.PayMethod when _payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable } method:
                         @* #8251 (PayOnSite) — «Прийняти оплату»: the person, the sum (editable, no reason asked) and HOW — QR monobank, the terminal on the phone, cash — as rows; the dock is «Скасувати · Далі». *@
-                        <p class="ev-step-title">@string.Format(Localizer["Detail.WalkInPay.For"].Value, _phoneAddAddedName)</p>
+                        @if (method.PractitionerPayee)
+                        {
+                            @* #11698 (boards PayOnSiteRented / DeskPayOnSiteRented) — the teacher's own money: the head says what is being done, for whom and for which class. *@
+                            <p class="ev-pay-eyebrow">@Localizer["Detail.PayAccept"]</p>
+                            <h2 class="ev-pay-name">@(string.IsNullOrWhiteSpace(_phoneAddAddedName) ? Localizer["Detail.UnnamedParticipant"].Value : _phoneAddAddedName)</h2>
+                            <p class="ev-pay-about">@($"{_model.Title} · {StudioTime.ToDisplay(_model.StartUtc):ddd, d MMMM · HH:mm}")</p>
+                        }
+                        else
+                        {
+                            <p class="ev-step-title">@string.Format(Localizer["Detail.WalkInPay.For"].Value, _phoneAddAddedName)</p>
+                        }
                         @if (_payCashRecorded)
                         {
                             <p class="ev-step-hint">@string.Format(Localizer["Detail.WalkInPay.PartlyPaid"].Value, FlowOS.Web.Payments.AdminMoneyDisplay.Format(method.OutstandingKopecks))</p>
@@ -1106,7 +1134,7 @@
                             <FlowLineField Label="@Localizer["Detail.WalkInPay.Amount"]" Name="wi-amount" Type="text"
                                            inputmode="decimal" data-money-input="true" Autocomplete="off"
                                            @bind-Value="_payAmountText" OnValueChange="OnPayAmountChanged" />
-                            <p class="ev-step-hint">@Localizer["Detail.WalkInPay.Later"]</p>
+                            <p class="ev-step-hint">@Localizer[_payIsRest ? "Detail.PayMethod.SumHintRest" : method.PractitionerPayee ? "Detail.PayMethod.SumHintSingle" : "Detail.WalkInPay.Later"]</p>
                         }
                         <p class="ev-signup-label">@Localizer["Detail.PayMethod.How"]</p>
                         <div class="ev-paymethods" role="radiogroup" aria-label="@Localizer["Detail.PayMethod.How"]">
@@ -1114,10 +1142,14 @@
                                 <span class="ev-row-title">@Localizer["Detail.PayMethod.Qr"]</span>
                                 <span class="ev-row-hint">@(method.HasOnlineRail ? Localizer["Detail.PayMethod.QrHint"] : Localizer["Detail.WalkInPay.NoRail"])</span>
                             </button>
-                            <button type="button" role="radio" class="ev-paymethod" aria-checked="@(_payMethod == PayMethod.Terminal ? "true" : "false")" disabled="@(!PayMethodEnabled(PayMethod.Terminal))" @onclick="() => SelectPayMethod(PayMethod.Terminal)">
-                                <span class="ev-row-title">@Localizer["Detail.PayMethod.Terminal"]</span>
-                                <span class="ev-row-hint">@(method.HasTerminalRail ? Localizer["Detail.PayMethod.TerminalHint"] : Localizer["Detail.PayMethod.TerminalSoon"])</span>
-                            </button>
+                            @* D52-X49 (PayOnSiteRented) — a renter's terminal row is there only with their own terminal connected. *@
+                            @if (method.HasTerminalRail || !method.PractitionerPayee)
+                            {
+                                <button type="button" role="radio" class="ev-paymethod" aria-checked="@(_payMethod == PayMethod.Terminal ? "true" : "false")" disabled="@(!PayMethodEnabled(PayMethod.Terminal))" @onclick="() => SelectPayMethod(PayMethod.Terminal)">
+                                    <span class="ev-row-title">@Localizer["Detail.PayMethod.Terminal"]</span>
+                                    <span class="ev-row-hint">@(method.HasTerminalRail ? Localizer["Detail.PayMethod.TerminalHint"] : Localizer["Detail.PayMethod.TerminalSoon"])</span>
+                                </button>
+                            }
                             <button type="button" role="radio" class="ev-paymethod" aria-checked="@(_payMethod == PayMethod.Cash ? "true" : "false")" disabled="@(!PayMethodEnabled(PayMethod.Cash))" @onclick="() => SelectPayMethod(PayMethod.Cash)">
                                 <span class="ev-row-title">@Localizer["Detail.PayMethod.Cash"]</span>
                                 <span class="ev-row-hint">@(method.CashAccepted ? Localizer["Detail.PayMethod.CashHint"] : Localizer["Detail.PayMethod.CashOff"])</span>
@@ -1444,10 +1476,10 @@
         @* #7451 (D24-C4) — «Написати записаним»: the host's one message to everyone booked, into each person's own conversation. A step like
            the others (§6b): the body is the text, the dock is «Надіслати M людям». The step reads and writes through ISendToBookedClient, which
            is NotFound to anyone but the owner, the administrators of the space and the leader of THIS class (DEC-416), so it needs no gate of its own beyond the dock key's. *@
-        @if (_step == Step.WriteToBooked && _model?.TenantId is { } writeTenant)
+        @if (_step == Step.WriteToBooked && _model is not null && (_model.TenantId is not null || _ownClass))
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.WriteToBooked.Aria"]" @ref="_stepRef">
-                <WriteToBookedStep @ref="_writeToBooked" TenantId="writeTenant" SlotId="SlotId" OnReadyChanged="OnWriteToBookedReady"
+                <WriteToBookedStep @ref="_writeToBooked" TenantId="ActingTenant" SlotId="SlotId" OnReadyChanged="OnWriteToBookedReady"
                                    About="@(new FlowOS.Web.Conversations.ClassCard(SlotId, _model.Title, _model.StartUtc, _model.EndUtc, null, false))"
                                    SpaceName="@_model.StudioName"
                                    WhenOf="@(start => StudioTime.ToDisplay(start).ToString("ddd, d MMM · HH:mm"))" />
@@ -1456,6 +1488,16 @@
 
         @* D52-E10 (#9904) — the leader of a class in a space they do not host adds people from their own list or by phone. A step like the others (§6b): the body is the sheet of the boards
            EventLeaderAdd / EventLeaderAddPhone, the dock is «Записати N». Every read and write goes through ILeaderAddClient, which checks on the server that the viewer leads this class. *@
+        @* #11577 (boards PayOnSiteSolo / DeskPayOnSiteSolo, D52-X43a) — «Прийняти оплату» of one booked person of her own class that has no studio: a step like the others (§6b), the dock is «Відмітити». The class is checked as hers on the server. *@
+        @if (_step == Step.PayOnSiteSolo && _model is not null && _ownClass && _ownPayRow is { } payRow && _actor is { } payActor)
+        {
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.PaySolo.Title"]" @ref="_stepRef">
+                <OwnClassPayStep @ref="_ownPayStep" SlotId="SlotId" BookingId="payRow.BookingId" ActorId="payActor.Value" PersonName="@(string.IsNullOrWhiteSpace(payRow.Name) ? Localizer["Detail.UnnamedParticipant"].Value : payRow.Name)"
+                                 About="@($"{_model.Title} · {StudioTime.ToDisplay(_model.StartUtc):ddd, d MMM · HH:mm}")" PriceKopecks="@(_model.PriceKopecks ?? 0)"
+                                 OnReadyChanged="OnOwnClassPayReady" OnMarked="OnOwnClassPaid" />
+            </div>
+        }
+
         @if (_step == Step.LeaderAdd && _model is not null && _actor is { } leaderAddActor)
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.LeaderAdd.Aria"]" @ref="_stepRef">
@@ -1557,7 +1599,16 @@
                     <WhoCameList Rows="@WhoCameRows" Payments="@_rosterPayments" NameOf="RosterRowName" Busy="@_conductBusy"
                                  Locked="@(_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)" Correcting="@CorrectionEditing"
                                  OnToggle="ToggleWhoCameAsync" OnAccept="AcceptWhoCameAsync" OnRemove="RemoveWalkInAfterSealAsync"
-                                 Host="@HostRow" HostName="@HostRowName" HostPresent="@HostPresentNow" HostSwitchable="@HostSwitchable" OnHostToggle="ToggleHostWord" />
+                                 Host="@HostRow" HostName="@HostRowName" HostPresent="@HostPresentNow" HostSwitchable="@HostSwitchable" OnHostToggle="ToggleHostWord"
+                                 EmptyHint="@(AddKeyShown ? Localizer["Detail.WhoCame.Empty"].Value : null)">
+                        <HeaderAction>
+                            @* D52-X38 (board AttendEmpty, Attend): «+ Без запису» stands in the header of «Хто прийшов», so it is there with an empty list too. It opens the add block under the list: the search, the phone door and the visitor. *@
+                            @if (AddKeyShown)
+                            {
+                                <button type="button" class="ev-whocame-add" disabled="@_conductBusy" aria-expanded="@(_walkInOpen ? "true" : "false")" @onclick="ToggleAddDoors">@Localizer["Detail.WhoCame.AddShort"]</button>
+                            }
+                        </HeaderAction>
+                    </WhoCameList>
                 
                     <ul class="ev-roster">
                         @foreach (var row in _roster.Rows)
@@ -1612,20 +1663,18 @@
                     {
                         <p class="ev-step-hint">@Localizer["Detail.UnlinkedTeacher", _roster.UnlinkedTeacherName]</p>
                     }
-                    @* #3932 (#3241 slice c) — adding a walk-in. BELOW the list: the host reads who was
-                       expected first and adds who wasn't second. Disclosed inline in this body, never a
-                       nested sheet — no step in this component is one (component-canon §6b, #2488/#2494). *@
+                    @* #3932 (#3241 slice c) — adding a walk-in. The add block is disclosed inline in this body, never a nested sheet — no step in this component is one
+                       (component-canon §6b, #2488/#2494). While the class is open the key that discloses it is «+ Без запису» in the header of «Хто прийшов» (D52-X38, board AttendEmpty),
+                       and nothing is drawn under the list until it is pressed; on a class that is over and being corrected the key stays «+ Додати людину» under the list, with the dock's «Додати» (board AttendSealed). *@
                     @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Open || CorrectionEditing)
                     {
                         @* #8780 (AttendAddPractitioner) — a practitioner's class in a hall has no client list to search (D27-G1,
                            DEC-276): the only door is the phone and the code, and no guest without data. *@
-                        @if (!_roster.PractitionerClassInHall)
+                        @if (CorrectionEditing && !_roster.PractitionerClassInHall && !_walkInOpen)
                         {
-                        @if (!_walkInOpen)
-                        {
-                            <button type="button" class="ev-walkin-toggle" disabled="@_conductBusy" @onclick="OpenWalkInPicker">@(CorrectionEditing ? Localizer["Detail.Correct.AddPerson"] : Localizer["Detail.RosterAddWalkIn"])</button>
+                            <button type="button" class="ev-walkin-toggle" disabled="@_conductBusy" @onclick="OpenWalkInPicker">@Localizer["Detail.Correct.AddPerson"]</button>
                         }
-                        else
+                        @if (!_roster.PractitionerClassInHall && _walkInOpen)
                         {
                             <div class="ev-walkin" role="group" aria-label="@Localizer["Detail.RosterAddWalkIn"]">
                                 <input class="ev-walkin-field" type="search" autocomplete="off"
@@ -1661,20 +1710,22 @@
                                 <button type="button" class="ev-walkin-cancel" @onclick="CloseWalkInPicker">@Localizer["Detail.RosterWalkInCancel"]</button>
                             </div>
                         }
-                        }
-                        @* #6362 — the picker's «only people with an account» is no longer a dead end: a person
-                           without one joins through their own code and leaves with one. A class that is over takes only a person who already has an
-                           account or by phone (DEC-390 item 5 adds a student part, not a guest). *@
-                        <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenPhoneAdd(Step.Conduct))">
-                            <FlowIcon Name="phone" Size="18" /> @Localizer["Detail.PhoneAdd.Line"]
-                        </button>
-                        @* #6365 — a third door, for someone who wants neither: DEC-057's surrogate visitor, no data at all. Not for a class that is over: the
-                           visitor's subject is not a platform actor, which the correction refuses (act.walk_in_requires_platform_subject). *@
-                        @if (!_roster.PractitionerClassInHall && _roster.State == FlowOS.Web.Attendance.RosterStateKind.Open)
+                        @if (CorrectionEditing || _walkInOpen)
                         {
-                            <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenVisitorAdd(Step.Conduct))">
-                                <FlowIcon Name="person" Size="18" /> @Localizer["Detail.VisitorAdd.Line"]
+                            @* #6362 — the picker's «only people with an account» is no longer a dead end: a person
+                               without one joins through their own code and leaves with one. A class that is over takes only a person who already has an
+                               account or by phone (DEC-390 item 5 adds a student part, not a guest). *@
+                            <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenPhoneAdd(Step.Conduct))">
+                                <FlowIcon Name="phone" Size="18" /> @Localizer["Detail.PhoneAdd.Line"]
                             </button>
+                            @* #6365 — a third door, for someone who wants neither: DEC-057's surrogate visitor, no data at all. Not for a class that is over: the
+                               visitor's subject is not a platform actor, which the correction refuses (act.walk_in_requires_platform_subject). *@
+                            @if (!_roster.PractitionerClassInHall && _roster.State == FlowOS.Web.Attendance.RosterStateKind.Open)
+                            {
+                                <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenVisitorAdd(Step.Conduct))">
+                                    <FlowIcon Name="person" Size="18" /> @Localizer["Detail.VisitorAdd.Line"]
+                                </button>
+                            }
                         }
                     }
                     @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)
@@ -1753,6 +1804,8 @@
     // #10175 (D52-E11) — the viewer has the host's dock on this class (Edit, Message, …): the move of her own booking stays a row of the body, the board of that dock draws no fourth key.
     // The leader's form of the owner view (board EventTeacher) keeps the leader's own dock — the host's keys are the host's (#10655).
     private bool _ownerLeaderOnly;
+    // #10828 layer 3g — the owner view is the form of the teacher's own class that has no studio (no space name, no «Веде» row, the sum is hers).
+    private bool _ownClass;
     private bool HostDockShown => (OwnerViewShown && !_ownerLeaderOnly) || _canEdit;
 
     private bool FollowerRole => _followerView && _myBookingId is null && !_joinedQueue;
@@ -1778,7 +1831,7 @@
     private bool StepSheetShown => _step != Step.None && (OwnerRole || FollowerRole || StudentRole || QueueRole || BookedCancelStep);
 
     // The compact line a step sheet opens with when the step's own body draws no class context (board Attend: «‹ Мобільність · 12:00 · Камерний зал»). «Розсилка», the seat offer and the pay step draw their own.
-    private bool StepContextLineShown => StepSheetShown && _step is not (Step.WriteToBooked or Step.TakeSeat or Step.Pay or Step.Cancel);
+    private bool StepContextLineShown => StepSheetShown && _step is not (Step.WriteToBooked or Step.PayOnSiteSolo or Step.TakeSeat or Step.Pay or Step.Cancel);
 
     private string StepContextLine => _model is null ? string.Empty
         : string.Join(" · ", new[] { _model.Title, StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm"), _model.HallName }.Where(s => !string.IsNullOrWhiteSpace(s)));
@@ -1807,7 +1860,55 @@
         ? string.Format(Localizer["EventStudent.Nearby"].Value, string.Format(PlaceWords["Conditions.Shelter"].Value, minutes))
         : null;
 
+    // #11012 (boards DetailGateClosed, DeskDetailGateClosed) — while the space's booking gate is closed the sheet of a student who has not booked says when booking opens: the board's sentence
+    // «Запис відкриється {дата}», the same date the storefront states (Tenant.BookingOpensAtUtc, #3745/#3763). The booking key is withheld below (#3812); this line is its reason.
+    private string? StudentGateLine => _model is { IsBookingOpen: false, BookingOpensAtUtc: { } opensAtUtc }
+        ? Localizer["EventStudent.BookingOpensOn", StudioTime.ToDisplay(opensAtUtc).ToString("d MMMM")].Value
+        : null;
+
     // «Скасування без втрат — до 15:00»: the same CancellationWindow that gates the «Скасувати» key (the slot owner's, #7475), so the line and the key cannot drift.
+    // D52-V2 — the line under the class and the optional phone field (see BookingContactClient): loaded once per load of the sheet, drawn only for a student who can book now.
+    private FlowOS.Web.Student.BookingContactLine? _contact;
+    private string _contactPhone = string.Empty;
+    private string? _contactPhoneError;
+
+    private string? SpaceLabel => _contact?.SpaceName is { } space ? string.Format(Localizer["EventStudent.ContactSpace"].Value, space) : null;
+
+    private string? StudentContactLine => _contact switch
+    {
+        { Show: true, SpaceName: not null, TeacherName: not null } c => string.Format(Localizer["EventStudent.ContactLineBoth"].Value, SpaceLabel, c.TeacherName),
+        { Show: true, SpaceName: not null } => string.Format(Localizer["EventStudent.ContactLineSpace"].Value, SpaceLabel),
+        { Show: true, TeacherName: not null } c => string.Format(Localizer["EventStudent.ContactLineTeacher"].Value, c.TeacherName),
+        _ => null,
+    };
+
+    private string? StudentContactPhoneHint => _contact is { Show: true, AskPhone: true }
+        ? string.Format(Localizer["EventStudent.ContactPhoneHint"].Value, _contact.SpaceName is not null ? SpaceLabel : _contact.TeacherName)
+        : null;
+
+    private void OpenContactSettings() => Nav.NavigateTo("/settings?active=security");
+
+    private Task OnContactPhoneChanged(string value)
+    {
+        _contactPhone = value;
+        _contactPhoneError = null;
+        return Task.CompletedTask;
+    }
+
+    private async Task LoadContactLineAsync()
+    {
+        _contact = null;
+        if (!CanBookNow || _actor is not { } actor || _model is null) return;
+        try
+        {
+            _contact = await BookingContact.GetAsync(actor, _model.StudioName, _what is null ? null : _who, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The who-sees-your-phone line of the booking sheet could not be read");
+        }
+    }
+
     private string? StudentCancelLine => _model is { CancellationWindow.Ticks: > 0 } ? string.Format(Localizer["EventStudent.CancelFreeUntil"].Value, CancelFreeUntil) : null;
 
     // The pay-timing choice and what stands in for it (a one-line fact, the membership note). ONE definition for the two bodies that offer a booking: this one and the follower's
@@ -2032,7 +2133,7 @@ else if (payOptions.Length == 1)
         get
         {
             if (_model is null
-                || !(_ownsThisClass || _ownsVenuelessSlot)
+                || !(_ownsThisClass || OwnsAsPerson)
                 || _model.Status == "Cancelled"
                 || _model.EndUtc <= DateTimeOffset.UtcNow)
                 return null;
@@ -2041,6 +2142,30 @@ else if (payOptions.Length == 1)
                 ? $"/events/{_model.SlotId}/book"
                 : _model.StudioSlug is { } studioSlug ? $"/s/{studioSlug}/book/{_model.SlotId}" : null;
         }
+    }
+
+    // #11644 (D52-S8) — «Поділитися» of the owner's sheet: the class's public page, only while it can still be booked — not a draft, not cancelled, not begun.
+    private string? OwnerShareHref => _model is { } m && m.Status is not ("Draft" or "Cancelled") && m.StartUtc > CancelClockUtc && !_ownerLeaderOnly
+        ? m.TenantId is null ? $"/events/{m.SlotId}/book" : m.StudioSlug is { } slug ? $"/s/{slug}/book/{m.SlotId}" : null
+        : null;
+
+    private IJSObjectReference? _shareModule;
+    private bool _shareCopied;
+
+    // The system share sheet where there is one, the address copied where there is not — the same module and the same two-second «Скопійовано» as the public pages.
+    private async Task ShareClassAsync()
+    {
+        if (OwnerShareHref is not { } href || _model is null) return;
+
+        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        var result = await OptionalJsModule.InvokeAsync<string>(_shareModule, Logger, "shareOrCopy", PublicSite.Origin(Nav.BaseUri) + href, _model.Title);
+        if (result != "copied") return;
+
+        _shareCopied = true;
+        StateHasChanged();
+        await Task.Delay(2000);
+        _shareCopied = false;
+        StateHasChanged();
     }
 
     // #4471 — does the VIEWING PRACTITIONER (the instructor teaching this class) have a personal-calendar
@@ -2152,6 +2277,9 @@ else if (payOptions.Length == 1)
                 : null;
         }
     }
+
+    // #7673 (D52-X10, R3) — «Записано X з Y» is the count of who else is in; EventAccess takes it from a student of a confidential class. True where nothing says otherwise.
+    private bool _bookedCountVisible = true;
 
     private string BookedOthersLine
     {
@@ -2294,7 +2422,7 @@ else if (payOptions.Length == 1)
 
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, CancelClass, TakeSeat, LeaderAdd, CancelFree, FindReplacement, Pause }
+    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, CancelClass, TakeSeat, LeaderAdd, CancelFree, FindReplacement, Pause, PayOnSiteSolo }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
@@ -2409,6 +2537,8 @@ else if (payOptions.Length == 1)
     private string? _notice;
 
     private Guid? _myBookingId;
+    // #11737 — the own booking was made as the person's actor (a class in a rented hall): there is no move between owners, so no «Перенести».
+    private bool _myBookingByActor;
 
     // DEC-255 D21-S5 (#7432, board SubstStudent): set when this booking was made before the class's leader was replaced — the sheet then says who leads now and offers «Скасувати безкоштовно / Залишитись».
     private LeaderReplacedOffer? _leaderOffer;
@@ -2444,7 +2574,7 @@ else if (payOptions.Length == 1)
             if (JoinLinkRevealed)
             {
                 var module = await StepModuleAsync();
-                await module.InvokeVoidAsync("activate", _joinLinkRef);
+                await OptionalJsModule.InvokeVoidAsync(module, Logger, "activate", _joinLinkRef);
             }
         }
         catch (JSDisconnectedException)
@@ -2593,7 +2723,7 @@ else if (payOptions.Length == 1)
                 _joinOnRender = true;
                 return;
             case EventDetailIntent.AcceptPayment:
-                if (_canEdit && IntentBookingId is { } bookingId)
+                if ((_canEdit || OwnsRentedClass) && IntentBookingId is { } bookingId)
                     await OpenBookingPaymentAsync(bookingId);
                 return;
         }
@@ -2631,7 +2761,7 @@ else if (payOptions.Length == 1)
             try
             {
                 var module = await StepModuleAsync();
-                await module.InvokeVoidAsync("bringIntoView", _queueRef);
+                await OptionalJsModule.InvokeVoidAsync(module, Logger, "bringIntoView", _queueRef);
             }
             catch (JSDisconnectedException)
             {
@@ -2646,7 +2776,7 @@ else if (payOptions.Length == 1)
         try
         {
             var module = await StepModuleAsync();
-            await module.InvokeVoidAsync("bringIntoView", _stepRef);
+            await OptionalJsModule.InvokeVoidAsync(module, Logger, "bringIntoView", _stepRef);
         }
         catch (JSDisconnectedException)
         {
@@ -2654,9 +2784,8 @@ else if (payOptions.Length == 1)
         }
     }
 
-    private async Task<IJSObjectReference> StepModuleAsync() =>
-        _stepScrollModule ??= await JS.InvokeAsync<IJSObjectReference>(
-            "import", $"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+    private async Task<IJSObjectReference?> StepModuleAsync() =>
+        _stepScrollModule ??= await OptionalJsModule.ImportAsync(JS, "event-detail-step-scroll", Logger);
 
     // #6655 — the pay step's dock key. The body control is the real affordance (a LiqPay form POST cannot be
     // a C# delegate), so the key clicks it from the browser: a genuine click on the genuine element.
@@ -2665,7 +2794,7 @@ else if (payOptions.Length == 1)
         try
         {
             var module = await StepModuleAsync();
-            await module.InvokeVoidAsync("activate", _payControlRef);
+            await OptionalJsModule.InvokeVoidAsync(module, Logger, "activate", _payControlRef);
         }
         catch (JSDisconnectedException)
         {
@@ -2732,6 +2861,8 @@ else if (payOptions.Length == 1)
             var bookingId = model is not null && _actor is not null
                 ? await Client.GetMyBookingIdAsync(SlotId, _actor.Value, CancellationToken.None)
                 : null;
+            var bookingByActor = model?.TenantId is not null && bookingId is { } keyedBooking && _actor is { } keyViewer
+                && await Client.IsMyBookingActorKeyedAsync(keyedBooking, keyViewer, CancellationToken.None);
             var leaderOffer = model is not null && bookingId is { } offeredBooking
                 ? await Client.GetLeaderReplacedOfferAsync(SlotId, offeredBooking, CancellationToken.None)
                 : null;
@@ -2803,6 +2934,7 @@ else if (payOptions.Length == 1)
             {
                 var access = await EventAccessClient.GetAsync(viewerForAccess, SlotId, CancellationToken.None);
                 accessResult = access;
+                _bookedCountVisible = access.View.Fields.HasFlag(FlowOS.Web.Scheduling.EventField.BookedCount) || !access.View.Visible;
                 followerView = access.FollowsOnly;
                 leadsOwnClass = access.LeadsOwnClass;
                 ownsSpaceNotLeading = access.OwnsSpaceNotLeading;
@@ -2827,6 +2959,7 @@ else if (payOptions.Length == 1)
             _ownerRoster = null;
             _model = model;
             _myBookingId = bookingId;
+            _myBookingByActor = bookingByActor;
             _leaderOffer = leaderOffer;
             _myMode = myMode;
             _myQueueEntry = _queueExitPending ? null : queueEntry;
@@ -2854,14 +2987,34 @@ else if (payOptions.Length == 1)
                 if (gen != _gen) return; // a newer load superseded this one
             }
 
+            // #10828 layer 3g (D52-X43, boards EventOwnerSolo / DeskEventOwnerSolo) — the teacher who owns a class that has NO studio gets the owner view too, in the form of her own class: no space,
+            // no «Веде» row, the booked people from the actor-keyed read. #11698 (boards EventOwnerRented / DeskEventOwnerRented): so does the owner of a class held in a hall she rents, who does not
+            // host that space — asked before the leader's doors below, which are not hers. The client answers null for anyone else, so a refusal leaves the old body.
+            // #11584 (boards EventOwnerSoloDraft / Cancelled / Past): a draft, a cancelled and a finished class of hers are drawn by the same view, in their own state.
+            _ownClass = false;
+            if (model is not null && !_canEdit && _actor is { } soloViewer
+                && (model.TenantId is null ? model.OwnerActorId : model.RentedOwnerActorId) == soloViewer.Value)
+            {
+                var soloRoster = await OwnRosterClient.GetAsync(SlotId, soloViewer, CancellationToken.None);
+                if (gen != _gen) return; // a newer load superseded this one
+                if (soloRoster is not null)
+                {
+                    _ownerRoster = soloRoster;
+                    _ownerYouLead = true;
+                    _ownClass = true;
+                    // The follower's sheet is drawn before the owner's: an owner who also follows the space of the hall they rent is not its follower here.
+                    _followerView = false;
+                }
+            }
+
             // D52-E10 (#9904) — the leader of a class in a space they do not host is offered «+ Додати» (their own students, or a name and a phone). The class of a practitioner's own route
             // has its own door, so it is not asked. The answer is a reason or null: a key that can't act stays with the reason under it, it does not vanish.
-            _leaderAddEligible = model is { TenantId: not null, OwnerActorId: null } && !_canEdit && _actor is { } leaderViewer && model.InstructorActorId == leaderViewer.Value;
+            _leaderAddEligible = !_ownClass && model is { TenantId: not null, OwnerActorId: null } && !_canEdit && _actor is { } leaderViewer && model.InstructorActorId == leaderViewer.Value;
             _leaderAddRefusal = _leaderAddEligible ? await LeaderAdd.GetRefusalAsync(SlotId, _actor!.Value, CancellationToken.None) : null;
             if (gen != _gen) return; // a newer load superseded this one
 
             // D21-S1 (#10431) — the leader who does not host the class may tell the space she cannot come; whether she already did is read from the class.
-            _canReportCannotCome = _actor is { } reporter && model?.InstructorActorId == reporter.Value && CannotComeReportable(accessResult, model, _canEdit, CancelClockUtc);
+            _canReportCannotCome = !_ownClass && _actor is { } reporter && model?.InstructorActorId == reporter.Value && CannotComeReportable(accessResult, model, _canEdit, CancelClockUtc);
             _cannotComeAt = _canReportCannotCome && model!.TenantId is { } reportTenant
                 ? await SubstitutionApi.GetLeaderReportAsync(_actor!.Value, reportTenant, SlotId, CancellationToken.None)
                 : null;
@@ -2895,10 +3048,19 @@ else if (payOptions.Length == 1)
                 }
             }
 
+            // #11577 layer 1 (board EventOwnerSolo) — «+ Додати» of her own class: the same sheet as the leader's, her own students only. A reason or null, as for the leader: a key that cannot act says why.
+            if (_ownClass)
+            {
+                _leaderAddEligible = true;
+                _leaderAddRefusal = await LeaderAdd.GetRefusalAsync(SlotId, _actor!.Value, CancellationToken.None);
+                if (gen != _gen) return; // a newer load superseded this one
+            }
+
             // Owner review 2026-09-30 — the pay-timing choice is on screen from the start, so what this studio
             // can honour is resolved here, before the first render of it, rather than at the «Записатися» tap.
             // After RecomputeIdentityDerived: it reads _ownsThisClass.
             await ResolvePayChoiceAsync();
+            await LoadContactLineAsync();
             if (gen != _gen) return; // a newer load superseded this one
 
             // #7353 layer 2 — a person who holds an offer for a class they can book is shown the offer first (board TakeSeat); everyone else, and anyone who has stepped back from it, sees the class.
@@ -2949,6 +3111,7 @@ else if (payOptions.Length == 1)
             return;
 
         var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
+        string? gateNote = null;
 
         // A STEP owns the dock while it is open (#2494): the body carries the input, the dock carries the
         // confirm — and «Назад» leaves the step without acting, rather than a scrim you must find.
@@ -3104,6 +3267,11 @@ else if (payOptions.Length == 1)
                 keys.Add(new DockKey(FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "Detail.WriteToBooked.Send", _writeToBookedReady), "send", EventCallback.Factory.Create(this, SendToBookedFromDock),
                     DockKeyKind.Primary, Enabled: _writeToBookedReady > 0 && !_busy));
             }
+            else if (_step == Step.PayOnSiteSolo)
+            {
+                // #11577 — one key, «Відмітити»: off while the mark is in flight.
+                keys.Add(new DockKey(Localizer["Detail.PaySolo.Mark"].Value, "check", EventCallback.Factory.Create(this, SubmitOwnClassPayFromDock), DockKeyKind.Primary, Enabled: _ownPayReady && !_busy));
+            }
             else if (_step == Step.LeaderAdd)
             {
                 // D52-E10 — «Записати N» (the people ticked) or «Записати» (the one typed in by phone, or nobody ticked yet); off while nothing is chosen and while it is in flight.
@@ -3144,44 +3312,52 @@ else if (payOptions.Length == 1)
             // built (the same "keys = the guards" law this dock states everywhere else). The dock
             // offers only «Редагувати» to the owning practitioner; manage (edit/cancel) lives on its
             // own page, not this component (#6523 Part 2).
-            if (_model.TenantId is null)
+            // #11698 (boards EventOwnerRented, EventOwnerRentedDraft) — a class she holds in a rented hall takes the same dock as her class with no studio: her keys, on the practitioner's own doors.
+            if (_model.TenantId is null || _ownClass)
             {
                 // #6978 — an online class by an independent practitioner is venue-less too: its attendee's booking
                 // is keyed by the actor (GetMyBookingId is tenant-only), so the guarded read decides, not a booking id.
                 if (JoinLinkRevealed)
-                    keys.Add(JoinEntryKey(isHostStaff: _ownsVenuelessSlot));
+                    keys.Add(JoinEntryKey(isHostStaff: OwnsAsPerson));
 
-                if (_ownsVenuelessSlot && _model.StartUtc > DateTimeOffset.UtcNow)
+                // #11577 (board EventOwnerSolo) — «Розсилка · Змінити · Скасувати»: the first key of her own class, as the board draws it; only where her own view is shown (a live class).
+                if (_ownClass && _model.Status != "Cancelled" && !IsDraftClass)
+                {
+                    keys.Add(new DockKey(Localizer["Detail.Broadcast"].Value, "inbox", EventCallback.Factory.Create(this, OpenWriteToBooked), Enabled: !_busy));
+                }
+
+                if (OwnsAsPerson && _model.StartUtc > DateTimeOffset.UtcNow && !IsCancelledClass)
                 {
                     keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenVenuelessEditAsync), Enabled: !_busy));
                 }
 
-                // #7347 / DEC-385 — a class moved after an alarm waits for its time: the owner's key is the choice of it (the same form, in its date-and-time mode).
-                if (_ownsVenuelessSlot && _model.Status == "MovedPending")
+                // #7347 / DEC-385 — a class moved after an alarm waits for its time: the owner's key is the choice of it (the same form, in its date-and-time mode). #11718 (owner 29.11): also the renter of
+                // the hall it is held in, inside what she rents — the choice asks the rental, as an edit does.
+                if (OwnsAsPerson && _model.Status == "MovedPending")
                 {
                     keys.Add(new DockKey(Localizer["Moved.NewTime.Key"].Value, "swap", EventCallback.Factory.Create(this, OpenVenuelessNewTimeAsync), DockKeyKind.Primary, Enabled: !_busy));
                 }
 
                 // #8251 (EventTeacher) — «Скасувати» is the board's third key; «Дублювати» (#6608) went inside «Змінити» (EditOverviewClone), so the dock holds Open · Змінити · Скасувати at most.
-                if (_ownsVenuelessSlot && IsDraftClass)
+                if (OwnsAsPerson && IsDraftClass)
                 {
                     keys.Add(new DockKey(Localizer["Detail.OpenBooking"].Value, "check", EventCallback.Factory.Create(this, OpenDraftAsync), DockKeyKind.Primary, Enabled: !_busy));
                 }
 
-                if (_ownsVenuelessSlot && CanCancelHostedClass)
+                if (OwnsAsPerson && CanCancelHostedClass)
                 {
                     keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelClass), DockKeyKind.Destructive, Enabled: !_busy, Role: DockRoles.ConfirmOpener));
                 }
 
                 // #6608 — the same stopgap as the tenant dock below: a venue-less class that has begun has no «Змінити» to hold «Дублювати», so it stays a key there (нет доски, #8251).
-                if (_ownsVenuelessSlot && _model.StartUtc <= DateTimeOffset.UtcNow && keys.Count - 1 < DetailKeyBudget)
+                if (OwnsAsPerson && (_model.StartUtc <= DateTimeOffset.UtcNow || IsCancelledClass) && !IsDraftClass && keys.Count - 1 < DetailKeyBudget)
                 {
                     keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenVenuelessCloneAsync), Enabled: !_busy));
                 }
 
                 // #7479 — the person who HOLDS a booking on a class with no studio cancels it from the sheet, on the owner's window (#7475), the destructive key
                 // last as in the studio dock below; without it the booked sheet of such a class was a dead end.
-                var holdsVenuelessBooking = !_ownsVenuelessSlot && _myBookingId is not null && CanCancelBooking;
+                var holdsVenuelessBooking = !OwnsAsPerson && _myBookingId is not null && CanCancelBooking;
                 if (holdsVenuelessBooking)
                 {
                     if (BookedFactsShown)
@@ -3190,7 +3366,7 @@ else if (payOptions.Length == 1)
                 }
 
                 // The board draws this dock without «Назад»: the sheet closes by swipe or a tap on the scrim (21f §2).
-                if ((_ownsVenuelessSlot || holdsVenuelessBooking) && keys.Count > 1)
+                if ((OwnsAsPerson || holdsVenuelessBooking) && keys.Count > 1)
                     keys.RemoveAt(0);
 
                 _dockToken = Dock.Enter(new DockContext(
@@ -3361,7 +3537,7 @@ else if (payOptions.Length == 1)
                         keys.Add(MoveDockKey());
                         moveAdded = true;
                     }
-                    keys.Add(new DockKey(Localizer["Detail.Pay"].Value, BookedFactsShown ? "hryvnia" : "check", EventCallback.Factory.Create(this, OpenPayWay), DockKeyKind.Primary, Enabled: !_busy));
+                    keys.Add(new DockKey(Localizer["Detail.Pay"].Value, BookedFactsShown ? "hryvnia" : "check", EventCallback.Factory.Create(this, () => OpenPayWay()), DockKeyKind.Primary, Enabled: !_busy));
                 }
 
                 // #9239 — «Зберегти як» sits before the destructive key. Not while the booking owes payment: EventStudentUnpaid draws «Сплатити · Скасувати запис» («У календар» leaves the
@@ -3411,7 +3587,10 @@ else if (payOptions.Length == 1)
             // why (same law as the two branches above this one — keys = the guards).
             else if (!_model.IsBookingOpen)
             {
-                // no booking key — the gate line above says why
+                // no booking key — and in its place, ONE passive line that says when booking opens (#11012, boards DetailGateClosed, DeskDetailGateClosed): the foot of the sheet on a phone, the foot
+                // of the panel from 768 px. Only for a SHEET: the page opened by a link has nothing to swipe and keeps «Назад» in the dock, so its line stays in the body (EventStudentView.GateLine).
+                if (StudentViewShown && !AsPage)
+                    gateNote = StudentGateLine;
             }
             // #6767 — an individual session has one seat and no queue (WaitlistEntry.Join refuses it): when the seat is
             // taken the row above says «Зайнято», and the key is withheld rather than offered and refused on tap.
@@ -3444,13 +3623,14 @@ else if (payOptions.Length == 1)
 
             // EventFollower (owner, 2026-10-22): the follower's dock is ONE wide «Записатися» in a sheet (opened from «Календар» / «Актуальне»), which closes by swipe or scrim; on the page
             // opened by a link there is nothing to swipe, and «Назад» stays (as on StudentCard).
-            if ((FollowerViewShown || StudentViewShown) && !AsPage && keys.Count > 1)
+            // The note takes the place of the key it explains, so «Назад» is no longer the dock's only key: the sheet closes by swipe or scrim (D52-E2), as with any other student sheet.
+            if ((FollowerViewShown || StudentViewShown) && !AsPage && (keys.Count > 1 || gateNote is not null))
                 keys.RemoveAt(0);
         }
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys, Note: gateNote));
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();
@@ -3471,7 +3651,27 @@ else if (payOptions.Length == 1)
         // «після»), which is deliberate: nothing that costs money is booked without the student having seen
         // what it costs and how it will be settled.
         _payTiming = SelectedPayTiming ?? BookingPayTiming.PayAfter;
+        if (!await SaveContactPhoneAsync()) return;
         await ConfirmBookingAsync();
+    }
+
+    // D52-V2 — what is typed in «Телефон для простору» is saved to the account BEFORE the booking, so the booking's own contact read finds it. A refused number stops the booking and is said on
+    // the field (it is the person's to fix); an empty field is not an error: the booking goes on without it. Returns false when the booking must not go on.
+    private async Task<bool> SaveContactPhoneAsync()
+    {
+        if (_contact is not { Show: true, AskPhone: true } || string.IsNullOrWhiteSpace(_contactPhone) || _actor is not { } actor) return true;
+
+        var saved = await BookingContact.SavePhoneAsync(actor, _contactPhone, CancellationToken.None);
+        if (saved == FlowOS.Web.Student.BookingPhoneSave.Saved)
+        {
+            _contact = _contact with { AskPhone = false };
+            _contactPhone = string.Empty;
+            return true;
+        }
+
+        _contactPhoneError = Localizer[saved == FlowOS.Web.Student.BookingPhoneSave.Taken ? "EventStudent.ContactPhoneTaken" : "EventStudent.ContactPhoneInvalid"].Value;
+        StateHasChanged();
+        return false;
     }
 
     // Resolved at LOAD, not at the tap (owner review 2026-09-30): the pay-timing choice is on screen from the
@@ -3544,7 +3744,7 @@ else if (payOptions.Length == 1)
     // host for a tenant class, the owning practitioner for a venue-less one (CancelSlotHandler re-checks that owner for the null-tenant path).
     private bool CanCancelHostedClass =>
         _model is not null
-        && (_model.TenantId is null ? _ownsVenuelessSlot : _canEdit)
+        && (OwnsAsPerson || (_model.TenantId is not null && _canEdit))
         && _model.Status != "Cancelled"
         && !IsDraftClass
         && _model.StartUtc > DateTimeOffset.UtcNow;
@@ -3565,17 +3765,23 @@ else if (payOptions.Length == 1)
         return Task.CompletedTask;
     }
 
+    // #11720 — a class of her own held in a hall she rents is copied in the wizard, which can take a rented hall (the flat form below cannot); any other class of hers keeps the flat form.
+    private bool CopiesInTheWizard =>
+        _ownClass && _model?.TenantId is not null
+        && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard)
+        && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf);
+
     private Task OpenVenuelessCloneAsync()
     {
         if (_busy) return Task.CompletedTask;
-        Nav.NavigateTo($"/practitioner/events/new?from={SlotId}");
+        Nav.NavigateTo(CopiesInTheWizard ? $"/admin/schedule/new?from={SlotId}" : $"/practitioner/events/new?from={SlotId}");
         return Task.CompletedTask;
     }
 
     // #8251 (EventOwnerDraft) — «Відкрити запис»: the draft is opened for booking (OpenSlotForBookingCommand) and the detail re-reads, so the dock and the body say it is no longer a draft.
     private async Task OpenDraftAsync()
     {
-        if (_busy || _model is null || !IsDraftClass || !(_model.TenantId is null ? _ownsVenuelessSlot : _canEdit))
+        if (_busy || _model is null || !IsDraftClass || !(OwnsAsPerson || (_model.TenantId is not null && _canEdit)))
             return;
 
         _busy = true;
@@ -3584,7 +3790,7 @@ else if (payOptions.Length == 1)
         StateHasChanged();
         try
         {
-            await Client.OpenClassAsync(_model.TenantId is { } tenantId ? new TenantId(tenantId) : null, _actor.GetValueOrDefault(), SlotId, CancellationToken.None);
+            await Client.OpenClassAsync(ActingTenant is { } tenantId ? new TenantId(tenantId) : null, _actor.GetValueOrDefault(), SlotId, CancellationToken.None);
             _busy = false;
             await LoadAsync();
             await OnBookingChanged.InvokeAsync();
@@ -3601,11 +3807,15 @@ else if (payOptions.Length == 1)
     }
 
     // #6125 — a pre-class add-participant door, the ownership + not-yet-begun gates the dock key had; OpenAddParticipantFromDock re-checks both.
-    private bool CanAddParticipant => _model is { TenantId: not null } && _canEdit && !IsDraftClass && _model.Status != "Cancelled" && _model.StartUtc > DateTimeOffset.UtcNow;
+    // #11767, #11776 — never on a teacher's class held in the hall once the actor route holds it: its people are the teacher's, DEC-276.
+    private bool IsClosedToTheStudio => _model is { } model
+        && FlowOS.Web.Booking.ActorSlotBooker.IsActorRouteOfHallClass(model.RentedOwnerActorId is not null, model.Confidential, ReleaseGate);
+
+    private bool CanAddParticipant => _model is { TenantId: not null } && !IsClosedToTheStudio && _canEdit && !IsDraftClass && _model.Status != "Cancelled" && _model.StartUtc > DateTimeOffset.UtcNow;
 
     // #2847 / #8251 — the move row of a booked student: a FUTURE booking only, and only while no step owns the body.
     private bool CanRescheduleBooking =>
-        _model is { TenantId: not null } && _myBookingId is not null && _step == Step.None && _model.StartUtc > DateTimeOffset.UtcNow;
+        _model is { TenantId: not null } && _myBookingId is not null && !_myBookingByActor && _step == Step.None && _model.StartUtc > DateTimeOffset.UtcNow;
 
     private string _hostCancelReason = string.Empty;
 
@@ -3841,7 +4051,7 @@ else if (payOptions.Length == 1)
         _hostCancelReason = string.Empty;
         _cancelOutcomes.Clear();
         _outcomeLabels = [Localizer["Slot.CancelOutcomeRefund"].Value, Localizer["Slot.CancelOutcomeMembership"].Value, Localizer["Slot.CancelOutcomeMove"].Value];
-        _paidBookings = _model?.TenantId is { } tenantId
+        _paidBookings = ActingTenant is { } tenantId
             ? await Client.GetPaidBookingsForCancelAsync(new TenantId(tenantId), SlotId, CancellationToken.None)
             : [];
         EnterStep(Step.CancelClass);
@@ -3858,7 +4068,7 @@ else if (payOptions.Length == 1)
         StateHasChanged();
         try
         {
-            await Client.CancelClassAsync(_model.TenantId is { } tenantId ? new TenantId(tenantId) : null, _actor.GetValueOrDefault(), SlotId, _hostCancelReason.Trim(),
+            await Client.CancelClassAsync(ActingTenant is { } tenantId ? new TenantId(tenantId) : null, _actor.GetValueOrDefault(), SlotId, _hostCancelReason.Trim(),
                 _cancelOutcomes.Where(o => _paidBookings.Any(p => p.BookingId == o.Key && p.CanKeepAsMembership)).ToDictionary(o => o.Key, o => o.Value), CancellationToken.None);
             _busy = false;
             _step = Step.None;
@@ -3918,7 +4128,8 @@ else if (payOptions.Length == 1)
     // already began (or finished) is a legitimate message.
     private Task OpenWriteToBooked()
     {
-        if (_busy || _model is null || !(_canEdit || _ownerLeaderOnly) || _model.TenantId is null)
+        // #11577, #11698 — her own class is acted on with no tenant: her view (_ownClass) is what says the class is hers, and the server asks again.
+        if (_busy || _model is null || !(_canEdit || _ownerLeaderOnly || _ownClass) || (_model.TenantId is null && !_ownClass))
             return Task.CompletedTask;
         _writeToBookedReady = 0;
         EnterStep(Step.WriteToBooked);
@@ -3943,7 +4154,46 @@ else if (payOptions.Length == 1)
     private string? _leaderAddRefusal;
     private bool _leaderAddEligible;
 
-    private bool LeaderAddShown => _leaderAddEligible && _step == Step.None && !IsDraftClass;
+    private bool LeaderAddShown => _leaderAddEligible && !_ownClass && _step == Step.None && !IsDraftClass;
+
+    // #11698 — who the sheet acts as. Her own class is acted on as a person, with no tenant, whether or not a studio is its venue; every other class under the space it belongs to.
+    private Guid? ActingTenant => _ownClass ? null : _model?.TenantId;
+
+    private bool OwnsAsPerson => _ownsVenuelessSlot || _ownClass;
+
+    // #11577, #11698 — «на місці» on a seat of her own class: with no studio it is a mark on the booking; in a rented hall the seat is paid through its order, so it opens that booking's pay step.
+    private EventCallback<FlowOS.Web.Booking.ClassRosterRow> OwnClassMarkPaid => !_ownClass ? default
+        : _model?.TenantId is null ? EventCallback.Factory.Create<FlowOS.Web.Booking.ClassRosterRow>(this, OpenOwnClassPay)
+        : EventCallback.Factory.Create<FlowOS.Web.Booking.ClassRosterRow>(this, OpenRentedSeatPayAsync);
+
+    // #11704 — the owner of a class in a rented hall, whose «не оплачено» row «Прийняти оплату» comes from. Not `_ownClass`: with the release flag off the class is not drawn as theirs and the money still is;
+    // the payment client decides who may take it.
+    private bool OwnsRentedClass => _actor is { } owner && _model?.RentedOwnerActorId == owner.Value;
+
+    private Task OpenRentedSeatPayAsync(FlowOS.Web.Booking.ClassRosterRow row) => _busy || !_ownClass ? Task.CompletedTask : OpenBookingPaymentAsync(row.BookingId);
+
+    // #11577 — the owner view of her own class draws «+ Додати» until the class begins; a refusal (full, started) is told when she presses it, never a vanished key.
+    private bool OwnClassCanAdd => _ownClass && _model is not null && OwnPhase == OwnClassPhase.Live && _model.StartUtc > CancelClockUtc;
+
+    // #11584 — where her own class stands: the owner view draws a draft, a cancelled and a finished one apart from a live one.
+    private OwnClassPhase OwnPhase => !_ownClass ? OwnClassPhase.Live : _model switch
+    {
+        { Status: "Draft" } => OwnClassPhase.Draft,
+        { Status: "Cancelled" } => OwnClassPhase.Cancelled,
+        { } m when m.EndUtc <= CancelClockUtc => OwnClassPhase.Finished,
+        _ => OwnClassPhase.Live,
+    };
+
+    private Task OpenOwnClassAdd()
+    {
+        if (_leaderAddRefusal is { } reason)
+        {
+            _notice = DomainErrorLocalizer.Localize(reason);
+            return Task.CompletedTask;
+        }
+
+        return OpenLeaderAdd();
+    }
 
     // DEC-255 D21-S1 (#10431, boards EventTeacher / EventTeacherFind) — the leader who is NOT the host tells the space she cannot come. Offered only where ScheduleSlot.ReportLeaderCannotCome
     // would accept it: EventAccess gave her the action, the class is in a status it can change leader in (BookingOpen, Paused, Alarm), has not begun and is not a draft. `_cannotComeAt` is when she
@@ -4045,12 +4295,49 @@ else if (payOptions.Length == 1)
 
     private Task SendToBookedFromDock() => _writeToBooked is { } step ? step.SendAsync() : Task.CompletedTask;
 
+    // ── #11577 (D52-X43a) — the teacher's own «оплачено» on a class that has no studio ──
+    private OwnClassPayStep? _ownPayStep;
+    private FlowOS.Web.Booking.ClassRosterRow? _ownPayRow;
+    private bool _ownPayReady;
+
+    private Task OpenOwnClassPay(FlowOS.Web.Booking.ClassRosterRow row)
+    {
+        // Her own view (_ownClass) is what says the class is hers, and the server asks again on the mark.
+        if (_busy || _model is null || !_ownClass)
+            return Task.CompletedTask;
+        _ownPayRow = row;
+        _ownPayReady = true;
+        EnterStep(Step.PayOnSiteSolo);
+        return Task.CompletedTask;
+    }
+
+    private Task OnOwnClassPayReady(bool ready)
+    {
+        if (_ownPayReady != ready)
+        {
+            _ownPayReady = ready;
+            RefreshDock();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task SubmitOwnClassPayFromDock() => _ownPayStep is { } step ? step.SubmitAsync() : Task.CompletedTask;
+
+    private async Task OnOwnClassPaid()
+    {
+        _step = Step.None;
+        _notice = Localizer["Detail.PaySolo.Done"].Value;
+        await LoadAsync();
+        await OnBookingChanged.InvokeAsync();
+    }
+
     // #6125 — opens the pre-class add-participant step. Same gates as OpenEditAsync's own dock key
     // (_canEdit + not-yet-begun), re-checked here rather than trusted from RefreshDock's key visibility,
     // matching every other entrypoint in this file.
     private Task OpenAddParticipantFromDock()
     {
-        if (_busy || _model is null || !_canEdit || _model.StartUtc <= DateTimeOffset.UtcNow)
+        if (_busy || _model is null || !_canEdit || IsClosedToTheStudio || _model.StartUtc <= DateTimeOffset.UtcNow)
             return Task.CompletedTask;
         _addedParticipants.Clear();
         _addedParticipantBookingIds.Clear();
@@ -4317,6 +4604,9 @@ else if (payOptions.Length == 1)
         _transferResults = null;
         _writeToBooked = null;
         _writeToBookedReady = 0;
+        _ownPayStep = null;
+        _ownPayRow = null;
+        _ownPayReady = false;
         RefreshDock();
         StateHasChanged();
     }
@@ -4343,6 +4633,9 @@ else if (payOptions.Length == 1)
     private bool _payFromRoster;
     private FlowOS.Web.Attendance.WalkInPaymentState? _payState;
     private string _payAmountText = string.Empty;
+
+    // #11736 (boards PayOnSiteRentedRest, DeskPayOnSiteRentedRest) — the seat being paid has paid part of its price already: the sum is what is left, and its line says so.
+    private bool _payIsRest;
     private FlowOS.Web.Attendance.WalkInCheckout? _payCheckout;
     private long _payChargedKopecks;
     private bool _payCashRecorded;
@@ -4381,12 +4674,23 @@ else if (payOptions.Length == 1)
     // After a pre-class phone add the person is a confirmed booking; the inline «Хто записався» list should show them.
     private async Task ReloadSignUpsAsync()
     {
+        // The sheet is reused between classes: a read that lands after another class was loaded is dropped.
+        var gen = _gen;
         if (_canSeeSignUps && _signUpViewer is not null)
-            _signUps = await SignUps.GetAsync(SlotId, _signUpViewer, CancellationToken.None);
+        {
+            var signUps = await SignUps.GetAsync(SlotId, _signUpViewer, CancellationToken.None);
+            if (gen != _gen) return;
+            _signUps = signUps;
+        }
 
-        // EventOwnerLeads draws its list from the roster, so a booking added from the sheet must reach it as well.
-        if (_ownerRoster is not null && _model?.TenantId is { } rosterTenant && _actor is { } rosterViewer)
-            _ownerRoster = await RosterClient.GetAsync(rosterTenant, SlotId, rosterViewer, CancellationToken.None) ?? _ownerRoster;
+        // EventOwnerLeads draws its list from the roster, so a booking added from the sheet must reach it as well. Her own class (#11698) has its own read, which also says what was just paid.
+        FlowOS.Web.Booking.ClassRosterView? roster = null;
+        if (_ownClass && _actor is { } classOwner)
+            roster = await OwnRosterClient.GetAsync(SlotId, classOwner, CancellationToken.None);
+        else if (_ownerRoster is not null && _model?.TenantId is { } rosterTenant && _actor is { } rosterViewer)
+            roster = await RosterClient.GetAsync(rosterTenant, SlotId, rosterViewer, CancellationToken.None);
+        if (gen == _gen && roster is not null)
+            _ownerRoster = roster;
     }
 
     private void ResetPhoneAdd()
@@ -4396,7 +4700,7 @@ else if (payOptions.Length == 1)
         _phoneAddNeedsName = _phoneAddAlreadyOnClass = false;
         _visitorLabel = null;
         _paySubject = null;
-        _payFromRoster = _payCashRecorded = false;
+        _payFromRoster = _payCashRecorded = _payIsRest = false;
         _payState = null;
         _payAmountText = string.Empty;
         _payCheckout = null;
@@ -4610,21 +4914,32 @@ else if (payOptions.Length == 1)
     private async Task ShareWalkInLinkAsync()
     {
         if (_busy || _payCheckout?.Checkout is not { MonobankRedirectUrl: { } url }) return;
-        var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        var module = await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        if (module is null)
+            return;
+
         await using (module.ConfigureAwait(false))
-            await module.InvokeAsync<string>("shareOrCopy", url, _model?.Title ?? string.Empty);
+            await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", url, _model?.Title ?? string.Empty);
     }
 
-    // The pay step of ONE booking of this class, reached from the host's row «Потребує дії» (not from the roster): the same phase 3 as the roster's «Оплата», with the booking as its subject.
+    // The pay step of ONE booking of this class, reached from a row (the host's «Потребує дії», a seat of the teacher's own rented class) and not from the conduct roster: the same phase 3 as the roster's «Оплата», with the booking as its subject.
     private async Task OpenBookingPaymentAsync(Guid bookingId)
     {
         ResetPhoneAdd();
         _phoneAddReturnStep = Step.None;
         _phoneAddPhase = PhoneAddPhase.Added;
-        _phoneAddAddedName = string.Empty;
+        var seat = _ownerRoster?.Rows.FirstOrDefault(r => r.BookingId == bookingId);
+        _phoneAddAddedName = seat?.Name ?? string.Empty;
+        _payIsRest = seat is { OwedKopecks: > 0, PaidKopecks: > 0 };
         _payFromRoster = true;
         _step = Step.AddByPhone;
         await BeginPaymentAsync(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(bookingId));
+        // #11704 — a door that reads no list (the row's link, a rented class not drawn as the owner's) still names whose seat is being paid.
+        if (_phoneAddAddedName.Length == 0 && _payState?.PayerName is { Length: > 0 } named)
+        {
+            _phoneAddAddedName = named;
+            StateHasChanged();
+        }
     }
 
     private long? PayAmountKopecks => FlowOS.Web.Payments.AdminMoneyDisplay.TryParsePositiveKopecks(_payAmountText);
@@ -4879,6 +5194,40 @@ else if (payOptions.Length == 1)
                 : StudioTime.ToDisplay(due).ToString("ddd", System.Globalization.CultureInfo.CurrentCulture))
         : null;
 
+    // #11046 (board PayTwoOnline) — one row per connected online acquirer, in the order the checkout lists them (monobank, then LiqPay) with what it takes next to the name; the first is
+    // preselected. One acquirer, or none known, is today's single «Карткою» row.
+    private IReadOnlyList<FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider> OnlineProviders =>
+        _paymentState?.OnlineProviders is { Count: > 1 } providers ? providers : [];
+
+    private IEnumerable<PayWaySheet.PayWay> OnlineWays(string sum)
+    {
+        if (OnlineProviders.Count == 0)
+        {
+            yield return new(PayWaySheet.PayWayKey.Card, Localizer["Detail.PayWay.Card"].Value, sum);
+            yield break;
+        }
+
+        foreach (var provider in OnlineProviders)
+        {
+            yield return provider switch
+            {
+                FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank => new(PayWaySheet.PayWayKey.Monobank, Localizer["Detail.PayWay.Monobank"].Value, sum, Hint: Localizer["Detail.PayWay.MonobankHint"].Value),
+                _ => new(PayWaySheet.PayWayKey.LiqPay, Localizer["Detail.PayWay.LiqPay"].Value, sum, Hint: Localizer["Detail.PayWay.LiqPayHint"].Value),
+            };
+        }
+    }
+
+    private PayWaySheet.PayWayKey FirstOnlineWay => OnlineWays(string.Empty).First().Key;
+
+    private static FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider? ChosenProvider(PayWaySheet.PayWayKey way) => way switch
+    {
+        PayWaySheet.PayWayKey.Monobank => FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank,
+        PayWaySheet.PayWayKey.LiqPay => FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay,
+        _ => null,
+    };
+
+    private static bool IsOnlineWay(PayWaySheet.PayWayKey way) => way is PayWaySheet.PayWayKey.Card or PayWaySheet.PayWayKey.Monobank or PayWaySheet.PayWayKey.LiqPay;
+
     // A membership cannot be applied to a booking that already exists, so with none held the row stays in the list muted and says so;
     // with one held it is not offered here at all (it covers a booking when it is made, §PayTimings).
     private IReadOnlyList<PayWaySheet.PayWay> PayWays
@@ -4886,13 +5235,14 @@ else if (payOptions.Length == 1)
         get
         {
             var sum = PublicPriceDisplay.Format(PayDueKopecks);
-            var ways = new List<PayWaySheet.PayWay>
+            var ways = new List<PayWaySheet.PayWay>();
+            ways.AddRange(OnlineWays(sum));
+            ways.AddRange(new PayWaySheet.PayWay[]
             {
-                new(PayWaySheet.PayWayKey.Card, Localizer["Detail.PayWay.Card"].Value, sum),
                 _paymentState is { OnSiteAvailable: false }
                     ? new(PayWaySheet.PayWayKey.OnSite, Localizer["Detail.PayWay.OnSite"].Value, sum, Localizer["Detail.PayWay.OnSiteNoCash"].Value)
                     : new(PayWaySheet.PayWayKey.OnSite, Localizer["Detail.PayWay.OnSite"].Value, sum),
-            };
+            });
             if (!_hasMembership)
                 ways.Add(new(PayWaySheet.PayWayKey.Membership, Localizer["Detail.PayWay.Membership"].Value, sum, Localizer["Detail.PayWay.NoMembership"].Value));
             return ways;
@@ -4978,16 +5328,31 @@ else if (payOptions.Length == 1)
         await OnBookingChanged.InvokeAsync();
     }
 
-    private void OpenPayWay()
+    private void OpenPayWay(bool keepNotice = false)
     {
         if (_busy || _model is null || _myBookingId is null || _actor is null) return;
-        _notice = null;
+        if (!keepNotice)
+            _notice = null;
         _checkout = null;
-        _payWay = PayWaySheet.PayWayKey.Card;
+        _payWay = FirstOnlineWay;
         _payChoosing = true;
         _step = Step.Pay;
         RefreshDock();
         StateHasChanged();
+    }
+
+    // #11046 (board DeskPay: «× / Esc go back to the class»): from 1024 px the pay choice is the panel's content and the panel's ✕ and Esc belong to the page that hosts it, which would close the whole class. The host asks
+    // this first; true means the choice was open and the class is back, false leaves the dismissal to the host.
+    public bool PayChoiceOpen => _step == Step.Pay && _payChoosing;
+
+    public async Task<bool> StepBackFromPayChoiceAsync()
+    {
+        if (!PayChoiceOpen)
+            return false;
+
+        _payChoosing = false;
+        await BackFromStep();
+        return true;
     }
 
     private void SelectPayWay(PayWaySheet.PayWayKey way)
@@ -4999,10 +5364,10 @@ else if (payOptions.Length == 1)
     // «Карткою» goes on to the hosted checkout. «На місці» keeps the seat and leaves the payment for the studio, so the step simply closes.
     private async Task ConfirmPayWayAsync()
     {
-        if (_payWay == PayWaySheet.PayWayKey.Card)
+        if (IsOnlineWay(_payWay))
         {
             _payChoosing = false;
-            await OpenPayFromDock();
+            await OpenPayFromDock(provider: ChosenProvider(_payWay));
             return;
         }
 
@@ -5012,7 +5377,7 @@ else if (payOptions.Length == 1)
         StateHasChanged();
     }
 
-    private async Task OpenPayFromDock(bool keepNotice = false)
+    private async Task OpenPayFromDock(bool keepNotice = false, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider? provider = null)
     {
         if (_busy || _model is null || _myBookingId is null || _actor is null) return;
         // #5569 — kept so a refusal below can be reported WITHOUT dropping it. The booking half is the one
@@ -5036,6 +5401,7 @@ else if (payOptions.Length == 1)
                 callbackUrl: $"{baseUrl}/payments/callback?tenantId={_model.TenantId}",
                 monobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
                 returnUrl: Nav.Uri,
+                provider,
                 CancellationToken.None);
         }
         catch (InvalidOperationException ex)
@@ -5098,17 +5464,14 @@ else if (payOptions.Length == 1)
             RegisterOutcome.BookingNotOpen => _model?.BookingOpensAtUtc is { } opensAt
                 ? Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAt).ToString("d MMMM")]
                 : Localizer["Detail.BookingFailed"],
-            // #4787 — distinct from BookingFailed: the person has something they can actually do about it
-            // (confirm the email already sent to them).
-            RegisterOutcome.EmailNotConfirmed => Localizer["Detail.EmailNotConfirmed"],
-            // #4788 — same reason as the line above, and the reason PhoneNotConfirmed is its own outcome
-            // rather than folded into the email one: without this case it falls to the `_` arm and the
+            // #4788 — PhoneNotConfirmed is its own outcome: without this case it falls to the `_` arm and the
             // person is told the EVENT DOES NOT EXIST, which is both untrue and unactionable.
             RegisterOutcome.PhoneNotConfirmed => Localizer["Detail.PhoneNotConfirmed"],
             _ => Localizer["Detail.EventNotFound"],
         };
         await LoadAsync();
         await OnBookingChanged.InvokeAsync();
+        await AwaitOrderAfterBookingAsync();
 
         // #5569 — the student chose «Оплатити зараз», or the studio requires prepay: send them to the
         // checkout instead of leaving them on «успішно записано» to discover the «Оплатити» dock key on
@@ -5118,8 +5481,57 @@ else if (payOptions.Length == 1)
         // After LoadAsync deliberately: OpenPayFromDock needs `_myBookingId`, and RegisterAsync's inline
         // outbox drain (#3675) has already provisioned the order this checkout is for, so the reload above
         // sees a payment state that is current rather than one that has not drained yet.
-        if (outcome == RegisterOutcome.BookedPaymentDue)
-            await OpenPayFromDock(keepNotice: true);
+        // #11046 — with two online acquirers connected the payer chooses which one first (board PayTwoOnline, and DeskPay at 1440 where the step replaces the panel); with one there is nothing to
+        // choose and the checkout opens at once, as before.
+        // #11747 — only when nothing else took the sheet during the wait for the order (a person who opened «Скасувати запис» is not moved to the pay step).
+        if (outcome == RegisterOutcome.BookedPaymentDue && _step == Step.None && !_disposed)
+        {
+            if (OnlineProviders.Count > 1)
+                OpenPayWay(keepNotice: true);
+            else
+                await OpenPayFromDock(keepNotice: true);
+        }
+    }
+
+    // #11747 — «may be owed, order not provisioned yet» (a payable flow, no debt read): the booking's order comes from its outbox event, and the inline drain of RegisterAsync returns EMPTY when the background
+    // worker already holds the row, so the reload right after the booking could read no order and draw no «Оплатити» until the sheet was opened again. The booking page reads again for the same window (#10305); so
+    // does the sheet, a few times, only right after its own booking, so a sheet opened later on a booking that never got an order does not wait.
+    private const int OrderAttempts = 8;
+    internal static TimeSpan OrderPollInterval { get; set; } = TimeSpan.FromMilliseconds(400);
+
+    private readonly CancellationTokenSource _orderWait = new();
+    private bool _disposed;
+
+    private async Task AwaitOrderAfterBookingAsync()
+    {
+        var gen = _gen;
+        try
+        {
+            for (var attempt = 0; attempt < OrderAttempts && _myBookingId is { } booking && _paymentState is { NeedsPayment: true, HasOutstandingDebt: false }; attempt++)
+            {
+                await Task.Delay(OrderPollInterval, _orderWait.Token);
+                var state = await Client.GetBookingPaymentStateAsync(SlotId, booking, _orderWait.Token);
+                if (gen != _gen || _disposed)
+                    return; // another load took over the sheet, or the sheet is gone: it must not take the dock back
+
+                _paymentState = state;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            // The booking succeeded and the state already read stays: a failed re-read ends the wait, never the circuit.
+            Logger.LogWarning(ex, "The payment state after a booking could not be read again");
+        }
+
+        if (_disposed)
+            return;
+
+        RefreshDock();
+        StateHasChanged();
     }
 
     // #2278/#2488 — opens the roster STEP. The occurrence opens itself: a class that was not cancelled has
@@ -5493,6 +5905,21 @@ else if (payOptions.Length == 1)
     private const int WalkInSearchDebounceMs = 250;
 
     private bool _walkInOpen;
+
+    // D52-X38 — the header key of «Хто прийшов» is drawn while the class is open; a class that is over is corrected through the dock's «Додати» and the key under the list.
+    private bool AddKeyShown => _roster?.State == FlowOS.Web.Attendance.RosterStateKind.Open && !CorrectionEditing;
+
+    private void ToggleAddDoors()
+    {
+        if (_walkInOpen)
+        {
+            CloseWalkInPicker();
+        }
+        else
+        {
+            OpenWalkInPicker();
+        }
+    }
     private string _walkInTerm = string.Empty;
     private bool _walkInSearching;
     private IReadOnlyList<FlowOS.Web.Attendance.WalkInCandidateDto> _walkInCandidates = [];
@@ -5706,7 +6133,6 @@ else if (payOptions.Length == 1)
             RegisterOutcome.BookingNotOpen => _model?.BookingOpensAtUtc is { } opensAt
                 ? Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAt).ToString("d MMMM")]
                 : Localizer["Detail.ActionFailed"],
-            RegisterOutcome.EmailNotConfirmed => Localizer["Detail.EmailNotConfirmed"],
             RegisterOutcome.PhoneNotConfirmed => Localizer["Detail.PhoneNotConfirmed"],
             _ => Localizer["Detail.ActionFailed"],
         };
@@ -5854,9 +6280,14 @@ else if (payOptions.Length == 1)
     // Dock.Exit used to live in a separate Dispose() that never ran.
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
+        _orderWait.Cancel();
         Dock.Exit(_dockToken);
         _terminalPollCts?.Cancel();
         _terminalPollCts?.Dispose();
+
+        if (_shareModule is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
 
         if (_stepScrollModule is null)
             return;

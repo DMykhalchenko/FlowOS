@@ -210,3 +210,27 @@ a.ph-row:focus-visible {
     border-radius: var(--r-sm);
     text-decoration: none;
 }
+
+/* ── the week's card (board PlatformOverview, 1440) ─────────────────────── */
+.ph-week,
+.ph-attention {
+    display: none;
+}
+
+@media (min-width: 1366px) {
+    .ph-frame {
+        display: grid;
+        grid-template-columns: minmax(0, 640px) minmax(320px, 426px);
+        gap: 28px;
+        align-items: start;
+    }
+
+    .ph-week,
+    .ph-attention {
+        display: block;
+    }
+
+    .ph-phone {
+        display: none;
+    }
+}

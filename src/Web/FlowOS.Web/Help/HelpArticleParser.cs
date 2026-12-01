@@ -101,7 +101,10 @@ public static class HelpArticleParser
                 s.TryGetValue("route", out var stepRoute) ? ParseRoute(stepRoute) : null,
                 s.TryGetValue("at", out var stepAt) ? ParseRoute(stepAt) : null,
                 s.TryGetValue("do", out var stepDo) ? stepDo : null))],
-            intro);
+            intro,
+            scalars.TryGetValue("state", out var state) ? ParseState(state) : null,
+            scalars.TryGetValue("overlays", out var overlays) ? [.. ParseList(overlays).Select(ParseState)] : null,
+            scalars.TryGetValue("flag", out var flag) ? ParseFlag(flag) : null);
     }
 
     public static bool IsSlug(string value) =>
@@ -124,6 +127,16 @@ public static class HelpArticleParser
         map.TryGetValue(key, out var value) && value.Length != 0
             ? value
             : throw new FormatException($"help.article.missing_key: '{key}'");
+
+    // A stand-catalogue state name (`host-membership-consumption`): the same alphabet as a slug. That it names a state that exists is held by a guard test against the catalogue, which this assembly's parser cannot read.
+    private static string ParseState(string value) =>
+        IsSlug(value) ? value : throw new FormatException($"help.article.bad_state: '{value}' (a stand-catalogue state name)");
+
+    // The name of a release flag. That it names a declared one is held by a guard test; here only the shape, so a mistyped value is not published as «no flag».
+    private static string ParseFlag(string value) =>
+        value.StartsWith("Release.", StringComparison.Ordinal) && !value.Contains(' ')
+            ? value
+            : throw new FormatException($"help.article.bad_flag: '{value}' (a release flag name, Release.…)");
 
     private static HelpRole ParseRole(string value) => value switch
     {

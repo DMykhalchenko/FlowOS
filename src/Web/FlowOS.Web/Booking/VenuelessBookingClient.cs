@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -21,7 +22,8 @@ namespace FlowOS.Web.Booking;
 // third, shared internal method neither caller could see in full at its own call site.
 public interface IVenuelessBookingClient
 {
-    Task<VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, CancellationToken cancellationToken);
+    // `attribution` is the visitor's first touch where the door could read it (#11751), otherwise null.
+    Task<VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, AttributionInfo? attribution, CancellationToken cancellationToken);
 }
 
 public sealed class VenuelessBookingClient : IVenuelessBookingClient
@@ -30,7 +32,7 @@ public sealed class VenuelessBookingClient : IVenuelessBookingClient
 
     public VenuelessBookingClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
-    public async Task<VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, CancellationToken cancellationToken)
+    public async Task<VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, AttributionInfo? attribution, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -56,7 +58,8 @@ public sealed class VenuelessBookingClient : IVenuelessBookingClient
         var bookerIsSlotInstructor = await sp.GetRequiredService<IsActorSlotInstructorHandler>()
             .HandleAsync(new IsActorSlotInstructorQuery(slot.Id, actorId), cancellationToken).ConfigureAwait(false);
 
-        var booking = await booker.BookAsync(slot, actorId, bookerIsSlotInstructor, cancellationToken).ConfigureAwait(false);
+        var booking = await booker.BookAsync(
+            slot, actorId, bookerIsSlotInstructor, AttendanceModeDefaults.For(slot.Format), attribution, cancellationToken).ConfigureAwait(false);
 
         return booking;
     }

@@ -113,6 +113,8 @@ public static class DomainErrorCodes
         public const string SlotAlreadyClaimed = "schedule.slot_already_claimed";
         public const string SlotCapacityExceedsHall = "schedule.slot_capacity_exceeds_hall";
         public const string CapacityBelowBooked = "scheduling.capacity_below_booked";
+        public const string ConfidentialRequiresLeaderOwned = "schedule.confidential_requires_leader_owned";
+        public const string ConfidentialLocked = "schedule.confidential_locked";
         public const string PriceNegative = "schedule.price_negative";
         public const string DisciplineRequired = "schedule.discipline_required";
         public const string RecurrenceFrequencyInvalid = "schedule.recurrence_frequency_invalid";
@@ -220,6 +222,12 @@ public static class DomainErrorCodes
         public const string PractitionerRequired = "hall_search.practitioner_required";
     }
 
+    // #11190 — the trial price is for an ordinary group class only.
+    public static class Trial
+    {
+        public const string NotEligibleForEventType = "trial.not_eligible_for_event_type";
+    }
+
     public static class Booking
     {
         public const string ClassIsFull = "booking.class_is_full";
@@ -242,6 +250,7 @@ public static class DomainErrorCodes
         // #6311 — a venue-less booking is cancelled by the owner of its slot, and only by them.
         public const string NotVenueless = "booking.not_venueless";
         public const string SlotNotFound = "booking.slot_not_found";
+        public const string ConfidentialClassHasNoClient = "booking.confidential_class_has_no_client";
         public const string CancelNotSlotOwner = "booking.cancel_not_slot_owner";
         public const string DuplicateWaitlistEntry = "booking.duplicate_waitlist_entry";
         public const string SlotNotAtCapacity = "booking.slot_not_at_capacity";
@@ -439,6 +448,10 @@ public static class DomainErrorCodes
         public const string LiqPayPublicKeyMissing = "payment.liqpay_public_key_missing";
         public const string OrderNotOverSettled = "payment.order_not_over_settled";
         public const string OrderNotFoundForRefund = "payment.order_not_found";
+        public const string CreditRequiresLateSettlement = "payment.credit_requires_late_settlement";
+        public const string CreditNeedsLiveBooking = "payment.credit_needs_live_booking";
+        public const string CreditSeatTaken = "payment.credit_seat_taken";
+        public const string CreditNotSupportedForSubject = "payment.credit_not_supported_for_subject";
         // INV-PAY-040 (#9066) — money that belongs to a payee is moved by that payee: the acting party of an
         // accept, a record or a refund is not the order's Payee.
         public const string ActorNotPayee = "payment.actor_not_payee";
@@ -528,11 +541,16 @@ public static class DomainErrorCodes
         public const string PlanPriceInvalid = "membership.plan_price_invalid";
         public const string PlanPauseInvalid = "membership.plan_pause_invalid";
         public const string PlanFirstVisitStartInvalid = "membership.plan_first_visit_start_invalid";
+        public const string PlanGiftMonthsInvalid = "membership.plan_gift_months_invalid";
         public const string PauseNotAllowed = "membership.pause_not_allowed";
 
         // #3733 — MembershipPurchase's own guards (MembershipPurchase.Request / Complete / Cancel), thrown
         // as literals for the reason above.
         public const string PlanNotAvailable = "membership.plan_not_available";
+        // D52-X39 (#11551) — the gift purchase.
+        public const string PlanNotGiftable = "membership.plan_not_giftable";
+        public const string PurchaseIsGift = "membership.purchase_is_gift";
+        public const string PurchaseNotAGift = "membership.purchase_not_a_gift";
         public const string PurchaseAlreadyCompleted = "membership.purchase_already_completed";
         public const string PurchaseCancelled = "membership.purchase_cancelled";
     }
@@ -649,6 +667,9 @@ public static class DomainErrorCodes
         public const string NoBasis = "conversations.no_basis";
         public const string ParticipantDeleted = "conversations.participant_deleted";
         public const string InvalidParties = "conversations.invalid_parties";
+        public const string NotASupportThread = "conversations.not_a_support_thread";
+        public const string InvalidTaskNumber = "conversations.invalid_task_number";
+        public const string BasisMismatch = "conversations.basis_mismatch";
         public const string NotAParticipant = "conversations.not_a_participant";
         public const string TeamTooManyMentions = "conversations.team_too_many_mentions";
         public const string TeamNotifyLevelUnknown = "conversations.team_notify_level_unknown";
@@ -714,6 +735,19 @@ public static class DomainErrorCodes
         public const string AlreadyCollaborating = "relationships.already_collaborating";
         // Missing, or not addressed to the acting actor — one code for both, so an id guess reveals nothing.
         public const string RecommendationNotFound = "relationships.recommendation_not_found";
+
+        // «Попросити контакти» (DEC-422, #11042). The first six are the aggregate's own refusals; the rest look at siblings or at other aggregates, so the handlers raise them.
+        public const string ContactAskSelfForbidden = "relationships.contact_ask_self_forbidden";
+        public const string ContactAskReasonTooLong = "relationships.contact_ask_reason_too_long";
+        public const string ContactAskNotOpen = "relationships.contact_ask_not_open";
+        public const string ContactOfferNotPending = "relationships.contact_offer_not_pending";
+        public const string ContactAskChannelRequired = "relationships.contact_ask_channel_required";
+        public const string ContactAskCooldown = "relationships.contact_ask_cooldown";
+        public const string ContactAskerInvalid = "relationships.contact_asker_invalid";
+        public const string ContactAskAlreadyOpen = "relationships.contact_ask_already_open";
+        public const string ContactAlreadyShared = "relationships.contact_already_shared";
+        // Missing, or not addressed to the acting person — ONE code for both, so a guessed id reveals nothing.
+        public const string ContactAskNotFound = "relationships.contact_ask_not_found";
 
         // «Люди» (#6950) — the codes its row actions can raise from the owning handlers, registered so the list
         // can say them in words instead of showing the key.
@@ -806,6 +840,10 @@ public static class DomainErrorCodes
         // they are here: without a sentence the generic catch shows «legal.title_required» verbatim.
         public const string TitleRequired = "legal.title_required";
         public const string BodyTooLong = "legal.body_too_long";
+
+        // #7534 (D32-K-L2, DEC-293) — «Що змінилося»: too long for a plate, or absent on a version that follows another.
+        public const string ChangeSummaryTooLong = "legal.change_summary_too_long";
+        public const string ChangeSummaryRequired = "legal.change_summary_required";
 
         // Raised only by a lost race, not by anything the author did wrong — so the message says "try
         // again", not "you cannot do this".
@@ -907,5 +945,35 @@ public static class DomainErrorCodes
         // for rentable halls, Scheduling for online classes), never by Platform, which only states the limit.
         public const string QuotaExceededRentableHalls = "platform.quota_exceeded.rentable_halls";
         public const string QuotaExceededOnlineClasses = "platform.quota_exceeded.online_classes";
+    }
+
+    // D52-X39 (DEC-426) — the error keys of a gift membership.
+    public static class Gift
+    {
+        public const string Invalid = "gift.invalid";
+        public const string CodeInvalid = "gift.code_invalid";
+        public const string NotFound = "gift.not_found";
+        public const string PlanNameInvalid = "gift.plan_name_invalid";
+        public const string RecipientNameInvalid = "gift.recipient_name_invalid";
+        public const string WishTooLong = "gift.wish_too_long";
+        public const string ValidMonthsInvalid = "gift.valid_months_invalid";
+        public const string AlreadyActivated = "gift.already_activated";
+        public const string Expired = "gift.expired";
+        public const string Refunded = "gift.refunded";
+        public const string NotIssued = "gift.not_issued";
+        public const string NotDue = "gift.not_due";
+    }
+
+    public static class Gamification
+    {
+        public const string RuleLimitReached = "gamification.rule_limit_reached";
+        public const string RuleNotFound = "gamification.rule_not_found";
+        public const string RuleNotActive = "gamification.rule_not_active";
+        public const string RuleThresholdInvalid = "gamification.rule_threshold_invalid";
+        public const string RuleValueInvalid = "gamification.rule_value_invalid";
+        public const string RuleBadgeRequired = "gamification.rule_badge_required";
+        public const string BadgeNameInvalid = "gamification.badge_name_invalid";
+        public const string BadgeIconInvalid = "gamification.badge_icon_invalid";
+        public const string BadgeDescriptionTooLong = "gamification.badge_description_too_long";
     }
 }

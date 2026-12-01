@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Catalogue;
@@ -34,8 +35,19 @@ public sealed class TeacherDisciplinesBoardTests : FlowOSTestContext
     private readonly IPractitionerDisciplineDetailClient _detail = Substitute.For<IPractitionerDisciplineDetailClient>();
     private PractitionerProfileDto _profile = Profile([new DisciplineDto("Vinyasa", "Wood", "Wood", IsMain: true, SinceYear: 2012)]);
 
+    // #7673 (R11) — the four sensitive audiences open only with the confidential-class rule.
+    private sealed class ToggleGate : FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate
+    {
+        public bool On { get; set; }
+
+        public bool IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag flag) => On && flag == FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingConfidentialClass;
+    }
+
+    private readonly ToggleGate _gate = new();
+
     public TeacherDisciplinesBoardTests()
     {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(_gate);
         Services.AddSingleton<TimeProvider>(new FixedTime(Now));
         Services.AddSingleton(_client);
         Services.AddSingleton(_detail);
@@ -73,6 +85,41 @@ public sealed class TeacherDisciplinesBoardTests : FlowOSTestContext
         Assert.Equal(9, cut.FindAll(".tdb-fold").Count);
         Assert.Equal("true", cut.FindAll(".tdb-fold")[0].GetAttribute("aria-expanded"));
         Assert.Equal("false", cut.FindAll(".tdb-fold")[1].GetAttribute("aria-expanded"));
+    }
+
+    // #11449 L2: «Мої» reads in the order of the names the chips show, not of the catalogue keys (Vinyasa → «Віньяса» comes before Hatha → «Хатха», though its key is after).
+    [Fact]
+    public void Mine_ReadsInTheOrderOfTheLocalizedNames_NotTheCatalogueKeys()
+    {
+        _profile = Profile([new DisciplineDto("Hatha", "Earth", "Earth"), new DisciplineDto("Vinyasa", "Wood", "Wood"), new DisciplineDto("Ashtanga", "Fire", "Fire")]);
+
+        Assert.Equal(["Аштанга", "Віньяса", "Хатха"], MineChipNames());
+    }
+
+    [Fact]
+    public void Mine_KeepsTheMainOneFirst_ThenTheLocalizedNames()
+    {
+        _profile = Profile([new DisciplineDto("Ashtanga", "Fire", "Fire"), new DisciplineDto("Hatha", "Earth", "Earth"), new DisciplineDto("Vinyasa", "Wood", "Wood", IsMain: true)]);
+
+        Assert.Equal(["Віньяса", "Аштанга", "Хатха"], MineChipNames());
+    }
+
+    private string[] MineChipNames()
+    {
+        var previousCulture = CultureInfo.CurrentCulture;
+        var previousUi = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("uk");
+            CultureInfo.CurrentUICulture = new CultureInfo("uk");
+            var cut = RenderBoard();
+            return [.. cut.Find(".tdb-block .tdb-chips").QuerySelectorAll(".tdb-chip").Select(c => new string(c.TextContent.Trim().TakeWhile(char.IsLetter).ToArray()))];
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+            CultureInfo.CurrentUICulture = previousUi;
+        }
     }
 
     // Board TeachDiscSettings (D52-N16, #10120): a page of the settings tree has a title and no foot of its own — every choice saves at once and the page says so.
@@ -157,6 +204,22 @@ public sealed class TeacherDisciplinesBoardTests : FlowOSTestContext
         cut.FindAll(".tdb-chip").First(c => c.TextContent.Contains("Children") || c.TextContent.Contains("Діти")).Click();
 
         _detail.Received(1).SetAudiencesAsync(Actor, Arg.Is<IReadOnlyList<string>>(k => k.SequenceEqual(new[] { "audience.children" })), Arg.Any<CancellationToken>());
+    }
+
+    // D52-X10b (#7673, layer 9, R11) — with the confidential-class rule on, the four sensitive audiences are ordinary chips: declaring one is what makes the leader's classes confidential by default.
+    [Fact]
+    public void WithTheRuleOn_TheSensitiveAudiences_AreNoLongerDashed_AndASensitiveOneIsSaved()
+    {
+        _gate.On = true;
+        _detail.SetAudiencesAsync(Arg.Any<PlatformActorId>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult(_profile = Profile(_profile.Disciplines, ["audience.veterans"])));
+        var cut = RenderBoard();
+
+        Assert.Empty(cut.FindAll(".tdb-chip--soon"));
+
+        cut.FindAll(".tdb-chip").First(c => c.TextContent.Contains("Veterans") || c.TextContent.Contains("Ветерани")).Click();
+
+        _detail.Received(1).SetAudiencesAsync(Actor, Arg.Is<IReadOnlyList<string>>(k => k.SequenceEqual(new[] { "audience.veterans" })), Arg.Any<CancellationToken>());
     }
 
     [Fact]

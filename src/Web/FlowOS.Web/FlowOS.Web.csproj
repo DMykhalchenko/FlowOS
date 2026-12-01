@@ -16,10 +16,10 @@
     <Content Include="..\..\..\config\disciplines\taxonomy.json" Link="config\disciplines\taxonomy.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\..\config\catalogues\amenities.json" Link="config\catalogues\amenities.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\..\config\catalogues\cities.json" Link="config\catalogues\cities.json" CopyToOutputDirectory="PreserveNewest" />
-    <!-- Solar icon registry — TRC-ICON-ADAPTER-001. Source of truth in docs/ui/; embedded to avoid wwwroot exposure. -->
-    <EmbeddedResource Include="..\..\..\docs\ui\icon-registry.solar.reference.json">
-      <LogicalName>FlowOS.Web.solar-reference.json</LogicalName>
-    </EmbeddedResource>
+    <!-- #7545 (D52-X20): the link cards are drawn on the server from these TTFs (variable, OFL, pinned — see Resources/Fonts/README.md). They live OUTSIDE wwwroot on purpose, so they are never served. -->
+    <EmbeddedResource Include="Resources\Fonts\CormorantGaramond%5Bwght%5D.ttf" LogicalName="social-card/CormorantGaramond.ttf" />
+    <EmbeddedResource Include="Resources\Fonts\GolosText%5Bwght%5D.ttf" LogicalName="social-card/GolosText.ttf" />
+    <EmbeddedResource Include="..\..\..\docs\ui\components\FlowWordmark\brand\wordmark-mono.svg" LogicalName="social-card/wordmark-mono.svg" />
     <!-- Release changelog — docs/process/project-management/changelog.md. One file per window, embedded so /me/whats-new needs no GitHub call. -->
     <EmbeddedResource Include="..\..\..\docs\changelog\*.md">
       <LogicalName>FlowOS.Web.changelog.%(Filename)%(Extension)</LogicalName>
@@ -108,7 +108,6 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>

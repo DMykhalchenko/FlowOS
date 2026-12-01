@@ -91,7 +91,7 @@ internal static class PaymentEndpoints
             // FormatException and answered 500 — observed on prod 2026-08-17T15:13Z, and each such Error
             // line pages the incidents topic through FlowOSProdAppErrors. A malformed payload is refused
             // the same way a forged signature is: 400, nothing read, nothing mutated.
-            if (!TryReadLiqPayCallback(data, out var payload))
+            if (!LiqPayCallbackPayload.TryParse(data, out var payload))
             {
                 logger.LogWarning(
                     "LiqPay callback for tenant {TenantId} rejected: data is not base64-encoded JSON "
@@ -200,88 +200,6 @@ internal static class PaymentEndpoints
         });
 
         return app;
-    }
-
-    /// <summary>
-    /// #4318 — LiqPay's <c>data</c> field: base64 of a JSON object. Returns false for anything else,
-    /// so the caller answers 400 instead of throwing. <c>order_id</c> and <c>status</c> are required —
-    /// a payload missing either cannot identify a payment, and reading them as empty strings would send
-    /// the handler looking for an order that was never named.
-    /// </summary>
-    private static bool TryReadLiqPayCallback(string data, out LiqPayCallbackPayload payload)
-    {
-        payload = LiqPayCallbackPayload.Empty;
-
-        var buffer = new byte[data.Length];
-        if (!Convert.TryFromBase64String(data, buffer, out var written))
-            return false;
-
-        if (!TryParseJsonObject(System.Text.Encoding.UTF8.GetString(buffer, 0, written), out var document))
-            return false;
-
-        using (document)
-        {
-            var root = document.RootElement;
-            if (!root.TryGetProperty("order_id", out var order) || order.ValueKind != System.Text.Json.JsonValueKind.String
-                || !root.TryGetProperty("status", out var status) || status.ValueKind != System.Text.Json.JsonValueKind.String)
-                return false;
-
-            payload = new LiqPayCallbackPayload(
-                order.GetString() ?? string.Empty,
-                status.GetString() ?? string.Empty,
-                ReadString(root, "err_code"),
-                // Present only on an action:pay + recurringbytoken:1 checkout's callback (#2296/DEC-067) —
-                // LiqPay's reusable-token fields for a saved card.
-                ReadString(root, "token"),
-                ReadString(root, "sender_card_mask2"),
-                ReadString(root, "sender_card_type"),
-                // #5889 — a hryvnia decimal; anything else is "not reported", never a mismatch.
-                root.TryGetProperty("amount", out var amount) && amount.ValueKind == System.Text.Json.JsonValueKind.Number
-                    && amount.TryGetDecimal(out var hryvnias)
-                        ? FlowOS.Modules.Payments.Application.Commands.ProviderReportedAmount.FromHryvnias(hryvnias)
-                        : null);
-            return true;
-        }
-
-        static string? ReadString(System.Text.Json.JsonElement root, string name) =>
-            root.TryGetProperty(name, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String
-                ? value.GetString()
-                : null;
-    }
-
-    /// <summary>
-    /// Parses <paramref name="json"/> as a JSON OBJECT. A well-formed scalar (<c>5</c>, <c>"x"</c>) parses
-    /// fine and then throws on the first property read, so the object check belongs here rather than at
-    /// each call site.
-    /// </summary>
-    private static bool TryParseJsonObject(string json, out System.Text.Json.JsonDocument document)
-    {
-        document = null!;
-
-        try
-        {
-            var parsed = System.Text.Json.JsonDocument.Parse(json);
-            if (parsed.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object)
-            {
-                parsed.Dispose();
-                return false;
-            }
-
-            document = parsed;
-            return true;
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            return false;
-        }
-    }
-
-    private sealed record LiqPayCallbackPayload(
-        string OrderId, string Status, string? FailureCode,
-        string? CardToken, string? CardMask, string? CardBrand, long? AmountKopecks)
-    {
-        internal static readonly LiqPayCallbackPayload Empty =
-            new(string.Empty, string.Empty, null, null, null, null, null);
     }
 
     private sealed class PaymentEndpointsMarker;

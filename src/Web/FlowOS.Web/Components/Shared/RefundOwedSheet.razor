@@ -9,11 +9,20 @@
    RefundSheet. A payment that no longer owes a refund (paid back in the meantime) has nothing to ask: the page takes the row off. *@
 @if (_payment is { } payment)
 {
-    <RefundSheet Payment="payment" TenantId="TenantId" OnClose="OnClose" OnSettled="OnSettled" />
+    if (_unconfirmed is { } attempt)
+    {
+        @* #10937 layer 7 (boards RefundUnconfirmed, DeskRefundUnconfirmed) — the provider could not confirm the refund for the configured time: the host looks in its cabinet and chooses. *@
+        <UnconfirmedRefundSheet Payment="payment" Attempt="attempt" TenantId="TenantId" OnClose="OnClose" OnResolved="OnSettled" OnReopened="OnReopened" />
+    }
+    else
+    {
+        <RefundSheet Payment="payment" TenantId="TenantId" OnClose="OnClose" OnSettled="OnSettled" OnCredited="OnSettled" />
+    }
 }
 
 @code {
     private PaymentDto? _payment;
+    private PaymentDto? _unconfirmed;
 
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
 
@@ -23,6 +32,9 @@
 
     /// <summary>The refund was confirmed, or the payment no longer owes one: the page drops the row.</summary>
     [Parameter] public EventCallback OnSettled { get; set; }
+
+    /// <summary>The host said an unconfirmed refund did NOT go through: the payment owes it again and the row stays, so the page reads its list again.</summary>
+    [Parameter] public EventCallback OnReopened { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -35,6 +47,7 @@
                 return;
             }
 
+            _unconfirmed = await PaymentClient.GetUnconfirmedRefundAsync(TenantId, PaymentId, CancellationToken.None);
             _payment = payment;
         }
         catch (Exception ex)

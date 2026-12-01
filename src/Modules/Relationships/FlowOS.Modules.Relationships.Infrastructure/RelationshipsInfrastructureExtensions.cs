@@ -32,16 +32,20 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<ISessionInterestRequestRepository, EfSessionInterestRequestRepository>();
         services.AddScoped<ITeacherStudentInvitationRepository, EfTeacherStudentInvitationRepository>();
         services.AddScoped<ICollaborationRecommendationRepository, EfCollaborationRecommendationRepository>();
+        services.AddScoped<IContactRequestRepository, EfContactRequestRepository>();
 
         services.AddScoped<ProvisionStudentProfileHandler>();
         services.AddScoped<SetEdgeContactDisclosureHandler>();
         services.AddScoped<SetStudentContactSharingHandler>();
         services.AddScoped<GetStudentContactForTeacherHandler>();
+        services.AddScoped<GetStudentContactForSpaceHandler>();
         services.AddScoped<ActivateStudentFacetHandler>();
         services.AddScoped<SetStudentDisciplinePreferencesHandler>();
         services.AddScoped<SetStudentLocationHandler>();
         services.AddScoped<SetStudentDisplayNameHandler>();
         services.AddScoped<GetStudentProfileHandler>();
+        services.AddScoped<ExportStudentProfileHandler>();
+        services.AddScoped<EraseStudentProfileHandler>();
         services.AddScoped<EstablishTeacherEdgeHandler>();
         services.AddScoped<SeverTeacherEdgeHandler>();
         services.AddScoped<FollowStudioHandler>();
@@ -95,6 +99,16 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<SupersedeCollaborationRecommendationsHandler>();
         services.AddScoped<AnonymiseCollaborationRecommendationsHandler>();
         services.AddScoped<GetMyCollaborationRecommendationsHandler>();
+        services.AddScoped<SendContactRequestHandler>();
+        services.AddScoped<OpenContactRequestHandler>();
+        services.AddScoped<DeclineContactRequestHandler>();
+        services.AddScoped<AnonymiseContactRequestsHandler>();
+        services.AddScoped<ExpireContactRequestsHandler>();
+        services.AddScoped<OfferContactOnceHandler>();
+        services.AddScoped<ExpireContactOffersHandler>();
+        services.AddScoped<ContactOfferHandlers>();
+        services.AddScoped<GetContactAskStateHandler>();
+        services.AddScoped<GetContactRequestForStudentHandler>();
         services.AddScoped<GetRecommendationForRecipientHandler>();
 
         services.AddScoped<IEmptinessProbe, StudentProfileEmptinessProbe>();
@@ -106,6 +120,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<IEmptinessProbe, SessionInterestRequestEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, TeacherStudentInvitationEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, CollaborationRecommendationEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, ContactRequestEmptinessProbe>();
 
         return services;
     }

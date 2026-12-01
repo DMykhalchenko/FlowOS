@@ -18,6 +18,12 @@
             var photoRef = Refs[i];
             <li class="gre-tile @(i == 0 ? "gre-tile--cover" : null)" data-gre-tile data-ref="@photoRef">
                 <img class="gre-img" src="/media/@photoRef" alt="@string.Format(Localizer["GalleryEdit.PhotoN"].Value, i + 1)" draggable="false" />
+                @if (OnEdit.HasDelegate)
+                {
+                    @* D52-X34: a tap on a photo opens the SAME crop screen, the first one (the cover) included. *@
+                    <button type="button" class="gre-edit" data-gre-edit aria-label="@string.Format(Localizer["GalleryEdit.EditPhotoN"].Value, i + 1)"
+                            @onclick="() => OnEdit.InvokeAsync(photoRef)"></button>
+                }
                 <button type="button" class="gre-key gre-remove" data-gre-remove aria-label="@Localizer["MediaLibrary.Remove"]"
                         @onclick="() => OnRemove.InvokeAsync(photoRef)">
                     <FlowIcon Name="close" Size="14" />
@@ -63,6 +69,9 @@
     [Parameter] public bool CanAdd { get; set; } = true;
 
     [Parameter] public EventCallback<string> OnRemove { get; set; }
+
+    /// <summary>A tap on a photo: the surface opens it on the crop screen. Absent, the tile has no edit key.</summary>
+    [Parameter] public EventCallback<string> OnEdit { get; set; }
 
     /// <summary>(from, to) — the index the photo had and the index it should now have.</summary>
     [Parameter] public EventCallback<(int From, int To)> OnMove { get; set; }

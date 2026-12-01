@@ -148,6 +148,21 @@
         }
     </div>
     }
+
+    @* #7673 (boards EventPayTermsConfidential, EventPayLockedConfidential, DeskWizPayConfidential; D49-D12, D52-X10): «Конфіденційне заняття» — names only for the leader, a count for the space, no counter on the public side. Drawn only for
+       a class of «особисто» (R2: the leader owns the data) and only while Release.Scheduling.ConfidentialClass is on. Once someone has booked, a confidential class stays so: the switch is drawn locked, with the reason in words. *@
+    @if (Model.IsSelf && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingConfidentialClass))
+    {
+        <div class="wzo-mb">
+            <div class="wzo-mb-row" data-testid="wzo-confidential">
+                <span class="wzo-mb-text">
+                    <span class="wzo-mb-title@(Model.ConfidentialLocked ? " wzo-mb-title--locked" : "")">@Shared["Wizard.Who.Confidential"]</span>
+                    <span class="wzo-mb-sub">@Shared[Model.ConfidentialLocked ? "Wizard.Who.ConfidentialLocked" : "Wizard.Who.ConfidentialSub"]</span>
+                </span>
+                <FlowSwitch Checked="Model.Confidential" Locked="Model.ConfidentialLocked" Disabled="Model.ConfidentialLocked" aria-label="@Shared["Wizard.Who.Confidential"]" OnToggle="ToggleConfidential" />
+            </div>
+        </div>
+    }
 </div>
 
 @code {
@@ -176,7 +191,7 @@
     // «+ Додати інструктора» in the sheet «Хто веде»: the page owns the quick-add sheet and the tenant, so this only asks. No delegate = no such key in the sheet.
     [Parameter] public EventCallback OnAddInstructor { get; set; }
 
-    private bool TrialPolicyApplies => (StudioTrialPolicy || StudioTrialStart.IsOn(StudioTrial)) && !Model.IsPersonal && Model.Price > 0;
+    private bool TrialPolicyApplies => Model.TrialPriceApplies && (StudioTrialPolicy || StudioTrialStart.IsOn(StudioTrial)) && !Model.IsPersonal && Model.Price > 0;
 
     // #9410 — the fact line says what the studio's policy really is: free, or a discounted price (never above the class's own, #9042).
     private string TrialPolicyLine =>
@@ -211,6 +226,15 @@
         + (Model.IsPersonal ? string.Empty : " " + Shared["Wizard.Who.MinBookingsNoteSpace"].Value);
 
     private int HoursIndex => MinBookingsRule.AllowedHours.ToList().IndexOf(Model.MinBookingsHours);
+
+    private async Task ToggleConfidential()
+    {
+        if (Model.ConfidentialLocked)
+            return;
+
+        Model.Confidential = !Model.Confidential;
+        await OnChanged.InvokeAsync();
+    }
 
     private async Task ToggleMinBookings()
     {

@@ -33,8 +33,8 @@ public sealed class HallRentalRequestHallLookupTests(SharedPostgresContainer pos
     private DbContextOptions<LeasingDbContext> Options() =>
         new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(_connectionString).Options;
 
-    private static HallRentalRequest RequestFor(Guid hall) =>
-        HallRentalRequest.Request(TenantId.New(), PlatformActorId.New(), hall, Start.AddHours(10), Start.AddHours(12), 24, DateTimeOffset.UtcNow);
+    private static HallRentalRequest RequestFor(Guid hall, PlatformActorId? requester = null) =>
+        HallRentalRequest.Request(TenantId.New(), requester ?? PlatformActorId.New(), hall, Start.AddHours(10), Start.AddHours(12), 24, DateTimeOffset.UtcNow);
 
     [Fact]
     public async Task RequestsToTwoLandlords_AnswerTogether_AndAnUnknownIdIsAbsent()
@@ -66,5 +66,30 @@ public sealed class HallRentalRequestHallLookupTests(SharedPostgresContainer pos
         await using var read = new LeasingDbContext(Options());
 
         Assert.Empty(await new HallRentalRequestHallLookup(read).GetHallIdsAsync([], CancellationToken.None));
+    }
+
+    // #11654 — who asks, for each of a SET, in one read across tenants, against the real server (the Contains over the converted struct id); an unknown id is absent.
+    [Fact]
+    public async Task TheRequesters_OfRequestsToTwoLandlords_AnswerTogether_AndAnUnknownIdIsAbsent()
+    {
+        var teacherA = PlatformActorId.New();
+        var teacherB = PlatformActorId.New();
+        var first = RequestFor(Guid.NewGuid(), teacherA);
+        var second = RequestFor(Guid.NewGuid(), teacherB);
+        var unknown = new HallRentalRequestId(Guid.NewGuid());
+
+        await using (var write = new LeasingDbContext(Options()))
+        {
+            write.HallRentalRequests.AddRange(first, second);
+            await write.SaveChangesAsync();
+        }
+
+        await using var read = new LeasingDbContext(Options());
+        var requesters = await new HallRentalRequestHallLookup(read).GetRequesterIdsAsync([first.Id, second.Id, unknown], CancellationToken.None);
+
+        Assert.Equal(2, requesters.Count);
+        Assert.Equal(teacherA, requesters[first.Id]);
+        Assert.Equal(teacherB, requesters[second.Id]);
+        Assert.False(requesters.ContainsKey(unknown));
     }
 }

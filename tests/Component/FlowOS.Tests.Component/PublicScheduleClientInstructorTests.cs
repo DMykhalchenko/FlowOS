@@ -80,6 +80,20 @@ public sealed class PublicScheduleClientInstructorTests
         Assert.Null(unlinked.InstructorProfileSlug);
     }
 
+    // #11751 — the page is told which route books the slot: a practitioner's class in this hall is the actor's, the studio's own class the studio's.
+    [Fact]
+    public async Task SlotDetail_SaysWhichRouteBooksTheClass()
+    {
+        var tenant = ActiveTenant();
+        var studios = Slot(tenant.Id, instructorId: null);
+        var rented = Slot(tenant.Id, instructorId: null, ownedBy: SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())));
+
+        using var harness = Build(tenant, slots: [studios, rented], roster: []);
+
+        Assert.False((await DetailAsync(harness, studios)).ActorRoute);
+        Assert.True((await DetailAsync(harness, rented)).ActorRoute);
+    }
+
     // A slot that names no instructor, and one whose roster entry has since been removed, are the same
     // fact to this page: it cannot name a teacher, so it says nothing. The second is not hypothetical —
     // DeleteStudioInstructorHandler removes rows, and slots outlive them.
@@ -221,12 +235,12 @@ public sealed class PublicScheduleClientInstructorTests
 
     private static Tenant ActiveTenant() => Tenant.Create(TenantId.New(), "Синтез", Slug);
 
-    private static ScheduleSlot Slot(TenantId tenantId, StudioInstructorId? instructorId)
+    private static ScheduleSlot Slot(TenantId tenantId, StudioInstructorId? instructorId, SlotOwner? ownedBy = null)
     {
         var start = DateTimeOffset.UtcNow.AddDays(1);
         var slot = ScheduleSlot.Create(
             tenantId, "Ранкова практика", new TimeRange(start, start.AddHours(1)),
-            capacity: 10, "yoga", hallId: null, instructorId: instructorId);
+            capacity: 10, "yoga", hallId: null, instructorId: instructorId, ownedBy: ownedBy);
         // Create() leaves a slot Draft; GetSlotDetailAsync refuses anything not IsBookableAt, so a
         // Draft fixture would return a null Detail for a reason that has nothing to do with instructors.
         slot.OpenBooking(silent: true);
@@ -312,6 +326,9 @@ public sealed class PublicScheduleClientInstructorTests
             // #6772 — since #6746 a LINKED teacher's face is read from the person, so the detail read resolves
             // this client. No face on file: the instructor name/slug assertions do not depend on one.
             services.AddScoped<FlowOS.Web.Profile.IPersonAvatarClient>(_ => new FakePersonAvatarClient());
+
+            services.AddScoped(_ => new FlowOS.Web.Booking.ActorSlotBooker(
+                null!, null!, new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingRouteByOwner)));
 
             _provider = services.BuildServiceProvider();
             Client = new PublicScheduleClient(

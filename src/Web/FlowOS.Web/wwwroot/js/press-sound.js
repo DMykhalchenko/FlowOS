@@ -3,7 +3,8 @@
 // It plays on RELEASE (pointerup), never on hover, never for a disabled key, and not more often than once per 60 ms; a phone also gets navigator.vibrate(8) where there is one. The setting is the attribute
 // data-press-sound="off" on <html> (the server writes it from the account — App.razor; absent or "on" = on) and is changed through flowosPressSound.set, which also tells the server.
 var FLOWOS_PRESS_GATE_MS = 60;
-var FLOWOS_PRESS_TARGETS = '.ar-key, .dk-key, .fha-cell, .dka-key, .flow-stepper__key, .seg-item, .flow-switch, .flow-well, .flow-round-key, .flow-price-key';
+// D52-X31: what clicks is whatever the stylesheet marks with --flow-press: 1 (app.css); a pressed child of a mark counts, so the search climbs a few levels.
+var FLOWOS_PRESS_CLIMB = 6;
 var flowosPressContext = null;
 var flowosPressLastAt = -FLOWOS_PRESS_GATE_MS;
 
@@ -12,6 +13,13 @@ function flowosPressSoundIsOn() {
 }
 
 // Created on the first touch of the page (a gesture), so the first pop is not late.
+function flowosPressMarked(node) {
+    for (var el = node, i = 0; el && el.nodeType === 1 && i < FLOWOS_PRESS_CLIMB; el = el.parentElement, i++) {
+        if (getComputedStyle(el).getPropertyValue('--flow-press').trim() === '1') return el;
+    }
+    return null;
+}
+
 function flowosPressContextGet() {
     if (flowosPressContext === null) {
         var Ctor = window.AudioContext || window.webkitAudioContext;
@@ -45,7 +53,7 @@ document.addEventListener('pointerdown', function () {
 
 document.addEventListener('pointerup', function (e) {
     if (!flowosPressSoundIsOn()) return;
-    var target = e.target && e.target.closest ? e.target.closest(FLOWOS_PRESS_TARGETS) : null;
+    var target = flowosPressMarked(e.target);
     if (target === null || target.disabled || target.getAttribute('aria-disabled') === 'true') return;
     var now = performance.now();
     if (now - flowosPressLastAt < FLOWOS_PRESS_GATE_MS) return;

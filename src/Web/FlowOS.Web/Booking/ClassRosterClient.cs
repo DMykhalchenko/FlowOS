@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Privacy;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -51,10 +52,12 @@ public static class ClassRosterRoles
 public sealed record ClassRosterRow(
     Guid BookingId, Guid ClientId, string Name, bool FirstTime, string Status, string? Note,
     BookingPaymentMark Payment, string? Source,
-    // What this person paid, in kopecks — the leader's and the space's field alike («оплата кожного»); 0 unless Payment is Paid.
+    // What this person paid, in kopecks — the leader's and the space's field alike («оплата кожного»); 0 unless Payment is Paid or the seat has paid part (OwedKopecks).
     long PaidKopecks = 0,
     // The person's own face (FlowOSUser.AvatarRef, an opaque media key) when the client is linked to an account that has one.
-    string? FaceRef = null);
+    string? FaceRef = null,
+    // #11736 — what the seat still owes when it has paid only part (then Payment is AwaitingPayment and PaidKopecks is what came in); 0 for a seat that owes nothing or has paid nothing.
+    long OwedKopecks = 0);
 
 public sealed record ClassRosterQueueRow(int Position, Guid ClientId, string Name, string? FaceRef = null);
 
@@ -70,7 +73,11 @@ public sealed record ClassRosterView(
     // nothing here: they are not new money.
     long? PaidKopecks,
     IReadOnlyList<ClassRosterRow> Rows,
-    IReadOnlyList<ClassRosterQueueRow> Queue);
+    IReadOnlyList<ClassRosterQueueRow> Queue,
+    // #7673 (R1, R3, D52-X10 Q4) — the SPACE's view of a confidential class: no rows, no queue, no money, and `Registered` is the count of everyone booked (clients and people booked by their own route) only from
+    // AggregateDisclosure.MinimumGroupSize; below it `FewerThanMinimum` is true and `Registered` is 0, so a screen can say «менше 3» and never a 1 or a 2.
+    bool Concealed = false,
+    bool FewerThanMinimum = false);
 
 public interface IClassRosterClient
 {
@@ -157,19 +164,19 @@ public sealed class ClassRosterClient : IClassRosterClient
         }
 
         var paymentHandler = sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>();
-        var marks = new Dictionary<Guid, (BookingPaymentMark Mark, long Kopecks)>();
+        var marks = new Dictionary<Guid, (BookingPaymentMark Mark, long Kopecks, long Owed)>();
         foreach (var e in roster.Entries)
         {
             if (e.MembershipId is not null)
             {
-                marks[e.BookingId.Value] = (BookingPaymentMark.Membership, 0);
+                marks[e.BookingId.Value] = (BookingPaymentMark.Membership, 0, 0);
                 continue;
             }
 
             var status = await paymentHandler
                 .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenant, BookingPaymentOrderId.For(e.BookingId.Value)), cancellationToken)
                 .ConfigureAwait(false);
-            marks[e.BookingId.Value] = (BookingPaymentMarkClient.Resolve(status), status.AmountKopecks);
+            marks[e.BookingId.Value] = BookingPaymentMarkClient.ResolveSeat(status);
         }
 
         string NameOf(Guid clientId) => names.GetValueOrDefault(clientId, string.Empty);
@@ -185,8 +192,9 @@ public sealed class ClassRosterClient : IClassRosterClient
                 notes.GetValueOrDefault(e.BookingId.Value),
                 marks[e.BookingId.Value].Mark,
                 role.OwnsSpace() ? e.Source : null,
-                marks[e.BookingId.Value].Mark == BookingPaymentMark.Paid ? marks[e.BookingId.Value].Kopecks : 0,
-                FaceOf(e.ClientId.Value)))
+                marks[e.BookingId.Value].Mark == BookingPaymentMark.Paid || marks[e.BookingId.Value].Owed > 0 ? marks[e.BookingId.Value].Kopecks : 0,
+                FaceOf(e.ClientId.Value),
+                marks[e.BookingId.Value].Owed))
             .ToList();
 
         var queue = roster.Queue
@@ -195,8 +203,19 @@ public sealed class ClassRosterClient : IClassRosterClient
             .ToList();
 
         var paidKopecks = role.OwnsSpace()
-            ? roster.Entries.Where(e => marks[e.BookingId.Value].Mark == BookingPaymentMark.Paid).Sum(e => marks[e.BookingId.Value].Kopecks)
+            ? roster.Entries.Where(e => marks[e.BookingId.Value].Mark == BookingPaymentMark.Paid || marks[e.BookingId.Value].Owed > 0).Sum(e => marks[e.BookingId.Value].Kopecks)
             : (long?)null;
+
+        // #7673 — one reading of «is this class confidential» (ClassConfidentiality; the discipline and audience inputs join here when they are wired). The leader keeps the roster; the space
+        // gets a count from three. Clients booked before the switch was turned on are still rows in the database and are counted, never shown.
+        if (slot.IsConfidential && !role.Leads())
+        {
+            var everyone = rows.Count + roster.ActorSeatCount;
+            var disclosable = AggregateDisclosure.IsDisclosable(everyone);
+            return new ClassRosterView(
+                role, slot.Capacity ?? 0, disclosable ? everyone : 0, 0, 0, 0, 0,
+                PaidKopecks: null, Rows: [], Queue: [], Concealed: true, FewerThanMinimum: !disclosable);
+        }
 
         return new ClassRosterView(
             role, slot.Capacity ?? 0, rows.Count, queue.Count,

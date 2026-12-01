@@ -89,6 +89,15 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
         public Task<IReadOnlyList<Conversation>> ListForParticipantAsync(ConversationParty participant, int skip, int take, CancellationToken cancellationToken) =>
             inner.ListForParticipantAsync(participant, skip, take, cancellationToken);
 
+        public Task<IReadOnlyList<Conversation>> ListSupportAsync(int take, CancellationToken cancellationToken) =>
+            inner.ListSupportAsync(take, cancellationToken);
+
+        public Task<Conversation?> FindSupportAsync(ConversationId id, CancellationToken cancellationToken) =>
+            inner.FindSupportAsync(id, cancellationToken);
+
+        public Task<IReadOnlySet<ConversationId>> GetPlatformWrittenAsync(IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken) =>
+            inner.GetPlatformWrittenAsync(conversations, cancellationToken);
+
         public Task<IReadOnlyList<Message>> GetMessagesAsync(ConversationId id, MessageCursor? before, int take, CancellationToken cancellationToken) =>
             inner.GetMessagesAsync(id, before, take, cancellationToken);
 
@@ -249,6 +258,32 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
         Assert.Contains(ConversationsDbContext.PairIndexName, ex.InnerException?.Message ?? "", StringComparison.Ordinal);
     }
 
+    // DEC-425 (D52-X28): the platform party is stored in the same one column as the others («Platform:<id>»), reads back as the same party, and the pair
+    // stays ONE conversation under the unique index — for a person and for a space, whichever side asks.
+    [Fact]
+    public async Task ASupportConversation_RoundTripsThePlatformParty_AndItsPairIsUnique()
+    {
+        await using var db = NewContext();
+        var forPerson = Conversation.Start(Student, ConversationParty.Platform, Instant);
+        var forSpace = Conversation.Start(ConversationParty.Platform, StudioA, Instant);
+        db.Conversations.AddRange(forPerson, forSpace);
+        await db.SaveChangesAsync();
+
+        await using var read = NewContext();
+        var person = await read.Conversations.SingleAsync(c => c.Id == forPerson.Id);
+        var space = await read.Conversations.SingleAsync(c => c.Id == forSpace.Id);
+        Assert.Equal(ConversationParty.Platform, person.PartyB);
+        Assert.Equal(ConversationParty.Platform, space.PartyB);
+        Assert.True(person.IsSupport && space.IsSupport);
+        Assert.Equal(Student, person.PartyA);
+        Assert.Equal(StudioA, space.PartyA);
+
+        await using var again = NewContext();
+        again.Conversations.Add(Conversation.Start(ConversationParty.Platform, Student, Instant));
+        var ex = await Assert.ThrowsAsync<DbUpdateException>(() => again.SaveChangesAsync());
+        Assert.Contains(ConversationsDbContext.PairIndexName, ex.InnerException?.Message ?? "", StringComparison.Ordinal);
+    }
+
     // INV-PRIV-003 against the real tables: a space reads only its own conversations; a stranger's read finds nothing.
     [Fact]
     public async Task ASpaceReadsOnlyItsOwnConversations_AndAStrangerFindsNothing()
@@ -290,6 +325,57 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
 
         Assert.Empty(await repo.GetLastMessagesAsync([], default));
         Assert.Empty(await repo.GetLastMessagesAsync([ConversationId.New()], default));
+    }
+
+    [Fact]
+    public async Task SupportThreads_AreReadByTheOperatorAlone_AndTheClosureAndTheTaskSurviveTheStore_UntilTheCounterpartWrites()
+    {
+        var person = PlatformActorId.New();
+        var op = PlatformActorId.New();
+        await using var db = NewContext();
+        var asPlatform = new SendAsPlatformHandler(new EfConversationRepository(db), new WriteBasisPolicy(new OpenPlatform(), new LinkedTenant()), TimeProvider.System);
+        var support = await asPlatform.HandleAsync(new SendAsPlatformCommand(op, ConversationParty.Person(person), "Добрий день"), default);
+        var people = await Sender(db).HandleAsync(new SendMessageCommand(_teacher, Teacher, Student, "Привіт"), default);
+
+        await using (var read = NewContext())
+        {
+            var repo = new EfConversationRepository(read);
+            Assert.Contains(support.ConversationId, (await repo.ListSupportAsync(500, default)).Select(c => c.Id));
+            Assert.DoesNotContain(people.ConversationId, (await repo.ListSupportAsync(500, default)).Select(c => c.Id));
+            Assert.NotNull(await repo.FindSupportAsync(support.ConversationId, default));
+            Assert.Null(await repo.FindSupportAsync(people.ConversationId, default));
+            var written = await repo.GetPlatformWrittenAsync([support.ConversationId, people.ConversationId], default);
+            Assert.Equal([support.ConversationId], written);
+        }
+
+        await using (var write = NewContext())
+        {
+            var repo = new EfConversationRepository(write);
+            await new CloseSupportThreadHandler(repo, TimeProvider.System).HandleAsync(new CloseSupportThreadCommand(support.ConversationId), default);
+            await new LinkSupportTaskHandler(repo).HandleAsync(new LinkSupportTaskCommand(support.ConversationId, 11999), default);
+        }
+
+        await using (var read = NewContext())
+        {
+            var thread = await new EfConversationRepository(read).FindSupportAsync(support.ConversationId, default);
+            Assert.NotNull(thread!.SupportClosedAt);
+            Assert.Equal(11999, thread.SupportTaskNumber);
+        }
+
+        await using (var write = NewContext())
+        {
+            var repo = new EfConversationRepository(write);
+            var thread = (await repo.FindSupportAsync(support.ConversationId, default))!;
+            await repo.AddMessageAsync(thread.Send(person, ConversationParty.Person(person), "Ще питання", WriteBasis.Support, new DateTimeOffset(2099, 1, 1, 9, 0, 0, TimeSpan.Zero)), default);
+            await repo.SaveChangesAsync(default);
+        }
+
+        await using (var read = NewContext())
+        {
+            var thread = await new EfConversationRepository(read).FindSupportAsync(support.ConversationId, default);
+            Assert.Null(thread!.SupportClosedAt);
+            Assert.Equal(11999, thread.SupportTaskNumber);
+        }
     }
 
     [Fact]

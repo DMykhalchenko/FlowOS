@@ -6,8 +6,8 @@ namespace FlowOS.Tests.Architecture.Web;
 /// <c>FlowSheet</c> is the panel by default; a caller that wants the centred window says <c>Centered="true"</c>, and every such call site is named here with its kind.
 ///
 /// The list is a ratchet, not a licence: a new <c>Centered</c> site that is not on it fails the build (draw it as a panel, or put it here with the reason a window is right), and an entry whose
-/// site no longer says <c>Centered</c> fails too, so the list names what exists. Two kinds are debts and exist to shrink — <see cref="Kind.Tool"/> (layer 3c: the time picker becomes a popover and the crop a step — both wait for the owner's boards; the map, the help and the push instruction are done) — the other two (<see cref="Kind.Confirmation"/>, <see cref="Kind.ShortChoice"/>)
-/// are what the rule keeps.
+/// site no longer says <c>Centered</c> fails too, so the list names what exists. Both kinds on it (<see cref="Kind.Confirmation"/>, <see cref="Kind.ShortChoice"/>) are what the rule keeps; the instruments (crop, map, time, help, push instruction, cross-feed results) were
+/// the debt of layer 3c and are all steps or popovers now, so no kind is left that is only there to shrink.
 /// </summary>
 public sealed class FlowSheetPresentationGuardTests
 {
@@ -18,9 +18,6 @@ public sealed class FlowSheetPresentationGuardTests
 
         /// <summary>Picks ONE value from a short list. D52-D1 keeps the window.</summary>
         ShortChoice,
-
-        /// <summary>A self-contained instrument (crop, map, time, option picker, help). Debt: a step of the panel it was opened from (layer 3c).</summary>
-        Tool,
     }
 
     private static readonly IReadOnlyDictionary<string, (int Count, Kind Kind)> Allowed = new Dictionary<string, (int, Kind)>(StringComparer.Ordinal)
@@ -53,9 +50,6 @@ public sealed class FlowSheetPresentationGuardTests
         ["Components/Shared/Settings/PaymentsCashAndRefundGroup.razor"] = (1, Kind.ShortChoice),
         ["Components/Shared/SignInWaysSheet.razor"] = (1, Kind.ShortChoice),
 
-        ["Components/Shared/CrossFeedResultsSheet.razor"] = (1, Kind.Tool),
-        ["Components/Shared/FlowTimeField.razor"] = (1, Kind.Tool),
-        ["Components/Shared/FlowUpload.razor"] = (1, Kind.Tool),
     };
 
     private static readonly string WebRoot = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");

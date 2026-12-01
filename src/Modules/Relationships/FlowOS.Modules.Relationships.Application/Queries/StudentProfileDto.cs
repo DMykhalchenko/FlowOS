@@ -13,7 +13,9 @@ public sealed record StudentProfileDto(
     string? Location,
     DateTimeOffset CreatedAtUtc,
     bool ShareContactPhone = false,
-    bool ShareContactEmail = false)
+    bool ShareContactEmail = false,
+    bool ShareContactPhoneWithSpaces = false,
+    bool ShareContactEmailWithSpaces = false)
 {
     public bool IsOnboardingComplete => DisciplinePreferences.Count > 0;
 
@@ -27,5 +29,7 @@ public sealed record StudentProfileDto(
         profile.Location?.City,
         profile.CreatedAtUtc,
         profile.ShareContactPhone,
-        profile.ShareContactEmail);
+        profile.ShareContactEmail,
+        profile.ShareContactPhoneWithSpaces,
+        profile.ShareContactEmailWithSpaces);
 }

@@ -15,6 +15,9 @@ internal static class SessionInterestFormatter
 {
     public static string StateLabel() => AdminText.Get("SessionInterest.StateLabel");
 
+    // #11665 — the one word the practitioner's row ends in; every row there is unanswered.
+    public static string RowWaiting() => AdminText.Get("SessionInterest.RowWaiting");
+
     // Never a raw actor id: a requester with no profile to name reads as this generic label, the same
     // fallback the sibling sheets use for an unresolvable counterparty.
     public static string StudentFallback() => AdminText.Get("SessionInterest.StudentFallback");

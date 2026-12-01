@@ -3,6 +3,7 @@
 @inject IStringLocalizer<PublicResource> L
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@inject FlowOS.Web.Booking.IStudentBookingClient StudentBookings
 @implements IDisposable
 
 @* Install prompt (docs/ui/components/InstallPrompt/spec.md, component-canon §13, #3840/#3946).
@@ -47,6 +48,11 @@
 </section>
 
 @code {
+    // #7543 (DEC-299, D33): the sheet is for a person who has already booked — «after the first booking», never at the first sign-in — so the
+    // second navigation asks once whether this person has any booking and only then signals engagement.
+    [CascadingParameter]
+    private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? AuthenticationStateTask { get; set; }
+
     private int _navigationCount;
     private bool _engagementSignalled;
 
@@ -68,7 +74,27 @@
             return;
 
         _engagementSignalled = true;
-        _ = JS.InvokeVoidAsync("flowosInstallPrompt.notifyEngagement");
+        _ = SignalIfBookedAsync();
+    }
+
+    private async Task SignalIfBookedAsync()
+    {
+        try
+        {
+            if (AuthenticationStateTask is null)
+                return;
+
+            var user = (await AuthenticationStateTask).User;
+            if (!Guid.TryParse(user.FindFirst(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId)?.Value, out var actorId))
+                return;
+
+            if (await StudentBookings.HasBookedAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.From(actorId), CancellationToken.None))
+                await JS.InvokeVoidAsync("flowosInstallPrompt.notifyEngagement");
+        }
+        catch (Exception)
+        {
+            // A banner that cannot be decided stays hidden: no booking read, no sheet — and a circuit that is going away is not an error to report.
+        }
     }
 
     public void Dispose()

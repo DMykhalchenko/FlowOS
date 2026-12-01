@@ -66,6 +66,19 @@ public sealed class Subscription : IHasDomainEvents
     // the DEC's "once per subscription" limit is enforced here, not only by hiding the UI key after use.
     public bool TrialExtended { get; private set; }
 
+    public const int MaxGraceDays = 7;
+
+    // DEC-320 (D37-K-S1) — the one «відстрочка» of a case of non-payment: up to 7 days, with a reason. GraceUntil is the day the grace ends
+    // (kept after it lapses, so the page can say it was given); GraceGrantedInCase is what makes it ONE per case — set by GrantGrace, cleared
+    // when a payment recovers the subscription (Activate, Renew, RecordCompedRenewal, an operator grant), which is where a case ends.
+    public DateTimeOffset? GraceUntil { get; private set; }
+
+    public bool GraceGrantedInCase { get; private set; }
+
+    // DEC-415 — the operator took Pro back by hand. A grace answers a lapse for NON-PAYMENT; it does not undo this, only «Відновити» / a new
+    // grant does (D34-S2 owner answer, 2026-11-26).
+    public bool SuspendedByOperator { get; private set; }
+
     // The card-on-file to charge (#3180b). Null during the no-card trial (owner ruling: a trial starts
     // with no card, the convert-CTA collects it); a confirmed method is the precondition for auto-renewal.
     public BillingPaymentMethodId? PaymentMethodId { get; private set; }
@@ -196,6 +209,7 @@ public sealed class Subscription : IHasDomainEvents
             throw new InvalidOperationException("platform.subscription.invalid_transition");
 
         Status = SubscriptionStatus.Suspended;
+        SuspendedByOperator = true;
         NextChargeAt = null;
         ClearInFlightCharge();
         _domainEvents.Add(new SubscriptionSuspended(Id, Subject, now));
@@ -217,6 +231,7 @@ public sealed class Subscription : IHasDomainEvents
         CancelledAt = null;
         CancelRequested = false;
         DunningAttempt = 0;
+        EndNonPaymentCase();
         ClearInFlightCharge();
         if (!wasActive)
             _domainEvents.Add(new SubscriptionActivated(Id, Subject, Plan, now));
@@ -241,6 +256,7 @@ public sealed class Subscription : IHasDomainEvents
         NextChargeAt = currentPeriodEndsAt;
         CancelledAt = null;
         CancelRequested = false;
+        EndNonPaymentCase();
         ClearInFlightCharge();
         AdvanceDiscountPeriod(now);
         _domainEvents.Add(new SubscriptionActivated(Id, Subject, Plan, now));
@@ -271,6 +287,7 @@ public sealed class Subscription : IHasDomainEvents
         CancelledAt = null;
         CancelRequested = false;
         NextChargeAt = null;
+        EndNonPaymentCase();
         ClearInFlightCharge();
         _domainEvents.Add(new SubscriptionResubscriptionStarted(Id, Subject, Plan, period, now));
     }
@@ -378,6 +395,35 @@ public sealed class Subscription : IHasDomainEvents
         _domainEvents.Add(new SubscriptionTrialExtended(Id, Subject, days, TrialEndsAt.Value, now));
     }
 
+    // DEC-320 (D37-K-S1) — an operator gives a subscription that is behind on payment ONE «відстрочка» per case of non-payment: PastDue or a
+    // lapse for non-payment (Suspended by dunning), 1–7 days. The grace is refused for an operator's own suspension (that is lifted by a grant,
+    // not by waiting) and for a second call in the same case — «once» is enforced here, not only by hiding the key. While it runs a Suspended
+    // subscription grants Pro again (GrantsPro), and a PastDue one's next retry waits for it to end.
+    public void GrantGrace(int days, DateTimeOffset now)
+    {
+        if (Status is not (SubscriptionStatus.PastDue or SubscriptionStatus.Suspended) || SuspendedByOperator)
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+        if (GraceGrantedInCase)
+            throw new InvalidOperationException("platform.subscription.grace_already_granted");
+        if (days is < 1 or > MaxGraceDays)
+            throw new InvalidOperationException("platform.subscription.grace_days_invalid");
+
+        GraceUntil = now.AddDays(days);
+        GraceGrantedInCase = true;
+        if (Status == SubscriptionStatus.PastDue && NextChargeAt is { } next && next < GraceUntil)
+            NextChargeAt = GraceUntil;
+
+        _domainEvents.Add(new SubscriptionGraceGranted(Id, Subject, days, GraceUntil.Value, now));
+    }
+
+    // Where a case of non-payment ends — a payment recovered the subscription, or a lapsed subject began again: the next lapse is a new case.
+    private void EndNonPaymentCase()
+    {
+        GraceUntil = null;
+        GraceGrantedInCase = false;
+        SuspendedByOperator = false;
+    }
+
     // A recurring charge succeeded — advance the paid period, arm the next charge, and clear dunning.
     // Distinct from Activate (first activation / trial-convert / resubscribe): Renew is the ongoing
     // success path on a subscription that is already Active or recovering from PastDue.
@@ -394,6 +440,7 @@ public sealed class Subscription : IHasDomainEvents
         CurrentPeriodEndsAt = currentPeriodEndsAt;
         NextChargeAt = nextChargeAt;
         DunningAttempt = 0;
+        EndNonPaymentCase();
         ClearInFlightCharge();
         AdvanceDiscountPeriod(now);
         _domainEvents.Add(new SubscriptionRenewed(Id, Subject, now, currentPeriodEndsAt));
@@ -415,6 +462,7 @@ public sealed class Subscription : IHasDomainEvents
         CurrentPeriodEndsAt = currentPeriodEndsAt;
         NextChargeAt = currentPeriodEndsAt;
         DunningAttempt = 0;
+        EndNonPaymentCase();
         AdvanceDiscountPeriod(now);
         _domainEvents.Add(new SubscriptionRenewedWithoutCharge(
             Id, Subject, now, currentPeriodEndsAt, Money.FromKopecks(0), discount.Reason));
@@ -624,6 +672,8 @@ public sealed class Subscription : IHasDomainEvents
         SubscriptionStatus.Active => true,
         SubscriptionStatus.PastDue => true,
         SubscriptionStatus.Trialing => TrialEndsAt is { } ends && now <= ends,
+        // DEC-320 — a lapse for non-payment gives access back for the days of the grace; an operator's own suspension does not (D34-S2).
+        SubscriptionStatus.Suspended => !SuspendedByOperator && GraceUntil is { } until && now <= until,
         _ => false,
     };
 

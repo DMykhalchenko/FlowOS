@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -38,11 +39,13 @@ public sealed class ClientCardFactsClient : IClientCardFactsClient
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly TimeProvider _time;
+    private readonly IReleaseFlagGate _release;
 
-    public ClientCardFactsClient(IServiceScopeFactory scopeFactory, TimeProvider time)
+    public ClientCardFactsClient(IServiceScopeFactory scopeFactory, TimeProvider time, IReleaseFlagGate release)
     {
         _scopeFactory = scopeFactory;
         _time = time;
+        _release = release;
     }
 
     public async Task<ClientCardFacts> GetAsync(TenantId tenantId, ClientDto client, PlatformActorId? viewer, CancellationToken cancellationToken)
@@ -58,7 +61,7 @@ public sealed class ClientCardFactsClient : IClientCardFactsClient
             null => (bool?)null,
             _ when viewer is null => false,
             { } linked => await SafeValue(async () => await IsSpaceHostAsync(sp, tenantId, viewer.Value, cancellationToken).ConfigureAwait(false)
-                ? !string.IsNullOrWhiteSpace(client.Phone)
+                ? await SpacePhoneDisclosedAsync(sp, client, new PlatformActorId(linked)).ConfigureAwait(false)
                 : await PhoneDisclosedAsync(sp, viewer.Value, new PlatformActorId(linked)).ConfigureAwait(false)),
         };
         return new ClientCardFacts(next, payment, learning, phone);
@@ -132,6 +135,30 @@ public sealed class ClientCardFactsClient : IClientCardFactsClient
     // rule of a teacher's card and stays there (#11044: the edge a space owner never has hid 18 of 21 phones on prod).
     private static Task<bool> IsSpaceHostAsync(IServiceProvider sp, TenantId tenantId, PlatformActorId viewer, CancellationToken ct) =>
         sp.GetRequiredService<ISpaceAuthority>().IsOwnerOrAdminAsync(viewer, tenantId, ct);
+
+    // D52-V1 (flag on): a space reads what the student shares with spaces — the account's phone, or the record's copy of it — and ALWAYS the number the space typed itself, which is its own data
+    // (DEC-032). So switching the share off takes away the account's number, never the space's own. Flag off: the record's phone, as #11044 left it. The viewer is already proved the space's
+    // owner or administrator and the client its linked client, so nothing here widens beyond the person's own consent.
+    private async Task<bool> SpacePhoneDisclosedAsync(IServiceProvider sp, ClientDto client, PlatformActorId student)
+    {
+        var recordHasPhone = !string.IsNullOrWhiteSpace(client.Phone);
+        if (!_release.IsEnabled(ReleaseFlags.AccountSpaceContactSharing))
+            return recordHasPhone;
+
+        if (recordHasPhone && !client.PhoneFromAccount)
+            return true;
+
+        var permission = await sp.GetRequiredService<GetStudentContactForSpaceHandler>()
+            .HandleAsync(new GetStudentContactForSpaceQuery(student), CancellationToken.None).ConfigureAwait(false);
+        if (!permission.Phone)
+            return false;
+
+        if (recordHasPhone)
+            return true;
+
+        var account = await sp.GetRequiredService<UserManager<FlowOSUser>>().FindByIdAsync(student.Value.ToString()).ConfigureAwait(false);
+        return !string.IsNullOrWhiteSpace(account?.PhoneNumber);
+    }
 
     // «телефон розкрито»: the student shares the phone, the viewer holds an OPEN edge to them (and this edge's override leaves it on), and the account HAS a phone —
     // the same three conditions the student's own «Мої викладачі» sheet uses. Reading a permission is not a disclosure, so nothing is audited here (DEC-153 item 3

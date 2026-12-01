@@ -32,6 +32,16 @@ public sealed class HelpArticleParserTests
         """;
 
     [Fact]
+    public void Parse_ReadsTheReleaseFlag_AndRefusesAValueThatIsNotAFlagName()
+    {
+        Assert.Null(HelpArticleParser.Parse(Valid).Flag);
+        Assert.Equal("Release.Memberships.Gift", HelpArticleParser.Parse(Valid.Replace("minutes: 2", "minutes: 2\nflag: Release.Memberships.Gift")).Flag);
+
+        var refused = Assert.Throws<FormatException>(() => HelpArticleParser.Parse(Valid.Replace("minutes: 2", "minutes: 2\nflag: on")));
+        Assert.StartsWith("help.article.bad_flag", refused.Message);
+    }
+
+    [Fact]
     public void Parse_ReadsEveryFieldOfAValidArticle()
     {
         var article = HelpArticleParser.Parse(Valid);
@@ -105,11 +115,41 @@ public sealed class HelpArticleParserTests
     [InlineData("updated: 2026-11-09", "updated: 9.11.2026", "bad_date")]
     [InlineData("slug: pay-by-link", "slug: Pay_By_Link", "bad_slug")]
     [InlineData("related: [book-a-class, create-series]", "related: book-a-class", "bad_list")]
+    [InlineData("minutes: 2", "minutes: 2\nstate: Host State", "bad_state")]
     public void Parse_RejectsAMalformedValue(string from, string to, string expected)
     {
         var ex = Assert.Throws<FormatException>(() => HelpArticleParser.Parse(Valid.Replace(from, to, StringComparison.Ordinal)));
 
         Assert.Contains(expected, ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_ReadsTheOptionalStateOfTheCaptureRun_AndItsAbsenceIsNull()
+    {
+        Assert.Null(HelpArticleParser.Parse(Valid).State);
+
+        var withState = HelpArticleParser.Parse(Valid.Replace("minutes: 2", "minutes: 2\nstate: student-payments", StringComparison.Ordinal));
+
+        Assert.Equal("student-payments", withState.State);
+    }
+
+    [Fact]
+    public void Parse_ReadsTheOptionalOverlaysInOrder_AndTheirAbsenceIsNull()
+    {
+        Assert.Null(HelpArticleParser.Parse(Valid).Overlays);
+
+        var withOverlays = HelpArticleParser.Parse(Valid.Replace("minutes: 2", "minutes: 2\noverlays: [host-collaborations, stand-help-capture]", StringComparison.Ordinal));
+
+        Assert.Equal(["host-collaborations", "stand-help-capture"], withOverlays.Overlays);
+    }
+
+    [Fact]
+    public void Parse_RejectsAnOverlayThatIsNotAStateName()
+    {
+        var ex = Assert.Throws<FormatException>(() =>
+            HelpArticleParser.Parse(Valid.Replace("minutes: 2", "minutes: 2\noverlays: [Host State]", StringComparison.Ordinal)));
+
+        Assert.Contains("bad_state", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

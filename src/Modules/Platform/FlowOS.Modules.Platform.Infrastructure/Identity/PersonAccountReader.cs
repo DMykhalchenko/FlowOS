@@ -52,7 +52,7 @@ internal sealed class PersonAccountReader : IPersonAccountReader
         }
 
         var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await query.OrderBy(u => u.Id).Take(cap).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var rows = await query.OrderBy(u => u.NormalizedKey).ThenBy(u => u.Id).Take(cap).ToListAsync(cancellationToken).ConfigureAwait(false); // #11449 — by the key the operator typed, so the first N of a wide match are the same N on every read
         return new PersonLookupResult(kind, [.. rows.Select(ToAccount)], total);
     }
 
@@ -77,8 +77,9 @@ internal sealed class PersonAccountReader : IPersonAccountReader
         return [.. rows
             .GroupBy(r => Canonical(r.PhoneNumber!))
             .Where(g => g.Select(r => r.Id).Distinct().Count() > 1)
-            .Select(g => new DuplicatePhone(PhoneMask.Phone(g.Key), [.. g.Select(ToAccount)]))
-            .OrderBy(d => d.PhoneMasked, StringComparer.Ordinal)];
+            .Select(g => new DuplicatePhone(PhoneMask.Phone(g.Key), [.. g.OrderBy(r => r.NormalizedKey, StringComparer.Ordinal).ThenBy(r => r.Id).Select(ToAccount)]))
+            .OrderBy(d => d.PhoneMasked, StringComparer.Ordinal)
+            .ThenBy(d => d.Accounts[0].AccountId)]; // #11449 — members by key then id; two numbers that mask alike by their first member
     }
 
     // Four to eight digits and nothing else: fewer would name half the platform, more is a number (or an attempt at one).

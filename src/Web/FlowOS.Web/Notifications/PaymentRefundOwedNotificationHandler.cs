@@ -12,12 +12,14 @@ public sealed class PaymentRefundOwedNotificationHandler : PaymentRefundOwedHost
 {
     public PaymentRefundOwedNotificationHandler(
         IPaymentRepository payments,
+        IOrderRepository orders,
         ITenantHostResolver hostResolver,
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
         IClientRepository clients,
+        HostPushRequester push,
         ILogger<PaymentRefundOwedNotificationHandler> logger)
-        : base(payments, hostResolver, reachability, requestNotification, clients, logger)
+        : base(payments, orders, hostResolver, reachability, requestNotification, clients, push, logger)
     {
     }
 

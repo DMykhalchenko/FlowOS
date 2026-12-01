@@ -17,6 +17,13 @@ internal sealed class VerificationStandOptions
     public bool Enabled { get; set; }
 
     public string Secret { get; set; } = string.Empty;
+
+    // FlowOS#11172 — an OPTIONAL LiqPay sandbox pair for the stand (never a live key, never in the repository: the stand's secret store carries it, `VerificationStand__LiqPaySandbox{Public,Private}Key`). When both are
+    // set, the `student-payments` scenario connects them instead of the declared placeholder, so the stand's booking link can offer the card row and the help capture can walk the pay steps; when either is empty
+    // the placeholder stays. The pair is read only by that scenario and is never logged or listed.
+    public string LiqPaySandboxPublicKey { get; set; } = string.Empty;
+
+    public string LiqPaySandboxPrivateKey { get; set; } = string.Empty;
 }
 
 internal static class VerificationStandEndpoints
@@ -56,11 +63,18 @@ internal static class VerificationStandEndpoints
            .RequireRateLimiting("account-login")
            .DisableAntiforgery();
 
+        // The end of a session state (D7): hides the current generation and seeds nothing; the weekly purge erases it.
+        app.MapPost("/stand/states/{name}/archive", HandleStandStateArchive)
+           .AllowAnonymous()
+           .RequireRateLimiting("account-login")
+           .DisableAntiforgery();
+
         return app;
     }
 
     internal const string ListAction = "states";
     internal const string ResetAction = "reset";
+    internal const string ArchiveAction = "archive";
 
     private static IResult HandleStandStates(
         IOptions<VerificationStandOptions> options, TimeProvider clock, long? exp, string? sig)
@@ -71,20 +85,33 @@ internal static class VerificationStandEndpoints
         return Results.Json(StandCatalog.All.Select(StandStateListing.Of));
     }
 
-    private static async Task<IResult> HandleStandStateReset(
+    private static Task<IResult> HandleStandStateReset(
         string name,
         IOptions<VerificationStandOptions> options,
         TimeProvider clock,
         [Microsoft.AspNetCore.Mvc.FromServices] StandStateReset reset,
         [Microsoft.AspNetCore.Mvc.FromForm] StandStateResetRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) =>
+        RunStateActionAsync(ResetAction, name, options, clock, request, () => reset.ResetAsync(name, cancellationToken));
+
+    private static Task<IResult> HandleStandStateArchive(
+        string name,
+        IOptions<VerificationStandOptions> options,
+        TimeProvider clock,
+        [Microsoft.AspNetCore.Mvc.FromServices] StandStateReset reset,
+        [Microsoft.AspNetCore.Mvc.FromForm] StandStateResetRequest request,
+        CancellationToken cancellationToken) =>
+        RunStateActionAsync(ArchiveAction, name, options, clock, request, () => reset.ArchiveStateAsync(name, cancellationToken));
+
+    private static async Task<IResult> RunStateActionAsync(
+        string action, string name, IOptions<VerificationStandOptions> options, TimeProvider clock, StandStateResetRequest request, Func<Task<StandResetResult>> run)
     {
-        if (!VerificationStandSession.VerifyAction(options.Value.Secret, ResetAction, name, request.Exp ?? 0, request.Sig ?? "", clock.GetUtcNow()))
+        if (!VerificationStandSession.VerifyAction(options.Value.Secret, action, name, request.Exp ?? 0, request.Sig ?? "", clock.GetUtcNow()))
             return Results.NotFound();
 
         try
         {
-            return Results.Json(await reset.ResetAsync(name, cancellationToken));
+            return Results.Json(await run().ConfigureAwait(false));
         }
         catch (InvalidOperationException ex) when (ex.Message == "stand.state_unknown")
         {

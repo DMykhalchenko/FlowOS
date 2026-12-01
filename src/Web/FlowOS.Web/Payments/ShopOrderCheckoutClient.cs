@@ -181,7 +181,7 @@ public sealed class ShopOrderCheckoutClient : IShopOrderCheckoutClient
         {
             var started = await sp.GetRequiredService<StartMonobankTerminalChargeHandler>().HandleAsync(
                 new StartMonobankTerminalChargeCommand(
-                    tenantId, order.ClientId, subjectRef, owed, order.Description,
+                    tenantId, ConnectionOwner.Studio(tenantId), order.ClientId, subjectRef, owed, order.Description,
                     $"{trimmedBase}/payments/mono-terminal/callback", $"{trimmedBase}/payments/mono-terminal/return"),
                 cancellationToken).ConfigureAwait(false);
             return new ShopCardCharge(started.PaymentId.Value, started.DeeplinkUrl);

@@ -39,6 +39,9 @@ public sealed class PaymentRepository : IPaymentRepository
     // own outcome time (AcceptedAt/FailedAt/RefundedAt) can fall outside the window its creation sits in,
     // and the feed's axis is «when did this reach me», not «when did it finish».
     //
+    // #11757 — money still owed back (RefundOwed) is listed whatever its age: it is a thing to do, not history, and
+    // an expired gift's charge is half a year old by the time it is owed.
+    //
     // INV-PAY-040 (#9066) — only the payments of orders THIS studio is the payee of. A hoteling practitioner's
     // order carries the venue's TenantId but is the practitioner's money, which the venue cannot act on, so
     // listing it would offer keys the handlers refuse; the practitioner reads it through the payee-keyed
@@ -47,10 +50,11 @@ public sealed class PaymentRepository : IPaymentRepository
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => await (from payment in _db.Payments
                   join order in _db.Orders on payment.OrderId equals order.Id
-                  where payment.TenantId == tenantId && payment.CreatedAt >= @from && payment.CreatedAt <= to
+                  where payment.TenantId == tenantId
+                     && ((payment.CreatedAt >= @from && payment.CreatedAt <= to) || payment.Status == PaymentStatus.RefundOwed)
                      && order.Payee.Kind == ConnectionOwnerKind.Studio
                      && order.Payee.Id == tenantId.Value
-                  orderby payment.CreatedAt descending
+                  orderby payment.CreatedAt descending, payment.Id // #11449 — the id keeps two payments of one instant in one order
                   select payment)
             .ToListAsync(cancellationToken);
 
@@ -174,10 +178,18 @@ public sealed class PaymentRepository : IPaymentRepository
             // it, so it warned «no refund provider» for it every tick. Since the expiry sweep stopped touching refund attempts (H3) that warning would repeat for
             // as long as the attempt stays Pending, and the row would sit at the head of this oldest-first batch.
             .Where(p => p.Kind == SettlementKind.Refund && p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore
-                     && p.Provider != PaymentProvider.MonobankTerminal)
+                     && p.Provider != PaymentProvider.MonobankTerminal
+                     // #10937 layer 7 — an attempt flagged unconfirmed is the host's to settle; the sweep no longer asks.
+                     && p.RefundUnconfirmedAt == null)
             .OrderBy(p => p.CreatedAt)
             .Take(take)
             .ToListAsync(cancellationToken);
+
+    public Task<Payment?> FindUnconfirmedRefundOfAsync(TenantId tenantId, PaymentId originalId, CancellationToken cancellationToken)
+        => _db.Payments.FirstOrDefaultAsync(
+            p => p.TenantId == tenantId && p.Kind == SettlementKind.Refund && p.RefundOfPaymentId == originalId
+                 && p.Status == PaymentStatus.Pending && p.RefundUnconfirmedAt != null,
+            cancellationToken);
 
     public async Task<IReadOnlyList<Payment>> GetStuckMonobankInvoicesAsync(
         DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken cancellationToken)
@@ -232,7 +244,9 @@ public sealed class PaymentRepository : IPaymentRepository
         var rows = await _db.Payments
             .Join(_db.Orders, payment => payment.OrderId, order => order.Id, (payment, order) => new { payment, order })
             .Where(x => (x.payment.ClientId.Kind == PaymentClientKind.CrmClient && crmIds.Contains(x.payment.ClientId.Value))
-                     || (x.payment.ClientId.Kind == PaymentClientKind.PlatformActor && x.payment.ClientId.Value == personActorId))
+                     || (x.payment.ClientId.Kind == PaymentClientKind.PlatformActor && x.payment.ClientId.Value == personActorId)
+                     // #11596 — money recorded by hand before the fix carries the person's id under the CRM kind; the debt it settles is theirs, and that is what proves whose id it is.
+                     || (x.order.ClientId.Kind == PaymentClientKind.PlatformActor && x.order.ClientId.Value == personActorId && x.payment.ClientId.Value == personActorId))
             .Select(x => new { x.payment, PayeeKind = x.order.Payee.Kind, PayeeId = x.order.Payee.Id })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -248,7 +262,7 @@ public sealed class PaymentRepository : IPaymentRepository
         ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => await _db.Payments
             .Join(_db.Orders, payment => payment.OrderId, order => order.Id, (payment, order) => new { payment, order })
-            .Where(x => x.payment.CreatedAt >= from && x.payment.CreatedAt <= to
+            .Where(x => ((x.payment.CreatedAt >= from && x.payment.CreatedAt <= to) || x.payment.Status == PaymentStatus.RefundOwed)
                      && x.order.Payee.Kind == payee.Kind && x.order.Payee.Id == payee.Id)
             .OrderByDescending(x => x.payment.CreatedAt)
             .Select(x => x.payment)

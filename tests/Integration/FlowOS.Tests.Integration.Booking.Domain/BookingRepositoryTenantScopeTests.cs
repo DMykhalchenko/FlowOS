@@ -151,6 +151,79 @@ public sealed class BookingRepositoryTenantScopeTests(SharedPostgresContainer po
         Assert.Empty(await repository.GetBySlotAsync(stranger, slot, CancellationToken.None));
         Assert.Empty(await repository.GetActiveSlotIdsByClientsAsync(stranger, [client], CancellationToken.None));
     }
+    // #11449 — a booking's id is a random Guid, so the list of a class (the sign-up list, the roster, a slot's bookings read by the
+    // REST endpoint) was in no order a person could name. It is the order the bookings were asked for, oldest first, and the id breaks a
+    // tie. The tied rows (four, so a coincidence is 1 in 24) are compared with the database's own order of ids, not with .NET's Guid order, which differs from PostgreSQL's.
+    [Fact]
+    public async Task GetBySlot_ReturnsTheBookingsOldestRequestFirst_AndTheIdBreaksATie()
+    {
+        var tenant = TenantId.New();
+        var slot = SlotId.New();
+        var tied = Now.AddMinutes(20);
+        var bookings = new[] { Now.AddMinutes(60), Now.AddMinutes(53), tied, tied, tied, tied, Now.AddMinutes(39), Now.AddMinutes(32) }
+            .Select(at =>
+            {
+                var booking = BookingAggregate.Create(
+                    tenant, ClientId.New(), slot, tenantSuspended: false, bookerIsSlotInstructor: false,
+                    slotStatusIsBookingOpen: true, slotStartUtc: ClassStart, nowUtc: at);
+                booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, nowUtc: at);
+                return booking;
+            })
+            .ToArray();
+        await SaveAsync(bookings);
+
+        await using var ctx = new BookingDbContext(Options());
+        var found = await new BookingRepository(ctx).GetBySlotAsync(tenant, slot, CancellationToken.None);
+
+        Assert.Equal(bookings.Length, found.Count);
+        Assert.Equal(found.Select(b => b.RequestedAtUtc).OrderBy(t => t), found.Select(b => b.RequestedAtUtc));
+        var tiedByTheDatabase = await ctx.Bookings.Where(b => b.SlotId == slot && b.RequestedAtUtc == tied).OrderBy(b => b.Id).Select(b => b.Id).ToListAsync();
+        Assert.Equal(tiedByTheDatabase, found.Where(b => b.RequestedAtUtc == tied).Select(b => b.Id));
+    }
+
+    [Fact]
+    public async Task GetBySlotIds_ReturnsTheNewestRequestFirst_AndTheIdBreaksATie()
+    {
+        var tenant = TenantId.New();
+        var slot = SlotId.New();
+        var tied = Now.AddMinutes(5);
+        var bookings = new[] { Now, tied, tied, tied, tied, Now.AddMinutes(9), Now.AddMinutes(2) }
+            .Select(at => BookingAggregate.Create(
+                tenant, ClientId.New(), slot, tenantSuspended: false, bookerIsSlotInstructor: false,
+                slotStatusIsBookingOpen: true, slotStartUtc: ClassStart, nowUtc: at))
+            .ToArray();
+        await SaveAsync(bookings);
+
+        await using var ctx = new BookingDbContext(Options());
+        var found = await new BookingRepository(ctx).GetBySlotIdsAsync([slot], CancellationToken.None);
+
+        Assert.Equal(bookings.Length, found.Count);
+        Assert.Equal(found.Select(b => b.RequestedAtUtc).OrderByDescending(t => t), found.Select(b => b.RequestedAtUtc));
+        var tiedByTheDatabase = await ctx.Bookings.Where(b => b.SlotId == slot && b.RequestedAtUtc == tied).OrderByDescending(b => b.Id).Select(b => b.Id).ToListAsync();
+        Assert.Equal(tiedByTheDatabase, found.Where(b => b.RequestedAtUtc == tied).Select(b => b.Id));
+    }
+
+    // #8670 / DEC-423 — the trial right is held by a LIVE booking and handed back by a cancelled one, whoever cancelled it. The lookup reads only this query, so the whole rule is what it returns.
+    [Fact]
+    public async Task GetConfirmedSlotIds_ReturnsALiveBooking_AndNotACancelledOne()
+    {
+        var tenant = TenantId.New();
+        var client = ClientId.New();
+        var live = SlotId.New();
+        var cancelledByStudent = SlotId.New();
+        var cancelledWithClass = SlotId.New();
+        var cancelledByStudentBooking = ConfirmedClientBooking(tenant, client, cancelledByStudent);
+        cancelledByStudentBooking.Cancel(Now, ClassStart, TimeSpan.FromHours(2), "student_request");
+        var cancelledWithClassBooking = ConfirmedClientBooking(tenant, client, cancelledWithClass);
+        cancelledWithClassBooking.CancelBecauseClassCancelled(Now);
+        await SaveAsync(ConfirmedClientBooking(tenant, client, live), cancelledByStudentBooking, cancelledWithClassBooking);
+
+        await using var ctx = new BookingDbContext(Options());
+        var ids = await new BookingRepository(ctx).GetConfirmedSlotIdsByClientAsync(tenant, client, CancellationToken.None);
+
+        Assert.Equal([live], ids);
+    }
+
     // #7370 / DEC-233 — the mode is stored by ordinal and the hall's count reads in-person bookings only, over the real column.
     [Fact]
     public async Task AttendanceMode_IsPersistedAndTheHallCountIgnoresOnlineBookings()

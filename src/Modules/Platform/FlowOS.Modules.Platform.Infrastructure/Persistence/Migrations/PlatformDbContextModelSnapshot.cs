@@ -549,6 +549,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("submitted_by");
 
+                    b.Property<Guid?>("SupportThreadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("support_thread_id");
+
                     b.Property<string>("TraceId")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
@@ -564,6 +568,9 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Number")
                         .IsUnique();
+
+                    b.HasIndex("SupportThreadId")
+                        .HasDatabaseName("ix_feedback_submissions_support_thread");
 
                     b.ToTable("feedback_submissions", "platform");
                 });
@@ -651,6 +658,12 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc")
+                        .HasDefaultValueSql("now()");
 
                     b.Property<string>("DeauthorizedFacebookUserId")
                         .HasColumnType("text");
@@ -745,6 +758,8 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnName("whats_new_viewed_at");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedAtUtc");
 
                     b.HasIndex("InternalAccountReason")
                         .HasDatabaseName("ix_aspnetusers_internal_account_reason")
@@ -1312,6 +1327,14 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("dunning_held_at");
 
+                    b.Property<bool>("GraceGrantedInCase")
+                        .HasColumnType("boolean")
+                        .HasColumnName("grace_granted_in_case");
+
+                    b.Property<DateTimeOffset?>("GraceUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("grace_until");
+
                     b.Property<DateTimeOffset?>("NextChargeAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("next_charge_at");
@@ -1345,6 +1368,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
+
+                    b.Property<bool>("SuspendedByOperator")
+                        .HasColumnType("boolean")
+                        .HasColumnName("suspended_by_operator");
 
                     b.Property<string>("TermsAcceptanceOrderId")
                         .HasMaxLength(200)
@@ -1462,6 +1489,16 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(4)
                         .HasColumnName("cancellation_window_hours");
+
+                    b.Property<double>("CoverFocusX")
+                        .HasColumnType("double precision")
+                        .HasDefaultValue(0.5)
+                        .HasColumnName("cover_focus_x");
+
+                    b.Property<double>("CoverFocusY")
+                        .HasColumnType("double precision")
+                        .HasDefaultValue(0.5)
+                        .HasColumnName("cover_focus_y");
 
                     b.Property<string>("DefaultClassFormat")
                         .HasMaxLength(16)

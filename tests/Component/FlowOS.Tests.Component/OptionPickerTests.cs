@@ -12,6 +12,9 @@ public sealed class OptionPickerTests : FlowOSTestContext
         new(Guid.NewGuid(), "Ціни"),
     ];
 
+    private static readonly IReadOnlyList<PickerOption<Guid?>> SixOptions =
+        [.. Enumerable.Range(1, 6).Select(i => new PickerOption<Guid?>(Guid.NewGuid(), $"Зала {i}"))];
+
     // #6135 — the Clearable "Немає" chip is semantically selected whenever Value is null (exactly the
     // state a freshly-added LearningPath step starts in), but its markup never carried opt-chip--sel or
     // the check glyph: only the Options loop computed isSel. Every chip therefore rendered identical and
@@ -167,10 +170,78 @@ public sealed class OptionPickerTests : FlowOSTestContext
         Assert.Equal(ThreeOptions[1].Value, picked);
     }
 
+    // #11756 — only the module can reveal «Показати всі», so without it the two-row clamp hid options for good.
+    [Fact]
+    public void OptionPicker_Inline_ShowsEveryOption_WhenItsOverflowScriptFailsToLoad()
+    {
+        Services.AddSingleton<Microsoft.JSInterop.IJSRuntime>(new BrowserThatCannotLoadScripts());
+
+        var cut = Render<OptionPicker<Guid?>>(p => p.Add(x => x.Options, SixOptions));
+
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find(".opt-inline").GetAttribute("data-expanded")));
+    }
+
+    [Fact]
+    public void OptionPicker_Inline_ShowsEveryOption_WhenTheOverflowMeasurementThrows()
+    {
+        var module = JSInterop.SetupModule($"./js/opt-overflow.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.SetupVoid("observe", _ => true).SetException(new Microsoft.JSInterop.JSException("observe is not a function"));
+        module.SetupVoid("unobserve", _ => true).SetVoidResult();
+
+        var cut = Render<OptionPicker<Guid?>>(p => p.Add(x => x.Options, SixOptions));
+
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find(".opt-inline").GetAttribute("data-expanded")));
+    }
+
+    [Fact]
+    public void OptionPicker_Inline_KeepsTheClamp_WhenItsOverflowScriptAnswers()
+    {
+        var cut = Render<OptionPicker<Guid?>>(p => p.Add(x => x.Options, SixOptions));
+
+        Assert.Equal("false", cut.Find(".opt-inline").GetAttribute("data-expanded"));
+    }
+
+    // A second render arrives while the first still awaits the import: «not loaded yet» is not «failed to load».
+    [Fact]
+    public async Task OptionPicker_Inline_KeepsTheClamp_WhenItRendersAgainWhileItsOverflowScriptIsLoading()
+    {
+        var browser = new BrowserStillLoadingScripts();
+        Services.AddSingleton<Microsoft.JSInterop.IJSRuntime>(browser);
+        var cut = Render<OptionPicker<Guid?>>(p => p.Add(x => x.Options, SixOptions));
+
+        cut.Render(p => p.Add(x => x.Value, SixOptions[0].Value));
+        await cut.InvokeAsync(() => { });
+
+        Assert.Equal("false", cut.Find(".opt-inline").GetAttribute("data-expanded"));
+        Assert.Equal(1, browser.Imports);
+    }
+
     // The same tie as OptionPicker_InlineContainerClass_HasARuleInAppCss, for the class that switches
     // the language: a renamed class would silently fall back to chips with a stray line element.
     [Fact]
     public void OptionPicker_SegmentClass_HasARuleInAppCss()
+    {
+        var css = AppCss();
+
+        Assert.Contains("\n.opt-inline.opt-seg {", css);
+        Assert.Contains("\n.opt-seg-line {", css);
+    }
+
+    // #11756 — the clamp belongs to the container that can lift it. The duration rows borrow `.opt-inline` and draw no
+    // «Показати всі», so a clamp on the bare class hid their third row for good.
+    [Fact]
+    public void OptionPicker_TwoRowClamp_IsOnlyOnTheContainerThatCanLiftIt()
+    {
+        var css = AppCss();
+
+        var clamped = System.Text.RegularExpressions.Regex
+            .Matches(css, @"^(?<selector>[^\n{}]+)\{[^{}]*max-height:\s*calc\(2 \* 44px \+ 8px\)", System.Text.RegularExpressions.RegexOptions.Multiline)
+            .Select(m => m.Groups["selector"].Value.Trim());
+
+        Assert.Equal([".opt-inline[data-expanded=\"false\"]"], clamped);
+    }
+
+    private static string AppCss()
     {
         var dir = AppContext.BaseDirectory;
         while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
@@ -178,10 +249,71 @@ public sealed class OptionPickerTests : FlowOSTestContext
             dir = Path.GetDirectoryName(dir);
         }
 
-        var css = File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
+        return File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
+    }
 
-        Assert.Contains("\n.opt-inline.opt-seg {", css);
-        Assert.Contains("\n.opt-seg-line {", css);
+    // #11774 — the picker is disposed while its overflow script is still loading: the reference that arrives later is released with it, not held until the circuit ends.
+    [Fact]
+    public async Task OptionPicker_Inline_ReleasesTheOverflowModule_WhenItIsDisposedWhileTheScriptIsStillLoading()
+    {
+        var browser = new BrowserWhoseScriptArrivesLater();
+        Services.AddSingleton<Microsoft.JSInterop.IJSRuntime>(browser);
+        var cut = Render<OptionPicker<Guid?>>(p => p.Add(x => x.Options, SixOptions));
+        Assert.Equal(1, browser.Imports);
+        var module = NSubstitute.Substitute.For<Microsoft.JSInterop.IJSObjectReference>();
+
+        var disposing = cut.Instance.DisposeAsync().AsTask();
+        browser.Import.SetResult(module);
+        await disposing;
+
+        await NSubstitute.SubstituteExtensions.Received(module, 1).DisposeAsync();
+    }
+
+    // #11774 (QA, review of the PR) — the popover's module leaked the same way: a Sheet-mode picker disposed while option-popover.js is still loading releases the module that arrives.
+    [Fact]
+    public async Task OptionPicker_Sheet_ReleasesThePopoverModule_WhenItIsDisposedWhileTheScriptIsStillLoading()
+    {
+        var browser = new BrowserWhoseScriptArrivesLater();
+        Services.AddSingleton<Microsoft.JSInterop.IJSRuntime>(browser);
+        var cut = Render<OptionPicker<Guid?>>(p => p.Add(x => x.Options, ThreeOptions).Add(x => x.Mode, PickerMode.Sheet));
+        Assert.True(browser.Imports >= 1);
+        var module = NSubstitute.Substitute.For<Microsoft.JSInterop.IJSObjectReference>();
+
+        var disposing = cut.Instance.DisposeAsync().AsTask();
+        browser.Import.SetResult(module);
+        await disposing;
+
+        await NSubstitute.SubstituteExtensions.Received(module, 1).DisposeAsync();
+    }
+
+    private sealed class BrowserWhoseScriptArrivesLater : Microsoft.JSInterop.IJSRuntime
+    {
+        public TaskCompletionSource<Microsoft.JSInterop.IJSObjectReference> Import { get; } = new();
+
+        public int Imports { get; private set; }
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
+        {
+            Imports++;
+            return new ValueTask<TValue>(Import.Task.ContinueWith(t => (TValue)t.Result, TaskScheduler.Default));
+        }
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) =>
+            InvokeAsync<TValue>(identifier, args);
+    }
+
+    private sealed class BrowserStillLoadingScripts : Microsoft.JSInterop.IJSRuntime
+    {
+        public int Imports { get; private set; }
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
+        {
+            Imports++;
+            return new ValueTask<TValue>(new TaskCompletionSource<TValue>().Task);
+        }
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) =>
+            InvokeAsync<TValue>(identifier, args);
     }
 
     private sealed class BrowserThatCannotLoadScripts : Microsoft.JSInterop.IJSRuntime

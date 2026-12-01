@@ -1,34 +1,65 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* #6424 — a narrow status page, not one of the three archetypes: a centered column, no dock of its own. */
+/* Boards TerminalReturn* (on ActualEmpty): one centred title, line and key between the bar and the dock. */
 .tcr-shell {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 12px;
-    min-height: 60vh;
-    padding: 32px var(--space-4, 16px);
+    box-sizing: border-box;
+    min-height: 100%;
+    padding: 0 var(--space-4);
     text-align: center;
 }
 
-.tcr-line {
-    font-family: var(--sans);
-    font-size: var(--text-lg, 20px);
-    color: var(--sumi);
-    margin: 0;
+.tcr-said {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
 }
 
-.tcr-sub {
-    font-size: var(--text-sm, 13px);
-    color: var(--sumi-3);
+.tcr-title {
     margin: 0;
-    max-width: 320px;
-}
-
-.tcr-action {
-    display: inline-flex; align-items: center; min-height: 44px;
-    margin-top: 12px;
-    font-size: var(--text-md, 15px);
+    font-family: var(--display);
+    font-size: 24px;
     font-weight: 600;
+    line-height: 1.2;
+    color: var(--sumi);
+}
+
+.tcr-line {
+    margin: 6px 0 0;
+    max-width: 280px;
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+/* The pill is 40px; the press area keeps the 44px floor around it. */
+.tcr-action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 16px;
+    text-decoration: none;
+}
+
+.tcr-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--take-pill-line);
+    border-radius: 20px;
+    background: var(--take-pill-bg);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
     color: var(--take-ink);
+}
+
+@media (min-width: 1024px) {
+    .tcr-shell {
+        min-height: 100dvh;
+    }
 }

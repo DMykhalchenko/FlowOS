@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -11,14 +12,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace FlowOS.Modules.Payments.Application.Commands;
 
 // #6408 — settle-by-status (INV-PAY-023): a monobank Tap-to-Phone payment settles or fails ONLY on monobank's own
-// answer to GET …/t2p/terminal/payment/external/status, asked with THIS studio's merchant token for THIS payment's
-// id. Whoever asks — the anonymous callback endpoint, the operator returning to FlowOS, a retry, the reconciliation
+// answer to GET …/t2p/terminal/payment/external/status, asked with the merchant token of the order's PAYEE (D52-X49)
+// for THIS payment's id. Whoever asks — the anonymous callback endpoint, the operator returning to FlowOS, a retry, the reconciliation
 // sweep (#6409) — asks through here, and nothing they bring is evidence. monobank signs its callback with a key it
 // hands out only through support (#6410), so a callback body is exactly as trustworthy as any anonymous POST; this
 // way a forged "success" makes FlowOS ask the bank and hear the truth.
 //
 // Tenant-scoped end to end: the payment is read with the tenant the caller names, so a mismatched (tenant, payment)
-// pair finds nothing, and the status read is authenticated with that tenant's token, so monobank itself answers 404
+// pair finds nothing, and the status read is authenticated with the payee's token, so monobank itself answers 404
 // for another merchant's payment.
 public sealed record ConfirmTerminalChargeCommand(TenantId TenantId, PaymentId PaymentId);
 
@@ -48,6 +49,7 @@ public sealed class ConfirmTerminalChargeHandler
     private const int MaxFailureCodeLength = 128;
 
     private readonly IPaymentRepository _payments;
+    private readonly IOrderRepository _orders;
     private readonly IPaymentProviderCredentialResolver _credentials;
     private readonly IMonobankTerminalApiClient _monobank;
     private readonly MarkPosChargeCompletedHandler _complete;
@@ -55,11 +57,12 @@ public sealed class ConfirmTerminalChargeHandler
     private readonly ILogger<ConfirmTerminalChargeHandler> _logger;
 
     public ConfirmTerminalChargeHandler(
-        IPaymentRepository payments, IPaymentProviderCredentialResolver credentials, IMonobankTerminalApiClient monobank,
+        IPaymentRepository payments, IOrderRepository orders, IPaymentProviderCredentialResolver credentials, IMonobankTerminalApiClient monobank,
         MarkPosChargeCompletedHandler complete, MarkPosChargeFailedHandler fail,
         ILogger<ConfirmTerminalChargeHandler>? logger = null)
     {
         _payments = payments;
+        _orders = orders;
         _credentials = credentials;
         _monobank = monobank;
         _complete = complete;
@@ -77,15 +80,17 @@ public sealed class ConfirmTerminalChargeHandler
 
         // Expired stays askable: an expiry is a presumption, and a late success must still land (INV-PAY-016). So does Failed
         // (#10905 H5): a refusal is the bank's word at one moment, and a success read afterwards is money that moved — it lands as
-        // RefundOwed, the way a Monobank success after a failure does.
+        // RefundOwed after the refusal's grace lapsed and completes inside it (#11263), the way a Monobank success after a failure does.
         if (payment.Status is not (PaymentStatus.Pending or PaymentStatus.Expired or PaymentStatus.Failed))
             return TerminalChargeOutcome.AlreadyResolved;
+
+        var payee = await _orders.PayeeOfAsync(command.TenantId, payment.OrderId, cancellationToken).ConfigureAwait(false);
 
         string merchantToken;
         try
         {
             var resolved = await _credentials
-                .ResolveAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.MonobankTerminal, cancellationToken)
+                .ResolveAsync(payee, PaymentProvider.MonobankTerminal, cancellationToken)
                 .ConfigureAwait(false);
             merchantToken = MonobankTerminalCredential.Decode(resolved.PlaintextCredential).MerchantToken;
         }

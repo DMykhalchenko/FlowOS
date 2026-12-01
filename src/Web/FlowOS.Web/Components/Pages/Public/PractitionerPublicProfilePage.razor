@@ -10,6 +10,7 @@
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.SEO
+@using FlowOS.Web.SEO.SocialCards
 @using System.Globalization
 @using Microsoft.AspNetCore.Components.Authorization
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -33,6 +34,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
+@inject ILogger<PractitionerPublicProfilePage> Logger
 @implements IAsyncDisposable
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject TimeProvider Clock
@@ -73,8 +75,11 @@
            is none, so a profile shares as a card rather than as a bare line. The ORDER is the point: a
            real person shares as themselves, and the default is what a missing photo falls back to, not
            what every profile shows. *@
-        <meta property="og:image" content="@(AvatarUrl ?? SocialImage.Default(PublicSite.BaseUri(Nav.BaseUri)))" />
-        <meta name="twitter:image" content="@(AvatarUrl ?? SocialImage.Default(PublicSite.BaseUri(Nav.BaseUri)))" />
+        @* #7545 (D52-X20) — the instructor's link card, in place of the bare photo: the photo or the initials, the name, the directions and the city, drawn on its first request and named by the hash of
+           what it shows. Same builder as the endpoint's source, so the URL printed here is the one the endpoint accepts. *@
+        var cardUrl = SocialImage.Absolute(PublicSite.BaseUri(Nav.BaseUri), SocialCardKey.Path(SocialCardKind.Instructor, Slug, SocialCardBuilders.Instructor(Profile, _avatarRef)));
+        <meta property="og:image" content="@cardUrl" />
+        <meta name="twitter:image" content="@cardUrl" />
         <link rel="canonical" href="@url" />
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.ProfilePage(new JsonLdSchemas.PersonFacts(
             Profile.DisplayName, url, AvatarUrl, Profile.Bio,
@@ -107,6 +112,7 @@ else
        frame is below it. *@
     <PublicDeskFrame PanelOpen="@(BookSession is not null)" Title="@Profile.DisplayName" PhoneHeroPresent="true"
                      PhotoSrc="@HeroPhotoSrc"
+                     CoverFocusX="@Profile.CoverFocusX" CoverFocusY="@Profile.CoverFocusY"
                      PhotoEditHref="@OwnerGalleryHref"
                      PhotoEditLabel="@Localizer["PractitionerPublic.HeroEditGalleryAria"]"
                      PhotoPlaceholder="@Localizer["PractitionerPublic.HeroPhotoPlaceholder"]"
@@ -217,6 +223,7 @@ else
            data source): the «Онлайн і на Подолі» line. *@
         <PublicHero Title="@Profile.DisplayName"
                     PhotoSrc="@HeroPhotoSrc"
+                     CoverFocusX="@Profile.CoverFocusX" CoverFocusY="@Profile.CoverFocusY"
                     PhotoEditHref="@OwnerGalleryHref"
                     PhotoEditLabel="@Localizer["PractitionerPublic.HeroEditGalleryAria"]"
                     Photos="@HeroPhotos"
@@ -515,7 +522,8 @@ else
     // The public shape of the owner's own profile, for the preview of a profile that is not public.
     private static PublicPractitionerProfileDto PreviewOf(PractitionerProfileDto own) => new(
         own.Id, own.ActorId, own.DisplayName, own.Slug, own.Disciplines, own.GalleryRefs, own.Bio,
-        own.SocialLinks ?? [], own.Location, own.PracticeSinceYear, Audiences: own.Audiences);
+        own.SocialLinks ?? [], own.Location, own.PracticeSinceYear, Audiences: own.Audiences,
+        CoverFocusX: own.CoverFocusX, CoverFocusY: own.CoverFocusY);
 
     // Share (#2450): native share where the platform offers it, clipboard copy as the fallback.
     private IJSObjectReference? _shareModule;
@@ -617,7 +625,7 @@ else
             return;
 
         _followResumed = true;
-        var tapped = await (await FollowIntentAsync()).InvokeAsync<bool>("take", Slug);
+        var tapped = await OptionalJsModule.InvokeAsync<bool>(await FollowIntentAsync(), Logger, "take", Slug);
         if (tapped && !_isFollowing)
             await ToggleFollowAsync();
 
@@ -662,8 +670,8 @@ else
     // catch it and return a result — so this surface is where it has to be caught. On a refusal the follow
     // simply did not happen: `_isFollowing` keeps its old value (it is only advanced after the call returns),
     // the button snaps back to what it was, and the page says so instead of dying.
-    private async Task<IJSObjectReference> FollowIntentAsync() =>
-        _intentModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/follow-intent.js?v={FlowOS.Web.AssetVersion.Current}");
+    private async Task<IJSObjectReference?> FollowIntentAsync() =>
+        _intentModule ??= await OptionalJsModule.ImportAsync(JS, "follow-intent", Logger);
 
     private string FollowReturnPath => $"/p/{Uri.EscapeDataString(Slug)}?follow=1";
 
@@ -671,7 +679,7 @@ else
     {
         if (_guestCanFollow)
         {
-            await (await FollowIntentAsync()).InvokeVoidAsync("mark", Slug);
+            await OptionalJsModule.InvokeVoidAsync(await FollowIntentAsync(), Logger, "mark", Slug);
             _signInOpen = true;
             return;
         }
@@ -706,8 +714,8 @@ else
     {
         if (Profile is null) return;
 
-        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
-        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", CanonicalUrl, Profile.DisplayName);
+        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        var result = await OptionalJsModule.InvokeAsync<string>(_shareModule, Logger, "shareOrCopy", CanonicalUrl, Profile.DisplayName);
 
         if (result != "copied") return;
 
@@ -799,11 +807,11 @@ else
         {
             var sections = new List<PublicHeroSection>(4);
             if (_sessions.Count > 0)
-                sections.Add(new(SectionHref("pub-sessions"), Localizer["PractitionerPublic.SectionSchedule"], "calendar", _sessions.Count));
+                sections.Add(new(SectionHref("pub-sessions"), Localizer["PractitionerPublic.SectionSchedule"], "calendar"));
             if (!string.IsNullOrWhiteSpace(Profile?.Bio))
                 sections.Add(new(SectionHref("pub-about"), Localizer["PractitionerPublic.SectionAbout"], "profile"));
             if (Profile is { GalleryRefs.Count: > 0 })
-                sections.Add(new(SectionHref("pub-gallery"), Localizer["PractitionerPublic.SectionGallery"], "image", Profile.GalleryRefs.Count));
+                sections.Add(new(SectionHref("pub-gallery"), Localizer["PractitionerPublic.SectionGallery"], "image"));
             if (Profile is not null && ContactLinks.Count > 0)
                 sections.Add(new(SectionHref("pub-contact"), Localizer["PractitionerPublic.SectionContact"], "mail"));
             return sections;
@@ -917,13 +925,13 @@ else
 
     private IReadOnlyList<PublicDeskTab> DeskTabs => DeskTabIds.Select(id => id switch
     {
-        SchedTab => DeskTab(id, Localizer["PractitionerPublic.SectionSchedule"], _sessions.Count),
-        AboutTab => DeskTab(id, Localizer["PractitionerPublic.SectionAbout"], null),
-        GalleryTab => DeskTab(id, Localizer["PractitionerPublic.SectionGallery"], Profile!.GalleryRefs.Count),
-        _ => DeskTab(id, Localizer["PractitionerPublic.SectionContact"], null),
+        SchedTab => DeskTab(id, Localizer["PractitionerPublic.SectionSchedule"]),
+        AboutTab => DeskTab(id, Localizer["PractitionerPublic.SectionAbout"]),
+        GalleryTab => DeskTab(id, Localizer["PractitionerPublic.SectionGallery"]),
+        _ => DeskTab(id, Localizer["PractitionerPublic.SectionContact"]),
     }).ToList();
 
-    private PublicDeskTab DeskTab(string id, string label, int? count) => new($"/p/{Slug}?tab={id}", label, count, id == SelectedTab);
+    private PublicDeskTab DeskTab(string id, string label) => new($"/p/{Slug}?tab={id}", label, id == SelectedTab);
 
     // «Віньяса · Скрипка · 9 занять · 128 підписників» — the disciplines and the class count of the phone's meta line, then the followers.
     // D52-V1 (#10025): the head's one sentence replaces this line (the counts are in the tabs); the line stays only for a profile that has nothing to say in a sentence.

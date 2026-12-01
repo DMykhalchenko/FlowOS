@@ -10,6 +10,7 @@
 @using Microsoft.Extensions.Primitives
 @inject IActiveFeedStore FeedStore
 @inject ActiveFacetRoles FacetRoles
+@inject FlowOS.Web.Access.ISpaceAccessClient SpaceAccess
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject ILogger<LauncherSheet> Logger
@@ -90,7 +91,7 @@ else if (MenuBoard)
                                     else if (plans.Count > 1)
                                     {
                                         <div class="dp-tile dp-tile--wide dp-tile--plans">
-                                            <a class="dp-t-eyebrow" href="@Group(FeedGroupPolicy.EnrollmentsId)" @onclick="NavigateAsync">@Shared["Menu.D.MyPlans"] · @plans.Count</a>
+                                            <a class="dp-t-eyebrow" href="@PlansPage" @onclick="NavigateAsync">@Shared["Menu.D.MyPlans"] · @plans.Count</a>
                                             @foreach (var plan in plans.Take(2))
                                             {
                                                 <a class="dp-band" href="@PlanHref(plan)" @onclick="NavigateAsync">
@@ -101,13 +102,15 @@ else if (MenuBoard)
                                             }
                                             @if (plans.Count > 2)
                                             {
-                                                <a class="dp-more-plans" href="@Group(FeedGroupPolicy.EnrollmentsId)" @onclick="NavigateAsync">@string.Format(Shared["Menu.D.MorePlans"].Value, plans.Count - 2)</a>
+                                                <a class="dp-more-plans" href="@PlansPage" @onclick="NavigateAsync">@string.Format(Shared["Menu.D.MorePlans"].Value, plans.Count - 2)</a>
                                             }
                                         </div>
                                     }
                                     @PlaceTiles(MenuPlaceKind.Learning)
                                 </div>
                                 <div class="dp-pills">
+                                    @* D52-X44 (#11629, board MenuPlacesLearnMemberships): «Мої абонементи» is the first chip of «Навчання», before the all-about. *@
+                                    <a class="dp-pill" href="/me/memberships" data-testid="menu-my-memberships" @onclick="NavigateAsync"><FlowIcon Name="membership" Size="18" Decorative="true" />@Shared["Menu.D.MyMemberships"]</a>
                                     @AllAbout("Menu.D.AllAboutLearning")
                                     <a class="dp-pill" href="@SettingsPlaces.Href(SettingsPlace.Learn)" @onclick="NavigateAsync"><FlowIcon Name="gear-rays" Size="18" Decorative="true" />@Shared["Nav.Settings"]</a>
                                 </div>
@@ -146,7 +149,7 @@ else if (MenuBoard)
                             var live = today is not null && MenuFactsRules.IsLive(today, StudioNow);
                             var payments = sp.PaymentsWaiting;
                             <section class="dp-grp" aria-labelledby="dp-h-spaces">
-                                <div class="dp-head"><h2 id="dp-h-spaces" class="dp-h dp-place-h dp-place-h--eyebrow">@sp.Name<span class="dp-space-role"> · @Shared[facts.LetsHalls ? "Menu.D.OwnerLetsHalls" : "Menu.Owner"]</span></h2></div>
+                                <div class="dp-head"><h2 id="dp-h-spaces" class="dp-h dp-place-h dp-place-h--eyebrow">@sp.Name<span class="dp-space-role"> · @Shared[sp.ViewerIsAdministrator ? "Menu.Administrator" : facts.LetsHalls ? "Menu.D.OwnerLetsHalls" : "Menu.Owner"]</span></h2></div>
                                 <div class="dp-tiles">
                                     <a class="dp-tile dp-tile--wide" href="@($"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewAll}")" @onclick="NavigateAsync">
                                         <span class="dp-t-eyebrow">@Shared["Menu.D.ScheduleToday"]</span>
@@ -179,7 +182,7 @@ else if (MenuBoard)
                             <h2 id="dp-h-start" class="dp-h">@Shared["Menu.Start"]</h2>
                             @if (!_menu.Teaches)
                             {
-                                <a class="dp-start" href="/activate" @onclick="NavigateAsync"><FlowIcon Name="teacher-profile" Size="20" Decorative="true" /><span>@Shared["Menu.BecomeTeacher"]</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
+                                <a class="dp-start" href="/activate" @onclick="NavigateAsync"><FlowIcon Name="profile" Size="20" Decorative="true" /><span>@Shared["Menu.BecomeTeacher"]</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
                             }
                             <a class="dp-start" href="/onboarding/host" @onclick="NavigateAsync"><FlowIcon Name="add" Size="20" Decorative="true" /><span>@Shared["Menu.CreateSpace"]</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
                         </section>
@@ -277,7 +280,7 @@ else
                                data-track-click-facet="@_activeFacetName"
                                data-track-click-tile="@tile.IconId">
                                 <span class="ws-sq" aria-hidden="true">
-                                    @WorkspaceTileIcons.For(tile.IconId)
+                                    <FlowIcon Name="@(WorkspaceTileIcons.NameFor(tile.IconId))" Size="32" Decorative="true" />
                                     @if (tile.Count is > 0)
                                     {
                                         <span class="ws-badge">@tile.Count</span>
@@ -350,7 +353,7 @@ else
     }
 
     // The head of a space block is its mark — the logo when the space has one, its monogram otherwise (#9147); the name is the mark's label.
-    private sealed record MenuSpace(string Name, string? LogoRef, MenuAll All, int PaymentsWaiting = 0);
+    private sealed record MenuSpace(string Name, string? LogoRef, MenuAll All, int PaymentsWaiting = 0, bool ViewerIsAdministrator = false);
 
     // The right part of the panel: the person as the practitioner page draws them (photo or an initial, role · city, name, the public link — or the e-mail for one with no public page).
     private sealed record MenuPerson(string Name, string Initial, string? PhotoSrc, string Eyebrow, string? PublicHref, string? Email, string? OwnProfileHref = null);
@@ -396,6 +399,9 @@ else
 
     // The progress of a plan (author of the boards, 02.11): up to 12 steps — one segment per step, the done ones filled (MenuPlacesStudent, MenuPlacesPlans); from 13 — one solid bar with its fill, and «k з n» in the caption.
     private const int MaxPlanSegments = 12;
+
+    // D52-X44 (#11633): «Мої плани» is a page of its own, not a group of «Актуальне».
+    private const string PlansPage = "/me/plans";
 
     private static RenderFragment PlanBar(MenuPlanFact plan) => plan.Total > MaxPlanSegments
         ? @<progress class="dp-bar dp-bar--solid" aria-hidden="true" max="@plan.Total" value="@plan.Done"></progress>
@@ -459,7 +465,7 @@ else
                     new("find-classes", Shared["Menu.D.FindClasses"].Value, "/practitioners", "compass"),
                     new("my-teachers", Shared["Menu.D.TileMyTeachers"].Value, Setting(FlowOS.Web.Settings.SettingsTree.StudentPeople), "collaboration", Has(Setting(FlowOS.Web.Settings.SettingsTree.StudentPeople))),
                     new("my-spaces", Shared["Menu.Spaces"].Value, Group(FeedGroupPolicy.SpacesId), "building", Has(Group(FeedGroupPolicy.SpacesId))),
-                    new("plans", Shared["Menu.D.TilePlans"].Value, Group(FeedGroupPolicy.EnrollmentsId), "route", facts.Plans.Count > 0),
+                    new("plans", Shared["Menu.D.TilePlans"].Value, PlansPage, "route", facts.Plans.Count > 0),
                 ];
             case MenuPlaceKind.Teaching:
                 return
@@ -478,12 +484,16 @@ else
                     new("payments", Shared["Menu.Payments"].Value, Group(FeedGroupPolicy.PaymentsId), "hryvnia", Has(Group(FeedGroupPolicy.PaymentsId)), payments > 0 ? string.Format(Shared["Menu.D.Waiting"].Value, payments) : null),
                     new("students", Shared["Rail.Students"].Value, Group(FeedGroupPolicy.ClientsId), "clients", Has(Group(FeedGroupPolicy.ClientsId))),
                     new("memberships", Shared["Menu.Memberships"].Value, Group(FeedGroupPolicy.MembershipsId), "membership", Has(Group(FeedGroupPolicy.MembershipsId))),
-                    new("rent-requests", Shared["Menu.D.RentRequests"].Value, Group(FeedGroupPolicy.HostLeasesId), "key-rental", facts.LetsHalls, Count(facts.RentalRequests)),
-                    new("leaders", Localizer["Settings.List.Facilitators"].Value, SettingsDeepLinks.LeadersRoute, "teacher-profile", Has(SettingsDeepLinks.LeadersRoute)),
+                    new("rent-requests", Shared["Menu.D.RentRequests"].Value, RentRequestsHref(facts.RentalRequests), "key-rental", facts.LetsHalls, Count(facts.RentalRequests)),
+                    new("leaders", Localizer["Settings.List.Facilitators"].Value, SettingsDeepLinks.LeadersRoute, "profile", Has(SettingsDeepLinks.LeadersRoute)),
                     new("demand", Shared["Menu.D.Demand"].Value, "/admin/demand", "search", Has("/admin/demand")),
                 ];
         }
     }
+
+    // #11641 — «Запити на оренду» with requests waiting leads to them (the space's «Зали», where each has «Підтвердити»); with none, to the space's leases as before.
+    private static string RentRequestsHref(int waiting) =>
+        waiting > 0 ? $"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewHalls}" : Group(FeedGroupPolicy.HostLeasesId);
 
     private IReadOnlyList<MenuTileCandidate> TileFallback(MenuPlaceKind place) =>
         AllOf(place) is { } all
@@ -915,13 +925,14 @@ else
                         studioHeld ? new(Shared["Rail.Overview"].Value, "/admin/analytics") : null,   // the page of the boards Overview*, not the schedule cell (#7468)
                         studioHeld ? new(Shared["Menu.Schedule"].Value, $"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewAll}") : null,
                         Held(host, hostCounts, FeedGroupPolicy.WaitlistId),
-                        Held(host, hostCounts, FeedGroupPolicy.HostLeasesId) is { } leases ? leases with { Label = Shared["Menu.D.RentRequests"].Value, Count = rentalRequests } : null,
+                        Held(host, hostCounts, FeedGroupPolicy.HostLeasesId) is { } leases ? leases with { Label = Shared["Menu.D.RentRequests"].Value, Href = RentRequestsHref(rentalRequests), Count = rentalRequests } : null,
                         new(Shared["Menu.D.Demand"].Value, "/admin/demand"),
                         new(Shared["Menu.D.ScheduleImport"].Value, "/admin/schedule/import"))),
                     new(Shared["Menu.D.GroupPeople"].Value, Of(
                         Held(host, hostCounts, FeedGroupPolicy.ClientsId) is { } clients ? clients with { Label = Shared["Rail.Students"].Value } : null,
                         Held(host, hostCounts, FeedGroupPolicy.NewStudentsId),
-                        new(Localizer["Settings.List.Facilitators"].Value, SettingsDeepLinks.LeadersRoute))),   // «Ведучі» — the page of the boards Leaders* (InstructorsSettingsBody), where «+ Запросити викладача» lives (#9352) and the section «Запити від викладачів» (#9444: the row «Співпраця» of this block went there)
+                        new(Localizer["Settings.List.Facilitators"].Value, SettingsDeepLinks.LeadersRoute),   // «Ведучі» — the page of the boards Leaders* (InstructorsSettingsBody), where «+ Запросити викладача» lives (#9352) and the section «Запити від викладачів» (#9444: the row «Співпраця» of this block went there)
+                        ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.GamificationOwnerRules) ? new(Shared["Menu.D.Rewards"].Value, "/admin/gamification", NotATile: true) : null)),   // «Нагороди» (D52-X45, #6274): after «Ведучі»; a row of the list, never a fifth tile (D52-N18)
                     new(Shared["Menu.D.GroupMoney"].Value, Of(
                         Held(host, hostCounts, FeedGroupPolicy.PaymentsId, counted: true),
                         Held(host, hostCounts, FeedGroupPolicy.MembershipsId),
@@ -939,7 +950,8 @@ else
                 mark?.Name ?? Shared["Menu.Spaces"].Value,
                 string.IsNullOrEmpty(mark?.LogoRef) ? null : mark.LogoRef,
                 spaceAll,
-                hostCounts.GetValueOrDefault(FeedGroupPolicy.PaymentsId) ?? 0);
+                hostCounts.GetValueOrDefault(FeedGroupPolicy.PaymentsId) ?? 0,
+                !(await SpaceAccess.GetAsync(tenant, actorId, CancellationToken.None)).ViewerIsOwner);
         }
 
         // «Викладання»: a person with a practitioner profile. A teacher's own «Публічний фід» and «Тариф» are for one with no space (a host's plan is the space's, in its own group).

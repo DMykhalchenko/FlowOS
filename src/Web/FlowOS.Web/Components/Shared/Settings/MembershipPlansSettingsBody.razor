@@ -41,6 +41,12 @@
     }
     else
     {
+        @* D52-X6 (board MembershipPlans): creating a kind is the row «(+) Новий вид» UNDER THE HEADER, not a row at the end of the list, which goes under the dock. *@
+        <a class="mp-new" href="/admin/memberships/plans/new">
+            <span class="mp-new-ring"><FlowIcon Name="plus" Size="20" Decorative="true" /></span>
+            <span>@Localizer["Membership.Plans.New"]</span>
+        </a>
+
         @if (_plans.Count == 0)
         {
             <p class="mp-empty">@Localizer["Feed.MembershipPlansEmpty"]</p>
@@ -67,10 +73,6 @@
             </div>
         }
 
-        <a class="mp-add" href="/admin/memberships/plans/new">
-            <span>@Localizer["Membership.Plans.New"]</span>
-            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
-        </a>
         <p class="mp-note">@Localizer["Membership.Plans.Template"]</p>
     }
 </div>

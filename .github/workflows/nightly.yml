@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# FlowOS#11149 — the nightly full run: every test suite including the container-backed ones, with coverage, and the
+# coverage figure in the `ci-summary` artifact (`coverage.line`), which flowos-ops#3067 reads for the README badge and
+# the line posted to the ci topic. Coverage was switched off in `ci` on 2026-09-02 (#4942), so until this ran the badge
+# answered «not measured».
+#
+# Not a gate and not a required check: nothing waits for it and nothing merges on it. Like ci.yml this file declares no
+# build step, no test filter and no lint list — `./dev.ps1 nightly` is the one entry point, so a step cannot be added
+# here and missing there. No threshold on the number: the policy is the trend first.
+#
+# A run that did not execute says so. `dev.ps1 nightly` fails when the merged coverage report is missing or counted
+# nothing, and the summary is uploaded `if: always()`, so a night with no figure is a red run with an `outcome: failed`
+# summary, never a green one.
+#
+# Cost: one Ubicloud runner for about 25-30 minutes a night (estimated, not measured on this runner — the first
+# `workflow_dispatch` run is the measurement); the timeout below is a ceiling on money, not a prediction.
+name: nightly
+
+"on":
+  schedule:
+    # 01:30 UTC, after the evening's merges and off the hours the daily PR traffic uses the same runners.
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  nightly:
+    runs-on: ubicloud-standard-4-ubuntu-2404
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: false
+
+      - name: Install reportgenerator
+        # The same global tool `dev.ps1 setup` installs, pinned here because the nightly run needs only this one tool
+        # (no lint, no secret scan) and `setup` would install a dozen the run never uses.
+        run: dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.6.1
+
+      - name: npm ci
+        # #7522 — the component tests include the axe-core accessibility audit, which runs the pinned axe-core and jsdom from node_modules through Node (the runner ships it, as for ci.yml).
+        # The audit THROWS when node_modules is missing — a night that could not audit is not a green one — so the install is not optional here.
+        run: npm ci
+
+      - name: dev.ps1 nightly
+        shell: pwsh
+        # The runner ships a working container socket, so the container-backed suites run; `Invoke-ContainerTest`
+        # throws when none is reachable, which is the intent — a night that skipped them is not a full run.
+        run: ./dev.ps1 nightly -Configuration Release
+
+      - name: Upload CI summary
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ci-summary
+          path: artifacts/ci-summary.json
+          if-no-files-found: ignore
+          retention-days: 14
+          overwrite: true
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: coverage-report
+          path: artifacts/coverage-report
+          if-no-files-found: ignore
+          retention-days: 3
+          overwrite: true
+
+      - name: Upload TRX of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: test-results-trx
+          path: artifacts/coverage/**/*.trx
+          if-no-files-found: ignore
+          retention-days: 3
+          overwrite: true

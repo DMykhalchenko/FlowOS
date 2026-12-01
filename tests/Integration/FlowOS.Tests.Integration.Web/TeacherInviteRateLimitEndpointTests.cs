@@ -31,8 +31,8 @@ public sealed class TeacherInviteRateLimitEndpointTests(ActivateTeacherWebFactor
         var first = await (await client.GetAsync($"/invite/{Uri.EscapeDataString(token)}")).Content.ReadAsStringAsync();
         var second = await (await client.GetAsync($"/invite/{Uri.EscapeDataString(token)}")).Content.ReadAsStringAsync();
 
-        Assert.DoesNotContain("invite-error", first);
-        Assert.Contains("invite-error", second);
+        Assert.DoesNotContain("invite-lead", first);
+        Assert.Contains("invite-lead", second);
     }
 
     [Fact]

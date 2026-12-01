@@ -38,10 +38,52 @@ public sealed class HelpCatalogueTests
         Assert.Equal(Catalogue.All.Count, Catalogue.Search("   ").Count);
     }
 
+    // An article of a release flag exists only where the flag is on: not listed, not found by slug or search, and its page has no «?» article. Asked at every read, so turning the flag on needs no new catalogue.
+    [Fact]
+    public void AnArticleOfAFlagThatIsOff_IsNowhereInTheCatalogue_AndReturnsWhenItIsTurnedOn()
+    {
+        var on = false;
+        var gated = new EmbeddedHelpCatalogue(typeof(FlowOS.Web.Help.HelpArticle).Assembly, name => name == "Release.Memberships.Gift" && on);
+
+        Assert.Null(gated.Find("gift-membership"));
+        Assert.Null(gated.Find("sell-gift-membership"));
+        Assert.DoesNotContain(gated.All, a => a.Flag is not null);
+        Assert.DoesNotContain(gated.Search("подарунок"), a => a.Flag is not null);
+        Assert.DoesNotContain(gated.OfRole(HelpRole.Learning), a => a.Slug == "gift-membership");
+        Assert.Null(gated.ForRoute("/admin/memberships/plans/new"));
+        // The control: the articles of no flag are all still there.
+        Assert.Equal(Catalogue.All.Count(a => a.Flag is null), gated.All.Count);
+        Assert.NotNull(gated.Find("sell-membership"));
+
+        on = true;
+
+        Assert.NotNull(gated.Find("gift-membership"));
+        Assert.Equal("sell-gift-membership", gated.ForRoute("/admin/memberships/plans/new")?.Slug);
+        Assert.Contains(gated.Search("подарувати"), a => a.Slug == "gift-membership");
+        Assert.Equal(Catalogue.All.Count, gated.All.Count);
+    }
+
     [Fact]
     public void OfRole_ReturnsOnlyThatRole()
     {
         Assert.All(Catalogue.OfRole(HelpRole.Teaching), a => Assert.Equal(HelpRole.Teaching, a.Role));
+    }
+
+    // #11449 — a reader scans the index by the title they see. The catalogue's own order is the order of the embedded file names, which are English slugs; `OfRole` and `Search` (the
+    // two things the index and the help panel list) read by title, the slug last. The control: the file order is NOT the title order, or this test could not tell the sort from nothing.
+    [Fact]
+    public void WhatTheIndexLists_ReadsByTitle_NotInTheOrderOfTheFileNames()
+    {
+        static string[] ByTitle(IEnumerable<HelpArticle> articles) =>
+            [.. articles.OrderBy(a => a.Title, StringComparer.CurrentCultureIgnoreCase).ThenBy(a => a.Slug, StringComparer.Ordinal).Select(a => a.Slug)];
+
+        Assert.NotEqual(ByTitle(Catalogue.All), Catalogue.All.Select(a => a.Slug));
+        Assert.Equal(ByTitle(Catalogue.All), Catalogue.Search("   ").Select(a => a.Slug));
+        foreach (var role in Enum.GetValues<HelpRole>())
+            Assert.Equal(ByTitle(Catalogue.All.Where(a => a.Role == role)), Catalogue.OfRole(role).Select(a => a.Slug));
+        var found = Catalogue.Search("заняття");
+        Assert.True(found.Count > 1);
+        Assert.Equal(ByTitle(found), found.Select(a => a.Slug));
     }
 
     [Theory]

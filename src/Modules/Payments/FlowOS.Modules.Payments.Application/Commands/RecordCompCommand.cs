@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Orders;
@@ -22,7 +23,8 @@ public sealed record RecordCompCommand(
     string OrderId,
     long AmountKopecks,
     string Description,
-    string? ClientDisplayName = null);
+    string? ClientDisplayName = null,
+    PlatformActorId? ConfirmedBy = null);
 
 public sealed class RecordCompHandler
 {
@@ -61,14 +63,14 @@ public sealed class RecordCompHandler
         var payment = Payment.Create(
             command.TenantId,
             order.Id,
-            command.ClientId,
+            order.PayerFor(command.ClientId),
             command.OrderId,
             order.AmountDueKopecks,
             command.Description,
             SettlementKind.Comp,
             command.ClientDisplayName);
 
-        payment.Accept(Method, DateTimeOffset.UtcNow);
+        payment.Accept(Method, DateTimeOffset.UtcNow, command.ConfirmedBy);
 
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
 

@@ -17,10 +17,15 @@ public static class NotificationEvents
             .Select(ToEvent)
             .OrderByDescending(n => n.RequestedAtUtc)];
 
+    // A request of a class with no studio has no tenant (DEC-366): it is keyed by the empty one, so the TenantId view, which throws for it, is not read
+    // (#11881 — the page of a teacher with such a reminder answered «Не вдалося завантажити» for every load).
     private static (Guid Tenant, string Template, string Correlation, Guid Row) EventKey(NotificationRequest n)
-        => n.CorrelationKey.Length == 0
-            ? (n.TenantId.Value, n.TemplateKey, n.CorrelationKey, n.Id.Value)
-            : (n.TenantId.Value, n.TemplateKey, n.CorrelationKey, Guid.Empty);
+    {
+        var tenant = n.TenantIdOrNull?.Value ?? Guid.Empty;
+        return n.CorrelationKey.Length == 0
+            ? (tenant, n.TemplateKey, n.CorrelationKey, n.Id.Value)
+            : (tenant, n.TemplateKey, n.CorrelationKey, Guid.Empty);
+    }
 
     // The card reads as its in-app copy when there is one (that copy is the notification centre's own),
     // else its newest; it is unread while ANY copy is, and dated by its newest copy.

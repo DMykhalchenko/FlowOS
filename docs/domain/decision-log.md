@@ -3545,6 +3545,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 - Risks if Delayed: none — this DEC is itself the decision #4183 exists to record. If new information
   changes the risk profile (e.g. a credential is found in a later audit), re-open rather than amend.
 - Next Action: close #4183 with no rewrite performed, citing this entry.
+- See also: DEC-427 — files without publication rights, found after this decision, which it does not cover.
 
 ---
 
@@ -3760,6 +3761,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 - Title: Hoteling — the practitioner is the customer, the studio rents space, and the event's owner takes the money
 - Status: Decided
 - Supplemented: **Supplemented by the owner ruling on #9066 (2026-10-29, INV-PAY-040):** money that belongs to a payee is moved only by that payee — a venue's admin cannot accept, record or refund a guest practitioner's order, and the studio's payment and debt lists show only the orders the studio is the payee of.
+- Amended: **Amended by the owner ruling D52-X49 (2026-11-28, #11727):** the POS terminal is no longer the venue's by rule — a terminal, on a phone or at the desk, belongs to the payee, so charge and refund run on the payee's own connection and the venue's terminal never takes a practitioner's money. The payment timing policy stays the venue's.
 - Supplemented: **Supplemented by DEC-276 (D27-G2):** the student of a slot a practitioner owns is the practitioner's data; the host of the hall is shown only a number.
 - Supplemented: **Supplemented by DEC-274 (D26-K5):** the cancellation window of a booking is the slot owner's — a studio's `Tenant.CancellationWindowHours`, a teacher's `PractitionerProfile.CancellationWindowHours`.
 - Refined: **Refined by DEC-250 (D21-K3):** the timing policy stays with the venue's desk for a studio class; a venue-less class carries its own `Prepay | OnSite`.
@@ -7743,6 +7745,10 @@ broken one (#4788).
 ## DEC-151
 - Title: monobank Tap-to-Phone is a free in-person rail with its own connection; its integrator id is platform
   configuration, and a T2P payment settles only on FlowOS's own authenticated status read
+- Amended: **Amended by the owner ruling D52-X49 (2026-11-28, #11727):** the connection is the **payee's**, not
+  always the studio's. A practitioner who connected «Термінал monobank» charges and refunds the money they are
+  owed on it; the status read of rules 4–5 asks with the payee's token. Where the text below says «studio» of a
+  charge, a refund or a token, read «payee».
 - Status: **Accepted** — rail classification: owner ruling 2026-09-26 (recorded on #6359); the rest: the
   direction proposed on #6359 after reading monobank's T2P docs, approved by the owner 2026-09-27 («Да давай»).
 - Priority: P2
@@ -8072,6 +8078,7 @@ broken one (#4788).
   where there was one key is a louder door, which is the point and also the cost.
 - Resolved: Telegram and Facebook sit on the door at the same weight as Google (no fold); «Face ID» on Apple
   and «Відбиток або PIN» elsewhere is the labelling.
+- Amended: **Amended by D52-X52 (owner 2026-12-01, #10524):** on a phone the ways are NOT in the open: the door opens on the choice (DEC-290, boards `Welcome`, `SignInMore`) and the line «Інші способи · Telegram, Google, Facebook, e-mail» opens them as a sheet — the line names the ways, which closes this decision's complaint that the keys were hard to find. From 768 px they stay in the open (DEC-310). The footnote of the sheet reads «Телефон для простору можна залишити під час запису» (D52-X51).
 
 ## DEC-157
 - Title: The sign-in door has ONE key, «Вхід», that opens the highest-priority gate — no prompt line, no passkey row
@@ -9292,6 +9299,7 @@ broken one (#4788).
 ## DEC-225
 - Title: Hoteling surfaces — «Зали» inside «Розклад», «Запити на оренду», «Знайти зал», the rental sheet (D16 group R)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-R1…R6 (v2.1).
+- Refined: **Refined by D52-X45** (#11646): item 5 — the switch «Одразу створити заняття» is offered only for a hall confirmed automatically; for a hall confirmed by hand the confirmation's notification opens the wizard.
 - Refined: **Refined by DEC-235 (D18-H1):** item 3 — the `ActionItem` «Підтвердити оренду» is closed by `HallRentalConfirmed`, `HallRentalDeclined` or `HallRentalCancelled`.
 - Refined: **Refined by DEC-380:** item 6 (R6) — what the switch «Свій розклад має пріоритет» does when it is off.
 - Refined: **Refined by DEC-230 (D17-K5):** item 5 — the rental sheet follows the short-sheet rule; the hour price already visible in the list is not repeated.
@@ -12369,3 +12377,152 @@ broken one (#4788).
   7. **Not in this change:** a teacher's package (DEC-417) — its late-cancel rule follows by the same event when the sale surface exists; the studio setting «3 години» for Синтез.
 - Impacted Docs: `docs/domain/aggregates.md` (Membership), `docs/domain/invariants.md` (INV-MEM-018).
 - Next Action: none for the rule; the studio's cancellation window is set in the studio's settings.
+
+## DEC-421
+- Title: One switch in «Безпека» shows a person's contact to teachers and to spaces; for spaces it starts on (D52-V1, #11042)
+- Status: PROPOSED — for the owner to ratify. Items 1–3 are the owner's rulings of 2026-11-20 (`decisions-D52-owner-chat.md` D52-V1: «а — да»; spaces start on, «да»); items 4–7 are the author's reading and each is a question to the owner.
+- Owner: Danylo
+- Related: #11042, #11044, DEC-032, DEC-153, DEC-283, DEC-391
+- Refines: DEC-391 (items 1–4: the switch covers spaces too; item 5 stays for teachers only); DEC-032 (a space reads the account contact the student shares, not only the phone its record carries).
+- Decision:
+  1. **One switch per channel.** The switch beside the phone and the e-mail in «Безпека» reads «Показувати викладачам і просторам» and is one choice: it covers a teacher with an open link and a space where the person has a linked client.
+  2. **A space reads what a teacher reads** — the account's phone and e-mail, read when shown — under the student's choice. Its right is that the viewer owns or administers the space (`ISpaceAuthority`) and the person is a linked client of it (DEC-032); a space holds no `TeacherStudentEdge`.
+  3. **For spaces the switch starts on**, for new and existing accounts: a space already saw the phone from its record, so nothing is taken away, and the person can switch it off. Item 5 of DEC-391 («existing accounts as they are») concerns teachers only. On screen the switch reads ON while either the teacher or the space flag is on, so an old account whose teacher choice stayed off is not shown closed while a space reads it; switching it writes both.
+  4. **A number the space typed itself stays the space's own data** whatever the switch says (DEC-032); a number copied from the account (`Client.PhoneFromAccount`) follows the switch. `[open: owner]`
+  5. **The e-mail starts off for existing accounts, on for new ones:** no space ever read an e-mail, so on-for-everyone would widen a disclosure the person never made (DEC-391 item 6 records that risk). `[open: owner]`
+  6. **Storage:** `StudentProfile` holds a space flag per channel (`ShareContactPhoneWithSpaces`, `ShareContactEmailWithSpaces`) beside the teacher flags; a profile carries no `TenantId` (anti-capture), and the space's right is derived from the person's own linked client, never stored on the profile. A person with no student profile reads to a space as before: the record's phone, no e-mail.
+  7. **No audit row for a space read in this layer.** The teacher path is audited by DEC-153 item 3; a space read would need a new subject kind in Compliance `ContactDisclosure` and its own DEC line. `[open: owner]`
+- Delivery: behind the default-off release flag `Release.Account.SpaceContactSharing` (removal-by 2027-02-28). Flag off: the label «Показувати викладачам», the switch writes the teacher flags only, and a space card reads the record's phone as #11044 left it.
+- Fix recorded: the «контакт не розкрито» of a studio client (a teacher's edge asked of a space owner) was closed by #11044; item 2 replaces its record-phone rule when the flag is on.
+- Impacted Docs: `docs/process/feature-flags.md`, `docs/ui/pages/me/settings/spec.md`, the help article of the path with the last layer.
+- Next Action: layers 2–4 of #11042 (the booking line, «Попросити контакти», the one-time offer).
+
+## DEC-422
+- Title: A person is asked to open their contact, at most once per 30 days per asker, and an old account is offered it once (D52-V3, D52-V4, #11042)
+- Status: **ACCEPTED for items 1–9 — owner approved and merged PR #11231 on 2026-11-23**; items 10–13 were not decided by that approval and were answered by the owner on 2026-11-23 (D52-X7a, below): an ask expires after 30 days, a revoked edge does not ask again, no push and no cap, the offer's cutoff is the DEC-391 date after a measurement. Items 1–2 restate the owner's rulings of 2026-11-20 (`decisions-D52-owner-chat.md`, D52-V3 «в — да» and D52-V4 «б — да»); items 3–9 are the author's design reading (flowos-domain-designer, from the code as of 2026-11-23). Layers built on it: 3/7 the domain (#11242), 4/7 the persistence and the handlers (#11246), 5/7 the Web clients that prove the right to ask and the «Потребує дії» rows.
+- Owner: Danylo
+- Related: #11042, DEC-421, DEC-391, DEC-361, DEC-153, DEC-032, DEC-283, D52-V3, D52-V4
+- Refines: DEC-421 (layer 1 gives a person one switch for teachers and spaces; this DEC adds the way an asker can ask a person who has it closed, and the one-time offer). DEC-421 is itself still PROPOSED and V3 presupposes its space flags: ratify it first or together with this one.
+- Decision:
+  1. **The ask.** On the student card of a space (its owner or an administrator) and of a teacher (an open `TeacherStudentEdge`), when the person's contact is closed to that asker, the asker may send «Попросити контакти» with an optional reason. The person answers in «Потребує дії»: **Відкрити** or **Не зараз**.
+  2. **What the asker sees.** Only three states: «запит надіслано», «запит відхилено» (no reason, no date, no end of the waiting time), or the button again. After «Відкрити» the contact shows through the ordinary disclosure gate; the asker never receives the person's channel choice.
+  3. **Aggregate `ContactRequest`** in `Relationships`, where `StudentProfile` and `TeacherStudentEdge` live: id, the person (`StudentId`), the asker as a value `ContactAskerRef` (Kind `Space` | `Teacher`, a `Guid`), who pressed (`RequestedBy`, for display and audit only), the reason (trimmed, at most 500 characters), status `Open` | `Opened` | `Declined`, the times asked and answered. Methods `Ask`, `Open`, `Decline`; the two answers require `Open`.
+  4. **Scope.** `ContactRequest` implements `IPlatformOwned`: its `ActorId` is the person, the data subject, and the asker is a plain `Guid` inside `ContactAskerRef`, never a `TenantId` (`PlatformOwned_Implementations_MustNotCarry_ATenantId` forbids one). Implementing the marker is the ratification (`AGENTS.md` → *Development Rules*), so no marker-less row is added. **Consequence:** no tenant filter protects a read by the asker; a space reads its own asks only after the Web client has proved `ISpaceAuthority.IsOwnerOrAdminAsync` for it and that the person is a linked client of it, and this carries its own isolation test.
+  5. **The 30 days.** Counted from the answer time of the latest `Declined` request of the same pair, **asker (kind and id) and person**, whatever the reason: not per administrator, or a second administrator of one space would step round it. Allowed again when `now >= declinedAt + 30 days`. The check is a pure rule `ContactRequest.EnsureMayAsk(lastDeclinedAtUtc, now)` called by the application handler that reads the latest declined row (a rule over several instances cannot live in one), and the clock is `TimeProvider`, never a wall-clock read (TIME-003). One open request per pair at a time: a partial unique index over (asker kind, asker id, person) where the status is `Open`.
+  6. **«Відкрити» opens globally.** It switches the chosen channels on for every teacher and space (one switch, DEC-421 item 1) and clears an override of `false` on the asking edge, since a per-teacher override can only narrow (DEC-283). It is the person's explicit act.
+  7. **The one-time offer (V4).** `StudentProfile` gets a nullable `ContactOfferState` (`Pending` | `Declined` | `Opened`; null = never eligible) and the methods `OfferContactOnce`, `DeclineContactOffer`, `AnswerContactOffer`. `OfferContactOnce` does nothing unless the state is null, which is the «once per account»; the feed row is keyed by the profile, and a closed feed row never reopens (DEC-361 item 4). The eligible set is **an account whose profile was created before the DEC-391 migration (2026-11-01T07:20:15Z) and whose phone and e-mail are both closed to TEACHERS** — the spaces' flags are not part of it (owner, D52-X7b, 2026-11-23: on production 27 of 28 old profiles; with the spaces' flags counted the set was 0 and the offer would have shown «on» to people who see it «off»). Found by one sweep that is also the backfill. «Показати» turns on the chosen channels for teachers only. An offer nobody answers lapses after 30 days, counts as declined and is not repeated (owner, D52-X7c); the row reads «Викладачі не бачать ваших контактів · Показати». «Не зараз» never asks again.
+  8. **The feed row.** One `IOutboxEventHandler` per event type in the Web layer (`ContactAsked` creates a `ContactAsk` item for `actor:<person>`, tenant the space or null for a teacher asker; the two answers resolve it; the offer events do the same for a `ContactOffer` item, tenant null), each with `EventType => typeof(X).FullName!`. Events (`sealed record`): `ContactAsked`, `ContactAskOpened`, `ContactAskDeclined`, `StudentContactOfferMade`, `StudentContactOfferDeclined`, `StudentContactOfferOpened`. No new project reference: the module speaks to Notifications through events.
+  9. **Delivery.** V3 behind the existing default-off `Release.Account.SpaceContactSharing`, because the ask presupposes the space flags. V4 behind a flag of its own, `Release.Account.ContactOfferOnce`, default-off: it puts a row into the feed of every old account and must stay dark until the owner decides. A new flag is four places (`.claude/rules/learned-tests-and-build.md`). Typed errors: `relationships.contact_ask_self_forbidden`, `…_reason_too_long`, `…_already_open`, `…_cooldown`, `…_not_open`, `…_channel_required`, `relationships.contact_already_shared`, `relationships.contact_offer_not_pending`.
+  10. **Decided (owner, D52-X7a, 2026-11-23):** an ask nobody answers **expires after 30 days**. The person's row leaves «Потребує дії», the asker's card reads «запит без відповіді» (a third state beside «запит надіслано» and «запит відхилено»), and after the expiry the asker may ask again. There is no withdrawal: an eternal row in «Потребує дії» would be pressure on the person.
+  11. **Decided (owner, D52-X7a):** a teacher whose edge has been revoked does not ask again (INV-REL-007, a revoked channel is terminal).
+  12. **Decided (owner, D52-X7a):** no push outside the app and no per-asker cap: the row in «Потребує дії» is all.
+  13. **Decided (owner, D52-X7a):** the cutoff of the one-time offer is the DEC-391 migration date — but **a measurement of the oldest profile rows comes first** (how many people would get the offer, and whether the creation time of the oldest rows is real); its numbers go to the owner, and the code of the offer follows them.
+- Delivery: five layers, each green and dark: (1) domain and unit tests for `ContactRequest`, `ContactAskerRef`, `EnsureMayAsk`, the profile's offer methods; (2) the commands, queries, repository, migration with the partial unique index and the backfill, tenant-isolation and real-Postgres tests (**the backfill touches a production table: `pg_dump` first**); (3) the Web client proving the asker's right, the feed handlers, the item type and the sheet kind; (4) the screens of V3 (`StudentCardAsk`, `StudentCardAsked`, `MyStudentCardAsk`, `ContactAsk`, `DeskContactAsk`) and the help article; (5) V4 (the sweeper, the handlers, `ContactOpenOnce`, its flag). `Closes #11042` goes on the last layer only.
+- Impacted Docs: `docs/domain/aggregates.md`, `docs/domain/invariants.md`, `docs/domain/events.md`, `docs/domain/ubiquitous-language.md` («запит контактів», «питач», «разова пропозиція»), `docs/process/feature-flags.md`, the help article of the path with the last layer.
+- Not read when this was written: DEC-032, DEC-153 and DEC-283 in full (they are named as related, nothing here relies on their text beyond what DEC-421 quotes), and the exact structure of the `ContactAsk` / `ContactOpenOnce` boards beyond their strings. Check both before layer 2.
+- Next Action: layers 1–8 are built (8: the one-time offer behind `Release.Account.ContactOfferOnce`, the two switches per channel, the help article «Контакти учня»); before either flag goes on in production a green full `Integration.Web` run, and the owner's word.
+
+## DEC-423
+- Title: What spends the one-trial-per-discipline right — attendance, not a booking that was cancelled (D52-X8, AUD-BOOK-005, #8670)
+- Status: **ACCEPTED** — owner ruling 2026-11-23 (D52-X8) and the owner's confirmation of items 2–3 in chat on 2026-11-23. Supersedes the 2026-10-26 reading «a booking cancelled by the student counts as the used trial» (O3).
+- Owner: Danylo
+- Related: #8670, #3257, #9277, D52-X8, ADR-0029
+- Decision:
+  1. The right to one trial class per discipline is spent by **attendance** or a **no-show**. A cancellation — by the student at any moment, or because the class was cancelled — hands it back.
+  2. While a booking is live (confirmed, not yet attended) it **holds** the right, otherwise a student could book several trials in one discipline at once. Cancelling it frees the right.
+  3. The cross-slot race (the advisory lock is per slot, so two simultaneous trial claims on different slots in one discipline both pass) is **accepted**. Worst case: one extra class at the trial price. No per-client lock is added over ADR-0029.
+- Code: already as decided — `BookingRepository.GetConfirmedSlotIdsByClientAsync` returns confirmed bookings only and `TrialEligibilityLookup` adds attended slots. Pinned by `GetConfirmedSlotIds_ReturnsALiveBooking_AndNotACancelledOne` (real PostgreSQL).
+- Not checked: a no-show on a booking that stays `Confirmed` is read as holding the right through that booking; a no-show that cancels its booking would hand the right back — not traced in code.
+- Next Action: none.
+
+## DEC-424
+- Title: The cover of a gallery is a focus point (x, y in 0…1), kept on the gallery's own aggregate (D52-G1, D52-X33/X34, #11406)
+- Status: **ACCEPTED** — owner rulings D52-G1 (19.11, variant A) and D52-X34 (24.11).
+- Owner: Danylo
+- Related: #11406, DEC-177, D52-G1, D52-X33, D52-X34
+- Decision:
+  1. The cover is the FIRST photo of the gallery (DEC-177). It lives in two shapes — the tall hero and the wide 1.91:1 card — and each is cropped around ONE point, so the stored value is a point, never a rectangle: `CoverFocus` (`X`, `Y`, each a finite number in 0…1 from the top-left; `media.cover_focus_invalid` otherwise). The default is the centre (0.5, 0.5).
+  2. The point sits on the aggregate that owns the gallery — `PractitionerProfile` and `Tenant` — as two columns `cover_focus_x` / `cover_focus_y` (not a new table, not on `MediaRef`, which stays a pure address). Every other photo is a free crop and carries no point.
+  3. A point belongs to a photo: when another photo becomes the first (a removal of the cover, a reorder that changes the first), the new cover starts at the centre (D52-X34). A reorder that keeps the same first photo keeps its point. A gallery with no photo has no cover and refuses a point (`practitioner.cover_focus_no_cover`, `tenant.cover_focus_no_cover`).
+  4. Existing rows take the centre from the migration's column default; nothing is cropped differently until a person moves the point.
+- Code: `CoverFocus` (BuildingBlocks.Domain.Media), `SetCoverFocus` on both aggregates, `SetCoverFocusHandler` / `SetTenantCoverFocusHandler`, migrations `AddCoverFocus` and `AddTenantCoverFocus`.
+- Not checked: how the public hero, the catalogue card and `og:image` read the point — layer 3 of #11406.
+- Next Action: layer 3 (the cover editor and the readers).
+
+## DEC-425
+- Title: The platform is a conversation party — «Підтримка FlowOS», one thread per person and one per space (D52-X28, #11550)
+- Status: **ACCEPTED** — owner rulings of 2026-11-26 (chat, relayed by Danylo: operator writes to the SPACE, the space's owner and administrators read and write, the operator is shown as «Name · Підтримка FlowOS»; a reason for EVERY operator message); `core-edit:ok` of the same day for the `AGENTS.md` register row.
+- Owner: Danylo
+- Related: #11550, #7555 (layer 8 is layer 5 here), D52-X28, D52-X40, DEC-262, DEC-360, DEC-402, ADR-0022, ADR-0025
+- Decision:
+  1. `ConversationPartyKind` gains `Platform = 2` (appended, ordinal written out) and one fixed id, `ConversationParty.PlatformId`. The platform is not a person, not a tenant and not a row: a constant. `Conversation.Start` accepts it only with that id and never with itself (`conversations.invalid_parties`).
+  2. «Підтримка FlowOS» is a conversation of a pair {person or space} + platform, one per counterpart, so there are two kinds: person ↔ platform (opened from the form «Що сталося?» and from the help article; in the person's own «Повідомлення») and space ↔ platform (where «Написати власнику» writes; in the space's «Повідомлення»). A space's side is read and written by its owner and administrators, as in any space conversation (DEC-257).
+  3. A message on behalf of the platform is written by an operator, who is stored as its AUTHOR with `OnBehalfOf = Platform` — the model of a space written for by someone (D24-I4); no new field on `Message`. The operator's id is never in a person-facing read model. The person sees «Name · Підтримка FlowOS»: the first name from the operator's profile (`ISupportOperatorNameReader`), never a surname, a contact or the id.
+  4. Who may write as the platform is decided by the caller (roles are not this module's knowledge): only an operator. **Every** message an operator writes from the console carries a reason and writes an operator audit entry (ADR-0022); the buttons are inactive without one (board `PlatformFeedback`). The person's own messages need neither.
+  5. The write basis of a support pair is `WriteBasis.Support = 4` (appended), decided in `WriteBasisPolicy` like the others: nobody is refused support, the platform with itself is no pair. `Conversation.Send` refuses a basis that does not match the pair (`conversations.basis_mismatch`): the support basis belongs to a support pair and to nothing else.
+- Consequences:
+  - The register row of `Conversations…Conversation` in `AGENTS.md` names the platform side; it stays a marker-less aggregate, there is no new marker and no new guard. `Message` takes its scope from its conversation as before.
+  - Tenant isolation holds: the space's side still carries its `TenantId`, and a read of a space's thread is by participant, never by a global query. An operator reads and writes through the audited path of ADR-0022.
+  - An operator erasing their account redacts nothing of the platform's words (they are on behalf of the platform, not of the person); a person erasing theirs makes their support thread read-only like any other (D24-Q7).
+  - The enum is persisted by ordinal: both new values are appended and numbered; the party column («Kind:Id», 45 characters at most) needs no migration.
+  - Every read that lists a party's conversations or names a counterpart must be taught the platform side BEFORE a support thread exists: today a counterpart that is not a space is read as a person (`ConversationsClient`, the push and live-signal handlers). Layer 2 of #11550 does it; layer 1 creates no thread.
+- Not checked: the operator-side reads (layer 4); the reason on the operator's first versus later messages is the same rule here (item 4), enforced in the handler of layers 4–5 — the domain cannot see an audit.
+- Next Action: layer 2 of #11550 (the counterpart's side: the pinned row, `SendToSupport`; board `ChatSupportSpace`).
+
+## DEC-426
+- Title: A gift membership is a prepayment for a defined KIND of membership — never a sum, never a certificate (D52-X39, D52-X39a, #11551)
+- Status: **ACCEPTED** — owner rulings of 2026-11-26 (chat, D52-X39 and D52-X39a)
+- Owner: Danylo
+- Related: #11551, D52-X39, D52-X39a, #9266, `docs/domain/gift-memberships-legal-basis.md`; revisits DEC-004
+- Decision:
+  1. A gift is a **plan**, not an amount. It is bought through the purchase of a membership of a space (or, later, of a teacher), paid by card, and the money goes straight to the seller through their provider like any membership's — nothing through the Shop. **DEC-004 (a certificate with a remainder, partial redemption) is not built**: there is no amount-bearing gift and no payment by certificate, because a certificate that pays for something is a non-money form of settlement for a single-tax payer.
+  2. **Redemption is activation.** The recipient opens `/gift/{Code}`, signs in if needed and presses «Активувати»; the gift becomes an ordinary `Membership` in their name and its term is counted from activation by the plan's rules. One activation per gift, also under concurrent presses.
+  3. **Two aggregates, one shared vocabulary (D52-X39a).** A space's gift is `MembershipGift`, `ITenantOwned`, activated into `Membership`; a teacher's gift is a second aggregate, `IPlatformOwned`, activated into `TeacherMembership`, and comes after #9266. Both share `GiftCode` and `GiftState`. The code is global — `/gift/{Code}` looks in both — and unguessable (128 random bits, URL-safe, 22 characters). No marker-less row is needed in the `AGENTS.md` register: each aggregate carries the marker of its membership family.
+  4. **States**: `Issued → Activated`, `Issued → Expired` (a stored STATE, by a sweep, no membership is created), `Issued | Expired → Refunded`; an `Activated` gift is never expired or refunded; an expired or refunded gift cannot be activated and says why. A gift past its date but not yet swept already cannot be activated. The state is persisted as a string.
+  5. **The buyer is a private person** (пп. 2 п. 291.4 for group 2); no purchase for a company in the first version. A gift has an expiry of the plan's «Подарунок дійсний, місяців» (default 6, at most 36) counted from the day it is issued; an unactivated gift goes back to the buyer as an ordinary prepayment (пп. 5 п. 292.11).
+  6. The events (`MembershipGiftIssued`, `MembershipGiftActivated`, `MembershipGiftExpired`, `MembershipGiftRefunded`) carry no code and no recipient name: an event is read by handlers and logs, and the code opens the gift.
+- Consequences:
+  - Layer 1 of #11551 is the aggregate, its value objects, events and typed errors (`gift.*`); the plan switch, the sale, the redemption, the expiry sweep and the seller's view are layers 2 to 6 of the same issue, each its own PR.
+  - Nothing stores a gift before layer 3, so the emptiness probe of the Memberships module for the buyer and the recipient arrives with the persistence (the registry names the gap with this issue).
+  - What the accountant still decides — a second fiscal receipt at activation, the document for an unused expired gift — changes the help texts, not this model.
+  - **Receipts and expiry (D52-X39d, owner 2026-11-27; the reading of the norms is in `docs/domain/gift-memberships-legal-basis.md`).** Activation makes no fiscal receipt: no money moves. There is one receipt, at payment, naming «Передплата за послуги: абонемент <план> (подарунок)». An expired gift is the return of an advance to the payer, through the provider with a return receipt; the recipient is given nothing. The gift offer carries the clause «дійсний до дати X, після неї договір припиняється, гроші повертаються платнику». The seller sees a returned gift with its payment date and its return date. Left to the seller's own tax ruling: whether activation needs a zero-sum receipt.
+  - Because the offer names a date, a gift is valid to the last second of that day in the seller's calendar: the day it was issued plus its months. A wish is at most 200 characters (board `BuyPlanGiftErrors`).
+  - **The way back (owner 2026-11-27, #11551 layer 5).** The system records the debt when an unactivated gift expires: the money settled on its purchase becomes `RefundOwed` with the reason «Подарунок не активовано», and the space returns it with the ordinary «Повернути» of «Оплати». The gift is `Refunded` only when the money is actually back, judged by its order's ledger (a part returned or a duplicate payment handed back changes nothing); until then it stands expired. A return of money after activation takes no membership back — the space decides. The space gets no separate notice of the expiry: the ordinary refund-owed notice and «Потребує дії» are it.
+
+---
+
+## DEC-427
+- Title: Seed photos without publication rights stay in git history for now; decided before the repository is made public (#11638)
+- Status: **ACCEPTED** — owner answer of 2026-11-28 (chat)
+- Priority: P2
+- Owner: Danylo
+- Related: #11638, #11650, DEC-090, #4183, #1080
+- Context: nine files of `src/Web/FlowOS.Web/Seeding/SeedAssets/` had no publication rights (owner, 2026-11-28):
+  `instructor-1.jpg`, `instructor-2.jpeg`, `instructor-3.png`, `zal-1.jpg`, `zal-2.jpg`, `zal-3.jpg`, `zal-4.jpg`,
+  `zal-5.jpeg`, `zal-6.png`. #11650 replaced them with CC0 files; every commit before it (`26dcfc8da`) still holds the
+  old bytes. DEC-090 accepted the history as it is on a scan for secrets and internal identifiers; these images were not
+  part of it. The repository is private (`gh repo view`, 2026-11-28).
+- The owner's words (2026-11-28, in the working session of the agent «Brushka», not the team chat): asked «1. …Предлагаю
+  сейчас не переписывать, а записать, что вопрос решается до открытия репозитория. Согласны? 2. Логотип «Синтез» я записал
+  как знак студии, переданный вами (по задаче #4094). Это верно?», the answer was «1,2 да».
+- Decision:
+  1. **No history rewrite now.**
+  2. **The question is decided before the repository is made public**: rewrite the history of these paths, or accept
+     them. DEC-090's «accept as is» does not answer it. A rewrite stays the owner's separate go-ahead (#4183).
+  3. `syntez-logo.png` is the «Синтез» studio's mark, delivered by the owner (confirmed 2026-11-28); it is recorded as
+     such in `SeedAssets/ATTRIBUTION.md` and is not among the files above.
+- Not covered: copies outside git — application images built before `26dcfc8da`, and the media storage of a stand seeded
+  before it, which keeps the old uploads until its database and media are reset.
+- Risks if Delayed: none while the repository is private; changing its visibility without this decision publishes the
+  images again.
+- Next Action: whoever prepares the visibility change brings this entry to the owner first.
+
+## DEC-428
+- Title: The payment rules of a teacher's class are the teacher's first, the hall's when she has not set them (#11745)
+- Status: **ACCEPTED** — owner answer of 2026-11-30 (chat); clarified the same day: the hall's «no cash» does not bind the teacher
+- Priority: P2
+- Owner: Danylo
+- Related: #11745, D52-X48, D52-X49, DEC-276, DEC-011
+- Context: the payment timing (`PaymentTimingPolicy`) and «приймаємо готівку» lived only on the studio (`TenantPaymentPolicy`), so a teacher's class in a rented hall always took the hall's.
+- Decision: `PractitionerPaymentPolicy` (platform-owned, keyed by the person; each value null = not set). For a class a practitioner owns: **timing = the teacher's, else the studio's** (booking page, event detail, widget, seat release, and the «Оплатіть до» deadline stamped on the order; a booking by the student's own actor has a deadline only from the teacher's own word); **cash = the teacher's, else accepted — the hall's cash setting is never read** (D52-X48); the terminal stays the money owner's (D52-X49). A studio's own class is unchanged.
+- Consequences: layer 2 of #11745 reads it; the teacher's settings page (layer 3) is where it is set, so until then nobody has a value and nothing changes for anyone.

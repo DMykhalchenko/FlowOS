@@ -13,12 +13,17 @@
 @using FlowOS.Modules.Telegram.Application.PlatformAdmin
 @using FlowOS.Modules.Platform.Domain.Subscriptions
 @using FlowOS.Modules.Platform.Domain.Tenants
+@using FlowOS.BuildingBlocks.Application.Platform
+@using FlowOS.Web.Billing
+@using FlowOS.Web.Components.Pages.Platform.Billing
 @using FlowOS.Web.Platform
 @using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IStudiosAdminClient StudiosAdmin
 @inject IPlatformAdminGate PlatformAdmin
+@inject ISubscriptionAdminClient Subscriptions
+@inject IPlatformRoleGate Roles
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<StudioDetailPage> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -77,11 +82,102 @@
             <p class="sd-done" role="status">@_result</p>
         }
 
+        @* The card of the board PlatformSpaces (D34-S2): the rows an operator reads first. The sections below stay as they were. *@
+        <dl class="sd-card">
+            <div class="sd-card-row">
+                <dt>@Localizer["Studios.CardState"]</dt>
+                <dd>
+                    <b class="@(detail.Studio.Status == TenantStatus.Suspended ? "sd-card-hold" : null)">@CardState(detail)</b>
+                    @if (CardReason() is { } reason)
+                    {
+                        <span>@reason</span>
+                    }
+                </dd>
+            </div>
+            <div class="sd-card-row">
+                <dt>@Localizer["Studios.CardOwner"]</dt>
+                <dd>
+                    @if (detail.Owners.Items.Count == 0)
+                    {
+                        <b>@Localizer["Studios.NoOwners"]</b>
+                    }
+                    else
+                    {
+                        var first = detail.Owners.Items[0];
+                        <b>@(_ownerName ?? first.Email ?? first.PhoneMasked ?? string.Empty)</b>
+                        <span>@CardOwnerNote(first, detail.Owners.Total)</span>
+                    }
+                </dd>
+            </div>
+            <div class="sd-card-row">
+                <dt>@Localizer["Studios.CardPlan"]</dt>
+                <dd>
+                    @if (detail.Subscription is null)
+                    {
+                        <b>@Localizer["Studios.PlanNone"]</b>
+                    }
+                    else
+                    {
+                        <b>@detail.Subscription.Plan</b>
+                        <span>@SubscriptionStatusName(detail.Subscription.Status) · @string.Format(CultureInfo.CurrentCulture, Localizer["Studios.SubscriptionSince"].Value, StudioTime.ToDisplay(detail.Subscription.StartedAtUtc).ToString("d MMM yyyy", CultureInfo.CurrentCulture))</span>
+                    }
+                </dd>
+            </div>
+            <div class="sd-card-row">
+                <dt>@Localizer["Studios.CardStudents"]</dt>
+                <dd>
+                    <b>@CardNumber(_students, "Studios.CardCount")</b>
+                    <span>@Localizer["Studios.CardStudentsNote"]</span>
+                </dd>
+            </div>
+            <div class="sd-card-row">
+                <dt>@Localizer["Studios.CardWeek"]</dt>
+                <dd>
+                    <b>@CardNumber(_weekBookings, "Studios.CardWeekValue")</b>
+                    <span>@Localizer["Studios.CardWeekNote"]</span>
+                </dd>
+            </div>
+            <div class="sd-card-row">
+                <dt>@Localizer["Studios.CardLimits"]</dt>
+                <dd>
+                    @if (_limits is null)
+                    {
+                        <b>@Localizer["Studios.CardUnknown"]</b>
+                    }
+                    else if (_limits.HasNoLimit)
+                    {
+                        <b>@Localizer["Studios.CardLimitsNone"]</b>
+                        <span>@LimitsLine(_limits)</span>
+                    }
+                    else
+                    {
+                        <b>@LimitsLine(_limits)</b>
+                    }
+                </dd>
+            </div>
+        </dl>
+        @if (_limitsFailed)
+        {
+            <button type="button" class="sd-key" @onclick="LoadLimitsAsync">@Localizer["Studios.Retry"]</button>
+        }
+        @if (_numbersFailed)
+        {
+            <button type="button" class="sd-key" @onclick="LoadNumbersAsync">@Localizer["Studios.Retry"]</button>
+        }
+        <p class="sd-card-note">@Localizer["Studios.CardPrivacy"]</p>
+
         <h2 class="sd-group">@Localizer["Studios.SectionStatus"]</h2>
         @if (detail.Studio.Status == TenantStatus.Deactivated)
         {
             @* Not hidden silently: Tenant refuses to suspend or reactivate a deactivated studio, so the row says why. *@
             <p class="sd-line">@Localizer["Studios.Final"]</p>
+            @if (_canGrantGrace)
+            {
+                @* A space the owner closed can still be written to: its owners and administrators read their Messages (DEC-425). *@
+                <div class="sd-acts">
+                    <button type="button" class="sd-act" @onclick="OpenWrite">@Localizer["Studios.Key.Write"]</button>
+                </div>
+            }
         }
         else
         {
@@ -95,6 +191,15 @@
                     <button type="button" class="sd-act sd-act-danger" @onclick="() => OpenSheet(StudioStatusAction.Suspend)">@Localizer["Studios.Key.Suspend"]</button>
                 }
                 <button type="button" class="sd-act sd-act-danger" @onclick="() => OpenSheet(StudioStatusAction.Deactivate)">@Localizer["Studios.Key.Deactivate"]</button>
+                @if (_canGrantGrace)
+                {
+                    <button type="button" class="sd-act" @onclick="OpenWrite">@Localizer["Studios.Key.Write"]</button>
+                }
+                @* DEC-320: the ONE grace of a case of non-payment, offered only when the aggregate would accept it (GraceOffered mirrors its own refusals). *@
+                @if (_canGrantGrace && detail.Subscription is { GraceOffered: true })
+                {
+                    <button type="button" class="sd-act" @onclick="OpenGrace">@Localizer["Studios.Key.Grace"]</button>
+                }
             </div>
         }
         @if (detail.StatusHistory.Count == 0)
@@ -244,6 +349,29 @@
     }
 </section>
 
+@if (_writeOpen && _detail is not null)
+{
+    <StudioWriteSheet StudioName="@_detail.Studio.Name" SenderFirstName="@_senderFirstName" Busy="_busy" Error="@_sheetError"
+                      OnConfirm="ConfirmWriteAsync" OnCancel="CloseWrite" />
+}
+
+@if (_graceOpen && _detail is not null)
+{
+    <SubscriptionActionSheet
+        Title="@string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Sheet.Title.GrantGrace"].Value, _detail.Studio.Name)"
+        Body="@Localizer["SubscriptionDetail.Sheet.Body.GrantGrace"].Value"
+        ReasonLabel="@Localizer["SubscriptionDetail.Sheet.ReasonLabel"].Value"
+        PrimaryLabel="@Localizer["SubscriptionDetail.Sheet.Primary.GrantGrace"].Value"
+        ShowDaysField="true"
+        MaxDays="7"
+        DaysLabel="@Localizer["SubscriptionDetail.Sheet.DaysLabelGrace"].Value"
+        DaysInvalidText="@Localizer["SubscriptionDetail.Sheet.DaysInvalidGrace"].Value"
+        Busy="_busy"
+        Error="@_sheetError"
+        OnConfirm="ConfirmGraceAsync"
+        OnCancel="CloseGrace" />
+}
+
 @if (_pending is { } pending && _detail is not null)
 {
     <StudioStatusSheet Action="pending" StudioName="@_detail.Studio.Name" Busy="_busy" Error="@_sheetError"
@@ -272,6 +400,18 @@
     private StudioTelegramBot? _telegram;
     private bool _telegramLoaded;
     private bool _telegramFailed;
+    private StudioLimits? _limits;
+    private bool _limitsFailed;
+    private int? _students;
+    private int? _weekBookings;
+    private bool _numbersFailed;
+    private SuspensionDisplayReason _displayReason;
+    private string? _ownerName;
+    private bool _canGrantGrace;
+    private bool _graceOpen;
+    private bool _writeOpen;
+    private string? _senderFirstName;
+    private OperatorContext _operatorContext = null!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -282,7 +422,12 @@
         }
 
         if (AuthenticationStateTask is not null)
-            _operator = (await AuthenticationStateTask).User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        {
+            var user = (await AuthenticationStateTask).User;
+            _operator = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+            _canGrantGrace = await Roles.IsAtLeastOperatorAsync(user);
+            _operatorContext = OperatorContextFactory.From(user);
+        }
     }
 
     // Read in OnAfterRenderAsync, NOT OnInitializedAsync: the page is prerendered, so that method runs twice
@@ -317,11 +462,119 @@
         // Only after the opening was recorded: a section read never happens for a studio that was not audited.
         if (_detail is not null)
         {
+            await LoadNumbersAsync();
+            await LoadLimitsAsync();
+            await LoadOwnerNameAsync();
+            await LoadDisplayReasonAsync();
             await LoadPaymentsAsync();
             await LoadIntegrationsAsync();
             await LoadTelegramAsync();
         }
     }
+
+    // Two numbers and never a person (D34-S2, D37-G2). One failing leaves the other readable and the card says which it
+    // could not read; a failed read is never shown as zero.
+    private async Task LoadNumbersAsync()
+    {
+        _numbersFailed = false;
+        var students = await StudiosAdmin.GetStudentCountAsync(StudioId, _operator, CancellationToken.None);
+        var week = await StudiosAdmin.GetWeekBookingsAsync(StudioId, _operator, CancellationToken.None);
+        _students = students.Ok ? students.Value : null;
+        _weekBookings = week.Ok ? week.Value : null;
+        _numbersFailed = !students.Ok || !week.Ok;
+        if (_numbersFailed)
+            Logger.LogWarning("Reading the card numbers of studio {StudioId} failed: {Students} {Week}", StudioId, students.Error, week.Error);
+        StateHasChanged();
+    }
+
+    // «Ліміти»: the plan's limit and the space's use in one line (owner answer 2026-11-26). Its own failure: the row says it could not read, never «no limit».
+    // The name of the owner the card shows first. A failed read leaves the masked e-mail in its place (the old line), so the row never says «no name» for a name it could not read.
+    private async Task LoadOwnerNameAsync()
+    {
+        _ownerName = null;
+        if (_detail?.Owners.Items is not [var first, ..])
+            return;
+
+        var result = await StudiosAdmin.GetOwnerNameAsync(StudioId, first.AccountId, _operator, CancellationToken.None);
+        if (result.Ok)
+            _ownerName = result.Value;
+        else
+            Logger.LogWarning("Reading the owner's name of studio {StudioId} failed: {Error}", StudioId, result.Error);
+        StateHasChanged();
+    }
+
+    private async Task LoadLimitsAsync()
+    {
+        _limitsFailed = false;
+        var result = await StudiosAdmin.GetLimitsAsync(StudioId, _operator, CancellationToken.None);
+        _limits = result.Ok ? result.Value : null;
+        _limitsFailed = !result.Ok;
+        if (_limitsFailed)
+            Logger.LogWarning("Reading the limits of studio {StudioId} failed: {Error}", StudioId, result.Error);
+        StateHasChanged();
+    }
+
+    private string LimitsLine(StudioLimits limits)
+    {
+        var halls = limits.HallsLimit is { } hallsMax
+            ? string.Format(CultureInfo.CurrentCulture, Localizer["Studios.CardLimitsHallsOf"].Value, limits.HallsUsed, hallsMax)
+            : string.Format(CultureInfo.CurrentCulture, Localizer["Studios.CardLimitsHalls"].Value, limits.HallsUsed);
+        var online = limits.OnlineLimit is { } onlineMax
+            ? string.Format(CultureInfo.CurrentCulture, Localizer["Studios.CardLimitsOnlineOf"].Value, limits.OnlineUsed, onlineMax)
+            : string.Format(CultureInfo.CurrentCulture, Localizer["Studios.CardLimitsOnline"].Value, limits.OnlineUsed);
+        var over = limits.HallsLimit is { } h && limits.HallsUsed > h || limits.OnlineLimit is { } o && limits.OnlineUsed > o
+            ? " · " + Localizer["Studios.CardLimitsOver"].Value
+            : string.Empty;
+        return halls + " · " + online + over;
+    }
+
+    // The closed value the owner is shown (#7540) — the operator's own text stays in the history below.
+    private async Task LoadDisplayReasonAsync()
+    {
+        _displayReason = SuspensionDisplayReason.NotSpecified;
+        if (_detail?.Studio.Status != TenantStatus.Suspended)
+            return;
+
+        var result = await StudiosAdmin.GetSuspensionReasonAsync(StudioId, CancellationToken.None);
+        if (result.Ok)
+            _displayReason = result.Value;
+        StateHasChanged();
+    }
+
+    private string CardState(StudioDetail detail)
+    {
+        var name = detail.Studio.Status switch
+        {
+            TenantStatus.Suspended => Localizer["Studios.CardStateSuspended"].Value,
+            TenantStatus.Deactivated => Localizer["Studios.CardStateClosed"].Value,
+            _ => Localizer["Studios.CardStateActive"].Value,
+        };
+
+        // The date is the newest recorded change; a studio whose change predates the trail has none and says nothing.
+        return detail.Studio.Status != TenantStatus.Active && detail.StatusHistory.Count > 0
+            ? string.Format(CultureInfo.CurrentCulture, Localizer["Studios.CardStateSince"].Value, name,
+                StudioTime.ToDisplay(detail.StatusHistory[0].OccurredAtUtc).ToString("d MMMM", CultureInfo.CurrentCulture))
+            : name;
+    }
+
+    private string? CardReason() => _displayReason switch
+    {
+        SuspensionDisplayReason.TariffUnpaid => Localizer["Studios.CardReasonTariffUnpaid"].Value,
+        _ => null,
+    };
+
+    private string CardOwnerNote(StudioOwner owner, int total)
+    {
+        var parts = new List<string>();
+        if (owner.PhoneMasked is not null)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["Studios.CardOwnerPhone"].Value, owner.PhoneMasked));
+        if (total > 1)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["Studios.CardOwnerMore"].Value, total - 1));
+        return string.Join(" · ", parts);
+    }
+
+    private string CardNumber(int? value, string key)
+        => value is { } n ? string.Format(CultureInfo.CurrentCulture, Localizer[key].Value, n) : Localizer["Studios.CardUnknown"].Value;
 
     private void OpenSheet(StudioStatusAction action)
     {
@@ -334,6 +587,121 @@
     {
         if (!_busy)
             _pending = null;
+    }
+
+    // «Написати власнику» (D34-K7, D52-X40, DEC-425): the operator's first name is read once the sheet opens, so «Від кого» says what the space will read.
+    private async Task OpenWrite()
+    {
+        _sheetError = null;
+        _result = null;
+        var name = await StudiosAdmin.GetOperatorFirstNameAsync(_operator, CancellationToken.None);
+        _senderFirstName = name.Ok ? name.Value : null;
+        _writeOpen = true;
+    }
+
+    private void CloseWrite()
+    {
+        if (!_busy)
+            _writeOpen = false;
+    }
+
+    private async Task ConfirmWriteAsync((string Reason, string Text) input)
+    {
+        if (!_writeOpen || _busy)
+            return;
+
+        _busy = true;
+        _sheetError = null;
+        try
+        {
+            if (!await Roles.IsAtLeastOperatorAsync((await (AuthenticationStateTask ?? Task.FromResult(new AuthenticationState(new ClaimsPrincipal())))).User))
+            {
+                _writeOpen = false;
+                _canGrantGrace = false;
+                return;
+            }
+
+            var result = await StudiosAdmin.WriteToOwnerAsync(StudioId, input.Text, input.Reason, _operator, CancellationToken.None);
+            if (result.Ok)
+            {
+                _writeOpen = false;
+                _result = Localizer["Studios.Done.Written"].Value;
+                return;
+            }
+
+            _sheetError = result.Error switch
+            {
+                "tenant.reason_required" => Localizer["Studios.Sheet.ReasonRequired"],
+                "conversations.message_empty" => Localizer["Studios.Write.MessageRequired"],
+                _ => Localizer["Studios.Sheet.Unknown"],
+            };
+            if (_sheetError == Localizer["Studios.Sheet.Unknown"])
+                Logger.LogWarning("Writing to the owners of studio {StudioId} failed: {Error}", StudioId, result.Error);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Writing to the owners of studio {StudioId} failed unexpectedly", StudioId);
+            _sheetError = Localizer["Studios.Sheet.Unknown"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void OpenGrace()
+    {
+        _graceOpen = true;
+        _sheetError = null;
+        _result = null;
+    }
+
+    private void CloseGrace()
+    {
+        if (!_busy)
+            _graceOpen = false;
+    }
+
+    // The same command as the subscription's own page (GrantGraceAsync: Operator+, a reason, an audit entry); the card does not re-read the
+    // studio afterwards — opening it is itself audited, so a second read would be a second «opened» entry. It says what the write returned.
+    private async Task ConfirmGraceAsync((string Reason, int? Days) input)
+    {
+        if (!_graceOpen || _detail is not { Subscription: { GraceOffered: true } subscription } detail || _busy)
+            return;
+
+        _busy = true;
+        _sheetError = null;
+        try
+        {
+            if (!await Roles.IsAtLeastOperatorAsync((await (AuthenticationStateTask ?? Task.FromResult(new AuthenticationState(new ClaimsPrincipal())))).User))
+            {
+                _graceOpen = false;
+                _canGrantGrace = false;
+                return;
+            }
+
+            var result = await Subscriptions.GrantGraceAsync(
+                SubscriptionSubjectKind.Studio, StudioId, input.Days ?? 0, input.Reason, _operatorContext, CancellationToken.None);
+            if (!result.Success)
+            {
+                _sheetError = Localizer[FlowOS.Web.Errors.OperatorErrorKeys.KeyFor(FlowOS.Web.Errors.OperatorErrorKeys.SubscriptionAction, result.ErrorCode)
+                    ?? FlowOS.Web.Errors.OperatorErrorKeys.SubscriptionActionGeneric];
+                return;
+            }
+
+            _detail = detail with { Subscription = subscription with { GraceOffered = false } };
+            _result = Localizer["Studios.Done.Grace"].Value;
+            _graceOpen = false;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Granting a grace to studio {StudioId} failed unexpectedly", StudioId);
+            _sheetError = Localizer["SubscriptionDetail.Sheet.ErrGeneric"];
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 
     private async Task ConfirmAsync(string? reason)

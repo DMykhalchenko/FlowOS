@@ -418,6 +418,126 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         Assert.Equal(started.Value, again.Value!.ExistingConversationId);
     }
 
+    // DEC-425 (D52-X28, #11550 layer 2) — through the REAL host: a space's host writes to «Підтримка FlowOS» as the space, a stranger cannot, the thread is the
+    // space's own, and what an operator writes back reaches the space with the platform's id and the operator's FIRST name — never the operator's id.
+    [Fact]
+    public async Task ASpacesHostWritesToSupport_TheThreadIsTheSpacesOwn_AndTheOperatorsIdNeverReachesIt()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var stranger = PlatformActorId.New();
+
+        var sent = await world_.Client.SendToSupportAsync(world_.Host.Value, world_.Studio.Value, "Підписка не оновилась", default);
+        var refused = await world_.Client.SendToSupportAsync(stranger.Value, world_.Studio.Value, "Привіт", default);
+        Assert.Equal(ConversationsResultKind.Success, sent.Kind);
+        Assert.Equal(ConversationsResultKind.NotFound, refused.Kind);
+
+        // The operator side is layer 4; here the operator's answer is written through the aggregate, as that layer will store it.
+        var operatorId = PlatformActorId.New();
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.Queries.IConversationRepository>();
+            var conversation = (await repository.FindByPairAsync(ConversationParty.Space(world_.Studio), ConversationParty.Platform, default))!;
+            await repository.AddMessageAsync(
+                conversation.Send(operatorId, ConversationParty.Platform, "Ми виправили оплату", WriteBasis.Support, new DateTimeOffset(2099, 1, 1, 12, 0, 0, TimeSpan.Zero)), default);
+            await repository.SaveChangesAsync(default);
+        }
+
+        var row = Assert.Single((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
+        Assert.Equal(ConversationCounterpartKind.Platform, row.CounterpartKind);
+        Assert.Equal(ConversationParty.PlatformId, row.CounterpartId);
+        Assert.Null(row.CounterpartName);
+        Assert.Equal(world_.Studio.Value, row.ActingForSpaceId);
+        Assert.Equal(sent.Value, row.ConversationId);
+        Assert.NotNull(row.Last);
+        Assert.Equal(ConversationParty.PlatformId, row.Last.AuthorActorId);
+        Assert.False(row.Last.IsMine);
+
+        var thread = (await world_.Client.OpenAsync(world_.Host.Value, [world_.Studio.Value], sent.Value, null, default)).Value!;
+        Assert.Equal(["Підписка не оновилась", "Ми виправили оплату"], thread.Messages.Select(m => m.Text).ToArray());
+        Assert.All(thread.Messages, m => Assert.NotEqual(operatorId.Value, m.AuthorActorId));
+        Assert.Equal(ConversationParty.PlatformId, thread.Messages[1].AuthorActorId);
+
+        // A stranger sees nothing of the space's thread, and the host's own person list does not carry it.
+        Assert.Empty((await world_.Client.ListAsync(stranger.Value, [world_.Studio.Value], default)).Value!);
+    }
+
+    // DEC-425 (#11550 layer 2, screen half) — the pane before the first message to support: no thread yet answers with the space's name for the empty stream, an existing thread
+    // answers with its id (never a second one, D24-Q3), and a space the reader is not in is one answer, NotFound.
+    [Fact]
+    public async Task PreparingASupportThread_OpensTheExistingOne_NamesTheSpace_AndRefusesAStranger()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var stranger = PlatformActorId.New();
+        await using (var seed = world_.Services.CreateAsyncScope())
+        {
+            var platformDb = seed.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            platformDb.Tenants.Add(FlowOS.Modules.Platform.Domain.Tenants.Tenant.Create(world_.Studio, "Простір Дихання", $"dykhannia-{Guid.NewGuid():N}"));
+            await platformDb.SaveChangesAsync();
+        }
+
+        var none = await world_.Client.PrepareNewSupportAsync(world_.Student.Value, null, default);
+        Assert.Equal(ConversationsResultKind.Success, none.Kind);
+        Assert.Null(none.Value!.ExistingConversationId);
+
+        var noneForSpace = await world_.Client.PrepareNewSupportAsync(world_.Host.Value, world_.Studio.Value, default);
+        Assert.Null(noneForSpace.Value!.ExistingConversationId);
+        Assert.Equal("Простір Дихання", noneForSpace.Value.SpaceName);
+
+        Assert.Equal(ConversationsResultKind.NotFound, (await world_.Client.PrepareNewSupportAsync(stranger.Value, world_.Studio.Value, default)).Kind);
+
+        var started = await world_.Client.SendToSupportAsync(world_.Student.Value, null, "Оплатила, а запису немає", default);
+        Assert.Equal(started.Value, (await world_.Client.PrepareNewSupportAsync(world_.Student.Value, null, default)).Value!.ExistingConversationId);
+        Assert.Null((await world_.Client.PrepareNewSupportAsync(world_.Host.Value, world_.Studio.Value, default)).Value!.ExistingConversationId);
+
+        var row = Assert.Single((await world_.Client.ListAsync(world_.Student.Value, [], default)).Value!);
+        Assert.Equal(ConversationCounterpartKind.Platform, row.CounterpartKind);
+        Assert.Null(row.CounterpartName);
+    }
+
+    // #7555 layer 8 / #11550 layer 5 (D34-K7, D52-X40, DEC-425) — «Написати власнику» through the REAL host: the operator's message lands in the space's own thread
+    // for its host to read as the platform, the reason is the Audit's and never in the message, and a write with no reason sends nothing and records nothing.
+    [Fact]
+    public async Task AnOperatorWritesToAStudiosOwners_TheHostReadsItAsThePlatform_AndTheReasonIsOnlyInTheAudit()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var operatorId = Guid.NewGuid();
+        var admin = world_.Services.GetRequiredService<FlowOS.Web.Platform.IStudiosAdminClient>();
+        const string reason = "Оплата тарифу не пройшла двічі — нагадати";
+        await using (var seed = world_.Services.CreateAsyncScope())
+        {
+            var platformDb = seed.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            platformDb.Tenants.Add(FlowOS.Modules.Platform.Domain.Tenants.Tenant.Create(world_.Studio, "Студія Рух", $"rukh-{Guid.NewGuid():N}"));
+            await platformDb.SaveChangesAsync();
+        }
+
+        var refused = await admin.WriteToOwnerAsync(world_.Studio.Value, "Привіт", "коротко", operatorId.ToString(), default);
+        Assert.False(refused.Ok);
+        Assert.Equal("tenant.reason_required", refused.Error);
+        Assert.Empty((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
+
+        var written = await admin.WriteToOwnerAsync(world_.Studio.Value, "Добрий день! Оплата не пройшла.", reason, operatorId.ToString(), default);
+        Assert.True(written.Ok, written.Error);
+
+        var row = Assert.Single((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
+        Assert.Equal(ConversationCounterpartKind.Platform, row.CounterpartKind);
+        Assert.Equal(written.Value, row.ConversationId);
+        Assert.Equal(1, row.UnreadCount);
+        Assert.Equal(ConversationParty.PlatformId, row.Last!.AuthorActorId);
+        Assert.NotEqual(operatorId, row.Last.AuthorActorId);
+        Assert.DoesNotContain(reason, row.Last.Text, StringComparison.Ordinal);
+
+        await using var scope = world_.Services.CreateAsyncScope();
+        var entries = await scope.ServiceProvider
+            .GetRequiredService<FlowOS.Modules.Platform.Application.Audit.IOperatorAuditRepository>()
+            .ListAsync(new FlowOS.Modules.Platform.Application.Audit.OperatorAuditFilter(Action: FlowOS.Modules.Platform.Domain.Audit.OperatorAuditActions.StudiosWriteToOwner, SubjectId: world_.Studio.Value), 0, 50, default);
+        var entry = Assert.Single(entries, e => e.Action == FlowOS.Modules.Platform.Domain.Audit.OperatorAuditActions.StudiosWriteToOwner);
+        Assert.Equal(reason, entry.Reason);
+        Assert.Equal(world_.Studio.Value, entry.SubjectId);
+    }
+
     [Fact]
     public async Task AWriteToASpace_ByAStranger_ByItsOwnHost_OrToAMissingSpace_IsOneAnswer_AndStoresNothing()
     {

@@ -92,7 +92,7 @@ function Initialize-TrxFile {
 <TestRun id="x" name="r" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
   <Times creation="$($start.ToString('o'))" queuing="$($start.ToString('o'))" start="$($start.ToString('o'))" finish="$($finish.ToString('o'))" />
   <TestDefinitions>
-    <UnitTest name="a" id="1"><Execution id="2" /><TestMethod codeBase="/repo/tests/$Assembly/bin/Debug/net10.0/$Assembly.dll" className="C" name="a" /></UnitTest>
+    <UnitTest name="a" id="1"><Execution id="2" /><TestMethod codeBase="/repo/tests/$Assembly/bin/Debug/netX/$Assembly.dll" className="C" name="a" /></UnitTest>
   </TestDefinitions>
   <ResultSummary outcome="Completed">
     <Counters total="$total" executed="$Executed" passed="$Passed" failed="$Failed" error="$ErrorCount" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="$NotExecuted" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
@@ -165,7 +165,7 @@ $(($Results | ForEach-Object {
 }) -join "`n")
   </Results>
   <TestDefinitions>
-    <UnitTest name="a" id="1"><Execution id="2" /><TestMethod codeBase="/repo/tests/$Assembly/bin/Debug/net10.0/$Assembly.dll" className="C" name="a" /></UnitTest>
+    <UnitTest name="a" id="1"><Execution id="2" /><TestMethod codeBase="/repo/tests/$Assembly/bin/Debug/netX/$Assembly.dll" className="C" name="a" /></UnitTest>
   </TestDefinitions>
   <ResultSummary outcome="Completed">
     <Counters total="$($Results.Count)" executed="$($Results.Count)" passed="$($Results.Count - $failed)" failed="$failed" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
@@ -224,6 +224,17 @@ try {
     }
     finally {
         Remove-Item Env:GITHUB_SHA, Env:GITHUB_EVENT_NAME, Env:FLOWOS_CI_HEAD_SHA -ErrorAction SilentlyContinue
+    }
+
+    # #11149 — coverage is the nightly's field: absent (not zero) on every other run, present with the line figure after the nightly measured it.
+    Assert-True (-not (Get-CiSummary -Stage "ci").Contains("coverage")) "a run that measured no coverage has no coverage field, not a zero"
+    try {
+        $script:CoverageFigure = [ordered]@{ line = 41.5 }
+        $nightly = Get-CiSummary -Stage "nightly"
+        Assert-True ($nightly.coverage.line -eq 41.5 -and $nightly.schemaVersion -eq 1) "the nightly's figure reaches the document under schemaVersion 1"
+    }
+    finally {
+        $script:CoverageFigure = $null
     }
 
     $jsonPath = Join-Path $detailDir "out/ci-summary.json"

@@ -96,6 +96,7 @@ public sealed class EfEdgeRepository : IEdgeRepository
         var ids = await _db.FollowEdges
             .Where(e => e.FollowerId == followerId && e.FollowedKind == FollowedKind.Actor)
             .Where(e => !blockerIds.Contains(e.FollowedId))
+            .OrderBy(e => e.FollowedId) // #11449 — the row order of «Обране» follows this; the edge keeps no creation time to read instead
             .Select(e => e.FollowedId)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -115,6 +116,7 @@ public sealed class EfEdgeRepository : IEdgeRepository
     {
         var ids = await _db.FollowEdges
             .Where(e => e.FollowerId == followerId && e.FollowedKind == FollowedKind.Studio)
+            .OrderBy(e => e.FollowedId) // #11449
             .Select(e => e.FollowedId)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

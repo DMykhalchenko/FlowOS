@@ -8,6 +8,7 @@ using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
+using FlowOS.Web.People;
 
 namespace FlowOS.Web.LearningPaths;
 
@@ -104,9 +105,13 @@ public sealed class LearningPathClient : ILearningPathClient
         return await handler.HandleAsync(new GetPublishedLearningPathQuery(PlanOwner.Studio(tenantId), slug), cancellationToken).ConfigureAwait(false);
     }
 
-    public Task<PagedResult<LearningPathListItemDto>> GetTenantPathsAsync(
+    // #11449 — the only caller is the enrol picker, which shows titles: the page the repository cuts (the newest) is listed by title, the id last.
+    public async Task<PagedResult<LearningPathListItemDto>> GetTenantPathsAsync(
         TenantId tenantId, LearningPathStatus? statusFilter, PageRequest page, CancellationToken cancellationToken)
-        => GetOwnedPathsAsync(PlanOwner.Studio(tenantId), statusFilter, page, cancellationToken);
+    {
+        var owned = await GetOwnedPathsAsync(PlanOwner.Studio(tenantId), statusFilter, page, cancellationToken).ConfigureAwait(false);
+        return owned with { Items = [.. owned.Items.ByName(p => p.Title, p => p.Id)] };
+    }
 
     public async Task<PagedResult<LearningPathListItemDto>> GetOwnedPathsAsync(
         PlanOwner owner, LearningPathStatus? statusFilter, PageRequest page, CancellationToken cancellationToken)

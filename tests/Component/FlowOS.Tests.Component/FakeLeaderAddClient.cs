@@ -7,7 +7,7 @@ namespace FlowOS.Tests.Component;
 // What the server says to the leader of a class in another space: a test sets the refusal, the leader's own people and the outcome of the booking.
 // The default has nobody to add and no refusal, which is what a viewer who is not a leader never reaches.
 internal sealed class FakeLeaderAddClient(
-    string? refusal = null, IReadOnlyList<LeaderAddStudent>? students = null, string spaceName = "Простір Дихання", int seatsLeft = 3) : ILeaderAddClient
+    string? refusal = null, IReadOnlyList<LeaderAddStudent>? students = null, string spaceName = "Простір Дихання", int seatsLeft = 3, bool phoneAllowed = true) : ILeaderAddClient
 {
     public int RefusalCalls { get; private set; }
     public List<Guid> AddedStudents { get; } = [];
@@ -22,7 +22,7 @@ internal sealed class FakeLeaderAddClient(
     }
 
     public Task<LeaderAddOptions> GetOptionsAsync(Guid slotId, PlatformActorId caller, string? search, CancellationToken cancellationToken)
-        => Task.FromResult(refusal is null ? new LeaderAddOptions(null, spaceName, seatsLeft, students ?? []) : LeaderAddOptions.Refused(refusal));
+        => Task.FromResult(refusal is null ? new LeaderAddOptions(null, spaceName, seatsLeft, students ?? [], phoneAllowed) : LeaderAddOptions.Refused(refusal));
 
     public Task<LeaderAddResult> AddStudentsAsync(Guid slotId, PlatformActorId caller, IReadOnlyCollection<Guid> studentActorIds, CancellationToken cancellationToken)
     {

@@ -80,6 +80,10 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // idempotency guard that makes a second tap and an outbox redelivery of OnlineJoined no-ops.
     public DateTimeOffset? OnlineJoinedAtUtc { get; private set; }
 
+    // #11577 layer 3 (D52-X43a) — the teacher whose class has NO studio marks «оплачено» herself when she is paid on the spot. A class with no studio has no order, so this is a fact on the booking, not a
+    // payment: nothing is charged, refunded or settled by it. Null: not marked; no backfill — no existing booking had the mark.
+    public DateTimeOffset? PaidOnSiteAtUtc { get; private set; }
+
     // #7328 — how the booking came to exist; SelfService (0) for every row that predates the column.
     public BookingSource Source { get; private set; }
 
@@ -272,22 +276,11 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // the in-app EventDetail path asked nothing, so a booking was created AND confirmed on a class that was
     // Cancelled or still a Draft. A default here would let every caller that has not been updated for this
     // change compile unchanged and silently opt out, which is the exact hole this parameter closes.
-    // #4787 — `bookerEmailNotConfirmed` is trailing/defaulted false, the same shape as `tenantBookingClosed`
-    // (#3745): Booking cannot reference Platform/Auth, so only a caller that resolves the acting user's
-    // FlowOSUser.EmailConfirmed itself can report the real fact — the self-service entry points
-    // (PublicBookingEndpoints' storefront POST, EventDetailClient.RegisterAsync). Admin/host-created and
-    // Telegram-bot bookings act on behalf of a client rather than the signed-in person's own account and are
-    // unaffected, exactly like tenantBookingClosed's own default.
-    // #5317 — `bookerHasVerifiedPhone` is the ESCAPE from the email gate one paragraph down, and trails
-    // and defaults false for the same reason as every flag above it: a caller that does not resolve it
-    // keeps today's behaviour exactly. It is a separate fact from `bookerPhoneNotConfirmed`, which folds
-    // in the host's opt-in switch and is therefore false both for a verified phone AND for a gate that is
-    // switched off — it cannot answer "is this number proven", only "must I refuse for it".
     // #6212 — `clientId` carries no PlatformActorId precondition: this aggregate never reads or requires
     // one, so a Subject built from a brand-new, still-unlinked CRM Client (#6213) is exactly as valid a
     // caller here as one built from a Client already linked to a signed-in PlatformActor. Whether the Client
     // is linked is a CRM-module fact this aggregate has no way to observe.
-    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false, bool bookerHasVerifiedPhone = false, ClassFormat slotFormat = ClassFormat.InPerson, AttendanceMode? attendanceMode = null)
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, bool bookerPhoneNotConfirmed = false, ClassFormat slotFormat = ClassFormat.InPerson, AttendanceMode? attendanceMode = null, bool slotIsRegularClass = false)
     {
         if (tenantSuspended)
         {
@@ -299,28 +292,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("tenant.booking_not_open");
         }
 
-        // #4787 — reverses #3665's "registration is deliberately NOT gated on confirmation": account
-        // CREATION is still ungated, but booking/enrolling now is. Checked before the instructor/status/time
-        // guards below for no particular ordering reason other than matching tenantBookingClosed's position.
-        //
-        // #5317 — a verified phone SATISFIES this gate. What the gate protects is that a booking reaches a
-        // real contact channel, not that one particular channel was used; since DEC-116 (ruling 3 is DEC-117's)/DEC-121 (its SMS-only ruling 2 is DEC-122's) the phone is
-        // the account KEY and the email collected after the code is explicitly OPTIONAL recovery. Refusing
-        // a person whose number is proven because a backup address is unproven refuses them for failing to
-        // do something the product told them was optional — and, worse, sends them to look for a
-        // confirmation link they never asked for. #5135 already carved out "no email at all" for this same
-        // reason; this is the other half of that carve-out, the case where an address was given and left
-        // unproven. The guarantee is unchanged for an account with neither channel proven: it still refuses.
-        if (bookerEmailNotConfirmed && !bookerHasVerifiedPhone)
-        {
-            throw new InvalidOperationException("booking.email_not_confirmed");
-        }
-
-        // #4788 — the same shape as the email gate one line up, and deliberately a SEPARATE flag rather
-        // than one "contactNotVerified": the two are refused for different reasons and the caller must
-        // be able to tell the person WHICH one to go and fix.
-        //
-        // Unlike email, the caller passes `true` here only when the host has switched the phone gate on
+        // #4788 — the caller passes `true` here only when the host has switched the phone gate on
         // (Registration:RequireVerifiedPhoneForBooking). Verifying a phone is free only through a
         // STUDIO's Telegram bot — every bot and binding in this product is tenant-owned — so a studio
         // that has not configured one offers its clients no way to satisfy this rule. Shipping it
@@ -345,6 +317,13 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         if (nowUtc >= slotStartUtc)
         {
             throw new InvalidOperationException("booking.class_already_started");
+        }
+
+        // #11190 (owner 22.11) — the trial price is for an ordinary group class and nothing else; a Series, a Masterclass and an Individual session are always the full price. The caller reports the slot's kind (Booking cannot
+        // reference Scheduling) and `slotIsRegularClass` defaults to false, so a caller that asks for a trial without saying the slot is a class is refused here, whatever its own lookup answered: the guard against a forged request.
+        if (trialRequested && !slotIsRegularClass)
+        {
+            throw new InvalidOperationException("trial.not_eligible_for_event_type");
         }
 
         if (trialRequested && hasPriorConfirmedBookingInDiscipline)
@@ -598,6 +577,35 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         AddEvent(new BookingConfirmed(TenantIdOrNull, Id, Subject, SlotId, MembershipId, IsTrial, nowUtc, IsDiscountedTrial, AttendanceMode));
     }
 
+    // D52-X17a (#11261, layer 2) — «Зарахувати» of a payment that arrived after the refusal's grace lapsed: the lapse took the seat back (BookingCancelled, reason `payment_failed`), the money came anyway and the host kept it, so the
+    // booking is given back. ONLY a booking the failed payment cancelled is given back — one a person, the host or a class cancellation ended stays ended (booking.not_cancelled_by_failed_payment). A class that has not begun needs a
+    // free seat (`remainingCapacity`, counted by the caller as for Confirm); one that has begun is given back without a seat check, the host marks attendance as always (owner, D52-X17a). The same event as a confirmation is raised,
+    // so the feed, the roster and the person's own screens, which learn of a booking from BookingConfirmed alone, show it again.
+    public void ReinstateAfterLateSettlement(int remainingCapacity, bool classHasBegun, DateTimeOffset nowUtc, ClassFormat slotFormat = ClassFormat.InPerson)
+    {
+        if (Status == BookingStatus.Confirmed)
+        {
+            return;
+        }
+
+        if (Status != BookingStatus.Cancelled || CancellationReasonCode != "payment_failed")
+        {
+            throw new InvalidOperationException("booking.not_cancelled_by_failed_payment");
+        }
+
+        var seatsApply = !classHasBegun && !(slotFormat == ClassFormat.Hybrid && AttendanceMode == AttendanceMode.Online);
+        if (seatsApply && remainingCapacity <= 0)
+        {
+            throw new InvalidOperationException("booking.class_is_full");
+        }
+
+        Status = BookingStatus.Confirmed;
+        ConfirmedAtUtc = nowUtc;
+        CancelledAtUtc = null;
+        CancellationReasonCode = null;
+        AddEvent(new BookingConfirmed(TenantIdOrNull, Id, Subject, SlotId, MembershipId, IsTrial, nowUtc, IsDiscountedTrial, AttendanceMode));
+    }
+
     // #7370 / DEC-233 item 4 — the person changes how they attend a hybrid class, until it starts. Moving to the hall needs a
     // seat of the hall (`remainingInPersonSeats` excludes this booking, which holds none while Online); moving online never
     // needs one. A class that is not hybrid has nothing to choose, and from the start on the choice is read-only.
@@ -773,6 +781,16 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         }
 
         PersonalLinkHash = tokenHash;
+    }
+
+    // The booking gives up its address, whatever its status: an archived generation of a stand state hands the token's hash to the next generation, and a cancelled booking cannot take a new link
+    // (IssuePersonalLink), so without this the old cancelled booking would keep the hash and the new one would get none. The return key hangs from the link and goes with it. Idempotent.
+    public void RevokePersonalLink()
+    {
+        PersonalLinkHash = null;
+        ReturnKeyHash = null;
+        ReturnKeySealedToken = null;
+        ReturnKeyExpiresAtUtc = null;
     }
 
     // One key per booking: a new checkout replaces the previous key. It is the booking's way back from the provider and nothing else.
@@ -1041,6 +1059,29 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         OnlineJoinedAtUtc = nowUtc;
         AddEvent(new OnlineJoined(TenantIdOrNull, Id, Subject, SlotId, nowUtc));
         return true;
+    }
+
+    // Only a held seat of a class with no studio (no tenant, the subject is the person) can be marked: a studio's booking is paid through its order, and a requested or cancelled one holds nothing to pay for.
+    // Marking twice keeps the first time — a second tap is not a second fact.
+    public void MarkPaidOnSite(DateTimeOffset nowUtc)
+    {
+        EnsureCanCarryPaidOnSiteMark();
+        PaidOnSiteAtUtc ??= nowUtc;
+    }
+
+    // The teacher took the mark back (a mistaken tap): the same booking, the same guards.
+    public void ClearPaidOnSite()
+    {
+        EnsureCanCarryPaidOnSiteMark();
+        PaidOnSiteAtUtc = null;
+    }
+
+    private void EnsureCanCarryPaidOnSiteMark()
+    {
+        if (TenantIdOrNull is not null || SubjectKind != BookingSubjectKind.PlatformActor || Status != BookingStatus.Confirmed)
+        {
+            throw new InvalidOperationException("booking.invalid_transition");
+        }
     }
 
     private void AddEvent(object @event)

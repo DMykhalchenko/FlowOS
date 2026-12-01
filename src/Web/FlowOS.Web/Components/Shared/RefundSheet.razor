@@ -25,7 +25,7 @@
         <dl class="rs-facts">
             <div class="rs-fact">
                 <dt>@AdminLocalizer["Payments.RefundSheet.Amount"]</dt>
-                <dd class="rs-amount">@AdminMoneyDisplay.Format(Payment.AmountKopecks)</dd>
+                <dd class="rs-amount">@AdminMoneyDisplay.Format(Payment.FigureKopecks)</dd>
             </div>
             @if (IsTerminal)
             {
@@ -46,11 +46,18 @@
         {
             <p class="rs-who" data-testid="refund-sheet-terminal-note">@AdminLocalizer["Payments.RefundSheet.TerminalNote"]</p>
         }
+        @if (IsLateSettlement)
+        {
+            @* D52-X17 (#11261, boards PaymentLateAfterFailure, DeskPaymentLateAfterFailure): one line says what happened and what each key does. *@
+            <p class="rs-who" data-testid="refund-sheet-late-note">@AdminLocalizer["Payments.CreditLate.Note"]</p>
+        }
         @if (_notice is not null)
         {
             <p class="rs-notice" role="alert" data-testid="refund-sheet-notice">@_notice</p>
         }
     </div>
+    @* From 768 px the dock is not drawn: the keys are the foot of the panel (#11653; an EnterOver sheet brings its own). *@
+    <FlowPanelActions />
 </FlowSheet>
 
 @code {
@@ -71,7 +78,43 @@
 
     [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
 
+    /// <summary>D52-X17 — the host kept a late payment («Зарахувати»); the owner closes the sheet and reloads its row. Where the owner names none, <see cref="OnSettled"/> stands for it.</summary>
+    [Parameter] public EventCallback OnCredited { get; set; }
+
     protected override void OnInitialized() => RefreshDock();
+
+    private bool IsLateSettlement => Payment.RefundReason == FlowOS.Modules.Payments.Domain.Aggregates.RefundOwedReason.LateSettlementAfterFailure;
+
+    private async Task CreditAsync()
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+
+        try
+        {
+            await PaymentClient.CreditLateSettlementAsync(TenantId, Payment.Id, CancellationToken.None);
+            _busy = false;
+            await (OnCredited.HasDelegate ? OnCredited : OnSettled).InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _busy = false;
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _busy = false;
+            Logger.LogError(ex, "Crediting late payment {PaymentId} from the sheet failed", Payment.Id);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        RefreshDock();
+    }
 
     public void Dispose() => Dock.Exit(_dockToken);
 
@@ -83,6 +126,10 @@
             new(label, "check", EventCallback.Factory.Create(this, SettleAsync), FlowOS.Web.Components.DockKeyKind.Primary, Enabled: !_busy),
         };
 
+        // D52-X17 (#11261): a payment that arrived after a refusal is kept or returned — «Повернути» (cell 1) and «Зарахувати» (cell 3).
+        if (IsLateSettlement)
+            keys.Add(new(AdminLocalizer["Payments.CreditLate.Key"].Value, "check", EventCallback.Factory.Create(this, CreditAsync), FlowOS.Web.Components.DockKeyKind.Primary, Enabled: !_busy));
+
         var context = new FlowOS.Web.Components.DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
         if (_dockToken != 0)
             Dock.Replace(_dockToken, context);
@@ -91,7 +138,8 @@
     }
 
     // #10937 M5 (boards RefundSheetTerminal, PaymentDetailTerminal) — a Tap-to-Phone charge goes back the same way: no cash/terminal choice, the refund starts through the terminal.
-    private bool IsTerminal => Payment.Provider == nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.MonobankTerminal);
+    // A row meant for the terminal but accepted by hand was never charged there (#11619).
+    private bool IsTerminal => Payment.AcceptedAt is null && Payment.Provider == nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.MonobankTerminal);
 
     private string Who => string.IsNullOrWhiteSpace(Payment.ClientDisplayName)
         ? Payment.Description
@@ -121,10 +169,10 @@
                 return;
             }
 
-            var result = await PaymentClient.SettleRefundAsync(TenantId, Payment.Id, amountKopecks: null, SettleReason, actor ?? TenantId.ToString(), CancellationToken.None);
+            var refund = await PaymentClient.SettleRefundAsync(TenantId, Payment.Id, amountKopecks: null, SettleReason, actor ?? TenantId.ToString(), CancellationToken.None);
             _busy = false;
 
-            switch (result)
+            switch (refund.Result)
             {
                 case HostSettleRefundResult.Confirmed:
                     await OnSettled.InvokeAsync();
@@ -132,11 +180,14 @@
                 case HostSettleRefundResult.ConfirmedInCash:
                 case HostSettleRefundResult.ConfirmedSameWayCashOff:
                 case HostSettleRefundResult.ConfirmedSameWayPartial:
-                    Notices.ShowToast(AdminLocalizer[RefundToastKey(result), AdminMoneyDisplay.Format(Payment.AmountKopecks)].Value);
+                    Notices.ShowToast(AdminLocalizer[RefundToastKey(refund.Result), AdminMoneyDisplay.Format(refund.ReturnedKopecks)].Value);
                     await OnSettled.InvokeAsync();
                     return;
                 case HostSettleRefundResult.Rejected:
                     _notice = AdminLocalizer["Payments.RefundRejected"];
+                    break;
+                case HostSettleRefundResult.RejectedInsufficientFunds:
+                    _notice = AdminLocalizer["Payments.RefundRejectedInsufficientFunds"];
                     break;
                 case HostSettleRefundResult.AwaitingVerification:
                     _notice = AdminLocalizer["Payments.RefundAwaitingVerification"];

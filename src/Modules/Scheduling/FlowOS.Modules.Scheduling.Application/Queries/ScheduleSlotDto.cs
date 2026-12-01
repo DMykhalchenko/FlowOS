@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
@@ -33,6 +34,8 @@ public sealed record ScheduleSlotDto(
     // without a second slot read. Null = no price set, 0 = free (ScheduleSlot.PriceKopecks' own meaning).
     long? PriceKopecks = null,
     bool ByInvitation = false,
+    // DEC-354 / #7673 — the leader's own switch, only. Whether a class is confidential is ClassConfidentiality's answer; the route of a booking asks this part of it.
+    bool Confidential = false,
     // #6978 — the FORMAT only. The meeting link is deliberately not a member of this shared DTO: every public
     // reader maps through it, and a link added here would reach all of them (DEC-163).
     string Format = "InPerson",
@@ -51,7 +54,9 @@ public sealed record ScheduleSlotDto(
     int? MinBookingsCount = null,
     int? MinBookingsHoursBefore = null,
     // DEC-236 item 4 / #7407 — «онлайн · не в залі»: a renter's class moved online, derived from the slot (ScheduleSlot.IsNotInHall), never stored.
-    bool NotInHall = false)
+    bool NotInHall = false,
+    // #11777 — the class is the practitioner's own (a teacher's class, whether held in a hall or not): the studio's pickers ask it with `Confidential` and the route flag to know the actor route holds the class.
+    bool OwnedByPractitioner = false)
 {
     public static ScheduleSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -69,6 +74,7 @@ public sealed record ScheduleSlotDto(
         slot.IncludeInPublicFeed,
         PriceKopecks: slot.PriceKopecks,
         ByInvitation: slot.ByInvitation,
+        Confidential: slot.IsConfidential,
         Format: slot.Format.ToString(),
         MovedOnlineAtUtc: slot.MovedOnlineAtUtc,
         OriginalStart: slot.OriginalStart,
@@ -77,7 +83,8 @@ public sealed record ScheduleSlotDto(
         AlarmSinceUtc: slot.AlarmSinceUtc,
         MinBookingsCount: slot.MinBookingsCount,
         MinBookingsHoursBefore: slot.MinBookingsHoursBefore,
-        NotInHall: slot.IsNotInHall);
+        NotInHall: slot.IsNotInHall,
+        OwnedByPractitioner: slot.Owner.Kind == SlotOwnerKind.Practitioner);
 }
 
 // One part of a class as the readers see it; the leader is the roster entry's id.

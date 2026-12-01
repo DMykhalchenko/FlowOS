@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 using FlowOS.Modules.Scheduling.Application.Hiding;
 
@@ -69,7 +70,7 @@ public sealed class GetPublicClassCalendarHandler
             var booked = await getConfirmedCount(slot.Id.Value).ConfigureAwait(false);
             result.Add(new PublicClassSlot(
                 slot.Id.Value, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc,
-                slot.Capacity ?? 0, booked, PublicClassStatus.Open, slot.PriceKopecks,
+                slot.Capacity ?? 0, (slot.Capacity ?? 0) - ClassConfidentiality.SeatsToShow(slot.IsConfidential, slot.Capacity ?? 0, (slot.Capacity ?? 0) - booked), PublicClassStatus.Open, slot.PriceKopecks,
                 GetAvailableSlotsHandler.InstructorName(slot.InstructorId, namesById),
                 GetAvailableSlotsHandler.ImageUrl(slot.CoverImageUrl, slot.HallId?.Value, photoUrlsByHallId),
                 slot.Description,
@@ -79,7 +80,8 @@ public sealed class GetPublicClassCalendarHandler
                 slot.HallId?.Value,
                 EventType: slot.EventType.ToString(),
                 Format: slot.Format.ToString(),
-                BookingOpenedAtUtc: slot.BookingOpenedAtUtc));
+                BookingOpenedAtUtc: slot.BookingOpenedAtUtc,
+                Confidential: slot.IsConfidential));
         }
 
         return result;
@@ -150,4 +152,7 @@ public sealed record PublicClassSlot(
     bool InstructorNameableInMarkup = true,
     // #10148 — when the class was published (first opened for booking), straight off ScheduleSlot.BookingOpenedAtUtc; null for a class opened before the field existed. Says Offer.validFrom in the
     // Event markup; absent means the markup has no validFrom (nothing is filled backwards).
-    DateTimeOffset? BookingOpenedAtUtc = null);
+    DateTimeOffset? BookingOpenedAtUtc = null,
+    // #7673 (D49-D12, D52-X10 Q3) — a confidential class on a public surface is one bit, «Є місця» / «Запис закрито», and no counter. The producer has already collapsed the count (it reports the whole capacity as free
+    // while the class is open), so a view that forgets this flag still shows no registered number; the flag lets a view draw the bit instead of a number of seats.
+    bool Confidential = false);

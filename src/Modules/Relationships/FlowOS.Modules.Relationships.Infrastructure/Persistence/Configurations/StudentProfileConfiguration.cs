@@ -60,6 +60,16 @@ internal sealed class StudentProfileConfiguration : IEntityTypeConfiguration<Stu
         // DEC-391 — the choice per channel; the value is the account's, read where it is shown.
         b.Property(p => p.ShareContactPhone).HasColumnName("share_contact_phone").IsRequired();
         b.Property(p => p.ShareContactEmail).HasColumnName("share_contact_email").IsRequired();
+        // D52-V1 — the same choice for spaces. The default of an existing row lives in the migration only: a model default of true would swallow an explicit false (EF reads false as unset).
+        b.Property(p => p.ShareContactPhoneWithSpaces).HasColumnName("share_contact_phone_with_spaces").IsRequired();
+        b.Property(p => p.ShareContactEmailWithSpaces).HasColumnName("share_contact_email_with_spaces").IsRequired();
+
+        // DEC-422 item 7 — the one-time offer. null = never offered. A STRING, stated here: the numbers carry no storage meaning. No model default, no migration default: null is the value of every existing row.
+        b.Property(p => p.ContactOffer)
+         .HasConversion<string>()
+         .HasMaxLength(16)
+         .HasColumnName("contact_offer");
+        b.Property(p => p.ContactOfferedAtUtc).HasColumnName("contact_offered_at");
 
         b.HasIndex(nameof(StudentProfile.ActorId))
          .IsUnique()

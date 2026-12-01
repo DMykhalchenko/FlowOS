@@ -182,7 +182,7 @@ discipline), so the visitor is told which lever to pull rather than that "the fi
 **Clear filter** key stays (it now also clears `q`).
 
 **Supply-side epilogue carries the intent.** The link becomes
-`/account/sign-in?mode=register&intent=teach`. `intent` is the registration-door contract the epic's #6672
+`/account/sign-in?intent=teach`. `intent` is the registration-door contract the epic's #6672
 defines for every public CTA, and this page only *emits* it. #6673 made the door read it (see
 [`../account/sign-in/spec.md`](../account/sign-in/spec.md) → *Registration intent*). `source=practitioner-directory`
 was dropped in the same change: nothing ever read it, and `signup_complete` now carries `intent` in its place.
@@ -277,6 +277,8 @@ therefore widens the window and the chip applies to it again.
 **«Усі».** Teachers and spaces in one list, ordered by the start of the nearest class (earliest first; a card with no class after all
 that have one; ties by name). The order is data, not drawing — the board shows no rule. «Усі» carries the city picker and the chips;
 the name search, the discipline filter and the amenity filter narrow one list each and appear only under their own cell.
+
+**«Викладачі» and «Навч. простори».** Each reads by the name on the card — case-insensitive, the id last (#11449). The window of the first 24 is cut from that order, so *which* teachers it holds is the same on every read; it was cut from the order of an id (a Guid), and the page then re-sorted only «Усі». The JSON search (`GET /practitioners/search`) pages over the same sequence.
 
 **Heading and grid.** The board draws «Каталог» as a visible `h1` again (34 px phone, 48 px desktop) — this overrides #6706's `sr-only`
 title. From 1024 px the cards sit three across (`repeat(3, minmax(0,1fr))`, shell up to 1200 px); under it, one column.
@@ -534,8 +536,8 @@ but it now **speaks to the supply side of the feed on screen**, and is **centred
 
 | Feed | Prompt | Key | Destination |
 |---|---|---|---|
-| **Викладачі** | `Directory.ForPractitioners.Prompt` — unchanged | `Directory.ForPractitioners.Action` — «Створити профіль» | `/account/sign-in?mode=register&intent=teach` |
-| **Навч. простори** | `Directory.ForSpaces.Prompt` — «Маєте навчальний простір? Каталог відкритий для нових просторів.» / *Run a learning space? The catalog is open to new spaces.* | `Directory.ForSpaces.Action` — «Відкрити простір» / *Open a space* | `/account/sign-in?mode=register&intent=host` |
+| **Викладачі** | `Directory.ForPractitioners.Prompt` — unchanged | `Directory.ForPractitioners.Action` — «Створити профіль» | `/account/sign-in?intent=teach` |
+| **Навч. простори** | `Directory.ForSpaces.Prompt` — «Маєте навчальний простір? Каталог відкритий для нових просторів.» / *Run a learning space? The catalog is open to new spaces.* | `Directory.ForSpaces.Action` — «Відкрити простір» / *Open a space* | `/account/sign-in?intent=host` |
 
 `intent=host` is the door's existing contract (#6673, [`../account/sign-in/spec.md`](../account/sign-in/spec.md) →
 *Registration intent*: «Відкриємо ваш простір»); this page only emits it, exactly as it emits `teach`. Weight
@@ -816,7 +818,7 @@ banner, not a sticky CTA, not a card, and not a new route.
 | Property | Value |
 |---|---|
 | Position | last child of `.pd-shell`, after the active feed |
-| Destination | `/account/sign-in?mode=register&intent=teach` under Викладачі, `…&intent=host` under Навч. простори (#6720; `intent` added #6675; `source` dropped #6673) |
+| Destination | `/account/sign-in?intent=teach` under Викладачі, `…&intent=host` under Навч. простори (#6720; `intent` added #6675; `source` dropped #6673) |
 | Weight | secondary key (`.pd-key`), never a filled primary |
 | Copy keys | `Directory.ForPractitioners.Prompt`, `Directory.ForPractitioners.Action`; `Directory.ForSpaces.Prompt`, `Directory.ForSpaces.Action` (#6720) |
 
@@ -849,7 +851,7 @@ the markup** so the funnel stays measurable if the markup moves. Two facts about
   `email`/`fullname`/`phone`/`invite`/`studio`, and a grep for `source|src|from|ref` returns nothing
   (controlled against `invite`, which the same pattern finds). This marker establishes the shape; a
   second funnel should follow it rather than invent a parallel one.
-- The link points at `/account/sign-in?mode=register`, **not** at `/account/register`, on purpose.
+- The link points at `/account/sign-in`, **not** at `/account/register`, on purpose.
   `RegisterPage` is a redirect that forwards a fixed allow-list of query parameters
   (`error`, `email`, `fullname`, `phone`, `invite`) and then `NavigateTo(..., replace: true)` — an
   unknown `source` would be **silently dropped before analytics ever saw it**, and the funnel would
@@ -858,7 +860,7 @@ the markup** so the funnel stays measurable if the markup moves. Two facts about
 
 **The strongest case AGAINST this change, stated rather than left to be discovered.** A route to
 registration already reaches this page: `LandingLayout` renders «Почати» as
-`<a class="lp-btn lp-btn-primary" href="/account/sign-in?mode=register">` in the public header, on
+`<a class="lp-btn lp-btn-primary" href="/account/sign-in">` in the public header, on
 every public page including this one (`LandingLayout.razor:39`, measured 2026-09-02). So #4966's
 phrasing — *"no route to creating a profile"* — is **not accurate**, and anyone re-reading this
 decision should know that before weighing it.

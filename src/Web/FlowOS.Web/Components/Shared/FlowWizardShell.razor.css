@@ -3,8 +3,8 @@
 .wiz-eyebrow { margin: 0 0 8px; font-size: 12px; letter-spacing: .04em; color: var(--sumi-3); }
 .wiz[data-mode="EditOverview"] .wiz-eyebrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }
 .wiz-eyebrow-aside { font-variant-numeric: tabular-nums; }
-/* Boards EventForm / NewSpace (#10119): below 1024 px the create eyebrow is two 12/600 items, the name at the left and «крок N з M» at the right edge; the separator is for the one-line desktop eyebrow. */
-@media (max-width: 1023.98px) {
+/* Boards EventForm / NewSpace (#10119): below the wide frame (D52-X18) the create eyebrow is two 12/600 items, the name at the left and «крок N з M» at the right edge; the separator is for the one-line desktop eyebrow. */
+@container wizhost (max-width: 1163.98px) {
     .wiz[data-mode="Create"] .wiz-eyebrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; color: var(--sumi-2); }
 }
 .wiz-eyebrow-sep { display: none; }
@@ -28,7 +28,8 @@
 /* The steps list and the live card are drawn from 1024 px only (boards DeskWizard, DeskWizPay, DeskWizReq; #9483). */
 .wiz-steps, .wiz-preview { display: none; }
 
-@media (min-width: 1024px) {
+/* D52-X18 (#11275): the three zones — steps, form, live card — are drawn only where the page really has the room: a CONTENT width of 1164 px (a 1280 px window less the rail and its gap, 116 px; a 15 px classic scrollbar of a desktop browser moves it 15 px later), as the card's container query below. From 768 to 1279 px a wizard or an editor is one column, centred, up to 640 px, with the keys at the foot of the column and the rail kept; the breakpoint scale (600 / 768 / 1024) has no value for it, so the width is the content's, not the viewport's. */
+@container wizhost (min-width: 1164px) {
     /* Three zones under the eyebrow: the steps (also the progress, so the bars go), the form, the live card. The head's children are placed straight on the grid. */
     .flow-create-view.wiz {
         grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
@@ -88,7 +89,7 @@
 
 /* The live card needs room: it is drawn when the PAGE's own width has it (a container query on `.flow-content`, app.css — the breakpoint scale is 600 / 768 / 1024 and a viewport value off it is not allowed; the width of the content is
    the viewport less the rail). Narrower, the form keeps the width and the card is not drawn. */
-@container wizhost (min-width: 1100px) {
+@container wizhost (min-width: 1164px) {
     .flow-create-view.wiz--preview {
         grid-template-columns: minmax(200px, 280px) minmax(0, 1fr) minmax(300px, 380px);
     }

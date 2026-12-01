@@ -69,7 +69,7 @@ public sealed class ClassMoneyClient : IClassMoneyClient
                     .FindAsync(new PaymentId(row.Item.SubjectId), new TenantId(row.Item.TenantId!.Value), cancellationToken)
                     .ConfigureAwait(false);
                 if (payment is not null)
-                    owed.Add((row.SlotId!.Value, payment.AmountKopecks));
+                    owed.Add((row.SlotId!.Value, (await PaymentDto.FromAsync(payment, payments, cancellationToken).ConfigureAwait(false)).FigureKopecks));
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

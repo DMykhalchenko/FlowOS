@@ -36,6 +36,7 @@ internal static class EmailLetterMoodMap
 
         // 2 · ЗВЕРШЕНО — a finished thing. No CTA, whatever the resolver says.
         ["booking.confirmed"] = EmailLetterMood.Settled,
+        [BookingConfirmedNotificationHandler.StudioLessTemplateKey] = EmailLetterMood.Settled,
         ["payment.host_received"] = EmailLetterMood.Settled,
         [PrivacyNotificationTemplateKeys.ExportCompleted] = EmailLetterMood.Settled,
         [PrivacyNotificationTemplateKeys.DeletionCompleted] = EmailLetterMood.Settled,
@@ -77,6 +78,7 @@ internal static class EmailLetterMoodMap
         // falls back to plain text. Each is something about the subject's OWN account that moved (Movement, a call to Settings), except the receipt, which has
         // settled and asks for nothing (Settled — no call to action by rule).
         [SubscriptionNotificationTemplateKeys.TrialExtended] = EmailLetterMood.Movement,
+        [SubscriptionNotificationTemplateKeys.GraceGranted] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.ChargeRetryRequested] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.DunningStopped] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.DunningRestarted] = EmailLetterMood.Movement,
@@ -107,6 +109,7 @@ internal static class EmailLetterMoodMap
         // #5623 — a class you're booked on is coming up; the letter's whole point is its CTA back to the
         // class. ВІКНО, same as the class-closed and waitlist-promoted reminders above.
         ["booking.reminder.upcoming"] = EmailLetterMood.Window,
+        ["booking.reminder.leader"] = EmailLetterMood.Window,
 
         // 5 · ЧЕРГА — a duty with a clock someone else set.
         [PrivacyNotificationTemplateKeys.ExportRequested] = EmailLetterMood.Queue,
@@ -165,8 +168,10 @@ internal static class EmailLetterMoodMap
         // the same facts in a sentence, which is what a fact block re-presents in a form you can scan. The sum is the `Price` row the shell already draws
         // (Numeric); the payer's own «Оплату отримано» key does not exist yet (D50-S1 produces it), so no key lists a payment-number row.
         ["booking.confirmed"] = [new("ClassName"), new("When"), new("Where")],
+        [BookingConfirmedNotificationHandler.StudioLessTemplateKey] = [new("ClassName"), new("When"), new("Where"), new("Price", Kind: EmailLetterFactKind.Numeric)],
         ["booking.participant_cancelled"] = [new("ClassName"), new("When"), new("Where")],
         ["booking.reminder.upcoming"] = [new("ClassName"), new("When")],
+        ["booking.reminder.leader"] = [new("ClassName"), new("When")],
         ["booking.class_moved_online"] = [new("ClassName"), new("When")],
         ["booking.class_moved_pending"] = [new("ClassName"), new("When")],
         ["booking.class_new_time"] = [new("ClassName"), new("When")],

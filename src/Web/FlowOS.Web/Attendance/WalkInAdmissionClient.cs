@@ -96,7 +96,7 @@ public sealed class WalkInAdmissionClient : IWalkInAdmissionClient
         // #7480 / DEC-276 item 4, DEC-281 — a person at a practitioner's class in a studio's hall must have an account and a code: the studio
         // has no client list for it (D27-G1), and a typed name or a picked client of the studio would put the person in the studio's CRM.
         // The phone-and-code add (ConductorPhoneAddClient) is the way in; this one is refused before anything is written.
-        if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId))
+        if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId, detail.Confidential))
             return WalkInAdmissionResult.Failed(AccountRequired);
 
         // Everything that can refuse comes BEFORE anything is written: who may conduct, whether the class is open to be marked,

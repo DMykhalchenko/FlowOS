@@ -61,6 +61,7 @@ file sealed class StuckAwarePaymentRepository : IPaymentRepository
     public Task<IReadOnlyList<Payment>> GetRefundOwedAsync(int skip, int take, CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<Payment>> GetLapsedFailuresAsync(DateTimeOffset failedBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>([]);
+    public Task<Payment?> FindUnconfirmedRefundOfAsync(TenantId tenantId, PaymentId originalId, CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<Payment>> GetStuckRefundsAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(Stuck.Take(take).ToList());
     public Task<IReadOnlyList<Payment>> GetByClientAsync(PaymentClientId clientId, CancellationToken ct)
@@ -123,6 +124,45 @@ public sealed class RefundRailRoutingTests
         await env.LiqPay.Received(1).RefundAsync(
             Arg.Is<RefundReference>(r => r.ChargeOrderRef == env.Original.ProviderOrderRef), 10000, Arg.Any<CancellationToken>());
         await env.Monobank.DidNotReceiveWithAnyArgs().RefundAsync(default!, default, default);
+    }
+
+    // #10937 layer 7 — «Unknown» is waited out for the configured time and no longer: then the attempt is flagged for the host and stays Pending (it holds the refund slot, the money may have left).
+    [Fact]
+    public async Task AnAttemptTheProviderStillCannotConfirm_IsFlaggedForTheHost_OnlyOnceTheConfiguredTimeHasPassed()
+    {
+        var env = await EnvAsync(PaymentProvider.LiqPay);
+        var attempt = Payment.CreateRefundAttempt(Tenant, env.Original.OrderId, env.Original, 10000,
+            $"{env.Original.ProviderOrderRef}:refund:{Guid.NewGuid():N}", "host_settled", Now);
+        await env.Payments.AddAsync(attempt, CancellationToken.None);
+        env.Stuck.Add(attempt);
+        env.LiqPay.CheckStatusAsync(Arg.Any<RefundReference>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new RefundResult(RefundOutcome.Unknown)));
+
+        await env.Reconciler.HandleAsync(
+            new ReconcileStuckRefundsCommand(Now.AddHours(23), TimeSpan.FromMinutes(30), UnconfirmedAfter: TimeSpan.FromHours(24)), CancellationToken.None);
+        Assert.Null(attempt.RefundUnconfirmedAt);
+
+        await env.Reconciler.HandleAsync(
+            new ReconcileStuckRefundsCommand(Now.AddHours(25), TimeSpan.FromMinutes(30), UnconfirmedAfter: TimeSpan.FromHours(24)), CancellationToken.None);
+
+        Assert.Equal(Now.AddHours(25), attempt.RefundUnconfirmedAt);
+        Assert.Equal(PaymentStatus.Pending, attempt.Status);
+    }
+
+    [Fact]
+    public async Task AnAttemptTheProviderCannotConfirm_IsNeverFlagged_WhenNoTimeIsConfigured()
+    {
+        var env = await EnvAsync(PaymentProvider.LiqPay);
+        var attempt = Payment.CreateRefundAttempt(Tenant, env.Original.OrderId, env.Original, 10000,
+            $"{env.Original.ProviderOrderRef}:refund:{Guid.NewGuid():N}", "host_settled", Now);
+        await env.Payments.AddAsync(attempt, CancellationToken.None);
+        env.Stuck.Add(attempt);
+        env.LiqPay.CheckStatusAsync(Arg.Any<RefundReference>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new RefundResult(RefundOutcome.Unknown)));
+
+        await env.Reconciler.HandleAsync(new ReconcileStuckRefundsCommand(Now.AddDays(30), TimeSpan.FromMinutes(30)), CancellationToken.None);
+
+        Assert.Null(attempt.RefundUnconfirmedAt);
     }
 
     // A rail with no implementation must REFUSE, not fall through to whichever provider happens to be

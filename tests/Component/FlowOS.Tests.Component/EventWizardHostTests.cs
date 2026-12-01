@@ -74,6 +74,17 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         Assert.Equal(["Cancel", "Draft", "Next"], KeyLabels());
     }
 
+    // #11697 — the schedule import reads a studio's schedule: a person with no studio is not offered it, a studio host is.
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public void TheScheduleImportLink_IsOfferedOnlyToAPersonWithAStudio(bool noStudio, int links)
+    {
+        var cut = Render<EventWizardHost>(p => p.Add(x => x.NoStudio, noStudio));
+
+        Assert.Equal(links, cut.FindAll("a.wzt-import").Count);
+    }
+
     [Fact]
     public async Task Next_GoesForward_AndBack_GoesBack()
     {
@@ -542,5 +553,128 @@ public sealed class EventWizardHostTests : FlowOSTestContext
 
         Assert.Contains("2", cut.Find(".wzo-mb-row--count").TextContent);
         Assert.DoesNotContain("5", cut.Find(".wzo-mb-row--count").TextContent);
+    }
+
+    // ── D47-P3 (#10828 layer 3d-3): the time field of step 2 strikes what the hall has taken on the chosen day ──
+
+    private FakeHallBusyClient HallBusy => (FakeHallBusyClient)Services.GetRequiredService<FlowOS.Web.Leasing.IHallBusyClient>();
+
+    [Fact]
+    public async Task StepTwo_AsksTheHallForTheChosenDay_AndTheTimeFieldStrikesTheTakenChips()
+    {
+        HallBusy.TakeEveryDay(new TimeOnly(18, 0), new TimeOnly(18, 45), "Pilates для спини");
+        var cut = RenderLimited(answer: null);
+        await NameItAsync(cut);
+
+        await PressAsync(cut, 2);
+
+        var asked = Assert.Single(HallBusy.Asked);
+        Assert.Equal(OneHall[0].Id, asked.Hall);
+        Assert.Null(asked.Excluded);
+        cut.Find(".ftf-trigger").Click();
+        cut.FindAll(".ftf-period")[2].Click();
+        var taken = cut.FindAll(".ftf-chip").First(c => c.TextContent == "18:15");
+        Assert.Contains("ftf-chip--busy", taken.ClassList);
+        Assert.Equal("true", taken.GetAttribute("aria-disabled"));
+        // The wizard's default length is 60 minutes: 17:30 would run into the class at 18:00.
+        Assert.Contains("ftf-chip--cross", cut.FindAll(".ftf-chip").First(c => c.TextContent == "17:30").ClassList);
+    }
+
+    // A day the hall has answered for is not asked again when the person goes back and forth.
+    [Fact]
+    public async Task ADayAlreadyAnswered_IsNotAskedAgain()
+    {
+        var cut = RenderLimited(answer: null);
+        await NameItAsync(cut);
+
+        await PressAsync(cut, 2);
+        await PressAsync(cut, 0);
+        await PressAsync(cut, 2);
+
+        Assert.Single(HallBusy.Asked);
+    }
+
+    // No hall, no ask: a class that has not chosen where it is (or is online) has nothing to strike out.
+    [Fact]
+    public async Task WithNoHall_NothingIsAsked_AndNoChipIsMarked()
+    {
+        var cut = Render<EventWizardHost>(p => p.Add(x => x.OwnerTenant, TenantId.New()));
+        await NameItAsync(cut);
+
+        await PressAsync(cut, 2);
+
+        Assert.Empty(HallBusy.Asked);
+        cut.Find(".ftf-trigger").Click();
+        Assert.Empty(cut.FindAll(".ftf-chip--busy"));
+        Assert.Empty(cut.FindAll(".ftf-legend"));
+    }
+
+    // The marks are advice: a read that fails draws none and the step still works.
+    [Fact]
+    public async Task AFailedRead_DrawsNoMarks_AndTheStepStillWorks()
+    {
+        HallBusy.Throws = true;
+        var cut = RenderLimited(answer: null);
+        await NameItAsync(cut);
+
+        await PressAsync(cut, 2);
+
+        Assert.Equal("When", cut.Find("h1").TextContent);
+        cut.Find(".ftf-trigger").Click();
+        Assert.Empty(cut.FindAll(".ftf-chip--busy"));
+        Assert.Empty(cut.FindAll(".ftf-legend"));
+    }
+
+    // D52-X42: a series asks the hall for EVERY chosen day, and the field says on how many of them a time is taken.
+    [Fact]
+    public async Task ASeries_AsksEveryChosenDay_AndTheDaysLineCountsThem()
+    {
+        HallBusy.TakeEveryDay(new TimeOnly(18, 0), new TimeOnly(18, 45), "Pilates для спини");
+        var cut = RenderLimited(answer: null);
+        await NameItAsync(cut);
+        await PressAsync(cut, 2);
+
+        // A weekday pill and a span of four weeks: the same weekday, four times (the days the rule draws).
+        await cut.InvokeAsync(() => cut.FindAll(".wzdy-pill")[0].Click());
+        await cut.InvokeAsync(() => cut.FindAll(".wzdy-chip").Single(c => c.TextContent == "4 weeks").Click());
+
+        Assert.True(HallBusy.Asked.Select(a => a.Day).Distinct().Count() > 1);
+        cut.Find(".ftf-trigger").Click();
+        cut.FindAll(".ftf-period")[2].Click();
+        cut.FindAll(".ftf-chip").First(c => c.TextContent == "18:15").Click();
+        Assert.Matches(@"^Taken on (\d+) of \1 days: ", cut.Find(".ftf-err").TextContent.Trim());
+        Assert.DoesNotMatch(@"^Taken on 1 of 1 days", cut.Find(".ftf-err").TextContent.Trim());
+    }
+
+    // D52-X42: the evening tab begins at the host's «Вечір з»; it is read once per hall.
+    [Fact]
+    public async Task TheHostsEveningFrom_MovesTheEveningTab_AndIsReadOncePerHall()
+    {
+        HallBusy.EveningFrom = 19 * 60;
+        var cut = RenderLimited(answer: null);
+        await NameItAsync(cut);
+
+        await PressAsync(cut, 2);
+        await PressAsync(cut, 0);
+        await PressAsync(cut, 2);
+
+        Assert.Single(HallBusy.EveningAsked);
+        cut.Find(".ftf-trigger").Click();
+        cut.FindAll(".ftf-period")[2].Click();
+        Assert.Equal("19:00", cut.FindAll(".ftf-chip")[0].TextContent);
+    }
+
+    // No terms, no «Вечір з»: the evening begins at 17:00.
+    [Fact]
+    public async Task WithNoTerms_TheEveningBeginsAtSeventeen()
+    {
+        var cut = RenderLimited(answer: null);
+        await NameItAsync(cut);
+
+        await PressAsync(cut, 2);
+
+        cut.Find(".ftf-trigger").Click();
+        cut.FindAll(".ftf-period")[2].Click();
+        Assert.Equal("17:00", cut.FindAll(".ftf-chip")[0].TextContent);
     }
 }

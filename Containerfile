@@ -69,7 +69,13 @@ COPY --from=projects /projects/ ./
 # graph WITHOUT it, `--no-restore` publish then honours that graph, and the published image silently
 # loses the script `App.razor` loads: a blank app, from a build that succeeds and a CI that is green
 # (CI does not build this file at all). Measured, not reasoned: 448 files published against 454.
-RUN dotnet restore FlowOS.sln -p:RequiresAspNetWebAssets=true
+#
+# `-r linux-x64` (#11148): restore must carry the SAME runtime identifier as the publish below, or the
+# `--no-restore` publish fails NETSDK1047 (the assets file has no target for the RID). Without a RID the
+# publish carries every `runtimes/<rid>/` native asset of every package (win, osx, musl, loongarch):
+# 229 MB published, 125 MB of it natives that never run in this Debian image. The runtime stage below is
+# linux-x64 Debian; an arm64 host needs this RID and the base-image tag changed together.
+RUN dotnet restore FlowOS.sln -r linux-x64 -p:RequiresAspNetWebAssets=true
 
 COPY src/ ./src/
 # tests/ is deliberately NOT copied here: the only reason it was ever in the build stage was to let
@@ -78,9 +84,6 @@ COPY src/ ./src/
 # Governed runtime config (e.g. config/trust/weights.neutral-v1.json) — referenced by Web csproj
 # <Content Include> and packaged into the publish output (DEC-030 A).
 COPY config/ ./config/
-# Solar icon registry embedded as a resource by FlowOS.Web.csproj (TRC-ICON-ADAPTER-001).
-# Only this file is needed from docs/ — targeted copy keeps build context minimal.
-COPY docs/ui/icon-registry.solar.reference.json ./docs/ui/icon-registry.solar.reference.json
 # Release changelog (#6974): FlowOS.Web.csproj embeds docs/changelog/*.md for /me/whats-new. Without this COPY the
 # glob matches nothing and the page silently shows "no updates yet" — the build still succeeds. The COPY
 # itself fails when docs/changelog is absent from the context (.containerignore re-includes it).
@@ -93,6 +96,9 @@ COPY docs/help/articles/ ./docs/help/articles/
 # answers 404 as if no guide were published — the build still succeeds (staging 13.11: a published guide, /guides 404). The COPY
 # itself fails when docs/guides is absent from the context (.containerignore re-includes it).
 COPY docs/guides/ ./docs/guides/
+# Link-card wordmark (#7545): FlowOS.Web.csproj embeds the brand's wordmark-mono.svg so the server-drawn cards use the canonical mark and not a copy of its path. Without this COPY the csproj
+# fails with CS1566 (staging 24.11: container-build). Targeted: the brand folder holds sample rasters the image does not need.
+COPY docs/ui/components/FlowWordmark/brand/wordmark-mono.svg ./docs/ui/components/FlowWordmark/brand/wordmark-mono.svg
 
 # The `test -f` is the guard for the paragraph above, and it is part of THIS RUN deliberately: it must
 # fail the build, and a separate RUN would both weaken that and re-introduce DL3059. If the property
@@ -115,7 +121,7 @@ COPY docs/guides/ ./docs/guides/
 # as is the FLOWOS_VERSION env below. Restoring the old stamping would mean putting this ARG back
 # above the restore, which is the defect this comment is about.
 ARG VERSION
-RUN dotnet publish ./src/Web/FlowOS.Web/FlowOS.Web.csproj -c Release -o /app/publish --no-restore \
+RUN dotnet publish ./src/Web/FlowOS.Web/FlowOS.Web.csproj -c Release -r linux-x64 --self-contained false -o /app/publish --no-restore \
     -p:InformationalVersion=${VERSION} \
     && test -f /app/publish/wwwroot/_framework/blazor.web.js
 
@@ -159,5 +165,16 @@ ENV ASPNETCORE_URLS=http://+:8080
 ARG VERSION
 ENV FLOWOS_VERSION=${VERSION}
 EXPOSE 8080
+
+# Non-root (#11148). The aspnet image ships the `app` user (uid 1654, .NET 8+); nothing below needs root, and
+# a compromised process should not be root in the container. Every path the app WRITES is under /var/flowos
+# (appsettings.json: the DataProtection key ring, Media, Privacy:Export and Signing:Artifacts filesystem
+# roots) — created and handed to `app` here so a fresh volume mounted over one inherits that ownership.
+# VOLUMES THAT ALREADY EXIST are root-owned and keep it: the deploy composes mount dp-keys and media with
+# `:U` (flowos-ops, same issue) so podman chowns them at start — that change has to be live BEFORE this image.
+# Nothing under /app is written at runtime (it is read-only for `app`); a new write path belongs under /var/flowos.
+RUN mkdir -p /var/flowos/dp-keys /var/flowos/media /var/flowos/privacy-exports /var/flowos/signed-artifacts \
+    && chown -R app:app /var/flowos
+USER app
 
 ENTRYPOINT ["dotnet", "FlowOS.Web.dll"]

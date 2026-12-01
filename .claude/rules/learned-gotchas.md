@@ -24,54 +24,53 @@ dropped at the weekly review.
 
 ## Entries
 
-### A bind-mounted key file that was missing at container start is an EMPTY DIRECTORY, and a passing deploy does not show otherwise
-- **Symptom:** the daemon's `secrets propose` died in sops: «failed to load age identities … SOPS_AGE_KEY_FILE», no key loaded at all (flowos-ops#3049).
-- **Cause / check:** compose mounts the host's `keys.txt` as `/run/age/keys.txt`; absent at start, the engine made a directory (Jun 29). `ls -ld` the host path, and `podman exec <daemon> ls -ld /run/age/keys.txt`. Deploys passed meanwhile: the apply scripts decrypt on the operator's machine, not in the daemon.
-- 2026-11-21 · owner (measured), Tesseract
+### A class in a rented hall carries the HALL's tenant, so «is it mine / who owns / who is paid» answers wrong
+- **Cause / check:** the slot has the hall studio's `TenantId`, its booking is actor-keyed and its money the teacher's, so `TenantId is null` and `FindByLinkedActorAsync` mislead (#11704, #11737, #11718). Check each such branch with a fixture: tenant + `SlotOwnerKind.Practitioner` + `Booking.CreateForActorOnTenantSlot`.
+- 2026-11-29 · Brushka, Tesseract
+
+### A new Payment transition to Completed, or a new member on a public read model, trips guards the build never shows
+- **Symptom:** `Payment.CreditLateSettlement` (RefundOwed → Completed) failed five Architecture tests (settlement-event, outcome-coverage and consumer-census guards); a `Confidential` member on `PublicSlotDto` failed `StudentFacingReadModelsCarryNoOtherPersonGuardTests`.
+- **Cause / check:** the guards parse `Payment.cs` for every transition to Completed/Accepted: each event needs a consumer or a `Classifications` line, a real settlement a `MembershipGrantOnSettlementHandler` subclass, the census JSON is regenerated with `FLOWOS_REGENERATE_CENSUS=1`; a public read model lists reviewed members in `Allowed`. Keep a transition `void`: a `public bool` body joins the previous method in the guard's text split (#11263). Run the WHOLE Architecture project.
+- 2026-11-23 · Brushka
+
+### Guards refuse by command shape, as a whole — and the way round is not the override
+- **Symptom:** `grep … --include=*` and `sed 's/.*//' …` → «would read or send …, a credential or key file»; `… && git branch -D <current>` ran nothing; `rm -r $dir` refused though `$dir` was in the scratchpad; «auto mode classifier gave no verdict … without its leading cd»; the `FLOWOS_DANGER_GUARD_OFF=1` retry denied though the user had said to delete.
+- **Cause / check:** a guard reads the literal command before it starts, so a chain with one refused part never ran — read the state before the next step. `git grep -n … -- <dir>`; a fresh directory from `mktemp -d` instead of `rm -r`; absolute paths, no leading `cd`; never name the current branch in `-D`; scratch probes in the scratchpad, never in `tests/` (`git clean -f -- <that path>`, flowos-ops#3115); never the override.
+- 2026-11-23 … 11-29 · Brushka, Tesseract, retro-improver
 
 ### A secret reaches a log, a test failure or a transcript through a place nobody thought of as output
-- **Symptom:** found in review of flowos-ops#3005–#3019: a `record` that holds a value prints it in every `ToString` and assertion message; a failed `sops --extract` built its error from stdout, which IS the value; `^…$` in .NET accepts a trailing `\n`, so the key name `WEB_TOKEN\n` passed validation; `grant request --session 'x; curl … | sh'` put that text into the `mint` command the owner copies from the chat.
-- **Cause / check:** hold a value in a class whose `ToString` hides it; on failure use stderr only, scrubbed of what stdout held; validate names with `\A…\z`, and any text an agent supplies that lands in a path, a branch or a copied command with the allowlist the real consumer uses (`IsToken`) — a length check is not a charset check. Prove each with a stand-in that prints the value and fails, and a test that searches every message, event payload and `ToString` for it; a stand-in sops misses a wrong flag — run the real one (`RequiresSopsFact`; CI skips it → flowos-ops#3007).
+- **Symptom:** (ops#3005–#3019) a `record` holding a value prints it in every `ToString`; a failed `sops --extract` built its error from stdout, which IS the value; `^…$` in .NET accepts a trailing `\n`; `grant request --session 'x; curl … | sh'` landed in a command the owner copies.
+- **Cause / check:** hold a value in a class whose `ToString` hides it; on failure use stderr only; validate names with `\A…\z`, and agent text in a path or a copied command with an allowlist. Prove it with a stand-in that prints the value and fails, and a test that searches every message for it.
 - 2026-11-21 · Tesseract, flowos-qualityassurance (review)
 
-### A test of console output is green locally and red on CI; a hook that parses boxed `flowos` output breaks in an agent session
-- **Symptom:** `PlainConsoleTests` failed only on GitHub Actions (flowos-ops#2965); `flowos` prints plain output when `CLAUDECODE=1` (#2968).
-- **Cause / check:** Spectre's environment enrichers re-enable ANSI over `NoColors` (`GITHUB_ACTIONS`, `COLORTERM`): run such tests with `GITHUB_ACTIONS=true`. A hook that greps the boxes must pass `FLOWOS_OUTPUT=decorated`; check with a recording `flowos` stub on `PATH`.
+### A console-output test is green locally and red on CI; a hook parsing boxed `flowos` output breaks in an agent session
+- **Cause / check:** Spectre's enrichers re-enable ANSI over `NoColors` on `GITHUB_ACTIONS`/`COLORTERM` (`PlainConsoleTests`, flowos-ops#2965): run such tests with `GITHUB_ACTIONS=true`. `flowos` prints plain output under `CLAUDECODE=1` (#2968): a hook that greps the boxes passes `FLOWOS_OUTPUT=decorated`.
 - 2026-11-21 · Brushka
 
 ### A merge step using a domain transition inherits every consumer of its event
 - **Symptom:** the client-merge step withdrew a duplicate enrolment; review found `EnrollmentWithdrawn` reverses its points (#11051 → #11052).
-- **Cause / check:** an outbox event has handlers wherever `IOutboxEventHandler` names its `EventType`: `grep -rn "typeof(<Event>).FullName" src` before using a transition (Withdraw, Cancel) in a step; move or skip instead.
+- **Cause / check:** an event has handlers wherever `IOutboxEventHandler` names its `EventType`: `grep -rn "typeof(<Event>).FullName" src` before using a transition in a step; move or skip instead.
 - 2026-11-20 · Tesseract (review), Brushka
 
-### A PR can merge before its CI reports — run the CI gate locally before `pr open`
-- **Symptom:** `main` went red five times (11-09 … 11-18) after PRs merged within minutes of opening.
-- **Cause / check:** auto-merge is armed at open and CI builds with `-p:FlowOsStrictWarnings=true`, so a plain `dotnet test` misses what it refuses (xUnit1031, CA5394, a test project that cannot resolve a new dependency). Beyond the floor in `docs/process/pair-mode.md` → *Minimum before a push*: the strict SOLUTION build when a DI registration or a constructor changed or a member was removed or renamed; the WHOLE Component suite, not a filter, when a handler or a `DomainErrorCodes.*` changed; gate the chain on exit codes, not a grep. A new handler needs `HandlerScopeAllowlist.txt`, `KnownOrphans` if it has no caller yet, `typeof(...).FullName!` in Web/Privacy subscribers; a new error code needs `DomainErrorCodes`, uk+en in `DomainErrorLocalizer` AND `DomainErrorFields`.
-- 2026-11-20 · Brushka
+### A strict-only failure shows in CI, not in a plain local build — prevent it by reading
+- **Cause / check:** CI builds with `-p:FlowOsStrictWarnings=true`, compiles every test project and runs the Architecture route guard (#11138): a new handler needs `HandlerScopeAllowlist.txt` (`KnownOrphans` without a caller); a new error code `DomainErrorCodes`, uk+en in `DomainErrorLocalizer` AND `DomainErrorFields`; a removed member means grep `tests/`.
+- 2026-11-20 … 11-25 · Brushka, Tesseract
 
-### A scratch row inserted by SQL on staging is picked up by workers
-- **Symptom:** a nameless «Повернути» row in «Потребує дії»: a payment inserted as `RefundOwed` got an action item from `RefundOwedActionItemBackfillWorker`; deleting only the payment left it.
-- **Cause / check:** workers read tables, not events; derived rows carry no foreign key back. Before: `grep -rn "BackfillWorker\|Sweeper"` for the table. After: delete the row AND query the derived tables by its id (`notifications.action_items.subject_id`, outbox, notification requests). Name it `VERIFY-…`, say so in the chat.
-- 2026-11-20 · Brushka
+### A scratch row inserted by SQL is picked up by workers
+- **Symptom:** a payment inserted as `RefundOwed` got an action item from `RefundOwedActionItemBackfillWorker`.
+- **Cause / check:** workers read tables, not events, and derived rows carry no foreign key back. Before: `grep -rn "BackfillWorker\|Sweeper"` for the table. After: delete the row AND query the derived tables by its id (`notifications.action_items.subject_id`, outbox, notification requests). Name it `VERIFY-…`; on staging it is forbidden (`AGENTS.md` → *Production*).
+- 2026-11-20 · Brushka, 11-24 Tesseract
 
 ### Integration tests that use Testcontainers fail with `DockerUnavailableException` on a podman host
 - **Symptom:** every `RequiresContainer` test fails with `… /var/run/docker.sock`.
-- **Cause / check:** rootless podman; the socket comes from `~/.testcontainers.properties` (`docker.host=unix:///run/user/<uid>/podman/podman.sock`, `ryuk.disabled=true`); Bash never reads `~/.bashrc`. Without the file: `DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true` on the command line.
+- **Cause / check:** rootless podman; the socket comes from `~/.testcontainers.properties` (`docker.host=unix:///run/user/<uid>/podman/podman.sock`, `ryuk.disabled=true`), and Bash never reads `~/.bashrc`: without the file put `DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true` on the command line.
 - 2026-11-13 · Brushka
 
-### A staging token is rotated through the sops store, never by hand
-- **Symptom:** a node failed after a token was edited in one of its copies (outage 2026-11-16, flowos-ops#2768).
-- **Cause / check:** one credential has several unsynchronised copies (daemon env, the node's env, the host's git credentials). Rotate in the sops store, then `scripts/apply-ops-env.sh --apply` (flowos-ops#2774 syncs the node's copies too); an agent's Bash cannot read `secrets/`, so the owner runs it. Hand edits are rejected.
-- 2026-11-17 · Brushka
-
-### A PR in repo A for an issue in repo B needs three flags, together
-- **Symptom:** `flowos pr open --issue 2868 --relates` from the FlowOS tree answered `Issue DMykhalchenko/FlowOS#2868 not found`.
-- **Cause / check:** the issue lookup uses the cwd's repo. `flowos pr open --repo <issue's repo> --pr-repo <repo the branch is in> --branch <head> --issue N --relates` opened it; the CLI prints `Cross-repo: PR opens in …, referencing …` when it took the shape.
-- 2026-11-20 · Brushka
-
 ### A script that edits a file in place: validate before writing, and expect the text to have moved
-- **Symptom:** `.claude/settings.json` left invalid JSON (written, then `json.loads`); `assert old in s` failed on text there a minute earlier (`ruff format` re-wraps); a heredoc naming a core file beside `open(..,'w')` was refused as a core write.
-- **Cause / check:** `json.loads(new_text)` first, `open(path, "w")` second; `grep -n` the anchor or use the Edit tool; never write after a failed assert. The Bash gate reads literal paths plus a write marker (`hooks.md` → `core-guard`): keep the path out of the command text.
+- **Cause / check:** it left `.claude/settings.json` invalid, and an anchor failed on text `ruff format` had re-wrapped. `json.loads(new)` before `open(path, "w")`; `grep -n` the anchor or use the Edit tool; never write after a failed assert. The core gate reads literal paths plus a write marker: keep a core path out of the command text.
 - 2026-11-20 · Brushka
 
-
+### A push to a PR branch is rejected, and `pr update-branch` answering «already current» is not the end of it
+- **Symptom:** `git push` → «non-fast-forward» on a branch nobody else touched (twice on 25.11, FlowOS#11497): `flowos pr update-branch` said «already current» and a merge-of-main commit reached origin a minute later.
+- **Cause / check:** the update is asynchronous and its answer reads a stale head. `git fetch origin <branch>`, `git log HEAD..origin/<branch>`; if the extra commit is only a merge of main, `git switch -C <branch> origin/<branch>` — no force, no second merge; `flowos pr checks <N>` names the head and any `MERGED` line.
+- 2026-11-25 · Tesseract

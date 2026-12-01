@@ -40,6 +40,7 @@ public sealed class ConversationMessagePushHandlerTests
     private readonly HashSet<string> _seen = new(StringComparer.Ordinal);
     private readonly HashSet<PlatformActorId> _withDevice = [];
     private readonly ISpaceAuthority _spaces = Substitute.For<ISpaceAuthority>();
+    private readonly IMessagePushContent _content = Substitute.For<IMessagePushContent>();
 
     private ConversationMessagePushHandler Handler()
     {
@@ -70,7 +71,7 @@ public sealed class ConversationMessagePushHandlerTests
                     ? [PushSubscription.Register(ci.ArgAt<PlatformActorId>(0), "https://push.example.com/x", "p", "a", null, At)]
                     : []));
 
-        return new ConversationMessagePushHandler(request, devices, _spaces, NullLogger<ConversationMessagePushHandler>.Instance);
+        return new ConversationMessagePushHandler(request, devices, _spaces, _content, NullLogger<ConversationMessagePushHandler>.Instance);
     }
 
     private static OutboxMessage Sent(ConversationId conversation, MessageId message, PlatformActorId author, ConversationParty onBehalfOf, ConversationParty recipient) =>
@@ -99,6 +100,29 @@ public sealed class ConversationMessagePushHandlerTests
         Assert.Equal(message.Value.ToString(), row.CorrelationKey);
         Assert.Equal(conversation.Value.ToString(), row.Parameters[NotificationParameterKeys.ActionItemTag]);
         Assert.Equal($"/me/messages/c/{conversation.Value}", row.Parameters[NotificationParameterKeys.TargetRoute]);
+    }
+
+    // DEC-425: the platform is no person to push to, even when somebody registered a device on its constant id; a message TO the person from the platform is pushed.
+    [Fact]
+    public async Task AMessageToThePlatform_IsPushedToNobody_EvenWithADeviceOnItsId()
+    {
+        _withDevice.Add(new PlatformActorId(ConversationParty.PlatformId));
+
+        await Handler().HandleAsync(
+            Sent(ConversationId.New(), MessageId.New(), Student, ConversationParty.Person(Student), ConversationParty.Platform), default);
+
+        Assert.Empty(_rows);
+    }
+
+    [Fact]
+    public async Task AMessageFromThePlatform_IsPushedToThePersonItIsWrittenTo()
+    {
+        _withDevice.Add(Student);
+
+        await Handler().HandleAsync(
+            Sent(ConversationId.New(), MessageId.New(), Teacher, ConversationParty.Platform, ConversationParty.Person(Student)), default);
+
+        Assert.Equal(RecipientRef.ForActor(Student.Value).ToString(), Assert.Single(_rows).RecipientRef);
     }
 
     [Fact]
@@ -204,5 +228,49 @@ public sealed class ConversationMessagePushHandlerTests
         {
             CultureInfo.CurrentUICulture = previous;
         }
+    }
+    // D52-X30 (#11384): the push says who writes and what. The handler asks the read side once and puts the answer on the row; the template is not consulted for those two lines.
+    [Fact]
+    public async Task WhenTheTextCanBeRead_TheRowCarriesTheSenderAsTitleAndTheStartOfTheTextAsLine()
+    {
+        _withDevice.Add(Student);
+        _content.ForMessageAsync(Arg.Any<MessageSent>(), Arg.Any<CancellationToken>())
+            .Returns(new MessagePushText("Марія · Простір Дихання", "Завтра о 19:00 зал відкритий"));
+
+        await Handler().HandleAsync(
+            Sent(ConversationId.New(), MessageId.New(), Teacher, ConversationParty.Space(Studio), ConversationParty.Person(Student)), default);
+
+        var row = Assert.Single(_rows);
+        Assert.Equal("Марія · Простір Дихання", row.Parameters[NotificationParameterKeys.PushTitle]);
+        Assert.Equal("Завтра о 19:00 зал відкритий", row.Parameters[NotificationParameterKeys.PushBody]);
+    }
+
+    [Fact]
+    public async Task WhenTheTextCannotBeRead_ThePushIsNotLost_ItGoesByItsTemplate()
+    {
+        _withDevice.Add(Student);
+
+        await Handler().HandleAsync(
+            Sent(ConversationId.New(), MessageId.New(), Teacher, ConversationParty.Person(Teacher), ConversationParty.Person(Student)), default);
+
+        var row = Assert.Single(_rows);
+        Assert.DoesNotContain(NotificationParameterKeys.PushTitle, row.Parameters.Keys);
+        Assert.DoesNotContain(NotificationParameterKeys.PushBody, row.Parameters.Keys);
+    }
+
+    [Fact]
+    public async Task TheTextIsReadOnce_ForAllTheOwnersAndAdministratorsOfASpace()
+    {
+        _withDevice.Add(Owner);
+        _withDevice.Add(Admin);
+        _spaces.GetOwnersAndAdminsAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns([Owner, Admin]);
+        _content.ForMessageAsync(Arg.Any<MessageSent>(), Arg.Any<CancellationToken>()).Returns(new MessagePushText("Олена", "Привіт"));
+
+        await Handler().HandleAsync(
+            Sent(ConversationId.New(), MessageId.New(), Student, ConversationParty.Person(Student), ConversationParty.Space(Studio)), default);
+
+        Assert.Equal(2, _rows.Count);
+        Assert.All(_rows, r => Assert.Equal("Олена", r.Parameters[NotificationParameterKeys.PushTitle]));
+        await _content.Received(1).ForMessageAsync(Arg.Any<MessageSent>(), Arg.Any<CancellationToken>());
     }
 }

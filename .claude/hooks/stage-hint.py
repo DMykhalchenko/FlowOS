@@ -12,9 +12,11 @@ a task — is the SessionStart banner (`session-bootstrap.sh`).
 
 Silent by design (the #3028 discipline): each stage speaks at most ONCE per session, so the fifth commit of
 the day is not told how to commit. A stage whose command failed says nothing. Never blocks, fails open.
-State: `$TMPDIR/flowos-stage-hint/<session>.json`. `--report [session]` prints how often each stage fired.
+State: `$TMPDIR/flowos-stage-hint/<session>.json`. `--report [session]` prints how often each stage fired and, on a
+second line, how many layer-scouts were started against the stacks that were opened (flowos-ops#3076).
 """
 
+import glob
 import json
 import os
 import re
@@ -27,6 +29,9 @@ _START = re.compile(r"\bflowos\s+issue\s+start\s+(\d+)")
 _COMMIT = re.compile(r"(?:^|[;&|]\s*)git\s+commit\b")
 _PUSH = re.compile(r"(?:^|[;&|]\s*)git\s+push\b")
 _PR = re.compile(r"\bflowos\s+(?:pr\s+open|issue\s+finish)\b")
+# flowos-ops#3076 — a declared stack is the moment the layer-scout is for (.claude/rules/pr-chaining.md); nothing else reminded anyone of it.
+_STACK_DECLARED = re.compile(r"--stack\b(?!\s*[=\s]\s*\d+\s*/)")
+_STACK_LAYER = re.compile(r"--stack[=\s]+(\d+)\s*/\s*(\d+)")
 
 # A positive marker per stage, not merely the absence of an error (the clear-remind rule).
 _OK = {
@@ -117,6 +122,28 @@ def wip_note(n):
     )
 
 
+def scout_note(stage: str, command: str):
+    """(key, text) of the layer-scout reminder this command earns, or None. The key is claimed once per session so a stack of four layers reminds once per layer and no layer twice."""
+    if stage == "start" and _STACK_DECLARED.search(command):
+        return (
+            "scout:start",
+            "Stack declared. When you start writing layer 1, start the scout for layer 2 in the SAME turn — an `Agent` call with "
+            '`subagent_type: "layer-scout"` (it reads, never edits; `.claude/rules/pr-chaining.md`) — if layer 2 is already decided. '
+            "Not for a one-PR task, a layer whose design is still open, or one whose next step is a product question.",
+        )
+    if stage == "pr":
+        m = _STACK_LAYER.search(command)
+        if m and int(m.group(1)) < int(m.group(2)):
+            k, n = int(m.group(1)), int(m.group(2))
+            return (
+                f"scout:pr:{k}",
+                f"Layer {k}/{n} is open. If layer {k + 1} is decided and you have not started the layer-scout for it, start it now "
+                '(`Agent`, `subagent_type: "layer-scout"`, `.claude/rules/pr-chaining.md`); a layer whose design is open or whose next step is a '
+                "product question is not scouted.",
+            )
+    return None
+
+
 def hint(stage: str, n):
     issue = f"#{n}" if n else "<N>"
     num = n or "<N>"
@@ -129,6 +156,8 @@ def hint(stage: str, n):
         )
     if stage == "commit":
         return (
+            f"Cheap check first: `./dev.ps1 guards` runs the architecture guards that read source text in about 25 s (not the whole project, which is 2+ min — "
+            f"docs/process/fast-architecture-guards.md says what it does not cover; run the project once before the PR). "
             f"Next: `git push -u origin HEAD` — never to main. Push EVERYTHING before the PR opens: auto-merge "
             f"is armed at open and a commit pushed afterwards can be stranded. Then `flowos issue finish {num}` "
             f"(pushes + opens the PR) or `flowos pr open --issue {num} --title … --body-file …`."
@@ -182,26 +211,82 @@ def handle(payload: dict, state: dict):
     stage = stage_of(command)
     if stage is None:
         return None
+    response = _response_text(payload)
+    if "✗" in response or not _OK[stage].search(response):
+        return None
+    session = payload.get("session_id", "")
     seen = state.setdefault("seen", [])
-    if stage in seen:
-        return None
-    if "✗" in _response_text(payload) or not _OK[stage].search(_response_text(payload)):
-        return None
+    parts = []
     # Handlers for one command run in parallel (one `if` handler per command, and a compound command
     # matches several), so a read-then-write of the state file lets two of them both speak — measured live
     # on the first PR this hook saw. The marker is claimed atomically: whoever creates it speaks.
-    if not claim(payload.get("session_id", ""), stage):
+    if stage not in seen:
         seen.append(stage)
+        if claim(session, stage):
+            state["fired"] = int(state.get("fired", 0)) + 1
+            parts.append(hint(stage, issue_number(command, payload.get("cwd") or "")))
+    scout = scout_note(stage, command)
+    if scout is not None and claim(session, scout[0]):
+        parts.append(scout[1])
+    if not parts:
         return None
-    seen.append(stage)
-    state["fired"] = int(state.get("fired", 0)) + 1
-    text = hint(stage, issue_number(command, payload.get("cwd") or ""))
     return {
         "hookSpecificOutput": {
             "hookEventName": "PostToolUse",
-            "additionalContext": text,
+            "additionalContext": " ".join(parts),
         }
     }
+
+
+_SCOUT_STARTED = re.compile(r'"subagent_type"\s*:\s*"layer-scout"')
+
+
+def transcript_dir() -> str:
+    return os.environ.get(
+        "FLOWOS_STAGE_HINT_TRANSCRIPTS", os.path.expanduser("~/.claude/projects")
+    )
+
+
+def scouts_started(session: str) -> int:
+    """`Agent` calls with `subagent_type: layer-scout` in this session's transcript. No hook sees that tool
+    call (it would need a settings.json entry, a protected file), so it is read back from the transcript —
+    the way `model-tier-suggest --report` reads `/model`. Matched line by line, never parsed whole."""
+    root = transcript_dir()
+    if not os.path.isdir(root):
+        return 0
+    n = 0
+    for project in os.listdir(root):
+        path = os.path.join(root, project, f"{session}.jsonl")
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                n += sum(1 for line in fh if _SCOUT_STARTED.search(line))
+        except OSError:
+            continue
+    return n
+
+
+def scout_line(sessions: list) -> str:
+    """Stacks opened (a claimed `scout:start`) and the scout reminders spoken, against scouts actually started.
+    A scout started in a session that never declared a stack still counts as a start — the work happened, the
+    reminder just was not what caused it — and is reported apart, so the hit rate is not flattered."""
+    stacks = reminders = in_stack = elsewhere = 0
+    for sid in sessions:
+        base = state_path(sid)
+        declared = os.path.exists(base + ".scout:start")
+        layers = len(glob.glob(glob.escape(base) + ".scout:pr:*"))
+        started = scouts_started(sid)
+        if declared or layers:
+            stacks += 1 if declared else 0
+            reminders += layers + (1 if declared else 0)
+            in_stack += started
+        else:
+            elsewhere += started
+    return (
+        f"layer-scout: stacks declared={stacks}, reminders spoken={reminders}, "
+        f"scouts started in those sessions={in_stack}, in other sessions={elsewhere}"
+    )
 
 
 def report(session_id=None) -> str:
@@ -210,6 +295,7 @@ def report(session_id=None) -> str:
         return "stage-hint: no sessions recorded."
     counts = {s: 0 for s in STAGES}
     n = 0
+    sessions = []
     for f in os.listdir(d):
         if session_id and f != f"{session_id}.json":
             continue
@@ -218,10 +304,14 @@ def report(session_id=None) -> str:
         except Exception:
             continue
         n += 1
+        sessions.append(f[: -len(".json")])
         for s in st.get("seen", []):
             counts[s] = counts.get(s, 0) + 1
-    return f"stage-hint: {n} session(s); fired per stage: " + ", ".join(
-        f"{k}={v}" for k, v in counts.items()
+    return (
+        f"stage-hint: {n} session(s); fired per stage: "
+        + ", ".join(f"{k}={v}" for k, v in counts.items())
+        + "\n"
+        + scout_line(sessions)
     )
 
 

@@ -18,7 +18,7 @@ public sealed record PaymentFeedItem(PaymentDto Payment, string? OwningStudioNam
     Guid IFeedItem.Id => Payment.Id;
     // #6846 — the amount is the essence. #5727 — AdminMoneyDisplay's grouped uk-UA money shape, not the
     // internal "150.50 UAH" form.
-    string IFeedItem.Title => AdminMoneyDisplay.Format(Payment.AmountKopecks);
+    string IFeedItem.Title => AdminMoneyDisplay.Format(Payment.FigureKopecks);
     bool IEventFeedItem.EssenceIsFigure => true;
     DateTimeOffset IFeedItem.FeedTime => Payment.CreatedAt;
     string? IFeedItem.AccentElement => null;
@@ -51,7 +51,7 @@ public sealed record PaymentFeedItem(PaymentDto Payment, string? OwningStudioNam
             Payment.ClientDisplayName is { Length: > 0 } ? PaymentDescriptionFormatter.Localize(Payment.Description) : null,
             PaymentsWeek.IsReceived(Payment) || PaymentsWeek.IsReturned(Payment) ? null : PaymentStatusFormatter.Localize(Payment.Status),
             OwningStudioName),
-        AdminMoneyDisplay.FormatCompact(Payment.AmountKopecks),
+        AdminMoneyDisplay.FormatCompact(Payment.FigureKopecks),
         string.Equals(Payment.Status, nameof(PaymentStatus.RefundOwed), StringComparison.OrdinalIgnoreCase) ? FeedRowAction.Refund : null,
         // Money that moved (kept or going back) is a history row of the board Payments; a payment still in flight or failed keeps the disc row with its state in words.
         At: PaymentsWeek.IsReceived(Payment) || PaymentsWeek.IsReturned(Payment) ? Payment.CreatedAt : null,

@@ -109,18 +109,31 @@ public sealed class FlowWrapperComponentTests : FlowOSTestContext
         var cut = Render<FlowIcon>(parameters => parameters.Add(p => p.Name, "not-a-real-icon"));
 
         Assert.Contains("<svg", cut.Markup);
-        Assert.Contains("aria-label=\"not-a-real-icon\"", cut.Markup);
+        Assert.DoesNotContain("aria-label", cut.Markup);
     }
 
     [Fact]
-    public void FlowIcon_SelfLabels_By_Default()
+    public void FlowIcon_WithALabel_NamesItselfByThatSentence_NotByItsKey()
     {
-        // Default: a standalone icon labels itself, so a screen reader can name it.
-        var cut = Render<FlowIcon>(parameters => parameters.Add(p => p.Name, "settings"));
+        // D33-I5 — a standalone icon announces the sentence it is given; its key never reaches a screen reader.
+        var cut = Render<FlowIcon>(parameters => parameters
+            .Add(p => p.Name, "settings")
+            .Add(p => p.Label, "Налаштування"));
 
         Assert.Contains("role=\"img\"", cut.Markup);
-        Assert.Contains("aria-label=\"settings\"", cut.Markup);
+        Assert.Contains("aria-label=\"Налаштування\"", cut.Markup);
+        Assert.DoesNotContain("aria-label=\"settings\"", cut.Markup);
         Assert.DoesNotContain("aria-hidden", cut.Markup);
+    }
+
+    [Fact]
+    public void FlowIcon_WithoutALabel_IsHidden_AndNeverExposesItsKey()
+    {
+        var cut = Render<FlowIcon>(parameters => parameters.Add(p => p.Name, "settings"));
+
+        Assert.Contains("aria-hidden=\"true\"", cut.Markup);
+        Assert.DoesNotContain("aria-label", cut.Markup);
+        Assert.DoesNotContain("role=\"img\"", cut.Markup);
     }
 
     [Fact]
@@ -167,7 +180,7 @@ public sealed class FlowWrapperComponentTests : FlowOSTestContext
         Assert.Contains("<svg", cut.Markup);
         // Functional glyphs stroke with currentColor; the generic fallback does not.
         Assert.Contains("currentColor", cut.Markup);
-        Assert.Contains($"aria-label=\"{name}\"", cut.Markup);
+        Assert.DoesNotContain("aria-label", cut.Markup);
     }
 
     [Fact]

@@ -48,6 +48,10 @@
     color: var(--sumi);
 }
 .ic-avatar--space { border-radius: var(--r-md, 12px); }
+/* Boards ChatSupport / ChatSupportSpace (D52-X28): the platform's mark in the head — a sage circle with the «f». */
+.ic-avatar--platform { background: var(--avatar-tone-1); color: var(--avatar-ink); }
+/* The operator's first name opens their line — «Данило · Дякуємо…» (board ChatSupport). */
+.ic-op { font-weight: 700; }
 /* Boards ChatTeacher / DeskChatTeacher: the header's avatar is the fill of the row in the list (the same five, ConversationAvatarTone) with a fixed dark ink. */
 .ic-avatar--tone-0 { background: var(--avatar-tone-0); color: var(--avatar-ink); }
 .ic-avatar--tone-1 { background: var(--avatar-tone-1); color: var(--avatar-ink); }
@@ -185,9 +189,8 @@
     .ic-stream { min-height: 0; max-height: none; }
 }
 
-/* «Шаблони» (D24-C3): a button at the start of the input row, and the panel that rises over the thread. */
+/* «Шаблони» (D24-C3): a button at the start of the input row; the panel is a sheet over the thread (D52-X6b), drawn by the shell. */
 .ic-pane { position: relative; }
-.ic-templates { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; max-height: 78%; }
 .ic-tpl {
     flex-shrink: 0;
     width: 44px;

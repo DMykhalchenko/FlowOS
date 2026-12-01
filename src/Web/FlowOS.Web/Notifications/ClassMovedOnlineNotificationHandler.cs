@@ -9,6 +9,7 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -46,6 +47,7 @@ internal sealed class ClassMovedOnlineNotificationHandler : IOutboxEventHandler
     private readonly HostChannelReachability _reachability;
     private readonly RequestNotificationHandler _requestNotification;
     private readonly StudioTime _studioTime;
+    private readonly HostPushRequester _push;
     private readonly ILogger<ClassMovedOnlineNotificationHandler> _logger;
 
     public ClassMovedOnlineNotificationHandler(
@@ -55,6 +57,7 @@ internal sealed class ClassMovedOnlineNotificationHandler : IOutboxEventHandler
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
         StudioTime studioTime,
+        HostPushRequester push,
         ILogger<ClassMovedOnlineNotificationHandler> logger)
     {
         _bookings = bookings;
@@ -63,6 +66,7 @@ internal sealed class ClassMovedOnlineNotificationHandler : IOutboxEventHandler
         _reachability = reachability;
         _requestNotification = requestNotification;
         _studioTime = studioTime;
+        _push = push;
         _logger = logger;
     }
 
@@ -89,19 +93,22 @@ internal sealed class ClassMovedOnlineNotificationHandler : IOutboxEventHandler
             ["ClassName"] = slot.Title,
             ["When"] = _studioTime.ToDisplay(slot.ScheduledRange.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of()),
         };
+        ConfidentialClassNotice.Neutralise(slot, parameters);
 
         foreach (var booking in bookings.Where(b => b.Status == BookingStatus.Confirmed && b.RequestedAtUtc < moved.MovedOnlineAtUtc))
-            await TellAsync(booking, tenant, parameters, message, cancellationToken).ConfigureAwait(false);
+            await TellAsync(booking, tenant, slot.ScheduledRange.StartUtc, parameters, message, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task TellAsync(
-        BookingAggregate booking, TenantId tenant, IReadOnlyDictionary<string, string> parameters, OutboxMessage message, CancellationToken cancellationToken)
+        BookingAggregate booking, TenantId tenant, DateTimeOffset classStartsAt, IReadOnlyDictionary<string, string> parameters, OutboxMessage message, CancellationToken cancellationToken)
     {
         string recipient;
         IReadOnlyList<NotificationChannel> channels;
+        PlatformActorId? person = null;
         if (booking.SubjectKind == BookingSubjectKind.Client)
         {
             var client = await _clients.FindAsync(new CrmClientId(booking.SubjectId), tenant, cancellationToken).ConfigureAwait(false);
+            person = client?.LinkedActorId;
             recipient = RecipientRef.ForClient(booking.SubjectId).ToString();
             channels = client?.LinkedActorId is { } linked
                 ? await _reachability.FilterAsync(Channels, tenant, linked, cancellationToken).ConfigureAwait(false)
@@ -109,6 +116,7 @@ internal sealed class ClassMovedOnlineNotificationHandler : IOutboxEventHandler
         }
         else
         {
+            person = new PlatformActorId(booking.SubjectId);
             recipient = RecipientRef.ForActor(booking.SubjectId).ToString();
             channels = await _reachability.FilterAsync(Channels, TenantId.Platform, new PlatformActorId(booking.SubjectId), cancellationToken)
                 .ConfigureAwait(false);
@@ -134,6 +142,12 @@ internal sealed class ClassMovedOnlineNotificationHandler : IOutboxEventHandler
                     TemplateKey, channel, message.Id, ex.Message);
             }
         }
+
+        // D52-X25 — the student is pushed too when they have a device: «Термін» within 24 h of the class, «Інфо» later.
+        if (person is { } actor)
+            await _push.RequestAsync(
+                tenant, TemplateKey, EventRelation.Attends, actor, booking.Id.Value.ToString(), HostPushRequester.WithoutPersonNames(parameters), message.WasRequeued, classStartsAt, cancellationToken)
+                .ConfigureAwait(false);
     }
 
     private sealed record ClassMovedOnlinePayload(GuidValue? TenantId, GuidValue SlotId, DateTimeOffset MovedOnlineAtUtc);

@@ -21,7 +21,7 @@ public interface IPaymentRepository
 
     // A time WINDOW rather than a page (#2479): the «Оплати» feed cell shows a span of time — pending
     // above «зараз», settled history below — and narrows it by date, instead of paging an unbounded
-    // table. Every status; the caller decides what each one means.
+    // table. Every status; the caller decides what each one means. A row in RefundOwed is returned whatever its age (#11757), here and in the payee's analog below.
     Task<IReadOnlyList<Payment>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken cancellationToken);
 
@@ -96,6 +96,8 @@ public interface IPaymentRepository
     // window, for RefundReconciliationWorker's status-check sweep. Cross-tenant like GetStalePendingAsync
     // and for the same reason: the sweep is a platform job with no tenant in context.
     Task<IReadOnlyList<Payment>> GetStuckRefundsAsync(DateTimeOffset createdBefore, int take, CancellationToken cancellationToken);
+    // #10937 layer 7 — the refund attempt of this charge that the provider could not confirm and that waits for the host's decision, or null.
+    Task<Payment?> FindUnconfirmedRefundOfAsync(TenantId tenantId, PaymentId originalId, CancellationToken cancellationToken);
     // #3832 / owner ruling on #3845 — every tenant's REFUSED rows whose grace window has run out and which
     // have not been lapsed yet, for the abandonment sweep. Cross-tenant for the same reason as the two
     // above: the sweep is a platform job with no tenant in context, and LapseAfterFailure touches nothing

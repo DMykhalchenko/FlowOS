@@ -66,7 +66,7 @@ internal static class SlotOwnership
 {
     public static async Task<Domain.Entities.ScheduleSlot> FindAsync(
         IScheduleSlotRepository repository, TenantId? tenantId, ScheduleSlotId slotId, PlatformActorId? requestingActorId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool allowRentedHall = false)
     {
         var slot = tenantId is { } tenant
             ? await repository.FindAsync(slotId, tenant, cancellationToken).ConfigureAwait(false)
@@ -74,7 +74,7 @@ internal static class SlotOwnership
 
         if (slot is null
             || (tenantId is null
-                && (slot.TenantId is not null
+                && ((slot.TenantId is not null && !(allowRentedHall && slot.HallId is not null))
                     || requestingActorId is not { } actorId
                     || slot.Owner.Kind != SlotOwnerKind.Practitioner
                     || slot.Owner.Id != actorId.Value)))

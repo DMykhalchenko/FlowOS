@@ -33,12 +33,12 @@ public sealed class PersonPaymentsReadTests(SharedPostgresContainer postgres) : 
     private DbContextOptions<PaymentsDbContext> Options() =>
         new DbContextOptionsBuilder<PaymentsDbContext>().UseNpgsql(_connectionString).Options;
 
-    private async Task<Payment> SeedAsync(TenantId tenant, ConnectionOwner payee, PaymentClientId client, string subject, long amount)
+    private async Task<Payment> SeedAsync(TenantId tenant, ConnectionOwner payee, PaymentClientId client, string subject, long amount, PaymentClientId? paidAs = null)
     {
         await using var ctx = new PaymentsDbContext(Options());
         var order = Order.Create(tenant, payee, client, subject, amount, "Клас", Now);
         await new OrderRepository(ctx).AddAsync(order, CancellationToken.None);
-        var payment = Payment.Create(tenant, order.Id, client, $"ref-{subject}", amount, "Клас", provider: PaymentProvider.LiqPay);
+        var payment = Payment.Create(tenant, order.Id, paidAs ?? client, $"ref-{subject}", amount, "Клас", provider: PaymentProvider.LiqPay);
         payment.MarkCompleted("callback", Now);
         await new PaymentRepository(ctx).AddAsync(payment, CancellationToken.None);
         await ctx.SaveChangesAsync();
@@ -99,6 +99,17 @@ public sealed class PersonPaymentsReadTests(SharedPostgresContainer postgres) : 
 
         Assert.Equal(asActor.Id.Value, Assert.Single(actorWithUnrelatedClient).Payment.Id.Value);
         Assert.Equal(asClient.Id.Value, Assert.Single(clientWithUnrelatedActor).Payment.Id.Value);
+    }
+
+    // #11596 — rows already stored wrong: the debt is the person's, the money on it carries their id under the CRM kind.
+    [Fact]
+    public async Task MoneyFiledUnderTheCrmKind_OnAPersonsOwnDebt_IsTheirs()
+    {
+        var person = PlatformActorId.New();
+        var space = TenantId.New();
+        var misfiled = await SeedAsync(space, ConnectionOwner.Studio(space), PaymentClientId.ForPlatformActor(person), "misfiled", 10_000, paidAs: PaymentClientId.ForCrmClient(person.Value));
+
+        Assert.Equal(misfiled.Id.Value, Assert.Single(await ReadAsync(person.Value)).Payment.Id.Value);
     }
 
     [Fact]

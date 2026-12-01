@@ -176,6 +176,39 @@ public sealed class SpaceHallsClientTests
     private HallRentalRequest Asked(Hall hall, PlatformActorId by, DateTimeOffset start, int hours = 1)
         => HallRentalRequest.Request(_studio.Id, by, hall.Id.Value, start, start.AddHours(hours), 24, Now.AddDays(-1), TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv"));
 
+    // #11641 (board RentRequest) — the sheet of one request: the whole name, the hall, the window and the rent the confirmation would record.
+    [Fact]
+    public async Task OneRequest_IsReadWithTheWholeName_AndTheRentOfItsWindow()
+    {
+        var hall = GivenHall("Chamber hall", rentable: true);
+        var request = Asked(hall, Teacher("Maria Bondar"), new DateTimeOffset(2030, 10, 29, 8, 0, 0, TimeSpan.Zero), hours: 2);
+        _requests.FindAsync(_studio.Id, request.Id, Arg.Any<CancellationToken>()).Returns(request);
+
+        var detail = await Client(hall).PendingRequestAsync(_studio.Id, request.Id.Value, CancellationToken.None);
+
+        Assert.NotNull(detail);
+        Assert.Equal(("Maria Bondar", "Chamber hall", (long?)60_000), (detail.RequesterName, detail.HallName, detail.PriceKopecks));
+        Assert.Equal(new TimeSpan(2, 0, 0), detail.StartLocal.Offset);
+        Assert.Equal(10, detail.StartLocal.Hour);
+    }
+
+    [Fact]
+    public async Task OneRequest_ThatCanNoLongerBeConfirmed_IsNotRead()
+    {
+        var hall = GivenHall("Chamber hall", rentable: true);
+        var anna = Teacher("Anna Melnyk");
+        var declined = Asked(hall, anna, Now.AddDays(2));
+        declined.Decline("busy", Now);
+        var begun = Asked(hall, anna, Now.AddHours(-1));
+        _requests.FindAsync(_studio.Id, declined.Id, Arg.Any<CancellationToken>()).Returns(declined);
+        _requests.FindAsync(_studio.Id, begun.Id, Arg.Any<CancellationToken>()).Returns(begun);
+        var client = Client(hall);
+
+        Assert.Null(await client.PendingRequestAsync(_studio.Id, declined.Id.Value, CancellationToken.None));
+        Assert.Null(await client.PendingRequestAsync(_studio.Id, begun.Id.Value, CancellationToken.None));
+        Assert.Null(await client.PendingRequestAsync(_studio.Id, Guid.NewGuid(), CancellationToken.None));
+    }
+
     private PlatformActorId Teacher(string displayName)
     {
         var actor = PlatformActorId.New();

@@ -23,6 +23,9 @@ public static class MonobankCancelStatus
 {
     public const string FailureCode = "monobank.cancel_failed";
 
+    /// <summary>#11291 — monobank answered 400 errCode 1001: the acquiring balance cannot cover the refund.</summary>
+    public const string InsufficientFundsCode = "monobank.cancel_insufficient_funds";
+
     /// <summary>Reads one cancellation status word. Anything unrecognised — including a null — is Unknown.</summary>
     public static RefundResult Read(string? status) => status switch
     {

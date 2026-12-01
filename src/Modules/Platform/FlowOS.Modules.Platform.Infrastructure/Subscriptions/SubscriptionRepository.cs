@@ -69,6 +69,12 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
             .Take(limit)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<Subscription>> ListForStudiosAsync(CancellationToken cancellationToken)
+        => await _db.Subscriptions.AsNoTracking()
+            .Where(s => s.Subject.Kind == SubscriptionSubjectKind.Studio)
+            .OrderBy(s => s.StartedAt).ThenBy(s => s.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public async Task<IReadOnlyDictionary<SubscriptionStatus, int>> CountByStatusAsync(CancellationToken cancellationToken)
     {
         var counts = await _db.Subscriptions.AsNoTracking()

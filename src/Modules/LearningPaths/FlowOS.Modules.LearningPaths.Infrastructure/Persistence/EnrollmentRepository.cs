@@ -38,6 +38,7 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
             .Where(e => e.PlanOwnerKind == owner.Kind && e.PlanOwnerId == owner.Id
                      && e.SubjectKind == subject.Kind && e.SubjectId == subject.Id)
             .OrderByDescending(e => e.EnrolledAt)
+            .ThenBy(e => e.Id) // #11449 — an enrolment of one instant keeps one place
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -61,6 +62,7 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
                 (e.SubjectKind == EnrollmentSubjectKind.Client && clientIds.Contains(e.SubjectId))
                 || (e.SubjectKind == EnrollmentSubjectKind.PlatformActor && actorIds.Contains(e.SubjectId)))
             .OrderByDescending(e => e.EnrolledAt)
+            .ThenBy(e => e.Id) // #11449 — an enrolment of one instant keeps one place
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -74,6 +76,7 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
             .Include(e => e.Progress)
             .Where(e => e.PlanOwnerKind == owner.Kind && e.PlanOwnerId == owner.Id && e.LearningPathId == learningPathId)
             .OrderByDescending(e => e.EnrolledAt)
+            .ThenBy(e => e.Id) // #11449 — an enrolment of one instant keeps one place
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -85,6 +88,8 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
              .Include(e => e.Progress)
              .Where(e => (e.PlanOwnerKind == PlanOwnerKind.Practitioner && e.PlanOwnerId == actorId.Value)
                       || (e.SubjectKind == EnrollmentSubjectKind.PlatformActor && e.SubjectId == actorId.Value))
+             .OrderByDescending(e => e.EnrolledAt)
+             .ThenBy(e => e.Id) // #11449 — the same order as the three reads above
              .ToListAsync(cancellationToken)
              .ConfigureAwait(false);
 

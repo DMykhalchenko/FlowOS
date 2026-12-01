@@ -2,6 +2,7 @@
 @using FlowOS.BuildingBlocks.Domain.Geo
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject ILogger<AddressMapStep> Logger
 @inject IStringLocalizer<SharedResource> Shared
 
 @* D52-D1 (#10828, board DeskAddressStep): the body of «Обрати на мапі» — the address line the point refines, the map with the pin, the hint and the tiles' credit. It carries no
@@ -31,8 +32,8 @@
         if (!firstRender)
             return;
 
-        _module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/address-map-picker.js?v={FlowOS.Web.AssetVersion.Current}");
-        _map = await _module.InvokeAsync<IJSObjectReference>("init", _mapId, Value?.Latitude, Value?.Longitude);
+        _module = await OptionalJsModule.ImportAsync(JS, "address-map-picker", Logger);
+        _map = await OptionalJsModule.InvokeAsync<IJSObjectReference>(_module, Logger, "init", _mapId, Value?.Latitude, Value?.Longitude);
     }
 
     /// <summary>The point the pin stands on now; null while the map has not started.</summary>

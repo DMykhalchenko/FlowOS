@@ -57,7 +57,7 @@ public sealed class RemindToPayConcurrencyTests(SharedPostgresContainer postgres
                 var handler = new RemindToPayHandler(new OrderRepository(ctx), new PaymentRepository(ctx), TimeProvider.System);
                 try
                 {
-                    await handler.HandleAsync(new RemindToPayCommand(tenant, subject, PlatformActorId.New()), default);
+                    await handler.HandleAsync(new RemindToPayCommand(tenant, ConnectionOwner.Studio(tenant), subject, PlatformActorId.New()), default);
                     return true;
                 }
                 catch (InvalidOperationException ex) when (ex.Message == "payment.reminder_too_soon")

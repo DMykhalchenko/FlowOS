@@ -395,6 +395,18 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("capacity");
 
+                    b.Property<bool>("Confidential")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("confidential");
+
+                    b.Property<bool>("ConfidentialByDefault")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("confidential_by_default");
+
                     b.Property<string>("CoverImageUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)")
@@ -500,6 +512,14 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("parts")
                         .HasDefaultValueSql("'[]'::jsonb");
+
+                    b.Property<Guid?>("PlannedHallId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("planned_hall_id");
+
+                    b.Property<Guid?>("PlannedHallStudioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("planned_hall_studio_id");
 
                     b.Property<long?>("PriceKopecks")
                         .HasColumnType("bigint")

@@ -21,6 +21,7 @@
 @inject FlowOS.Web.Telegram.IPlatformTelegramVerificationClient PhoneVerification
 @inject NavigationManager Nav
 @inject FlowOS.Web.Student.IContactSharingClient ContactSharing
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.Components.ShellGateState ShellGate
 
 @* #5153 — the key gate owes the person an explanation, and it goes FIRST because it is the reason
@@ -85,7 +86,7 @@
                     </button>
                 </Trailing>
             </AssistRow>
-            @ShareRow(TeacherContactDisclosureKind.Phone, _sharing.Phone, _phoneNumber)
+            @ShareRow(TeacherContactDisclosureKind.Phone, _sharing.Phone, _sharing.PhoneWithSpaces, _phoneNumber)
 
             @* ── ключ доступу: a reserve way IN (DEC-116), removing the last one is allowed. The «add» control is
                `hidden` until passkey.js finds WebAuthn: whether an authenticator exists is a fact only the browser
@@ -227,7 +228,7 @@
                     </button>
                 </Trailing>
             </AssistRow>
-            @ShareRow(TeacherContactDisclosureKind.Email, _sharing.Email, _email)
+            @ShareRow(TeacherContactDisclosureKind.Email, _sharing.Email, _sharing.EmailWithSpaces, _email)
         </div>
     }
 
@@ -252,6 +253,9 @@
 {
     <SecurityPasswordSheet HasPassword="_hasPassword" Message="@StatusMessage" IsError="_isError" OnClose="ClosePasswordSheet" />
 }
+
+@* #11319 / ADR-0031, board SecurityFullDevice — «На цьому пристрої»: the offline snapshot switch, behind Release.Pwa.OfflineSnapshot. *@
+<OfflineSnapshotSetting />
 
 @* «Приватність» (board Privacy) is its own screen, /settings?active=privacy — cookie · копія даних · видалення. *@
 <div class="sec-list sec-privacy">
@@ -361,17 +365,7 @@
         }
     }
 
-    // «+380 67 ••• 12 45» — the number read back without the whole of it on screen (board SecurityFull).
-    private static string MaskPhone(string? phone)
-    {
-        var digits = new string((phone ?? string.Empty).Where(char.IsDigit).ToArray());
-        if (digits.Length < 9)
-            return phone ?? string.Empty;
-
-        return digits.Length == 12 && digits.StartsWith("380", StringComparison.Ordinal)
-            ? $"+380 {digits[3..5]} ••• {digits[8..10]} {digits[10..12]}"
-            : $"+{digits[..^7]} ••• {digits[^4..^2]} {digits[^2..]}";
-    }
+    private static string MaskPhone(string? phone) => FlowOS.Web.Presentation.PhoneMask.Of(phone);
 
     private string PhoneDetail => string.IsNullOrWhiteSpace(_phoneNumber)
         ? Localizer["SecuritySettings.NotAdded"].Value
@@ -405,88 +399,17 @@
 
     private string PasswordNotChanged => Localizer["SecuritySettings.Status.PasswordNotChanged"].Value;
 
-    private string? StatusMessage => _refusal ?? Ok switch
-    {
-        "password" => Localizer["SecuritySettings.Status.PasswordChanged"].Value,
-        // #5408/DEC-126 — ok=phone_number_changed. The old ok=phone_number code (HandleUpdatePhoneNumber)
-        // was deleted along with the endpoint that produced it; no live path answers with it any more.
-        "phone_number_changed" => Localizer["SecuritySettings.Status.PhoneNumberChanged"].Value,
-        // #5015 — the change also clears EmailConfirmed and sends a fresh letter, so the message says
-        // BOTH: a person told only "email updated" has no reason to go looking for the letter that is now
-        // the only way back through the #4787 booking gate.
-        "email" => Localizer["SecuritySettings.Status.EmailChanged"].Value,
-        "confirmation_sent" => Localizer["SecuritySettings.Status.ConfirmationSent"].Value,
-        _ => Success switch
-        {
-            "unlinked"          => Localizer["SecuritySettings.Status.Unlinked"].Value,
-            "facebook_unlinked" => Localizer["SecuritySettings.Status.FacebookUnlinked"],
-            // #3349 — there was no success code for linking, because linking never completed: the callback
-            // route it returns to was mapped nowhere and the round trip ended on a 404.
-            "linked"            => Localizer["SecuritySettings.Status.Linked"].Value,
-            "facebook_linked"   => Localizer["SecuritySettings.Status.FacebookLinked"].Value,
-            _ => ErrorCode switch
-            {
-                "last_credential"      => Localizer["SecuritySettings.Status.LastCredential"].Value,
-                "link_failed"          => Localizer["SecuritySettings.Status.LinkFailed"].Value,
-                "facebook_link_failed" => Localizer["SecuritySettings.Status.FacebookLinkFailed"].Value,
-                // #3842 — reachable by URL even when the row hides its button.
-                "link_unavailable"          => Localizer["SecuritySettings.Status.LinkUnavailable"].Value,
-                "facebook_link_unavailable" => Localizer["SecuritySettings.Status.FacebookLinkUnavailable"].Value,
-                "phone_number_required" => Localizer["SecuritySettings.Status.PhoneNumberRequired"].Value,
-                "phone_number_invalid"  => Localizer["SecuritySettings.Status.PhoneNumberInvalid"].Value,
-                // #5408/DEC-126 — the change-phone-number send/confirm round trip. password_incorrect
-                // below is shared with the email row's own re-authentication gate; the otp_* codes reuse
-                // CompletePhoneSignupPage's own OTP-error copy rather than a second translation of the
-                // same facts (SignInPage already does the same reuse).
-                "phone_number_unchanged"      => Localizer["SecuritySettings.Status.PhoneNumberUnchanged"].Value,
-                "phone_number_taken"          => Localizer["SecuritySettings.Status.PhoneNumberTaken"].Value,
-                // #5523 — NOT the same situation as the line above, which means the number is somebody
-                // else's KEY. This one means the number is CONFIRMED on some other account that isn't
-                // keyed by it (e.g. a Telegram-vouched contact) — proving it here would create a split,
-                // not a takeover, so the remedy is a merge and the copy says so.
-                "phone_confirmed_by_another_account" => Localizer["SecuritySettings.Status.PhoneConfirmedByAnotherAccount"].Value,
-                "phone_number_change_failed"  => Localizer["SecuritySettings.Status.PhoneNumberChangeFailed"].Value,
-                "phone_change_session_expired" => Localizer["SecuritySettings.Status.PhoneChangeSessionExpired"].Value,
-                "phone_password_incorrect"     => Localizer["SecuritySettings.Status.PhonePasswordIncorrect"].Value,
-                "otp_code_required"     => Localizer["CompletePhoneSignup.Error.OtpCodeRequired"].Value,
-                "otp_incorrect"         => Localizer["CompletePhoneSignup.Error.OtpIncorrect"].Value,
-                "otp_expired"           => Localizer["CompletePhoneSignup.Error.OtpExpired"].Value,
-                "otp_already_used"      => Localizer["CompletePhoneSignup.Error.OtpAlreadyUsed"].Value,
-                "otp_attempts_exceeded" => Localizer["CompletePhoneSignup.Error.OtpAttemptsExceeded"].Value,
-                "otp_not_found"         => Localizer["CompletePhoneSignup.Error.OtpNotFound"].Value,
-                "otp_unavailable"       => Localizer["CompletePhoneSignup.Error.OtpChannelUnavailable"].Value,
-                "otp_send_failed"       => Localizer["CompletePhoneSignup.Error.OtpSendFailed"].Value,
-                // #5015
-                "email_required"            => Localizer["SecuritySettings.Status.EmailRequired"].Value,
-                "email_invalid"             => Localizer["SecuritySettings.Status.EmailInvalid"].Value,
-                "email_taken"               => Localizer["SecuritySettings.Status.EmailTaken"].Value,
-                "email_unchanged"           => Localizer["SecuritySettings.Status.EmailUnchanged"].Value,
-                "password_incorrect"        => Localizer["SecuritySettings.Status.PasswordIncorrect"].Value,
-                "email_password_required"   => Localizer["SecuritySettings.EmailNeedsPasswordFirst"].Value,
-                "email_change_session_expired" => Localizer["SecuritySettings.Status.EmailChangeSessionExpired"].Value,
-                "email_code_unavailable"    => Localizer["CompletePhoneSignup.Error.OtpChannelUnavailable"].Value,
-                "email_code_send_failed"    => Localizer["CompletePhoneSignup.Error.OtpSendFailed"].Value,
-                "password_mismatch"         => Localizer["SecuritySettings.Status.PasswordMismatch"].Value,
-                // #5063 — Identity's own lockout (5 attempts / 15 minutes) now guards this guess, wired
-                // through SignInManager.CheckPasswordSignInAsync; a locked-out account reads distinctly
-                // from a single wrong password rather than the same "try again" copy.
-                "account_locked_out"        => Localizer["SecuritySettings.Status.AccountLockedOut"].Value,
-                "confirmation_send_failed"  => Localizer["SecuritySettings.Status.ConfirmationSendFailed"].Value,
-                // A code no row recognises is Identity's own refusal of a password (error=<its description>), the only free-text
-                // error= this screen is sent: say so in the product's words, never the echo.
-                _ when ErrorCode is not null => PasswordNotChanged,
-                _ => Info switch
-                {
-                    "already_confirmed"       => Localizer["SecuritySettings.Status.EmailAlreadyConfirmed"].Value,
-                    "already_linked"          => Localizer["SecuritySettings.Status.AlreadyLinked"].Value,
-                    "not_linked"              => Localizer["SecuritySettings.Status.NotLinked"],
-                    "facebook_already_linked" => Localizer["SecuritySettings.Status.FacebookAlreadyLinked"],
-                    "facebook_not_linked"     => Localizer["SecuritySettings.Status.FacebookNotLinked"],
-                    _ => null
-                }
-            }
-        }
-    };
+    // #11443 — the four query parameters, in the order the page reads them, each a row of AccountErrorKeys (the nested switch of about forty
+    // arms this replaced scored 180 on the coverage report's Risk Hotspots): ok, success, error, info. A code in `error` that no row
+    // recognises is Identity's own refusal of a password (error=<its description>), the only free-text error= this screen is sent: say
+    // so in the product's words, never the echo.
+    private string? StatusMessage => _refusal
+        ?? TextOf(AccountErrorKeys.SecurityOk, Ok)
+        ?? TextOf(AccountErrorKeys.SecuritySuccess, Success)
+        ?? (ErrorCode is not null ? TextOf(AccountErrorKeys.SecurityError, ErrorCode) ?? PasswordNotChanged : TextOf(AccountErrorKeys.SecurityInfo, Info));
+
+    private string? TextOf(IReadOnlyDictionary<string, string> table, string? code) =>
+        AccountErrorKeys.KeyFor(table, code) is { } key ? Localizer[key].Value : null;
 
     // Linked outranks unavailable: a binding made while the provider was configured must stay unlinkable
     // after the credentials are pulled, or it is stranded forever. Unlinking never touches the provider.
@@ -530,7 +453,7 @@
             _logins = await UserManager.GetLoginsAsync(user);
             try
             {
-                _passkeys = await UserManager.GetPasskeysAsync(user);
+                _passkeys = (await UserManager.GetPasskeysAsync(user)).OrderBy(p => p.CreatedAt).ThenBy(p => Convert.ToHexString(p.CredentialId), StringComparer.Ordinal).ToList(); // #11449 L5: oldest first, the order they were added
                 _passkeysSupported = true;
             }
             catch (NotSupportedException)
@@ -643,14 +566,23 @@
 
     // A channel the account does not have shows no switch (DEC-391 item 4), and neither does a person with no student profile:
     // there is nobody to show it to. The value stays the account's; this holds only the choice.
-    private RenderFragment ShareRow(TeacherContactDisclosureKind channel, bool shared, string? value) =>
+    // D52-X7b (boards SecurityFull, SecurityFullShareOff): two switches under a channel — «Бачать викладачі» and «Бачать простори» — because one for both audiences showed «on» while teachers could not see the contact. The spaces'
+    // switch is drawn only behind Release.Account.SpaceContactSharing; without it the teachers' switch is the only one.
+    private RenderFragment ShareRow(TeacherContactDisclosureKind channel, bool teachers, bool spaces, string? value) =>
         @<text>
             @if (_sharing.HasProfile && !string.IsNullOrWhiteSpace(value))
             {
-                <div class="sec-share" data-channel="@channel">
-                    <span class="sec-share-title">@Localizer["SecuritySettings.ShowToTeachers"]</span>
-                    <FlowSwitch Checked="shared" aria-label="@Localizer["SecuritySettings.ShowToTeachers"]" Disabled="_shareBusy" OnToggle="() => ToggleShareAsync(channel, shared)" />
+                <div class="sec-share" data-channel="@channel" data-audience="Teachers">
+                    <span class="sec-share-title">@Localizer["SecuritySettings.SeenByTeachers"]</span>
+                    <FlowSwitch Checked="teachers" aria-label="@Localizer["SecuritySettings.SeenByTeachers"]" Disabled="_shareBusy" OnToggle="() => ToggleShareAsync(channel, FlowOS.Modules.Relationships.Domain.ValueObjects.ContactAudience.Teachers, teachers)" />
                 </div>
+                @if (_sharing.SpacesSwitches)
+                {
+                    <div class="sec-share" data-channel="@channel" data-audience="Spaces">
+                        <span class="sec-share-title">@Localizer["SecuritySettings.SeenBySpaces"]</span>
+                        <FlowSwitch Checked="spaces" aria-label="@Localizer["SecuritySettings.SeenBySpaces"]" Disabled="_shareBusy" OnToggle="() => ToggleShareAsync(channel, FlowOS.Modules.Relationships.Domain.ValueObjects.ContactAudience.Spaces, spaces)" />
+                    </div>
+                }
                 @if (!string.IsNullOrEmpty(_shareError))
                 {
                     <p class="flow-inline-message flow-inline-message-error" role="alert">@_shareError</p>
@@ -658,13 +590,13 @@
             }
         </text>;
 
-    private async Task ToggleShareAsync(TeacherContactDisclosureKind channel, bool shared)
+    private async Task ToggleShareAsync(TeacherContactDisclosureKind channel, FlowOS.Modules.Relationships.Domain.ValueObjects.ContactAudience audience, bool shared)
     {
         if (_actorId is not { } actor || _shareBusy) return;
         _shareBusy = true;
         _shareError = null;
 
-        var rejection = await DomainAction.TryAsync(() => ContactSharing.SetAsync(actor, channel, !shared, CancellationToken.None));
+        var rejection = await DomainAction.TryAsync(() => ContactSharing.SetAsync(actor, channel, audience, !shared, CancellationToken.None));
         if (rejection is null)
             _sharing = await ContactSharing.GetAsync(actor, CancellationToken.None);
         else

@@ -1,4 +1,5 @@
 using FlowOS.Web.SEO;
+using FlowOS.Web.SEO.SocialCards;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -303,7 +304,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
     }
 
     // D52-K14 (N1, N2; boards PublicProfileNeu, DeskSpaceBookNeu, NeuControls): «Поділитися» and «В обране» are round raised keys, not a glyph and an outlined pill. On the photo
-    // of the phone page they take the media shadow; on the panel of the desk frame they lie on its own face. «В обране» is a heart with its words as the name — the label is not drawn.
+    // of the phone page they take the media shadow; on the panel of the desk frame they lie on its own face. «В обране» is a pill with its words on it (#11426).
     [Fact]
     public void ShareAndFavourite_AreRoundRaisedKeys_TheFavouriteAHeartNamedByItsLabel()
     {
@@ -321,11 +322,11 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         Assert.DoesNotContain("flow-round-key--media", cut.Find(".pub-desk-back").ClassName);
         foreach (var fav in cut.FindAll(".pub-hero-fav, .pub-desk-fav"))
         {
-            Assert.Contains("flow-round-key--lg", fav.ClassName);
-            Assert.False(string.IsNullOrWhiteSpace(fav.GetAttribute("aria-label")));
+            // #11426 — the follow control is a pill with its words on its face (boards SpacePublic, PublicProfile), not a round heart.
+            Assert.DoesNotContain("flow-round-key", fav.ClassName);
             Assert.Equal("false", fav.GetAttribute("aria-pressed"));
-            Assert.True(string.IsNullOrWhiteSpace(fav.TextContent));      // the heart is the face; the words are only the name
-            Assert.NotEmpty(fav.QuerySelectorAll("svg"));
+            Assert.False(string.IsNullOrWhiteSpace(fav.TextContent));
+            Assert.Empty(fav.QuerySelectorAll("svg"));
         }
     }
 
@@ -1271,12 +1272,13 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
     // profile shows. One test alone cannot say that: assert only the fallback and a page that ignored
     // the avatar entirely would pass; assert only the avatar and a page with no fallback would.
     [Fact]
-    public void OgImage_IsThePractitionersOwnFace_WhenThereIsOne()
+    public void OgImage_IsTheInstructorsLinkCard_AndItsNameFollowsTheFace()
     {
         var actorId = Guid.NewGuid();
-        _client.Profile = new PublicPractitionerProfileDto(
+        var profile = new PublicPractitionerProfileDto(
             Guid.NewGuid(), actorId, "Teacher", "slug",
             [new DisciplineDto("Vinyasa", "Yoga", "Wood")], [], null);
+        _client.Profile = profile;
         _avatars.Faces[actorId] = "p.abc.def";
 
         // HeadContent renders outside the component's own tree — HeadOutlet must render alongside it
@@ -1294,16 +1296,21 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var ogImage = cut.Find("meta[property='og:image']").GetAttribute("content");
-            Assert.EndsWith("/media/p.abc.def", ogImage);
+            // #7545: the card, named by the hash of what it shows — and the face is part of what it shows, so a person with a face has another card than one without.
+            var withFace = SocialCardKey.Path(SocialCardKind.Instructor, "slug", SocialCardBuilders.Instructor(profile, "p.abc.def"));
+            var withoutFace = SocialCardKey.Path(SocialCardKind.Instructor, "slug", SocialCardBuilders.Instructor(profile, null));
+            Assert.EndsWith(withFace, ogImage);
+            Assert.NotEqual(withFace, withoutFace);
             Assert.DoesNotContain(SocialImage.DefaultPath, ogImage);
             Assert.Equal(ogImage, cut.Find("meta[name='twitter:image']").GetAttribute("content"));
         });
     }
 
     [Fact]
-    public void OgImage_FallsBackToThePlatformCard_WhenThePersonHasNoFace()
+    public void OgImage_IsTheInstructorsLinkCard_EvenWhenThePersonHasNoFace()
     {
-        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        var profile = MakeProfile("slug", "Vinyasa", "wood");
+        _client.Profile = profile;
 
         // HeadContent renders outside the component's own tree — HeadOutlet must render alongside it
         // for cut.Find to see the emitted <meta> tags (same convention LandingPageTests uses).
@@ -1320,10 +1327,12 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var ogImage = cut.Find("meta[property='og:image']").GetAttribute("content");
-            Assert.EndsWith(SocialImage.DefaultPath, ogImage);
+            // No face: the card still draws (the initials stand in), and it is the instructor's card, never the platform default.
+            Assert.EndsWith(SocialCardKey.Path(SocialCardKind.Instructor, "slug", SocialCardBuilders.Instructor(profile, null)), ogImage);
+            Assert.DoesNotContain(SocialImage.DefaultPath, ogImage);
             Assert.Equal(ogImage, cut.Find("meta[name='twitter:image']").GetAttribute("content"));
 
-            // An image is now emitted in BOTH states, so the card type no longer varies with the avatar.
+            // An image is emitted in BOTH states, so the card type does not vary with the avatar.
             Assert.Equal("summary_large_image", cut.Find("meta[name='twitter:card']").GetAttribute("content"));
         });
     }

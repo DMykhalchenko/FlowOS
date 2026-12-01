@@ -16,6 +16,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Attendance;
+using FlowOS.Web.Notifications;
 using FlowOS.Web.Payments;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -103,16 +104,16 @@ public sealed class OverSettledOrderHostAlertHandlerTests : IDisposable
         OverSettledOrderHostAlertHandler handler = route switch
         {
             Route.Card => new OverSettledOrderOnPaymentCompletedHandler(
-                payments, orders, hostResolver, request, clients, actionItems,
+                payments, orders, hostResolver, request, clients, actionItems, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
                 NullLogger<OverSettledOrderOnPaymentCompletedHandler>.Instance),
             Route.Monobank => new OverSettledOrderOnMonobankPaymentCompletedHandler(
-                payments, orders, hostResolver, request, clients, actionItems,
+                payments, orders, hostResolver, request, clients, actionItems, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
                 NullLogger<OverSettledOrderOnMonobankPaymentCompletedHandler>.Instance),
             Route.Pos => new OverSettledOrderOnPosChargeCompletedHandler(
-                payments, orders, hostResolver, request, clients, actionItems,
+                payments, orders, hostResolver, request, clients, actionItems, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
                 NullLogger<OverSettledOrderOnPosChargeCompletedHandler>.Instance),
             Route.Cash => new OverSettledOrderOnPaymentAcceptedHandler(
-                payments, orders, hostResolver, request, clients, actionItems,
+                payments, orders, hostResolver, request, clients, actionItems, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
                 NullLogger<OverSettledOrderOnPaymentAcceptedHandler>.Instance),
             _ => throw new ArgumentOutOfRangeException(nameof(route)),
         };
@@ -177,6 +178,30 @@ public sealed class OverSettledOrderHostAlertHandlerTests : IDisposable
         Assert.All(built.Attempted, a => Assert.Equal("payment.host_over_settled", a.TemplateKey));
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Email);
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.InApp);
+    }
+
+    // #11704 — a practitioner payee holds the credit: they are told, the studio is not, and the row of «Потребує дії» is theirs, not the space's.
+    [Theory]
+    [InlineData(Route.Card)]
+    [InlineData(Route.Monobank)]
+    [InlineData(Route.Pos)]
+    [InlineData(Route.Cash)]
+    public async Task HandleAsync_APractitionersOverSettledOrder_TellsThem_AndTheRowIsTheirs(Route route)
+    {
+        var tenantId = TenantId.New();
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        var order = Order.Create(tenantId, ConnectionOwner.Practitioner(teacher), PaymentClientId.ForCrmClient(Guid.NewGuid()), "booking-1", 50000, "Yoga class", new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero));
+        var first = ASettlement(tenantId, order, SettlementKind.Charge, 50000, cash: true);
+        var second = ASettlement(tenantId, order, IsCashRoute(route) ? SettlementKind.Cash : SettlementKind.Charge, 50000, IsCashRoute(route));
+
+        var built = Build(route, second, order, settlements: [first, second], new PlatformActorId(Guid.NewGuid()));
+
+        await built.Handler.HandleAsync(ASettlementMessage(route, tenantId, second.Id.Value), CancellationToken.None);
+
+        Assert.Equal(2, built.Attempted.Count);
+        Assert.All(built.Attempted, a => Assert.Equal($"actor:{teacher.Value}", a.RecipientRef));
+        var row = Assert.Single(_items.ActionItems);
+        Assert.Equal($"actor:{teacher.Value}", row.RecipientRef);
     }
 
     // The correlation key is the ORDER, not the payment that tipped it negative — this is a fact about the

@@ -54,6 +54,11 @@ internal static class StandCatalog
             ["demo-host-debts-and-refunds"],
             [DemoHostDebtsAndRefundsScenario.TenantSlug],
             [DemoHostDebtsAndRefundsScenario.HostEmail], []),
+        new("host-gates-and-acquirers", StandRole.Host,
+            "Two spaces for the staging pass of #11012, #11046 and #11183: one whose booking opens in three weeks, and one with LiqPay and monobank both connected (placeholders) and a connected Telegram bot. One student is a client of both.",
+            ["demo-host-gates-and-acquirers"],
+            [DemoHostGatesAndAcquirersScenario.GateTenantSlug, DemoHostGatesAndAcquirersScenario.AcquirersTenantSlug],
+            [DemoHostGatesAndAcquirersScenario.GateHostEmail, DemoHostGatesAndAcquirersScenario.AcquirersHostEmail, DemoHostGatesAndAcquirersScenario.StudentEmail], []),
         new("host-filling", StandRole.Host,
             "A host whose presence is confirmed by one of two people and waits for the second (S8).",
             ["demo-host-filling"],
@@ -153,6 +158,11 @@ internal static class StandCatalog
             ["demo-student-debt"],
             [DemoStudentDebtScenario.TenantSlug],
             [DemoStudentDebtScenario.HostEmail, DemoStudentDebtScenario.StudentEmail], []),
+        new("student-payments", StandRole.Student,
+            "A student who has paid, been refunded and owes: a shop order paid in cash, one paid and given back, and a booked class nobody has paid — the person whose «Мої оплати» the help article walks (D9), with a student profile and a confirmed phone, so «Безпека» draws their contact switches.",
+            ["demo-student-payments"],
+            [DemoStudentPaymentsScenario.TenantSlug],
+            [DemoStudentPaymentsScenario.HostEmail, DemoStudentPaymentsScenario.StudentEmail], []),
         new("student-google-sign-in-without-a-phone", StandRole.Student,
             "A student who signed in with Google and has no phone on the account, the shape of the accounts before DEC-391.",
             ["demo-student-google-no-phone"],
@@ -175,6 +185,24 @@ internal static class StandCatalog
             ["demo-help-articles"],
             [], [], []),
     ];
+
+    // FlowOS#11048, layer 6 (D10) — the stands and the seed profile each boots with: the demo stand runs `demo`, staging runs `reference` (#3667). The catalogue does not keep a second list of «what the demo stand holds»:
+    // a state is CARRIED by a stand when every scenario of the state runs in that stand's profile, so the demo stand's states are read off the profile and cannot drift from it.
+    public static readonly IReadOnlyDictionary<string, string> StandProfiles = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["demo"] = "demo",
+        ["staging"] = "reference",
+    };
+
+    // The stands whose boot seeds ALL of the state's data, in the order of StandProfiles' keys sorted. A state with no scenario carries nowhere (its data does not exist yet); a state only partly run by a profile is not carried by that stand,
+    // because a reset of it there would create rows the stand's own boot never makes. The ops scheduler resets the states whose list holds «demo» every day (flowos-ops#2902).
+    public static IReadOnlyList<string> StandsCarrying(StandState state) =>
+        state.Scenarios.Count == 0
+            ? []
+            : [.. StandProfiles
+                .OrderBy(p => p.Key, StringComparer.Ordinal)
+                .Where(p => state.Scenarios.All(SeedProfile.ScenariosFor(p.Value).Contains))
+                .Select(p => p.Key)];
 
     public static StandState? Find(string name) => All.FirstOrDefault(s => s.Name == name);
 

@@ -1,0 +1,80 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* GalleryEditor (#11406): the lines, the hints and the «Додати» tile of the one gallery of a practitioner and a space (boards GalleryEdit, SpaceGallery and their 1440 twins).
+   The tile grid is GalleryTileGrid; the head and the keys are the host's. */
+.ge-sub {
+    margin: 6px 0 14px;
+    font: var(--text-sm)/1.45 var(--sans);
+    color: var(--sumi-2);
+}
+
+.ge-code {
+    margin: 2px 0 0;
+    font: var(--text-xs)/1.4 var(--sans);
+    color: var(--sumi-3);
+}
+
+.ge-hint {
+    margin: 12px 0 0;
+    font: var(--text-xs)/1.4 var(--sans);
+    color: var(--sumi-3);
+}
+
+.ge-hint--mouse {
+    display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ge-hint--touch {
+        display: none;
+    }
+
+    .ge-hint--mouse {
+        display: block;
+    }
+}
+
+/* The add tile: FlowUpload's label fills the 3:4 tile. */
+.ge ::deep .gre-add .fu {
+    width: 100%;
+    height: 100%;
+}
+
+.ge ::deep .ge-add {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: var(--take-ink);
+    text-shadow: none; /* the text trigger's glow reads as a blur on a tile */
+    cursor: pointer;
+}
+
+.ge-add-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.ge-add-hint {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 4px;
+    padding: 0 4px;
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: center;
+    color: var(--sumi-3);
+}
+
+/* One line each, as the board draws them: the tile is ~100 px wide on a phone, so the padding is small rather than letting «JPEG, PNG, WebP» wrap. */
+.ge-add-hint > span {
+    white-space: nowrap;
+}

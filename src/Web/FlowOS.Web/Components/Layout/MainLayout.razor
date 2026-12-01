@@ -54,6 +54,7 @@
                            logout/language/gear/theme row used to hold standalone is one tap inside
                            FlowAccountMenu (page-canon §1). *@
                         <InboxLiveRefresh OnSignal="RefreshFromSignalAsync" />
+                        <EventSoundListener />
                         <PushSubscriptionKeeper />
                         @* D52-H3 (#9893, board HelpSheet): the «?» key — drawn only on a page an article speaks of; it opens the sheet «Довідка» below. *@
                         <FlowHelpKey />
@@ -148,8 +149,13 @@
     // DEC-389 (#9140): the bell counts the unread events and the envelope the unread conversations, each from its own authority-filtered query.
 
     // On a phone the conversation screen has its own input row at the bottom, so the nav-dock steps aside there (D24-C2).
-    // A conversation (and a new chat, and a team chat) is a FULL SCREEN on a phone (boards ChatTeacher / ChatTeam / ChatNewEmpty): the app's header and the dock step aside, the chat's own head takes the header's
-    // place. The bare picker `/me/messages/c/new` with nothing on the address is NOT a conversation — it stays in the shell with its dock (board NewChat).
+    // A conversation (and a new chat, and a team chat) is a FULL SCREEN on a phone (boards ChatTeacher / ChatTeam / ChatSupport / ChatNewEmpty): the app's header and the dock step aside, the chat's own head takes
+    // the header's place. The bare picker `/me/messages/c/new` with nothing on the address is NOT a conversation — it stays in the shell with its dock (board NewChat).
+    //
+    // What makes `c/new` a conversation is ONE of the parameters below naming who it is with. A new kind of new chat adds its parameter HERE and nowhere else: `support=` (#11550) was
+    // missing from a list of three substring checks, so the support thread before its first message opened inside the shell on a phone (#11569).
+    private static readonly string[] NewConversationParameters = ["with", "space", "team", "support"];
+
     private bool OnConversationRoute
     {
         get
@@ -158,10 +164,12 @@
             if (!relative.StartsWith("me/messages/c/", StringComparison.OrdinalIgnoreCase))
                 return false;
 
-            var query = relative.IndexOf('?', StringComparison.Ordinal) is var at and >= 0 ? relative[(at + 1)..] : string.Empty;
-            var isBarePicker = relative.Split('?', '#')[0].TrimEnd('/').Equals("me/messages/c/new", StringComparison.OrdinalIgnoreCase)
-                && !query.Contains("with=", StringComparison.Ordinal) && !query.Contains("space=", StringComparison.Ordinal) && !query.Contains("team=", StringComparison.Ordinal);
-            return !isBarePicker;
+            var isNewChat = relative.Split('?', '#')[0].TrimEnd('/').Equals("me/messages/c/new", StringComparison.OrdinalIgnoreCase);
+            if (!isNewChat)
+                return true;
+
+            var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Nav.Uri).Query);
+            return NewConversationParameters.Any(query.ContainsKey);
         }
     }
 

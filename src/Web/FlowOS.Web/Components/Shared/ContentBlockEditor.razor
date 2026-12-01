@@ -9,14 +9,14 @@
         var idx = Blocks.IndexOf(captured);
         <div class="cbe-block" data-block-type="@captured.BlockType" data-order="@captured.Order">
             <div class="cbe-block-bar">
-                <FlowButton Icon="chevron-up" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
+                <FlowButton Icon="chevron-up" AriaLabel="@Localizer["ContentBlockEditor.MoveUp"]" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
                             Disabled="@(Disabled || idx == 0)"
                             Click="@(() => MoveUp(captured))" />
-                <FlowButton Icon="chevron-down" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
+                <FlowButton Icon="chevron-down" AriaLabel="@Localizer["ContentBlockEditor.MoveDown"]" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
                             Disabled="@(Disabled || idx == Blocks.Count - 1)"
                             Click="@(() => MoveDown(captured))" />
                 <span class="cbe-type-badge">@TypeLabel(captured.BlockType)</span>
-                <FlowButton Icon="remove" Class="cbe-remove" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
+                <FlowButton Icon="remove" AriaLabel="@Localizer["ContentBlockEditor.Remove"]" Class="cbe-remove" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
                             Disabled="@Disabled"
                             Click="@(() => Remove(captured))" />
             </div>
@@ -124,7 +124,7 @@
                             <input class="flow-input" placeholder="@Localizer["ContentBlockEditor.Caption"]" aria-label="@Localizer["ContentBlockEditor.Caption"]" disabled="@Disabled"
                                    value="@capturedGi.Caption"
                                    @onchange="@(e => { capturedGi.Caption = e.Value?.ToString(); _ = NotifyChanged(); })" />
-                            <FlowButton Icon="remove" Class="cbe-remove" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
+                            <FlowButton Icon="remove" AriaLabel="@Localizer["ContentBlockEditor.RemoveImage"]" Class="cbe-remove" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
                                         Disabled="@Disabled"
                                         Click="@(() => captured.GalleryItems.RemoveAt(capturedGIdx))" />
                         </div>

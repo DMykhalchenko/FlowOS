@@ -1,0 +1,160 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* UnconfirmedRefundSheet — «Повернення не підтверджено» (boards RefundUnconfirmed, DeskRefundUnconfirmed, #10937 layer 7, owner 22.11). The provider of the payment (LiqPay or monobank) could not confirm the refund for the configured time (24 h by
+   default), so the sweep stopped asking and the host looks in the LiqPay cabinet and chooses with two round keys of the sheet's own dock (D52-K19, cells 1 and 3): «Не пройшло» fails the attempt and the
+   payment is «Потрібно повернути» again; «Повернення пройшло» records the refund as made. No reason is asked; who, when and which key are kept on the attempt. The sheet closes by FlowSheet's own means. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Scheduling
+@using FlowOS.Modules.Payments.Application.Queries
+@inject IHostPaymentClient PaymentClient
+@inject StudioTime StudioTime
+@inject FlowOS.Web.Components.ShellNotices Notices
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<UnconfirmedRefundSheet> Logger
+@inject FlowOS.Web.Components.ShellDockState Dock
+@implements IDisposable
+
+<FlowSheet OnClose="OnClose" Label="@AdminLocalizer["Payments.UnconfirmedRefund.Title"]" LabelledBy="urs-title">
+    <div class="urs-body">
+        <h2 id="urs-title" class="urs-title">@AdminLocalizer["Payments.UnconfirmedRefund.Title"]</h2>
+        <p class="urs-who">@Who</p>
+        <dl class="urs-facts">
+            <div class="urs-fact">
+                <dt>@AdminLocalizer["Payments.RefundSheet.Amount"]</dt>
+                <dd class="urs-amount">@AdminMoneyDisplay.Format(Attempt.AmountKopecks)</dd>
+            </div>
+            @if (PaymentRecordFormatter.Method(Payment.AcceptedMethod, Payment.Provider) is { } method)
+            {
+                <div class="urs-fact">
+                    <dt>@AdminLocalizer["Payments.MethodLabel"]</dt>
+                    <dd>@method</dd>
+                </div>
+            }
+            <div class="urs-fact">
+                <dt>@AdminLocalizer["Payments.UnconfirmedRefund.Attempt"]</dt>
+                <dd data-testid="unconfirmed-refund-attempt">@AttemptMade</dd>
+            </div>
+        </dl>
+        <p class="urs-note" data-testid="unconfirmed-refund-note">@NotePrefix<a class="urs-link" href="@CabinetUrl" target="_blank" rel="noopener noreferrer">@AdminLocalizer[IsMonobank ? "Payments.UnconfirmedRefund.NoteLinkMonobank" : "Payments.UnconfirmedRefund.NoteLink"]</a>@NoteSuffix</p>
+        @if (_notice is not null)
+        {
+            <p class="urs-notice" role="alert" data-testid="unconfirmed-refund-notice">@_notice</p>
+        }
+    </div>
+    @* From 768 px the shared dock is not drawn; the two keys are the foot of the panel (board DeskRefundUnconfirmed, D52-K1). *@
+    <FlowPanelActions />
+</FlowSheet>
+
+@code {
+    // The front page of the provider's cabinet: a payment carries no address of its own there (the data gap named on the board PR), so the link opens the cabinet and the host finds the payment by its reference.
+    // #11291 — the provider is the attempt's own (boards RefundUnconfirmedMonobank, DeskRefundUnconfirmedMonobank); the monobank address is the public site, a data gap to confirm with the owner.
+    private const string LiqPayCabinetUrl = "https://www.liqpay.ua/";
+    private const string MonobankCabinetUrl = "https://www.monobank.ua/";
+
+    private bool IsMonobank => string.Equals(Attempt.Provider ?? Payment.Provider, nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank), StringComparison.Ordinal);
+
+    private string CabinetUrl => IsMonobank ? MonobankCabinetUrl : LiqPayCabinetUrl;
+
+    private bool _busy;
+    private string? _notice;
+    private int _dockToken;
+
+    [CascadingParameter] private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    /// <summary>The payment that is owed back (RefundOwed): its client and method are what the sheet names.</summary>
+    [Parameter, EditorRequired] public PaymentDto Payment { get; set; } = default!;
+
+    /// <summary>The refund attempt the provider could not confirm: its amount and time are what the host checks in the cabinet.</summary>
+    [Parameter, EditorRequired] public PaymentDto Attempt { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+
+    /// <summary>«Повернення пройшло»: the refund is recorded and the item closes; the owner takes the row off its list.</summary>
+    [Parameter] public EventCallback OnResolved { get; set; }
+
+    /// <summary>«Не пройшло»: the attempt failed and the payment is «Потрібно повернути» again — the item stays open as the usual «Повернути», so the owner closes the sheet and reads the list again.</summary>
+    [Parameter] public EventCallback OnReopened { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    protected override void OnInitialized() => RefreshDock();
+
+    public void Dispose() => Dock.Exit(_dockToken);
+
+    private void RefreshDock()
+    {
+        var keys = new List<FlowOS.Web.Components.DockKey>
+        {
+            new(AdminLocalizer["Payments.UnconfirmedRefund.KeyNotMade"].Value, "close", EventCallback.Factory.Create(this, () => ResolveAsync(refundMade: false)), FlowOS.Web.Components.DockKeyKind.Default, Enabled: !_busy),
+            new(AdminLocalizer["Payments.UnconfirmedRefund.KeyMade"].Value, "check", EventCallback.Factory.Create(this, () => ResolveAsync(refundMade: true)), FlowOS.Web.Components.DockKeyKind.Primary, Enabled: !_busy),
+        };
+
+        var context = new FlowOS.Web.Components.DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
+    private string Who => string.IsNullOrWhiteSpace(Payment.ClientDisplayName)
+        ? Payment.Description
+        : $"{Payment.ClientDisplayName} · {Payment.Description}";
+
+    // «вчора, 12:05»: the day word for today and yesterday, the date for anything older.
+    private string AttemptMade
+    {
+        get
+        {
+            var local = StudioTime.ToDisplay(Attempt.CreatedAt);
+            var time = local.ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+            var today = StudioTime.Today;
+            if (local.Date == today)
+                return string.Format(System.Globalization.CultureInfo.CurrentCulture, AdminLocalizer["Payments.UnconfirmedRefund.AttemptToday"].Value, time);
+            if (local.Date == today.AddDays(-1))
+                return string.Format(System.Globalization.CultureInfo.CurrentCulture, AdminLocalizer["Payments.UnconfirmedRefund.AttemptYesterday"].Value, time);
+            return local.ToString("d MMMM, HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+        }
+    }
+
+    // «LiqPay не підтвердив повернення. Перевірте в {0}.» — the link is the {0}, so the sentence is split around it.
+    private string NotePrefix => NoteParts[0];
+
+    private string NoteSuffix => NoteParts.Length > 1 ? NoteParts[1] : string.Empty;
+
+    private string[] NoteParts => AdminLocalizer[IsMonobank ? "Payments.UnconfirmedRefund.NoteMonobank" : "Payments.UnconfirmedRefund.Note"].Value.Split("{0}", 2);
+
+    private async Task ResolveAsync(bool refundMade)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+
+        try
+        {
+            var actor = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+            await PaymentClient.ResolveUnconfirmedRefundAsync(TenantId, Attempt.Id, refundMade, actor ?? TenantId.ToString(), CancellationToken.None);
+            _busy = false;
+            await (refundMade ? OnResolved : OnReopened).InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _busy = false;
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _busy = false;
+            Logger.LogError(ex, "Resolving the unconfirmed refund attempt {AttemptId} failed", Attempt.Id);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        RefreshDock();
+    }
+}

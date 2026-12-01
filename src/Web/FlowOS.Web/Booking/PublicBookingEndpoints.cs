@@ -70,7 +70,7 @@ internal static class PublicBookingEndpoints
                 return Results.NotFound();
 
             var confirmed = await bookingRepo.CountConfirmedForSlotAsync(tenant.Id, new SlotId(id), ct);
-            var available = (slot.Capacity ?? 0) - confirmed;
+            var available = ClassConfidentiality.SeatsToShow(slot.IsConfidential, slot.Capacity ?? 0, (slot.Capacity ?? 0) - confirmed);
 
             return Results.Ok(new SlotDetailDto(
                 slot.Id.Value,
@@ -111,7 +111,6 @@ internal static class PublicBookingEndpoints
             CreateBookingHandler bookingHandler,
             IsActorSlotInstructorHandler isSlotInstructor,
             UsableMembershipLookup usableMembership,
-            ActorEmailConfirmationLookup emailConfirmation,
             ActorPhoneConfirmationLookup phoneConfirmation,
             IStudentClient studentClient,
             IPractitionerClient practitionerClient,
@@ -199,22 +198,15 @@ internal static class PublicBookingEndpoints
                         // Draft, or already started.
                         SlotStartUtc: slot.ScheduledRange.StartUtc,
                         SlotStatusIsBookingOpen: slot.Status == ScheduleSlotStatus.BookingOpen,
+                        SlotIsConfidential: slot.IsConfidential,
                         MembershipId: membershipId,
                         // #3745 — the launch gate, checked again here even though a gated tenant already
                         // 404s on GET /slots/{id} above: this POST is a door of its own, and the aggregate
                         // guard is the one lock a caller cannot forget to check.
                         TenantBookingClosed: !tenant.IsBookingOpen(DateTimeOffset.UtcNow),
-                        // #4787 — reverses #3665's "registration is deliberately NOT gated on confirmation":
-                        // booking now is. Account creation itself is untouched.
-                        BookerEmailNotConfirmed: !await emailConfirmation.IsConfirmedAsync(actorGuid, ct).ConfigureAwait(false),
-                        // #4788 — the phone half of the same gate. The lookup folds in the switch, so this
-                        // is false for everyone until the owner turns the gate on.
+                        // #4788 — the lookup folds in the switch, so this is false for everyone until the
+                        // owner turns the gate on.
                         BookerPhoneNotConfirmed: await phoneConfirmation.IsUnverifiedAndGatedAsync(actorGuid, ct).ConfigureAwait(false),
-                        // #5317 — the escape from the email gate above: a proven number is the contact
-                        // channel the gate exists to guarantee, and since DEC-116 (ruling 3 is DEC-117's)/DEC-121 (its SMS-only ruling 2 is DEC-122's) it is the account
-                        // key while the email is optional recovery. Read without the gate switch, which is
-                        // why this is a second call rather than a reuse of the one above.
-                        BookerHasVerifiedPhone: await phoneConfirmation.HasVerifiedPhoneAsync(actorGuid, ct).ConfigureAwait(false),
                         SlotFormat: slot.Format,
                         AttendanceMode: AttendanceModeDefaults.For(slot.Format)),
                     ct).ConfigureAwait(false);

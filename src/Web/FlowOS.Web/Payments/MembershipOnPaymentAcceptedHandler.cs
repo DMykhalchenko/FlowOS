@@ -16,9 +16,10 @@ public sealed class MembershipOnPaymentAcceptedHandler : MembershipGrantOnSettle
     public MembershipOnPaymentAcceptedHandler(
         IMembershipPurchaseRepository purchases,
         IMembershipRepository memberships,
+        IMembershipGiftRepository gifts,
         StudioTime studioTime,
         ILogger<MembershipOnPaymentAcceptedHandler> logger)
-        : base(purchases, memberships, studioTime, logger)
+        : base(purchases, memberships, gifts, studioTime, logger)
     {
     }
 

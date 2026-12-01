@@ -3,6 +3,7 @@ $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $toolingEnvScript = Join-Path $repoRoot "scripts\tooling\flowos-local-env.ps1"
 $devScript = Join-Path $repoRoot "dev.ps1"
+. (Join-Path $repoRoot "scripts/tooling/hook-tool-path.ps1")
 
 $flowosCmd = Get-Command "flowos" -ErrorAction SilentlyContinue
 
@@ -145,17 +146,10 @@ Do not bypass with --no-verify.
 }
 
 function Invoke-SecretScan {
-    $exeSuffix = if ($IsWindows) { ".exe" } else { "" }
-    $gitleaks = Join-Path $repoRoot ".flowos-tooling/bin/gitleaks$exeSuffix"
-    if (-not (Test-Path -LiteralPath $gitleaks)) {
-        $cmd = Get-Command "gitleaks$exeSuffix" -ErrorAction SilentlyContinue
-        if (-not $cmd) { $cmd = Get-Command "gitleaks" -ErrorAction SilentlyContinue }
-        if ($cmd) {
-            $gitleaks = $cmd.Source
-        }
-        else {
-            throw "FlowOS pre-commit: gitleaks not found. Run ./dev.ps1 setup to install the secret scanner (downloads gitleaks into .flowos-tooling/bin)."
-        }
+    # #11207: in a linked worktree `.flowos-tooling/bin` is the main checkout's, so look there too.
+    $gitleaks = Resolve-HookTool -RepoRoot $repoRoot -Name "gitleaks"
+    if (-not $gitleaks) {
+        throw "FlowOS pre-commit: gitleaks not found. Run ./dev.ps1 setup to install the secret scanner (downloads gitleaks into .flowos-tooling/bin)."
     }
 
     Write-Host "FlowOS pre-commit: scanning staged changes for secrets (gitleaks)"
@@ -209,6 +203,13 @@ else {
 $stagedWeb = git diff --cached --name-only --diff-filter=ACMR | Where-Object { $_ -like "src/Web/*" }
 if ($stagedWeb) {
     & (Join-Path $repoRoot "scripts/tooling/help-check.ps1") -Root $repoRoot -Changed -Staged
+}
+
+# flowos-ops#3128: a board-index row that flips between «нет доски» and a board must change its component's mockup.html with it, or MockupBoardGuardTests turns main red
+# (2026-11-24, Gallery). Report only — names the mockup and what its first line has to say.
+$stagedBoardIndex = git diff --cached --name-only --diff-filter=ACMR | Where-Object { $_ -eq "docs/ui/redesign/board-index.md" }
+if ($stagedBoardIndex) {
+    & (Join-Path $repoRoot "scripts/tooling/mockup-board-check.ps1") -Root $repoRoot -Staged
 }
 
 Write-Host "FlowOS pre-commit: formatting staged C# files"
@@ -345,15 +346,9 @@ if ($stagedPyFiles) {
 $stagedShFiles = git diff --cached --name-only --diff-filter=ACMR | Where-Object { $_ -like "*.sh" }
 if ($stagedShFiles) {
     Write-Host "FlowOS pre-commit: formatting staged shell files (shfmt)"
-    $shfmtCmd = $null
-    $repoShfmt = Join-Path $repoRoot ".flowos-tooling/bin/shfmt"
-    if (Test-Path -LiteralPath $repoShfmt) { $shfmtCmd = $repoShfmt }
-    else {
-        $found = Get-Command "shfmt" -ErrorAction SilentlyContinue
-        if ($found) { $shfmtCmd = $found.Source }
-    }
+    $shfmtCmd = Resolve-HookTool -RepoRoot $repoRoot -Name "shfmt"
     if (-not $shfmtCmd) {
-        throw "FlowOS pre-commit: shfmt not found — cannot format staged .sh file(s) ($($stagedShFiles -join ', ')). Install with './dev.ps1 setup' (a sudo-free binary into .flowos-tooling/bin; in a git worktree copy that folder from the main checkout). Do not bypass with --no-verify."
+        throw "FlowOS pre-commit: shfmt not found — cannot format staged .sh file(s) ($($stagedShFiles -join ', ')). Install with './dev.ps1 setup' (a sudo-free binary into .flowos-tooling/bin). Do not bypass with --no-verify."
     }
     $absoluteShPaths = @($stagedShFiles | ForEach-Object { Join-Path $repoRoot $_ })
     & $shfmtCmd -w @absoluteShPaths
@@ -480,15 +475,15 @@ if ($stagedScriptFiles) {
     $scriptTestFailures = @()
     # A hook runs with GIT_DIR / GIT_INDEX_FILE / GIT_WORK_TREE set; a suite that runs `git init` in a temp
     # directory would then write into THIS repository (core.bare=true, flowos-ops#2778). Hand each suite a
-    # process without them, whatever the suite does itself.
+    # process without them, whatever the suite does itself. Remove-Item, not SetEnvironmentVariable($null): on Linux pwsh that leaves an EMPTY `GIT_DIR=`, which git rejects (#11207).
     $gitEnvNames = @("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_PREFIX", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE")
     $savedGitEnv = @{}
-    foreach ($n in $gitEnvNames) { $savedGitEnv[$n] = [Environment]::GetEnvironmentVariable($n); [Environment]::SetEnvironmentVariable($n, $null) }
+    foreach ($n in $gitEnvNames) { $savedGitEnv[$n] = [Environment]::GetEnvironmentVariable($n); Remove-Item -LiteralPath "Env:$n" -ErrorAction SilentlyContinue }
     foreach ($suite in (Get-ChildItem "tests/Scripts/*.ps1" | Sort-Object Name)) {
         & pwsh -NoProfile -ExecutionPolicy Bypass -File $suite.FullName *> $null
         if ($LASTEXITCODE -ne 0) { $scriptTestFailures += $suite.Name }
     }
-    foreach ($n in $gitEnvNames) { [Environment]::SetEnvironmentVariable($n, $savedGitEnv[$n]) }
+    foreach ($n in $gitEnvNames) { if ($null -ne $savedGitEnv[$n]) { [Environment]::SetEnvironmentVariable($n, $savedGitEnv[$n]) } }
     if ($scriptTestFailures) {
         $joined = $scriptTestFailures -join ", "
         if ($env:FLOWOS_HOOK_SCRIPTTESTS -eq "1") {

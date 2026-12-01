@@ -126,7 +126,7 @@ public sealed class CreateMonobankInvoiceHandler
             command.WebHookUrl, command.RedirectUrl, credential.PlaintextCredential,
             command.SaveCard, command.WalletId, cancellationToken).ConfigureAwait(false);
 
-        var payment = Payment.Create(command.TenantId, order.Id, command.ClientId, providerOrderRef,
+        var payment = Payment.Create(command.TenantId, order.Id, order.PayerFor(command.ClientId), providerOrderRef,
             command.AmountKopecks, command.Description, provider: PaymentProvider.Monobank,
             clientDisplayName: command.ClientDisplayName);
         payment.AttachMonobankInvoice(new MonobankInvoiceId(invoiceId), pageUrl, DateTimeOffset.UtcNow);

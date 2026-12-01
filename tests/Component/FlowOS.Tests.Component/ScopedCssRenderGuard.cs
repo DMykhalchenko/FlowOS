@@ -196,7 +196,11 @@ internal static class ScopedCssRenderGuard
         var configuration = typeof(ScopedCssRenderGuard).Assembly
             .GetCustomAttribute<AssemblyConfigurationAttribute>()?.Configuration ?? "Debug";
 
-        var dir = Path.Combine(webProject, "obj", configuration, "net10.0", "scopedcss");
+        // #11150 — the moniker the suite was BUILT for (`.NETCoreApp,Version=v10.0` → `net10.0`), so a build with another TFM looks in that build's own obj directory.
+        var framework = typeof(ScopedCssRenderGuard).Assembly.GetCustomAttribute<System.Runtime.Versioning.TargetFrameworkAttribute>()!.FrameworkName;
+        var moniker = "net" + framework[(framework.IndexOf("Version=v", StringComparison.Ordinal) + "Version=v".Length)..];
+
+        var dir = Path.Combine(webProject, "obj", configuration, moniker, "scopedcss");
         if (!Directory.Exists(dir))
             throw new InvalidOperationException(
                 $"No scoped-css output at '{dir}'. Build FlowOS.Web in {configuration} before running the " +

@@ -23,6 +23,8 @@ public sealed class OpenSlotForBookingHandler
     private readonly IPlanQuotaQuery? _quota;
     private readonly IScheduleTimeZone? _zone;
     private readonly IHallRentalClosure? _closure;
+    private readonly IConfidentialClassDefaults? _confidentialDefaults;
+    private readonly ILeasedHostGrantRepository? _leases;
 
     // `halls`, `taxonomy`, `quota` and `zone` are optional so a caller that only ever opens slots created whole (the seed
     // scenarios, which never pass through a draft) needs nothing more; the container supplies them. For a slot
@@ -34,8 +36,12 @@ public sealed class OpenSlotForBookingHandler
         IDisciplineTaxonomyReader? taxonomy = null,
         IPlanQuotaQuery? quota = null,
         IScheduleTimeZone? zone = null,
-        IHallRentalClosure? closure = null)
+        IHallRentalClosure? closure = null,
+        IConfidentialClassDefaults? confidentialDefaults = null,
+        ILeasedHostGrantRepository? leases = null)
     {
+        _leases = leases;
+        _confidentialDefaults = confidentialDefaults;
         _closure = closure;
         _repository = repository;
         _halls = halls;
@@ -49,6 +55,11 @@ public sealed class OpenSlotForBookingHandler
         CancellationToken cancellationToken)
     {
         var slot = await FindAsync(command, cancellationToken).ConfigureAwait(false);
+
+        // #11695 — a draft that planned a rented hall takes it now, so every check below is made for that hall. Nothing is saved unless the class opens.
+        if (slot.CreationPending && slot.PlannedLeasedHall is { } planned)
+            await TakePlannedHallAsync(slot, planned, cancellationToken).ConfigureAwait(false);
+
         var venue = slot.TenantId;
 
         // #7860 — a slot born as a draft skipped the checks CreateScheduleSlotHandler makes before it creates a slot
@@ -73,10 +84,25 @@ public sealed class OpenSlotForBookingHandler
             hallName = hall.Name;
         }
 
+        // D52-X10b — a draft was born without the stamp (no taxonomy in the draft path), and it is booked from this moment.
+        await ConfidentialDefaultStamp.ApplyAsync(slot, _confidentialDefaults, cancellationToken).ConfigureAwait(false);
         slot.OpenBooking(hallCapacity: hallCapacity, location: hallName);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return ScheduleSlotDto.From(slot);
+    }
+
+    // Fail closed, like the checks of a draft below: without the hall and lease readers a planned hall cannot be judged, so the class does not open.
+    private async Task TakePlannedHallAsync(Domain.Entities.ScheduleSlot slot, PlannedLeasedHall planned, CancellationToken cancellationToken)
+    {
+        if (_halls is null || _leases is null)
+            throw new InvalidOperationException("schedule.no_lease_for_hall");
+
+        var range = slot.TimeRange ?? throw new InvalidOperationException("schedule.slot_invalid_time_range");
+        await LeasedHallCoverage
+            .EnsureAsync(_halls, _leases, new PlatformActorId(slot.Owner.Id), planned, range.StartUtc, range.EndUtc, cancellationToken)
+            .ConfigureAwait(false);
+        slot.PlaceInLeasedHall(planned.Studio, planned.Hall);
     }
 
     // The studio opens its own slot by its tenant (the slot's venue is then the tenant, as it always was); a practitioner opens their own by the

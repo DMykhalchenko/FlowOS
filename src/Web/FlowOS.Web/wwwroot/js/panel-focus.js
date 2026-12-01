@@ -44,10 +44,21 @@ export function open(token, panel) {
     }
     openers.set(token, record);
 
+    focusTitleOf(panel);
+}
+
+function focusTitleOf(panel) {
     const title = panel.querySelector('h1, h2, h3, [data-fmd-title]') || panel;
     if (!title.hasAttribute('tabindex'))
         title.setAttribute('tabindex', '-1');
     title.focus({ preventScroll: true });
+}
+
+// #11240 — a dismissal that only steps BACK inside the open panel (the pay choice → the class, D52 DeskPay) takes the focused control out of the page with the step, so the focus falls to the body and the panel's own Esc never hears
+// the next key. Called after such a dismissal rendered: when the focus is no longer inside the panel it goes to the panel's title, as on open. A focus that is still inside (a step that kept its control) is left alone.
+export function keepInside(panel) {
+    if (!panel || panel.contains(document.activeElement)) return;
+    focusTitleOf(panel);
 }
 
 export function close(token) {

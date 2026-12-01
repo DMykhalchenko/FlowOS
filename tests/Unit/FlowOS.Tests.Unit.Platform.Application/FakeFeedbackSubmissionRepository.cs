@@ -19,6 +19,12 @@ internal sealed class FakeFeedbackSubmissionRepository : IFeedbackSubmissionRepo
     public Task<FeedbackSubmission?> FindByIdAsync(FeedbackSubmissionId id, CancellationToken cancellationToken)
         => Task.FromResult(_stored.FirstOrDefault(s => s.Id == id));
 
+    public Task<FeedbackSubmission?> FindByNumberAsync(int number, CancellationToken cancellationToken)
+        => Task.FromResult(_stored.FirstOrDefault(s => s.Number == number));
+
+    public Task<FeedbackSubmission?> FindLatestBySupportThreadAsync(Guid threadId, CancellationToken cancellationToken)
+        => Task.FromResult(_stored.Where(s => s.SupportThreadId == threadId).OrderByDescending(s => s.Number).FirstOrDefault());
+
     public Task<IReadOnlyList<FeedbackSubmissionId>> GetOptedInByLinkedIssueNumbersAsync(
         IReadOnlyCollection<int> issueNumbers, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<FeedbackSubmissionId>>([.. _stored
