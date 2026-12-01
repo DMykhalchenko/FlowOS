@@ -20,6 +20,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Telegram.IPlatformTelegramVerificationClient PhoneVerification
 @inject NavigationManager Nav
+@inject Microsoft.AspNetCore.DataProtection.IDataProtectionProvider DataProtection
 @inject FlowOS.Web.Student.IContactSharingClient ContactSharing
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.Components.ShellGateState ShellGate
@@ -392,10 +393,14 @@
     [SupplyParameterFromQuery(Name = "phase")]
     public string? PhoneChangePhase { get; set; }
 
-    // Prefill-only, exactly like the sign-in door's own `phone` query param — never trusted as the
-    // number a code was actually sent to (that lives server-side, in the pending cookie).
-    [SupplyParameterFromQuery(Name = "phone")]
+    // #11917 — the number the code went to, from the sealed cookie the send stored, never from the address (an address is
+    // written to history, logs and the Referer). Display only: the confirm step reads the number from its own pending cookie.
+    // Persisted because the page is initialised twice and the circuit's pass has no request.
+    [PersistentState]
     public string? PendingPhoneNumber { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? Http { get; set; }
 
     private string PasswordNotChanged => Localizer["SecuritySettings.Status.PasswordNotChanged"].Value;
 
@@ -422,6 +427,10 @@
     protected override async Task OnInitializedAsync()
     {
         _isError = ErrorCode is not null;
+
+        if (Http is not null && PhoneChangePhase == "code")
+            PendingPhoneNumber ??= FlowOS.Web.Account.CodeStepPhoneCookie.Read(
+                Http, DataProtection, FlowOS.Web.Account.CodeStepPhoneCookie.PhoneChange);
 
         // #5408/DEC-126 — a person who just sent themselves a code is redirected back with phase=code;
         // land them on step two open, not a list with no visible way to enter what they were just sent.
