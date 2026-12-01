@@ -96,6 +96,21 @@ public sealed class SignInChoiceScreenTests : FlowOSTestContext
     }
 
 
+    // D52-X52 / D52-X51 (#10524, #10525) — the sheet's footnote is the board SignInMore's: the phone for the space is optional and left at the booking,
+    // it does not promise that a booking will ask for one.
+    [Fact]
+    public void TheOtherWaysSheet_SaysThePhoneIsLeftAtTheBooking_NotAskedFor()
+    {
+        Open("/account/sign-in");
+        var cut = Render<SignInPage>();
+
+        cut.Find("[data-testid=welcome-more]").Click();
+
+        var sheet = cut.WaitForElement(".ws-sheet");
+        Assert.Contains("You can leave a phone number for the space when you book.", sheet.TextContent);
+        Assert.DoesNotContain("we will ask then", sheet.TextContent);
+    }
+
     // #11882 (D32-Y1) — the line names exactly the ways its sheet shows: no Telegram here (the bot is not configured), Google and Facebook (their schemes are), e-mail.
     [Fact]
     public void TheOtherWaysLine_NamesExactlyTheWaysTheSheetShows()
