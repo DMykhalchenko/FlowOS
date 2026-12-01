@@ -14,6 +14,11 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 
 ## Entries
 
+### The first caller of a handler reds `main` on a guard, and four small things only the whole Architecture project shows
+- **Symptom:** #11894 turned `main` red: `OrphanedHandlerGuardTests` «now HAVE callers — remove from KnownOrphans»; also `ORDER-001` (`ToListAsync` with no `OrderBy`), TIME-003 (`UtcNow` in a test), xUnit1031 (`.Result`).
+- **Check:** the PR that adds the first caller removes the handler's `KnownOrphans` row (and the comment above it); run the WHOLE Architecture project before the first push, not after the merge. A side-fix branch named `…-<issue>` closes that issue on merge.
+- 2026-12-01 · Tesseract
+
 ### A `sed` that rewrites a clock read touches every line it matches, and TIME-004 reds CI when a file LOSES reads
 - **Cause / check:** an anchored pattern meant for one line matched four older ones. After a mechanical replace in a counted file, `git diff origin/main -- <file>` must show only your own lines; run the Architecture filter `WallClockRead`.
 - 2026-11-27 · Tesseract
@@ -40,8 +45,8 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 - 2026-08-12 … 2026-11-20 · Brushka, Tesseract
 
 ### Local green is not CI's build — four gaps
-- **Cause / check:** (1) an incremental strict build skips a project compiled without the flag: `dotnet build FlowOS.sln -c Debug --no-incremental -p:FlowOsStrictWarnings=true`; `dotnet test` has no `--no-incremental`: build, then `--no-build`. A NEW test file does recompile its project, so right after writing tests `dotnet build <test project> -c Debug -p:FlowOsStrictWarnings=true` shows the analyzer errors quickly (#11484, 2026-11-25). (2) the failing `error <ID>` is in `flowos pipeline status <run>`. (3) pre-commit runs `dotnet format whitespace` on staged files, CI `--verify-no-changes` with analyzers: one property per line. (4) the clock baseline only shrinks: `FLOWOS_UPDATE_CLOCK_BASELINE=1 dotnet test tests/Architecture/FlowOS.Tests.Architecture --filter WallClockRead`, commit the changed line.
-- A plain build hid three `CS8604` (#11890, 2026-11-30): a helper that now returns a nullable module, used in `await using (module.ConfigureAwait(false))`, fails only with `-p:FlowOsStrictWarnings=true`; build `tests/Component` strict BEFORE the first push (it compiles Web) — the first CI run cost 17 minutes.
+- **Cause / check:** (1) an incremental strict build skips a project compiled without the flag: `dotnet build FlowOS.sln -c Debug --no-incremental -p:FlowOsStrictWarnings=true`; `dotnet test` has no `--no-incremental`: build, then `--no-build`. A new test file recompiles its project: `dotnet build <test project> -p:FlowOsStrictWarnings=true` shows analyzer errors quickly. (2) the failing `error <ID>` is in `flowos pipeline status <run>`. (3) pre-commit runs `dotnet format whitespace` on staged files, CI `--verify-no-changes` with analyzers: one property per line. (4) the clock baseline only shrinks: `FLOWOS_UPDATE_CLOCK_BASELINE=1 dotnet test tests/Architecture/FlowOS.Tests.Architecture --filter WallClockRead`, commit the changed line.
+- A plain build hid three `CS8604` (#11890): a nullable module in `await using (module.ConfigureAwait(false))` fails only with `-p:FlowOsStrictWarnings=true`; build `tests/Component` strict BEFORE the first push.
 - 2026-08-13 … 2026-11-25 · Tesseract, Brushka
 
 ### A change breaks test code the Web build never compiles — grep `tests/` for the OLD thing
@@ -49,12 +54,12 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 - 2026-07-08 … 2026-11-25 · Tesseract, Brushka
 
 ### A test run's COUNT is the tell — stale assembly, stale compile list, aborted host
-- **Cause / check:** the test project can hold an older Web assembly (compare DLL mtimes, `dotnet clean`); MSBuild lists Compile items when the project starts, so a file saved later is missing; the host can die mid-run. Read `Total:` against the last run's and re-run alone; no `Passed!` / `Failed!` line is no measurement; an edit after the last green run, or a branch switch under a background build, voids that result. A step's `$GITHUB_STEP_SUMMARY` («0 files scanned», #11311) is on the run page, not in `gh run view --log`.
+- **Cause / check:** the test project can hold an older Web assembly (compare DLL mtimes, `dotnet clean`); MSBuild lists Compile items when the project starts, so a file saved later is missing; the host can die mid-run. Read `Total:` against the last run's and re-run alone; no `Passed!` / `Failed!` line is no measurement; an edit after the last green run, or a branch switch under a background build, voids that result. A step's `$GITHUB_STEP_SUMMARY` is on the run page, not in `gh run view --log`.
 - 2026-08-13 … 2026-11-25 · Tesseract, Brushka
 
 ### A mutation control can lie, and harm
 - **Symptom:** four of five mutation-proven guards had measured nothing; a mutation that did not compile read as a pass; a fix vanished (twice); an absence check could not fail (#11479); `--no-build` after mutations deleted local rows (#11704).
-- **Check:** (1) `git checkout -- <file>` wipes an UNCOMMITTED fix: restore from a copy; the unmutated control failing at the end is the tell. (2) A same-second, same-size restore leaves `__pycache__` valid: delete it between runs. (3) A mutation that does not compile proves nothing either way — the old binary runs, red or green (a removed argument: CS9113 «parameter is unread», 26.11): build first, read `Build succeeded`; under the strict build mutate with `if (false && …)`, not by deleting code. (4) No `Passed!` / `Failed!` line is no measurement: read a log file, not a pipe. (5) An ABSENCE assertion read right after an async continuation passes before it ran: `await cut.InvokeAsync(() => { })` queues behind it; remove the guard once, see it red. (6) A TIE-BREAK test passes unmutated when the rows were inserted in the order the tie-break returns (a heap keeps insertion order) and «red» when its fixture throws (a lead with a mail address as contact, 26.11): seed against the direction of the tie-break, and read the failure text of the red run. (7) Restoring the source leaves the LAST mutant's binary: end the script with a rebuild.
+- **Check:** (1) `git checkout -- <file>` wipes an UNCOMMITTED fix: restore from a copy. (2) A same-second, same-size restore leaves `__pycache__` valid: delete it. (3) A mutation that does not compile proves nothing either way — the old binary runs, red or green (a removed argument: CS9113): build first, read `Build succeeded`; under the strict build mutate with `if (false && …)`, not by deleting code. (4) An ABSENCE assertion read right after an async continuation passes before it ran: `await cut.InvokeAsync(() => { })` queues behind it; remove the guard once, see it red. (5) A TIE-BREAK test passes unmutated when rows were inserted in the order the tie-break returns, and «red» when its fixture throws: seed against the tie-break and read the failure text. (6) Restoring the source leaves the LAST mutant's binary: end the script with a rebuild.
 - 2026-09-05 … 2026-11-28 · Tesseract, Brushka
 
 ### `ids.Contains(s.TenantId.Value)` on a converted nullable `TenantId` throws only against Postgres
