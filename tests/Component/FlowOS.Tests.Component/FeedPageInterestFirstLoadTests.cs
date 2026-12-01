@@ -56,6 +56,102 @@ public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
         Eventually(() => cut.FindAll(".fd-empty-msg").Any(m => m.TextContent.Contains(InterestEmpty, StringComparison.Ordinal)));
     }
 
+    // #11642 — an account that holds both roles opens on the space's view, whose ring has no «Запити» but does have the stand-in «Розклад».
+    // The live id still names its own cell, so the teaching view is the one shown: the link of «Новий запит на заняття» and the bare one.
+    [Theory]
+    [InlineData("/me/feed?group=bookings&view=interest")]
+    [InlineData("/me/feed?group=bookings")]
+    public void TeacherWhoOwnsASpace_OpensTheInterestCell(string url)
+    {
+        var cut = RenderAs(url, FlowOSRoles.Teacher, FlowOSRoles.Host);
+
+        Eventually(() => cut.FindAll(".fd-empty-msg").Any(m => m.TextContent.Contains(InterestEmpty, StringComparison.Ordinal)));
+        Assert.DoesNotContain("group=studio", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+    }
+
+    // #11680 — boards FeedInterest / DeskFeedInterest draw the person's name in small capitals above the title «Запити».
+    [Fact]
+    public void TheHeadOfTheInterestCell_NamesThePersonAboveTheTitle()
+    {
+        var practitioners = Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>();
+        Services.AddSingleton(practitioners);
+        practitioners.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(call =>
+            new FlowOS.Modules.Practitioner.Application.Queries.PractitionerProfileDto(Guid.NewGuid(), call.ArgAt<PlatformActorId>(0).Value, "Олена Коваль", "olena", "Active", [], [], null, null, DateTimeOffset.UnixEpoch));
+
+        var cut = RenderAs("/me/feed?group=bookings&view=interest", FlowOSRoles.Teacher);
+
+        Eventually(() => cut.FindAll(".me-feed-eyebrow").Count == 1);
+        Assert.Equal("Олена Коваль", cut.Find(".me-feed-eyebrow").TextContent.Trim());
+        Assert.NotNull(cut.Find(".me-feed-eyebrow + .me-feed-title"));
+    }
+
+    // #11733 — boards FeedStudiosLeases / FeedStudiosSent and FeedTrust / FeedTrustHistory draw the person's name above the title like FeedInterest; the cells that do not (the schedule) draw none.
+    [Theory]
+    [InlineData("/me/feed?group=trust", true)]
+    [InlineData("/me/feed?group=studio-relations", true)]
+    [InlineData("/me/feed?group=studio-relations&view=sent", true)]
+    [InlineData("/me/feed?group=schedule", false)]
+    public void TheHeadOfTheTrustAndSpacesCells_NamesThePersonAboveTheTitle_AndOtherCellsDoNot(string url, bool eyebrow)
+    {
+        var practitioners = Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>();
+        Services.AddSingleton(practitioners);
+        practitioners.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(call =>
+            new FlowOS.Modules.Practitioner.Application.Queries.PractitionerProfileDto(Guid.NewGuid(), call.ArgAt<PlatformActorId>(0).Value, "Олена Коваль", "olena", "Active", [], [], null, null, DateTimeOffset.UnixEpoch));
+
+        var cut = RenderAs(url, FlowOSRoles.Teacher);
+
+        if (eyebrow)
+        {
+            Eventually(() => cut.FindAll(".me-feed-eyebrow").Count == 1);
+            Assert.Equal("Олена Коваль", cut.Find(".me-feed-eyebrow").TextContent.Trim());
+            Assert.NotNull(cut.Find(".me-feed-eyebrow + .me-feed-title"));
+        }
+        else
+        {
+            Eventually(() => cut.FindAll(".me-feed-head, .me-space-head, .fd-empty-msg").Count > 0);
+            Assert.Empty(cut.FindAll(".me-feed-eyebrow"));
+        }
+    }
+
+    [Fact]
+    public void TheHeadOfTheInterestCell_WithoutAProfile_DrawsNoEyebrow()
+    {
+        var cut = RenderAs("/me/feed?group=bookings&view=interest", FlowOSRoles.Teacher);
+
+        Eventually(() => cut.FindAll(".fd-empty-msg").Count > 0);
+        Assert.Empty(cut.FindAll(".me-feed-eyebrow"));
+    }
+
+    // The schedule stays the landing of a link whose cell the person cannot reach, of the retired queue link (the queue is read in the class, D52-E14)
+    // and of a stored booking link, which names a booking and not a request.
+    [Theory]
+    [InlineData("/me/feed?group=bookings", false)]
+    [InlineData("/me/feed?group=waitlist", true)]
+    [InlineData("/me/feed?group=bookings&item=0b7a3c52-6f0e-4f55-9a57-0f1f2f3c4d5e", true)]
+    public void ASpaceOwner_LandsOnTheSchedule(string url, bool alsoTeaches)
+    {
+        RenderAs(url, alsoTeaches ? [FlowOSRoles.Teacher, FlowOSRoles.Host] : [FlowOSRoles.Host]);
+
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        Eventually(() => new Uri(navigation.Uri).Query.StartsWith("?group=studio", StringComparison.Ordinal));
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAs(string url, params string[] roles)
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new PolicyFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(Substitute.For<IFeedAssistProvider>());
+        Services.AddSingleton<IStudentClient>(Substitute.For<IStudentClient>());
+        Services.AddScoped<FlowOS.Web.Security.IClientPermissionCheck, ClaimsRolePermissionCheck>();
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()), .. roles.Select(r => new Claim(ClaimTypes.Role, r))], "test"));
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo(url);
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+    }
+
     // The axis is read through the filter row (S2b), which is a click on a page that is still loading: a click can land on a handler a render has just replaced, and a failed
     // WaitForAssertion is only retried by the NEXT render — a page that has settled never renders again. So the wait polls on a clock instead.
     private static void Eventually(Func<bool> condition)

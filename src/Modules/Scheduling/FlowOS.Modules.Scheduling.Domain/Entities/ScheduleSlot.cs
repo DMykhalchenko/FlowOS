@@ -97,6 +97,12 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // nobody can find their way to is not a class, #2530); null for a venue-less slot (DEC-107/DEC-109).
     // Capacity ≤ hall.Capacity (INV-SCH-HALL-001) is conditional on HallId.HasValue.
     public HallId? HallId { get; private set; }
+    // #11695 — the rented hall a draft is meant for while it is not placed in it: a placed draft already belongs to the studio's venue, so «Чернетка» only remembers the choice and opening
+    // the class takes the hall (OpenSlotForBooking, which asks the lease again). Two columns, null together.
+    public Guid? PlannedHallStudioId { get; private set; }
+    public HallId? PlannedHallId { get; private set; }
+    public PlannedLeasedHall? PlannedLeasedHall =>
+        PlannedHallStudioId is { } studio && PlannedHallId is { } hall ? new PlannedLeasedHall(new TenantId(studio), hall) : null;
     // DEC-109/#4952 — an optional GPS point for a street/outdoor/pop-up slot with no hall. Shared-kernel
     // VO (FlowOS.BuildingBlocks.Domain.Geo), the same one Practitioner's outdoor host facet (RES-003)
     // already uses for the same concept. Independent of the free-text `location` display string
@@ -868,14 +874,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // same placement again is a no-op, a different one is refused.
     public void PlaceInLeasedHall(TenantId studio, HallId hall)
     {
-        if (!CreationPending || Status != ScheduleSlotStatus.Draft)
-            throw new InvalidOperationException("schedule.slot_not_a_draft");
-
-        if (Owner.Kind != SlotOwnerKind.Practitioner)
-            throw new InvalidOperationException("schedule.draft_owner_not_practitioner");
-
-        if (Format == ClassFormat.Online)
-            throw new InvalidOperationException("schedule.online_class_has_no_venue");
+        EnsureDraftMayTakeALeasedHall();
 
         if (TenantId.HasValue || HallId.HasValue)
         {
@@ -887,7 +886,39 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 
         TenantId = studio;
         HallId = hall;
+        ForgetPlannedHall();
         Touch();
+    }
+
+    // #11695 — remembers the rented hall of a practitioner's own draft without placing it: the draft stays the person's alone until it is opened.
+    public void PlanLeasedHall(PlannedLeasedHall place)
+    {
+        EnsureDraftMayTakeALeasedHall();
+
+        if (TenantId.HasValue || HallId.HasValue)
+            throw new InvalidOperationException("schedule.draft_already_placed");
+
+        PlannedHallStudioId = place.Studio.Value;
+        PlannedHallId = place.Hall;
+        Touch();
+    }
+
+    private void EnsureDraftMayTakeALeasedHall()
+    {
+        if (!CreationPending || Status != ScheduleSlotStatus.Draft)
+            throw new InvalidOperationException("schedule.slot_not_a_draft");
+
+        if (Owner.Kind != SlotOwnerKind.Practitioner)
+            throw new InvalidOperationException("schedule.draft_owner_not_practitioner");
+
+        if (Format == ClassFormat.Online)
+            throw new InvalidOperationException("schedule.online_class_has_no_venue");
+    }
+
+    private void ForgetPlannedHall()
+    {
+        PlannedHallStudioId = null;
+        PlannedHallId = null;
     }
 
     // DEC-031: substitution — changes the instructor on an existing slot.
@@ -1369,6 +1400,7 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         Format = ClassFormat.Online;
         MovedOnlineAtUtc = nowUtc;
         HallId = null;
+        ForgetPlannedHall();
         GeoLocation = null;
         Location = ResolveLocation(null);
         MeetingLink = link;
@@ -1401,6 +1433,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
         var address = string.IsNullOrWhiteSpace(location) ? null : location.Trim();
         if (address is null && geoLocation is null)
             throw new InvalidOperationException("schedule.place_required");
+
+        // #11695 — an address given is the place chosen instead of the rented hall.
+        ForgetPlannedHall();
 
         if (address == Location && geoLocation == GeoLocation)
             return;

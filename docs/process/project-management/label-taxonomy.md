@@ -86,6 +86,9 @@ Orthogonal to domain — an issue may carry these alongside any other family.
   issue may carry several; **no audience label means internal and the issue is left out of the changelog**.
 - `tenant` — touches tenancy.
 - `audit` — audit-trail / traceability work.
+- `marketing-blocker` — a main user path does not work, or does not do what a public material about the product
+  says, so that material cannot be made or published. Set on a `type:bug` together with `priority:P1`; a closed
+  issue keeps it as the record ([release-windows.md](release-windows.md) → *After a promotion*).
 - `tech-debt` — deliberate debt being repaid.
 
 ## See also

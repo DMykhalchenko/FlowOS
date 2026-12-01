@@ -15,9 +15,10 @@ public sealed class MembershipOnPosChargeCompletedHandler : MembershipGrantOnSet
     public MembershipOnPosChargeCompletedHandler(
         IMembershipPurchaseRepository purchases,
         IMembershipRepository memberships,
+        IMembershipGiftRepository gifts,
         StudioTime studioTime,
         ILogger<MembershipOnPosChargeCompletedHandler> logger)
-        : base(purchases, memberships, studioTime, logger)
+        : base(purchases, memberships, gifts, studioTime, logger)
     {
     }
 

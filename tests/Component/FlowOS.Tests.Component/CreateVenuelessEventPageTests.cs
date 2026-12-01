@@ -653,6 +653,65 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AStudentWithNoProfile_NamedByTheTeachersOwnRequest_IsStillBooked()
+    {
+        var student = Guid.NewGuid();
+        var request = Guid.NewGuid();
+        _interestClient.RequestStudents[(_actorId, request)] = new PlatformActorId(student);
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?type=individual&student={student}&interest={request}");
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-student]")));
+        SaveWithTitleAndPlace(cut);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_scheduleClient.LastByInvitation);
+            Assert.Equal(student, _bookingClient.LastActorId!.Value.Value);
+            Assert.Equal(_scheduleClient.LastSlotId, _bookingClient.LastSlotId);
+            Assert.Equal(request, _interestClient.LinkedRequestId);
+        });
+    }
+
+    [Fact]
+    public void AStudentWithNoProfile_WhoseIdIsNotTheRequestsStudent_IsNotBooked()
+    {
+        var request = Guid.NewGuid();
+        _interestClient.RequestStudents[(_actorId, request)] = new PlatformActorId(Guid.NewGuid());
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?type=individual&student={Guid.NewGuid()}&interest={request}");
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-capacity]")));
+        SaveWithTitleAndPlace(cut);
+
+        cut.WaitForAssertion(() => Assert.NotEqual(Guid.Empty, _scheduleClient.LastSlotId));
+        Assert.Empty(cut.FindAll("[name=event-student]"));
+        Assert.Null(_bookingClient.LastActorId);
+    }
+
+    [Fact]
+    public void AStudentWithNoProfile_AndARequestOfAnotherTeacher_IsNotBooked()
+    {
+        var student = Guid.NewGuid();
+        var request = Guid.NewGuid();
+        _interestClient.RequestStudents[(Guid.NewGuid(), request)] = new PlatformActorId(student);
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?type=individual&student={student}&interest={request}");
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-capacity]")));
+        SaveWithTitleAndPlace(cut);
+
+        cut.WaitForAssertion(() => Assert.NotEqual(Guid.Empty, _scheduleClient.LastSlotId));
+        Assert.Null(_bookingClient.LastActorId);
+    }
+
+    [Fact]
     public void WhenTheStudentCannotBeBooked_TheFormStaysAndSaysSo()
     {
         var student = Guid.NewGuid();
@@ -828,6 +887,25 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         Assert.Equal(15000, _scheduleClient.LastPriceKopecks);
     }
 
+    // #11698 — the stored place of a class in a rented hall is the hall's name, held by the rental: a copy made on this form must not claim it as a typed address.
+    [Fact]
+    public void CloneFrom_AClassInARentedHall_CarriesNoPlace_AndEverythingElse()
+    {
+        var id = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        var start = new DateTimeOffset(2020, 1, 6, 16, 30, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Ранкова йога в залі", start, start.AddMinutes(60), 12, hall, "Hatha", 15000,
+            "Cancelled", Location: "Камерний зал", GeoLocation: GeoCoordinates.Create(50.45, 30.52), RentedStudioId: Guid.NewGuid(), RentedHallId: hall);
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?from={id}");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("Ранкова йога в залі", TitleValue(cut)));
+        Assert.Equal("12", cut.Find("[name=event-capacity]").GetAttribute("value"));
+        Assert.True(string.IsNullOrEmpty(cut.Find("[name=event-location]").GetAttribute("value")));
+    }
+
     // A source discipline the picker cannot offer (the practitioner no longer declares it) must not be carried
     // into the model unseen: the field opens unselected and the save is refused until they choose one.
     [Fact]
@@ -939,6 +1017,10 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         public Guid? LinkedSessionId { get; private set; }
         public PlatformActorId? LinkedBy { get; private set; }
         public Exception? Failure { get; set; }
+        public Dictionary<(Guid Practitioner, Guid Request), PlatformActorId> RequestStudents { get; } = [];
+
+        public Task<PlatformActorId?> FindStudentOfOwnRequestAsync(PlatformActorId practitionerId, SessionInterestRequestId requestId, CancellationToken cancellationToken)
+            => Task.FromResult(RequestStudents.TryGetValue((practitionerId.Value, requestId.Value), out var student) ? (PlatformActorId?)student : null);
 
         public Task LinkSessionAsync(PlatformActorId practitionerId, SessionInterestRequestId requestId, Guid sessionId, CancellationToken cancellationToken)
         {
@@ -978,7 +1060,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         public int CreateCalls { get; private set; }
         public Exception? Failure { get; set; }
 
-        public Task<VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, CancellationToken cancellationToken)
+        public Task<VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo? attribution, CancellationToken cancellationToken)
         {
             if (Failure is not null)
                 throw Failure;
@@ -1097,7 +1179,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
-        public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false) => throw new NotSupportedException();
+        public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false, FlowOS.Modules.Scheduling.Domain.ValueObjects.PlannedLeasedHall? rentedHall = null) => throw new NotSupportedException();
         public Task<IReadOnlyList<Guid>> CreateSlotSeriesDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false) => throw new NotSupportedException();
 
         public Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false)

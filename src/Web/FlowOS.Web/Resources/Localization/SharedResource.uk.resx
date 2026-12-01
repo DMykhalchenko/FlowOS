@@ -1408,7 +1408,7 @@ TraceId: {TraceId}</value>
     <value>Замовлення оплачено двічі</value>
   </data>
   <data name="Email.payment.host_over_settled.Body" xml:space="preserve">
-    <value>Одне із замовлень вашого простору оплачено двічі — клієнт має переплату, яку ще не врегульовано. Деталі — у FlowOS.</value>
+    <value>Одне із замовлень оплачено двічі, і переплату ще не врегульовано. Деталі — у FlowOS.</value>
   </data>
   <data name="Email.payment.host_over_settled.Body.Templated" xml:space="preserve">
     <value>Замовлення оплачено двічі — клієнт має переплату {Price}, яку ще не врегульовано. Клієнт: {Name}. Деталі — у FlowOS.</value>
@@ -1417,7 +1417,7 @@ TraceId: {TraceId}</value>
     <value>Потрібно повернути кошти платникові</value>
   </data>
   <data name="Email.payment.host_refund_owed.Body" xml:space="preserve">
-    <value>Оплату у вашому просторі потрібно повернути тому, хто її здійснив. Деталі — у FlowOS.</value>
+    <value>Оплату потрібно повернути тому, хто її здійснив. Деталі — у FlowOS.</value>
   </data>
   <data name="Email.payment.host_refund_owed.Body.Templated" xml:space="preserve">
     <value>Потрібно повернути оплату {Price}. Платник: {Name}. Деталі — у FlowOS.</value>
@@ -1450,10 +1450,10 @@ TraceId: {TraceId}</value>
     <value>Нагадування про оплату</value>
   </data>
   <data name="Email.payment.client_payment_reminder.Body" xml:space="preserve">
-    <value>Студія нагадує про оплату заняття, яке ви забронювали. Завершіть оплату у FlowOS або зверніться до студії.</value>
+    <value>Нагадуємо про оплату заняття, яке ви забронювали. Завершіть оплату у FlowOS.</value>
   </data>
   <data name="Email.payment.client_payment_reminder.Body.Templated" xml:space="preserve">
-    <value>Студія нагадує про оплату {Price} за заняття, яке ви забронювали. Завершіть оплату у FlowOS або зверніться до студії.</value>
+    <value>Нагадуємо про оплату {Price} за заняття, яке ви забронювали. Завершіть оплату у FlowOS.</value>
   </data>
   <data name="Email.platform.subscription.charge_failed.Subject" xml:space="preserve">
     <value>Не вдалося списати кошти за підписку</value>
@@ -2299,6 +2299,9 @@ Email: {Email}
   </data>
   <data name="TimeField.RowCrosses" xml:space="preserve">
     <value>перетин</value>
+  </data>
+  <data name="TimeField.BusyDays" xml:space="preserve">
+    <value>Зайнято {0} з {1} днів: {2}</value>
   </data>
   <data name="WhatsNew.PageTitle" xml:space="preserve">
     <value>Що нового</value>
@@ -3899,6 +3902,9 @@ Email: {Email}
   <data name="Menu.Owner" xml:space="preserve">
     <value>власник</value>
   </data>
+  <data name="Menu.Administrator" xml:space="preserve">
+    <value>адміністратор</value>
+  </data>
   <data name="Menu.SearchAll" xml:space="preserve">
     <value>Шукати в усьому</value>
   </data>
@@ -4358,11 +4364,20 @@ Email: {Email}
   <data name="Actual.Actions.Verb.Remind" xml:space="preserve">
     <value>Нагадати</value>
   </data>
+  <data name="Actual.Actions.Rental" xml:space="preserve">
+    <value>оренда</value>
+  </data>
   <data name="Actual.Actions.Unpaid" xml:space="preserve">
     <value>не оплачено</value>
   </data>
   <data name="Actual.Actions.UnpaidUntil" xml:space="preserve">
     <value>не оплачено, до {0}</value>
+  </data>
+  <data name="Actual.Actions.Partly" xml:space="preserve">
+    <value>частково, ще {0}</value>
+  </data>
+  <data name="Actual.Actions.PartlyUntil" xml:space="preserve">
+    <value>частково, ще {0}, до {1}</value>
   </data>
   <data name="UnpaidBooking.Title" xml:space="preserve">
     <value>Не оплачено</value>
@@ -4373,6 +4388,9 @@ Email: {Email}
   <data name="UnpaidBooking.Sub" xml:space="preserve">
     <value>запис не оплачено</value>
   </data>
+  <data name="UnpaidBooking.SubPartly" xml:space="preserve">
+    <value>запис оплачено частково</value>
+  </data>
   <data name="UnpaidBooking.When" xml:space="preserve">
     <value>Заняття</value>
   </data>
@@ -4381,6 +4399,9 @@ Email: {Email}
   </data>
   <data name="UnpaidBooking.Owed" xml:space="preserve">
     <value>До сплати</value>
+  </data>
+  <data name="UnpaidBooking.OwedOfTotal" xml:space="preserve">
+    <value>ще {0} з {1}</value>
   </data>
   <data name="UnpaidBooking.PayBy" xml:space="preserve">
     <value>Оплатити до</value>
@@ -4880,6 +4901,18 @@ Email: {Email}
   <data name="Notifications.Type.OwnDisciplineTakenDown.Templated" xml:space="preserve">
     <value>«{Discipline}» знято з вашої сторінки: {Reason}</value>
   </data>
+  <data name="Notifications.Type.GiftReady" xml:space="preserve">
+    <value>Подарунок готовий</value>
+  </data>
+  <data name="Notifications.Type.GiftReady.Templated" xml:space="preserve">
+    <value>Подарунок готовий · Кому: {Name} · {Plan} · {Space}</value>
+  </data>
+  <data name="Notifications.Type.GiftActivated" xml:space="preserve">
+    <value>Подарунок активовано</value>
+  </data>
+  <data name="Notifications.Type.GiftActivated.Templated" xml:space="preserve">
+    <value>Подарунок активовано · Кому: {Name} · {Plan} · {Space}</value>
+  </data>
   <data name="Menu.D.Demand" xml:space="preserve">
     <value>Попит</value>
   </data>
@@ -4966,6 +4999,9 @@ Email: {Email}
   </data>
   <data name="EventDetail.Open" xml:space="preserve">
     <value>Відкрити</value>
+  </data>
+  <data name="EventDetail.CreateClass" xml:space="preserve">
+    <value>Створити заняття</value>
   </data>
   <data name="EventDetail.OpenClass" xml:space="preserve">
     <value>До заняття</value>
@@ -5703,7 +5739,7 @@ Email: {Email}
     <value>Оплата</value>
   </data>
   <data name="Notifications.Push.Row.learn.payment.Detail" xml:space="preserve">
-    <value>нагадування й незавершена оплата</value>
+    <value>нагадування, незавершена оплата, подарунки</value>
   </data>
   <data name="Notifications.Push.Row.lead.reminder" xml:space="preserve">
     <value>Нагадування про початок</value>
@@ -5746,5 +5782,74 @@ Email: {Email}
   </data>
   <data name="Notifications.Push.HowWasIt.Detail" xml:space="preserve">
     <value>лише в FlowOS і в підсумку</value>
+  </data>
+  <data name="Notifications.Type.RentalConfirmed" xml:space="preserve">
+    <value>Оренду підтверджено</value>
+  </data>
+  <data name="Notifications.Type.RentalConfirmed.Templated" xml:space="preserve">
+    <value>Оренду підтверджено · {Name} · {Window} · {Price}</value>
+  </data>
+  <data name="Menu.D.MyMemberships" xml:space="preserve">
+    <value>Мої абонементи</value>
+  </data>
+  <data name="RentalRequest.Title" xml:space="preserve">
+    <value>Запит на оренду</value>
+  </data>
+  <data name="RentalRequest.Rent" xml:space="preserve">
+    <value>Оренда</value>
+  </data>
+  <data name="Email.booking.confirmed_solo.Subject" xml:space="preserve">
+    <value>Бронювання підтверджено</value>
+  </data>
+  <data name="Email.booking.confirmed_solo.Body" xml:space="preserve">
+    <value>Ваше місце підтверджено. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.booking.confirmed_solo.Body.Templated" xml:space="preserve">
+    <value>Ваше місце на занятті «{ClassName}» підтверджено: {When}, {Where}. Вартість: {Price}. Цей лист надіслано на {DeliveredTo}.</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenHeading" xml:space="preserve">
+    <value>Коли платити</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenIntro" xml:space="preserve">
+    <value>Це для ваших занять у чужому просторі. «Як у просторі» означає, що діє його правило.</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenSpace" xml:space="preserve">
+    <value>Як у просторі</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenSpaceSub" xml:space="preserve">
+    <value>правило простору, де проходить заняття</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnSite" xml:space="preserve">
+    <value>На місці</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnSiteSub" xml:space="preserve">
+    <value>без онлайн-оплати</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnSiteLocked" xml:space="preserve">
+    <value>увімкніть готівку або підключіть термінал</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenChoice" xml:space="preserve">
+    <value>Учень обирає</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenChoiceSub" xml:space="preserve">
+    <value>онлайн або на місці</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnline" xml:space="preserve">
+    <value>Онлайн наперед</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnlineSub" xml:space="preserve">
+    <value>обов’язкова передоплата</value>
+  </data>
+  <data name="PaymentsSettings.TeacherCashOnSub" xml:space="preserve">
+    <value>приймаєте на місці</value>
+  </data>
+  <data name="PaymentsSettings.TeacherCashOffSub" xml:space="preserve">
+    <value>на місці її не пропонуєте</value>
+  </data>
+  <data name="PaymentsSettings.TeacherCashLockedSub" xml:space="preserve">
+    <value>Без неї учням нічим платити. Підключіть оплату, щоб її вимкнути.</value>
+  </data>
+  <data name="Menu.D.Rewards" xml:space="preserve">
+    <value>Нагороди</value>
   </data>
 </root>

@@ -20,6 +20,7 @@
 @inject IDisciplineTaxonomyReader Taxonomy
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IJSRuntime JS
+@inject ILogger<StudioClassesPage> Logger
 @inject TimeProvider Clock
 @implements IAsyncDisposable
 
@@ -630,8 +631,8 @@ else
     {
         if (StudioName is null) return;
 
-        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
-        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug + "/classes", StudioName);
+        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        var result = await OptionalJsModule.InvokeAsync<string>(_shareModule, Logger, "shareOrCopy", PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug + "/classes", StudioName);
 
         if (result != "copied") return;
 

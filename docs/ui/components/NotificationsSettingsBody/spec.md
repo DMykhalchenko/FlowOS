@@ -206,6 +206,12 @@ Order, top to bottom:
 
 Account scope only (the Teacher and Space bodies keep their lists). The first screen carries no fine tuning (D24-N3, DEC-267 item 4): the device and channel rows, «Що нового», the team chat for a space member, «Тихі години», and one row at the end under «Ще» — «Окремі сповіщення · підсумок дня · вимкнути тип ›». It opens the second level inside the same body (`_typesOpen`, «‹ Сповіщення» on top; on 1440 the same content is the sub-step of the settings panel, D52-D1): a one-line rule (the urgency is FlowOS's, here a type can only be switched off — DEC-265, D22-R2), «Дайджест» (the daily digest switch moved here), then the types by topic, **one switch per type** — it switches the type off or on across its connected channels (disabled when no channel of the type is connected); a mandatory type says «обовʼязкове» and has no switch (DEC-267 item 3). The per-channel «⋯» menu stays for the Teacher and Space scopes. The «nothing to configure» note shows on the second level only.
 
+**The push rows by relation** (D52-X27, #11364, boards `NotifTypes` / `NotifTypesScrolled`): «Я вчуся · Я веду · Мій простір · Розмови», a group shown to a person who has that relation. «Оплата» of «Я вчуся» reads
+«нагадування, незавершена оплата, подарунки» and is seen by **everyone who has paid** (D52-X39e, #11551): a payer who learns nowhere sees «Я вчуся» with that row alone. «Has paid» is the read of «Мої оплати»
+(`PushRelations.HasPaid`: a settled payment of the person's, whatever became of it). The gift notice itself is «Інфо», in the app only, so the row's switch has no key of its own for it.
+Every row of this level is drawn by `NotifTypes` (#11551): `AssistRow` variant `Types` — no icon disc, no side inset (headers, title and rule share the rows' left edge), a detail that wraps. The Teacher and Space
+bodies keep the `Settings` variant.
+
 ## Rebuilt layout — facet filter, topic groups, channel indicators, row menu (#7055, epic #6941)
 
 Governed by page-canon §5b (rules 2–4: no help caption under a self-evident control, the control stays on the

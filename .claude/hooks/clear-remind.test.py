@@ -92,6 +92,20 @@ def test_classify_non_closing() -> None:
     check("plain finish word -> None", cr.classify("echo finish 5", "PR #5") is None)
 
 
+def test_classify_ignores_merge_words_in_text() -> None:
+    out = "✓ DMykhalchenko/FlowOS#1 merged"
+    heredoc = "python3 - <<'EOF'\nopen('n.md','w').write('flowos pr merge 11683 merged')\nflowos pr merge 11683\nEOF"
+    check("heredoc body -> None", cr.classify(heredoc, out) is None)
+    check(
+        "quoted argument -> None",
+        cr.classify('echo "run flowos pr merge 5"', out) is None,
+    )
+    check(
+        "merge after a heredoc still counts",
+        cr.classify("cat <<EOF\nx\nEOF\nflowos pr merge 7", out) is not None,
+    )
+
+
 def test_response_text_shapes() -> None:
     check(
         "dict stdout",

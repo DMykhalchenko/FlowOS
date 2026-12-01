@@ -1061,13 +1061,13 @@ a {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    max-height: calc(2 * 44px + 8px);
-    overflow: hidden;
 }
 
-.opt-inline[data-expanded="true"] {
-    max-height: none;
-    overflow: visible;
+/* #11756 — only a container that can lift the clamp carries it: OptionPicker writes `data-expanded`, draws «Показати всі»
+   and drops the clamp when its measurement is unavailable. The duration rows borrow the chips and always show them all. */
+.opt-inline[data-expanded="false"] {
+    max-height: calc(2 * 44px + 8px);
+    overflow: hidden;
 }
 
 /* #6723 — the two-row clamp is for a long list. With 2–3 options it hides one of three behind
@@ -2367,6 +2367,18 @@ html.flow-reconnecting::after {
     padding-top: 0;
 }
 
+/* #11731 (boards TerminalReturn*) — one short message centred in the content area, which never scrolls for it: below 1024 only the dock's height is kept clear under it (not the
+   roll-off ramp too), and from 1024, where there is no dock, nothing is: the message takes the whole height. */
+.flow-content:has(.tcr-shell) {
+    padding-bottom: var(--dock-h);
+}
+
+@media (min-width: 1024px) {
+    .flow-content:has(.tcr-shell) {
+        padding: 0;
+    }
+}
+
 /* Inner scroll body — clears the close button (32px btn + 12px top + 8px gap) */
 
 /* Close button — absolute top-right of inspector */
@@ -2799,6 +2811,7 @@ html.lp-menu-open { overflow: hidden; }
         .flow-round-key,
         .frl-key,
         .fsr-key,
+        .gr-key,
         .gre-key,
         .hv-ask-key,
         .hv-vote-key,
@@ -2809,7 +2822,9 @@ html.lp-menu-open { overflow: hidden; }
         .lp-nav-key,
         .ltr-key,
         .mas-key,
+        .mm-text-key,
         .mp-text-key,
+        .mpl-text-key,
         .mt-text-key,
         .ots-key,
         .ov-bars-key,

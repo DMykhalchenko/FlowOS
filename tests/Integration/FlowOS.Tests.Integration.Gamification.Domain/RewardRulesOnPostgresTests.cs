@@ -70,6 +70,37 @@ public sealed class RewardRulesOnPostgresTests(SharedPostgresContainer postgres)
             .HandleAsync(new ReverseLearningPlanAwardsCommand(tenant, subject, enrollment), CancellationToken.None);
     }
 
+    // «Видано за жовтень · N»: the rewards the owner's own rules gave in a window — points by their ledger source, a badge by its grant —
+    // for that owner only (a studio's tenant Guid equals a teacher's actor Guid here), and a withdrawal's reversal is not an award.
+    [Fact]
+    public async Task CountIssued_CountsOnlyTheOwnersRewardsInTheWindow_AndNotAReversal()
+    {
+        await MigrateAsync();
+        var shared = Guid.NewGuid();
+        var studio = RewardOwner.Studio(new TenantId(shared));
+        var sameGuidTeacher = RewardOwner.Practitioner(PlatformActorId.From(shared));
+        var client = GamificationSubject.OfClient(Guid.NewGuid());
+        await CreateAsync(studio, RewardKind.Points, 50);
+        await CreateAsync(studio, RewardKind.Badge, 0, Lotus);
+        var enrollment = Guid.NewGuid();
+        await AwardAsync(studio, client, enrollment);
+
+        await using (var ctx = NewContext())
+        {
+            var repository = new RewardRuleRepository(ctx);
+            var around = (new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2100, 1, 1, 0, 0, 0, TimeSpan.Zero));
+
+            Assert.Equal(2, await repository.CountIssuedAsync(studio, around.Item1, around.Item2, CancellationToken.None));
+            Assert.Equal(0, await repository.CountIssuedAsync(sameGuidTeacher, around.Item1, around.Item2, CancellationToken.None));
+            Assert.Equal(0, await repository.CountIssuedAsync(studio, new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2001, 1, 1, 0, 0, 0, TimeSpan.Zero), CancellationToken.None));
+        }
+
+        await WithdrawAsync(studio.TenantId, client, enrollment);
+
+        await using var after = NewContext();
+        Assert.Equal(2, await new RewardRuleRepository(after).CountIssuedAsync(studio, new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2100, 1, 1, 0, 0, 0, TimeSpan.Zero), CancellationToken.None));
+    }
+
     [Fact]
     public async Task Migration_KeepsAGrantThatExisted_AsTheRedemptionOfAPricedReward()
     {

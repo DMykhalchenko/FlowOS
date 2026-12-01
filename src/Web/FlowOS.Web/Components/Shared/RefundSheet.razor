@@ -25,7 +25,7 @@
         <dl class="rs-facts">
             <div class="rs-fact">
                 <dt>@AdminLocalizer["Payments.RefundSheet.Amount"]</dt>
-                <dd class="rs-amount">@AdminMoneyDisplay.Format(Payment.AmountKopecks)</dd>
+                <dd class="rs-amount">@AdminMoneyDisplay.Format(Payment.FigureKopecks)</dd>
             </div>
             @if (IsTerminal)
             {
@@ -56,6 +56,8 @@
             <p class="rs-notice" role="alert" data-testid="refund-sheet-notice">@_notice</p>
         }
     </div>
+    @* From 768 px the dock is not drawn: the keys are the foot of the panel (#11653; an EnterOver sheet brings its own). *@
+    <FlowPanelActions />
 </FlowSheet>
 
 @code {
@@ -136,7 +138,8 @@
     }
 
     // #10937 M5 (boards RefundSheetTerminal, PaymentDetailTerminal) — a Tap-to-Phone charge goes back the same way: no cash/terminal choice, the refund starts through the terminal.
-    private bool IsTerminal => Payment.Provider == nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.MonobankTerminal);
+    // A row meant for the terminal but accepted by hand was never charged there (#11619).
+    private bool IsTerminal => Payment.AcceptedAt is null && Payment.Provider == nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.MonobankTerminal);
 
     private string Who => string.IsNullOrWhiteSpace(Payment.ClientDisplayName)
         ? Payment.Description
@@ -166,10 +169,10 @@
                 return;
             }
 
-            var result = await PaymentClient.SettleRefundAsync(TenantId, Payment.Id, amountKopecks: null, SettleReason, actor ?? TenantId.ToString(), CancellationToken.None);
+            var refund = await PaymentClient.SettleRefundAsync(TenantId, Payment.Id, amountKopecks: null, SettleReason, actor ?? TenantId.ToString(), CancellationToken.None);
             _busy = false;
 
-            switch (result)
+            switch (refund.Result)
             {
                 case HostSettleRefundResult.Confirmed:
                     await OnSettled.InvokeAsync();
@@ -177,7 +180,7 @@
                 case HostSettleRefundResult.ConfirmedInCash:
                 case HostSettleRefundResult.ConfirmedSameWayCashOff:
                 case HostSettleRefundResult.ConfirmedSameWayPartial:
-                    Notices.ShowToast(AdminLocalizer[RefundToastKey(result), AdminMoneyDisplay.Format(Payment.AmountKopecks)].Value);
+                    Notices.ShowToast(AdminLocalizer[RefundToastKey(refund.Result), AdminMoneyDisplay.Format(refund.ReturnedKopecks)].Value);
                     await OnSettled.InvokeAsync();
                     return;
                 case HostSettleRefundResult.Rejected:

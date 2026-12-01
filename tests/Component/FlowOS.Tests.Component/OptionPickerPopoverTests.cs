@@ -106,6 +106,34 @@ public sealed class OptionPickerPopoverTests : FlowOSTestContext
         Assert.Equal("dialog", phone.Find(".op-sheet-trigger").GetAttribute("aria-haspopup"));
     }
 
+    // #11686 (the shape of #11585): opening renders twice, and the second pass reached «reveal» while the first still awaited «place» (which shows the panel), so the flag was
+    // spent on a row of a panel that was not displayed and the list opened at the top. The pass must wait for «place» to finish, and then reveal.
+    [Fact]
+    public void TheCursorRowIsNotRevealed_UntilThePanelIsPlaced()
+    {
+        JSRuntimeInvocationHandler? place = null;
+        var module = JSInterop.SetupModule($"./js/option-popover.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.Mode = JSRuntimeMode.Loose;
+        module.Setup<bool>("isDesktop").SetResult(true);
+        place = module.SetupVoid("place", _ => true);
+        var cut = Render<OptionPicker<string>>(p =>
+        {
+            p.Add(x => x.Options, Options);
+            p.Add(x => x.Label, "Дисципліна");
+            p.Add(x => x.Value, "mime");
+        });
+
+        Open(cut);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-pop-opt")));
+        Key(cut, "ArrowUp");
+
+        Assert.DoesNotContain(module.Invocations, i => i.Identifier == "reveal");
+
+        place.SetVoidResult();
+
+        cut.WaitForAssertion(() => Assert.Contains(module.Invocations, i => i.Identifier == "reveal"));
+    }
+
     [Fact]
     public void TheCursorStartsOnTheSelectedRow_AndIsNotTheSelection()
     {

@@ -177,9 +177,12 @@
         if (_checkout?.Checkout?.MonobankRedirectUrl is not { } url)
             return;
 
-        var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        var module = await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        if (module is null)
+            return;
+
         await using (module.ConfigureAwait(false))
-            await module.InvokeAsync<string>("shareOrCopy", url, Extended.ClientName);
+            await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", url, Extended.ClientName);
     }
 
     public void Dispose()

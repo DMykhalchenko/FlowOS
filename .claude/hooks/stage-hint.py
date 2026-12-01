@@ -156,6 +156,8 @@ def hint(stage: str, n):
         )
     if stage == "commit":
         return (
+            f"Cheap check first: `./dev.ps1 guards` runs the architecture guards that read source text in about 25 s (not the whole project, which is 2+ min — "
+            f"docs/process/fast-architecture-guards.md says what it does not cover; run the project once before the PR). "
             f"Next: `git push -u origin HEAD` — never to main. Push EVERYTHING before the PR opens: auto-merge "
             f"is armed at open and a commit pushed afterwards can be stranded. Then `flowos issue finish {num}` "
             f"(pushes + opens the PR) or `flowos pr open --issue {num} --title … --body-file …`."

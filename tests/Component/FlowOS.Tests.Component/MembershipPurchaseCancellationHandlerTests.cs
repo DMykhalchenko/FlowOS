@@ -159,6 +159,24 @@ public sealed class MembershipPurchaseCancellationHandlerTests
         await settled.Received(1).TrySaveConcurrentlyAsync(charge, Arg.Any<CancellationToken>());
     }
 
+    // #11684 — a charge already returned in full has nothing left to owe, so a late settlement is not stamped on it again.
+    [Fact]
+    public async Task AChargeAlreadyReturnedInFull_IsNotMarkedRefundOwed()
+    {
+        var purchase = Purchase();
+        var order = OrderFor(purchase);
+        var charge = CompletedCharge(order);
+        var returned = Payment.CreateRecordedRefund(_tenant, order.Id, charge, charge.AmountKopecks, $"{charge.ProviderOrderRef}:refund:earlier", "host_recorded", "host-1", new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero));
+        var settled = Substitute.For<IPaymentRepository>();
+        settled.GetByOrderAsync(order.Id, _tenant, Arg.Any<CancellationToken>()).Returns([charge, returned]);
+
+        await Handler(purchase, order, payments: settled)
+            .HandleAsync(Message(purchase), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Completed, charge.Status);
+        await settled.DidNotReceive().TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+    }
+
     // The control for the assertion above: a row that moved NO money is not owed back. A comp settles the
     // order with nothing changing hands, so flagging it would invent a debt to the client (#3444).
     [Fact]

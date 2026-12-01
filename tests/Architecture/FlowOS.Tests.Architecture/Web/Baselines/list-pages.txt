@@ -24,6 +24,7 @@ Platform/Notifications/NotificationsOperabilityPage.razor	migrated	layer 7 — t
 Platform/Conversion/ConversionLeadsPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
 Platform/Audit/AuditLogPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
 Platform/Feedback/FeedbackQueuePage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
+Platform/Feedback/SupportInboxPage.razor	migrated	the operator queue «Звернення» (D52-X41): the title and the chips stay, the rows are the scroller
 Platform/Billing/SubscriptionsPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
 Platform/Studios/StudiosPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
 Platform/Legal/LegalDocumentsPage.razor	migrated	layer 7 — the operator list: the title and the key row stay, the rows are the scroller
@@ -40,3 +41,5 @@ Admin/Demand/DemandPage.razor	migrated	«Попит» (#7469): the title and the
 Admin/Analytics/AnalyticsPage.razor	exempt	«Огляд» простору (#7468): the page stands in Shared/OverviewFrame, which carries flow-list-page / flow-list-head / flow-list-scroll; the only list in its own markup is the three steps of the empty state
 Practitioner/TeacherOverviewPage.razor	exempt	the teacher's «Огляд» (#7468): the frame is Shared/OverviewFrame (flow-list-page); the only list in its own markup is the steps of the empty state
 
+Student/MyPlansPage.razor	migrated	D52-X44 — «Мої плани»: the way back and the title stay, the rows are the scroller
+Student/MyMembershipsPage.razor	migrated	D52-X44 — «Мої абонементи»: the title stays, the groups and rows are the scroller

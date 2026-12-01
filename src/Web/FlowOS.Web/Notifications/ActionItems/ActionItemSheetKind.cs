@@ -6,7 +6,7 @@ namespace FlowOS.Web.Notifications.ActionItems;
 // What a row of «Потребує дії» opens (D14-G3, #7350): the details are in a sheet over the page the person is on — a panel from 768.
 public enum ActionItemSheetKind
 {
-    /// <summary>The row has nothing to open yet (a payment that leads to no class, a hall request).</summary>
+    /// <summary>The row has nothing to open yet (a payment that leads to no class).</summary>
     None,
 
     /// <summary>The class itself — the page's own class detail, not a sheet of the host.</summary>
@@ -32,6 +32,9 @@ public enum ActionItemSheetKind
 
     /// <summary>A host's request to take a class over (DEC-255 D21-S3, #7432, board SubstReq): «Прийняти / Відмовитись».</summary>
     SubstitutionRequest,
+
+    /// <summary>A teacher's request for a hall that waits for the studio (D16-R3, #11641, board RentRequest): «Підтвердити».</summary>
+    HallRentalRequest,
 
     /// <summary>«Відбій не надійшов» (DEC-229 item 6, boards ActualAlarmUnended): nothing opens — the pill ends the alarm at once, with no sheet and no confirmation.</summary>
     AlarmUnended,
@@ -72,6 +75,7 @@ public static class ActionItemSheets
         { Item: { Type: ActionItemType.OverSettled, SubjectKind: ActionItemSubjectKind.Order, TenantId: not null } } => ActionItemSheetKind.OverSettled,
         { Item: { Type: ActionItemType.MergeDoublePaid, SubjectKind: ActionItemSubjectKind.Order, TenantId: not null } } => ActionItemSheetKind.MergeDoublePaid,
         { SlotId: not null, Item.Type: ActionItemType.ClassPlace } => ActionItemSheetKind.ClassPlace,
+        { Item: { Type: ActionItemType.HallRentalRequest, SubjectKind: ActionItemSubjectKind.HallRentalRequest, TenantId: not null } } => ActionItemSheetKind.HallRentalRequest,
         { SlotId: not null, Item: { Type: ActionItemType.PaymentAwaiting, TenantId: not null } } => ActionItemSheetKind.UnpaidBooking,
         { Item.Type: ActionItemType.ClassInvitation } => ActionItemSheetKind.ClassInvitation,
         { Item: { Type: ActionItemType.ContactAsk, SubjectKind: ActionItemSubjectKind.ContactRequest } } => ActionItemSheetKind.ContactAsk,

@@ -1,0 +1,254 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/gift/{Code}"
+@layout ReadingLayout
+@attribute [AllowAnonymous]
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Memberships.Domain.ValueObjects
+@using FlowOS.Web.Booking
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Scheduling
+@using FlowOS.Web.Security
+@inject IGiftRedemptionClient Gifts
+@inject GiftLinkRateLimiter RateLimiter
+@inject PublicBookingCircuitClientIp CircuitClientIp
+@inject IStringLocalizer<PublicResource> Localizer
+@inject StudioTime StudioTime
+@inject ILogger<GiftRedeemPage> Logger
+
+<PageTitle>@Localizer["Gift.Redeem.PageTitle"] — FlowOS</PageTitle>
+
+@* The link is a bearer credential: it is never advertised (RobotsTxtEndpoints, SitemapPolicy), carries no analytics (AnalyticsRoutes) and is kept out of the logs (SecretPaths). *@
+<HeadContent><meta name="robots" content="noindex, nofollow" /></HeadContent>
+
+@* D52-X39c (#11551) — boards GiftRedeem* and DeskGiftRedeem: one frame for every state; the wordmark alone in the top row, no back link (a link from a message has nowhere to go back to).
+   Not gated by Release.Memberships.Gift: the flag hides only the sale, and a gift already sold stays activatable. *@
+<div class="gr-shell">
+    <header class="gr-top">
+        <a class="gr-brand" href="/" aria-label="FlowOS"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
+    </header>
+    @if (Verdict is { Refused: true })
+    {
+        @Head(Localizer["Gift.Redeem.Eyebrow.Gift"], Localizer["Gift.Redeem.TooMany.Title"], Localizer["Gift.Redeem.TooMany.Lead"])
+        <div class="gr-foot">@HomeKey()</div>
+    }
+    else if (_sheet is { View: GiftView.Unknown })
+    {
+        @Head(Localizer["Gift.Redeem.Eyebrow.Gift"], Localizer["Gift.Redeem.Unknown.Title"], Localizer["Gift.Redeem.Unknown.Lead"])
+        <div class="gr-foot">@HomeKey()</div>
+    }
+    else if (_sheet is { Gift: { } gift } sheet)
+    {
+        @if (_failed)
+        {
+            @Head(Localizer["Gift.Redeem.Refused.Eyebrow"], Localizer["Gift.Redeem.Error.Title"], Localizer["Gift.Redeem.Error.Lead"], warn: true)
+            @Card(gift, spent: true)
+            <div class="gr-foot">
+                <button type="button" class="gr-key" disabled="@_activating" @onclick="ActivateAsync">@Localizer["Gift.Redeem.Error.Retry"]</button>
+            </div>
+        }
+        else
+        {
+            @switch (sheet.View)
+            {
+                case GiftView.Offer:
+                    @Head(Localizer["Gift.Redeem.Eyebrow"], Headline(gift), Where(gift))
+                    @Card(gift)
+                    <div class="gr-rows">
+                        @Row(Localizer["Gift.Redeem.ValidUntil"], Date(gift.ValidUntil))
+                        @Row(Localizer["Gift.Redeem.Term"], Term(gift))
+                    </div>
+                    <p class="gr-note">@Localizer[_actor is null ? "Gift.Redeem.SignInNote" : "Gift.Redeem.SignedInNote"]</p>
+                    <div class="gr-foot">
+                        <p class="gr-consent">@Localizer["Gift.Redeem.Consent.Before"]<a href="/terms">@Localizer["Gift.Redeem.Consent.Terms"]</a>@Localizer["Gift.Redeem.Consent.Between"]<a href="/refund-policy">@Localizer["Gift.Redeem.Consent.Rules"]</a>@Localizer["Gift.Redeem.Consent.After"]</p>
+                        @if (_actor is null)
+                        {
+                            <a class="gr-key" href="@SignInUrl">@Localizer["Gift.Redeem.SignInAndActivate"]</a>
+                        }
+                        else
+                        {
+                            <button type="button" class="gr-key" disabled="@_activating" @onclick="ActivateAsync">@Localizer["Gift.Redeem.Activate"]</button>
+                        }
+                    </div>
+                    break;
+                case GiftView.Activated:
+                    @Head(Localizer["Gift.Redeem.Done.Eyebrow"], Localizer["Gift.Redeem.Done.Title"], DoneLead(gift))
+                    @Card(gift)
+                    <div class="gr-rows">
+                        @Row(Localizer["Gift.Redeem.Done.Membership"], gift.IsUnlimited ? PlanTitle(gift) : Localizer["Gift.Redeem.Done.NoneUsed", PlanTitle(gift)])
+                        @Row(Localizer["Gift.Redeem.Done.Term"], Term(gift))
+                    </div>
+                    <p class="gr-note">@GiftFrom(gift)</p>
+                    <div class="gr-foot">@ChooseClassKey(gift)</div>
+                    break;
+                case GiftView.Mine:
+                    @Head(Localizer["Gift.Redeem.Spent.Eyebrow"], Localizer["Gift.Redeem.Mine.Title"],
+                          Localizer[gift.SpaceSuspended ? "Gift.Redeem.Mine.LeadSuspended" : "Gift.Redeem.Mine.Lead", Day(gift.ActivatedAt ?? gift.ValidUntil)])
+                    @Card(gift, spent: true)
+                    <div class="gr-foot">
+                        @if (gift.SpaceSuspended)
+                        {
+                            @HomeKey()
+                        }
+                        else
+                        {
+                            @ChooseClassKey(gift)
+                        }
+                    </div>
+                    break;
+                case GiftView.Taken:
+                    @Head(Localizer["Gift.Redeem.Spent.Eyebrow"], Localizer["Gift.Redeem.Taken.Title"], Localizer["Gift.Redeem.Taken.Lead"])
+                    @Card(gift, spent: true)
+                    <div class="gr-foot">@HomeKey()</div>
+                    break;
+                case GiftView.Expired:
+                    @Head(Localizer["Gift.Redeem.Expired.Eyebrow"], Localizer["Gift.Redeem.Expired.Title"], Localizer["Gift.Redeem.Expired.Lead", Date(gift.ValidUntil)], warn: true)
+                    @Card(gift, spent: true)
+                    <div class="gr-foot">@HomeKey()</div>
+                    break;
+                case GiftView.Refunded:
+                    @Head(Localizer["Gift.Redeem.Refunded.Eyebrow"], Localizer["Gift.Redeem.Refunded.Title"], Localizer["Gift.Redeem.Refunded.Lead"], warn: true)
+                    @Card(gift, spent: true)
+                    <div class="gr-foot">@HomeKey()</div>
+                    break;
+                case GiftView.Blocked:
+                    @Head(Localizer["Gift.Redeem.Refused.Eyebrow"], Localizer["Gift.Redeem.Blocked.Title"],
+                          Localizer[gift.SpaceSuspended ? "Gift.Redeem.Blocked.LeadSuspended" : "Gift.Redeem.Blocked.Lead", gift.StudioName, Date(gift.ValidUntil)], warn: true)
+                    @Card(gift, spent: true)
+                    <div class="gr-foot">
+                        @if (!gift.SpaceSuspended)
+                        {
+                            <a class="gr-key" href="/s/@gift.StudioSlug">@Localizer["Gift.Redeem.Blocked.SpacePage"]</a>
+                        }
+                        @HomeKey()
+                    </div>
+                    break;
+            }
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public string Code { get; set; } = string.Empty;
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    [CascadingParameter] private HttpContext? Http { get; set; }
+
+    [PersistentState] public LinkVerdict? Verdict { get; set; }
+
+    private GiftSheet? _sheet;
+    private PlatformActorId? _actor;
+    private bool _activating;
+    private bool _failed;
+
+    private string SignInUrl => $"/account/sign-in?returnUrl={Uri.EscapeDataString($"/gift/{Code}")}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Before any lookup: a refused source learns nothing about whether a code exists.
+        Verdict = LinkVerdict.Judge(Verdict, Code, Http, CircuitClientIp.Value, RateLimiter.TryAcquireLookup);
+        if (Verdict.Refused)
+            return;
+
+        _actor = await ReadActorAsync();
+        _sheet = await Gifts.ReadAsync(Code, _actor, Http?.RequestAborted ?? CancellationToken.None);
+    }
+
+    private async Task<PlatformActorId?> ReadActorAsync()
+    {
+        if (AuthState is null)
+            return null;
+
+        var user = (await AuthState).User;
+        var raw = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value ?? user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return user.Identity?.IsAuthenticated == true && Guid.TryParse(raw, out var id) ? new PlatformActorId(id) : null;
+    }
+
+    private async Task ActivateAsync()
+    {
+        if (_activating || _actor is not { } actor)
+            return;
+
+        _activating = true;
+        try
+        {
+            _sheet = await Gifts.ActivateAsync(Code, actor, CancellationToken.None);
+            _failed = false;
+        }
+        catch (Exception ex)
+        {
+            // Never the code: it opens the gift for whoever reads the log.
+            Logger.LogError(ex, "Activating a gift failed for actor {ActorId}", actor.Value);
+            _failed = true;
+        }
+        finally
+        {
+            _activating = false;
+        }
+    }
+
+    private RenderFragment Head(string eyebrow, string title, string lead, bool warn = false) => @<div class="gr-head">
+        <div class="gr-eyebrow @(warn ? "gr-eyebrow--warn" : "")">@eyebrow</div>
+        <h1 class="gr-title">@title</h1>
+        <p class="gr-lead">@lead</p>
+    </div>;
+
+    private RenderFragment Card(GiftDetails gift, bool spent = false) => @<div class="gr-card @(spent ? "is-spent" : "")">
+        <GiftCard Studio="@gift.StudioName" Title="@PlanTitle(gift)" Recipient="@gift.RecipientName" Wish="@gift.Wish" ValidUntil="@Date(gift.ValidUntil)" />
+    </div>;
+
+    private RenderFragment Row(string label, string value) => @<div class="gr-row">
+        <span class="gr-row-label">@label</span>
+        <span class="gr-row-value">@value</span>
+    </div>;
+
+    private RenderFragment HomeKey() => @<a class="gr-key gr-key--quiet" href="/">@Localizer["Gift.Redeem.Home"]</a>;
+
+    // D52-X39f — a student has no screen of their memberships, so the way on from an activated gift is the space's classes, where the membership is drawn from by itself.
+    private RenderFragment ChooseClassKey(GiftDetails gift) => @<a class="gr-key" href="/s/@gift.StudioSlug/classes">@Localizer["Gift.Redeem.ChooseClass"]</a>;
+
+    // The buyer is told of this activation (MembershipGiftActivatedNotificationHandler); a buyer with no name fit to show is not named here either (D52-X39e).
+    private string GiftFrom(GiftDetails gift) => gift.GiverName is { } giver
+        ? Localizer["Gift.Redeem.Done.GiftFrom", giver]
+        : Localizer["Gift.Redeem.Done.GiftFromUnnamed"];
+
+    // An unlimited plan is named, and a name has no number or gender to agree with: its own sentence (board GiftRedeemDone, header note).
+    private string DoneLead(GiftDetails gift) => gift.IsUnlimited || gift.VisitCount <= 0
+        ? Localizer["Gift.Redeem.Done.LeadUnlimited", gift.StudioName]
+        : Localizer["Gift.Redeem.Done.Lead", PlanTitle(gift), gift.StudioName];
+
+    // «8 занять»; an unlimited plan has no count to say, so its name stands (board GiftRedeemUnlim).
+    private string PlanTitle(GiftDetails gift) => gift.IsUnlimited || gift.VisitCount <= 0
+        ? gift.PlanName
+        : ProfileMetaFormatter.Plural(Localizer, "StudioHome.PlanVisits", gift.VisitCount);
+
+    private string Headline(GiftDetails gift)
+    {
+        var title = InSentence(PlanTitle(gift));
+        return gift.GiverName is { } giver ? Localizer["Gift.Redeem.TitleFrom", giver, title] : Localizer["Gift.Redeem.TitleNoName", title];
+    }
+
+    // «дарує вам безліміт на місяць»: a plan's name continues the sentence in lower case, unless it opens with an abbreviation («VIP»).
+    private static string InSentence(string title) => title.Length > 1 && char.IsUpper(title[0]) && char.IsLower(title[1])
+        ? char.ToLower(title[0], System.Globalization.CultureInfo.CurrentCulture) + title[1..]
+        : title;
+
+    private string Where(GiftDetails gift)
+    {
+        var covers = gift.IsUnlimited && (gift.Scope & PlanScopes.Applied) == PlanScopes.Applied
+            ? Localizer["Gift.Redeem.AllClasses"].Value
+            : StudioPlanTerms.ScopeLine(gift.Scope, Localizer).Replace(" · ", ", ");
+        return Localizer["Gift.Redeem.Where", gift.StudioName, covers];
+    }
+
+    // The term of the membership the gift becomes: counted from the activation, or from the first visit when the plan sold it so.
+    private string Term(GiftDetails gift) => Localizer[
+        gift.FirstVisitStartWithinDays is null ? "Gift.Redeem.TermFromActivation" : "Gift.Redeem.TermFromFirstVisit",
+        ProfileMetaFormatter.Plural(Localizer, "StudioHome.PlanDays", gift.ValidityDays)];
+
+    private string Date(DateTimeOffset instant) => StudioTime.ToDisplay(instant).ToString("d MMMM yyyy");
+
+    private string Day(DateTimeOffset instant) => StudioTime.ToDisplay(instant).ToString("d MMMM");
+}

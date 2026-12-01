@@ -48,10 +48,15 @@ public sealed class GetTenantPaymentsInWindowQueryHandler
                 creditedOrders.Add(failedOrderId);
         }
 
-        return payments
+        var shown = payments
             .Where(p => p.Kind is not SettlementKind.Refund)
             .Where(p => !(p.Status == PaymentStatus.Failed && creditedOrders.Contains(p.OrderId)))
-            .Select(PaymentDto.From)
             .ToList();
+
+        var dtos = new List<PaymentDto>(shown.Count);
+        foreach (var payment in shown)
+            dtos.Add(await PaymentDto.FromAsync(payment, _repository, cancellationToken).ConfigureAwait(false));
+
+        return dtos;
     }
 }

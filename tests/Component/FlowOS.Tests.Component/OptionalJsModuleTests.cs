@@ -32,10 +32,31 @@ public sealed class OptionalJsModuleTests
             await OptionalJsModule.InvokeVoidAsync(new FakeModule(new InvalidOperationException("a real defect")), NullLogger.Instance, "attach"));
     }
 
-    private sealed class FakeModule(Exception? throws) : IJSObjectReference
+    [Fact]
+    public async Task Invoke_OnANullModule_ReturnsTheDefault()
+    {
+        Assert.Null(await OptionalJsModule.InvokeAsync<string>(null, NullLogger.Instance, "shareOrCopy"));
+    }
+
+    [Fact]
+    public async Task Invoke_WhenTheCallFails_ReturnsTheDefault_AndWhenItWorks_ReturnsTheValue()
+    {
+        Assert.Null(await OptionalJsModule.InvokeAsync<string>(new FakeModule(new JSException("no script")), NullLogger.Instance, "shareOrCopy"));
+        Assert.Null(await OptionalJsModule.InvokeAsync<string>(new FakeModule(new ObjectDisposedException("module")), NullLogger.Instance, "shareOrCopy"));
+        Assert.Equal("copied", await OptionalJsModule.InvokeAsync<string>(new FakeModule(null, "copied"), NullLogger.Instance, "shareOrCopy"));
+    }
+
+    [Fact]
+    public async Task Invoke_OnAnUnexpectedFault_StillThrows()
+    {
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await OptionalJsModule.InvokeAsync<string>(new FakeModule(new InvalidOperationException("a real defect")), NullLogger.Instance, "shareOrCopy"));
+    }
+
+    private sealed class FakeModule(Exception? throws, object? value = null) : IJSObjectReference
     {
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
-            throws is { } ex ? throw ex : new ValueTask<TValue>(default(TValue)!);
+            throws is { } ex ? throw ex : new ValueTask<TValue>(value is TValue v ? v : default(TValue)!);
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) =>
             InvokeAsync<TValue>(identifier, args);

@@ -3,6 +3,9 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -38,6 +41,8 @@ public sealed class StudentPaymentHistoryClientTests
     private readonly IStudentBookingClient _bookings = Substitute.For<IStudentBookingClient>();
     private readonly IBookingPaymentMarkClient _marks = Substitute.For<IBookingPaymentMarkClient>();
     private readonly FakeTimeProvider _clock = new(Now);
+    private readonly IMembershipPurchaseRepository _purchases = Substitute.For<IMembershipPurchaseRepository>();
+    private readonly IMembershipGiftRepository _gifts = Substitute.For<IMembershipGiftRepository>();
 
     private IStudentPaymentHistoryClient Sut()
     {
@@ -52,6 +57,9 @@ public sealed class StudentPaymentHistoryClientTests
         services.AddSingleton(_practitioners);
         services.AddSingleton<IPractitionerHiddenActors, AllVisiblePractitionerHiddenActors>();
         services.AddScoped<GetPersonPaymentsQueryHandler>();
+        services.AddSingleton(_purchases);
+        services.AddSingleton(_gifts);
+        services.AddScoped<GetBuyerGiftsQueryHandler>();
         services.AddScoped<GetPractitionersByActorIdsHandler>();
         var provider = services.BuildServiceProvider();
         return new StudentPaymentHistoryClient(provider.GetRequiredService<IServiceScopeFactory>());
@@ -115,6 +123,35 @@ public sealed class StudentPaymentHistoryClientTests
         Assert.Equal(("Простір Дихання", false), (studioRow.PayeeName, studioRow.PayeeIsTeacher));
         var teacherRow = rows.Single(r => r.Id == toTeacher.Id.Value);
         Assert.Equal(("Марія Бондар", true, teacher.Value), (teacherRow.PayeeName, teacherRow.PayeeIsTeacher, teacherRow.PayeeActorId));
+    }
+
+    // D52-X39c — a payment of a gift purchase is named as the gift; the link to «Подарунок готовий» stands only on the paid payment of an unactivated gift.
+    [Fact]
+    public async Task AGiftPayment_CarriesWhatWasGiven_AndOpensTheGiftOnlyWhileItIsPaidAndUnactivated()
+    {
+        Names();
+        _clients.GetByLinkedActorAcrossTenantsAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+        _bookings.GetBookingHistoryAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+        var plan = MembershipPlan.Create(SpaceA, "8 занять", 8, false, 60, 160_000, giftValidMonths: 6);
+        var purchase = MembershipPurchase.RequestGift(plan, MembershipClientId.New(), Person, "Марія", null, Now.AddDays(-1));
+        var gift = purchase.IssueGift(GiftCode.New(), Now.AddDays(-1), TimeZoneInfo.Utc, Now.AddDays(-1));
+        _purchases.GetGiftsOfBuyerAsync(Person, Arg.Any<IReadOnlyCollection<MembershipPurchaseId>>(), Arg.Any<CancellationToken>()).Returns([purchase]);
+        _gifts.GetByPurchasesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([gift]);
+        var client = PaymentClientId.ForPlatformActor(Person);
+        var forGift = Payment.Create(SpaceA, OrderId.New(), client, MembershipPurchaseOrderId.For(purchase.Id.Value), 160_000, "Передплата", provider: PaymentProvider.Monobank);
+        forGift.MarkCompleted("callback", Now.AddDays(-1));
+        var other = Paid(SpaceA, client, "Вечірня віньяса", Now.AddDays(-2));
+        Settlements(new PersonSettlement(forGift, ConnectionOwnerKind.Studio, SpaceA.Value), new PersonSettlement(other, ConnectionOwnerKind.Studio, SpaceA.Value));
+
+        var rows = (await Sut().GetAsync(Person, null, CancellationToken.None)).Months.SelectMany(m => m.Rows).ToList();
+
+        var row = rows.Single(r => r.Id == forGift.Id.Value);
+        Assert.Equal(("Марія", 8, $"/s/prostir/buy/{plan.Id.Value}?purchase={purchase.Id.Value}"), (row.Gift!.RecipientName, row.Gift.VisitCount, row.Gift.OpenHref));
+        Assert.Null(rows.Single(r => r.Id == other.Id.Value).Gift);
+
+        gift.Activate(PlatformActorId.New(), MembershipId.New(), Now);
+        var after = (await Sut().GetAsync(Person, null, CancellationToken.None)).Months.SelectMany(m => m.Rows).Single(r => r.Id == forGift.Id.Value);
+        Assert.Null(after.Gift!.OpenHref);
     }
 
     [Fact]

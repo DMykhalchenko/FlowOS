@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Events;
+using FlowOS.Web.Payments;
 
 namespace FlowOS.Web.Notifications.ActionItems;
 
@@ -14,19 +16,25 @@ internal sealed class PaymentRefundOwedActionItemHandler : ActionItemOutboxHandl
 
     private readonly CreateActionItemHandler _create;
     private readonly TimeProvider _time;
+    private readonly IPaymentRepository _payments;
+    private readonly IOrderRepository _orders;
 
-    public PaymentRefundOwedActionItemHandler(CreateActionItemHandler create, TimeProvider time)
+    public PaymentRefundOwedActionItemHandler(CreateActionItemHandler create, TimeProvider time, IPaymentRepository payments, IOrderRepository orders)
     {
         _create = create;
         _time = time;
+        _payments = payments;
+        _orders = orders;
     }
 
     protected override async Task HandleAsync(PaymentRefundOwed domainEvent, CancellationToken cancellationToken)
     {
+        // #11704 — money owed back is the payee's to return: a practitioner's row is their own, not the space's.
+        var practitioner = await PractitionerMoney.PayeeOfPaymentAsync(_payments, _orders, domainEvent.TenantId, domainEvent.PaymentId, cancellationToken).ConfigureAwait(false);
         await _create.HandleAsync(
             new CreateActionItemCommand(
                 domainEvent.TenantId,
-                ActionItemRecipient.ForSpace(domainEvent.TenantId),
+                PractitionerMoney.RecipientOf(domainEvent.TenantId, practitioner),
                 ActionItemType.RefundOwed,
                 ActionItemSubjectKind.Payment,
                 domainEvent.PaymentId.Value,

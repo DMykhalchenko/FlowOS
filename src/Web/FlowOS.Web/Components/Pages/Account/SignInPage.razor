@@ -21,6 +21,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ISmsChannelAvailability SmsChannel
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
+@inject Microsoft.Extensions.Options.IOptions<FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions> BotOptions
 @inject IPublicScheduleClient PublicSchedule
 @inject StudioTime StudioTime
 @inject ILogger<SignInPage> Logger
@@ -119,8 +120,8 @@ else
                 <button type="button" class="auth-pill aw-default" data-passkey="sign-in" data-return-url="@_effectiveReturnUrl" data-passkey-optional hidden>@Localizer["SignIn.Welcome.Passkey"]</button>
                 <AuthSubmit Label="@Localizer["SignIn.Welcome.FaceId"]" type="button" data-aw="passkey" data-passkey="sign-in" data-return-url="@_effectiveReturnUrl" data-testid="welcome-faceid" />
                 <a class="auth-pill aw-passkey" href="@PhoneStepUrl">@Localizer["SignIn.Welcome.OtherSms"]</a>
-                <button type="button" class="auth-more aw-default" @onclick="OpenWays" data-testid="welcome-more">@Localizer["SignIn.Welcome.More"]</button>
-                <button type="button" class="auth-more aw-passkey" @onclick="OpenWays">@Localizer["SignIn.Welcome.MoreAfterPasskey"]</button>
+                <button type="button" class="auth-more aw-default" @onclick="OpenWays" data-testid="welcome-more">@WaysLine(withTelegram: true)</button>
+                <button type="button" class="auth-more aw-passkey" @onclick="OpenWays">@WaysLine(withTelegram: false)</button>
             </div>
             <div class="auth-welcome-lang"><FlowLanguageSwitcher Separated="true" /></div>
         </section>
@@ -444,6 +445,12 @@ else
 
     private static string ResendClock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
     private bool _googleConfigured;
+
+    // #11882 (D32-Y1) — the line of the door names the ways the sheet shows; with a passkey the door has no Telegram in it (board WelcomePasskey).
+    private string WaysLine(bool withTelegram) => SignInWaysLine.Build(
+        Localizer["SignIn.Welcome.MoreLine"].Value,
+        withTelegram && SignInWaysLine.TelegramOffered(BotOptions.Value, ReleaseGate),
+        _googleConfigured, _facebookConfigured, Localizer["SignIn.Welcome.MoreEmail"].Value);
     private bool _facebookConfigured;
     private string? _email;
     private string? _phoneNumber;

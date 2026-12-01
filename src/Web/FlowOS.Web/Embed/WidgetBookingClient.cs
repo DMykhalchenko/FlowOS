@@ -310,9 +310,6 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
                 SlotIsRegularClass: TrialEligibilityLookup.IsRegularClass(slot.EventType),
                 HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
                 TrialIsDiscounted: trial.IsDiscounted,
-                // The verified phone is what carries this booking past the email gate (#5317) on both branches.
-                BookerEmailNotConfirmed: true,
-                BookerHasVerifiedPhone: true,
                 SlotFormat: FlowOS.Web.Booking.AttendanceModeDefaults.Parse(slot.Format),
                 AttendanceMode: FlowOS.Web.Booking.AttendanceModeDefaults.For(FlowOS.Web.Booking.AttendanceModeDefaults.Parse(slot.Format)),
                 // DEC-281 / DEC-298 — consent by the act of booking, at the widget: the platform terms and policy in force now.
@@ -376,7 +373,7 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
         // The pay flow is resolved by the same three inputs, asked of the same owner, as the booking page
         // (BookingPaymentFlowResolver): the widget must not hold a second opinion about when money is due.
         var payments = services.GetRequiredService<IPaymentProviderConnectionsClient>();
-        var policy = await payments.GetPaymentTimingPolicyAsync(slot.TenantId.Value, cancellationToken).ConfigureAwait(false);
+        var policy = await payments.GetEffectivePaymentTimingPolicyAsync(slot.TenantId.Value, slot.Owner.PractitionerActorId(), cancellationToken).ConfigureAwait(false);
         var connections = await payments.GetConnectionsAsync(slot.Owner.ToSubject(), cancellationToken).ConfigureAwait(false);
         var flow = BookingPaymentFlowResolver.Resolve(
             policy, slot.PriceKopecks is > 0, BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections));

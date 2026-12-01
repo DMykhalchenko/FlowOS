@@ -1715,10 +1715,9 @@
         SyncDockFilter();
         if (firstRender)
         {
-            _swipeModule = await JS.InvokeAsync<IJSObjectReference>(
-                "import", $"./js/flow-calendar.js?v={FlowOS.Web.AssetVersion.Current}");
+            _swipeModule = await OptionalJsModule.ImportAsync(JS, "flow-calendar", Logger);
             _self = DotNetObjectReference.Create(this);
-            await _swipeModule.InvokeVoidAsync("attach", _shell, _self);
+            await OptionalJsModule.InvokeVoidAsync(_swipeModule, Logger, "attach", _shell, _self);
         }
 
         if (!_hoursRead && _mode == CalendarMode.Week && !RangeMode)

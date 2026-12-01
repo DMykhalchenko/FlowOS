@@ -50,3 +50,17 @@ own_watch_pids() {
     [ -n "$_owner" ] && [ "$_owner" = "$_mine" ] && printf '%s\n' "$_pid"
   done
 }
+
+# What a session that finds a watch it does not own should do about it (flowos-ops#3192).
+# "Not mine" is two different states. A watch whose `claude` ancestor is gone is left over: nobody
+# reads it, and it holds the daemon's one-watch lock, so taking it over is right. A watch with a
+# LIVE `claude` ancestor belongs to a session that is reading it right now; taking that over would
+# deafen that session (seen: a 190 s old watch under a session that had run for 5 h). Never the
+# `pkill` pattern — it also matches the shell that runs it and every other watch on the host.
+watch_takeover_advice() { # watch_takeover_advice <watch pid> <recipe text>
+  if nearest_claude_ancestor "$1" >/dev/null 2>&1; then
+    printf '%s' "It is held by another LIVE session (its claude process is still running), so do NOT take it over: that would deafen the session reading it. Ask the owner which session should hold the watch, or use a different session name; until then you are not subscribed."
+  else
+    printf '%s' "Its owning session is gone, so take it over: start the Monitor with 'flowos msg watch --takeover' (never pkill -f 'flowos msg watch': the pattern also matches its own shell and every peer's watch). Then: $2"
+  fi
+}

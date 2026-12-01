@@ -5,10 +5,12 @@ using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Shop.Application.Commands;
@@ -34,11 +36,14 @@ internal sealed class DemoStudentPaymentsScenario : ISeedScenario
     public const string HostEmail = "pays.host@demo.flowos.ua";
     public const string StudentEmail = "pays.student@demo.flowos.ua";
     public const string DemoPassword = "Demo!Pays#2026";
+    internal const string StudentDisplayName = "Софія Бондар";
 
     internal const string ClassTitle = "Заняття, яке чекає оплати";
     internal const long ClassPriceKopecks = 25_000;
     internal const long ProductPriceKopecks = 30_000;
     internal const int ClassInDays = 3;
+    internal const string GiftPlanName = "8 занять";
+    internal const long GiftPlanPriceKopecks = 160_000;
 
     public string Name => "demo-student-payments";
 
@@ -57,6 +62,8 @@ internal sealed class DemoStudentPaymentsScenario : ISeedScenario
 
         var host = FlowOSUser.CreateTenantUser(SeedPhones.For(HostEmail), tenantId, HostEmail);
         host.EmailConfirmed = true;
+        // A reset runs only this state's scenario, so the synthetic number is confirmed here: an account without a confirmed phone is held on «Безпека».
+        host.PhoneNumberConfirmed = SeedPhones.IsSynthetic(host.PhoneNumber);
         ThrowIfFailed(await userManager.CreateAsync(host, DemoPassword).ConfigureAwait(false), "payments host");
         if (!await roleManager.RoleExistsAsync(FlowOSRoles.Host))
             await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Host)).ConfigureAwait(false);
@@ -78,9 +85,19 @@ internal sealed class DemoStudentPaymentsScenario : ISeedScenario
                 cancellationToken)
             .ConfigureAwait(false);
 
+        // The membership kind the help article «Як подарувати абонемент» walks: sold as a gift, so with the release flag on its purchase page offers «У подарунок».
+        await services.GetRequiredService<CreateMembershipPlanHandler>()
+            .HandleAsync(new CreateMembershipPlanCommand(tenantId, GiftPlanName, VisitCount: 8, IsUnlimited: false, ValidityDays: 60, PriceKopecks: GiftPlanPriceKopecks, GiftValidMonths: 6), cancellationToken)
+            .ConfigureAwait(false);
+
         var student = FlowOSUser.CreatePlatformUser(SeedPhones.For(StudentEmail), StudentEmail);
         student.EmailConfirmed = true;
+        student.PhoneNumberConfirmed = SeedPhones.IsSynthetic(student.PhoneNumber);
         ThrowIfFailed(await userManager.CreateAsync(student, DemoPassword).ConfigureAwait(false), "payments student");
+        // The student profile is what «Безпека» draws the contact switches for: the help article «Хто бачить ваш телефон і пошту» walks this person (#11636).
+        await services.GetRequiredService<ProvisionStudentProfileHandler>()
+            .HandleAsync(new ProvisionStudentProfileCommand(new PlatformActorId(student.Id), StudentDisplayName), cancellationToken)
+            .ConfigureAwait(false);
         var clientId = await services.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
             .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, new PlatformActorId(student.Id), StudentEmail), cancellationToken)
             .ConfigureAwait(false);

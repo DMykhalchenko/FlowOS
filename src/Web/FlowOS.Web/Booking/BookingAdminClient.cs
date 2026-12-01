@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
@@ -136,17 +137,23 @@ public sealed class BookingAdminClient : IBookingAdminClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 
-        // #3006 — the rule holds when a STUDIO books the seat, not only when the teacher books it
-        // themselves. An operator booking the teacher into their own class produces the same impossible
-        // roster, and this path never sees a PlatformActorId, so the client is resolved to one first.
-        var bookerIsSlotInstructor = await sp.GetRequiredService<SlotInstructorBookerCheck>()
-            .ForClientAsync(tenantId, clientId, slotId, cancellationToken).ConfigureAwait(false);
-
         // #3067/#4343 — resolved server-side, and a slot we cannot find is refused rather than assumed
         // future/open.
         var slotFacts = await sp.GetRequiredService<SlotStartLookup>()
             .FindBookingFactsAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("booking.slot_not_found");
+
+        // #11767, DEC-276 — the people of a class a teacher owns are the teacher's data: the tenant that only holds the hall has no
+        // studio-client door to it, so for this door the slot is not the tenant's to book. Until the actor route takes the class
+        // (#11776: the flag, or a confidential class) it is booked as before.
+        if (slotFacts.IsClosedToTheStudio(sp.GetRequiredService<IReleaseFlagGate>()))
+            throw new InvalidOperationException("booking.slot_not_found");
+
+        // #3006 — the rule holds when a STUDIO books the seat, not only when the teacher books it
+        // themselves. An operator booking the teacher into their own class produces the same impossible
+        // roster, and this path never sees a PlatformActorId, so the client is resolved to one first.
+        var bookerIsSlotInstructor = await sp.GetRequiredService<SlotInstructorBookerCheck>()
+            .ForClientAsync(tenantId, clientId, slotId, cancellationToken).ConfigureAwait(false);
 
         // #3096 — null means pay-per-class, not a failure.
         // #5569 — this door does not charge, by design: a host records a booking for a client whose money

@@ -4,14 +4,16 @@
 @attribute [AllowAnonymous]
 @using System.Globalization
 @using FlowOS.Web.Account
+@using FlowOS.Web.Booking
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Security
 @using FlowOS.Web.Relationships
 @inject IStringLocalizer<PublicResource> Localizer
 @inject InvitationLandingResolver Landings
 @inject TeacherInvitationRateLimiter RateLimiter
+@inject PublicBookingCircuitClientIp CircuitClientIp
 
-<PageTitle>@Localizer[_landing is { State: InvitationState.Pending } ? "Invite.PageTitle" : "Invite.Gone.Title"] — FlowOS</PageTitle>
+<PageTitle>@Localizer[PageTitleKey] — FlowOS</PageTitle>
 
 @* Boards Invite / InstructorInvite (a link that opens) and LinkExpired (one that does not), #7528. The link is
    opened by someone nobody has met, so everything shown is read back from the invitation and nothing from the
@@ -66,14 +68,15 @@ else if (_landing is { State: InvitationState.Pending } landing)
 else
 {
     <div class="invite-form">
-        <h1 class="invite-title">@Localizer["Invite.Gone.Title"]</h1>
-
-        @if (_rateLimited)
+        @if (Verdict is { Refused: true })
         {
-            <div class="invite-error" role="alert">@Localizer["Invite.Gone.RateLimited"]</div>
+            @* Board InviteTooMany (#11668): the link was not looked up, so it is not said to be out of date. *@
+            <h1 class="invite-title">@Localizer["Invite.RateLimited.Title"]</h1>
+            <p class="invite-lead" role="alert">@Localizer["Invite.Gone.RateLimited"]</p>
         }
         else
         {
+            <h1 class="invite-title">@Localizer["Invite.Gone.Title"]</h1>
             <div class="invite-why">
                 <span>@Localizer["Invite.Gone.Why"]</span>
                 <strong role="status">@Localizer[ReasonKey]</strong>
@@ -91,6 +94,11 @@ else
 @code {
     [Parameter] public string Token { get; set; } = string.Empty;
 
+    // The tab says the same as the heading: a refused source was never told anything about the link (board InviteTooMany, #11668).
+    private string PageTitleKey => Verdict is { Refused: true }
+        ? "Invite.RateLimited.Title"
+        : _landing is { State: InvitationState.Pending } ? "Invite.PageTitle" : "Invite.Gone.Title";
+
     [SupplyParameterFromQuery(Name = "accepted")]
     public bool Accepted { get; set; }
 
@@ -98,8 +106,9 @@ else
 
     [CascadingParameter] private HttpContext? Http { get; set; }
 
+    [PersistentState] public LinkVerdict? Verdict { get; set; }
+
     private InvitationLanding? _landing;
-    private bool _rateLimited;
     private bool _signedIn;
 
     private string AcceptUrl => $"/invite/{Uri.EscapeDataString(Token)}/accept";
@@ -115,11 +124,9 @@ else
     protected override async Task OnInitializedAsync()
     {
         // #6663 — before any token lookup: a refused source learns nothing about whether a token exists.
-        if (Http is not null && !RateLimiter.TryAcquireLookup(SecurityExtensions.ResolveClientIp(Http)))
-        {
-            _rateLimited = true;
+        Verdict = LinkVerdict.Judge(Verdict, Token, Http, CircuitClientIp.Value, RateLimiter.TryAcquireLookup);
+        if (Verdict.Refused)
             return;
-        }
 
         _landing = await Landings.ResolveAsync(Token, Http?.RequestAborted ?? CancellationToken.None);
         _signedIn = AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true;

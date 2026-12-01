@@ -73,6 +73,21 @@ public sealed class BookingPaymentMarkClient : IBookingPaymentMarkClient
         return new BookingPaymentRead(result, dues);
     }
 
+    // #11736 (D52-X48: a seat can be paid in parts) — what a roster says of one seat. `Resolve` reads a settled row as Paid whatever is still outstanding, which is right for the payer's own card and wrong for
+    // the owner's list: a seat with money still owed is awaiting payment, and says what came in and what is left. Paid in full (or over-settled) keeps Paid.
+    internal static (BookingPaymentMark Mark, long PaidKopecks, long OwedKopecks) ResolveSeat(PaymentStatusView status)
+    {
+        var mark = Resolve(status);
+        // A settled row is the LAST part taken, so what came in is the order's due less what is outstanding (two parts, 100 and 200, are 300 whichever came last).
+        var received = status is { OrderAmountDueKopecks: { } due, OutstandingKopecks: { } open } ? Math.Max(status.AmountKopecks, due - open) : status.AmountKopecks;
+        if (mark != BookingPaymentMark.Paid)
+            return (mark, status.AmountKopecks, 0);
+
+        return status.OutstandingKopecks is > 0 and var owed
+            ? (BookingPaymentMark.AwaitingPayment, received, owed)
+            : (BookingPaymentMark.Paid, received, 0);
+    }
+
     // #5622 owner ruling — четыре состояния: Оплачено / Очікує оплату / Абонемент (handled above,
     // before this is reached) / Повернено; a free class (no order, nothing ever owed) gets no mark.
     // internal, not private — FlowOS.Tests.Component exercises the mapping directly (InternalsVisibleTo).

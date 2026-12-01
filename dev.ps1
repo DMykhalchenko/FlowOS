@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "dast", "ci", "ci-fast", "nightly", "history-secrets", "format", "lint", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration", "mutate")]
+    [ValidateSet("fast", "guards", "build", "test", "coverage", "integration", "e2e", "dast", "ci", "ci-fast", "nightly", "history-secrets", "format", "lint", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration", "mutate")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -190,6 +190,41 @@ function Invoke-Build {
     Invoke-Step -Name $buildStepName -Action {
         Invoke-DotNet -Arguments $dotnetArgs
     }
+}
+
+# flowos-ops#3198 — the architecture guards that read SOURCE TEXT only, in seconds instead of the whole project (2 min 16 s, measured 2026-11-28 on a 4-core host: 126 tests of
+# 18 classes in 22 s against 1627 in 136 s). The list is tests/Architecture/FlowOS.Tests.Architecture/FastGuards.txt; what it does not cover is
+# docs/process/fast-architecture-guards.md. A green `guards` is NOT a green Architecture project: run the project once, right before the PR, or leave it to CI.
+# It builds only the test project (BuildProjectReferences=false) when that project is missing or older than its own sources: the guards read the working tree's text, not
+# the application, so a stale application build does not change their answer. When the application was never built (no outputs to reference) it falls back to a normal build.
+function Invoke-FastGuardRun {
+    $project = "tests/Architecture/FlowOS.Tests.Architecture/FlowOS.Tests.Architecture.csproj"
+    $projectDir = Split-Path -Parent $project
+    $listPath = Join-Path $projectDir "FastGuards.txt"
+    $names = @(Get-Content -LiteralPath $listPath | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith("#") })
+    if ($names.Count -eq 0) { throw "FastGuards.txt names no guard class: $listPath" }
+    $filter = ($names | ForEach-Object { "FullyQualifiedName~$_" }) -join "|"
+
+    $dll = Join-Path $projectDir "bin/$Configuration/net10.0/FlowOS.Tests.Architecture.dll"
+    $newest = Get-ChildItem -LiteralPath $projectDir -Recurse -File -Include *.cs, *.txt, *.csproj, *.json |
+        Where-Object { $_.FullName -notmatch "[\\/](bin|obj)[\\/]" } |
+        Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+    $stale = -not (Test-Path -LiteralPath $dll) -or ($null -ne $newest -and (Get-Item -LiteralPath $dll).LastWriteTimeUtc -lt $newest.LastWriteTimeUtc)
+
+    if ($stale) {
+        Invoke-Step -Name "Build the architecture test project only ($Configuration)" -Action {
+            & dotnet build $project -c $Configuration --nologo -v minimal -p:BuildProjectReferences=false
+            if ($LASTEXITCODE -ne 0) {
+                Write-Host "  [guards] no application outputs to reference (never built?) — building the project with its references, once." -ForegroundColor Yellow
+                Invoke-DotNet -Arguments @("build", $project, "-c", $Configuration, "--nologo", "-v", "minimal")
+            }
+        }
+    }
+
+    Invoke-Step -Name "Architecture guards that read source text ($($names.Count) classes)" -Action {
+        Invoke-DotNet -Arguments @("test", $project, "-c", $Configuration, "--no-build", "--nologo", "-v", "minimal", "--filter", $filter)
+    }
+    Write-Host "  [guards] SUBSET: $($names.Count) guard classes that read source text. NOT covered: the guards that reflect over the built application (handler scope, DI lifetimes, ...) — see docs/process/fast-architecture-guards.md. Run the whole project once before the PR: dotnet test $project" -ForegroundColor Yellow
 }
 
 # FlowOS#5215 — `ci` builds Debug and the container publishes Release, so an entire class of defect
@@ -2047,6 +2082,9 @@ Confirm-Solution
 Initialize-Environment
 
 switch ($Stage) {
+    "guards" {
+        Invoke-FastGuardRun
+    }
     "fast" {
         Invoke-Restore
         Invoke-Build -NoRestore

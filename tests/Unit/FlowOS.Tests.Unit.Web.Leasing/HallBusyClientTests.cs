@@ -2,6 +2,8 @@
 using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -25,6 +27,7 @@ public sealed class HallBusyClientTests
     private readonly IHallRepository _halls = Substitute.For<IHallRepository>();
     private readonly IScheduleSlotRepository _slots = Substitute.For<IScheduleSlotRepository>();
     private readonly ILeasedHostGrantRepository _grants = Substitute.For<ILeasedHostGrantRepository>();
+    private readonly IRentalTermsRepository _terms = Substitute.For<IRentalTermsRepository>();
     private readonly Tenant _studio = Tenant.Create(TenantId.New(), "Studio", "studio");
     private readonly Hall _hall;
 
@@ -52,6 +55,7 @@ public sealed class HallBusyClientTests
     {
         var services = new ServiceCollection();
         services.AddSingleton(_tenants);
+        services.AddSingleton(_terms);
         services.AddSingleton(new GetHallBusyIntervalsHandler(_halls, _slots, _grants));
         return new HallBusyClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
@@ -115,5 +119,25 @@ public sealed class HallBusyClientTests
 
         Assert.Equal("schedule.hall_not_found", unknownStudio.Message);
         Assert.Equal("schedule.hall_not_found", unknownHall.Message);
+    }
+
+    // D52-X42: «Вечір» of the time picker begins at the host's «Вечір з» (D18-EV), as minutes from midnight.
+    [Fact]
+    public async Task TheEveningFrom_IsTheHostsOwn_InMinutesFromMidnight()
+    {
+        var terms = RentalTerms.Create(
+            _studio.Id, _hall.Id.Value, 30_000, 40_000, new TimeOnly(18, 30), 22 * 60, false, ConfirmationMode.Manual, 48, [], RentalHours.AllDay, true, Now);
+        _terms.ResolveAsync(_studio.Id, _hall.Id.Value, Arg.Any<CancellationToken>()).Returns(terms);
+
+        Assert.Equal(18 * 60 + 30, await Client().EveningFromMinutesAsync(_studio.Id, _hall.Id.Value, CancellationToken.None));
+    }
+
+    // A studio that never set its terms has no «Вечір з»: null, so the picker says 17:00 rather than a number this client made up.
+    [Fact]
+    public async Task AStudioWithNoTerms_HasNoEveningFrom()
+    {
+        _terms.ResolveAsync(_studio.Id, _hall.Id.Value, Arg.Any<CancellationToken>()).Returns((RentalTerms?)null);
+
+        Assert.Null(await Client().EveningFromMinutesAsync(_studio.Id, _hall.Id.Value, CancellationToken.None));
     }
 }

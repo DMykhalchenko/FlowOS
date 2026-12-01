@@ -34,7 +34,14 @@ public sealed record StudentEnrollmentSummary(
     int RequiredTotal,
     int RequiredComplete,
     // Who the plan is from — the studio's name, or the teacher's short name («Марія Б.») for a teacher plan: what tells two plans of one list apart («Меню», D52-N13). Null when a teacher has no profile name.
-    string? OwnerName = null);
+    string? OwnerName = null,
+    // D52-X44 (#11633) — the form of the plan and what its progress is made of: a Levels plan names its current level, an Hours plan counts minutes against a goal.
+    string Form = "Steps",
+    string? LevelName = null,
+    int? LevelIndex = null,
+    int LevelCount = 0,
+    int HoursMinutes = 0,
+    int? HoursGoalMinutes = null);
 
 public interface IEnrollmentClient
 {
@@ -165,6 +172,7 @@ public sealed class EnrollmentClient : IEnrollmentClient
         var teacherNames = new Dictionary<Guid, string?>();
         var profiles = sp.GetRequiredService<FlowOS.Modules.Practitioner.Application.Queries.IPractitionerProfileRepository>();
         var pathTitles = new Dictionary<(PlanOwner Owner, Guid PathId), string>();
+        var pathForms = new Dictionary<(PlanOwner Owner, Guid PathId), FlowOS.Modules.LearningPaths.Application.Queries.LearningPathListItemDto>();
         foreach (var owner in enrollments.Select(e => e.PlanOwner).Distinct())
         {
             if (owner.TenantId is { } tenantId)
@@ -182,7 +190,10 @@ public sealed class EnrollmentClient : IEnrollmentClient
                 new GetOwnedLearningPathsQuery(owner, StatusFilter: null, PageRequest.Of(1, 500)),
                 cancellationToken).ConfigureAwait(false);
             foreach (var p in ownerPaths.Items)
+            {
                 pathTitles[(owner, p.Id)] = p.Title;
+                pathForms[(owner, p.Id)] = p;
+            }
         }
 
         return enrollments
@@ -195,7 +206,14 @@ public sealed class EnrollmentClient : IEnrollmentClient
                 pathTitles.GetValueOrDefault((e.PlanOwner, e.LearningPathId), string.Empty),
                 e.Status, e.EnrolledAt, e.CompletedAt,
                 e.RequiredTotal, e.RequiredComplete,
-                e.TenantId is { } studio ? tenantNames.GetValueOrDefault(studio) : teacherNames.GetValueOrDefault(e.PlanOwner.Id)))
+                e.TenantId is { } studio ? tenantNames.GetValueOrDefault(studio) : teacherNames.GetValueOrDefault(e.PlanOwner.Id),
+                e.Form,
+                LevelNameOf(pathForms.GetValueOrDefault((e.PlanOwner, e.LearningPathId)), e.LevelIndex),
+                e.LevelIndex, e.LevelCount, e.HoursMinutes,
+                pathForms.GetValueOrDefault((e.PlanOwner, e.LearningPathId))?.HoursGoalMinutes))
             .ToList();
     }
+
+    private static string? LevelNameOf(FlowOS.Modules.LearningPaths.Application.Queries.LearningPathListItemDto? path, int? levelIndex) =>
+        path?.Levels is { } levels && levelIndex is { } index && index >= 0 && index < levels.Count ? levels[index] : null;
 }

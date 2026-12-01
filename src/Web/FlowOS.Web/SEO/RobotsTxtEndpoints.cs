@@ -60,6 +60,7 @@ internal static class RobotsTxtEndpoints
         "/s/*/buy/",
         "/events/*/book/",
         "/b/",
+        "/gift/",
     ];
 
     internal static string ProductionContent(string baseUrl)

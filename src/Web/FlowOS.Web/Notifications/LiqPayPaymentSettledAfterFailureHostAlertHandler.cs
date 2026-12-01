@@ -12,13 +12,14 @@ public sealed class LiqPayPaymentSettledAfterFailureHostAlertHandler : PaymentRe
 {
     public LiqPayPaymentSettledAfterFailureHostAlertHandler(
         IPaymentRepository payments,
+        IOrderRepository orders,
         ITenantHostResolver hostResolver,
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
         IClientRepository clients,
         HostPushRequester push,
         ILogger<LiqPayPaymentSettledAfterFailureHostAlertHandler> logger)
-        : base(payments, hostResolver, reachability, requestNotification, clients, push, logger)
+        : base(payments, orders, hostResolver, reachability, requestNotification, clients, push, logger)
     {
     }
 

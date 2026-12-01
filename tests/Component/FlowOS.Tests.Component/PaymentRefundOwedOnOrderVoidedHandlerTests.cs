@@ -151,6 +151,21 @@ public sealed class PaymentRefundOwedOnOrderVoidedHandlerTests
         Assert.Equal("payment.concurrent_modification", error.Message);
     }
 
+    // #11684 — a charge already returned in full has nothing left to owe, whichever path voided the order.
+    [Fact]
+    public async Task AChargeAlreadyReturnedInFull_IsNotMarkedRefundOwed()
+    {
+        var payment = CompletedPayment();
+        var returned = Payment.CreateRecordedRefund(_tenant, _order.Id, payment, 10000, "order-3699:refund:earlier", "host_recorded", "host-1", new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero));
+        var payments = RepositoryReturning(payment, returned);
+
+        await new PaymentRefundOwedOnOrderVoidedHandler(payments, NullLogger<PaymentRefundOwedOnOrderVoidedHandler>.Instance)
+            .HandleAsync(VoidedMessage(), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Completed, payment.Status);
+        await payments.DidNotReceive().TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+    }
+
     private Payment NewPayment() => Payment.Create(_tenant, _order.Id, _client, "order-3699", 10000, "Class");
 
     private Payment CompletedPayment()

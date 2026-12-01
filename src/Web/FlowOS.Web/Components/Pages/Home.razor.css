@@ -100,7 +100,6 @@ p { margin: 0; }
     color: var(--sumi-2);
 }
 .lp-hero-lede b { color: var(--sumi); font-weight: 700; }
-.lp-hero-lede-desk { display: none; }
 .lp-hero .lp-hero-cta {
     flex-direction: column;
     align-items: stretch;
@@ -202,64 +201,11 @@ p { margin: 0; }
     line-height: 1.4;
 }
 
-/* ── Barrier — manifesto section (#3976) ── */
-.lp-barrier { padding: 40px 0 48px; }
-.lp-barrier-inner {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 32px;
-}
-.lp-barrier-p {
-    margin-top: 14px;
-    max-width: 34rem;
-    font-size: var(--text-md);
-    line-height: 1.6;
-    color: var(--sumi-2);
-}
-.lp-threshold {
-    list-style: none;
-    margin: 0;
-    padding: 0 0 0 24px;
-    border-left: 1px solid var(--line-1);
-    display: flex;
-    flex-direction: column;
-}
-.lp-t-step { padding-bottom: 26px; position: relative; }
-.lp-t-step:last-child { padding-bottom: 0; }
-.lp-t-step::before {
-    content: '';
-    position: absolute;
-    left: -29px;
-    top: 2px;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--paper-1);
-    border: 1.5px solid var(--sumi-3);
-}
-.lp-t-step-final::before {
-    background: var(--take);
-    border-color: var(--take);
-    box-shadow: 0 0 0 3px var(--take-lo);
-}
-.lp-t-label { font-size: var(--text-md); font-weight: 600; color: var(--sumi); }
-.lp-t-sub { margin-top: 4px; max-width: 22rem; font-size: var(--text-sm); color: var(--sumi-3); line-height: 1.5; }
-
-.lp-instruments {
-    grid-column: 1 / -1;
-    padding-top: 28px;
-    margin-top: 4px;
-    border-top: 1px solid var(--line-1);
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 22px;
-}
-/* #5858 — 17px, not 15px. The card label above it is 12px, and the owner's ratio for a label
-   against the heading it introduces is ~0.73; 12/15 is 0.80, where the label starts competing
-   with the thing it labels, while 12/17 is 0.71. Raising the heading is what makes 12px right,
-   which is why the two moved together rather than the label being tuned alone. */
-.lp-instrument h3 { font-size: var(--text-lg); font-weight: 600; margin-bottom: 4px; }
-.lp-instrument p:not(.lp-label) { font-size: var(--text-sm); color: var(--sumi-2); line-height: 1.5; }
+/* ── Facts — three facts of the product (#11809, boards LandingFacts / LandingPhoneFacts) ── */
+.lp-facts { padding: 24px 0 28px; }
+.lp-facts-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 22px; }
+.lp-fact { padding-top: 14px; border-top: 2px solid var(--sumi); color: var(--take-ink); }
+.lp-fact p { margin: 8px 0 0; font-family: var(--display); font-size: 24px; font-weight: 600; line-height: 1.15; color: var(--sumi); }
 
 /* ── Scope field — replaces the imitation feed panel (#5096) ── */
 /* ONE measure for the whole section: head and field are both 40rem, replacing the 40rem-head /
@@ -496,11 +442,6 @@ p { margin: 0; }
     grid-row: 1 / span 2;
 }
 .lp-step h3 { font-size: var(--text-xl); font-weight: 600; margin-bottom: 6px; grid-column: 2; }
-/* FlowOS#4238: flagged against the higher-specificity `.lp-instrument p:not(.lp-label)`
-   (L131) — both set `color`/`line-height`, but `.lp-step` (the Steps <ol>) and `.lp-instrument` (the
-   Barrier section's instrument cards) are separate, never-nested DOM subtrees, so no <p> can ever
-   match both selectors. No cascade risk. */
-/* stylelint-disable-next-line no-descending-specificity */
 .lp-step p  { color: var(--sumi-2); line-height: 1.55; grid-column: 2; }
 
 /* ── Final CTA band ── */
@@ -514,8 +455,6 @@ p { margin: 0; }
     .lp-hero h1 { margin-top: 34px; }
     .lp-hero-rule { width: 120px; margin-top: 26px; }
     .lp-hero-lede { margin-top: 22px; font-size: var(--text-xl); }
-    .lp-hero-lede-desk { display: inline; }
-    .lp-hero-lede-phone { display: none; }
     .lp-hero .lp-hero-cta { flex-direction: row; align-items: center; align-self: center; justify-content: center; gap: 12px; margin-top: 28px; }
     .lp-hero .lp-hero-cta .lp-btn { justify-content: flex-start; }
     .lp-hero-roles { display: flex; gap: 18px; margin-top: 40px; border-top: 0; }
@@ -543,8 +482,10 @@ p { margin: 0; }
     }
     .lp-hero-role-go::after { content: " →"; }
 
-    .lp-barrier-inner { grid-template-columns: 1.15fr 0.85fr; gap: 56px; }
-    .lp-instruments { grid-template-columns: repeat(3, 1fr); }
+    .lp-facts { padding: 56px 0; }
+    .lp-facts-list { flex-direction: row; gap: 30px; }
+    .lp-fact { flex: 1 1 0; }
+    .lp-fact p { font-size: 30px; }
 
     .lp-roles { grid-template-columns: repeat(3, 1fr); gap: 0; }
     .lp-rc { border-bottom: none; border-top: none; padding: 0 24px; }

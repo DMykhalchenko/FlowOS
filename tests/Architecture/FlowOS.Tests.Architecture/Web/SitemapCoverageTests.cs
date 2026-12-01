@@ -150,6 +150,7 @@ public sealed class SitemapCoverageTests
         // robots.txt disallows /b/.
         ["/b/{Token}"] = "a personal bearer link, not a landing page — noindex, robots.txt disallows /b/",
         ["/events/{SlotId:guid}/book"] = "conversion point, not a landing page — robots.txt disallows /events/*/book/",
+        ["/gift/{Code}"] = "a gift's bearer link, not a landing page — it activates the gift; noindex, robots.txt disallows /gift/",
     };
 
     [Fact]

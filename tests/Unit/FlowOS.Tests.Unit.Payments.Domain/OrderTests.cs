@@ -429,6 +429,22 @@ public sealed class OrderTests
 
     // The ledger's own line, read off a real Payment rather than hand-built — so a change to how a
     // settlement row reports itself cannot pass this suite while breaking the balance.
+    // D52-X39b (#11551) — the person behind a manual confirmation travels on the event, and is optional.
+    [Fact]
+    public void Accept_NamesWhoConfirmed_OnlyWhenSomeoneIsGiven()
+    {
+        var order = NewOrder();
+        var person = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+        var named = Payment.Create(Tenant, order.Id, Client, "booking-1", 30000, "Хатха-йога", SettlementKind.Cash);
+        var unnamed = Payment.Create(Tenant, order.Id, Client, "booking-2", 30000, "Хатха-йога", SettlementKind.Cash);
+
+        named.Accept("cash", Now, person);
+        unnamed.Accept("cash", Now);
+
+        Assert.Equal(person, Assert.Single(named.DomainEvents.OfType<FlowOS.Modules.Payments.Domain.Events.PaymentAccepted>()).ConfirmedBy);
+        Assert.Null(Assert.Single(unnamed.DomainEvents.OfType<FlowOS.Modules.Payments.Domain.Events.PaymentAccepted>()).ConfirmedBy);
+    }
+
     [Fact]
     public void SettlementLine_ReadsARealPaymentsKindAmountAndStatus()
     {

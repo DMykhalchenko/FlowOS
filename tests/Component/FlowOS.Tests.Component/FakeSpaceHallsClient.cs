@@ -34,6 +34,17 @@ internal sealed class FakeSpaceHallsClient(SpaceHallsOverview? overview = null, 
 
     public Task<IReadOnlyList<HallRequestRow>> PendingRequestsAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(_requests);
 
+    /// <summary>What the sheet of one request reads; null is a request that can no longer be confirmed.</summary>
+    public HallRequestDetail? Detail { get; set; }
+
+    public (TenantId Tenant, Guid RequestId)? DetailAskedFor { get; private set; }
+
+    public Task<HallRequestDetail?> PendingRequestAsync(TenantId tenant, Guid requestId, CancellationToken cancellationToken)
+    {
+        DetailAskedFor = (tenant, requestId);
+        return Failure is null ? Task.FromResult(Detail) : Task.FromException<HallRequestDetail?>(Failure);
+    }
+
     public Task ConfirmAsync(TenantId tenant, Guid requestId, CancellationToken cancellationToken)
     {
         if (ConfirmFailure is not null)

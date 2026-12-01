@@ -74,6 +74,10 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     // not SubjectRefs[0], or a rescheduled order answers with the booking it no longer covers.
     public string CurrentSubjectRef => _subjectRefs[^1];
 
+    // #11596 — a surface that takes money against an existing debt often holds only the payer's bare id and would file it as a CRM client, though the debt is filed under the person
+    // (#4638: two identity spaces, one guid) — and the person's «Мої оплати» then loses the payment. The order that exists says which space its own payer is from.
+    public PaymentClientId PayerFor(PaymentClientId claimed) => claimed.Value == ClientId.Value ? ClientId : claimed;
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
     [ExemptFromMoneyTransitionCoverage("persistence lifecycle hook, not a domain transition")]

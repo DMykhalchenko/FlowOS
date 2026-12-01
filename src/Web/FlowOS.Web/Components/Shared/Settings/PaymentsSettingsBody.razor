@@ -85,6 +85,13 @@ else
     @* DEC-260 D23-K7 / K8 — the studio's «Готівка» switch and «Куди повертаємо»; a practitioner has no studio-wide setting to make here. *@
     <PaymentsCashAndRefundGroup TenantId="Tenant.Value.Value" />
 }
+else if (_actorId != Guid.Empty)
+{
+    @* #11745 — an independent teacher's own «Коли платити» and «Готівка» (board TeacherPayRules): her rules for a class in a space that is not hers. *@
+    <TeacherPaymentRulesGroup ActorId="_actorId"
+                              HasTerminal="@_providers.Any(p => !p.IsOnline() && IsConnected(p))"
+                              HasOnlineProvider="@_providers.Any(p => p.IsOnline() && IsConnected(p))" />
+}
 
 @foreach (var provider in _providers.Where(p => !p.IsOnline()))
 {

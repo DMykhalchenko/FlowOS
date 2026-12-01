@@ -35,6 +35,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
     private readonly IPaymentPayerResolver _payerResolver;
     private readonly ITenantTrialPolicyRepository _trialPolicies;
     private readonly ITenantPaymentPolicyRepository _paymentPolicies;
+    private readonly IPractitionerPaymentPolicyRepository _practitionerPolicies;
     private readonly IClientRepository _clients;
     private readonly ILogger<OrderOnBookingConfirmedHandler> _logger;
 
@@ -45,6 +46,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         IPaymentPayerResolver payerResolver,
         ITenantTrialPolicyRepository trialPolicies,
         ITenantPaymentPolicyRepository paymentPolicies,
+        IPractitionerPaymentPolicyRepository practitionerPolicies,
         IClientRepository clients,
         ILogger<OrderOnBookingConfirmedHandler> logger)
     {
@@ -54,6 +56,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         _payerResolver = payerResolver;
         _trialPolicies = trialPolicies;
         _paymentPolicies = paymentPolicies;
+        _practitionerPolicies = practitionerPolicies;
         _clients = clients;
         _logger = logger;
     }
@@ -164,13 +167,18 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         // is the moment the obligation arises, and the class start and the policy are both known. A slot that
         // cannot be read leaves no deadline rather than an invented one.
         DateTimeOffset? payByUtc = null;
-        // A rented class has no studio payment policy to apply: the studio does not sell it (design note §9 Q3), so no deadline.
-        if (amountDueKopecks > 0 && !rentedActor && slotForOwner?.TimeRange is { } classRange)
+        // #11745 — a class a teacher owns takes HER timing first (the reader of this rule is the one that tells the student when to pay, as the booking page and the seat release are).
+        // The hall's timing then applies to a studio-client booking of her slot; a booking by the student's own actor, which the studio does not sell (design note §9 Q3), has a deadline only from the teacher's own word.
+        if (amountDueKopecks > 0 && slotForOwner?.TimeRange is { } classRange)
         {
-            var paymentPolicy = await _paymentPolicies.FindByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
-            payByUtc = OrderPayBy.For(
-                paymentPolicy?.TimingPolicy ?? PaymentTimingPolicy.Off,
-                amountDueKopecks, classRange.StartUtc, DateTimeOffset.UtcNow);
+            PaymentTimingPolicy? timing = slotForOwner.Owner.Kind == SlotOwnerKind.Practitioner
+                ? (await _practitionerPolicies.FindByActorAsync(new PlatformActorId(slotForOwner.Owner.Id), cancellationToken).ConfigureAwait(false))?.TimingPolicy
+                : null;
+            if (timing is null && !rentedActor)
+                timing = (await _paymentPolicies.FindByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false))?.TimingPolicy ?? PaymentTimingPolicy.Off;
+
+            if (timing is { } effective)
+                payByUtc = OrderPayBy.For(effective, amountDueKopecks, classRange.StartUtc, DateTimeOffset.UtcNow);
         }
 
         // Idempotent under at-least-once delivery: EnsureAsync keys on the subject reference and returns

@@ -92,33 +92,40 @@ else
 
     /// Which board draws this row (#8759): <c>"Settings"</c> — the settings tabs, board `Security` (34px disc, 15px ink
     /// title, 56px row); <c>"Create"</c> — the «Створити заняття» row, boards `Main` / `FeedNarrowedDark` (40px outlined
-    /// disc, no chevron, because a chevron says «opens something» and this row creates). Null — the feed row, board `Actual`.
+    /// disc, no chevron, because a chevron says «opens something» and this row creates); <c>"Types"</c> — «Окремі сповіщення», board `NotifTypes` (#11551: no disc, 16px ink title, a 13px
+    /// detail that wraps instead of clipping). Null — the feed row, board `Actual`.
     [Parameter] public string? Variant { get; set; }
 
     private string VariantClass => Variant switch
     {
         "Settings" => " asr--settings",
         "Create" => " asr--create",
+        "Types" => " asr--types",
         _ => string.Empty,
     };
 
     private int IconSize => Variant is null ? 26 : 18;
 
+    private bool HasAvatar => Variant != "Types";
+
     private RenderFragment Inner() =>@<text>
-        <span class="asr-av">
-            @if (!string.IsNullOrEmpty(ImageSrc))
-            {
-                <img class="asr-av-img" src="@ImageSrc" alt="" loading="lazy" decoding="async" />
-            }
-            else if (!string.IsNullOrEmpty(Initial))
-            {
-                <span class="asr-av-initial" aria-hidden="true">@Initial</span>
-            }
-            else
-            {
-                <FlowIcon Name="@Icon" Size="@IconSize" />
-            }
-        </span>
+        @if (HasAvatar)
+        {
+            <span class="asr-av">
+                @if (!string.IsNullOrEmpty(ImageSrc))
+                {
+                    <img class="asr-av-img" src="@ImageSrc" alt="" loading="lazy" decoding="async" />
+                }
+                else if (!string.IsNullOrEmpty(Initial))
+                {
+                    <span class="asr-av-initial" aria-hidden="true">@Initial</span>
+                }
+                else
+                {
+                    <FlowIcon Name="@Icon" Size="@IconSize" />
+                }
+            </span>
+        }
         <span class="asr-body">
             @if (!string.IsNullOrEmpty(Context))
             {

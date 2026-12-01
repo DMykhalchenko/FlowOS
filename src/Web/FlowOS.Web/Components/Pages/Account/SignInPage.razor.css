@@ -86,6 +86,12 @@
     margin-top: 10px;
 }
 
+/* #11785 — the language/theme cluster rides the header row at the right (AccountLayout, #3850) and its theme key hangs below the row: the status line of the code step began under it, so the first line ran beneath the
+   key at 390 and at 1440. A gutter as wide as the key and its margin on each side keeps the centred line clear of it and symmetric. */
+.auth-hint[role="status"] {
+    padding-inline: 56px;
+}
+
 .auth-hint--action a {
     color: var(--sumi-3, #897e6c);
     text-decoration: underline;

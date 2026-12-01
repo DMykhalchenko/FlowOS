@@ -5,7 +5,7 @@ role: teaching
 section: Зали
 route: /practitioner/find-hall
 minutes: 2
-updated: 2026-11-10
+updated: 2026-11-28
 state: host-first-day
 overlays: [host-collaborations, stand-help-capture]
 related: [rent-your-hall, create-class]
@@ -23,7 +23,7 @@ steps:
     selector: "button[name='fh-open-where']"
     route: /practitioner/find-hall
   - title: Оберіть зал і торкніться «Забронювати»
-    text: "Праворуч від залу — ціна за годину. Якщо власник підтверджує вручну, ви побачите «Запит надіслано»; якщо автоматично — «Зал заброньовано»."
+    text: "Праворуч від залу — ціна за годину. Якщо власник підтверджує вручну, ви побачите «Запит надіслано», а після підтвердження — подію «Оренду підтверджено», з якої створюється заняття («Створити заняття»). Якщо автоматично — «Зал заброньовано», і перемикач «Одразу створити заняття» відразу відкриває нове заняття в цьому залі."
     selector: "button.fh-item-btn"
     route: /practitioner/find-hall
     do: "click button[name='fh-open-where'] ;; fill input#fh-where = Київ ;; click .fh-opt ;; click input#fh-where ;; key Escape ;; click .fh-summary"

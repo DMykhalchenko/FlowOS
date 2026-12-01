@@ -1164,6 +1164,23 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check");
     }
 
+    // #11682 — the row of a payment owed back names what is still to go back; a returned part is not owed twice. A settled row keeps its own amount whatever went back from it.
+    [Theory]
+    [InlineData("RefundOwed", 30000, 10000, "200")]
+    [InlineData("RefundOwed", 30000, 0, "300")]
+    [InlineData("Completed", 30000, 10000, "300")]
+    public void TheRowsFigure_IsWhatIsStillOwed_ForAPaymentOwedBack(string status, long amount, long returned, string expected)
+    {
+        var item = new PaymentFeedItem(new FlowOS.Modules.Payments.Application.Queries.PaymentDto(
+            Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, amount,
+            "Абонемент 8 занять", status, ListRowDay,
+            null, null, null, "Daria Koval", null, null, null, null, null, "Charge", ReturnedKopecks: returned));
+
+        var listRow = ((IEventFeedItem)item).ListRow!;
+        Assert.Contains(expected, listRow.Amount!.Replace("\u00a0", string.Empty).Replace(" ", string.Empty));
+        Assert.Contains(expected, ((IFeedItem)item).Title.Replace("\u00a0", string.Empty).Replace(" ", string.Empty));
+    }
+
     private static PaymentFeedItem Item(string description, long amountKopecks) =>
         Item(description, amountKopecks, "Pending", DateTimeOffset.UtcNow);
 
@@ -1389,7 +1406,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             => Task.FromResult(new PagedResult<ScheduleSlotDto>(Slots, Slots.Count, page, pageSize));
         public Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HallDto>>([]);
-        public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false) => throw new NotSupportedException();
+        public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false, FlowOS.Modules.Scheduling.Domain.ValueObjects.PlannedLeasedHall? rentedHall = null) => throw new NotSupportedException();
         public Task<IReadOnlyList<Guid>> CreateSlotSeriesDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset startUtc, DateTimeOffset endUtc, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, IReadOnlyList<DateTimeOffset>? explicitStartsUtc = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false) => throw new NotSupportedException();
 
         public Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false)
@@ -1550,7 +1567,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             Reminded.Add(subjectRef);
             return Task.CompletedTask;
         }
-        public Task<HostSettleRefundResult> SettleRefundAsync(
+        public Task<HostSettleRefund> SettleRefundAsync(
             Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }

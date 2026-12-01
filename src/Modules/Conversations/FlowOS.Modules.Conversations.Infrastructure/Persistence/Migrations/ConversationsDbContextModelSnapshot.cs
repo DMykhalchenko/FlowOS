@@ -244,6 +244,14 @@ namespace FlowOS.Modules.Conversations.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("started_at");
 
+                    b.Property<DateTimeOffset?>("SupportClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("support_closed_at");
+
+                    b.Property<int?>("SupportTaskNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("support_task_number");
+
                     b.HasKey("Id");
 
                     b.HasIndex("PartyB")

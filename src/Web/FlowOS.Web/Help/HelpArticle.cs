@@ -32,7 +32,8 @@ public sealed record HelpArticle(
     IReadOnlyList<HelpStep> Steps,
     string IntroMarkdown,
     string? State = null,
-    IReadOnlyList<string>? Overlays = null)
+    IReadOnlyList<string>? Overlays = null,
+    string? Flag = null)
 {
     public int StepCount => Steps.Count;
 }

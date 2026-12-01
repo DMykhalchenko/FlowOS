@@ -3545,6 +3545,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 - Risks if Delayed: none — this DEC is itself the decision #4183 exists to record. If new information
   changes the risk profile (e.g. a credential is found in a later audit), re-open rather than amend.
 - Next Action: close #4183 with no rewrite performed, citing this entry.
+- See also: DEC-427 — files without publication rights, found after this decision, which it does not cover.
 
 ---
 
@@ -3760,6 +3761,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 - Title: Hoteling — the practitioner is the customer, the studio rents space, and the event's owner takes the money
 - Status: Decided
 - Supplemented: **Supplemented by the owner ruling on #9066 (2026-10-29, INV-PAY-040):** money that belongs to a payee is moved only by that payee — a venue's admin cannot accept, record or refund a guest practitioner's order, and the studio's payment and debt lists show only the orders the studio is the payee of.
+- Amended: **Amended by the owner ruling D52-X49 (2026-11-28, #11727):** the POS terminal is no longer the venue's by rule — a terminal, on a phone or at the desk, belongs to the payee, so charge and refund run on the payee's own connection and the venue's terminal never takes a practitioner's money. The payment timing policy stays the venue's.
 - Supplemented: **Supplemented by DEC-276 (D27-G2):** the student of a slot a practitioner owns is the practitioner's data; the host of the hall is shown only a number.
 - Supplemented: **Supplemented by DEC-274 (D26-K5):** the cancellation window of a booking is the slot owner's — a studio's `Tenant.CancellationWindowHours`, a teacher's `PractitionerProfile.CancellationWindowHours`.
 - Refined: **Refined by DEC-250 (D21-K3):** the timing policy stays with the venue's desk for a studio class; a venue-less class carries its own `Prepay | OnSite`.
@@ -7743,6 +7745,10 @@ broken one (#4788).
 ## DEC-151
 - Title: monobank Tap-to-Phone is a free in-person rail with its own connection; its integrator id is platform
   configuration, and a T2P payment settles only on FlowOS's own authenticated status read
+- Amended: **Amended by the owner ruling D52-X49 (2026-11-28, #11727):** the connection is the **payee's**, not
+  always the studio's. A practitioner who connected «Термінал monobank» charges and refunds the money they are
+  owed on it; the status read of rules 4–5 asks with the payee's token. Where the text below says «studio» of a
+  charge, a refund or a token, read «payee».
 - Status: **Accepted** — rail classification: owner ruling 2026-09-26 (recorded on #6359); the rest: the
   direction proposed on #6359 after reading monobank's T2P docs, approved by the owner 2026-09-27 («Да давай»).
 - Priority: P2
@@ -8072,6 +8078,7 @@ broken one (#4788).
   where there was one key is a louder door, which is the point and also the cost.
 - Resolved: Telegram and Facebook sit on the door at the same weight as Google (no fold); «Face ID» on Apple
   and «Відбиток або PIN» elsewhere is the labelling.
+- Amended: **Amended by D52-X52 (owner 2026-12-01, #10524):** on a phone the ways are NOT in the open: the door opens on the choice (DEC-290, boards `Welcome`, `SignInMore`) and the line «Інші способи · Telegram, Google, Facebook, e-mail» opens them as a sheet — the line names the ways, which closes this decision's complaint that the keys were hard to find. From 768 px they stay in the open (DEC-310). The footnote of the sheet reads «Телефон для простору можна залишити під час запису» (D52-X51).
 
 ## DEC-157
 - Title: The sign-in door has ONE key, «Вхід», that opens the highest-priority gate — no prompt line, no passkey row
@@ -9292,6 +9299,7 @@ broken one (#4788).
 ## DEC-225
 - Title: Hoteling surfaces — «Зали» inside «Розклад», «Запити на оренду», «Знайти зал», the rental sheet (D16 group R)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-R1…R6 (v2.1).
+- Refined: **Refined by D52-X45** (#11646): item 5 — the switch «Одразу створити заняття» is offered only for a hall confirmed automatically; for a hall confirmed by hand the confirmation's notification opens the wizard.
 - Refined: **Refined by DEC-235 (D18-H1):** item 3 — the `ActionItem` «Підтвердити оренду» is closed by `HallRentalConfirmed`, `HallRentalDeclined` or `HallRentalCancelled`.
 - Refined: **Refined by DEC-380:** item 6 (R6) — what the switch «Свій розклад має пріоритет» does when it is off.
 - Refined: **Refined by DEC-230 (D17-K5):** item 5 — the rental sheet follows the short-sheet rule; the hour price already visible in the list is not repeated.
@@ -12460,3 +12468,61 @@ broken one (#4788).
   - Every read that lists a party's conversations or names a counterpart must be taught the platform side BEFORE a support thread exists: today a counterpart that is not a space is read as a person (`ConversationsClient`, the push and live-signal handlers). Layer 2 of #11550 does it; layer 1 creates no thread.
 - Not checked: the operator-side reads (layer 4); the reason on the operator's first versus later messages is the same rule here (item 4), enforced in the handler of layers 4–5 — the domain cannot see an audit.
 - Next Action: layer 2 of #11550 (the counterpart's side: the pinned row, `SendToSupport`; board `ChatSupportSpace`).
+
+## DEC-426
+- Title: A gift membership is a prepayment for a defined KIND of membership — never a sum, never a certificate (D52-X39, D52-X39a, #11551)
+- Status: **ACCEPTED** — owner rulings of 2026-11-26 (chat, D52-X39 and D52-X39a)
+- Owner: Danylo
+- Related: #11551, D52-X39, D52-X39a, #9266, `docs/domain/gift-memberships-legal-basis.md`; revisits DEC-004
+- Decision:
+  1. A gift is a **plan**, not an amount. It is bought through the purchase of a membership of a space (or, later, of a teacher), paid by card, and the money goes straight to the seller through their provider like any membership's — nothing through the Shop. **DEC-004 (a certificate with a remainder, partial redemption) is not built**: there is no amount-bearing gift and no payment by certificate, because a certificate that pays for something is a non-money form of settlement for a single-tax payer.
+  2. **Redemption is activation.** The recipient opens `/gift/{Code}`, signs in if needed and presses «Активувати»; the gift becomes an ordinary `Membership` in their name and its term is counted from activation by the plan's rules. One activation per gift, also under concurrent presses.
+  3. **Two aggregates, one shared vocabulary (D52-X39a).** A space's gift is `MembershipGift`, `ITenantOwned`, activated into `Membership`; a teacher's gift is a second aggregate, `IPlatformOwned`, activated into `TeacherMembership`, and comes after #9266. Both share `GiftCode` and `GiftState`. The code is global — `/gift/{Code}` looks in both — and unguessable (128 random bits, URL-safe, 22 characters). No marker-less row is needed in the `AGENTS.md` register: each aggregate carries the marker of its membership family.
+  4. **States**: `Issued → Activated`, `Issued → Expired` (a stored STATE, by a sweep, no membership is created), `Issued | Expired → Refunded`; an `Activated` gift is never expired or refunded; an expired or refunded gift cannot be activated and says why. A gift past its date but not yet swept already cannot be activated. The state is persisted as a string.
+  5. **The buyer is a private person** (пп. 2 п. 291.4 for group 2); no purchase for a company in the first version. A gift has an expiry of the plan's «Подарунок дійсний, місяців» (default 6, at most 36) counted from the day it is issued; an unactivated gift goes back to the buyer as an ordinary prepayment (пп. 5 п. 292.11).
+  6. The events (`MembershipGiftIssued`, `MembershipGiftActivated`, `MembershipGiftExpired`, `MembershipGiftRefunded`) carry no code and no recipient name: an event is read by handlers and logs, and the code opens the gift.
+- Consequences:
+  - Layer 1 of #11551 is the aggregate, its value objects, events and typed errors (`gift.*`); the plan switch, the sale, the redemption, the expiry sweep and the seller's view are layers 2 to 6 of the same issue, each its own PR.
+  - Nothing stores a gift before layer 3, so the emptiness probe of the Memberships module for the buyer and the recipient arrives with the persistence (the registry names the gap with this issue).
+  - What the accountant still decides — a second fiscal receipt at activation, the document for an unused expired gift — changes the help texts, not this model.
+  - **Receipts and expiry (D52-X39d, owner 2026-11-27; the reading of the norms is in `docs/domain/gift-memberships-legal-basis.md`).** Activation makes no fiscal receipt: no money moves. There is one receipt, at payment, naming «Передплата за послуги: абонемент <план> (подарунок)». An expired gift is the return of an advance to the payer, through the provider with a return receipt; the recipient is given nothing. The gift offer carries the clause «дійсний до дати X, після неї договір припиняється, гроші повертаються платнику». The seller sees a returned gift with its payment date and its return date. Left to the seller's own tax ruling: whether activation needs a zero-sum receipt.
+  - Because the offer names a date, a gift is valid to the last second of that day in the seller's calendar: the day it was issued plus its months. A wish is at most 200 characters (board `BuyPlanGiftErrors`).
+  - **The way back (owner 2026-11-27, #11551 layer 5).** The system records the debt when an unactivated gift expires: the money settled on its purchase becomes `RefundOwed` with the reason «Подарунок не активовано», and the space returns it with the ordinary «Повернути» of «Оплати». The gift is `Refunded` only when the money is actually back, judged by its order's ledger (a part returned or a duplicate payment handed back changes nothing); until then it stands expired. A return of money after activation takes no membership back — the space decides. The space gets no separate notice of the expiry: the ordinary refund-owed notice and «Потребує дії» are it.
+
+---
+
+## DEC-427
+- Title: Seed photos without publication rights stay in git history for now; decided before the repository is made public (#11638)
+- Status: **ACCEPTED** — owner answer of 2026-11-28 (chat)
+- Priority: P2
+- Owner: Danylo
+- Related: #11638, #11650, DEC-090, #4183, #1080
+- Context: nine files of `src/Web/FlowOS.Web/Seeding/SeedAssets/` had no publication rights (owner, 2026-11-28):
+  `instructor-1.jpg`, `instructor-2.jpeg`, `instructor-3.png`, `zal-1.jpg`, `zal-2.jpg`, `zal-3.jpg`, `zal-4.jpg`,
+  `zal-5.jpeg`, `zal-6.png`. #11650 replaced them with CC0 files; every commit before it (`26dcfc8da`) still holds the
+  old bytes. DEC-090 accepted the history as it is on a scan for secrets and internal identifiers; these images were not
+  part of it. The repository is private (`gh repo view`, 2026-11-28).
+- The owner's words (2026-11-28, in the working session of the agent «Brushka», not the team chat): asked «1. …Предлагаю
+  сейчас не переписывать, а записать, что вопрос решается до открытия репозитория. Согласны? 2. Логотип «Синтез» я записал
+  как знак студии, переданный вами (по задаче #4094). Это верно?», the answer was «1,2 да».
+- Decision:
+  1. **No history rewrite now.**
+  2. **The question is decided before the repository is made public**: rewrite the history of these paths, or accept
+     them. DEC-090's «accept as is» does not answer it. A rewrite stays the owner's separate go-ahead (#4183).
+  3. `syntez-logo.png` is the «Синтез» studio's mark, delivered by the owner (confirmed 2026-11-28); it is recorded as
+     such in `SeedAssets/ATTRIBUTION.md` and is not among the files above.
+- Not covered: copies outside git — application images built before `26dcfc8da`, and the media storage of a stand seeded
+  before it, which keeps the old uploads until its database and media are reset.
+- Risks if Delayed: none while the repository is private; changing its visibility without this decision publishes the
+  images again.
+- Next Action: whoever prepares the visibility change brings this entry to the owner first.
+
+## DEC-428
+- Title: The payment rules of a teacher's class are the teacher's first, the hall's when she has not set them (#11745)
+- Status: **ACCEPTED** — owner answer of 2026-11-30 (chat); clarified the same day: the hall's «no cash» does not bind the teacher
+- Priority: P2
+- Owner: Danylo
+- Related: #11745, D52-X48, D52-X49, DEC-276, DEC-011
+- Context: the payment timing (`PaymentTimingPolicy`) and «приймаємо готівку» lived only on the studio (`TenantPaymentPolicy`), so a teacher's class in a rented hall always took the hall's.
+- Decision: `PractitionerPaymentPolicy` (platform-owned, keyed by the person; each value null = not set). For a class a practitioner owns: **timing = the teacher's, else the studio's** (booking page, event detail, widget, seat release, and the «Оплатіть до» deadline stamped on the order; a booking by the student's own actor has a deadline only from the teacher's own word); **cash = the teacher's, else accepted — the hall's cash setting is never read** (D52-X48); the terminal stays the money owner's (D52-X49). A studio's own class is unchanged.
+- Consequences: layer 2 of #11745 reads it; the teacher's settings page (layer 3) is where it is set, so until then nobody has a value and nothing changes for anyone.

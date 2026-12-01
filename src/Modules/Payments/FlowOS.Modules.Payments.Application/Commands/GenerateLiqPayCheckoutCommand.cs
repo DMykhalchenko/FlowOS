@@ -142,7 +142,7 @@ public sealed class GenerateLiqPayCheckoutHandler
             ? command.OrderId
             : LiqPayAttemptReference.NewRetryRef(command.OrderId);
 
-        var payment = Payment.Create(command.TenantId, order.Id, command.ClientId, providerOrderRef,
+        var payment = Payment.Create(command.TenantId, order.Id, order.PayerFor(command.ClientId), providerOrderRef,
             command.AmountKopecks, command.Description, provider: PaymentProvider.LiqPay,
             clientDisplayName: command.ClientDisplayName);
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);

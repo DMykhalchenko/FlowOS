@@ -949,6 +949,21 @@
   <data name="CreateMembershipPlan.PriceUah" xml:space="preserve">
     <value>Ціна (грн)</value>
   </data>
+  <data name="CreateMembershipPlan.Gift" xml:space="preserve">
+    <value>Подарунок</value>
+  </data>
+  <data name="CreateMembershipPlan.GiftHint" xml:space="preserve">
+    <value>купують для іншої людини</value>
+  </data>
+  <data name="CreateMembershipPlan.GiftOffer" xml:space="preserve">
+    <value>Можна купити в подарунок</value>
+  </data>
+  <data name="CreateMembershipPlan.GiftMonths" xml:space="preserve">
+    <value>Подарунок дійсний, місяців</value>
+  </data>
+  <data name="CreateMembershipPlan.GiftNote" xml:space="preserve">
+    <value>Строк абонемента почнеться з активації подарунка. Неактивований подарунок можна повернути покупцю за вашими правилами повернення.</value>
+  </data>
   <data name="CreateMembershipPlan.PauseDays" xml:space="preserve">
     <value>Пауза, днів</value>
   </data>
@@ -2956,6 +2971,9 @@
   <data name="Payments.RefundReason.MergeDuplicate" xml:space="preserve">
     <value>Дубль оплати після об’єднання клієнтів</value>
   </data>
+  <data name="Payments.RefundReason.GiftNotActivated" xml:space="preserve">
+    <value>Подарунок не активовано</value>
+  </data>
   <data name="Payments.RefundReason.LateSettlement" xml:space="preserve">
     <value>оплата надійшла після збою</value>
   </data>
@@ -3206,7 +3224,7 @@
     <value>Статус оплати</value>
   </data>
   <data name="TerminalReturn.Checking" xml:space="preserve">
-    <value>Перевіряємо статус оплати…</value>
+    <value>Перевіряємо оплату</value>
   </data>
   <data name="TerminalReturn.Settled" xml:space="preserve">
     <value>Оплату підтверджено</value>
@@ -3215,10 +3233,43 @@
     <value>Оплату не підтверджено</value>
   </data>
   <data name="TerminalReturn.StillPendingNote" xml:space="preserve">
-    <value>Це може зайняти хвилину. Запис можна перевірити пізніше.</value>
+    <value>Це може зайняти хвилину. Оплату можна перевірити пізніше.</value>
   </data>
-  <data name="TerminalReturn.ToFeed" xml:space="preserve">
-    <value>До стрічки</value>
+  <data name="TerminalReturn.CheckingLine" xml:space="preserve">
+    <value>Чекаємо на відповідь банку.</value>
+  </data>
+  <data name="TerminalReturn.SettledLine" xml:space="preserve">
+    <value>Банк підтвердив оплату.</value>
+  </data>
+  <data name="TerminalReturn.DeclinedLine" xml:space="preserve">
+    <value>Банк не підтвердив оплату. Спробуйте ще раз там, де починали.</value>
+  </data>
+  <data name="TerminalReturn.StillPending" xml:space="preserve">
+    <value>Ще перевіряємо</value>
+  </data>
+  <data name="TerminalReturn.RefundChecking" xml:space="preserve">
+    <value>Перевіряємо повернення</value>
+  </data>
+  <data name="TerminalReturn.RefundSettled" xml:space="preserve">
+    <value>Гроші повернено</value>
+  </data>
+  <data name="TerminalReturn.RefundSettledLine" xml:space="preserve">
+    <value>Банк підтвердив повернення.</value>
+  </data>
+  <data name="TerminalReturn.RefundDeclined" xml:space="preserve">
+    <value>Повернення не підтверджено</value>
+  </data>
+  <data name="TerminalReturn.RefundDeclinedLine" xml:space="preserve">
+    <value>Банк не підтвердив повернення. Спробуйте ще раз там, де починали.</value>
+  </data>
+  <data name="TerminalReturn.RefundStillPendingNote" xml:space="preserve">
+    <value>Це може зайняти хвилину. Повернення можна перевірити пізніше.</value>
+  </data>
+  <data name="TerminalReturn.Open" xml:space="preserve">
+    <value>Відкрити оплату</value>
+  </data>
+  <data name="TerminalReturn.ToPayments" xml:space="preserve">
+    <value>До оплат</value>
   </data>
   <data name="TerminalReturn.NotFound" xml:space="preserve">
     <value>Платіж не знайдено</value>
@@ -5485,6 +5536,9 @@
   <data name="SessionInterest.Withdraw" xml:space="preserve">
     <value>Відкликати</value>
   </data>
+  <data name="SessionInterest.RowWaiting" xml:space="preserve">
+    <value>очікує</value>
+  </data>
   <data name="SessionInterest.StateLabel" xml:space="preserve">
     <value>Очікує вашої відповіді</value>
   </data>
@@ -5687,7 +5741,7 @@
     <value>Аудит</value>
   </data>
   <data name="PlatformNav.Feedback" xml:space="preserve">
-    <value>Відгуки</value>
+    <value>Звернення</value>
   </data>
   <data name="PlatformNav.Leads" xml:space="preserve">
     <value>Ліди</value>
@@ -6345,6 +6399,18 @@
   </data>
   <data name="Audit.Action.platform.studios.write_to_owner" xml:space="preserve">
     <value>Написав(ла) власнику простору</value>
+  </data>
+  <data name="Audit.Action.platform.support.reply" xml:space="preserve">
+    <value>Відповів(ла) в розмові підтримки</value>
+  </data>
+  <data name="Audit.Action.platform.support.close" xml:space="preserve">
+    <value>Закрив(ла) розмову підтримки</value>
+  </data>
+  <data name="Audit.Action.platform.support.link_task" xml:space="preserve">
+    <value>Прив'язав(ла) задачу до розмови підтримки</value>
+  </data>
+  <data name="Audit.Kind.SupportThread" xml:space="preserve">
+    <value>Розмова підтримки</value>
   </data>
   <data name="Audit.Action.platform.studios.open" xml:space="preserve">
     <value>Відкрито простір</value>
@@ -10588,6 +10654,9 @@
   <data name="MyPayments.Reason.ShopOrderCancelled" xml:space="preserve">
     <value>замовлення скасовано</value>
   </data>
+  <data name="MyPayments.Reason.GiftNotActivated" xml:space="preserve">
+    <value>Подарунок не активовано</value>
+  </data>
   <data name="MyPayments.Reason.HostSettled" xml:space="preserve">
     <value>простір повернув кошти</value>
   </data>
@@ -10698,5 +10767,359 @@
   </data>
   <data name="PlatformAttention.Order" xml:space="preserve">
     <value>Порядок — за строком і шкодою: спершу юридичні строки й збої доставки, далі стан просторів, потім відгуки й ліди.</value>
+  </data>
+  <data name="SupportInbox.Heading" xml:space="preserve">
+    <value>Звернення</value>
+  </data>
+  <data name="SupportInbox.PanelEmpty" xml:space="preserve">
+    <value>Оберіть розмову зліва</value>
+  </data>
+  <data name="SupportInbox.PanelBack" xml:space="preserve">
+    <value>До черги</value>
+  </data>
+  <data name="SupportInbox.FilterLabel" xml:space="preserve">
+    <value>Фільтр черги</value>
+  </data>
+  <data name="SupportInbox.SearchPlaceholder" xml:space="preserve">
+    <value>Імʼя, простір, текст</value>
+  </data>
+  <data name="SupportInbox.EmptyHeading" xml:space="preserve">
+    <value>Немає звернень</value>
+  </data>
+  <data name="SupportInbox.EmptyBody" xml:space="preserve">
+    <value>Усі розмови відповідані, а нових немає.</value>
+  </data>
+  <data name="SupportInbox.ChipNew" xml:space="preserve">
+    <value>Нові</value>
+  </data>
+  <data name="SupportInbox.ChipWaiting" xml:space="preserve">
+    <value>Чекають відповіді</value>
+  </data>
+  <data name="SupportInbox.ChipPeople" xml:space="preserve">
+    <value>Люди</value>
+  </data>
+  <data name="SupportInbox.ChipSpaces" xml:space="preserve">
+    <value>Простори</value>
+  </data>
+  <data name="SupportInbox.ChipClosed" xml:space="preserve">
+    <value>Закриті</value>
+  </data>
+  <data name="SupportInbox.KindPerson" xml:space="preserve">
+    <value>людина</value>
+  </data>
+  <data name="SupportInbox.KindSpace" xml:space="preserve">
+    <value>простір</value>
+  </data>
+  <data name="SupportInbox.StateNew" xml:space="preserve">
+    <value>нове</value>
+  </data>
+  <data name="SupportInbox.StateWaiting" xml:space="preserve">
+    <value>чекає відповіді</value>
+  </data>
+  <data name="SupportInbox.StateAnswered" xml:space="preserve">
+    <value>відповіли</value>
+  </data>
+  <data name="SupportInbox.StateClosed" xml:space="preserve">
+    <value>закрито</value>
+  </data>
+  <data name="SupportInbox.LastYou" xml:space="preserve">
+    <value>Ви: «{0}»</value>
+  </data>
+  <data name="SupportInbox.Legacy" xml:space="preserve">
+    <value>Відгуки до 26.11 · {0} відкритих</value>
+  </data>
+  <data name="SupportInbox.FactFrom" xml:space="preserve">
+    <value>Від кого</value>
+  </data>
+  <data name="SupportInbox.FactThread" xml:space="preserve">
+    <value>Розмова</value>
+  </data>
+  <data name="SupportInbox.FactTask" xml:space="preserve">
+    <value>Задача</value>
+  </data>
+  <data name="SupportInbox.ThreadName" xml:space="preserve">
+    <value>«Підтримка FlowOS»</value>
+  </data>
+  <data name="SupportInbox.ThreadSeenBy" xml:space="preserve">
+    <value>бачать власник і адміністратори простору</value>
+  </data>
+  <data name="SupportInbox.TaskLinked" xml:space="preserve">
+    <value>FlowOS#{0} ›</value>
+  </data>
+  <data name="SupportInbox.TaskChange" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
+  <data name="SupportInbox.TaskField" xml:space="preserve">
+    <value>Номер задачі</value>
+  </data>
+  <data name="SupportInbox.TaskPlaceholder" xml:space="preserve">
+    <value>Номер задачі FlowOS</value>
+  </data>
+  <data name="SupportInbox.TaskSave" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="SupportInbox.TaskCancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="SupportInbox.ReplyLabel" xml:space="preserve">
+    <value>Відповідь</value>
+  </data>
+  <data name="SupportInbox.ReplyPlaceholder" xml:space="preserve">
+    <value>Напишіть відповідь у розмову</value>
+  </data>
+  <data name="SupportInbox.ReplyFrom" xml:space="preserve">
+    <value>від «{0}»</value>
+  </data>
+  <data name="SupportInbox.OperatorLine" xml:space="preserve">
+    <value>{0} · Підтримка FlowOS</value>
+  </data>
+  <data name="SupportInbox.PlatformName" xml:space="preserve">
+    <value>Підтримка FlowOS</value>
+  </data>
+  <data name="SupportInbox.ReasonLabel" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="SupportInbox.ReasonPlaceholder" xml:space="preserve">
+    <value>Вкажіть причину</value>
+  </data>
+  <data name="SupportInbox.ReasonHint" xml:space="preserve">
+    <value>обовʼязково · піде в Аудит</value>
+  </data>
+  <data name="SupportInbox.Note" xml:space="preserve">
+    <value>Записи й оплати оператор не відкриває — бачить лише розмову. Без причини кнопки неактивні.</value>
+  </data>
+  <data name="SupportInbox.Reply" xml:space="preserve">
+    <value>Відповісти</value>
+  </data>
+  <data name="SupportInbox.Task" xml:space="preserve">
+    <value>Завести задачу</value>
+  </data>
+  <data name="SupportInbox.Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="SupportInbox.AgoNow" xml:space="preserve">
+    <value>щойно</value>
+  </data>
+  <data name="SupportInbox.AgoMinutes" xml:space="preserve">
+    <value>{0} хв тому</value>
+  </data>
+  <data name="SupportInbox.AgoHours" xml:space="preserve">
+    <value>{0} год тому</value>
+  </data>
+  <data name="SupportInbox.AgoDays" xml:space="preserve">
+    <value>{0} дн. тому</value>
+  </data>
+  <data name="SupportInbox.ErrReasonRequired" xml:space="preserve">
+    <value>Вкажіть причину — вона піде в Аудит.</value>
+  </data>
+  <data name="SupportInbox.ErrMessageEmpty" xml:space="preserve">
+    <value>Напишіть текст відповіді.</value>
+  </data>
+  <data name="SupportInbox.ErrMessageTooLong" xml:space="preserve">
+    <value>Відповідь задовга.</value>
+  </data>
+  <data name="SupportInbox.ErrNotFound" xml:space="preserve">
+    <value>Цієї розмови немає або вона не з «Підтримка FlowOS».</value>
+  </data>
+  <data name="SupportInbox.ErrParticipantDeleted" xml:space="preserve">
+    <value>Співрозмовник видалив акаунт — розмова лише для читання.</value>
+  </data>
+  <data name="SupportInbox.ErrTaskNumber" xml:space="preserve">
+    <value>Номер задачі — додатне ціле число.</value>
+  </data>
+  <data name="SupportInbox.ErrAuditFailed" xml:space="preserve">
+    <value>Запис у Аудит не вдався — нічого не зроблено.</value>
+  </data>
+  <data name="SupportInbox.ErrHandOverNotAllowed" xml:space="preserve">
+    <value>Відправник не дозволив передати звернення простору.</value>
+  </data>
+  <data name="SupportInbox.ErrAlreadyHandedOver" xml:space="preserve">
+    <value>Звернення вже передано простору.</value>
+  </data>
+  <data name="SupportInbox.ErrHandOverNoRecipient" xml:space="preserve">
+    <value>У простору немає облікового запису власника — передати нікому.</value>
+  </data>
+  <data name="SupportInbox.FactFeedback" xml:space="preserve">
+    <value>Відгук</value>
+  </data>
+  <data name="SupportInbox.HandOverKey" xml:space="preserve">
+    <value>Передати простору</value>
+  </data>
+  <data name="MyPayments.Gift" xml:space="preserve">
+    <value>Подарунок · {0}</value>
+  </data>
+  <data name="MyPayments.Gift.For" xml:space="preserve">
+    <value>Кому: {0}</value>
+  </data>
+  <data name="MyPayments.Gift.NotActivated" xml:space="preserve">
+    <value>не активовано</value>
+  </data>
+  <data name="HostLease.PricePerWindow" xml:space="preserve">
+    <value>{0} за все вікно</value>
+  </data>
+  <data name="Rewards.Page.Title" xml:space="preserve">
+    <value>Нагороди</value>
+  </data>
+  <data name="Rewards.Page.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити нагороди.</value>
+  </data>
+  <data name="Rewards.Page.Rules" xml:space="preserve">
+    <value>Правила</value>
+  </data>
+  <data name="Rewards.Page.RulesHint" xml:space="preserve">
+    <value>за що → що</value>
+  </data>
+  <data name="Rewards.Page.Empty" xml:space="preserve">
+    <value>Правил ще немає. Правило дає нагороду за те, що робить учень.</value>
+  </data>
+  <data name="Rewards.Page.Note" xml:space="preserve">
+    <value>Кожен учень бачить лише свої нагороди.</value>
+  </data>
+  <data name="Rewards.When.Attendances" xml:space="preserve">
+    <value>За {0} відвідувань</value>
+  </data>
+  <data name="Rewards.When.StreakWeeks" xml:space="preserve">
+    <value>{0} тижнів поспіль</value>
+  </data>
+  <data name="Rewards.When.PlanCompleted" xml:space="preserve">
+    <value>За будь-який план</value>
+  </data>
+  <data name="Rewards.When.Other" xml:space="preserve">
+    <value>За крок плану</value>
+  </data>
+  <data name="Rewards.Gives.Points" xml:space="preserve">
+    <value>→ {0} балів</value>
+  </data>
+  <data name="Rewards.Gives.FreeClass" xml:space="preserve">
+    <value>→ безкоштовне заняття</value>
+  </data>
+  <data name="Rewards.Gives.Discount" xml:space="preserve">
+    <value>→ знижка {0}%</value>
+  </data>
+  <data name="Rewards.Gives.Badge" xml:space="preserve">
+    <value>→ значок «{0}»</value>
+  </data>
+  <data name="Rewards.Page.NewRule" xml:space="preserve">
+    <value>Нове правило</value>
+  </data>
+  <data name="Rewards.Page.TurnOff" xml:space="preserve">
+    <value>Вимкнути правило: {0}</value>
+  </data>
+  <data name="Rewards.Page.Issued" xml:space="preserve">
+    <value>Видано за {0}</value>
+  </data>
+  <data name="Rewards.Sheet.New" xml:space="preserve">
+    <value>Нове правило</value>
+  </data>
+  <data name="Rewards.Sheet.When" xml:space="preserve">
+    <value>За що</value>
+  </data>
+  <data name="Rewards.Sheet.TriggerPlan" xml:space="preserve">
+    <value>Завершений план</value>
+  </data>
+  <data name="Rewards.Sheet.TriggerAttendances" xml:space="preserve">
+    <value>Відвідування</value>
+  </data>
+  <data name="Rewards.Sheet.TriggerStreak" xml:space="preserve">
+    <value>Тижні поспіль</value>
+  </data>
+  <data name="Rewards.Sheet.PlanHint" xml:space="preserve">
+    <value>Будь-який ваш план навчання.</value>
+  </data>
+  <data name="Rewards.Sheet.CountAttendances" xml:space="preserve">
+    <value>Відвідувань</value>
+  </data>
+  <data name="Rewards.Sheet.CountStreak" xml:space="preserve">
+    <value>Тижнів поспіль</value>
+  </data>
+  <data name="Rewards.Sheet.Less" xml:space="preserve">
+    <value>Менше</value>
+  </data>
+  <data name="Rewards.Sheet.More" xml:space="preserve">
+    <value>Більше</value>
+  </data>
+  <data name="Rewards.Sheet.Gives" xml:space="preserve">
+    <value>Що учень отримає</value>
+  </data>
+  <data name="Rewards.Sheet.KindPoints" xml:space="preserve">
+    <value>Бали</value>
+  </data>
+  <data name="Rewards.Sheet.KindBadge" xml:space="preserve">
+    <value>Значок</value>
+  </data>
+  <data name="Rewards.Sheet.Points" xml:space="preserve">
+    <value>Скільки балів</value>
+  </data>
+  <data name="Rewards.Sheet.PlanReplaces" xml:space="preserve">
+    <value>Без ваших правил за завершений план учень отримує 50 балів. Це правило їх замінить, тож щоб давати і бали, і значок, створіть ще одне правило з балами.</value>
+  </data>
+  <data name="Rewards.Sheet.BadgeName" xml:space="preserve">
+    <value>Назва значка</value>
+  </data>
+  <data name="Rewards.Sheet.BadgeIcon" xml:space="preserve">
+    <value>Знак</value>
+  </data>
+  <data name="Rewards.Sheet.BadgeDescription" xml:space="preserve">
+    <value>Опис · необовʼязково</value>
+  </data>
+  <data name="Rewards.Sheet.AttendanceNote" xml:space="preserve">
+    <value>Рахуємо відвідування ваших занять від дня, коли ви створите правило. Кожен учень отримає це один раз.</value>
+  </data>
+  <data name="Rewards.Sheet.EditNote" xml:space="preserve">
+    <value>Зміни діють для відвідувань після збереження.</value>
+  </data>
+  <data name="Rewards.Sheet.Frozen" xml:space="preserve">
+    <value>За що дається нагорода і яка вона, змінити не можна. Вимкніть це правило в списку й створіть нове.</value>
+  </data>
+  <data name="Rewards.Sheet.EditPoints" xml:space="preserve">
+    <value>Учень отримує {0} балів.</value>
+  </data>
+  <data name="Rewards.Sheet.EditBadge" xml:space="preserve">
+    <value>Учень отримує значок «{0}».</value>
+  </data>
+  <data name="Rewards.Sheet.Create" xml:space="preserve">
+    <value>Створити</value>
+  </data>
+  <data name="Rewards.Sheet.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="Rewards.Sheet.Actions" xml:space="preserve">
+    <value>Дії</value>
+  </data>
+  <data name="Rewards.Icon.achievement" xml:space="preserve">
+    <value>Досягнення</value>
+  </data>
+  <data name="Rewards.Icon.reward" xml:space="preserve">
+    <value>Нагорода</value>
+  </data>
+  <data name="Rewards.Icon.crown" xml:space="preserve">
+    <value>Корона</value>
+  </data>
+  <data name="Rewards.Icon.milestone-step" xml:space="preserve">
+    <value>Крок</value>
+  </data>
+  <data name="Rewards.Icon.trust" xml:space="preserve">
+    <value>Довіра</value>
+  </data>
+  <data name="Rewards.Icon.recurring" xml:space="preserve">
+    <value>Серія</value>
+  </data>
+  <data name="Rewards.Icon.attendance" xml:space="preserve">
+    <value>Відвідування</value>
+  </data>
+  <data name="Rewards.Icon.visit" xml:space="preserve">
+    <value>Візит</value>
+  </data>
+  <data name="Rewards.Icon.discipline-tag" xml:space="preserve">
+    <value>Напрям</value>
+  </data>
+  <data name="Rewards.Icon.calendar" xml:space="preserve">
+    <value>Календар</value>
+  </data>
+  <data name="Rewards.Icon.moon" xml:space="preserve">
+    <value>Місяць</value>
+  </data>
+  <data name="Rewards.Icon.gamification" xml:space="preserve">
+    <value>Гра</value>
   </data>
 </root>

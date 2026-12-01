@@ -68,7 +68,7 @@
 
     @* #6726 — the sheet grammar: the payment's state is ONE outlined badge at the end of the amount line, never hero text. *@
     <div class="pd-amount">
-        <span class="pd-amount-n">@AdminMoneyDisplay.Format(Payment.Payment.AmountKopecks)</span>
+        <span class="pd-amount-n">@AdminMoneyDisplay.Format(Payment.Payment.FigureKopecks)</span>
         @if (BadgeLabel is { } badge)
         {
             <span class="pd-badge pd-badge--@StatusTone" role="status">@badge</span>
@@ -643,7 +643,8 @@
         try
         {
             // #10937 M5 (board PaymentDetailTerminal) — a Tap-to-Phone charge goes back through the terminal, the same way, to the card that paid.
-            if (Payment.Payment.Provider == nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.MonobankTerminal))
+            // A row meant for the terminal but accepted by hand was never charged there (#11619).
+            if (Payment.Payment.AcceptedAt is null && Payment.Payment.Provider == nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.MonobankTerminal))
             {
                 var baseUrl = PublicSite.Origin(Nav.BaseUri);
                 var started = await PaymentClient.StartTerminalRefundAsync(
@@ -656,12 +657,12 @@
             }
 
             var actor = await ResolveViewerAsync();
-            var result = await PaymentClient.SettleRefundAsync(
+            var refund = await PaymentClient.SettleRefundAsync(
                 TenantId, Payment.Payment.Id, amountKopecks: null, SettleReason, (actor?.Value ?? TenantId).ToString(), CancellationToken.None);
 
             _busy = false;
 
-            switch (result)
+            switch (refund.Result)
             {
                 case HostSettleRefundResult.Confirmed:
                     await OnSettled.InvokeAsync();
@@ -669,7 +670,7 @@
                 case HostSettleRefundResult.ConfirmedInCash:
                 case HostSettleRefundResult.ConfirmedSameWayCashOff:
                 case HostSettleRefundResult.ConfirmedSameWayPartial:
-                    Notices.ShowToast(AdminLocalizer[RefundToastKey(result), AdminMoneyDisplay.Format(Payment.Payment.AmountKopecks)].Value);
+                    Notices.ShowToast(AdminLocalizer[RefundToastKey(refund.Result), AdminMoneyDisplay.Format(refund.ReturnedKopecks)].Value);
                     await OnSettled.InvokeAsync();
                     return;
                 case HostSettleRefundResult.Rejected:

@@ -38,12 +38,12 @@ public sealed class HomeHeroCtaHierarchyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void FirstScreen_SubtitleCarriesBothVersions_AndTheNoCommissionClaim()
+    public void FirstScreen_HasOneSubtitle_AtEveryWidth_WithTheNoCommissionClaim()
     {
         var cut = Render<Home>();
 
-        Assert.NotEmpty(cut.Find(".lp-hero-lede-desk b").TextContent);
-        Assert.NotEmpty(cut.Find(".lp-hero-lede-phone b").TextContent);
+        Assert.NotEmpty(cut.Find(".lp-hero-lede b").TextContent);
+        Assert.Empty(cut.FindAll(".lp-hero-lede-phone, .lp-hero-lede-desk"));
     }
 
     [Fact]

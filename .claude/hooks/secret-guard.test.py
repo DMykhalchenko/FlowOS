@@ -29,6 +29,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for f in (
         ".ssh/id_rsa", ".ssh/id_rsa.pub", ".ssh/config", ".aws/credentials", ".flowos/tokens/review.pat",
         ".config/gh/hosts.yml", ".config/flowos/grant-secret",
+        ".flowos/cf-access", ".flowos/stand-secret", ".flowos/stand-secret-local", ".flowos/ping-token", ".flowos/stand-urls",
     ):  # fmt: skip
         Path(home, f).write_text("x")
     for f in (
@@ -145,6 +146,14 @@ with tempfile.TemporaryDirectory() as tmp:
         "timeout 5 cat .env",
         "true && cat .env",
         "ls && cat .env",
+        # flowos-ops#3143: a credential of ~/.flowos outside tokens/ — the verb was never the gap, the path was
+        "sed -E 's/([:=]).*/\\1 masked/' ~/.flowos/cf-access",
+        "cat ~/.flowos/cf-access",
+        "awk '{print length}' ~/.flowos/stand-secret",
+        "head -n1 ~/.flowos/stand-secret-local",
+        "tail -1 ~/.flowos/ping-token",
+        "cut -c1-4 ~/.flowos/cf-access",
+        "less ~/.flowos/stand-secret",
     ):
         r = bash(command)
         check(
@@ -168,6 +177,9 @@ with tempfile.TemporaryDirectory() as tmp:
         "grep -rn Token src/",
         "cat notes.key.txt",
         "docker ps",
+        "wc -l ~/.flowos/cf-access",
+        "wc -c ~/.flowos/stand-secret",
+        "cat ~/.flowos/stand-urls",
         "flowos pr review 1 --approve --file /tmp/body.md",
         "cat <<'EOF' > /tmp/note.md\ncat ~/.ssh/id_rsa\nEOF",
         "python3 -c \"print('hello')\"",
@@ -193,6 +205,16 @@ with tempfile.TemporaryDirectory() as tmp:
     check(
         "a refusal names the way to do it without the file",
         "flowos pr review" in bash("cat .env").stderr,
+    )
+    check(
+        "a refusal names the safe forms: count the file, read into a variable (flowos-ops#3143)",
+        all(
+            w in bash("sed p ~/.flowos/cf-access").stderr for w in ("wc -l", "read -r")
+        ),
+    )
+    check(
+        "the Read tool is refused on a ~/.flowos credential",
+        read(f"{home}/.flowos/cf-access").returncode == 2,
     )
 
     # ---- fail-open ---------------------------------------------------------------------------------------------

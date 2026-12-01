@@ -12,6 +12,7 @@
 @inject ShellDockState Dock
 @inject ShellNotices Notices
 @inject IJSRuntime JS
+@inject ILogger<FlowConfirmStep> Logger
 @inject IStringLocalizer<PublicResource> Localizer
 @implements IAsyncDisposable
 
@@ -117,10 +118,9 @@
         if (!firstRender)
             return;
 
-        _module = await JS.InvokeAsync<IJSObjectReference>(
-            "import", $"./js/confirm-step.js?v={FlowOS.Web.AssetVersion.Current}");
+        _module = await OptionalJsModule.ImportAsync(JS, "confirm-step", Logger);
         _self = DotNetObjectReference.Create(this);
-        await _module.InvokeVoidAsync("enter", _root, _self, RequiredStep is not null);
+        await OptionalJsModule.InvokeVoidAsync(_module, Logger, "enter", _root, _self, RequiredStep is not null);
     }
 
     // Called by js/confirm-step.js: Esc is heard wherever the focus is, because the dock is outside the sheet.

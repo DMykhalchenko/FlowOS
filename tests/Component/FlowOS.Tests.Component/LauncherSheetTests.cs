@@ -652,6 +652,25 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("#dp-h-teaching"));
     }
 
+    [Theory]
+    [InlineData(true, "owner")]
+    [InlineData(false, "administrator")]
+    public void MenuBoard_TheSpaceHeader_NamesTheViewersOwnRoleInTheSpace(bool viewerIsOwner, string role)
+    {
+        MenuBoardOn();
+        GivenSpaceNamed("Простір Дихання");
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
+        var access = NSubstitute.Substitute.For<FlowOS.Web.Access.ISpaceAccessClient>();
+        NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(access.GetAsync(default, default, default), new FlowOS.Web.Access.SpaceAccessView([], [], viewerIsOwner));
+        Services.AddScoped(_ => access);
+        ViewAs(AppFacet.Host);
+
+        var cut = Render(parameters);
+
+        cut.WaitForAssertion(() => Assert.Contains(role, cut.Find("#dp-h-spaces .dp-space-role").TextContent));
+        Assert.DoesNotContain(viewerIsOwner ? "administrator" : "owner", cut.Find("#dp-h-spaces .dp-space-role").TextContent);
+    }
+
     // Board MenuPlacesSpace: the live-class tile, «Оплати» with its rose «N чекають» (an action, not a total), «Створити заняття».
     [Fact]
     public void MenuBoard_TheSpaceTiles_AreInTheBoardsOrder_AndThePaymentsOneCarriesItsCount()
@@ -739,6 +758,31 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.FindAll(".dp-row .dp-pl").First().Click();                                                    // another place: its own tiles, nothing of the space
         Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile"));
         Assert.Empty(cut.FindAll(".dp-all"));
+    }
+
+    // «Нагороди» (D52-X45, #6274): a row after «Ведучі» in «Люди» behind the release flag, never a tile.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MenuBoard_ASpace_HasTheRewardsRow_OnlyWhenTheFlagIsOn_AndNeverAsATile(bool flagOn)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(flagOn
+            ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.GamificationOwnerRules)
+            : new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
+        GivenSpaceNamed("Простір Дихання");
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
+        ViewAs(AppFacet.Host);
+        var cut = Render(parameters);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile")));
+        Assert.DoesNotContain(cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile"), a => a.GetAttribute("href") == "/admin/gamification");
+        cut.Find("section[aria-labelledby='dp-h-spaces'] button.dp-pill").Click();
+
+        var hrefs = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray();
+        if (flagOn)
+            Assert.Equal(Array.IndexOf(hrefs, "/practitioner/instructors") + 1, Array.IndexOf(hrefs, "/admin/gamification"));
+        else
+            Assert.DoesNotContain("/admin/gamification", hrefs);
     }
 
     [Fact]
@@ -1237,6 +1281,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.DoesNotContain("/me/feed?group=host-leases", cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile").Select(a => a.GetAttribute("href")));
     }
 
+    // #11641: with requests waiting, the tile and the row lead to them — the space's «Зали», where each has «Підтвердити».
     // «Запити на оренду» counts the requests that wait for the space's answer (D52-N7: a count only on an action), on the tile and on the row of the second level.
     [Fact]
     public void Tiles_TheRentalRequestsTile_CountsTheRequestsWaitingForTheSpace_OnTheTileAndTheRow()
@@ -1247,10 +1292,10 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена")));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile")));
-        var tile = cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile").Single(a => a.GetAttribute("href") == "/me/feed?group=host-leases");
+        var tile = cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile").Single(a => a.GetAttribute("href") == "/me/feed?group=studio&view=halls");
         Assert.Equal("2", tile.QuerySelector(".dp-t-n")!.TextContent.Trim());
         cut.Find("section[aria-labelledby='dp-h-spaces'] button.dp-pill").Click();
-        Assert.Equal("2", cut.FindAll(".dp-all .dp-ar").Single(a => a.GetAttribute("href") == "/me/feed?group=host-leases").QuerySelector(".dp-ar-n")!.TextContent.Trim());
+        Assert.Equal("2", cut.FindAll(".dp-all .dp-ar").Single(a => a.GetAttribute("href") == "/me/feed?group=studio&view=halls").QuerySelector(".dp-ar-n")!.TextContent.Trim());
     }
 
     [Fact]
@@ -1280,6 +1325,23 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal("1", rent.QuerySelector(".dp-t-n")!.TextContent.Trim());
     }
 
+    // D52-X44 (#11629, board MenuPlacesLearnMemberships): «Мої абонементи» is the first chip of «Навчання».
+    [Fact]
+    public void TheLearningPlace_HasTheChipMyMemberships_Before_TheAllAboutOne()
+    {
+        MenuBoardOn();
+        GivenFacts(new(null, null, [], 0, false));
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() =>
+        {
+            var chip = cut.Find("[data-testid='menu-my-memberships']");
+            Assert.Equal("/me/memberships", chip.GetAttribute("href"));
+            var pills = cut.FindAll(".dp-pills .dp-pill").Select(p => p.GetAttribute("data-testid")).ToList();
+            Assert.Equal("menu-my-memberships", pills.First());
+        });
+    }
+
     // Author of the boards, 02.11: a tap on a plan opens THAT plan's card; «Ще N ›» the cell with all of them.
     [Fact]
     public void Tiles_APlanLinksToItsOwnCard_AndMoreLinksToTheWholeCell()
@@ -1292,7 +1354,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".dp-band").Count));
         Assert.Equal([$"/me/feed?group=enrollments&item={first}", $"/me/feed?group=enrollments&item={second}"], cut.FindAll(".dp-band").Select(a => a.GetAttribute("href")!).ToArray());   // in the order the reader gave (it puts the nearest to the end first)
-        Assert.Equal("/me/feed?group=enrollments", cut.Find(".dp-more-plans").GetAttribute("href"));
+        Assert.Equal("/me/plans", cut.Find(".dp-more-plans").GetAttribute("href"));   // D52-X44 (#11633): «Ще N ›» opens the page «Мої плани», no longer the cell
+        Assert.Equal("/me/plans", cut.Find(".dp-tile--plans .dp-t-eyebrow").GetAttribute("href"));   // the head «Мої плани · N» leads to the page as well
     }
 
     [Fact]

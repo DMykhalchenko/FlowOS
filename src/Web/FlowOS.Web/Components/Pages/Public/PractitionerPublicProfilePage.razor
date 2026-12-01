@@ -34,6 +34,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
+@inject ILogger<PractitionerPublicProfilePage> Logger
 @implements IAsyncDisposable
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject TimeProvider Clock
@@ -624,7 +625,7 @@ else
             return;
 
         _followResumed = true;
-        var tapped = await (await FollowIntentAsync()).InvokeAsync<bool>("take", Slug);
+        var tapped = await OptionalJsModule.InvokeAsync<bool>(await FollowIntentAsync(), Logger, "take", Slug);
         if (tapped && !_isFollowing)
             await ToggleFollowAsync();
 
@@ -669,8 +670,8 @@ else
     // catch it and return a result — so this surface is where it has to be caught. On a refusal the follow
     // simply did not happen: `_isFollowing` keeps its old value (it is only advanced after the call returns),
     // the button snaps back to what it was, and the page says so instead of dying.
-    private async Task<IJSObjectReference> FollowIntentAsync() =>
-        _intentModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/follow-intent.js?v={FlowOS.Web.AssetVersion.Current}");
+    private async Task<IJSObjectReference?> FollowIntentAsync() =>
+        _intentModule ??= await OptionalJsModule.ImportAsync(JS, "follow-intent", Logger);
 
     private string FollowReturnPath => $"/p/{Uri.EscapeDataString(Slug)}?follow=1";
 
@@ -678,7 +679,7 @@ else
     {
         if (_guestCanFollow)
         {
-            await (await FollowIntentAsync()).InvokeVoidAsync("mark", Slug);
+            await OptionalJsModule.InvokeVoidAsync(await FollowIntentAsync(), Logger, "mark", Slug);
             _signInOpen = true;
             return;
         }
@@ -713,8 +714,8 @@ else
     {
         if (Profile is null) return;
 
-        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
-        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", CanonicalUrl, Profile.DisplayName);
+        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        var result = await OptionalJsModule.InvokeAsync<string>(_shareModule, Logger, "shareOrCopy", CanonicalUrl, Profile.DisplayName);
 
         if (result != "copied") return;
 

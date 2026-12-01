@@ -192,7 +192,6 @@ src/Web/FlowOS.Web/Booking/WaitlistPromotionExpiryWorker.cs	1
 src/Web/FlowOS.Web/Components/Layout/LandingLayout.razor	1
 src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/EditMembershipPage.razor	1
 src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor	1
-src/Web/FlowOS.Web/Components/Pages/Payments/TerminalChargeReturnPage.razor	2
 src/Web/FlowOS.Web/Components/Pages/Platform/Conversion/ConversionLeadsPage.razor	1
 src/Web/FlowOS.Web/Components/Pages/Platform/Feedback/FeedbackQueuePage.razor	1
 src/Web/FlowOS.Web/Components/Pages/Platform/Integrations/IntegrationsOperabilityPage.razor	1
@@ -728,8 +727,8 @@ tests/Unit/FlowOS.Tests.Unit.Booking.Domain/BookingEventsPersonalDataTests.cs	4
 tests/Unit/FlowOS.Tests.Unit.Booking.Domain/BookingMovedOnlineTests.cs	1
 tests/Unit/FlowOS.Tests.Unit.Booking.Domain/BookingOnlineJoinTests.cs	7
 tests/Unit/FlowOS.Tests.Unit.Booking.Domain/BookingStudentNoteTests.cs	14
-tests/Unit/FlowOS.Tests.Unit.Booking.Domain/BookingTests.cs	99
-tests/Unit/FlowOS.Tests.Unit.Booking.Domain/WaitlistEntryTests.cs	54
+tests/Unit/FlowOS.Tests.Unit.Booking.Domain/BookingTests.cs	89
+tests/Unit/FlowOS.Tests.Unit.Booking.Domain/WaitlistEntryTests.cs	46
 tests/Unit/FlowOS.Tests.Unit.Booking.Domain/WaitlistPromotionExpiryTests.cs	5
 tests/Unit/FlowOS.Tests.Unit.BuildingBlocks.Application/ReleaseFlagRegistryTests.cs	1
 tests/Unit/FlowOS.Tests.Unit.CRM.Application/TenantWriteBasisTests.cs	1

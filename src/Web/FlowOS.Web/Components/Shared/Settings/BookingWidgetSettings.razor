@@ -16,6 +16,7 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@inject ILogger<BookingWidgetSettings> Logger
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 @if (Tenant is not null)
@@ -416,10 +417,10 @@
     {
         try
         {
-            var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+            var module = await OptionalJsModule.ImportAsync(JS, "share", Logger);
             await using (module)
             {
-                _copied = await module.InvokeAsync<bool>("copyText", Snippet);
+                _copied = await OptionalJsModule.InvokeAsync<bool>(module, Logger, "copyText", Snippet);
             }
         }
         catch (JSException)

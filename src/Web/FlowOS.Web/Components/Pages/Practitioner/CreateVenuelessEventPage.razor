@@ -538,8 +538,12 @@
         _model.Start = string.Empty;
         _model.End = string.Empty;
         _defaultDuration = source.EndUtc - source.StartUtc;
-        _model.Location = source.Location ?? string.Empty;
-        _geoLocation = source.GeoLocation;
+        // #11698 — the place of a class in a rented hall is that hall, held by the rental, which this form cannot carry: its name is not copied as a typed address.
+        if (source.RentedHallId is null)
+        {
+            _model.Location = source.Location ?? string.Empty;
+            _geoLocation = source.GeoLocation;
+        }
         _capacity = source.Capacity.ToString(CultureInfo.InvariantCulture);
         _price = source.PriceKopecks is { } kopecks ? Money.FromKopecks(kopecks).Uah.ToString(CultureInfo.InvariantCulture) : null;
         _description = source.Description;
@@ -636,15 +640,26 @@
 
         var actorId = new PlatformActorId(actorGuid);
         var profile = await StudentClient.GetOwnProfileAsync(actorId, CancellationToken.None);
-        // An actor with no student profile is not a student this form can name: no chip, no booking, and the
-        // session stays an ordinary open one-seat one — never a by-invitation slot nobody can see.
-        if (profile is null)
+        // An actor with no student profile is not a student this form can name from the URL alone: no chip, no booking, and the
+        // session stays an ordinary open one-seat one — never a by-invitation slot nobody can see. #11818: unless the request
+        // this session answers (?interest=) is addressed to THIS teacher and names that actor — a person who asked for a
+        // session need not have a student profile, and without it the class was created, the request closed and nobody booked.
+        if (profile is null && !await IsStudentOfOwnRequestAsync(actorId))
             return;
 
         _studentActorId = actorId;
-        _studentName = profile.DisplayName;
+        var name = profile?.DisplayName;
+        _studentName = string.IsNullOrWhiteSpace(name) ? FlowOS.Web.Relationships.SessionInterestFormatter.StudentFallback() : name;
         _prefilled = true;
-        _cloneBadge ??= $"{Localizer["CreateVenuelessEvent.FromRequest"]} · {profile.DisplayName}";
+        _cloneBadge ??= $"{Localizer["CreateVenuelessEvent.FromRequest"]} · {_studentName}";
+    }
+
+    private async Task<bool> IsStudentOfOwnRequestAsync(PlatformActorId student)
+    {
+        if (_interestRequestId is not { } requestId || await GetActorIdAsync() is not { } practitioner)
+            return false;
+
+        return await SessionInterest.FindStudentOfOwnRequestAsync(practitioner, SessionInterestRequestId.From(requestId), CancellationToken.None) == student;
     }
 
     private bool _studentPrefillLoaded;
@@ -727,7 +742,7 @@
             {
                 try
                 {
-                    await VenuelessBooking.BookAsync(slotId, student, CancellationToken.None);
+                    await VenuelessBooking.BookAsync(slotId, student, attribution: null, CancellationToken.None);
                     _studentBooked = true;
                 }
                 catch (InvalidOperationException ex)

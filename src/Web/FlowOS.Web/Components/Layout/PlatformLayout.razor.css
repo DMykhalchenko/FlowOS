@@ -75,10 +75,13 @@
         align-items: stretch;
     }
 
+    /* #11547 — the tree scrolls by itself and is a resting body, so it reserves the dock's footprint and its fade (--dock-fade-h, radzen-theme.css): its last entry rests above the fade, not under it
+       (1440x900: the last entry ended at 871 px under a fade whose top is at 728). */
     .plf:has(.flow-list-page) ::deep .fmd.fmd-detail-open > .fmd-master {
         min-height: 0;
         overflow-x: hidden;
         overflow-y: auto;
+        padding-bottom: var(--dock-fade-h);
     }
 }
 

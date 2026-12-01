@@ -124,6 +124,65 @@ public sealed class PayPathBookingStatusGuardTests
         Assert.Null(checkout);
     }
 
+    // #11737 — the same two properties for a booking made as the actor (a class in a rented hall): no studio client, so the pay path must find it by the actor and refuse
+    // a cancelled one or another person's before Payments.
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task InitiateBookingPayment_ForAnActorBooking_ReachesPaymentsOnlyWhileConfirmed(bool cancelled, bool reaches)
+    {
+        var slotId = Guid.NewGuid();
+        var (client, booking) = ActorFixture(slotId, cancelled);
+        var pay = () => client.InitiateBookingPaymentAsync(
+            slotId, booking.Id.Value, new PlatformActorId(ActorGuid),
+            "https://example.test/callback", "https://example.test/mono-callback", "https://example.test/return", CancellationToken.None);
+
+        if (reaches)
+            await Assert.ThrowsAsync<PaymentsReachedSentinel>(pay);
+        else
+            Assert.Null(await pay());
+    }
+
+    [Fact]
+    public async Task InitiateBookingPayment_ForAnotherActorsBooking_StopsBeforeReachingPayments()
+    {
+        var slotId = Guid.NewGuid();
+        var (client, booking) = ActorFixture(slotId, cancelled: false);
+
+        Assert.Null(await client.InitiateBookingPaymentAsync(
+            slotId, booking.Id.Value, new PlatformActorId(Guid.NewGuid()),
+            "https://example.test/callback", "https://example.test/mono-callback", "https://example.test/return", CancellationToken.None));
+    }
+
+    private static (EventDetailClient Client, Booking Booking) ActorFixture(Guid slotId, bool cancelled)
+    {
+        var start = new DateTimeOffset(2099, 1, 7, 10, 0, 0, TimeSpan.Zero);
+        var slot = ScheduleSlot.Create(
+            Tenant, "Hatha", new TimeRange(start, start.AddHours(1)), capacity: 10, discipline: "Hatha", hallId: HallId.New(),
+            priceKopecks: 35_000, ownedBy: SlotOwner.Practitioner(PlatformActorId.New()));
+        typeof(ScheduleSlot).GetProperty(nameof(ScheduleSlot.Id))!.SetValue(slot, new ScheduleSlotId(slotId));
+        var booking = Booking.CreateForActorOnTenantSlot(
+            new PlatformActorId(ActorGuid), Tenant, new BookingSlotId(slotId), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: start, nowUtc: start.AddDays(-3));
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, start.AddDays(-3));
+        if (cancelled)
+            booking.Cancel(start.AddDays(-2), start, TimeSpan.FromHours(24), "client_request");
+
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.FindByIdAsync(new ScheduleSlotId(slotId), Arg.Any<CancellationToken>()).Returns(slot);
+        var bookingRepo = Substitute.For<IBookingRepository>();
+        bookingRepo.FindByActorSubjectAsync(new PlatformActorId(ActorGuid), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<Booking>>([booking]));
+
+        var services = new ServiceCollection();
+        services.AddScoped(_ => new GetEventDetailHandler(slots, Substitute.For<IStudioInstructorRepository>(), Substitute.For<IHallRepository>()));
+        services.AddScoped(_ => Substitute.For<IClientRepository>());
+        services.AddScoped(_ => bookingRepo);
+        services.AddScoped<GetPaymentStatusByOrderIdQueryHandler>(_ => throw new PaymentsReachedSentinel());
+
+        return (new EventDetailClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>()), booking);
+    }
+
     // ── Fixture ─────────────────────────────────────────────────────────────────────────────────────
 
     private static (EventDetailClient Client, List<Booking> Bookings) Fixture(Guid slotId, bool cancelled)

@@ -39,8 +39,20 @@ public sealed record TenantMembershipView(
     int? PauseDaysAllowed = null,
     int PauseDaysUsed = 0);
 
+/// <summary>A gift of this space nobody has activated (D52-X39, #11551), with the buyer named from the space's own client record. No code: it opens the gift.</summary>
+public sealed record TenantGiftView(Guid GiftId, string RecipientName, string? BuyerName, string PlanName, int VisitCount, bool IsUnlimited, DateTimeOffset ValidUntil);
+
+/// <summary>A gift of this space whose money went back to the buyer (D52-X39d, #11551): the day it was paid and the day it was returned. No code, as above.</summary>
+public sealed record TenantReturnedGiftView(Guid GiftId, string RecipientName, string? BuyerName, string PlanName, int VisitCount, bool IsUnlimited, DateTimeOffset PaidAt, DateTimeOffset ReturnedAt);
+
 public interface IMembershipAdminClient
 {
+    // «Подарунки · не активовані» of the «Абонементи» cell, the one that ends soonest first.
+    Task<IReadOnlyList<TenantGiftView>> GetUnactivatedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken);
+
+    // «Подарунки · повернені» at the foot of the same cell: the last 90 days, the one returned last first.
+    Task<IReadOnlyList<TenantReturnedGiftView>> GetReturnedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken);
+
     Task<PagedResult<MembershipDto>> GetClientMembershipsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken);
     Task<MembershipEditDto?> GetMembershipForEditAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken);
     Task<MembershipDto> CreateMembershipAsync(TenantId tenantId, Guid clientId, string planName, int visits, DateTimeOffset validFrom, DateTimeOffset validUntil, bool isUnlimited, CancellationToken cancellationToken, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null, Guid? sourcePlanId = null);
@@ -63,8 +75,8 @@ public interface IMembershipAdminClient
 
     // #10946 — «N активних» per kind: the Active memberships issued or bought from it, not past `notBefore` (the studio's today as a day label). A kind with none is absent.
     Task<IReadOnlyDictionary<Guid, int>> GetActiveCountsByPlanAsync(TenantId tenantId, DateTimeOffset notBefore, CancellationToken cancellationToken);
-    Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken, PlanScope scope = PlanScopes.Default, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null);
-    Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken, PlanScope scope = PlanScopes.Default, PlanPauseAllowanceEdit? pauseAllowance = null, PlanFirstVisitStartEdit? firstVisitStart = null);
+    Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken, PlanScope scope = PlanScopes.Default, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null, int? giftValidMonths = null);
+    Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken, PlanScope scope = PlanScopes.Default, PlanPauseAllowanceEdit? pauseAllowance = null, PlanFirstVisitStartEdit? firstVisitStart = null, PlanGiftOfferEdit? giftOffer = null);
     Task<MembershipPlanDto> SetPlanActiveAsync(TenantId tenantId, Guid planId, bool isActive, CancellationToken cancellationToken);
 }
 
@@ -172,6 +184,52 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
             .ToList();
     }
 
+    public async Task<IReadOnlyList<TenantGiftView>> GetUnactivatedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        var gifts = await scope.ServiceProvider
+            .GetRequiredService<GetUnactivatedGiftsQueryHandler>()
+            .HandleAsync(new GetUnactivatedGiftsQuery(tenantId), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (gifts.Count == 0) return [];
+
+        var namesById = await ReadBuyerNamesAsync(scope.ServiceProvider, tenantId, gifts.Select(g => g.BuyerClientId), cancellationToken).ConfigureAwait(false);
+
+        return gifts
+            .Select(g => new TenantGiftView(g.GiftId, g.RecipientName, namesById.GetValueOrDefault(g.BuyerClientId), g.PlanName, g.VisitCount, g.IsUnlimited, g.ValidUntil))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<TenantReturnedGiftView>> GetReturnedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        var gifts = await scope.ServiceProvider
+            .GetRequiredService<GetReturnedGiftsQueryHandler>()
+            .HandleAsync(new GetReturnedGiftsQuery(tenantId), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (gifts.Count == 0) return [];
+
+        var namesById = await ReadBuyerNamesAsync(scope.ServiceProvider, tenantId, gifts.Select(g => g.BuyerClientId), cancellationToken).ConfigureAwait(false);
+
+        return gifts
+            .Select(g => new TenantReturnedGiftView(g.GiftId, g.RecipientName, namesById.GetValueOrDefault(g.BuyerClientId), g.PlanName, g.VisitCount, g.IsUnlimited, g.PaidAt, g.ReturnedAt))
+            .ToList();
+    }
+
+    // The buyer of a gift is named from the space's own client record.
+    private static async Task<IReadOnlyDictionary<Guid, string>> ReadBuyerNamesAsync(IServiceProvider services, TenantId tenantId, IEnumerable<Guid> clientIds, CancellationToken cancellationToken)
+    {
+        var buyers = await services
+            .GetRequiredService<GetClientsByIdsQueryHandler>()
+            .HandleAsync(new GetClientsByIdsQuery(tenantId, [.. clientIds.Distinct()]), cancellationToken)
+            .ConfigureAwait(false);
+        return buyers.ToDictionary(b => b.Id, b => $"{b.FirstName} {b.LastName}".Trim());
+    }
+
     public Task<IReadOnlyList<MembershipPlanDto>> GetPlansAsync(TenantId tenantId, bool activeOnly, CancellationToken cancellationToken)
         => InScopeAsync<GetMembershipPlansHandler, IReadOnlyList<MembershipPlanDto>>(
             h => h.HandleAsync(new GetMembershipPlansQuery(tenantId, activeOnly), cancellationToken));
@@ -180,13 +238,13 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
         => InScopeAsync<GetActiveMembershipCountsByPlanHandler, IReadOnlyDictionary<Guid, int>>(
             h => h.HandleAsync(new GetActiveMembershipCountsByPlanQuery(tenantId, notBefore), cancellationToken));
 
-    public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken, PlanScope scope = PlanScopes.Default, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null)
+    public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken, PlanScope scope = PlanScopes.Default, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null, int? giftValidMonths = null)
         => InScopeAsync<CreateMembershipPlanHandler, MembershipPlanDto>(
-            h => h.HandleAsync(new CreateMembershipPlanCommand(tenantId, name, visitCount, isUnlimited, validityDays, priceKopecks, scope, pauseDaysAllowed, firstVisitStartWithinDays), cancellationToken));
+            h => h.HandleAsync(new CreateMembershipPlanCommand(tenantId, name, visitCount, isUnlimited, validityDays, priceKopecks, scope, pauseDaysAllowed, firstVisitStartWithinDays, giftValidMonths), cancellationToken));
 
-    public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken, PlanScope scope = PlanScopes.Default, PlanPauseAllowanceEdit? pauseAllowance = null, PlanFirstVisitStartEdit? firstVisitStart = null)
+    public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken, PlanScope scope = PlanScopes.Default, PlanPauseAllowanceEdit? pauseAllowance = null, PlanFirstVisitStartEdit? firstVisitStart = null, PlanGiftOfferEdit? giftOffer = null)
         => InScopeAsync<UpdateMembershipPlanHandler, MembershipPlanDto>(
-            h => h.HandleAsync(new UpdateMembershipPlanCommand(tenantId, new MembershipPlanId(planId), name, visitCount, isUnlimited, validityDays, priceKopecks, scope, pauseAllowance, firstVisitStart), cancellationToken));
+            h => h.HandleAsync(new UpdateMembershipPlanCommand(tenantId, new MembershipPlanId(planId), name, visitCount, isUnlimited, validityDays, priceKopecks, scope, pauseAllowance, firstVisitStart, giftOffer), cancellationToken));
 
     public Task<MembershipPlanDto> SetPlanActiveAsync(TenantId tenantId, Guid planId, bool isActive, CancellationToken cancellationToken)
         => InScopeAsync<SetMembershipPlanActiveHandler, MembershipPlanDto>(

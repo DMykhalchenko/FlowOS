@@ -541,11 +541,16 @@ public static class DomainErrorCodes
         public const string PlanPriceInvalid = "membership.plan_price_invalid";
         public const string PlanPauseInvalid = "membership.plan_pause_invalid";
         public const string PlanFirstVisitStartInvalid = "membership.plan_first_visit_start_invalid";
+        public const string PlanGiftMonthsInvalid = "membership.plan_gift_months_invalid";
         public const string PauseNotAllowed = "membership.pause_not_allowed";
 
         // #3733 — MembershipPurchase's own guards (MembershipPurchase.Request / Complete / Cancel), thrown
         // as literals for the reason above.
         public const string PlanNotAvailable = "membership.plan_not_available";
+        // D52-X39 (#11551) — the gift purchase.
+        public const string PlanNotGiftable = "membership.plan_not_giftable";
+        public const string PurchaseIsGift = "membership.purchase_is_gift";
+        public const string PurchaseNotAGift = "membership.purchase_not_a_gift";
         public const string PurchaseAlreadyCompleted = "membership.purchase_already_completed";
         public const string PurchaseCancelled = "membership.purchase_cancelled";
     }
@@ -662,6 +667,8 @@ public static class DomainErrorCodes
         public const string NoBasis = "conversations.no_basis";
         public const string ParticipantDeleted = "conversations.participant_deleted";
         public const string InvalidParties = "conversations.invalid_parties";
+        public const string NotASupportThread = "conversations.not_a_support_thread";
+        public const string InvalidTaskNumber = "conversations.invalid_task_number";
         public const string BasisMismatch = "conversations.basis_mismatch";
         public const string NotAParticipant = "conversations.not_a_participant";
         public const string TeamTooManyMentions = "conversations.team_too_many_mentions";
@@ -938,5 +945,35 @@ public static class DomainErrorCodes
         // for rentable halls, Scheduling for online classes), never by Platform, which only states the limit.
         public const string QuotaExceededRentableHalls = "platform.quota_exceeded.rentable_halls";
         public const string QuotaExceededOnlineClasses = "platform.quota_exceeded.online_classes";
+    }
+
+    // D52-X39 (DEC-426) — the error keys of a gift membership.
+    public static class Gift
+    {
+        public const string Invalid = "gift.invalid";
+        public const string CodeInvalid = "gift.code_invalid";
+        public const string NotFound = "gift.not_found";
+        public const string PlanNameInvalid = "gift.plan_name_invalid";
+        public const string RecipientNameInvalid = "gift.recipient_name_invalid";
+        public const string WishTooLong = "gift.wish_too_long";
+        public const string ValidMonthsInvalid = "gift.valid_months_invalid";
+        public const string AlreadyActivated = "gift.already_activated";
+        public const string Expired = "gift.expired";
+        public const string Refunded = "gift.refunded";
+        public const string NotIssued = "gift.not_issued";
+        public const string NotDue = "gift.not_due";
+    }
+
+    public static class Gamification
+    {
+        public const string RuleLimitReached = "gamification.rule_limit_reached";
+        public const string RuleNotFound = "gamification.rule_not_found";
+        public const string RuleNotActive = "gamification.rule_not_active";
+        public const string RuleThresholdInvalid = "gamification.rule_threshold_invalid";
+        public const string RuleValueInvalid = "gamification.rule_value_invalid";
+        public const string RuleBadgeRequired = "gamification.rule_badge_required";
+        public const string BadgeNameInvalid = "gamification.badge_name_invalid";
+        public const string BadgeIconInvalid = "gamification.badge_icon_invalid";
+        public const string BadgeDescriptionTooLong = "gamification.badge_description_too_long";
     }
 }

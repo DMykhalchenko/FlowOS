@@ -59,9 +59,11 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<GetSlotStudentNotesHandler>();
         // #7674 — the Booking half of the leader's roster; Web composes names, role and «вперше».
         services.AddScoped<GetClassRosterHandler>();
+        services.AddScoped<GetVenuelessClassRosterHandler>();
         services.AddScoped<EraseStudentNotesHandler>();
         services.AddScoped<CancelVenuelessBookingHandler>();
         services.AddScoped<CancelOwnVenuelessBookingHandler>();
+        services.AddScoped<SetVenuelessBookingPaidOnSiteHandler>();
         services.AddScoped<ChangeAttendanceModeHandler>();
         // #7368 — records an online join on the booking so OnlineJoined is published.
         services.AddScoped<MarkBookingOnlineJoinedHandler>();

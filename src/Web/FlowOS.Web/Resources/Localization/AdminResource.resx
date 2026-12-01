@@ -949,6 +949,21 @@
   <data name="CreateMembershipPlan.PriceUah" xml:space="preserve">
     <value>Price (UAH)</value>
   </data>
+  <data name="CreateMembershipPlan.Gift" xml:space="preserve">
+    <value>Gift</value>
+  </data>
+  <data name="CreateMembershipPlan.GiftHint" xml:space="preserve">
+    <value>bought for another person</value>
+  </data>
+  <data name="CreateMembershipPlan.GiftOffer" xml:space="preserve">
+    <value>Can be bought as a gift</value>
+  </data>
+  <data name="CreateMembershipPlan.GiftMonths" xml:space="preserve">
+    <value>Gift valid, months</value>
+  </data>
+  <data name="CreateMembershipPlan.GiftNote" xml:space="preserve">
+    <value>The membership term starts when the gift is activated. An unactivated gift can be returned to the buyer under your refund rules.</value>
+  </data>
   <data name="CreateMembershipPlan.PauseDays" xml:space="preserve">
     <value>Pause, days</value>
   </data>
@@ -2956,6 +2971,9 @@
   <data name="Payments.RefundReason.MergeDuplicate" xml:space="preserve">
     <value>Duplicate payment after a client merge</value>
   </data>
+  <data name="Payments.RefundReason.GiftNotActivated" xml:space="preserve">
+    <value>Gift not activated</value>
+  </data>
   <data name="Payments.RefundReason.LateSettlement" xml:space="preserve">
     <value>payment arrived after it had failed</value>
   </data>
@@ -3206,7 +3224,7 @@
     <value>Payment status</value>
   </data>
   <data name="TerminalReturn.Checking" xml:space="preserve">
-    <value>Checking the payment status…</value>
+    <value>Checking the payment</value>
   </data>
   <data name="TerminalReturn.Settled" xml:space="preserve">
     <value>Payment confirmed</value>
@@ -3215,10 +3233,43 @@
     <value>Payment not confirmed</value>
   </data>
   <data name="TerminalReturn.StillPendingNote" xml:space="preserve">
-    <value>This can take a moment. The record is safe to check again later.</value>
+    <value>This can take a minute. You can check the payment later.</value>
   </data>
-  <data name="TerminalReturn.ToFeed" xml:space="preserve">
-    <value>To feed</value>
+  <data name="TerminalReturn.CheckingLine" xml:space="preserve">
+    <value>Waiting for the bank’s answer.</value>
+  </data>
+  <data name="TerminalReturn.SettledLine" xml:space="preserve">
+    <value>The bank confirmed the payment.</value>
+  </data>
+  <data name="TerminalReturn.DeclinedLine" xml:space="preserve">
+    <value>The bank did not confirm the payment. Try again where you started.</value>
+  </data>
+  <data name="TerminalReturn.StillPending" xml:space="preserve">
+    <value>Still checking</value>
+  </data>
+  <data name="TerminalReturn.RefundChecking" xml:space="preserve">
+    <value>Checking the refund</value>
+  </data>
+  <data name="TerminalReturn.RefundSettled" xml:space="preserve">
+    <value>Money returned</value>
+  </data>
+  <data name="TerminalReturn.RefundSettledLine" xml:space="preserve">
+    <value>The bank confirmed the refund.</value>
+  </data>
+  <data name="TerminalReturn.RefundDeclined" xml:space="preserve">
+    <value>Refund not confirmed</value>
+  </data>
+  <data name="TerminalReturn.RefundDeclinedLine" xml:space="preserve">
+    <value>The bank did not confirm the refund. Try again where you started.</value>
+  </data>
+  <data name="TerminalReturn.RefundStillPendingNote" xml:space="preserve">
+    <value>This can take a minute. You can check the refund later.</value>
+  </data>
+  <data name="TerminalReturn.Open" xml:space="preserve">
+    <value>Open payment</value>
+  </data>
+  <data name="TerminalReturn.ToPayments" xml:space="preserve">
+    <value>To payments</value>
   </data>
   <data name="TerminalReturn.NotFound" xml:space="preserve">
     <value>Payment not found</value>
@@ -5485,6 +5536,9 @@
   <data name="SessionInterest.Withdraw" xml:space="preserve">
     <value>Withdraw</value>
   </data>
+  <data name="SessionInterest.RowWaiting" xml:space="preserve">
+    <value>waiting</value>
+  </data>
   <data name="SessionInterest.StateLabel" xml:space="preserve">
     <value>Awaiting your answer</value>
   </data>
@@ -5687,7 +5741,7 @@
     <value>Audit</value>
   </data>
   <data name="PlatformNav.Feedback" xml:space="preserve">
-    <value>Feedback</value>
+    <value>Requests</value>
   </data>
   <data name="PlatformNav.Leads" xml:space="preserve">
     <value>Leads</value>
@@ -6345,6 +6399,18 @@
   </data>
   <data name="Audit.Action.platform.studios.write_to_owner" xml:space="preserve">
     <value>Wrote to a studio's owners</value>
+  </data>
+  <data name="Audit.Action.platform.support.reply" xml:space="preserve">
+    <value>Operator answered in a support thread</value>
+  </data>
+  <data name="Audit.Action.platform.support.close" xml:space="preserve">
+    <value>Operator closed a support thread</value>
+  </data>
+  <data name="Audit.Action.platform.support.link_task" xml:space="preserve">
+    <value>Operator linked an issue to a support thread</value>
+  </data>
+  <data name="Audit.Kind.SupportThread" xml:space="preserve">
+    <value>Support thread</value>
   </data>
   <data name="Audit.Action.platform.studios.open" xml:space="preserve">
     <value>Opened a studio</value>
@@ -10588,6 +10654,9 @@
   <data name="MyPayments.Reason.ShopOrderCancelled" xml:space="preserve">
     <value>order cancelled</value>
   </data>
+  <data name="MyPayments.Reason.GiftNotActivated" xml:space="preserve">
+    <value>Gift not activated</value>
+  </data>
   <data name="MyPayments.Reason.HostSettled" xml:space="preserve">
     <value>the space returned the money</value>
   </data>
@@ -10698,5 +10767,359 @@
   </data>
   <data name="PlatformAttention.Order" xml:space="preserve">
     <value>Ordered by term and harm: legal terms and delivery failures first, then the state of spaces, then feedback and leads.</value>
+  </data>
+  <data name="SupportInbox.Heading" xml:space="preserve">
+    <value>Requests</value>
+  </data>
+  <data name="SupportInbox.PanelEmpty" xml:space="preserve">
+    <value>Pick a conversation on the left</value>
+  </data>
+  <data name="SupportInbox.PanelBack" xml:space="preserve">
+    <value>Back to the queue</value>
+  </data>
+  <data name="SupportInbox.FilterLabel" xml:space="preserve">
+    <value>Queue filter</value>
+  </data>
+  <data name="SupportInbox.SearchPlaceholder" xml:space="preserve">
+    <value>Name, space, text</value>
+  </data>
+  <data name="SupportInbox.EmptyHeading" xml:space="preserve">
+    <value>No requests</value>
+  </data>
+  <data name="SupportInbox.EmptyBody" xml:space="preserve">
+    <value>Every conversation is answered and nothing is new.</value>
+  </data>
+  <data name="SupportInbox.ChipNew" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="SupportInbox.ChipWaiting" xml:space="preserve">
+    <value>Waiting for an answer</value>
+  </data>
+  <data name="SupportInbox.ChipPeople" xml:space="preserve">
+    <value>People</value>
+  </data>
+  <data name="SupportInbox.ChipSpaces" xml:space="preserve">
+    <value>Spaces</value>
+  </data>
+  <data name="SupportInbox.ChipClosed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="SupportInbox.KindPerson" xml:space="preserve">
+    <value>person</value>
+  </data>
+  <data name="SupportInbox.KindSpace" xml:space="preserve">
+    <value>space</value>
+  </data>
+  <data name="SupportInbox.StateNew" xml:space="preserve">
+    <value>new</value>
+  </data>
+  <data name="SupportInbox.StateWaiting" xml:space="preserve">
+    <value>waiting for an answer</value>
+  </data>
+  <data name="SupportInbox.StateAnswered" xml:space="preserve">
+    <value>answered</value>
+  </data>
+  <data name="SupportInbox.StateClosed" xml:space="preserve">
+    <value>closed</value>
+  </data>
+  <data name="SupportInbox.LastYou" xml:space="preserve">
+    <value>You: “{0}”</value>
+  </data>
+  <data name="SupportInbox.Legacy" xml:space="preserve">
+    <value>Feedback before 26.11 · {0} open</value>
+  </data>
+  <data name="SupportInbox.FactFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="SupportInbox.FactThread" xml:space="preserve">
+    <value>Conversation</value>
+  </data>
+  <data name="SupportInbox.FactTask" xml:space="preserve">
+    <value>Task</value>
+  </data>
+  <data name="SupportInbox.ThreadName" xml:space="preserve">
+    <value>“FlowOS Support”</value>
+  </data>
+  <data name="SupportInbox.ThreadSeenBy" xml:space="preserve">
+    <value>the space’s owner and administrators see it</value>
+  </data>
+  <data name="SupportInbox.TaskLinked" xml:space="preserve">
+    <value>FlowOS#{0} ›</value>
+  </data>
+  <data name="SupportInbox.TaskChange" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="SupportInbox.TaskField" xml:space="preserve">
+    <value>Task number</value>
+  </data>
+  <data name="SupportInbox.TaskPlaceholder" xml:space="preserve">
+    <value>FlowOS task number</value>
+  </data>
+  <data name="SupportInbox.TaskSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SupportInbox.TaskCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SupportInbox.ReplyLabel" xml:space="preserve">
+    <value>Reply</value>
+  </data>
+  <data name="SupportInbox.ReplyPlaceholder" xml:space="preserve">
+    <value>Write a reply into the conversation</value>
+  </data>
+  <data name="SupportInbox.ReplyFrom" xml:space="preserve">
+    <value>from “{0}”</value>
+  </data>
+  <data name="SupportInbox.OperatorLine" xml:space="preserve">
+    <value>{0} · FlowOS Support</value>
+  </data>
+  <data name="SupportInbox.PlatformName" xml:space="preserve">
+    <value>FlowOS Support</value>
+  </data>
+  <data name="SupportInbox.ReasonLabel" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="SupportInbox.ReasonPlaceholder" xml:space="preserve">
+    <value>State the reason</value>
+  </data>
+  <data name="SupportInbox.ReasonHint" xml:space="preserve">
+    <value>required · goes to the Audit</value>
+  </data>
+  <data name="SupportInbox.Note" xml:space="preserve">
+    <value>The operator does not open bookings or payments — only the conversation. Without a reason the keys are inactive.</value>
+  </data>
+  <data name="SupportInbox.Reply" xml:space="preserve">
+    <value>Reply</value>
+  </data>
+  <data name="SupportInbox.Task" xml:space="preserve">
+    <value>Make a task</value>
+  </data>
+  <data name="SupportInbox.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="SupportInbox.AgoNow" xml:space="preserve">
+    <value>just now</value>
+  </data>
+  <data name="SupportInbox.AgoMinutes" xml:space="preserve">
+    <value>{0} min ago</value>
+  </data>
+  <data name="SupportInbox.AgoHours" xml:space="preserve">
+    <value>{0} h ago</value>
+  </data>
+  <data name="SupportInbox.AgoDays" xml:space="preserve">
+    <value>{0} d ago</value>
+  </data>
+  <data name="SupportInbox.ErrReasonRequired" xml:space="preserve">
+    <value>State the reason — it goes to the Audit.</value>
+  </data>
+  <data name="SupportInbox.ErrMessageEmpty" xml:space="preserve">
+    <value>Write the text of the reply.</value>
+  </data>
+  <data name="SupportInbox.ErrMessageTooLong" xml:space="preserve">
+    <value>The reply is too long.</value>
+  </data>
+  <data name="SupportInbox.ErrNotFound" xml:space="preserve">
+    <value>There is no such conversation, or it is not with FlowOS Support.</value>
+  </data>
+  <data name="SupportInbox.ErrParticipantDeleted" xml:space="preserve">
+    <value>The other side deleted their account — the conversation is read-only.</value>
+  </data>
+  <data name="SupportInbox.ErrTaskNumber" xml:space="preserve">
+    <value>The task number is a positive whole number.</value>
+  </data>
+  <data name="SupportInbox.ErrAuditFailed" xml:space="preserve">
+    <value>The Audit entry could not be written — nothing was done.</value>
+  </data>
+  <data name="SupportInbox.ErrHandOverNotAllowed" xml:space="preserve">
+    <value>The sender did not allow passing this on to the space.</value>
+  </data>
+  <data name="SupportInbox.ErrAlreadyHandedOver" xml:space="preserve">
+    <value>This was already passed on to the space.</value>
+  </data>
+  <data name="SupportInbox.ErrHandOverNoRecipient" xml:space="preserve">
+    <value>The space has no host account — there is nobody to pass it to.</value>
+  </data>
+  <data name="SupportInbox.FactFeedback" xml:space="preserve">
+    <value>Report</value>
+  </data>
+  <data name="SupportInbox.HandOverKey" xml:space="preserve">
+    <value>Pass on to the space</value>
+  </data>
+  <data name="MyPayments.Gift" xml:space="preserve">
+    <value>Gift · {0}</value>
+  </data>
+  <data name="MyPayments.Gift.For" xml:space="preserve">
+    <value>To: {0}</value>
+  </data>
+  <data name="MyPayments.Gift.NotActivated" xml:space="preserve">
+    <value>not activated</value>
+  </data>
+  <data name="HostLease.PricePerWindow" xml:space="preserve">
+    <value>{0} for the whole window</value>
+  </data>
+  <data name="Rewards.Page.Title" xml:space="preserve">
+    <value>Rewards</value>
+  </data>
+  <data name="Rewards.Page.LoadError" xml:space="preserve">
+    <value>The rewards could not be loaded.</value>
+  </data>
+  <data name="Rewards.Page.Rules" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="Rewards.Page.RulesHint" xml:space="preserve">
+    <value>for what → what</value>
+  </data>
+  <data name="Rewards.Page.Empty" xml:space="preserve">
+    <value>No rules yet. A rule gives a reward for something a student does.</value>
+  </data>
+  <data name="Rewards.Page.Note" xml:space="preserve">
+    <value>Each student sees only their own rewards.</value>
+  </data>
+  <data name="Rewards.When.Attendances" xml:space="preserve">
+    <value>For {0} visits</value>
+  </data>
+  <data name="Rewards.When.StreakWeeks" xml:space="preserve">
+    <value>{0} weeks in a row</value>
+  </data>
+  <data name="Rewards.When.PlanCompleted" xml:space="preserve">
+    <value>For any plan</value>
+  </data>
+  <data name="Rewards.When.Other" xml:space="preserve">
+    <value>For a step of a plan</value>
+  </data>
+  <data name="Rewards.Gives.Points" xml:space="preserve">
+    <value>→ {0} points</value>
+  </data>
+  <data name="Rewards.Gives.FreeClass" xml:space="preserve">
+    <value>→ a free class</value>
+  </data>
+  <data name="Rewards.Gives.Discount" xml:space="preserve">
+    <value>→ {0}% off</value>
+  </data>
+  <data name="Rewards.Gives.Badge" xml:space="preserve">
+    <value>→ the badge “{0}”</value>
+  </data>
+  <data name="Rewards.Page.NewRule" xml:space="preserve">
+    <value>New rule</value>
+  </data>
+  <data name="Rewards.Page.TurnOff" xml:space="preserve">
+    <value>Turn the rule off: {0}</value>
+  </data>
+  <data name="Rewards.Page.Issued" xml:space="preserve">
+    <value>Given in {0}</value>
+  </data>
+  <data name="Rewards.Sheet.New" xml:space="preserve">
+    <value>New rule</value>
+  </data>
+  <data name="Rewards.Sheet.When" xml:space="preserve">
+    <value>For what</value>
+  </data>
+  <data name="Rewards.Sheet.TriggerPlan" xml:space="preserve">
+    <value>A finished plan</value>
+  </data>
+  <data name="Rewards.Sheet.TriggerAttendances" xml:space="preserve">
+    <value>Visits</value>
+  </data>
+  <data name="Rewards.Sheet.TriggerStreak" xml:space="preserve">
+    <value>Weeks in a row</value>
+  </data>
+  <data name="Rewards.Sheet.PlanHint" xml:space="preserve">
+    <value>Any of your learning plans.</value>
+  </data>
+  <data name="Rewards.Sheet.CountAttendances" xml:space="preserve">
+    <value>Visits</value>
+  </data>
+  <data name="Rewards.Sheet.CountStreak" xml:space="preserve">
+    <value>Weeks in a row</value>
+  </data>
+  <data name="Rewards.Sheet.Less" xml:space="preserve">
+    <value>Less</value>
+  </data>
+  <data name="Rewards.Sheet.More" xml:space="preserve">
+    <value>More</value>
+  </data>
+  <data name="Rewards.Sheet.Gives" xml:space="preserve">
+    <value>What the student gets</value>
+  </data>
+  <data name="Rewards.Sheet.KindPoints" xml:space="preserve">
+    <value>Points</value>
+  </data>
+  <data name="Rewards.Sheet.KindBadge" xml:space="preserve">
+    <value>Badge</value>
+  </data>
+  <data name="Rewards.Sheet.Points" xml:space="preserve">
+    <value>How many points</value>
+  </data>
+  <data name="Rewards.Sheet.PlanReplaces" xml:space="preserve">
+    <value>Without your own rules a student gets 50 points for a finished plan. This rule replaces them, so to give both points and a badge, create another rule with points.</value>
+  </data>
+  <data name="Rewards.Sheet.BadgeName" xml:space="preserve">
+    <value>Badge name</value>
+  </data>
+  <data name="Rewards.Sheet.BadgeIcon" xml:space="preserve">
+    <value>Sign</value>
+  </data>
+  <data name="Rewards.Sheet.BadgeDescription" xml:space="preserve">
+    <value>Description · optional</value>
+  </data>
+  <data name="Rewards.Sheet.AttendanceNote" xml:space="preserve">
+    <value>We count the visits to your classes from the day you create the rule. Each student gets it once.</value>
+  </data>
+  <data name="Rewards.Sheet.EditNote" xml:space="preserve">
+    <value>Changes apply to visits after you save.</value>
+  </data>
+  <data name="Rewards.Sheet.Frozen" xml:space="preserve">
+    <value>What the reward is for and what it is cannot be changed. Turn this rule off in the list and create a new one.</value>
+  </data>
+  <data name="Rewards.Sheet.EditPoints" xml:space="preserve">
+    <value>The student gets {0} points.</value>
+  </data>
+  <data name="Rewards.Sheet.EditBadge" xml:space="preserve">
+    <value>The student gets the badge “{0}”.</value>
+  </data>
+  <data name="Rewards.Sheet.Create" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Rewards.Sheet.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Rewards.Sheet.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Rewards.Icon.achievement" xml:space="preserve">
+    <value>Achievement</value>
+  </data>
+  <data name="Rewards.Icon.reward" xml:space="preserve">
+    <value>Reward</value>
+  </data>
+  <data name="Rewards.Icon.crown" xml:space="preserve">
+    <value>Crown</value>
+  </data>
+  <data name="Rewards.Icon.milestone-step" xml:space="preserve">
+    <value>Step</value>
+  </data>
+  <data name="Rewards.Icon.trust" xml:space="preserve">
+    <value>Trust</value>
+  </data>
+  <data name="Rewards.Icon.recurring" xml:space="preserve">
+    <value>Streak</value>
+  </data>
+  <data name="Rewards.Icon.attendance" xml:space="preserve">
+    <value>Attendance</value>
+  </data>
+  <data name="Rewards.Icon.visit" xml:space="preserve">
+    <value>Visit</value>
+  </data>
+  <data name="Rewards.Icon.discipline-tag" xml:space="preserve">
+    <value>Discipline</value>
+  </data>
+  <data name="Rewards.Icon.calendar" xml:space="preserve">
+    <value>Calendar</value>
+  </data>
+  <data name="Rewards.Icon.moon" xml:space="preserve">
+    <value>Moon</value>
+  </data>
+  <data name="Rewards.Icon.gamification" xml:space="preserve">
+    <value>Game</value>
   </data>
 </root>

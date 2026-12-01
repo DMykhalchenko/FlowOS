@@ -12,12 +12,15 @@
         <p class="lt-eyebrow">@Localizer["Home.ToolsEyebrow"]</p>
         <div class="lt-head">
             <h2 id="lt-title" class="lt-title">@Localizer["Home.ToolsTitle"]</h2>
-            <span class="lt-legend">@Localizer["Home.ToolsLegend"]</span>
+            @if (Visible.Any(IsSoon))
+            {
+                <span class="lt-legend">@Localizer["Home.ToolsLegend"]</span>
+            }
         </div>
         <ul class="lt-grid" role="list">
             @foreach (var (tool, position) in Visible.Select((t, i) => (t, i + 1)))
             {
-                var soon = tool.Soon || (tool.SoonUntil is { } until && !ReleaseGate.IsEnabled(until));
+                var soon = IsSoon(tool);
                 var text = tool.TextWith is { } with && !ReleaseGate.IsEnabled(with) ? $"Home.Tool{tool.Number}TextBefore" : $"Home.Tool{tool.Number}Text";
                 <li class="lt-tool @(soon ? "lt-tool--soon" : null) @(position > LandingToolCatalogue.PhoneVisible ? "lt-tool--wide-only" : null)">
                     <span class="lt-glyph"><FlowIcon Name="@tool.Icon" Size="28" Decorative="true" /></span>
@@ -36,5 +39,7 @@
 @code {
     // A tool announced with its flag (the auto-cancel, the connections) is not on the page until its function is: the plates that are
     // there keep the boards' order, and the phone's first PhoneVisible are counted among them, not by resource number.
+    private bool IsSoon(LandingTool tool) => tool.Soon || (tool.SoonUntil is { } until && !ReleaseGate.IsEnabled(until));
+
     private IEnumerable<LandingTool> Visible => LandingToolCatalogue.All.Where(t => t.ShownWith is not { } flag || ReleaseGate.IsEnabled(flag));
 }

@@ -478,4 +478,31 @@ public class FeedbackSubmissionTests
 
         Assert.Null(submission.SubmittedBy);
     }
+
+    // #11550 (D52-X41) — the support thread the report's text went into: kept once, so the operator's thread can show the report and pass it on.
+    [Fact]
+    public void AttachSupportThread_KeepsTheThread_AndTheSameThreadAgainChangesNothing()
+    {
+        var submission = FeedbackSubmission.Capture(null, null, "Не працює оплата", attribution: null, Now);
+        var thread = Guid.NewGuid();
+        Assert.Null(submission.SupportThreadId);
+
+        submission.AttachSupportThread(thread);
+        submission.AttachSupportThread(thread);
+
+        Assert.Equal(thread, submission.SupportThreadId);
+    }
+
+    [Fact]
+    public void AttachSupportThread_RefusesAnotherThread_AndAnEmptyOne()
+    {
+        var submission = FeedbackSubmission.Capture(null, null, "Не працює оплата", attribution: null, Now);
+        var thread = Guid.NewGuid();
+        submission.AttachSupportThread(thread);
+
+        Assert.Equal("feedback.thread_already_attached", Assert.Throws<InvalidOperationException>(() => submission.AttachSupportThread(Guid.NewGuid())).Message);
+        Assert.Equal(thread, submission.SupportThreadId);
+        var fresh = FeedbackSubmission.Capture(null, null, "Ще одне", attribution: null, Now);
+        Assert.Equal("feedback.thread_invalid", Assert.Throws<InvalidOperationException>(() => fresh.AttachSupportThread(Guid.Empty)).Message);
+    }
 }

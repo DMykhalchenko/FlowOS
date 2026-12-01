@@ -1542,6 +1542,70 @@ public sealed class ScheduleSlotHandlerTests
         Assert.Null(dto);
     }
 
+    // #11698 — a class a practitioner holds in a rented hall carries the studio as its venue: its owner reads it for editing as themselves, with the hall it rents named.
+    [Fact]
+    public async Task GetSlotForEdit_RentedClass_ItsOwner_ReadsItWithTheRentedHall()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var owner = new PlatformActorId(Guid.NewGuid());
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 7, "Yin", Space, ownedBy: SlotOwner.Practitioner(owner));
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new GetSlotForEditHandler(repo);
+
+        var dto = await handler.HandleAsync(new GetSlotForEditQuery(TenantId: null, slot.Id, RequestingActorId: owner), CancellationToken.None);
+
+        Assert.NotNull(dto);
+        Assert.Equal(Tenant.Value, dto.RentedStudioId);
+        Assert.Equal(Space.Value, dto.RentedHallId);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GetSlotForEdit_TenantsClass_ByItselfOrByAStranger_IsNotAnsweredAsAPerson(bool rented)
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var owner = new PlatformActorId(Guid.NewGuid());
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 7, "Yin", Space, ownedBy: rented ? SlotOwner.Practitioner(owner) : null);
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new GetSlotForEditHandler(repo);
+
+        // A stranger to a rented class, and anyone at all to the studio's own.
+        var dto = await handler.HandleAsync(new GetSlotForEditQuery(TenantId: null, slot.Id, RequestingActorId: rented ? new PlatformActorId(Guid.NewGuid()) : owner), CancellationToken.None);
+
+        Assert.Null(dto);
+    }
+
+    [Fact]
+    public async Task GetSlotForEdit_TheStudiosOwnClass_NamesNoRentedHall()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 7, "Yin", Space);
+        await repo.AddAsync(slot, CancellationToken.None);
+
+        var dto = await new GetSlotForEditHandler(repo).HandleAsync(new GetSlotForEditQuery(Tenant, slot.Id), CancellationToken.None);
+
+        Assert.NotNull(dto);
+        Assert.Null(dto.RentedStudioId);
+        Assert.Null(dto.RentedHallId);
+    }
+
+    [Fact]
+    public async Task GetSlotForEdit_ADraftThatPlansARentedHall_NamesIt()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var owner = new PlatformActorId(Guid.NewGuid());
+        var slot = ScheduleSlot.CreateDraft(null, DefaultTitle, SlotOwner.Practitioner(owner), new(Now, Later), 7, "Yin");
+        slot.PlanLeasedHall(new PlannedLeasedHall(Tenant, Space));
+        await repo.AddAsync(slot, CancellationToken.None);
+
+        var dto = await new GetSlotForEditHandler(repo).HandleAsync(new GetSlotForEditQuery(TenantId: null, slot.Id, RequestingActorId: owner), CancellationToken.None);
+
+        Assert.NotNull(dto);
+        Assert.Equal(Tenant.Value, dto.RentedStudioId);
+        Assert.Equal(Space.Value, dto.RentedHallId);
+    }
+
     // ── GetTenantScheduleQueryHandler ────────────────────────────────────
 
     [Fact]

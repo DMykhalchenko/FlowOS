@@ -51,6 +51,18 @@ public sealed class EventWizardWhereStepTests : FlowOSTestContext
         Assert.Empty(_model.ValidateWhere());
     }
 
+    // #11696 — the format row is the one whose rule lets «Онлайн + офлайн» be as wide as its text at 390; only the format row, not the place or link choices.
+    [Fact]
+    public void OnlyTheFormatRow_CarriesTheClassThatLetsItsLabelsBeAsWideAsTheirText()
+    {
+        var cut = RenderStep();
+
+        var formatRows = cut.FindAll(".seg.wzd-format");
+        Assert.Single(formatRows);
+        Assert.Equal(3, formatRows[0].QuerySelectorAll(".seg-item").Length);
+        Assert.True(cut.FindAll(".seg").Count > 1);
+    }
+
     [Fact]
     public void PickingOwnLink_ShowsTheField_AndAnEmptyOneIsRefused()
     {

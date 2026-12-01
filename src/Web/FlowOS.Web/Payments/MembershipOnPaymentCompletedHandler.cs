@@ -14,9 +14,10 @@ public sealed class MembershipOnPaymentCompletedHandler : MembershipGrantOnSettl
     public MembershipOnPaymentCompletedHandler(
         IMembershipPurchaseRepository purchases,
         IMembershipRepository memberships,
+        IMembershipGiftRepository gifts,
         StudioTime studioTime,
         ILogger<MembershipOnPaymentCompletedHandler> logger)
-        : base(purchases, memberships, studioTime, logger)
+        : base(purchases, memberships, gifts, studioTime, logger)
     {
     }
 

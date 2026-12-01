@@ -77,7 +77,7 @@ jobs:
           name: coverage-report
           path: artifacts/coverage-report
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 3
           overwrite: true
 
       - name: Upload TRX of a failed run
@@ -87,5 +87,5 @@ jobs:
           name: test-results-trx
           path: artifacts/coverage/**/*.trx
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 3
           overwrite: true

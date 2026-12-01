@@ -2,6 +2,7 @@
 using FlowOS.Web.Security;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
@@ -54,6 +55,7 @@ internal static class BookingEndpoints
             FlowOS.Web.Gamification.GamificationTriggerService gamification,
             SlotStartLookup slotStart,
             UsableMembershipLookup usableMembership,
+            IReleaseFlagGate flags,
             CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
@@ -68,7 +70,8 @@ internal static class BookingEndpoints
             // anyone book a class that already happened by claiming it starts tomorrow, and the same goes
             // for status (a caller could claim a Cancelled slot is open).
             var slotFacts = await slotStart.FindBookingFactsAsync(tenantId, request.SlotId, ct);
-            if (slotFacts is null)
+            // #11776, DEC-276 — the same refusal as the admin client's: a teacher's class the actor route holds is not the studio's to book.
+            if (slotFacts is null || slotFacts.Value.IsClosedToTheStudio(flags))
                 return Results.BadRequest(new { error = "booking.slot_not_found" });
 
             // #3096 — null means pay-per-class, not a failure.
@@ -127,6 +130,7 @@ internal static class BookingEndpoints
             JoinWaitlistHandler handler,
             SlotInstructorBookerCheck instructorCheck,
             SlotStartLookup slotStart,
+            IReleaseFlagGate flags,
             CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
@@ -141,7 +145,8 @@ internal static class BookingEndpoints
             // #4350 — same server-resolved facts as the booking-create endpoint above (#3067/#4343): never
             // taken from the request.
             var slotFacts = await slotStart.FindBookingFactsAsync(tenantId, request.SlotId, ct);
-            if (slotFacts is null)
+            // #11777, DEC-276 — the booking door's refusal (#11776) holds for the queue too.
+            if (slotFacts is null || slotFacts.Value.IsClosedToTheStudio(flags))
                 return Results.BadRequest(new { error = "booking.slot_not_found" });
 
             var entry = await handler.HandleAsync(

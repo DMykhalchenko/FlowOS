@@ -1,0 +1,111 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Коли платити» and «Готівка» of an independent teacher's payment settings (#11745; boards TeacherPayRules, TeacherPayRulesCashLocked, TeacherPayRulesOnSiteLocked).
+   Her own rules for the classes she gives in a space that is not hers: the timing («Як у просторі» = she has set none, the space's governs) and cash (not set = accepted;
+   the space's «no cash» never binds her, D52-X48). Each choice applies at once, no «Зберегти». A choice that would leave a student no way to pay is disabled with its reason. *@
+@using FlowOS.Modules.Payments.Domain.ValueObjects
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Payments
+@inject IPractitionerPaymentRulesClient RulesClient
+@inject IStringLocalizer<SharedResource> Shared
+
+@if (_loaded)
+{
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+
+    <section class="tpr-grp" aria-label="@Shared["PaymentsSettings.TeacherWhenHeading"]">
+        <div class="tpr-head"><span class="lbl">@Shared["PaymentsSettings.TeacherWhenHeading"]</span><span class="rule" aria-hidden="true"></span></div>
+        <p class="tpr-intro">@Shared["PaymentsSettings.TeacherWhenIntro"]</p>
+        <div role="radiogroup" aria-label="@Shared["PaymentsSettings.TeacherWhenHeading"]">
+            @foreach (var option in Options)
+            {
+                var locked = option.Timing == PaymentTimingPolicy.Off && TeacherPaymentRuleLocks.OnSiteChoiceLocked(_cash, HasTerminal);
+                <button type="button" role="radio" class="tpr-way" aria-checked="@(_timing == option.Timing ? "true" : "false")"
+                        aria-disabled="@(locked ? "true" : null)" data-disabled="@(locked ? "true" : null)"
+                        @onclick="() => ChooseTimingAsync(option.Timing)" data-testid="@option.TestId">
+                    <span class="tpr-dot" aria-hidden="true"></span>
+                    <span class="tpr-body">
+                        <span class="tpr-name">@Shared[option.Name]</span>
+                        <span class="tpr-sub">@Shared[locked ? "PaymentsSettings.TeacherWhenOnSiteLocked" : option.Sub]</span>
+                    </span>
+                </button>
+            }
+        </div>
+    </section>
+
+    <section class="tpr-grp" aria-label="@Shared["PaymentsSettings.CashHeading"]">
+        <div class="tpr-head"><span class="lbl">@Shared["PaymentsSettings.CashHeading"]</span><span class="rule" aria-hidden="true"></span></div>
+        <div class="tpr-row">
+            <span class="tpr-body">
+                <span class="tpr-name">@Shared["PaymentsSettings.Cash"]</span>
+                <span class="tpr-sub">@Shared[CashSub]</span>
+            </span>
+            <FlowSwitch Checked="_cash" Disabled="@(_busy || CashLocked)" aria-label="@Shared["PaymentsSettings.Cash"]" OnToggle="ToggleCashAsync" data-testid="teacher-cash-switch" />
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    // The two facts of her own connections that decide what a choice would leave: a terminal for the desk, an online provider for the card.
+    [Parameter] public bool HasTerminal { get; set; }
+    [Parameter] public bool HasOnlineProvider { get; set; }
+
+    private sealed record Option(PaymentTimingPolicy? Timing, string Name, string Sub, string TestId);
+
+    private static readonly Option[] Options =
+    [
+        new(null, "PaymentsSettings.TeacherWhenSpace", "PaymentsSettings.TeacherWhenSpaceSub", "teacher-when-space"),
+        new(PaymentTimingPolicy.Off, "PaymentsSettings.TeacherWhenOnSite", "PaymentsSettings.TeacherWhenOnSiteSub", "teacher-when-onsite"),
+        new(PaymentTimingPolicy.Optional, "PaymentsSettings.TeacherWhenChoice", "PaymentsSettings.TeacherWhenChoiceSub", "teacher-when-choice"),
+        new(PaymentTimingPolicy.Required, "PaymentsSettings.TeacherWhenOnline", "PaymentsSettings.TeacherWhenOnlineSub", "teacher-when-online"),
+    ];
+
+    private string? _notice;
+    private bool _loaded;
+    private bool _busy;
+    private bool _cash = true;
+    private PaymentTimingPolicy? _timing;
+
+    private bool CashLocked => TeacherPaymentRuleLocks.CashSwitchLocked(_cash, HasTerminal, HasOnlineProvider, _timing);
+
+    private string CashSub => !_cash ? "PaymentsSettings.TeacherCashOffSub" : CashLocked ? "PaymentsSettings.TeacherCashLockedSub" : "PaymentsSettings.TeacherCashOnSub";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var own = await RulesClient.GetAsync(ActorId, CancellationToken.None);
+        (_timing, _cash) = (own.TimingPolicy, own.CashAccepted ?? true);
+        _loaded = true;
+    }
+
+    private async Task ChooseTimingAsync(PaymentTimingPolicy? next)
+    {
+        if (_busy || next == _timing || (next == PaymentTimingPolicy.Off && TeacherPaymentRuleLocks.OnSiteChoiceLocked(_cash, HasTerminal)))
+            return;
+
+        await SaveAsync(next, _cash, () => _timing = next);
+    }
+
+    private async Task ToggleCashAsync()
+    {
+        var next = !_cash;
+        if (_busy || (!next && CashLocked))
+            return;
+
+        await SaveAsync(_timing, next, () => _cash = next);
+    }
+
+    private async Task SaveAsync(PaymentTimingPolicy? timing, bool cash, Action applied)
+    {
+        _busy = true;
+        // A refusal of the domain is a sentence on the group, never a page that is gone (DomainRejectionGuardTests).
+        var rejection = await DomainAction.TryAsync(() => RulesClient.SetAsync(ActorId, timing, cash, CancellationToken.None));
+        _notice = rejection?.Message;
+        if (rejection is null)
+            applied();
+        _busy = false;
+    }
+}

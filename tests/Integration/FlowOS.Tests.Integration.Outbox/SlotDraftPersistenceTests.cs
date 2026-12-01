@@ -31,7 +31,7 @@ public sealed class SlotDraftPersistenceTests : IClassFixture<OutboxFixture>
 
     // The handler as the container builds it: hall, taxonomy and the quota query all supplied (a draft fails closed without).
     private static OpenSlotForBookingHandler Opener(SchedulingDbContext db) =>
-        new(new ScheduleSlotRepository(db), new HallRepository(db), new EveryDisciplineIsKnown(), new NoOnlineClasses());
+        new(new ScheduleSlotRepository(db), new HallRepository(db), new EveryDisciplineIsKnown(), new NoOnlineClasses(), leases: new LeasedHostGrantRepository(db));
 
     private sealed class EveryDisciplineIsKnown : FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader
     {
@@ -299,6 +299,99 @@ public sealed class SlotDraftPersistenceTests : IClassFixture<OutboxFixture>
         Assert.Equal(ScheduleSlotStatus.BookingOpen, opened.Status);
         Assert.Equal(SlotOwner.Practitioner(teacher), opened.Owner);
     }
+
+    // #11695 — the planned hall survives the database, and opening the class in a NEW scope takes it: the venue is written and ScheduleCreated carries the studio.
+    [Fact]
+    public async Task ADraftThatPlannedALeasedHall_IsStored_AndTakesTheHallWhenOpened()
+    {
+        var teacher = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+        var start = new DateTimeOffset(2099, 5, 4, 10, 0, 0, TimeSpan.Zero);
+        HallId hallId;
+        ScheduleSlotId id;
+        await using (var scheduling = Scheduling())
+        {
+            var hall = Hall.Create(_tenant, "Камерний зал", 12);
+            var draft = ScheduleSlot.CreateDraft(
+                null, "Pop-up", SlotOwner.Practitioner(teacher), new TimeRange(start, start.AddHours(1)), 8, "Hatha");
+            draft.PlanLeasedHall(new PlannedLeasedHall(_tenant, hall.Id));
+            scheduling.Halls.Add(hall);
+            scheduling.ScheduleSlots.Add(draft);
+            scheduling.LeasedHostGrants.Add(LeasedHostGrant.Project(
+                Guid.NewGuid(), _tenant, teacher, hall.Id, 0, start.AddHours(-1), start.AddHours(3), start.AddDays(-10)));
+            await scheduling.SaveChangesAsync();
+            hallId = hall.Id;
+            id = draft.Id;
+        }
+
+        await using (var read = Scheduling())
+        {
+            var stored = await read.ScheduleSlots.AsNoTracking().SingleAsync(s => s.Id == id);
+            Assert.Null(stored.TenantId);
+            Assert.Equal(new PlannedLeasedHall(_tenant, hallId), stored.PlannedLeasedHall);
+        }
+
+        await using (var scheduling = Scheduling())
+            await Opener(scheduling).HandleAsync(new OpenSlotForBookingCommand(null, id, teacher), CancellationToken.None);
+
+        var row = Assert.Single(await ScheduleCreatedRowsAsync());
+        Assert.Equal(_tenant, row.TenantId);
+        await using var after = Scheduling();
+        var opened = await after.ScheduleSlots.AsNoTracking().SingleAsync(s => s.Id == id);
+        Assert.Equal(_tenant, opened.TenantId);
+        Assert.Equal(hallId, opened.HallId);
+        Assert.Null(opened.PlannedLeasedHall);
+    }
+
+    // #11698 (D52-X46) — against the real queries: the renter moves their class inside the rental and cancels it; a move past the rental changes nothing.
+    [Fact]
+    public async Task ARentedClass_IsMovedInsideTheRental_AndCancelled_ByItsOwner()
+    {
+        var teacher = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+        var start = new DateTimeOffset(2099, 6, 1, 10, 0, 0, TimeSpan.Zero);
+        ScheduleSlotId id;
+        await using (var scheduling = Scheduling())
+        {
+            var hall = Hall.Create(_tenant, "Камерний зал", 12);
+            var draft = ScheduleSlot.CreateDraft(
+                null, "Pop-up", SlotOwner.Practitioner(teacher), new TimeRange(start, start.AddHours(1)), 8, "Hatha");
+            draft.PlaceInLeasedHall(_tenant, hall.Id);
+            draft.OpenBooking(hallCapacity: hall.Capacity, location: hall.Name, nowUtc: start.AddDays(-3));
+            scheduling.Halls.Add(hall);
+            scheduling.ScheduleSlots.Add(draft);
+            scheduling.LeasedHostGrants.Add(LeasedHostGrant.Project(
+                Guid.NewGuid(), _tenant, teacher, hall.Id, 0, start.AddHours(-1), start.AddHours(5), start.AddDays(-10)));
+            await scheduling.SaveChangesAsync();
+            id = draft.Id;
+        }
+
+        UpdateScheduleSlotCommand MoveTo(DateTimeOffset to) =>
+            new(null, id, "Pop-up", to, to.AddHours(1), 8, "Hatha", RequestingActorId: teacher);
+
+        await using (var scheduling = Scheduling())
+            await Editor(scheduling).HandleAsync(MoveTo(start.AddHours(2)), CancellationToken.None);
+
+        await using (var scheduling = Scheduling())
+        {
+            var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                Editor(scheduling).HandleAsync(MoveTo(start.AddHours(6)), CancellationToken.None));
+            Assert.Equal("schedule.no_lease_for_hall", refused.Message);
+        }
+
+        await using (var scheduling = Scheduling())
+            await new CancelSlotHandler(new ScheduleSlotRepository(scheduling))
+                .HandleAsync(new CancelSlotCommand(null, id, "host.cancelled", teacher), CancellationToken.None);
+
+        await using var read = Scheduling();
+        var stored = await read.ScheduleSlots.AsNoTracking().SingleAsync(s => s.Id == id);
+        Assert.Equal(start.AddHours(2), stored.ScheduledRange.StartUtc);
+        Assert.Equal(ScheduleSlotStatus.Cancelled, stored.Status);
+        Assert.Equal(_tenant, stored.TenantId);
+        Assert.Single(await read.LeasedHostGrants.AsNoTracking().Where(g => g.GranteeActorId == teacher && g.EndedAtUtc == null).ToListAsync());
+    }
+
+    private static UpdateScheduleSlotHandler Editor(SchedulingDbContext db) =>
+        new(new ScheduleSlotRepository(db), new HallRepository(db), new StudioInstructorRepository(db), NSubstitute.Substitute.For<FlowOS.Modules.Scheduling.Application.Queries.IPractitionerAvailabilityRepository>(),
+            new EveryDisciplineIsKnown(), leases: new LeasedHostGrantRepository(db));
 
     // The control: the same draft with NO grant is not placed, and the store is left exactly as it was.
     [Fact]

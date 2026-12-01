@@ -32,6 +32,16 @@ public sealed class HelpArticleParserTests
         """;
 
     [Fact]
+    public void Parse_ReadsTheReleaseFlag_AndRefusesAValueThatIsNotAFlagName()
+    {
+        Assert.Null(HelpArticleParser.Parse(Valid).Flag);
+        Assert.Equal("Release.Memberships.Gift", HelpArticleParser.Parse(Valid.Replace("minutes: 2", "minutes: 2\nflag: Release.Memberships.Gift")).Flag);
+
+        var refused = Assert.Throws<FormatException>(() => HelpArticleParser.Parse(Valid.Replace("minutes: 2", "minutes: 2\nflag: on")));
+        Assert.StartsWith("help.article.bad_flag", refused.Message);
+    }
+
+    [Fact]
     public void Parse_ReadsEveryFieldOfAValidArticle()
     {
         var article = HelpArticleParser.Parse(Valid);

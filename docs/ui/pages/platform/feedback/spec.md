@@ -1,4 +1,18 @@
-# Feedback queue (`/platform/feedback`) — page spec
+# Feedback queue — page spec
+
+> **«Звернення» (D52-X41, DEC-425, #11550):** `/platform/feedback` is now the operator's queue of support conversations of people and spaces — page `Platform/Feedback/SupportInboxPage.razor`, boards `PlatformInbox`, `PlatformInboxPerson`, `PlatformInboxPersonTask`. This spec below describes the **earlier queue**, which stays at **`/platform/feedback/legacy`** (page `FeedbackQueuePage.razor`) while an old feedback with its own reply channel (Telegram, e-mail, none) is open; a feedback from the signed-in form (channel `Conversation`) is a thread of the new queue and is not here. The new page is described next; the legacy queue is removed in its own PR when none is open.
+
+## «Звернення» (`/platform/feedback`)
+
+- **The queue.** One row per support thread: who (a space by its name, a person by first name and the initial of the surname, never a contact), «людина · простір», the age of the last message, the state, and the last line («Ви: …» when the operator wrote it). Chips «Нові N · Чекають відповіді N · Люди · Простори · Закриті»; a second press of the chip that is on returns to the open queue. A search field narrows the loaded rows by name and text. The state is read off the thread — `нове` (the operator has not written), `чекає відповіді` (the counterpart wrote last), `відповіли` (the operator wrote last) — and only `закрито` is stored. The last, quiet row «Відгуки до 26.11 · N відкритих ›» leads to the legacy queue while N > 0.
+- **The thread** (right at 1440 px, in place of the list on a phone): the facts «Від кого», «Розмова» (a space's thread says who sees it), the messages oldest first (the operator's as «Name · Підтримка FlowOS»), the reply field, the required «Причина» and the keys «Відповісти · Завести задачу · Закрити». The operator opens the conversation and nothing else — no bookings, no payments.
+- **Every act carries a reason** (at least ten characters, DEC-425 item 4) that goes to the Audit and never to the counterpart; the keys are inactive without it, and the entry is written before the act (ADR-0022). «Закрити» sets the thread's closed time; the counterpart's next message opens it again. «Завести задачу» keeps the number of the FlowOS issue on the thread (a feedback's linked issue, #6969, the same mechanism) and shows «Задача · FlowOS#N ›» in place of the key.
+- **States.** loading · empty (the good state: «Немає звернень») · ready · error · permission-denied (the in-page `PlatformAdmin` gate, as the legacy queue).
+- **Not here (a later part of the layer):** «Передати простору» and the rows «Відгук» of a thread that began as a feedback — they need the form's report linked to its thread.
+
+---
+
+# The earlier feedback queue (`/platform/feedback/legacy`)
 
 > **D37 (DEC-322, owner 2026-10-13):** a type, the screen, TraceId; a reply by the message's channel; a hand-over to a space only by the person's tick.
 

@@ -159,7 +159,7 @@ internal static class StandCatalog
             [DemoStudentDebtScenario.TenantSlug],
             [DemoStudentDebtScenario.HostEmail, DemoStudentDebtScenario.StudentEmail], []),
         new("student-payments", StandRole.Student,
-            "A student who has paid, been refunded and owes: a shop order paid in cash, one paid and given back, and a booked class nobody has paid — the person whose «Мої оплати» the help article walks (D9).",
+            "A student who has paid, been refunded and owes: a shop order paid in cash, one paid and given back, and a booked class nobody has paid — the person whose «Мої оплати» the help article walks (D9), with a student profile and a confirmed phone, so «Безпека» draws their contact switches.",
             ["demo-student-payments"],
             [DemoStudentPaymentsScenario.TenantSlug],
             [DemoStudentPaymentsScenario.HostEmail, DemoStudentPaymentsScenario.StudentEmail], []),

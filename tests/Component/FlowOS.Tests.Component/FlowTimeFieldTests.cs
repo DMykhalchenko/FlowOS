@@ -16,11 +16,13 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
 
     private IRenderedComponent<FlowTimeField> RenderField(
         string? value, Action<string?>? onChanged = null, int minuteStep = 1, bool disabled = false, bool wide = false,
-        IReadOnlyList<TimeBusySpan>? busy = null, int duration = 0)
+        IReadOnlyList<TimeBusyDay>? busy = null, int duration = 0, int eveningFrom = FlowTimeEntry.DefaultEveningFromMinutes,
+        Action<BunitJSModuleInterop>? configureModule = null)
     {
         var module = JSInterop.SetupModule($"./js/option-popover.js?v={FlowOS.Web.AssetVersion.Current}");
         module.Mode = JSRuntimeMode.Loose;
         module.Setup<bool>("isWide").SetResult(wide);
+        configureModule?.Invoke(module);
         return Render<FlowTimeField>(p =>
         {
             p.Add(x => x.Name, Id)
@@ -28,6 +30,7 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
              .Add(x => x.MinuteStep, minuteStep)
              .Add(x => x.Disabled, disabled)
              .Add(x => x.Busy, busy)
+             .Add(x => x.EveningFromMinutes, eveningFrom)
              .Add(x => x.DurationMinutes, duration);
             if (onChanged is not null) p.Add(x => x.ValueChanged, v => onChanged(v));
         });
@@ -374,7 +377,7 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
 
     // ── What is taken (D47-P3, layer 3d-3; the board TimePhone): 18:00–18:45 is held by a class of the studio. ──
 
-    private static readonly IReadOnlyList<TimeBusySpan> Taken = [new(18 * 60, 18 * 60 + 45, "Pilates для спини")];
+    private static readonly IReadOnlyList<TimeBusyDay> Taken = [new TimeBusyDay(null, [new TimeBusySpan(18 * 60, 18 * 60 + 45, "Pilates для спини")])];
 
     private static string StateOfChip(AngleSharp.Dom.IElement chip) =>
         chip.ClassList.Contains("ftf-chip--busy") ? "busy" : chip.ClassList.Contains("ftf-chip--cross") ? "cross" : "free";
@@ -394,9 +397,9 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
         Assert.Equal("busy", states["18:30"]);
         Assert.Equal("free", states["18:45"]);
         Assert.Equal("free", states["19:00"]);
-        Assert.True(TimeFieldTestHelper.Chip(cut, Id, "18:15").HasAttribute("disabled"));
-        Assert.False(TimeFieldTestHelper.Chip(cut, Id, "17:15").HasAttribute("disabled"));
-        Assert.Equal("Pilates для спини", TimeFieldTestHelper.Chip(cut, Id, "18:15").GetAttribute("title"));
+        Assert.Equal("true", TimeFieldTestHelper.Chip(cut, Id, "18:15").GetAttribute("aria-disabled"));
+        Assert.Null(TimeFieldTestHelper.Chip(cut, Id, "17:15").GetAttribute("aria-disabled"));
+        Assert.Equal("The hall is taken at this time (18:00–18:45). · Pilates для спини", TimeFieldTestHelper.Chip(cut, Id, "18:15").GetAttribute("title"));
     }
 
     // Control: with nothing taken, no chip is marked and no legend is drawn — the field is what it was.
@@ -429,6 +432,7 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
 
         cut.Find($"#{Id}").Click();
         TimeFieldTestHelper.Chip(cut, Id, "18:15").Click();
+        Assert.Equal("The hall is taken at this time (18:00–18:45). · Pilates для спини", cut.Find(".ftf-err").TextContent.Trim());
         TimeFieldTestHelper.Done(cut, Id);
 
         Assert.Equal("untouched", emitted);
@@ -487,7 +491,7 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
     [Fact]
     public void WhenTheFirstChipsAreTaken_TheTabStopIsTheFirstFreeOne()
     {
-        var cut = RenderField(null, busy: [new TimeBusySpan(0, 60)]);
+        var cut = RenderField(null, busy: [new TimeBusyDay(null, [new TimeBusySpan(0, 60)])]);
 
         cut.Find($"#{Id}").Click();
 
@@ -545,6 +549,30 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
         Assert.Contains("18:00–18:45", cut.Find(".ftf-err").TextContent);
     }
 
+    // #11585: a second render's pass reached «reveal» while the first still awaited «place» (which shows the panel), so the flag was spent on a row of a panel that was not
+    // displayed and the list opened at 00:00. The pass must wait for «place» to finish, and then reveal.
+    [Fact]
+    public void Wide_TheCursorRowIsNotRevealed_UntilThePanelIsPlaced()
+    {
+        JSRuntimeInvocationHandler? place = null;
+        BunitJSModuleInterop? js = null;
+        var cut = RenderField("19:00", wide: true, configureModule: m =>
+        {
+            js = m;
+            place = m.SetupVoid("place", _ => true);
+        });
+
+        cut.Find($"#{Id}").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftf-pop-opt")));
+        cut.Find(".ftf-pop-input").KeyDown(new KeyboardEventArgs { Key = "ArrowDown" });
+
+        Assert.DoesNotContain(js!.Invocations, i => i.Identifier == "reveal");
+
+        place!.SetVoidResult();
+
+        cut.WaitForAssertion(() => Assert.Contains(js.Invocations, i => i.Identifier == "reveal"));
+    }
+
     [Fact]
     public void Wide_EscapeClosesThePopover_WithoutChangingTheValue()
     {
@@ -557,5 +585,67 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
 
         Assert.Equal("untouched", emitted);
         Assert.Empty(cut.FindAll(".ftf-pop"));
+    }
+
+    // ── D52-X42: a series — a chip is struck if it is taken on ANY chosen day, one line under the chips names the days ──
+
+    private static readonly IReadOnlyList<TimeBusyDay> Series =
+    [
+        new TimeBusyDay("пт 16.10", [new TimeBusySpan(18 * 60, 18 * 60 + 45, "Pilates для спини")]),
+        new TimeBusyDay("пт 23.10", []),
+        new TimeBusyDay("пт 30.10", [new TimeBusySpan(18 * 60 + 30, 19 * 60 + 30, "Вечірня віньяса")]),
+    ];
+
+    [Fact]
+    public void ASeries_StrikesAChipTakenOnAnyDay_AndFreesOneTakenOnNone()
+    {
+        var cut = RenderField("19:00", busy: Series, duration: 60);
+        cut.Find($"#{Id}").Click();
+
+        var states = TimeFieldTestHelper.Chips(cut, Id).ToDictionary(c => c.TextContent, StateOfChip);
+
+        Assert.Equal("busy", states["18:00"]);
+        Assert.Equal("busy", states["19:15"]);
+        Assert.Equal("free", states["19:30"]);
+        Assert.Equal("free", states["20:00"]);
+    }
+
+    [Fact]
+    public void PressingAChip_TakenOnTwoOfThreeDays_SaysOnWhichDays_AndChangesNothing()
+    {
+        string? emitted = "untouched";
+        var cut = RenderField("19:00", v => emitted = v, busy: Series, duration: 60);
+
+        cut.Find($"#{Id}").Click();
+        TimeFieldTestHelper.Chip(cut, Id, "18:30").Click();
+
+        Assert.Equal("untouched", emitted);
+        Assert.Equal("Taken on 2 of 3 days: пт 16.10 — Pilates для спини; пт 30.10 — Вечірня віньяса", cut.Find(".ftf-err").TextContent.Trim());
+    }
+
+    [Fact]
+    public void TheDaysLine_NamesThree_ThenAnEllipsis()
+    {
+        var days = Enumerable.Range(1, 5).Select(i => new TimeBusyDay($"d{i}", [new TimeBusySpan(18 * 60, 19 * 60, null)])).ToList();
+        var cut = RenderField("19:00", busy: days, duration: 60);
+
+        cut.Find($"#{Id}").Click();
+        TimeFieldTestHelper.Chip(cut, Id, "18:00").Click();
+
+        Assert.Equal("Taken on 5 of 5 days: d1; d2; d3; …", cut.Find(".ftf-err").TextContent.Trim());
+    }
+
+    // ── D52-X42: «Вечір» begins at the host's «Вечір з» ──
+
+    [Fact]
+    public void AHostsEveningFrom_MovesTheEveningTab()
+    {
+        var cut = RenderField("19:00", eveningFrom: 18 * 60);
+        cut.Find($"#{Id}").Click();
+
+        var evening = ChipsUnder(cut, 2);
+
+        Assert.Equal("18:00", evening[0]);
+        Assert.DoesNotContain("17:45", evening);
     }
 }

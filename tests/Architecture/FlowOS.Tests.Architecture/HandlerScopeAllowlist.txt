@@ -6,6 +6,7 @@ GetSealedStudentPresenceQueryHandler	id-addressed
 GetPendingReflectionsForSubjectQueryHandler	id-addressed
 CancelBookingsForCancelledSlotHandler	id-addressed
 CancelOwnVenuelessBookingHandler	id-addressed
+SetVenuelessBookingPaidOnSiteHandler	id-addressed
 CloseWaitlistForCancelledSlotHandler	id-addressed
 ExchangeBookingReturnKeyHandler	id-addressed
 GetBookingsForSlotsQueryHandler	id-addressed
@@ -111,3 +112,12 @@ SetPractitionerFlowOsCalendarHandler	id-addressed
 ReceiveZoomParticipantEventHandler	inbound-webhook
 AdvancePrivacyRequestStepHandler	platform-scope
 NotifyMergeSurvivorHandler	platform-scope
+SupportInboxHandler	platform-scope
+SupportThreadHandler	platform-scope
+CloseSupportThreadHandler	platform-scope
+LinkSupportTaskHandler	platform-scope
+ReplyToSupportThreadHandler	platform-scope
+OperatorCloseSupportThreadHandler	platform-scope
+OperatorLinkSupportTaskHandler	platform-scope
+AttachFeedbackSupportThreadHandler	id-addressed
+GetFeedbackForSupportThreadHandler	id-addressed

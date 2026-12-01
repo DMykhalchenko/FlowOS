@@ -8,8 +8,8 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
-// #2872 — the host starts an in-person terminal (NFC POS) charge against an order/booking: creates the Payment
-// (Pending) and records its operation handle, after refusing outright unless the tenant's connection for that
+// #2872 — the order's payee starts an in-person terminal (NFC POS) charge against an order/booking: creates the Payment
+// (Pending) and records its operation handle, after refusing outright unless the payee's own connection for that
 // terminal is Connected — the same "capability active only when configured" law the online providers enforce
 // (#2870). The order must NOT be fulfilled here — only after the bank confirms (MarkPosChargeCompleted).
 //
@@ -22,6 +22,7 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // untouched rather than expired-in-memory on the scope for whatever commits next.
 public sealed record InitiatePosChargeCommand(
     TenantId TenantId,
+    ConnectionOwner ActingParty,
     PaymentClientId ClientId,
     string OrderId,
     long AmountKopecks,
@@ -56,20 +57,20 @@ public sealed class InitiatePosChargeHandler
             throw new ArgumentException("An operation token is required for this terminal.", nameof(command));
 
         var connection = await _connections
-            // #4544 — this one stays the VENUE's, and that is the ruling rather than an omission. A POS
-            // terminal is a physical card reader standing at the studio's desk (DEC-094 rule 3: taking
-            // money at the studio is the free path, in plastic instead of cash). The money genuinely does
-            // arrive in the venue's terminal; what the owner is owed from it is the rent relationship
-            // between the two parties (#4547), not a rail this module can re-point.
-            .FindAsync(ConnectionOwner.Studio(command.TenantId), command.Provider, cancellationToken)
+            // D52-X49 (#11727, amends #4544) — a terminal belongs to the payee: the studio's phone or desk reader never takes a
+            // practitioner's money, and a practitioner charges on the terminal they connected themselves.
+            .FindAsync(command.ActingParty, command.Provider, cancellationToken)
             .ConfigureAwait(false);
 
         if (connection is not { Status: PaymentProviderConnectionStatus.Connected })
             throw new InvalidOperationException(DomainErrorCodes.Payment.PosProviderNotConnected);
 
         var order = await _orders
-            .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken, command.ClientDisplayName)
+            .EnsureAsync(command.TenantId, command.ActingParty, command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken, command.ClientDisplayName)
             .ConfigureAwait(false);
+
+        // INV-PAY-040 — an order that already exists keeps the payee it was created with, and only that party's terminal charges it.
+        order.EnsureActedOnBy(command.ActingParty);
 
         // #6407 — the #5582 attempt pattern the online rails already use. This used to refuse on ANY row ever
         // recorded under the order ref, so a declined card, a wrong PIN or an abandoned handoff left the order
@@ -96,7 +97,7 @@ public sealed class InitiatePosChargeHandler
         var payment = Payment.Create(
             command.TenantId,
             order.Id,
-            command.ClientId,
+            order.PayerFor(command.ClientId),
             providerOrderRef,
             command.AmountKopecks,
             command.Description,

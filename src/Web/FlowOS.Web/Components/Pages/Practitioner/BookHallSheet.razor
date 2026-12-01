@@ -37,9 +37,10 @@
 
             <ShortSheetRow Label="@Localizer["FindHall.Sheet.Direct"].Value" Value="@SumText" />
             <ShortSheetRow Label="@Localizer["FindHall.Sheet.Confirmation"].Value" Value="@(Hall.Confirmation == ConfirmationMode.Auto ? Localizer["FindHall.Sheet.Auto"].Value : Localizer["FindHall.Sheet.Manual"].Value)" />
-            @if (WizardOn)
+            @if (OffersCreate)
             {
-                @* #8046 — board BookHall's last row: on by default; after the request the event wizard opens with this hall and time. *@
+                @* #8046 — board BookHall's last row: on by default; after the request the event wizard opens with this hall and time. A hall confirmed by hand has no row (board BookHallManual, D52-X45):
+                   there is no rental to put a class in until the host answers, and the confirmation's notification creates it. *@
                 <div class="bh-switch-row">
                     <span class="bh-switch-label" id="bh-create-label">@Localizer["FindHall.Sheet.CreateEvent"]</span>
                     <FlowSwitch Checked="_createEvent" Disabled="@(_busy || _outcome is not null)" aria-labelledby="bh-create-label" OnToggle="@(() => _createEvent = !_createEvent)" />
@@ -96,8 +97,8 @@
     private bool _busy;
     private bool _createEvent = true;
 
-    private bool WizardOn => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard)
-        && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf);
+    private bool OffersCreate => Hall.Confirmation == ConfirmationMode.Auto
+        && FlowOS.Web.Scheduling.HallRentalPrefill.WizardOpensIt(ReleaseGate);
 
     private string Who => $"{Hall.SpaceName} · {FoundHallText.Distance(Hall.DistanceKm, Localizer["FindHall.Metres"].Value, Localizer["FindHall.Kilometres"].Value, CultureInfo.CurrentCulture)}";
 
@@ -163,7 +164,7 @@
         {
             _outcome = await RentHall.RequestAsync(Searcher, OwnStudios, new HallWindow(Hall.LandlordTenantId, Hall.HallId, Start, Minutes), CancellationToken.None);
             await OnBooked.InvokeAsync();
-            if (WizardOn && _createEvent && _outcome.Confirmed)
+            if (OffersCreate && _createEvent && _outcome.Confirmed)
                 Navigation.NavigateTo(FlowOS.Web.Scheduling.HallRentalPrefill.Href(Hall.LandlordTenantId, Hall.HallId, Start, Minutes));
         }
         catch (InvalidOperationException ex)

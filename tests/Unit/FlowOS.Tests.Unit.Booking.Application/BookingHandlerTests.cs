@@ -201,7 +201,7 @@ public sealed class BookingHandlerTests
         var freshlyMintedClientId = ClientId.New();
 
         var dto = await handler.HandleAsync(
-            new CreateBookingCommand(Tenant, freshlyMintedClientId, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStatusIsBookingOpen: true, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1), BookerEmailNotConfirmed: true, BookerHasVerifiedPhone: true),
+            new CreateBookingCommand(Tenant, freshlyMintedClientId, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStatusIsBookingOpen: true, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)),
             CancellationToken.None);
 
         Assert.Equal("Confirmed", dto.Status);

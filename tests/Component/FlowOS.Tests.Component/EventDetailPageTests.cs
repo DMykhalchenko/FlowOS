@@ -55,6 +55,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     private readonly FakeAttendanceAdminClient _attendanceClient = new();
     private FakeEventDetailClient? _fake;
     private FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode? _hybridMyMode;
+    private bool _myBookingByActor;
 
     private void UseClient(
         EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false,
@@ -75,6 +76,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             OnlineJoin = onlineJoin ?? FlowOS.Web.Booking.OnlineJoinResult.NotAvailable,
             OnlineRoom = onlineRoom,
             MyMode = _hybridMyMode,
+            // Read when the page resolves the client, so a test may set the field after UseClient.
+            BookingByActor = () => _myBookingByActor,
         });
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
@@ -1219,6 +1222,720 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Book" or "Join waitlist" or "Reschedule" or "Conduct" or "Duplicate" or "Back");
     }
 
+    // #10828 layer 3g (D52-X43, boards EventOwnerSolo / DeskEventOwnerSolo) — the owner of a class that has NO studio is shown the owner view in the form of her own class, not the old body: no space name, no row of
+    // herself, the typed place on the date line, and the dock keeps what is wired for such a class.
+    [Fact]
+    public void TheOwnerOfAClassWithNoStudio_SeesHerOwnClassView_NotTheOldBody()
+    {
+        var id = Guid.NewGuid();
+        var ownerActorId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Йога в парку", StartUtc: Upcoming, EndUtc: Upcoming.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: "Олена Коваль", InstructorActorId: null,
+            Capacity: 8, Booked: 1, Status: "BookingOpen", HallName: null, PriceKopecks: null,
+            OwnerActorId: ownerActorId, Location: "Парк Шевченка"));
+        var roster = new FlowOS.Web.Booking.ClassRosterView(
+            FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace, 8, 1, 0, 0, 0, 0, null,
+            [new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Анна Мороз", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.None, null)], []);
+        Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient>(_ => new FakeOwnClassRosterClient(roster));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".ev-hero, .ev-where"));
+        Assert.Empty(cut.FindAll(".eov-face--leader"));
+        Assert.Contains("Your class", cut.Find(".eov-eyebrow").TextContent);
+        Assert.Contains("Парк Шевченка", cut.Find(".eov-when").TextContent);
+        Assert.Contains("Анна Мороз", cut.Find(".eov").TextContent);
+        // A class with no price has no sum cell: three numbers, not four.
+        Assert.Equal(3, cut.FindAll(".eov-strip .eov-cell").Count);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Contains(dock.AllKeys(), k => k.Label == "Edit");
+    }
+
+    // #11577 layer 1 (board EventOwnerSolo) — «+ Додати» in the heading of «Записані» of her own class: it opens the sheet of HER students, with no phone door and no space in the footnote, and books the ticked one.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderOwnClass(FakeLeaderAddClient fake)
+    {
+        var id = Guid.NewGuid();
+        var ownerActorId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Йога в парку", StartUtc: Upcoming, EndUtc: Upcoming.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: "Олена Коваль", InstructorActorId: null,
+            Capacity: 8, Booked: 1, Status: "BookingOpen", HallName: null, PriceKopecks: null,
+            OwnerActorId: ownerActorId, Location: "Парк Шевченка"));
+        var roster = new FlowOS.Web.Booking.ClassRosterView(
+            FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace, 8, 1, 0, 0, 0, 0, null,
+            [new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Анна Мороз", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.None, null)], []);
+        Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient>(_ => new FakeOwnClassRosterClient(roster));
+        Services.AddScoped<FlowOS.Web.Booking.ILeaderAddClient>(_ => fake);
+        JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+    }
+
+    [Fact]
+    public void TheOwnerOfAClassWithNoStudio_AddsFromHerOwnStudents_WithNoPhoneTab()
+    {
+        var fake = new FakeLeaderAddClient(students: [Own("Олена Коваль")], spaceName: string.Empty, phoneAllowed: false);
+        var cut = RenderOwnClass(fake);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.eov-add")));
+        Assert.True(fake.RefusalCalls >= 1);
+        cut.Find("button.eov-add").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Олена Коваль", cut.Find(".la").TextContent));
+        Assert.Empty(cut.FindAll(".la .flow-segmented, .la-phone, .la-foot"));
+    }
+
+    // Found live as vstand.solo (#11577): with nobody in her list the sheet said «Запишіть людину за телефоном» — a door that does not exist for a class with no studio.
+    [Fact]
+    public void TheOwnersEmptyList_DoesNotSendHerToAPhoneDoorThatIsNotThere()
+    {
+        var cut = RenderOwnClass(new FakeLeaderAddClient(students: [], spaceName: string.Empty, phoneAllowed: false));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.eov-add")));
+        cut.Find("button.eov-add").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("appear here", cut.Find(".la-empty").TextContent));
+        Assert.DoesNotContain("phone", cut.Find(".la-empty").TextContent);
+    }
+
+    // #11577 layer 2 (board EventOwnerSolo) — «Розсилка · Змінити · Скасувати»: her own class has «Розсилка» FIRST, it opens the step through her own client (no space, no tenant), and the dock sends once there is text.
+    [Fact]
+    public async Task TheOwnerOfAClassWithNoStudio_HasBroadcastFirst_AndSendsToHerBookedPeopleAsHerself()
+    {
+        var broadcast = new FakeOwnClassBroadcastClient(recipients: 2);
+        Services.AddScoped<FlowOS.Web.Conversations.IOwnClassBroadcastClient>(_ => broadcast);
+        // The step injects both clients; this class has no studio, so the studio one must never be asked.
+        var studio = new FakeSendToBooked(withAccount: 9, withoutAccount: 9);
+        Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => studio);
+        var cut = RenderOwnClass(new FakeLeaderAddClient());
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Broadcast"));
+        Assert.Equal(["Broadcast", "Edit", "Cancel"], dock.AllKeys().Select(k => k.Label).Where(l => l is "Broadcast" or "Edit" or "Cancel"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Broadcast").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal("2 people", cut.Find(".wtb-to-count").TextContent));
+        Assert.Empty(cut.FindAll(".wtb-noaccount"));
+        cut.Find(".wtb-field").Input("Завтра беремо килимки");
+        cut.WaitForAssertion(() => Assert.True(dock.AllKeys().First(k => k.Label == "Send to 2 people").Enabled));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Send to 2 people").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal("Sent to 2 people", cut.Find(".wtb-outcome").TextContent));
+        Assert.Equal(["Завтра беремо килимки"], broadcast.Sent);
+        Assert.Equal(0, studio.Sends);
+    }
+
+    // #11577 (boards PayOnSiteSolo / DeskPayOnSiteSolo, D52-X43a) — a seat of her own PRICED class that is not marked offers «на місці»; it opens «Прийняти оплату» with the person, the class's price and ONE way,
+    // and the dock's «Відмітити» marks it through her own client.
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, FakeOwnClassPaymentClient Pay, Guid BookingId) RenderOwnClassWithAnUnpaidSeat(long? price)
+    {
+        var id = Guid.NewGuid();
+        var ownerActorId = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Йога в парку", StartUtc: Upcoming, EndUtc: Upcoming.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: "Олена Коваль", InstructorActorId: null,
+            Capacity: 8, Booked: 1, Status: "BookingOpen", HallName: null, PriceKopecks: price,
+            OwnerActorId: ownerActorId, Location: "Парк Шевченка"));
+        var roster = new FlowOS.Web.Booking.ClassRosterView(
+            FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace, 8, 1, 0, 0, 0, 0, price is > 0 ? 0 : null,
+            [new FlowOS.Web.Booking.ClassRosterRow(bookingId, Guid.NewGuid(), "Тетяна Гнатюк", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.None, null)], []);
+        Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient>(_ => new FakeOwnClassRosterClient(roster));
+        var pay = new FakeOwnClassPaymentClient(FlowOS.Web.Booking.OwnClassPayResult.Marked);
+        Services.AddScoped<FlowOS.Web.Booking.IOwnClassPaymentClient>(_ => pay);
+        JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+        return (cut, pay, bookingId);
+    }
+
+    [Fact]
+    public async Task AnUnpaidSeatOfHerPricedClass_OffersOnTheSpot_OpensTheStep_AndTheDockMarksIt()
+    {
+        var (cut, pay, bookingId) = RenderOwnClassWithAnUnpaidSeat(price: 30_000);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.eov-pay--tap")));
+        Assert.Contains("unpaid", cut.Find(".eov-row .eov-badge--owed").TextContent);
+
+        cut.Find("button.eov-pay--tap").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Тетяна Гнатюк", cut.Find(".ocp-name").TextContent);
+            Assert.Contains("300", cut.Find(".ocp-sum-value").TextContent);
+            Assert.Single(cut.FindAll(".ocp-way"));
+            Assert.Contains("Cash", cut.Find(".ocp-way").TextContent);
+            Assert.True(dock.AllKeys().Single(k => k.Label == "Mark").Enabled);
+        });
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Mark").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ocp")));
+        Assert.Equal([bookingId], pay.Marked.Select(m => m.BookingId));
+        Assert.Contains("Marked as paid.", cut.Markup);
+    }
+
+    // A free class carries no mark (#5622): there is nothing to tap.
+    [Fact]
+    public void AFreeClass_OffersNoOnTheSpot()
+    {
+        var (cut, _, _) = RenderOwnClassWithAnUnpaidSeat(price: null);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-row")));
+        Assert.Empty(cut.FindAll("button.eov-pay--tap"));
+        Assert.Empty(cut.FindAll(".eov-badge--owed"));
+    }
+
+    // #11577 layer 5 (board EventOwnerSolo, keys «Розсилка · Змінити · Скасувати») — «Скасувати» of her own class that has no studio is a step of the sheet, not the edit page: the question, the reason that the
+    // confirm waits for, and the cancel sent under NO tenant (the booked are told by the outbox, which a live pass as vstand.solo confirmed: every active booking cancelled, one notice each).
+    [Fact]
+    public async Task CancellingHerOwnClassWithNoStudio_IsAStepOfTheSheet_AndSendsTheReasonUnderNoTenant()
+    {
+        var cut = RenderOwnClass(new FakeLeaderAddClient());
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Cancel"));
+        Assert.Equal(["Broadcast", "Edit", "Cancel"], dock.AllKeys().Select(k => k.Label).Where(l => l is "Broadcast" or "Edit" or "Cancel"));
+
+        await OpenTheCancelStepAsync(cut);
+
+        Assert.Contains("Cancel this class?", cut.Markup);
+        // The class has no order, so nothing is recorded as owed back and the line must not say so (found live as vstand.solo).
+        Assert.Contains("the people booked will be notified", cut.Markup);
+        Assert.DoesNotContain("owed back", cut.Markup);
+        Assert.False(DockKeys[1].Enabled);
+        await cut.InvokeAsync(() => cut.Find("input.ev-reason").Input("Teacher is ill"));
+        cut.WaitForAssertion(() => Assert.True(DockKeys[1].Enabled));
+        Assert.Empty(_fake!.CancelledClasses);
+
+        await cut.InvokeAsync(DockKeys[1].OnClick.InvokeAsync);
+
+        var call = Assert.Single(_fake!.CancelledClasses);
+        Assert.Null(call.Tenant);
+        Assert.Equal("Teacher is ill", call.Reason);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fcs")));
+    }
+
+    [Fact]
+    public void WhenHerOwnClassCannotTakeMore_PressingAddSaysWhy_AndOpensNoSheet()
+    {
+        var cut = RenderOwnClass(new FakeLeaderAddClient(refusal: "booking.class_is_full"));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.eov-add")));
+        cut.Find("button.eov-add").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("The class is full.", cut.Find(".eov").TextContent));
+        Assert.Empty(cut.FindAll(".la"));
+    }
+
+    // #11584 (boards EventOwnerSoloDraft / Cancelled / Past, D52-X43) — a draft, a cancelled and a finished class of hers have their own state in the owner view, not the old body: the eyebrow, what the board draws
+    // under the date line, and the keys the domain still accepts.
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, ShellDockState Dock) RenderOwnClassState(string status, bool finished, long? price = null, bool seatPaid = true)
+    {
+        var id = Guid.NewGuid();
+        var ownerActorId = Guid.NewGuid();
+        var start = finished ? StartedClass : Upcoming;
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Йога в парку", StartUtc: start, EndUtc: start.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: "Олена Коваль", InstructorActorId: null,
+            Capacity: 8, Booked: 0, Status: status, HallName: null, PriceKopecks: price,
+            OwnerActorId: ownerActorId, Location: "Парк Шевченка"));
+        var marked = price is not null && seatPaid ? FlowOS.Web.Components.Shared.BookingPaymentMark.Paid : FlowOS.Web.Components.Shared.BookingPaymentMark.None;
+        var rows = status == "Cancelled"
+            ? new List<FlowOS.Web.Booking.ClassRosterRow>()
+            : [new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Анна Мороз", false, "Confirmed", null, marked, null, PaidKopecks: price ?? 0)];
+        Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient>(_ => new FakeOwnClassRosterClient(new FlowOS.Web.Booking.ClassRosterView(
+            FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace, 8, rows.Count, 0, price is not null && seatPaid ? rows.Count : 0, 0, 0, price is not null ? (seatPaid ? price * rows.Count : 0) : null, rows, [])));
+        JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("bringIntoView", _ => true).SetVoidResult();
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        return (cut, dock);
+    }
+
+    // #11698 (boards EventOwnerRented / DeskEventOwnerRented / EventOwnerRentedDraft) — the owner of a class held in a hall she rents is shown the view of her own class, with «hall · space» as the place;
+    // she acts on it as a person, under no tenant, although the class carries the studio's.
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, ShellDockState Dock, FakeOwnClassRosterClient Rosters, Guid SlotId) RenderRentedOwnClass(
+        string status = "BookingOpen", bool answers = true, bool viewerIsOwner = true, bool draftNotPlacedYet = false, EventAccessResult? access = null, bool ended = false, FakeWalkInPaymentClient? pay = null, FlowOS.Web.Booking.IOwnClassRosterClient? reads = null,
+        EventDetailIntent intent = EventDetailIntent.None, Guid? intentBooking = null)
+    {
+        var start = ended ? Upcoming.AddDays(-14) : Upcoming;
+        var id = Guid.NewGuid();
+        var ownerActorId = Guid.NewGuid();
+        var studio = Guid.NewGuid();
+        const string place = "Камерний зал · Простір Дихання";
+        // The owner is also the class's instructor: the leader's doors (the roster, «+ Додати», «Не зможете прийти?») must not take her.
+        UseClient(draftNotPlacedYet
+            ? new EventDetailViewModel(
+                SlotId: id, Title: "Ранкова йога", StartUtc: Upcoming, EndUtc: Upcoming.AddHours(1),
+                StudioName: string.Empty, TenantId: null, InstructorDisplayName: "Олена Коваль", InstructorActorId: null,
+                Capacity: 10, Booked: 0, Status: status, HallName: null, PriceKopecks: 30_000, OwnerActorId: ownerActorId, RentedPlace: place)
+            : new EventDetailViewModel(
+                SlotId: id, Title: "Ранкова йога", StartUtc: start, EndUtc: start.AddHours(1),
+                StudioName: "Простір Дихання", TenantId: studio, InstructorDisplayName: "Олена Коваль", InstructorActorId: ownerActorId,
+                Capacity: 10, Booked: 1, Status: status, HallName: "Камерний зал", PriceKopecks: 30_000, StudioSlug: "dykhannia",
+                RentedOwnerActorId: ownerActorId, RentedPlace: place));
+        // Registered after UseClient, which registers the null one.
+        if (pay is not null)
+            Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => pay);
+        var rosters = new FakeOwnClassRosterClient(answers
+            ? new FlowOS.Web.Booking.ClassRosterView(
+                FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace, 10, 1, 0, 0, 0, 0, 0,
+                [
+                    new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Тетяна Гнатюк", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.AwaitingPayment, null),
+                    // A seat that owes nothing (free when booked, a trial, a membership visit) carries no mark.
+                    new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Анна Мороз", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.None, null),
+                ], [])
+            : null);
+        Services.AddScoped(_ => reads ?? rosters);
+        Services.AddScoped<FlowOS.Web.Booking.ILeaderAddClient>(_ => new FakeLeaderAddClient(students: [], spaceName: string.Empty, phoneAllowed: false));
+        // The access an instructor of the class is given, so «Не зможете прийти?» would be offered to her as a leader.
+        Services.AddSingleton(Substitute.For<ISubstitutionClient>());
+        UseFollowerDetail(access ?? LeaderAccess);
+        JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("bringIntoView", _ => true).SetVoidResult();
+
+        var viewer = viewerIsOwner ? ownerActorId : Guid.NewGuid();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(viewer))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true).Add(p => p.Intent, intent).Add(p => p.IntentBookingId, intentBooking)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        return (cut, dock, rosters, id);
+    }
+
+    [Fact]
+    public void TheOwnerOfAClassInARentedHall_SeesHerOwnClassView_WithTheHallAndSpaceAsThePlace()
+    {
+        var (cut, dock, _, _) = RenderRentedOwnClass();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".ev-hero, .ev-where, .eov-face--leader, [data-testid=leader-cannot-come]"));
+        var eyebrow = cut.Find(".eov-eyebrow").TextContent;
+        Assert.Contains("Your class", eyebrow);
+        Assert.DoesNotContain("Простір Дихання", eyebrow);
+        Assert.EndsWith("· Камерний зал · Простір Дихання", cut.Find(".eov-when").TextContent);
+        Assert.Equal(["Broadcast", "Edit", "Cancel"], dock.AllKeys().Select(k => k.Label).ToArray());
+        Assert.Single(cut.FindAll("button.eov-add"));
+        // A seat here is paid through an order: «не оплачено» stands only on a seat whose order is owed, and the mark of a class with no studio is not offered.
+        var owed = Assert.Single(cut.FindAll(".eov-row"), row => row.QuerySelector(".eov-badge--owed") is not null);
+        Assert.Contains("Тетяна Гнатюк", owed.TextContent);
+        Assert.Equal(2, cut.FindAll(".eov-row").Count);
+        Assert.Same(owed, Assert.Single(cut.FindAll("button.eov-pay--tap")).ParentElement);
+    }
+
+    // #11720 — «Дублювати» of a finished or cancelled class of her own in a hall she rents opens the WIZARD (it can take the rented hall), where the flat create form could only hold an address;
+    // with the personal path off it goes where it always went.
+    [Theory]
+    [InlineData(true, "BookingOpen", true, "/admin/schedule/new?from=")]
+    [InlineData(true, "Cancelled", false, "/admin/schedule/new?from=")]
+    [InlineData(false, "BookingOpen", true, "/practitioner/events/new?from=")]
+    public async Task TheDuplicateKeyOfAClassInARentedHall_OpensTheWizard_OnlyWithThePersonalPathOn(bool personalPathOn, string status, bool ended, string expectedPath)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(personalPathOn
+            ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf)
+            : new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard));
+
+        var (cut, dock, _, slotId) = RenderRentedOwnClass(status: status, ended: ended);
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Duplicate"));
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Duplicate").OnClick.InvokeAsync());
+
+        Assert.EndsWith($"{expectedPath}{slotId}", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // The access an owner who is not the instructor gets when she follows the space of the hall: «follows only».
+    [Fact]
+    public void AnOwnerWhoFollowsTheSpaceOfTheHall_StillSeesHerOwnClass_NotTheFollowersSheet()
+    {
+        var (cut, dock, _, _) = RenderRentedOwnClass(access: FollowsOnly);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".efv"));
+        Assert.Equal(["Broadcast", "Edit", "Cancel"], dock.AllKeys().Select(k => k.Label).ToArray());
+    }
+
+    [Fact]
+    public async Task TheOwnerOfAClassInARentedHall_CancelsItAsHerself_AndIsToldTheMoneyIsOwedBack()
+    {
+        var (cut, dock, _, slotId) = RenderRentedOwnClass();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Cancel"));
+
+        await OpenTheCancelStepAsync(cut);
+        Assert.Contains("owed back", cut.Markup);
+        await cut.InvokeAsync(() => cut.Find("input.ev-reason").Input("Teacher is ill"));
+        cut.WaitForAssertion(() => Assert.True(DockKeys[1].Enabled));
+        await cut.InvokeAsync(DockKeys[1].OnClick.InvokeAsync);
+
+        var call = Assert.Single(_fake!.CancelledClasses);
+        Assert.Null(call.Tenant);
+        Assert.Equal(slotId, call.SlotId);
+        // The list of paid bookings is the studio's view, with its clients' names: it is not read for a renter.
+        Assert.Empty(_fake.PaidBookingReads);
+        Assert.Empty(cut.FindAll(".ev-paid-head"));
+    }
+
+    [Fact]
+    public async Task TheOwnerOfAClassInARentedHall_ChangesItOnHerOwnEditPage()
+    {
+        var (cut, dock, _, slotId) = RenderRentedOwnClass();
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Edit").OnClick.InvokeAsync());
+
+        Assert.EndsWith($"/practitioner/events/{slotId}/edit", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task TheOwnerOfAClassInARentedHall_WritesToTheBookedAsHerself()
+    {
+        var broadcast = new FakeOwnClassBroadcastClient(recipients: 1);
+        Services.AddScoped<FlowOS.Web.Conversations.IOwnClassBroadcastClient>(_ => broadcast);
+        var studio = new FakeSendToBooked(withAccount: 9, withoutAccount: 9);
+        Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => studio);
+        var (cut, dock, _, _) = RenderRentedOwnClass();
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Broadcast").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal(1, broadcast.Previews));
+        Assert.Empty(cut.FindAll(".wtb-noaccount"));
+        Assert.Equal(0, studio.Sends);
+    }
+
+    // #11718 (owner 29.11) — the renter of the hall a moved class is held in chooses its new time, inside what she rents: the key is hers, and it opens the form on her own page for the class.
+    [Fact]
+    public async Task AMovedClassInARentedHall_OffersTheRenterTheNewTimeKey_AndKeepsItsOtherKeys()
+    {
+        var (cut, dock, _, slotId) = RenderRentedOwnClass(status: "MovedPending");
+
+        var keys = dock.AllKeys().ToArray();
+        Assert.Equal(4, keys.Length);
+        var newTime = Assert.Single(keys, k => k.IconName == "swap");
+        Assert.Equal(["Broadcast", "Edit", "Cancel"], keys.Where(k => k != newTime).Select(k => k.Label).ToArray());
+
+        await cut.InvokeAsync(() => newTime.OnClick.InvokeAsync());
+        Assert.EndsWith($"/practitioner/events/{slotId}/edit?newTime=1", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // The key is for a class that is waiting for its time: a class of the same rented hall that is simply open has none.
+    [Fact]
+    public void AnOpenClassInARentedHall_OffersNoNewTimeKey()
+    {
+        var (_, dock, _, _) = RenderRentedOwnClass();
+
+        Assert.DoesNotContain(dock.AllKeys(), k => k.IconName == "swap");
+    }
+
+    // #11698 layer 4 (boards PayOnSiteRented / DeskPayOnSiteRented, D52-X48 / X49) — the unpaid seat of her class in a rented hall offers «на місці», which opens «Прийняти оплату» of that booking: her own payment
+    // step, not the mark of a class with no studio. A seat that owes nothing offers nothing.
+    private static FakeWalkInPaymentClient RentedSeatPayment() => new()
+    {
+        NextRequest = new(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 30_000, HasOnlineRail: true, PractitionerPayee: true),
+    };
+
+    [Fact]
+    public async Task AnUnpaidSeatOfHerRentedClass_OpensHerPayStep_ForThatBooking()
+    {
+        var pay = RentedSeatPayment();
+        var (cut, dock, rosters, _) = RenderRentedOwnClass(pay: pay);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.eov-pay--tap")));
+        Assert.Contains("Тетяна Гнатюк", cut.Find("button.eov-pay--tap").ParentElement!.TextContent);
+
+        await cut.InvokeAsync(() => cut.Find("button.eov-pay--tap").Click());
+
+        cut.WaitForAssertion(() => Assert.Equal("Тетяна Гнатюк", cut.Find(".ev-pay-name").TextContent));
+        Assert.Equal("Take payment", cut.Find(".ev-pay-eyebrow").TextContent);
+        Assert.StartsWith("Ранкова йога · ", cut.Find(".ev-pay-about").TextContent);
+        Assert.Contains("single class · you can change it", cut.Markup);
+        Assert.DoesNotContain("during close", cut.Markup);
+        Assert.Equal(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(rosters.Answer!.Rows[0].BookingId), pay.RequestedSubject);
+        // No terminal of her own: QR and cash only (D52-X49).
+        Assert.Equal(2, cut.FindAll("button.ev-paymethod").Count);
+        Assert.Equal(["Cancel", "Next"], dock.AllKeys().Select(k => k.Label).ToArray());
+    }
+
+    // #11704 (D52-X47) — «Прийняти оплату» of her own «не оплачено» row in «Потребує дії» opens the same step as «на місці» of the seat. With the release flag off the class is not drawn as hers (the list answers
+    // nothing), and the money is still hers: the step opens all the same, and the payment client decides who may take it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HerUnpaidRow_OpensThePayStepOfThatBooking(bool listAnswers)
+    {
+        var pay = RentedSeatPayment();
+        pay.NextRequest = pay.NextRequest! with { PayerName = "Неля Унич" };
+        var booking = Guid.NewGuid();
+
+        var (cut, _, _, _) = RenderRentedOwnClass(pay: pay, answers: listAnswers, intent: EventDetailIntent.AcceptPayment, intentBooking: booking);
+
+        cut.WaitForAssertion(() => Assert.Equal("Take payment", cut.Find(".ev-pay-eyebrow").TextContent));
+        Assert.Equal(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(booking), pay.RequestedSubject);
+        // The booking of the row is not on the list (or there is no list): the person is still named.
+        cut.WaitForAssertion(() => Assert.Equal("Неля Унич", cut.Find(".ev-pay-name").TextContent));
+    }
+
+    [Fact]
+    public async Task TheUnpaidRowsIntent_OpensNothingForSomebodyElse()
+    {
+        var pay = RentedSeatPayment();
+
+        var (cut, _, _, _) = RenderRentedOwnClass(pay: pay, viewerIsOwner: false, intent: EventDetailIntent.AcceptPayment, intentBooking: Guid.NewGuid());
+        await cut.InvokeAsync(() => { });
+
+        Assert.Empty(cut.FindAll(".ev-pay-eyebrow"));
+        Assert.Null(pay.RequestedSubject);
+    }
+
+    [Fact]
+    public async Task CashForARentedSeat_IsRecorded_AndHerOwnListIsReadAgain()
+    {
+        var pay = RentedSeatPayment();
+        var studioList = new FakeClassRosterClient(null);
+        Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => studioList);
+        var (cut, dock, rosters, _) = RenderRentedOwnClass(pay: pay);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.eov-pay--tap")));
+        await cut.InvokeAsync(() => cut.Find("button.eov-pay--tap").Click());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
+
+        await cut.InvokeAsync(() => cut.FindAll("button.ev-paymethod").Last().Click());
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Next").OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.Equal(30_000, pay.CashAmount));
+        Assert.Equal(pay.RequestedSubject, pay.CashSubject);
+
+        var reads = rosters.Calls;
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Done").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Equal(reads + 1, rosters.Calls);
+        Assert.Equal(0, studioList.Calls);
+    }
+
+    // The list read after «Done» belongs to the class it was asked for: a person who opened another class meanwhile keeps that one's list.
+    [Fact]
+    public async Task AListReadThatLandsAfterAnotherClassWasOpened_IsDropped()
+    {
+        static FlowOS.Web.Booking.ClassRosterView ListOf(string name) => new(
+            FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace, 10, 1, 0, 0, 0, 0, 0,
+            [new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), name, false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.AwaitingPayment, null)], []);
+
+        var slow = new TaskCompletionSource<FlowOS.Web.Booking.ClassRosterView?>();
+        var answers = new Queue<Task<FlowOS.Web.Booking.ClassRosterView?>>(
+            [Task.FromResult<FlowOS.Web.Booking.ClassRosterView?>(ListOf("Тетяна Гнатюк")), slow.Task, Task.FromResult<FlowOS.Web.Booking.ClassRosterView?>(ListOf("Анна Мороз"))]);
+        var reads = Substitute.For<FlowOS.Web.Booking.IOwnClassRosterClient>();
+        reads.GetAsync(Arg.Any<Guid>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(_ => answers.Dequeue());
+        var (cut, dock, _, _) = RenderRentedOwnClass(pay: RentedSeatPayment(), reads: reads);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.eov-pay--tap")));
+        await cut.InvokeAsync(() => cut.Find("button.eov-pay--tap").Click());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
+
+        var left = cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Cancel").OnClick.InvokeAsync());
+        var detail = cut.FindComponent<EventDetail>();
+        await cut.InvokeAsync(() => detail.Instance.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(EventDetail.SlotId)] = Guid.NewGuid() })));
+        cut.WaitForAssertion(() => Assert.Contains("Анна Мороз", cut.Find(".eov").TextContent));
+
+        slow.SetResult(ListOf("Тетяна Гнатюк"));
+        await left;
+
+        cut.WaitForAssertion(() => Assert.Contains("Анна Мороз", cut.Find(".eov").TextContent));
+        Assert.DoesNotContain("Тетяна Гнатюк", cut.Find(".eov").TextContent);
+        Assert.Empty(answers);
+    }
+
+    // Board EventOwnerRentedPast: after the class the unpaid seat still offers «на місці», and a sealed class keeps her list — «Хто прийшов» would leave the money with no door.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFinishedRentedClass_StillOffersToTakeTheUnpaidSeat(bool sealedAttendance)
+    {
+        if (sealedAttendance)
+            Services.AddScoped<FlowOS.Web.Profile.IPastClassClient>(_ => new FakePastClassClient(new FlowOS.Web.Profile.PastClassDto(1, null)));
+        var (cut, _, _, _) = RenderRentedOwnClass(ended: true, pay: RentedSeatPayment());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=eov-own-past-strip]")));
+        Assert.Empty(cut.FindAll("[data-testid=eov-came-row]"));
+        Assert.Equal(2, cut.FindAll(".eov-row").Count);
+        Assert.Single(cut.FindAll("button.eov-pay--tap"));
+    }
+
+    [Fact]
+    public void WhenTheOwnRosterRefuses_TheRentedClassKeepsTheBodyItHadBefore()
+    {
+        var (cut, dock, rosters, _) = RenderRentedOwnClass(answers: false);
+
+        Assert.True(rosters.Calls >= 1);
+        Assert.Empty(cut.FindAll(".eov"));
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Edit" or "Cancel");
+    }
+
+    [Fact]
+    public void AnotherPerson_IsNeverAskedForTheOwnRoster_OfARentedClass()
+    {
+        var (cut, _, rosters, _) = RenderRentedOwnClass(viewerIsOwner: false);
+
+        Assert.Equal(0, rosters.Calls);
+        Assert.Empty(cut.FindAll(".eov"));
+    }
+
+    // An owner who also hosts the space keeps the host's own view: the class is read under the space she runs.
+    [Fact]
+    public void AnOwnerWhoHostsTheSpace_IsNotAskedForTheOwnRoster()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var ownerActorId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId) with { RentedOwnerActorId = ownerActorId });
+        UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster());
+        var rosters = new FakeOwnClassRosterClient(OwnerLeadsRoster());
+        Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient>(_ => rosters);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(ownerActorId, tenantId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Equal(0, rosters.Calls);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheDraftOfHerClassInARentedHall_SaysWhere_AndOpensAsHerself(bool notPlacedYet)
+    {
+        var (cut, dock, _, slotId) = RenderRentedOwnClass(status: "Draft", draftNotPlacedYet: notPlacedYet);
+
+        var facts = cut.Find(".eov-facts").TextContent;
+        Assert.Contains("Камерний зал · Простір Дихання", facts);
+        Assert.Equal(["Edit", "Open booking"], dock.AllKeys().Select(k => k.Label).ToArray());
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Open booking").OnClick.InvokeAsync());
+
+        var opened = Assert.Single(_fake!.OpenedClasses);
+        Assert.Null(opened.Tenant);
+        Assert.Equal(slotId, opened.SlotId);
+    }
+
+    // #11644 (D52-S8, boards EventOwnerSolo / EventOwner) — «Поділитися» ends the head line of the owner's sheet of a class that can still be booked, and hands the system share sheet the class's PUBLIC page:
+    // /events/{slot}/book for a class with no studio, /s/{slug}/book/{slot} for a studio's. A draft, a cancelled class, a class that has begun and a studio with no public slug have no page to send people to.
+    private ShareProbe SetupShare()
+    {
+        var module = JSInterop.SetupModule($"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.Setup<string>("shareOrCopy", _ => true).SetResult("shared");
+        return new ShareProbe(module);
+    }
+
+    private sealed record ShareProbe(BunitJSModuleInterop Module)
+    {
+        public string? SharedUrl => Module.Invocations["shareOrCopy"] is { Count: 1 } calls ? calls[0].Arguments[0] as string : null;
+    }
+
+    [Fact]
+    public void TheOwnerOfAClassWithNoStudio_SharesItsPublicPage_FromTheEndOfTheHeadLine()
+    {
+        var share = SetupShare();
+        var (cut, _) = RenderOwnClassState("BookingOpen", finished: false);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-head .eov-share")));
+        cut.Find(".eov-share").Click();
+
+        cut.WaitForAssertion(() => Assert.NotNull(share.SharedUrl));
+        Assert.Matches("^https?://[^/]+/events/[0-9a-f-]{36}/book$", share.SharedUrl);
+    }
+
+    private (Guid SlotId, IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut) RenderStudioOwnerView(string? slug)
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", tenantId, "Олена Коваль", null, 12, 2, "BookingOpen", "Світлий зал", 30000, StudioSlug: slug));
+        UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster());
+        return (id, RenderAsHost(id, tenantId));
+    }
+
+    [Fact]
+    public void TheHostOfAStudiosClass_SharesTheStudiosBookingPageOfIt()
+    {
+        var share = SetupShare();
+        var (id, cut) = RenderStudioOwnerView("my-studio");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-head .eov-share")));
+        cut.Find(".eov-share").Click();
+
+        cut.WaitForAssertion(() => Assert.NotNull(share.SharedUrl));
+        Assert.EndsWith($"/s/my-studio/book/{id}", share.SharedUrl);
+    }
+
+    [Theory]
+    [InlineData("Draft", false)]
+    [InlineData("Cancelled", false)]
+    [InlineData("BookingOpen", true)]
+    public void AClassThatCannotBeBooked_HasNoShareKey(string status, bool begun)
+    {
+        SetupShare();
+        var (cut, _) = RenderOwnClassState(status, finished: begun);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".eov-share"));
+    }
+
+    [Fact]
+    public void TheHostOfAStudioWithNoPublicSlug_HasNoShareKey()
+    {
+        SetupShare();
+        var (_, cut) = RenderStudioOwnerView(slug: null);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".eov-share"));
+    }
+
+    [Fact]
+    public void TheDraftOfHerClassWithNoStudio_ShowsTheFactsAndTheNote_NoNumbersNoList_AndTheKeysChangeAndOpen()
+    {
+        var (cut, dock) = RenderOwnClassState("Draft", finished: false, price: 30_000);
+
+        Assert.Single(cut.FindAll(".eov"));
+        Assert.Equal("Draft · only you see it", cut.Find(".eov-eyebrow").TextContent);
+        var facts = cut.Find(".eov-facts").TextContent;
+        Assert.Contains("Парк Шевченка", facts);
+        Assert.Contains("300", facts);
+        Assert.DoesNotContain("Leads", facts);
+        Assert.Contains("not published", cut.Find(".eov-plate").TextContent);
+        Assert.Empty(cut.FindAll(".eov-strip, .eov-row"));
+        Assert.Equal(["Edit", "Open booking"], dock.AllKeys().Select(k => k.Label).ToArray());
+    }
+
+    [Fact]
+    public void TheCancelledClassOfHerWithNoStudio_ShowsNoNumbersNoList_AndOnlyDuplicate()
+    {
+        var (cut, dock) = RenderOwnClassState("Cancelled", finished: false);
+
+        Assert.Equal("Your class · cancelled", cut.Find(".eov-eyebrow").TextContent);
+        Assert.Single(cut.FindAll(".eov-dot--cancelled"));
+        Assert.Empty(cut.FindAll(".eov-strip, .eov-row, .eov-facts, .eov-plate"));
+        Assert.Equal(["Duplicate"], dock.AllKeys().Select(k => k.Label).ToArray());
+    }
+
+    [Fact]
+    public void TheFinishedClassOfHerWithNoStudio_ShowsBookedPaidAndSum_NoQueueNoAddNoTap_AndBroadcastAndDuplicate()
+    {
+        var (cut, dock) = RenderOwnClassState("BookingOpen", finished: true, price: 30_000, seatPaid: false);
+
+        Assert.Equal("Your class · finished", cut.Find(".eov-eyebrow").TextContent);
+        var strip = cut.Find("[data-testid=eov-own-past-strip]");
+        Assert.Equal(3, strip.QuerySelectorAll(".eov-cell").Length);
+        Assert.DoesNotContain("queue", strip.TextContent);
+        Assert.Contains("booked", strip.TextContent);
+        Assert.Contains("paid", strip.TextContent);
+        Assert.Contains("Анна Мороз", cut.Find(".eov").TextContent);
+        Assert.Contains("unpaid", cut.Find(".eov").TextContent);
+        Assert.Empty(cut.FindAll(".eov-add, .eov-pay--tap"));
+        Assert.Equal(["Broadcast", "Duplicate"], dock.AllKeys().Select(k => k.Label).ToArray());
+    }
+
     // The same slot, viewed by someone who is NOT its owning practitioner: a coherent read (never the
     // error state), but no «Редагувати» and no booking key either — none of that is wired for venue-less
     // yet (Part 3 of #6523 books through its own door, not this dock).
@@ -1410,9 +2127,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         }
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHostEvent(Guid id, Guid tenantId, DateTimeOffset start, string status = "BookingOpen")
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHostEvent(Guid id, Guid tenantId, DateTimeOffset start, string status = "BookingOpen", Guid? rentedOwner = null, bool confidential = false)
     {
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", start, start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, status, null, null));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", start, start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, status, null, null) with { RentedOwnerActorId = rentedOwner, Confidential = confidential });
         ActivateHostFacet();
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
@@ -1458,6 +2175,27 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Edit");
         Assert.Empty(cut.FindAll(".ev-signup-add"));
+    }
+
+    // #11767, DEC-276 — the hall's host has no studio-client door to the people of a teacher's class held in it, once the actor route holds
+    // that class (#11776: Release.Booking.RouteByOwner, or a confidential class); until then the door is there as before.
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    public void ATeachersClassInTheHostsHall_OffersTheHostAddingABooking_OnlyOffTheActorRoute(bool routeByOwner, bool confidential, bool offered)
+    {
+        if (routeByOwner)
+        {
+            Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+                new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingRouteByOwner));
+        }
+
+        var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming, rentedOwner: Guid.NewGuid(), confidential: confidential);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Equal(offered, cut.FindAll(".ev-signup-add").Count > 0);
     }
 
     [Fact]
@@ -2828,6 +3566,88 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.False(await cut.InvokeAsync(() => detail.StepBackFromPayChoiceAsync()));
     }
 
+    // #11747 — the sheet of a booked class whose order is not provisioned on the first read: the fake answers «not provisioned» once and then the real state.
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, FakeEventDetailClient Client, ShellDockState Dock) RenderSheetToBook(RegisterOutcome outcome = RegisterOutcome.Booked)
+    {
+        EventDetail.OrderPollInterval = TimeSpan.FromMilliseconds(1);
+        var id = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        stepScroll.SetupVoid("activate", _ => true).SetVoidResult();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000))
+        {
+            PayFlow = BookingPayFlow.Choice,
+            RegisterResult = outcome,
+            BookingIdAfterRegister = bookingId,
+            PaymentState = new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: true),
+        };
+        client.PaymentStateReads.Enqueue(new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: false));
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        return (cut, client, dock);
+    }
+
+    // #11747 — the booking's order is not provisioned when the sheet reloads right after the booking (the worker holds the row): the sheet reads again and the pay key is there, no second opening needed.
+    [Fact]
+    public async Task RightAfterBooking_WhenTheOrderIsNotProvisionedYet_TheSheetReadsAgain_AndOffersPay()
+    {
+        var (cut, client, dock) = RenderSheetToBook();
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == PayKeyLabel && k.Enabled));
+        Assert.True(client.PaymentStateReadCount >= 2);
+    }
+
+    // Review of the PR: a sheet closed during the wait must not take the dock back and must stop reading.
+    [Fact]
+    public async Task ASheetClosedDuringTheWait_DoesNotTakeTheDockBack_AndStopsReading()
+    {
+        var (cut, client, dock) = RenderSheetToBook();
+        var held = new TaskCompletionSource();
+        var reached = new TaskCompletionSource();
+        client.OnPaymentStateRead = number =>
+        {
+            if (number != 2)
+                return Task.CompletedTask;
+
+            reached.SetResult();
+            return held.Task;
+        };
+        var booking = cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
+        await reached.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        cut.Render(ps => ps.Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid())))).AddChildContent("<p>gone</p>"));
+        held.SetResult();
+        await booking;
+
+        Assert.True(dock.Current?.Keys is null || !dock.AllKeys().Any(), "dock: " + string.Join(", ", dock.AllKeys().Select(k => k.Label)));
+        Assert.Equal(2, client.PaymentStateReadCount);
+    }
+
+    // Review of the PR: a failed re-read ends the wait, never the circuit, and the booking stays booked.
+    [Fact]
+    public async Task AFailedReReadAfterTheBooking_EndsTheWait_AndDoesNotThrow()
+    {
+        var (cut, client, dock) = RenderSheetToBook();
+        client.OnPaymentStateRead = number => number == 2 ? Task.FromException(new InvalidOperationException("transient")) : Task.CompletedTask;
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
+
+        Assert.Equal(2, client.PaymentStateReadCount);
+        Assert.Contains(dock.AllKeys(), k => k.Label.StartsWith("Cancel", StringComparison.Ordinal));
+    }
+
     // #6655 — on the pay step the dock offers «Оплатити», never the «Записатися» key for the thing just
     // done, and the body says the fact once instead of banner + notice + hint.
     [Fact]
@@ -4179,12 +4999,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         PersonOccurrenceRoles.Teaching, EventAccess.For(new PersonOccurrence(Guid.NewGuid(), Upcoming, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.Leads, false, false), new EventFacts(), PersonOccurrenceRoles.Teaching));
 
     private (Guid SlotId, Guid Leader, Guid Tenant, ISubstitutionClient Api, IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut) RenderCannotCome(
-        string status = "BookingOpen", DateTimeOffset? reportedAt = null, bool asHostOfTheSpace = false, EventAccessResult? access = null, FlowOS.Web.Booking.ClassRosterView? roster = null)
+        string status = "BookingOpen", DateTimeOffset? reportedAt = null, bool asHostOfTheSpace = false, EventAccessResult? access = null, FlowOS.Web.Booking.ClassRosterView? roster = null, string? studioSlug = null)
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         var leader = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", tenantId, "Олена", leader, 10, 7, status, null, null));
+        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", tenantId, "Олена", leader, 10, 7, status, null, null, StudioSlug: studioSlug));
         UseSignUps(Person("Анна Мороз"));
         Services.AddScoped<FlowOS.Web.Booking.ILeaderAddClient>(_ => new FakeLeaderAddClient());
         var api = Substitute.For<ISubstitutionClient>();
@@ -4220,6 +5040,30 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".eov-strip:not(.eov-strip--three)"));
         Assert.Empty(cut.FindAll(".ev-hero, .ev-where"));
         Assert.Contains("Can't make it?", cut.Find("[data-testid=leader-cannot-come]").TextContent);
+    }
+
+    // #10828 layer 3f (boards EventTeacher, DeskEventTeacher): no row of the leader herself, and «Не зможете прийти?» is inside the view, right under the numbers.
+    // #11644 — the key «Поділитися» is drawn on the four boards of the owner's sheet; the leader's form of a class in a space she does not host (board EventTeacher) has none, even though
+    // the space has a public page to send people to (a slug is set, or the test would pass for the wrong reason).
+    [Fact]
+    public void TheLeaderOfAnotherSpacesClass_HasNoShareKey_EvenWhenTheSpaceHasAPublicPage()
+    {
+        SetupShare();
+        var (_, _, _, _, cut) = RenderCannotCome(roster: OwnerLeadsRoster(FlowOS.Web.Booking.ClassRosterRole.Leader), studioSlug: "my-studio");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".eov-share"));
+    }
+
+    [Fact]
+    public void TheLeadersOwnerView_DrawsNoLeaderRow_AndHasTheCannotComeRowRightUnderTheNumbers()
+    {
+        var (_, _, _, _, cut) = RenderCannotCome(roster: OwnerLeadsRoster(FlowOS.Web.Booking.ClassRosterRole.Leader));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".eov-face--leader"));
+        var row = cut.Find(".eov [data-testid=leader-cannot-come]");
+        Assert.Contains("eov-strip", row.PreviousElementSibling!.ClassList);
     }
 
     [Fact]
@@ -5297,8 +6141,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #10302 — the paid bookings the cancel step lists, and the outcomes it sent.
         public List<FlowOS.Web.Scheduling.PaidBookingForCancel> PaidBookings { get; } = [];
         public IReadOnlyDictionary<Guid, FlowOS.Modules.Booking.Domain.Entities.ClassCancelOutcome>? SentOutcomes { get; private set; }
+        public List<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId?> PaidBookingReads { get; } = [];
         public Task<IReadOnlyList<FlowOS.Web.Scheduling.PaidBookingForCancel>> GetPaidBookingsForCancelAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenantId, Guid slotId, CancellationToken ct)
-            => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.PaidBookingForCancel>>(PaidBookings.ToList());
+        {
+            PaidBookingReads.Add(tenantId);
+            return Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.PaidBookingForCancel>>(PaidBookings.ToList());
+        }
         // #8251 (EventOwnerDraft) — «Відкрити запис»: the draft becomes an open class, as the handler would make it.
         public List<(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? Tenant, Guid SlotId)> OpenedClasses { get; } = [];
         public Task OpenClassAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenantId, PlatformActorId actorId, Guid slotId, CancellationToken ct)
@@ -5376,6 +6224,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #7479 — GetMyBookingIdAsync no longer throws for one: a person's own actor booking of a slot with no studio is found.
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) =>
             Task.FromResult(Registered && BookingIdAfterRegister is { } booked ? booked : _myBooking);
+        public Func<bool> BookingByActor { get; set; } = () => false;
+        public Task<bool> IsMyBookingActorKeyedAsync(Guid bookingId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(BookingByActor());
         public Task<FlowOS.Web.Booking.TrialEligibility> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) =>
             _model?.TenantId is null
                 ? throw new InvalidOperationException("booking.venue_less_slot_not_yet_bookable")
@@ -5399,8 +6249,23 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         }
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult(_hasMembership);
-        public Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken ct)
-            => Task.FromResult(PaymentState);
+        // #11747 — the reads answered before `PaymentState` takes over: the window in which the booking's order is not provisioned yet.
+        public Queue<BookingPaymentState?> PaymentStateReads { get; } = new();
+
+        public int PaymentStateReadCount { get; private set; }
+
+        // #11747 — runs on a read before it answers (its number, from 1): a test holds one open or makes it fail.
+        public Func<int, Task>? OnPaymentStateRead { get; set; }
+
+        public async Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken ct)
+        {
+            var number = ++PaymentStateReadCount;
+            if (OnPaymentStateRead is { } hook)
+                await hook(number);
+
+            return PaymentStateReads.Count > 0 ? PaymentStateReads.Dequeue() : PaymentState;
+        }
+
         public Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
             Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
             string returnUrl, CancellationToken ct)
@@ -6543,6 +7408,23 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("soon", PayMethodRow(cut, "Terminal").TextContent);
     }
 
+    // #11727 (D52-X49, PayOnSiteRented) — a renter without a terminal of their own is shown no terminal row at all, not «скоро»; with one, the row is theirs.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Payment_OfAPractitionersMoney_DrawsTheTerminalRow_OnlyWithTheirOwnRail(bool ownRail)
+    {
+        var pay = new FakeWalkInPaymentClient();
+        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(
+            FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasTerminalRail: ownRail, PractitionerPayee: true);
+
+        var (cut, _) = AcceptPaymentThroughTheFeed(pay);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
+        Assert.Equal(ownRail, PayMethodRows(cut).Any(row => row.TextContent.Contains("Terminal")));
+        Assert.Equal(ownRail ? 3 : 2, PayMethodRows(cut).Count);
+    }
+
     // Same guard «Готівкою» already has: a checkout open against the order can still settle, so a second
     // attempt at once is the double-charge risk both share (canon: TerminalChargeSheet).
     [Fact]
@@ -6634,6 +7516,24 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Back"));
         Assert.Contains(cut.FindAll(".ev-step-hint"), h => h.TextContent.Contains("the payment moves with the booking"));   // the hint is said on the first step of the move
         Assert.Empty(cut.FindAll("button.ev-row-link"));
+    }
+
+    // #11737 — a booking made as the actor (a class in a rented hall) has nowhere to move: the sheet keeps cancel and pay and offers no «Reschedule».
+    [Fact]
+    public void BookedStudentOfARentedHallClass_HasPayAndCancel_ButNoReschedule()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid(),
+            paymentState: new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: true));
+        _myBookingByActor = true;
+        UseTransfer([]);
+
+        var cut = RenderAsStudent(id);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == PayKeyLabel));
+        Assert.Equal(["Cancel booking", PayKeyLabel], dock.AllKeys().Select(k => k.Label));
     }
 
     // #10175 (EventStudentUnpaid, ratified #9418) — a booking that owes draws the top block «Pay by <day time> · 250 ₴» and the line under it, IN PLACE of the «Вартість» row and the «awaiting» pill.

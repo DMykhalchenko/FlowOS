@@ -95,6 +95,11 @@
                 @* D17-L2 / DEC-208: the word of money on a disc is ₴, not a card — a card reads as a payment that arrived (bug #9021). *@
                 <span class="na-glyph">₴</span>
             }
+            else if (row.Item.Type == ActionItemType.RefundOwed)
+            {
+                @* #11760 (board ActualTeacherMoney): a refund owed is the same ring as the other money rows, with «↩» in it, the glyph «Оплати» draws for the same refund. *@
+                <span class="na-glyph">↩</span>
+            }
             else
             {
                 <FlowIcon Name="@ActionItemPresentation.Icon(row.Item.Type)" Size="18" />
@@ -122,13 +127,22 @@
                 {
                     <span class="na-when">@when</span>
                 }
-                @if (!string.IsNullOrEmpty(row.Title))
+                @if (row.RefundKopecks is { } refund)
                 {
-                    <span class="@(string.IsNullOrEmpty(When(row.Item)) ? "na-name na-name--whole" : "na-name") @(Note(row) is null ? null : "na-name--lead")">@row.Title</span>
+                    @* #11758 (board ActualTeacherMoney): a refund with no class to name it says who is owed and how much, on one line. *@
+                    <span class="na-name na-name--payer">@row.Title</span>
+                    <span class="na-figure">@AdminMoneyDisplay.FormatCompact(refund)</span>
                 }
-                @if (Note(row) is { } note)
+                else
                 {
-                    <span class="na-note">@note</span>
+                    @if (!string.IsNullOrEmpty(row.Title))
+                    {
+                        <span class="@(string.IsNullOrEmpty(When(row.Item)) ? "na-name na-name--whole" : "na-name") @(Note(row) is null ? null : "na-name--lead")">@row.Title</span>
+                    }
+                    @if (Note(row) is { } note)
+                    {
+                        <span class="na-note">@note</span>
+                    }
                 }
             </span>
         }
@@ -235,7 +249,8 @@
     /// The row was pressed. The page decides where the action opens: a sheet on a phone, the panel on the right from 768 (D14-H6).
     [Parameter] public EventCallback<ActionItemRow> OnOpen { get; set; }
 
-    private string Tone(ActionItemDto item) => ActionItemPresentation.Tone(item, Time.GetUtcNow());
+    // #11760 (board ActualTeacherMoney): a refund owed is a terracotta ring on «Актуальне» only; the shared tone is what «Сповіщення» reads too, and no board asks that page for a terracotta refund.
+    private string Tone(ActionItemDto item) => item.Type == ActionItemType.RefundOwed ? ActionItemPresentation.ToneUrgent : ActionItemPresentation.Tone(item, Time.GetUtcNow());
 
     // The time of the class when the item has one, otherwise the deadline; today is the bare time, another day carries its weekday.
     private string When(ActionItemDto item)
@@ -286,9 +301,12 @@
         if (row.Item.Type != ActionItemType.PaymentAwaiting)
             return null;
 
+        // #11783 (board ActualTeacherMoneyPartly) — a seat that has paid part of its price says what is still owed instead of «не оплачено».
+        var left = row is { OrderAmountKopecks: not null, OwedKopecks: > 0 } ? AdminMoneyDisplay.FormatCompact(row.OwedKopecks.Value) : null;
         var state = row.Item.DeadlineUtc is { } deadline
-            ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Actions.UnpaidUntil"].Value, StudioTime.ToDisplay(deadline).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture))
-            : Shared["Actual.Actions.Unpaid"].Value;
+            ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared[left is null ? "Actual.Actions.UnpaidUntil" : "Actual.Actions.PartlyUntil"].Value,
+                left is null ? [StudioTime.ToDisplay(deadline).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture)] : [left, StudioTime.ToDisplay(deadline).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture)])
+            : left is null ? Shared["Actual.Actions.Unpaid"].Value : string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Actions.Partly"].Value, left);
         return string.IsNullOrWhiteSpace(row.PayerName) ? state : $"{row.PayerName} · {state}";
     }
 

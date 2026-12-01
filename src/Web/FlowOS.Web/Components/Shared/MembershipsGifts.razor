@@ -1,0 +1,58 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+@inject StudioTime StudioTime
+
+@* The two gift groups of the «Абонементи» cell (D52-X39, #11551): «Подарунки · не активовані · N» above the memberships (boards FeedMembershipsGift, DeskFeedMembershipsGift) — the gifts the space sold that
+   nobody has activated yet — and «Подарунки · повернені · N» at the foot of the cell (boards FeedMembershipsGiftReturned, DeskFeedMembershipsGiftReturned) — those whose money went back, with the day each was
+   paid and returned. A row says whom it is for and from whom, and what it is; it opens nothing — the boards draw no action on it, and the code is never the seller's to hold. *@
+<div class="mgift @(Returned is null ? null : "mgift--returned")">
+    <div class="mgift-head">
+        <span class="mgift-title">@Localizer[Returned is null ? "Feed.MembershipsGifts" : "Feed.MembershipsGiftsReturned"]</span>
+        <span class="mgift-count">@Rows.Count</span>
+    </div>
+    <div role="list">
+        @foreach (var row in Rows)
+        {
+            <div class="mgift-row" role="listitem" @key="row.GiftId">
+                <span class="mgift-av" aria-hidden="true">@Initial(row.Recipient)</span>
+                <span class="mgift-who">
+                    <span class="mgift-name">@Localizer["Feed.MembershipsGiftFrom", row.Recipient, row.Buyer]</span>
+                    <span class="mgift-meta">@row.Meta</span>
+                </span>
+                <span class="mgift-state">@Localizer[Returned is null ? "Feed.MembershipsGiftWaiting" : "Feed.MembershipsGiftReturned"]</span>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>The gifts waiting to be activated. Ignored when <see cref="Returned"/> is given.</summary>
+    [Parameter] public IReadOnlyList<TenantGiftView> Gifts { get; set; } = [];
+
+    /// <summary>The gifts whose money went back; giving it makes the component that group.</summary>
+    [Parameter] public IReadOnlyList<TenantReturnedGiftView>? Returned { get; set; }
+
+    private sealed record Row(Guid GiftId, string Recipient, string Buyer, string Meta);
+
+    private IReadOnlyList<Row> Rows = [];
+
+    protected override void OnParametersSet() => Rows = Returned is { } returned
+        ? [.. returned.Select(g => new Row(g.GiftId, g.RecipientName, Buyer(g.BuyerName),
+            Localizer["Feed.MembershipsGiftPaidReturned", What(g.PlanName, g.VisitCount, g.IsUnlimited), Day(g.PaidAt), Day(g.ReturnedAt)]))]
+        : [.. Gifts.Select(g => new Row(g.GiftId, g.RecipientName, Buyer(g.BuyerName),
+            Localizer["Feed.MembershipsGiftUntil", What(g.PlanName, g.VisitCount, g.IsUnlimited), Day(g.ValidUntil)]))];
+
+    private string Buyer(string? name) => string.IsNullOrWhiteSpace(name) ? Localizer["Achievement.UnknownClient"].Value : name;
+
+    private string Day(DateTimeOffset moment) => StudioTime.ToDisplay(moment).ToString("d MMMM yyyy");
+
+    // «8 занять»; an unlimited plan has no count to say, so its name stands, as on /gift.
+    private string What(string planName, int visitCount, bool isUnlimited) => isUnlimited || visitCount <= 0
+        ? planName
+        : ProfileMetaFormatter.Plural(Localizer, "StudioHome.PlanVisits", visitCount);
+
+    private static string Initial(string name) => string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1].ToUpperInvariant();
+}

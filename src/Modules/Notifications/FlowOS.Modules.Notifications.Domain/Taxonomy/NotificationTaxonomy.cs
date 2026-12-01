@@ -32,6 +32,8 @@ public static class NotificationTaxonomy
         // A booking you made is confirmed — a receipt of your own action. The one true always-on receipt of
         // today's three: you should not be able to book a class and then not be told it went through.
         ["booking.confirmed"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        // #11647 — the same fact for a person whose booking has no studio: the letter also names what the teacher set for the session (its place and price).
+        ["booking.confirmed_solo"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
 
         // #3645 — a booking on your class, addressed to the studio side (instructor if linked, else the
         // Host-role account). Useful, not a receipt of the host's own action, so Operational (opt-out-able)
@@ -113,12 +115,18 @@ public static class NotificationTaxonomy
         // D49-D7a / #9546 — a platform operator took the teacher's OWN discipline off /p; the in-app notice carries the reason.
         // Operational/Normal: a notice to one person about their own page, with no legal deadline.
         ["practitioner.own_discipline_taken_down"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // D52-X39e (#11551) — the buyer of a gift is told it was activated: a quiet fact («Інфо»), in the app only, so Operational at Normal urgency.
+        ["memberships.gift_activated"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // D52-X39g (#11551) — and that the gift they paid for is ready: the same quiet in-app fact.
+        ["memberships.gift_ready"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #5953 — a studio has offered you a hall. The mirror of collaboration.invited directly above and
         // classified the same way: addressed to you and asking for an answer, but a person may reasonably
         // mute lease offers, so Operational (opt-out-able) at Normal urgency rather than a non-negotiable
         // receipt. Unanswered it costs the venue an unfilled hall, not the recipient a missed commitment.
         ["lease.proposed"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // #11645 — the rental the teacher asked for was confirmed: a quiet fact, in the app only.
+        ["lease.rental_confirmed"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #6233 — a student asked you for a session. Addressed to you and asking for an answer, but a person
         // may reasonably mute session requests, so Operational (opt-out-able) at Normal urgency — the same

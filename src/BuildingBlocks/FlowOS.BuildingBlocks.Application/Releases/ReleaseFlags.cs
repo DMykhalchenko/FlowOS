@@ -330,5 +330,21 @@ public static class ReleaseFlags
         purpose: "The offline snapshot of the person's own schedule in IndexedDB: the setting, the writer and its cleaning (layer 1), the offline page and its band (layer 2). Dark until the cleaning "
             + "events are read on a real phone; then the flag goes.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot];
+    /// <summary>Gift memberships (D52-X39, DEC-426, #11551): the plan's group «Подарунок», the purchase «У подарунок», the activation at <c>/gift/{Code}</c>, the expiry and refund, the seller's list. Built as a stack of
+    /// layers and dark until all of them are merged and walked: a switch that puts a plan on gift sale means nothing while no one can buy the gift.</summary>
+    public static readonly ReleaseFlag MembershipsGift = new(
+        name: "Release.Memberships.Gift",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "Gift memberships (#11551, DEC-426): the plan's «Подарунок» group, the gift purchase, the activation page, the expiry and the seller's view. Dark in production until the whole path is walked on staging; then the flag goes.");
+
+    /// <summary>The owner's reward rules (D20, DEC-248, DEC-369, D52-X45, #6274): the page «Нагороди» at <c>/admin/gamification</c>, its row in «Усе про простір → Люди», and the editor of the rules «за що → що».
+    /// Built as a stack of layers and dark until the editor and the rewards of «Навчання» are merged and walked: a row that opens a list nobody can fill means nothing.</summary>
+    public static readonly ReleaseFlag GamificationOwnerRules = new(
+        name: "Release.Gamification.OwnerRules",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The owner's reward rules (#6274, DEC-369): the page «Нагороди», its menu row, the rule editor and the rewards of «Навчання». Dark in production until the whole path is walked on staging; then the flag goes.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules];
 }

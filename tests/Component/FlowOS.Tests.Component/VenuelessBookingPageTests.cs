@@ -411,7 +411,7 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         public PlatformActorId? LastActorId { get; private set; }
         public Guid? LastSlotId { get; private set; }
 
-        public Task<FlowOS.Modules.Booking.Application.Queries.VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, CancellationToken cancellationToken)
+        public Task<FlowOS.Modules.Booking.Application.Queries.VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo? attribution, CancellationToken cancellationToken)
         {
             BookCalled = true;
             LastActorId = actorId;

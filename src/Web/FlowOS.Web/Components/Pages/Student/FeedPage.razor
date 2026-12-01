@@ -117,9 +117,15 @@
         {
             <header class="me-feed-head flow-list-head">
             <div class="me-feed-head-main">
-                @if (_active?.Role == FeedRole.Clients && _tenantId is { } plateTenant)
+                @if (_active?.Role is FeedRole.Clients or FeedRole.HostLeases or FeedRole.Orders && _tenantId is { } plateTenant)
                 {
+                    @* Boards FeedClientsCreated, FeedHostLeasesCreated, FeedOrdersCreated (#11733): the space's plate above the title, as «Учні» draws it. *@
                     <SpacePlate Tenant="plateTenant" />
+                }
+                @if (ShowsPersonEyebrow(_active?.Role) && !string.IsNullOrWhiteSpace(_headName))
+                {
+                    @* Boards FeedInterest / DeskFeedInterest (#11680), FeedStudiosLeases / FeedStudiosSent, FeedTrust / FeedTrustHistory (#11733): the person's name in small capitals above the title. *@
+                    <p class="me-feed-eyebrow">@_headName</p>
                 }
                 <h1 class="me-feed-title">@ScreenTitle</h1>
             </div>
@@ -823,18 +829,23 @@
                             .Select(m => MembershipExpiringRow.For(m, StudioTime.ToDisplay, DateOnly.FromDateTime(StudioTime.Today), Localizer["Feed.MembershipsOneVisit"].Value, System.Globalization.CultureInfo.CurrentCulture))
                             .ToList();
                         var rows = Visible.OfType<MembershipFeedItem>().Where(m => !m.Membership.IsExpiring).Cast<IEventFeedItem>().ToList();
-                        // The board Memberships ends the LIST with «Види абонементів ›»: it is a row of the drum and scrolls with it (#10941). Only a cell with no drum keeps it below.
+                        // Whether the cell draws a list: the group at the foot of the cell is the list's last item when it does, and follows the groups above when it does not.
                         var hasDrum = !(rows.Count == 0 && expiring.Count > 0)
                                       && !(rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
                                       && _items.Count != 0;
+                    }
+                    @* Boards FeedMembershipsGift / DeskFeedMembershipsGift (D52-X39): the gifts waiting to be activated stand above the memberships, whatever period the list is narrowed to — they are not on its axis. *@
+                    @if (_membershipGifts.Count > 0)
+                    {
+                        <MembershipsGifts Gifts="_membershipGifts" />
                     }
                     @if (expiring.Count > 0)
                     {
                         <MembershipsExpiring Rows="expiring" OnOpen="OpenMembership" OnExtend="ExtendMembership" />
                     }
-                    @if (rows.Count == 0 && expiring.Count > 0)
+                    @if (rows.Count == 0 && (expiring.Count > 0 || (_items.Count == 0 && (_membershipGifts.Count > 0 || _returnedGifts.Count > 0))))
                     {
-                        @* Everything the window holds is in the group above: no second list, no «нічого немає». *@
+                        @* Everything the cell holds is in the groups above: no second list, no «нічого немає». *@
                     }
                     else if (rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
                     {
@@ -870,7 +881,21 @@
                                 </div>
                             }
                             @PeriodLineAt(rows, end: true)
+                            @if (_returnedGifts.Count > 0)
+                            {
+                                <div role="listitem"><MembershipsGifts Returned="_returnedGifts" /></div>
+                            }
                         </div>
+                    }
+                    @* D52-X39d: «Подарунки · повернені» is the foot of the cell. With a list it scrolls as the list's last item (above); with none it follows whatever the cell drew. *@
+                    @if (!hasDrum && _returnedGifts.Count > 0)
+                    {
+                        <MembershipsGifts Returned="_returnedGifts" />
+                    }
+                    @if (!hasDrum && (_membershipGifts.Count > 0 || expiring.Count > 0 || _returnedGifts.Count > 0))
+                    {
+                        @* With no list there is no list lead-out, and the last group would end under the dock on a short screen. *@
+                        <div class="fd-ct-lead" aria-hidden="true"></div>
                     }
                 </div>
             }
@@ -1523,6 +1548,10 @@
     // the class itself, not a row of a cell, so it opens whatever the active cell is; honoured once per link, as `?item=` is, so closing the sheet does not re-open it on the next load.
     [SupplyParameterFromQuery(Name = "event")]
     public Guid? RequestedEvent { get; set; }
+
+    // #11704 — with «event»: the class opens at the pay step of this booking («Прийняти оплату» of an unpaid row in «Події», D52-P1). The class sheet and the payment client decide who may take it.
+    [SupplyParameterFromQuery(Name = "pay")]
+    public Guid? RequestedPay { get; set; }
     private Guid? _requestedEventHonoured;
 
     // #8849 / D52-C8 — a create form returns to the cell it began in with the item it made: that row is drawn highlighted and one toast offers it. Only the cells whose
@@ -1826,6 +1855,26 @@
     // Null when the actor has no profile: the cell then falls back to the plain empty message.
     private string? _ownProfileSlug;
     private string? _ownProfileName;
+    private string? _headName;
+
+    // The cells whose boards draw the person's name above the title (#11680, #11733): «Запити» of the interest cell, the two views of «Простори» and the two of «Довіра».
+    private static bool ShowsPersonEyebrow(FeedRole? role) =>
+        role is FeedRole.SessionInterest or FeedRole.LeasedHalls or FeedRole.CollaborationRequests or FeedRole.Trust or FeedRole.TrustHistory;
+
+    // The head's eyebrow (boards FeedInterest / DeskFeedInterest and the cells of ShowsPersonEyebrow): the practitioner's own name. Best-effort — a head without it is still a head.
+    private async Task EnsureHeadNameAsync()
+    {
+        if (!ShowsPersonEyebrow(_active?.Role) || _headName is not null || _actorId is not { } actor)
+            return;
+        try
+        {
+            _headName = (await PractitionerClient.GetOwnProfileAsync(actor, CancellationToken.None))?.DisplayName;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The head name of the session-interest cell could not be read");
+        }
+    }
     private bool _inviteLinkCopied;
     private IJSObjectReference? _shareModule;
 
@@ -1836,8 +1885,8 @@
         if (_ownProfileSlug is null)
             return;
 
-        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
-        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", Nav.ToAbsoluteUri(OwnProfilePath).ToString(), _ownProfileName);
+        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        var result = await OptionalJsModule.InvokeAsync<string>(_shareModule, Logger, "shareOrCopy", Nav.ToAbsoluteUri(OwnProfilePath).ToString(), _ownProfileName);
         _inviteLinkCopied = result == "copied";
     }
 
@@ -1937,7 +1986,22 @@
     private Task OnHallsModeChanged(int index)
     {
         _hallsMode = index == 1;
+        // A link that opened «Зали» is spent once «Заняття» is chosen: left in the address, the same link tapped again would be a no-op.
+        if (!_hallsMode && RequestedView == FeedGroupPolicy.ViewHalls)
+        {
+            _honouredRequest = (RequestedGroup, RequestedQuery, null);
+            Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["view"] = null }), replace: true);
+        }
+
         return Task.CompletedTask;
+    }
+
+    // #11641 — `?group=studio&view=halls` opens «Зали», where the requests wait for «Підтвердити» (the menu's «Запити на оренду»). A link with another view of the cell opens «Заняття»;
+    // a link with none leaves the switch as the person left it.
+    private void ApplyHallsLink(string? view)
+    {
+        if (_cell?.Id == FeedGroupPolicy.StudioId && view is not null)
+            _hallsMode = view == FeedGroupPolicy.ViewHalls;
     }
 
     private async Task EnsureHallsGateAsync()
@@ -2770,7 +2834,8 @@
         if (RequestedEvent is { } requestedEvent && _actorId is not null && requestedEvent != _requestedEventHonoured)
         {
             _requestedEventHonoured = requestedEvent;
-            OpenClassFromDetail(requestedEvent);
+            OpenClassFromDetail(requestedEvent, RequestedPay is null ? EventDetailIntent.None : EventDetailIntent.AcceptPayment);
+            _selectedIntentBooking = RequestedPay;
         }
 
         if (RequestedIssue != true)
@@ -2834,6 +2899,7 @@
         _honouredRequest = (RequestedGroup, RequestedQuery, RequestedView);
         _query = RequestedQuery ?? string.Empty;
         ClearSelection();
+        ApplyHallsLink(view);
         if (_cell is { HasSubViews: true } cell && cell.ResolveView(view) is var next && next.ViewId != _active?.ViewId)
         {
             _active = next;
@@ -2914,6 +2980,8 @@
         if (_cell is { HasSubViews: true })
             _viewByCell[_cell.Id] = _active!.ViewId;
         _activeId = _cell?.Id;
+        if (requestedCell is not null)
+            ApplyHallsLink(requestedView);
         _ = RefreshActionsAsync();
         _query = honorRequestedGroup ? RequestedQuery ?? string.Empty : string.Empty;
         _disciplines.Clear();
@@ -3147,7 +3215,7 @@
     }
 
     // D14-G3: the details are in a sheet over the page (a panel from 768). WHICH sheet a row is, is the host's (ActionItemSheets.KindOf, #7350) — the same answer on «Актуальне» and
-    // «Події». A row whose subject has no class to open (a payment, a hall request) opens nothing yet — #7311 slice 2.
+    // «Події». A row whose subject has no class to open (a payment that leads to no class) opens nothing yet — #7311 slice 2.
     private async Task OpenActionAsync(FlowOS.Web.Notifications.ActionItems.ActionItemRow row)
     {
         switch (FlowOS.Web.Notifications.ActionItems.ActionItemSheets.KindOf(row))
@@ -3167,6 +3235,7 @@
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.ContactAsk
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.ContactOffer
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.HostingRequest
+                or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.HallRentalRequest
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.SubstitutionRequest
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.LeaderNeeded
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.WalkInUnmarked:
@@ -3237,6 +3306,43 @@
         }
     }
 
+    private IReadOnlyList<FlowOS.Web.Memberships.TenantGiftView> _membershipGifts = [];
+
+    // A failed read leaves the cell without the group, as the strip's does.
+    private async Task<IReadOnlyList<FlowOS.Web.Memberships.TenantGiftView>> ReadMembershipGiftsAsync()
+    {
+        if (_tenantId is not { } tenant)
+            return [];
+
+        try
+        {
+            return await MembershipsAdmin.GetUnactivatedGiftsAsync(tenant, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The unactivated gifts of the memberships cell could not be read");
+            return [];
+        }
+    }
+
+    private IReadOnlyList<FlowOS.Web.Memberships.TenantReturnedGiftView> _returnedGifts = [];
+
+    private async Task<IReadOnlyList<FlowOS.Web.Memberships.TenantReturnedGiftView>> ReadReturnedGiftsAsync()
+    {
+        if (_tenantId is not { } tenant)
+            return [];
+
+        try
+        {
+            return await MembershipsAdmin.GetReturnedGiftsAsync(tenant, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The returned gifts of the memberships cell could not be read");
+            return [];
+        }
+    }
+
     private async Task LoadActiveAsync()
     {
         var generation = ++_loadGeneration;
@@ -3248,6 +3354,9 @@
         }
 
         _ = EnsureHallsGateAsync();
+        await EnsureHeadNameAsync();
+        if (generation != _loadGeneration)
+            return;
         _feedState = FeedState.Loading;
         _showSkeleton = false;
         _skeletonDelayCts?.Cancel();
@@ -3274,6 +3383,8 @@
             if (_active.Role == FeedRole.Memberships)
             {
                 _membershipCounts = await ReadMembershipCountsAsync();
+                _membershipGifts = await ReadMembershipGiftsAsync();
+                _returnedGifts = await ReadReturnedGiftsAsync();
             }
             if (generation != _loadGeneration)
                 return;
@@ -3731,9 +3842,8 @@
         _centrePending = false;
         try
         {
-            _module ??= await JS.InvokeAsync<IJSObjectReference>(
-                "import", $"./js/feed-focus.js?v={FlowOS.Web.AssetVersion.Current}");
-            await _module.InvokeVoidAsync("centreNow", _drum);
+            _module ??= await OptionalJsModule.ImportAsync(JS, "feed-focus", Logger);
+            await OptionalJsModule.InvokeVoidAsync(_module, Logger, "centreNow", _drum);
         }
         catch (JSDisconnectedException)
         {
@@ -3776,9 +3886,8 @@
         _periodByCell[cell.Id] = value;
         try
         {
-            _feedPrefsModule ??= await JS.InvokeAsync<IJSObjectReference>(
-                "import", $"./js/feed-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-            await _feedPrefsModule.InvokeVoidAsync("setPeriod", cell.Id, value.ToString());
+            _feedPrefsModule ??= await OptionalJsModule.ImportAsync(JS, "feed-prefs", Logger);
+            await OptionalJsModule.InvokeVoidAsync(_feedPrefsModule, Logger, "setPeriod", cell.Id, value.ToString());
         }
         catch (JSDisconnectedException)
         {
@@ -4614,12 +4723,15 @@
 
     // Find a facet the user actually holds whose ring carries the requested cell, and activate it. Roles
     // never mix (#2061/#2072), so this is a facet switch, not a widening of the current ring.
-    // The first candidate the active facet already offers; otherwise the first one a facet switch reaches;
-    // otherwise the preferred one, which then falls through to the ordinary default like any unknown id.
+    // For a retired id: the first candidate the active facet already offers. Then, and for a live id from the start: the first one a facet
+    // switch reaches; otherwise the preferred one, which then falls through to the ordinary default like any unknown id.
+    // #11642 — a live id (`bookings`) is its own first candidate, so its owner wins over the stand-in the view on screen offers: an account
+    // that teaches and owns a space opens on the space's ring, which has «Розклад» and no «Запити». With `?item=` it is a stored booking
+    // link (the id's older meaning), whose row only the stand-in is about, so that one keeps the view on screen.
     private async Task<(string GroupId, string? ViewId)> SwitchToFacetOwningAnyAsync(
         IReadOnlyList<(string GroupId, string? ViewId)> candidates)
     {
-        if (candidates.Count > 1 && _actorId is not null)
+        if (candidates.Count > 1 && _actorId is not null && (candidates[0].GroupId != RequestedGroup || RequestedItem is not null))
         {
             var current = await FeedStore.GetGroupsAsync(_actorId.Value, _tenantId, await ResolveRolesAsync());
             foreach (var candidate in candidates)

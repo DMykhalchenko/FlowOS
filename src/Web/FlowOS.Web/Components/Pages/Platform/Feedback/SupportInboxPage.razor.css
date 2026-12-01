@@ -1,0 +1,587 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Feedback queue (spec: docs/ui/pages/platform/feedback).
+   Lines, not boxes (component-canon §1/§3): hairline-divided rows, no card frame, no panel.
+   Sibling: ../Conversion/ConversionLeadsPage.razor.css — same vocabulary, one section
+   (a message has no legal deadline, so a closed tail is not an audit trail here — spec → *Purpose*). */
+
+.si {
+    display: block;
+    /* The shell's .flow-content carries the dock reserve (#3315); this is the list's own gutter. */
+    padding-bottom: 24px;
+}
+
+/* The list page (#9462): the head and the key row stay, the rows are the scroller. The content area keeps 12 px on top and no sides on a list page; this page kept 16 (24 from 768 px) — the rest is its own padding, so the title and the rows stay where the board puts them. */
+.si.flow-list-page { display: flex; flex-direction: column; padding: 4px 16px 0; }
+.si-scroll { overscroll-behavior: contain; }
+
+@media (min-width: 768px) {
+    .si.flow-list-page { padding: 12px 24px 0; }
+}
+
+.si-head {
+    padding: 2px 20px 12px;
+}
+
+.si-title {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--sumi);
+    margin: 0;
+}
+
+.si-sub {
+    font-size: 11px;
+    color: var(--sumi-2);
+    font-family: var(--num);
+    margin-top: 4px;
+}
+
+/* ── flat divided rows ──────────────────────────────────────────────────── */
+.si-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.si-row-item {
+    margin: 0;
+}
+
+.si-row {
+    display: block;
+    width: 100%;
+    padding: 13px 20px;
+    min-height: 44px;
+    position: relative;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+.si-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.si-row::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.si-row-item:last-child .si-row::after {
+    display: none;
+}
+
+.si-main {
+    display: block;
+    min-width: 0;
+}
+
+/* Sender: the email is the one field that says who to write back to — wraps rather than truncating. */
+.si-who {
+    display: block;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--sumi);
+    margin-bottom: 3px;
+    overflow-wrap: anywhere;
+}
+
+.si-meta {
+    display: block;
+    font-size: 11px;
+    color: var(--sumi-2);
+    font-family: var(--num);
+}
+
+.si-sep {
+    color: var(--sumi-3);
+    padding: 0 4px;
+}
+
+/* Status is a text label — never colour alone. New carries the stronger weight, In progress the muted one. */
+.si-status-new {
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+.si-status-wip {
+    font-weight: 500;
+    color: var(--sumi-2);
+}
+
+/* The message is the reason the row exists: the row shows it cut by the page (not by CSS); the card shows it whole. */
+.si-msg {
+    margin: 8px 0 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--sumi);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.si-more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 2px;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 12.5px;
+    color: var(--sumi-2);
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.si-more:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+    border-radius: 4px;
+}
+
+/* ── issue link — one line under the message; editing swaps it for one flat line-field (spec → Issue link) ── */
+.si-issue {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin-top: 6px;
+}
+
+.si-issue-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-family: var(--num);
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--sumi);
+    text-underline-offset: 3px;
+}
+
+.si-issue-link:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+    border-radius: 4px;
+}
+
+/* 16px so iOS Safari does not zoom the page on focus. */
+.si-field {
+    flex: 1;
+    min-width: 96px;
+    max-width: 160px;
+    min-height: 44px;
+    font-family: var(--num);
+    font-size: 16px;
+    color: var(--sumi);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    padding: 0 2px;
+}
+
+.si-field:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.si-act {
+    flex: none;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--sumi);
+    background: var(--paper-2);
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-sm);
+    padding: 0 14px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .si-act:hover {
+        background: var(--paper-3);
+    }
+}
+
+.si-act:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.si-act:disabled {
+    cursor: default;
+    color: var(--sumi-3);
+    background: transparent; border: var(--disabled-border);
+}
+
+/* --take-dark, not --take: --ink-on-take on plain --take measures 3.7:1 (#3393). */
+.si-act-primary {
+    background: var(--take-glass);
+    color: var(--take-glass-ink);
+    border: 1px solid var(--take-glass-border);
+    -webkit-backdrop-filter: var(--take-glass-blur);
+    backdrop-filter: var(--take-glass-blur);
+}
+
+/* ── empty / permission-denied — quiet in-page copy, no boxed panel ─────── */
+.si-state {
+    padding: 32px 20px 8px;
+    color: var(--sumi-2);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.si-state b {
+    display: block;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--sumi);
+    margin-bottom: 6px;
+}
+
+.si-state p {
+    margin: 0;
+}
+
+.si-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--take-ink);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.si-back:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+    border-radius: 4px;
+}
+
+/* ── loading skeleton rows — same dimensions as a real row (zero shift) ─── */
+.si-sk {
+    padding: 14px 20px;
+    position: relative;
+}
+
+.si-sk::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.si-sk-a,
+.si-sk-b {
+    display: block;
+    height: 11px;
+    border-radius: 4px;
+    background: var(--paper-deep);
+    opacity: .7;
+}
+
+.si-sk-a {
+    width: 52%;
+}
+
+.si-sk-b {
+    width: 34%;
+    margin-top: 8px;
+    height: 9px;
+    opacity: .5;
+}
+
+/* ── the card of the chosen message ─────────────────────────────────────── */
+.si-card-msg {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--sumi);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.si-panel-back {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    margin-left: -8px;
+    padding: 0 8px;
+    font: 600 13px var(--sans);
+    color: var(--take-ink);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+/* wide: a comfortable master column below the split, the list and the card side by side from 1024 */
+@media (min-width: 768px) {
+    .si {
+        max-width: 720px;
+    }
+}
+
+@media (min-width: 1024px) {
+    .si {
+        max-width: none;
+    }
+
+    .si-panel-back {
+        display: none;
+    }
+
+    .si-row {
+        border-radius: 12px;
+    }
+
+    .si-row-on {
+        background: color-mix(in srgb, var(--sumi) 8%, transparent);
+    }
+}
+
+/* #7586 layer 5 (board PlatformFeedback): the chips over the list, what-and-where in the row, and the card's facts, reply and hand-over. */
+.si-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 12px;
+}
+
+.si-chip {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--line-1);
+    border-radius: 18px;
+    background: transparent;
+    font: 600 13px/1 var(--sans);
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.si-chip-on {
+    background: var(--take-lo);
+    border-color: var(--take);
+    color: var(--take-ink);
+}
+
+.si-chip:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.si-what {
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.si-facts {
+    margin: 12px 0 0;
+}
+
+.si-fact {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.si-fact dt {
+    font: 400 13px/1.3 var(--sans);
+    color: var(--sumi-3);
+}
+
+.si-fact dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font: 600 15px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.si-fact dd small {
+    display: block;
+    margin-top: 2px;
+    font: 400 12px/1.3 var(--sans);
+    color: var(--sumi-3);
+}
+
+.si-trace {
+    color: var(--take-ink);
+}
+
+.si-reply {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 14px;
+}
+
+.si-reply-label {
+    font: 400 13px/1.3 var(--sans);
+    color: var(--sumi-3);
+}
+
+.si-reply-text {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 96px;
+    padding: 12px 14px;
+    border: 1px solid var(--line-1);
+    border-radius: 14px;
+    background: var(--paper-2);
+    font: 400 1rem/1.4 var(--sans);
+    color: var(--sumi);
+    resize: vertical;
+}
+
+.si-reply-text:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.si-reply-done,
+.si-reply-none {
+    margin: 10px 0 0;
+    font: 400 13px/1.4 var(--sans);
+    color: var(--sumi-3);
+}
+
+.si-reply-done { color: var(--take-ink); }
+
+/* DEC-306: the reason row — the PlatformUsers «Причина» row. */
+.si-reason {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 12px;
+}
+
+.si-reason-hint {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.si-reason-in {
+    width: 100%;
+    min-height: 44px;
+    font-family: var(--sans);
+    font-size: 16px;
+    color: var(--sumi);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    padding: 0 2px;
+}
+
+.si-reason-in:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+/* ── «Звернення» (D52-X41, boards PlatformInbox*) ───────────────────────────── */
+.si-search {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    margin: 0 0 8px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+    font-size: 16px;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.si-search:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+/* The way into the earlier feedback queue: the quiet last row, shown while an old feedback is still open. */
+.si-legacy {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    margin-top: 12px;
+    padding: 0 10px;
+    border-top: 1px solid var(--line);
+    color: var(--sumi-2);
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.si-legacy:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.si-thread {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.si-line {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.si-line-op {
+    align-items: flex-end;
+}
+
+.si-bubble {
+    margin: 0;
+    max-width: 82%;
+    padding: 9px 12px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    font-size: 14px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.si-line-op .si-bubble {
+    background: var(--tint-hover);
+    border-color: var(--tint-press);
+}
+
+.si-cap {
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--sumi-2);
+}
+
+.si-note {
+    margin: 10px 0 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}

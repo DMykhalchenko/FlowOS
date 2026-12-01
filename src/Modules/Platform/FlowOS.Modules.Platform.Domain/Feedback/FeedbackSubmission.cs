@@ -102,6 +102,12 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
     // "Released" is derived from this number appearing in a published changelog entry, never stored.
     public int? LinkedIssueNumber { get; private set; }
 
+    /// <summary>
+    /// The support thread «Підтримка FlowOS» (a Conversations id, held here as a bare id — Platform does not reference that module) the text of this report was written into (#11550,
+    /// D52-X41): what lets the operator's thread show the report's type, screen and TraceId and pass it on to the space. Null for a report that did not go into a thread.
+    /// </summary>
+    public Guid? SupportThreadId { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     private FeedbackSubmission() { }
@@ -268,6 +274,17 @@ public sealed class FeedbackSubmission : IHasDomainEvents, IPlatformGlobal
         // what reaches that submitter and clears the id — so it raises nothing here.
         if (LinkedIssueNumber is null)
             _domainEvents.Add(new FeedbackSubmissionResolvedWithoutIssue(Id));
+    }
+
+    /// <summary>Records the thread the report's text went into. Once: a second attach with another thread is refused, and the same thread again changes nothing.</summary>
+    public void AttachSupportThread(Guid threadId)
+    {
+        if (threadId == Guid.Empty)
+            throw new InvalidOperationException("feedback.thread_invalid");
+        if (SupportThreadId is { } existing && existing != threadId)
+            throw new InvalidOperationException("feedback.thread_already_attached");
+
+        SupportThreadId = threadId;
     }
 
     // Open messages only: a Resolved message has left the queue, and its link is what a later release

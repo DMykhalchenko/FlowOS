@@ -1416,7 +1416,7 @@ TraceId: {TraceId}</value>
     <value>An order was paid twice</value>
   </data>
   <data name="Email.payment.host_over_settled.Body" xml:space="preserve">
-    <value>An order in your studio has been settled twice, leaving a credit that hasn't been resolved. See the details in FlowOS.</value>
+    <value>An order has been settled twice, and the credit hasn't been resolved. See the details in FlowOS.</value>
   </data>
   <data name="Email.payment.host_over_settled.Body.Templated" xml:space="preserve">
     <value>An order from {Name} has been settled twice, leaving a credit of {Price} that hasn't been resolved. See the details in FlowOS.</value>
@@ -1425,7 +1425,7 @@ TraceId: {TraceId}</value>
     <value>You owe money back to a payer</value>
   </data>
   <data name="Email.payment.host_refund_owed.Body" xml:space="preserve">
-    <value>A payment in your studio is owed back to the person who paid it. See the details in FlowOS.</value>
+    <value>A payment is owed back to the person who paid it. See the details in FlowOS.</value>
   </data>
   <data name="Email.payment.host_refund_owed.Body.Templated" xml:space="preserve">
     <value>A payment of {Price} from {Name} is owed back to them. See the details in FlowOS.</value>
@@ -1458,10 +1458,10 @@ TraceId: {TraceId}</value>
     <value>Payment reminder</value>
   </data>
   <data name="Email.payment.client_payment_reminder.Body" xml:space="preserve">
-    <value>The studio is reminding you about the payment for a class you booked. Complete the payment in FlowOS or get in touch with the studio.</value>
+    <value>A reminder about the payment for a class you booked. Complete the payment in FlowOS.</value>
   </data>
   <data name="Email.payment.client_payment_reminder.Body.Templated" xml:space="preserve">
-    <value>The studio is reminding you about the payment of {Price} for a class you booked. Complete the payment in FlowOS or get in touch with the studio.</value>
+    <value>A reminder about the payment of {Price} for a class you booked. Complete the payment in FlowOS.</value>
   </data>
   <data name="Email.platform.subscription.charge_failed.Subject" xml:space="preserve">
     <value>A subscription charge failed</value>
@@ -2326,6 +2326,9 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="TimeField.RowCrosses" xml:space="preserve">
     <value>overlap</value>
+  </data>
+  <data name="TimeField.BusyDays" xml:space="preserve">
+    <value>Taken on {0} of {1} days: {2}</value>
   </data>
   <data name="WhatsNew.PageTitle" xml:space="preserve">
     <value>What's new</value>
@@ -3926,6 +3929,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.Owner" xml:space="preserve">
     <value>owner</value>
   </data>
+  <data name="Menu.Administrator" xml:space="preserve">
+    <value>administrator</value>
+  </data>
   <data name="Menu.SearchAll" xml:space="preserve">
     <value>Search everything</value>
   </data>
@@ -4385,11 +4391,20 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Actions.Verb.Remind" xml:space="preserve">
     <value>Remind</value>
   </data>
+  <data name="Actual.Actions.Rental" xml:space="preserve">
+    <value>rental</value>
+  </data>
   <data name="Actual.Actions.Unpaid" xml:space="preserve">
     <value>not paid</value>
   </data>
   <data name="Actual.Actions.UnpaidUntil" xml:space="preserve">
     <value>not paid, by {0}</value>
+  </data>
+  <data name="Actual.Actions.Partly" xml:space="preserve">
+    <value>partly paid, {0} left</value>
+  </data>
+  <data name="Actual.Actions.PartlyUntil" xml:space="preserve">
+    <value>partly paid, {0} left, by {1}</value>
   </data>
   <data name="UnpaidBooking.Title" xml:space="preserve">
     <value>Unpaid booking</value>
@@ -4400,6 +4415,9 @@ Submitted: {SubmittedAt}</value>
   <data name="UnpaidBooking.Sub" xml:space="preserve">
     <value>has not paid for the booking</value>
   </data>
+  <data name="UnpaidBooking.SubPartly" xml:space="preserve">
+    <value>paid part of the booking</value>
+  </data>
   <data name="UnpaidBooking.When" xml:space="preserve">
     <value>Class</value>
   </data>
@@ -4408,6 +4426,9 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="UnpaidBooking.Owed" xml:space="preserve">
     <value>Owed</value>
+  </data>
+  <data name="UnpaidBooking.OwedOfTotal" xml:space="preserve">
+    <value>{0} left of {1}</value>
   </data>
   <data name="UnpaidBooking.PayBy" xml:space="preserve">
     <value>Pay by</value>
@@ -4907,6 +4928,18 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.Type.OwnDisciplineTakenDown.Templated" xml:space="preserve">
     <value>«{Discipline}» was taken down from your page: {Reason}</value>
   </data>
+  <data name="Notifications.Type.GiftReady" xml:space="preserve">
+    <value>Gift ready</value>
+  </data>
+  <data name="Notifications.Type.GiftReady.Templated" xml:space="preserve">
+    <value>Gift ready · For: {Name} · {Plan} · {Space}</value>
+  </data>
+  <data name="Notifications.Type.GiftActivated" xml:space="preserve">
+    <value>Gift activated</value>
+  </data>
+  <data name="Notifications.Type.GiftActivated.Templated" xml:space="preserve">
+    <value>Gift activated · For: {Name} · {Plan} · {Space}</value>
+  </data>
   <data name="Menu.D.Demand" xml:space="preserve">
     <value>Demand</value>
   </data>
@@ -4993,6 +5026,9 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="EventDetail.Open" xml:space="preserve">
     <value>Open</value>
+  </data>
+  <data name="EventDetail.CreateClass" xml:space="preserve">
+    <value>Create the class</value>
   </data>
   <data name="EventDetail.OpenClass" xml:space="preserve">
     <value>To the class</value>
@@ -5730,7 +5766,7 @@ Submitted: {SubmittedAt}</value>
     <value>Payment</value>
   </data>
   <data name="Notifications.Push.Row.learn.payment.Detail" xml:space="preserve">
-    <value>reminder and unfinished payment</value>
+    <value>reminders, unfinished payment, gifts</value>
   </data>
   <data name="Notifications.Push.Row.lead.reminder" xml:space="preserve">
     <value>Class start reminder</value>
@@ -5773,5 +5809,74 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Notifications.Push.HowWasIt.Detail" xml:space="preserve">
     <value>only in FlowOS and in the digest</value>
+  </data>
+  <data name="Notifications.Type.RentalConfirmed" xml:space="preserve">
+    <value>Hall rental confirmed</value>
+  </data>
+  <data name="Notifications.Type.RentalConfirmed.Templated" xml:space="preserve">
+    <value>Hall rental confirmed · {Name} · {Window} · {Price}</value>
+  </data>
+  <data name="Menu.D.MyMemberships" xml:space="preserve">
+    <value>My memberships</value>
+  </data>
+  <data name="RentalRequest.Title" xml:space="preserve">
+    <value>Rental request</value>
+  </data>
+  <data name="RentalRequest.Rent" xml:space="preserve">
+    <value>Rent</value>
+  </data>
+  <data name="Email.booking.confirmed_solo.Subject" xml:space="preserve">
+    <value>Booking confirmed</value>
+  </data>
+  <data name="Email.booking.confirmed_solo.Body" xml:space="preserve">
+    <value>Your place is confirmed. The details are in FlowOS.</value>
+  </data>
+  <data name="Email.booking.confirmed_solo.Body.Templated" xml:space="preserve">
+    <value>Your place in «{ClassName}» is confirmed: {When}, {Where}. Price: {Price}. This letter was sent to {DeliveredTo}.</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenHeading" xml:space="preserve">
+    <value>When to pay</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenIntro" xml:space="preserve">
+    <value>This is for your classes in a space that is not yours. “Like the space” means its rule applies.</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenSpace" xml:space="preserve">
+    <value>Like the space</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenSpaceSub" xml:space="preserve">
+    <value>the rule of the space where the class is held</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnSite" xml:space="preserve">
+    <value>On the spot</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnSiteSub" xml:space="preserve">
+    <value>no online payment</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnSiteLocked" xml:space="preserve">
+    <value>turn cash on or connect a terminal</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenChoice" xml:space="preserve">
+    <value>The student chooses</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenChoiceSub" xml:space="preserve">
+    <value>online or on the spot</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnline" xml:space="preserve">
+    <value>Online in advance</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnlineSub" xml:space="preserve">
+    <value>prepayment is required</value>
+  </data>
+  <data name="PaymentsSettings.TeacherCashOnSub" xml:space="preserve">
+    <value>you take it on the spot</value>
+  </data>
+  <data name="PaymentsSettings.TeacherCashOffSub" xml:space="preserve">
+    <value>you do not offer it on the spot</value>
+  </data>
+  <data name="PaymentsSettings.TeacherCashLockedSub" xml:space="preserve">
+    <value>Without it students have no way to pay. Connect a payment to turn it off.</value>
+  </data>
+  <data name="Menu.D.Rewards" xml:space="preserve">
+    <value>Rewards</value>
   </data>
 </root>

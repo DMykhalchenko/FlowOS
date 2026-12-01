@@ -36,6 +36,9 @@ public interface IActionItemRepository
     Task<IReadOnlyList<Guid>> GetOpenSubjectIdsAsync(
         ActionItemType type, ActionItemSubjectKind subjectKind, CancellationToken cancellationToken);
 
+    // Every item of these types that is addressed to a space, of every tenant, open or closed, visible yet or not. Tracked: the caller decides which of them to remove.
+    Task<IReadOnlyList<ActionItem>> GetForSpacesAsync(IReadOnlyCollection<ActionItemType> types, CancellationToken cancellationToken);
+
     // Open items whose deadline has passed, oldest deadline first. Tracked.
     Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken);
 

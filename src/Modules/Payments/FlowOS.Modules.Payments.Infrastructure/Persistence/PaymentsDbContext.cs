@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -125,6 +126,7 @@ public sealed class PaymentsDbContext : DbContext
     public DbSet<QueuedMonobankCallback> QueuedMonobankCallbacks => Set<QueuedMonobankCallback>();
     public DbSet<QueuedLiqPayCallback> QueuedLiqPayCallbacks => Set<QueuedLiqPayCallback>();
     public DbSet<TenantPaymentPolicy> TenantPaymentPolicies => Set<TenantPaymentPolicy>();
+    public DbSet<PractitionerPaymentPolicy> PractitionerPaymentPolicies => Set<PractitionerPaymentPolicy>();
     public DbSet<TenantTrialPolicy> TenantTrialPolicies => Set<TenantTrialPolicy>();
     public DbSet<TrialPolicyChangeAudit> TrialPolicyChangeAudits => Set<TrialPolicyChangeAudit>();
 
@@ -479,6 +481,19 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(p => p.ExpirySeatPolicy).HasColumnName("expiry_seat_policy");
             b.Property(p => p.CashAccepted).HasColumnName("cash_accepted").HasDefaultValue(true);
             b.Property(p => p.RefundDestination).HasColumnName("refund_destination").HasDefaultValue(RefundDestination.SameWay);
+            b.Property(p => p.UpdatedAt).HasColumnName("updated_at");
+        });
+
+        // #11745 — a teacher's own payment rules: a singleton per PERSON (ActorId is the key), platform-owned, with no tenant column. Both rules are nullable: null is «not set», and the studio's governs.
+        builder.Entity<PractitionerPaymentPolicy>(b =>
+        {
+            b.ToTable("practitioner_payment_policies", "payments");
+            b.HasKey(p => p.ActorId);
+            b.Property(p => p.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(p => p.TimingPolicy).HasColumnName("timing_policy");
+            b.Property(p => p.CashAccepted).HasColumnName("cash_accepted");
             b.Property(p => p.UpdatedAt).HasColumnName("updated_at");
         });
 

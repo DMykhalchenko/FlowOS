@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Events;
+using FlowOS.Web.Payments;
 
 namespace FlowOS.Web.Notifications.ActionItems;
 
@@ -15,19 +17,23 @@ internal sealed class PaymentMovedToOrderOnMergeActionItemHandler : ActionItemOu
 
     private readonly CreateActionItemHandler _create;
     private readonly TimeProvider _time;
+    private readonly IOrderRepository _orders;
 
-    public PaymentMovedToOrderOnMergeActionItemHandler(CreateActionItemHandler create, TimeProvider time)
+    public PaymentMovedToOrderOnMergeActionItemHandler(CreateActionItemHandler create, TimeProvider time, IOrderRepository orders)
     {
         _create = create;
         _time = time;
+        _orders = orders;
     }
 
     protected override async Task HandleAsync(PaymentMovedToOrderOnMerge domainEvent, CancellationToken cancellationToken)
     {
+        // #11704 — only the payee may return or keep it: a practitioner's row is their own, not the space's.
+        var practitioner = await PractitionerMoney.PayeeOfOrderAsync(_orders, domainEvent.TenantId, domainEvent.NewOrderId, cancellationToken).ConfigureAwait(false);
         await _create.HandleAsync(
             new CreateActionItemCommand(
                 domainEvent.TenantId,
-                ActionItemRecipient.ForSpace(domainEvent.TenantId),
+                PractitionerMoney.RecipientOf(domainEvent.TenantId, practitioner),
                 ActionItemType.MergeDoublePaid,
                 ActionItemSubjectKind.Order,
                 domainEvent.NewOrderId.Value,

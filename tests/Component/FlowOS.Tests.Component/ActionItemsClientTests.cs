@@ -68,6 +68,7 @@ public sealed class ActionItemsClientTests
         public Task<ActionItem?> FindAsync(TenantId? tenantId, string recipientRef, ActionItemType type, ActionItemSubjectKind subjectKind, Guid subjectId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<ActionItem>> GetClosedAsync(IReadOnlyCollection<string> recipientRefs, int take, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<ActionItem>> GetOpenBySubjectAsync(ActionItemType type, ActionItemSubjectKind subjectKind, Guid subjectId, string? recipientRef, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ActionItem>> GetForSpacesAsync(IReadOnlyCollection<ActionItemType> types, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<Guid>> GetOpenSubjectIdsAsync(ActionItemType type, ActionItemSubjectKind subjectKind, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<ActionItem>> GetByRecipientAcrossTenantsAsync(string recipientRef, CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -92,16 +93,24 @@ public sealed class ActionItemsClientTests
             Task.FromResult<IReadOnlyDictionary<PaymentId, string>>(ids.Where(subjects.ContainsKey).ToDictionary(id => id, id => subjects[id]));
     }
 
-    private sealed class RequestHalls(IReadOnlyDictionary<HallRentalRequestId, Guid> halls) : IHallRentalRequestHallLookup
+    private sealed class RequestHalls(IReadOnlyDictionary<HallRentalRequestId, Guid> halls, IReadOnlyDictionary<HallRentalRequestId, PlatformActorId>? requesters = null) : IHallRentalRequestHallLookup
     {
+        public Task<IReadOnlyDictionary<HallRentalRequestId, PlatformActorId>> GetRequesterIdsAsync(IReadOnlyCollection<HallRentalRequestId> ids, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<HallRentalRequestId, PlatformActorId>>(
+                ids.Where(id => requesters?.ContainsKey(id) == true).ToDictionary(id => id, id => requesters![id]));
+
         public Task<IReadOnlyDictionary<HallRentalRequestId, Guid>> GetHallIdsAsync(IReadOnlyCollection<HallRentalRequestId> ids, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyDictionary<HallRentalRequestId, Guid>>(ids.Where(halls.ContainsKey).ToDictionary(id => id, id => halls[id]));
     }
 
-    private sealed class HallNames(IReadOnlyDictionary<Guid, string> names) : IHallNameLookup
+    private static FlowOS.Web.Practitioner.IPractitionerClient PractitionersNamed(IReadOnlyDictionary<Guid, string> names)
     {
-        public Task<IReadOnlyDictionary<Guid, string>> GetNamesAsync(IReadOnlyCollection<Guid> hallIds, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyDictionary<Guid, string>>(hallIds.Where(names.ContainsKey).ToDictionary(id => id, id => names[id]));
+        var client = Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>();
+        client.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(call =>
+            names.TryGetValue(call.ArgAt<PlatformActorId>(0).Value, out var name)
+                ? new FlowOS.Modules.Practitioner.Application.Queries.PractitionerProfileDto(Guid.NewGuid(), call.ArgAt<PlatformActorId>(0).Value, name, "slug", "Active", [], [], null, null, Now)
+                : null);
+        return client;
     }
 
     private sealed class Starts(IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset> starts) : IScheduleSlotStartLookup
@@ -124,10 +133,11 @@ public sealed class ActionItemsClientTests
         IReadOnlyList<ActionItem> items, IReadOnlyList<TenantId> spaces,
         IReadOnlyDictionary<ScheduleSlotId, string>? titles = null, IReadOnlyDictionary<ActOccurrenceId, Guid>? occurrences = null,
         Bookings? bookings = null, IReadOnlyDictionary<PaymentId, string>? paymentSubjects = null,
-        IReadOnlyDictionary<HallRentalRequestId, Guid>? requestHalls = null, IReadOnlyDictionary<Guid, string>? hallNames = null,
+        IReadOnlyDictionary<HallRentalRequestId, Guid>? requestHalls = null,
+        IReadOnlyDictionary<HallRentalRequestId, PlatformActorId>? requestRequesters = null, IReadOnlyDictionary<Guid, string>? practitionerNames = null,
         IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset>? starts = null,
         FlowOS.Modules.Payments.Domain.Aggregates.Order? order = null, IReadOnlyList<FlowOS.Modules.Payments.Domain.Aggregates.Payment>? settlements = null,
-        Action<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>? configurePayments = null)
+        Action<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>? configurePayments = null, FlowOS.Web.Student.IStudentClient? students = null)
     {
         var orderRepository = Substitute.For<FlowOS.Modules.Payments.Application.Queries.IOrderRepository>();
         var paymentRepository = Substitute.For<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>();
@@ -165,8 +175,9 @@ public sealed class ActionItemsClientTests
             .AddScoped<IActOccurrenceSlotLookup>(_ => occurrenceLookup)
             .AddScoped<IBookingSlotLookup>(_ => bookings ?? new Bookings(new Dictionary<BookingId, Guid>()))
             .AddScoped<IPaymentOrderSubjectLookup>(_ => new PaymentSubjects(paymentSubjects ?? new Dictionary<PaymentId, string>()))
-            .AddScoped<IHallRentalRequestHallLookup>(_ => new RequestHalls(requestHalls ?? new Dictionary<HallRentalRequestId, Guid>()))
-            .AddScoped<IHallNameLookup>(_ => new HallNames(hallNames ?? new Dictionary<Guid, string>()))
+            .AddScoped<IHallRentalRequestHallLookup>(_ => new RequestHalls(requestHalls ?? new Dictionary<HallRentalRequestId, Guid>(), requestRequesters))
+            .AddScoped(_ => PractitionersNamed(practitionerNames ?? new Dictionary<Guid, string>()))
+            .AddScoped(_ => students ?? Substitute.For<FlowOS.Web.Student.IStudentClient>())
             .BuildServiceProvider();
 
         return (new ActionItemsClient(provider.GetRequiredService<IServiceScopeFactory>(), new FixedTime(Now)), titleLookup, occurrenceLookup);
@@ -253,6 +264,36 @@ public sealed class ActionItemsClientTests
         Assert.Equal("Абонемент", row.Title);
         Assert.Equal(50000, row.OverpaidKopecks);
         Assert.True(row.IsControl);
+    }
+
+    // #11704 — a practitioner's own row: a person who booked by the actor route is no studio's client, so the row names them from their profile. A space's row does not read profiles.
+    [Theory]
+    [InlineData(false, "Ірина Ш.")]
+    [InlineData(true, null)]
+    public async Task AnActorPayer_IsNamedFromTheirProfile_OnAPractitionersOwnRowOnly(bool spacesRow, string? expected)
+    {
+        var tenant = new TenantId(Guid.NewGuid());
+        var payer = PlatformActorId.New();
+        var order = FlowOS.Modules.Payments.Domain.Aggregates.Order.Create(
+            tenant, ConnectionOwner.Practitioner(new PlatformActorId(Actor)), PaymentClientId.ForPlatformActor(payer), "membership:" + Guid.NewGuid(), 50000, "Абонемент", Now);
+        var settlements = Enumerable.Range(0, 2).Select(_ =>
+        {
+            var payment = FlowOS.Modules.Payments.Domain.Aggregates.Payment.Create(
+                tenant, order.Id, order.ClientId, Guid.NewGuid().ToString(), 50000, "Абонемент", SettlementKind.Cash);
+            payment.Accept("cash", Now);
+            return payment;
+        }).ToList();
+        var item = ActionItem.Create(
+            tenant, spacesRow ? ActionItemRecipient.ForSpace(tenant) : ActionItemRecipient.From(RecipientRef.ForActor(Actor)), ActionItemType.OverSettled, ActionItemSubjectKind.Order, order.Id.Value,
+            visibleFromUtc: Now.AddHours(-1), now: Now.AddHours(-2), deadlineUtc: null, classStartsAtUtc: null);
+        var students = Substitute.For<FlowOS.Web.Student.IStudentClient>();
+        students.GetOwnProfileAsync(payer, Arg.Any<CancellationToken>())
+            .Returns(new FlowOS.Modules.Relationships.Application.Queries.StudentProfileDto(Guid.NewGuid(), payer.Value, "Ірина Шевчук", "Active", [], false, null, Now));
+        var (client, _, _) = Arrange([item], [tenant], order: order, settlements: settlements, students: students);
+
+        var row = Assert.Single(await client.GetOpenAsync(Actor, CancellationToken.None));
+
+        Assert.Equal(expected, row.PayerName);
     }
 
     [Theory]
@@ -422,6 +463,72 @@ public sealed class ActionItemsClientTests
         Assert.Null(row.SlotId);
     }
 
+    // #11758 (boards ActualTeacherMoney, Payments) — a refund of money that is not a class has no class to name it: the row says who is owed and how much, and where the studio knows no payer, what the money was for.
+    [Theory]
+    [InlineData("Софія Бондар", "Софія Бондар")]
+    [InlineData(null, "Абонемент 8 занять")]
+    public async Task ARefundThatIsNotAClasses_NamesWhoIsOwedAndHowMuch(string? payer, string expectedTitle)
+    {
+        var tenant = TenantId.New();
+        var payment = CompletedOwed(FlowOS.Modules.Payments.Domain.Aggregates.Payment.Create(
+            tenant, FlowOS.Modules.Payments.Domain.ValueObjects.OrderId.New(), FlowOS.Modules.Payments.Domain.ValueObjects.PaymentClientId.ForCrmClient(Guid.NewGuid()),
+            "membership-purchase-gift", 240000, "Абонемент 8 занять", clientDisplayName: payer, provider: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay));
+        var (client, _, _) = Arrange(
+            [ForActor(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, payment.Id.Value, tenant)], [tenant],
+            paymentSubjects: new Dictionary<PaymentId, string> { [payment.Id] = $"membership-purchase-{Guid.NewGuid()}" },
+            configurePayments: payments => payments.FindAsync(payment.Id, tenant, Arg.Any<CancellationToken>()).Returns(payment));
+
+        var row = Assert.Single(await client.GetOpenAsync(Actor, default));
+
+        Assert.Equal(expectedTitle, row.Title);
+        Assert.Equal(240000, row.RefundKopecks);
+        Assert.Null(row.SlotId);
+    }
+
+    // The row of a class keeps its class name and carries no figure.
+    [Fact]
+    public async Task ARefundOfAClass_KeepsTheClassName_AndCarriesNoFigure()
+    {
+        var tenant = TenantId.New();
+        var slot = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        var payment = CompletedOwed(FlowOS.Modules.Payments.Domain.Aggregates.Payment.Create(
+            tenant, FlowOS.Modules.Payments.Domain.ValueObjects.OrderId.New(), FlowOS.Modules.Payments.Domain.ValueObjects.PaymentClientId.ForCrmClient(Guid.NewGuid()),
+            $"booking-{booking}", 25000, "Вечірня віньяса", clientDisplayName: "Ірина Мороз", provider: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay));
+        var (client, _, _) = Arrange(
+            [ForActor(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, payment.Id.Value, tenant)], [tenant],
+            titles: new Dictionary<ScheduleSlotId, string> { [new ScheduleSlotId(slot)] = "Вечірня віньяса" },
+            bookings: new Bookings(new Dictionary<BookingId, Guid> { [new BookingId(booking)] = slot }),
+            paymentSubjects: new Dictionary<PaymentId, string> { [payment.Id] = $"booking-{booking}" },
+            configurePayments: payments => payments.FindAsync(payment.Id, tenant, Arg.Any<CancellationToken>()).Returns(payment));
+
+        var row = Assert.Single(await client.GetOpenAsync(Actor, default));
+
+        Assert.Equal("Вечірня віньяса", row.Title);
+        Assert.Null(row.RefundKopecks);
+    }
+
+    // A booking whose slot can no longer be titled is not a class the row can name either: it says who is owed (#11758).
+    [Fact]
+    public async Task ARefundOfAClassThatCannotBeTitled_NamesWhoIsOwed()
+    {
+        var tenant = TenantId.New();
+        var booking = Guid.NewGuid();
+        var payment = CompletedOwed(FlowOS.Modules.Payments.Domain.Aggregates.Payment.Create(
+            tenant, FlowOS.Modules.Payments.Domain.ValueObjects.OrderId.New(), FlowOS.Modules.Payments.Domain.ValueObjects.PaymentClientId.ForCrmClient(Guid.NewGuid()),
+            $"booking-{booking}", 25000, "Вечірня віньяса", clientDisplayName: "Ірина Мороз", provider: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay));
+        var (client, _, _) = Arrange(
+            [ForActor(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, payment.Id.Value, tenant)], [tenant],
+            bookings: new Bookings(new Dictionary<BookingId, Guid> { [new BookingId(booking)] = Guid.NewGuid() }),
+            paymentSubjects: new Dictionary<PaymentId, string> { [payment.Id] = $"booking-{booking}" },
+            configurePayments: payments => payments.FindAsync(payment.Id, tenant, Arg.Any<CancellationToken>()).Returns(payment));
+
+        var row = Assert.Single(await client.GetOpenAsync(Actor, default));
+
+        Assert.Equal("Ірина Мороз", row.Title);
+        Assert.Equal(25000, row.RefundKopecks);
+    }
+
     // The booking batch is shared: an item about a booking and a refund of the same booking ask Booking once, for that booking once.
     [Fact]
     public async Task ABookingAndAPaymentOfTheSameBooking_AreOneBatch_ForOneBooking()
@@ -447,21 +554,44 @@ public sealed class ActionItemsClientTests
         Assert.Single(call);
     }
 
-    // A rental request is about a HALL: its name is the row's title and there is no class to open, so the row is not a control.
+    // A rental request is about a HALL, not a class: there is no class to open, so the row is not a control, and no hall name is read (the fixture registers no IHallNameLookup, so a read would throw).
     [Fact]
-    public async Task ARentalRequestItem_TakesTheHallsName_AndOpensNothing()
+    public async Task ARentalRequestItem_OpensNothing_AndIsNotTitledByTheHall()
     {
         var hall = Guid.NewGuid();
         var request = Guid.NewGuid();
         var (client, _, _) = Arrange(
             [ForActor(ActionItemType.HallRentalRequest, ActionItemSubjectKind.HallRentalRequest, request)], [],
-            requestHalls: new Dictionary<HallRentalRequestId, Guid> { [new HallRentalRequestId(request)] = hall },
-            hallNames: new Dictionary<Guid, string> { [hall] = "Світлий зал" });
+            requestHalls: new Dictionary<HallRentalRequestId, Guid> { [new HallRentalRequestId(request)] = hall });
 
         var row = Assert.Single(await client.GetOpenAsync(Actor, default));
 
-        Assert.Equal("Світлий зал", row.Title);
+        Assert.EndsWith(" · rental", row.Title);
         Assert.Null(row.SlotId);
+    }
+
+    // Board ActualRent (#11654): the host's row is ONE line, «Ірина К. · оренда» — who asks, not the hall (the sheet it opens names the hall); a teacher whose profile cannot be read is the
+    // unknown-requester word of the sheet and the halls list, with the same «оренда».
+    [Fact]
+    public async Task ARentalRequestItem_IsTitledByWhoAsks_AndNotByTheHall()
+    {
+        var hall = Guid.NewGuid();
+        var named = Guid.NewGuid();
+        var unnamed = Guid.NewGuid();
+        var teacher = PlatformActorId.New();
+        var stranger = PlatformActorId.New();
+        var (client, _, _) = Arrange(
+            [ForActor(ActionItemType.HallRentalRequest, ActionItemSubjectKind.HallRentalRequest, named), ForActor(ActionItemType.HallRentalRequest, ActionItemSubjectKind.HallRentalRequest, unnamed)], [],
+            requestHalls: new Dictionary<HallRentalRequestId, Guid> { [new HallRentalRequestId(named)] = hall, [new HallRentalRequestId(unnamed)] = hall },
+            requestRequesters: new Dictionary<HallRentalRequestId, PlatformActorId> { [new HallRentalRequestId(named)] = teacher, [new HallRentalRequestId(unnamed)] = stranger },
+            practitionerNames: new Dictionary<Guid, string> { [teacher.Value] = "Ірина Коваль" });
+
+        var rows = await client.GetOpenAsync(Actor, default);
+
+        Assert.Equal("Ірина К. · rental", rows.Single(r => r.Item.SubjectId == named).Title);
+        var nameless = rows.Single(r => r.Item.SubjectId == unnamed).Title;
+        Assert.EndsWith(" · rental", nameless);
+        Assert.All(rows, r => Assert.Null(r.PayerName));
     }
 
     // The chain can break at any link: the order is there but its booking is gone. The row keeps its verb, loses the name, and is not a control —

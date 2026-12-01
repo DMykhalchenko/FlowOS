@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
@@ -72,6 +73,39 @@ public sealed class ActionItemRepositoryQueryTests(SharedPostgresContainer postg
         var items = await new ActionItemRepository(ctx).GetOpenVisibleAsync([Teacher], Now, CancellationToken.None);
 
         Assert.Equal(visible, Assert.Single(items).SubjectId);
+    }
+
+    // #11704 — the sweep's read: the rows of every space, of the asked types only, open or closed, visible yet or not; never a person's.
+    [Fact]
+    public async Task ForSpaces_ReadsEverySpacesRowsOfTheAskedTypes_OpenAndClosed()
+    {
+        var first = TenantId.New();
+        var second = TenantId.New();
+        var owed = await AddForSpaceAsync(first, ActionItemType.RefundOwed);
+        var later = await AddForSpaceAsync(second, ActionItemType.OverSettled, visibleFrom: Now.AddDays(1));
+        await AddForSpaceAsync(first, ActionItemType.MarkAttendance);
+        var closed = await AddForSpaceAsync(second, ActionItemType.RefundOwed);
+        await AddAsync(Teacher, type: ActionItemType.RefundOwed);
+        await using (var closing = new NotificationsDbContext(Options()))
+        {
+            await new ResolveActionItemsHandler(new ActionItemRepository(closing)).HandleAsync(
+                new ResolveActionItemsCommand(ActionItemType.RefundOwed, ActionItemSubjectKind.Occurrence, closed, Now), CancellationToken.None);
+        }
+
+        await using var ctx = new NotificationsDbContext(Options());
+        var items = await new ActionItemRepository(ctx).GetForSpacesAsync([ActionItemType.RefundOwed, ActionItemType.OverSettled], CancellationToken.None);
+
+        Assert.Equal(new[] { owed, later, closed }.Order(), items.Select(i => i.SubjectId).Order());
+    }
+
+    private async Task<Guid> AddForSpaceAsync(TenantId space, ActionItemType type, DateTimeOffset? visibleFrom = null)
+    {
+        var subject = Guid.NewGuid();
+        await using var ctx = new NotificationsDbContext(Options());
+        await new ActionItemRepository(ctx).TryAddAsync(
+            ActionItem.Create(space, ActionItemRecipient.ForSpace(space), type, ActionItemSubjectKind.Occurrence, subject, visibleFrom ?? Now, Now, null, null),
+            CancellationToken.None);
+        return subject;
     }
 
     [Fact]

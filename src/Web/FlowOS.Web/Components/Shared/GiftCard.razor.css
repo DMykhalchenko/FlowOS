@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The gift card of the boards GiftBought / GiftPaying / GiftPayCancelled: one fixed dark green in both themes (--gift-card-*). */
+.gift-card {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 18px 18px 16px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, var(--gift-card-from), var(--gift-card-to));
+    color: var(--gift-card-ink);
+}
+
+.gift-card.is-quiet { opacity: .5; }
+
+.gift-card__eyebrow {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    opacity: .85;
+}
+
+.gift-card__title {
+    margin-top: 6px;
+    font-family: var(--display);
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+}
+
+.gift-card__for {
+    margin-top: 4px;
+    font-family: var(--sans);
+    font-size: 14px;
+    opacity: .9;
+    overflow-wrap: anywhere;
+}
+
+.gift-card__wish {
+    margin-top: 14px;
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.4;
+    opacity: .95;
+    overflow-wrap: anywhere;
+}

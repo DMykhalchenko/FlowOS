@@ -12,6 +12,7 @@
 @using FlowOS.Web.Profile
 @using FlowOS.Web.Security
 @inject ISendToBookedClient Client
+@inject IOwnClassBroadcastClient OwnClient
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 
@@ -86,7 +87,8 @@
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+    // null: the class has NO studio (#11577) — the teacher writes as herself through IOwnClassBroadcastClient, and the templates are hers, not a space's.
+    [Parameter] public Guid? TenantId { get; set; }
     [Parameter, EditorRequired] public Guid SlotId { get; set; }
 
     // What the templates fill «{{class}}», «{{time}}» and «{{space}}» from: the class this step is on and the studio it belongs to.
@@ -130,7 +132,9 @@
         _state = StepState.Loading;
         try
         {
-            var result = await Client.PreviewAsync(_actorId, TenantId, SlotId, CancellationToken.None);
+            var result = TenantId is { } tenant
+                ? await Client.PreviewAsync(_actorId, tenant, SlotId, CancellationToken.None)
+                : await OwnClient.PreviewAsync(_actorId, SlotId, CancellationToken.None);
             _view = result.Kind == ConversationsResultKind.Success ? result.Value : null;
             _state = _view is null ? StepState.Error : StepState.Ready;
         }
@@ -173,7 +177,9 @@
         StateHasChanged();
         try
         {
-            var result = await Client.SendAsync(_actorId, TenantId, SlotId, _text, CancellationToken.None);
+            var result = TenantId is { } tenant
+                ? await Client.SendAsync(_actorId, tenant, SlotId, _text, CancellationToken.None)
+                : await OwnClient.SendAsync(_actorId, SlotId, _text, CancellationToken.None);
             switch (result.Kind)
             {
                 case ConversationsResultKind.Success:

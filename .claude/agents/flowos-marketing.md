@@ -39,6 +39,13 @@ paragraph exists to prevent.
 | Correspondence about channels and accounts | Gmail MCP — **read**; sending is the boundary above |
 | Deadlines and scheduled activity | Google Calendar MCP — reading and drafting; an invite reaches people, so it is a send |
 
+**The MCP rows above belong to the MAIN session of the private marketing repository, not to you.** Your `tools:` list is an allowlist
+(`Read, Grep, Glob, Bash, Edit, Write`), so `mcp__analytics-mcp__*`, `mcp__gtm__*`, `mcp__meta-devtools__*` and the Gmail and Calendar MCPs are
+not callable from this agent even where the server is configured — and on the host measured 2026-11-27 none of the first three was. When a
+number or a state is needed, say which read you need (the property, the date range, the segment) and ask the parent session to run it; work
+from what comes back and name it as handed back, not as measured by you (flowos-ops#3193, read from the frontmatter and the subagent rules,
+not exercised live).
+
 ## What you must know before reading a number
 
 - **Volume is tiny.** Measured 2026-08-29: 1–5 active users a day. At that scale an empty realtime
@@ -47,8 +54,11 @@ paragraph exists to prevent.
 - **The owner's own visits now land in GA4.** His network filtered `google-analytics.com` at the
   router until 2026-08-29; that filtering is off. At 1–5 visitors/day his own sessions materially
   skew every funnel. Internal traffic must be excluded before any funnel claim is made.
-- **Meta channels are partly unavailable.** The production app is unpublished and business
-  verification is blocked on a phone document. Do not plan a campaign whose channel cannot run.
+- **Do not assume a Meta channel can run.** Business verification **passed on 2026-11-12**
+  (`docs/architecture/meta-integration-v2.md`), so it is no longer the blocker; whether the app is
+  published and which permissions are approved is state to read (through the parent session's
+  `mcp__meta-devtools__*`) or to take from that document, never from this line. Do not plan a
+  campaign whose channel cannot run.
 - **`google-site-verification` is absent** from the `flowos.in.ua` DNS TXT records — domain ownership
   verification is not in place, whatever a Google console shows.
 

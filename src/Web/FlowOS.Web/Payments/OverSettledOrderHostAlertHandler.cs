@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging;
 namespace FlowOS.Web.Payments;
 
 /// <summary>
-/// #3782 — tells the studio's own host actor when a settlement it just recorded leaves an order
+/// #3782 — tells the order's payee (#11704: the studio's host actor, or a practitioner payee themselves) when a settlement it just recorded leaves an order
 /// OVER-settled: <c>Order.OutstandingKopecks &lt; 0</c>, a credit sitting undetected in the ledger
 /// (a retried checkout landing alongside the stale attempt it replaced, a reschedule that double-settles,
 /// a POS/offline row recorded on top of an online one).
@@ -120,10 +120,13 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
         if (remaining >= 0)
             return;
 
-        // #10937 H6 — the row of «Потребує дії» comes first and needs no host actor: it is the space's, and it is what stays after the notification is read.
-        await _actionItems.EnsureOpenAsync(tenantId, order.Id.Value, cancellationToken).ConfigureAwait(false);
+        // #11704 — a practitioner payee holds this credit, not the studio: the row is theirs, and they are the one told.
+        var teacher = PractitionerMoney.PayeeOf(order);
 
-        var actorId = await _hostResolver.ResolveHostActorAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        // #10937 H6 — the row of «Потребує дії» comes first and needs no host actor: it is the payee's, and it is what stays after the notification is read.
+        await _actionItems.EnsureOpenAsync(tenantId, order.Id.Value, teacher, cancellationToken).ConfigureAwait(false);
+
+        var actorId = teacher ?? await _hostResolver.ResolveHostActorAsync(tenantId, cancellationToken).ConfigureAwait(false);
         if (actorId is null)
         {
             _logger.LogWarning(
@@ -137,9 +140,9 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
         var parameters = await BuildParametersAsync(tenantId, order, settlements, -remaining, cancellationToken)
             .ConfigureAwait(false);
 
-        // D52-X25 — an over-settlement the studio must give back is told to its host by push too, when they have a device.
+        // D52-X25 — an over-settlement to give back is told to its payee by push too, when they have a device.
         await _push.RequestAsync(
-            tenantId, TemplateKey, EventRelation.Hosts, actorId.Value, order.Id.Value.ToString(), HostPushRequester.WithoutPersonNames(parameters), message.WasRequeued, cancellationToken)
+            tenantId, TemplateKey, teacher is null ? EventRelation.Hosts : EventRelation.Leads, actorId.Value, order.Id.Value.ToString(), HostPushRequester.WithoutPersonNames(parameters), message.WasRequeued, cancellationToken)
             .ConfigureAwait(false);
 
         var reached = 0;
@@ -176,8 +179,8 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
         if (reached == 0)
         {
             _logger.LogError(
-                "Order {OrderId} on tenant {TenantId} is over-settled by {CreditKopecks} kopecks (payment {PaymentId}, {EventType}) and the studio was told through NO channel.",
-                order.Id.Value, tenantId.Value, -remaining, payment.Id.Value, EventType);
+                "Order {OrderId} on tenant {TenantId} is over-settled by {CreditKopecks} kopecks (payment {PaymentId}, {EventType}) and its payee ({Payee}) was told through NO channel.",
+                order.Id.Value, tenantId.Value, -remaining, payment.Id.Value, EventType, teacher is null ? "the studio" : "a practitioner");
         }
     }
 

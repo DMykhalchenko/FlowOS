@@ -7,6 +7,26 @@
     padding-bottom: var(--dock-fade-h);
 }
 
+.eov-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.eov-share {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 0 4px;
+    background: none;
+    border: none;
+    font: 700 13px/1.3 var(--sans);
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.eov-share:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+
 .eov-eyebrow {
     font: 700 11px/1.3 var(--sans);
     letter-spacing: 0.14em;
@@ -29,6 +49,43 @@
     height: 8px;
     border-radius: 50%;
     background: var(--take-ink);
+}
+
+.eov-dot--cancelled {
+    background: var(--rose);
+}
+
+/* #11584 (board EventOwnerSoloDraft): the facts «Де · Ціна» and the dashed note of a class that is not published. */
+.eov-facts {
+    margin: 12px 0 0;
+}
+
+.eov-fact {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.eov-fact-k {
+    font: var(--text-sm)/1.4 var(--sans);
+    color: var(--sumi-2);
+}
+
+.eov-fact-v {
+    font: 15px/1.4 var(--sans);
+    color: var(--sumi);
+    text-align: right;
+}
+
+.eov-plate {
+    margin: 14px 0 0;
+    padding: 12px;
+    border: 1px dashed var(--line-1);
+    border-radius: 12px;
+    font: var(--text-sm)/1.45 var(--sans);
+    color: var(--sumi-2);
 }
 
 .eov-when {
@@ -188,6 +245,25 @@
     font: 13px/1.3 var(--sans);
     color: var(--sumi-2);
     text-align: right;
+}
+
+.eov-pay--tap {
+    min-height: 44px;
+    padding: 0 4px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.eov-pay--tap:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.eov-pay--tap:disabled {
+    cursor: default;
 }
 
 .eov-more {

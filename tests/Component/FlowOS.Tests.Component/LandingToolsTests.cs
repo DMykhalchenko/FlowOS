@@ -69,15 +69,28 @@ public sealed class LandingToolsTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheAlarmTile_IsSoon_UntilTheAirAlarmSourceIsOn_AndNothingElseIs()
+    public void TheAlarmTile_IsSoon_UntilTheAirAlarmSourceIsOn_AndTheShopIsSoonAlways()
     {
         var off = RenderWith();
-        Assert.Equal([Localizer("Home.Tool9Name")], Soon(off));
-        Assert.Single(off.FindAll(".lt-soon"));
+        Assert.Equal([Localizer("Home.Tool9Name"), Localizer("Home.Tool13Name")], Soon(off));
+        Assert.Equal(2, off.FindAll(".lt-soon").Count);
 
         var on = RenderWith(ReleaseFlags.IntegrationsAirAlarmSource);
-        Assert.Empty(Soon(on));
-        Assert.Empty(on.FindAll(".lt-soon"));
+        Assert.Equal([Localizer("Home.Tool13Name")], Soon(on));
+        Assert.Single(on.FindAll(".lt-soon"));
+    }
+
+    // #11809: the public shop lists products and has no order action, so its plate is dashed and says «soon» in text; the legend about
+    // dashed plates is drawn only while one is.
+    [Fact]
+    public void TheLegend_IsDrawnWhileAPlateIsDashed_AndTheShopPlateIsDashedWithTheWordSoon()
+    {
+        var cut = RenderWith();
+
+        Assert.Single(cut.FindAll(".lt-legend"));
+        var shop = cut.FindAll(".lt-tool").Single(t => t.QuerySelector(".lt-name")!.TextContent == Localizer("Home.Tool13Name"));
+        Assert.Contains("lt-tool--soon", shop.ClassList);
+        Assert.NotNull(shop.QuerySelector(".lt-soon"));
     }
 
     [Fact]

@@ -8,6 +8,7 @@
 @using FlowOS.Web.Components.Shared
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
+@inject ILogger<SocialLinks> Logger
 @implements IAsyncDisposable
 
 <div class="sl" role="group" aria-label="@Localizer["SocialLinks.Aria"]">
@@ -161,7 +162,7 @@
     private async Task CopyAsync(SocialNetwork network, string url)
     {
         var module = await ModuleAsync();
-        var copied = await module.InvokeAsync<bool>("copyText", url);
+        var copied = await OptionalJsModule.InvokeAsync<bool>(module, Logger, "copyText", url);
         if (!copied)
             return;
 
@@ -180,11 +181,11 @@
 
         _focusRequest = null;
         var module = await ModuleAsync();
-        await module.InvokeVoidAsync("focusByName", FieldName(network));
+        await OptionalJsModule.InvokeVoidAsync(module, Logger, "focusByName", FieldName(network));
     }
 
-    private async Task<IJSObjectReference> ModuleAsync() =>
-        _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/social-links.js?v={FlowOS.Web.AssetVersion.Current}");
+    private async Task<IJSObjectReference?> ModuleAsync() =>
+        _module ??= await OptionalJsModule.ImportAsync(JS, "social-links", Logger);
 
     public async ValueTask DisposeAsync()
     {

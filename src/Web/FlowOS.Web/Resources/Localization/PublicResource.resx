@@ -499,16 +499,10 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Your knowledge. Your people. Your Trust.</value>
   </data>
   <data name="Home.HeroLede" xml:space="preserve">
-    <value>Schedule, booking, payment, hall rental and a line to your students — in one place. Yoga or violin, languages or first aid — for teachers, spaces and those looking for a class.</value>
+    <value>Schedule, booking, payment, hall rental and a line to your students in one place. Yoga or violin, languages or first aid — for teachers, spaces and those looking for a class.</value>
   </data>
   <data name="Home.HeroLedeStrong" xml:space="preserve">
     <value>FlowOS takes no cut of your income.</value>
-  </data>
-  <data name="Home.HeroLedePhone" xml:space="preserve">
-    <value>Schedule, booking, payment, hall rental and a line to your students — for any skill.</value>
-  </data>
-  <data name="Home.HeroLedePhoneStrong" xml:space="preserve">
-    <value>No FlowOS cut of your income.</value>
   </data>
   <data name="Home.HeroStart" xml:space="preserve">
     <value>Start for free</value>
@@ -550,7 +544,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Create your practice</value>
   </data>
   <data name="Home.StepsTitle" xml:space="preserve">
-    <value>Start in a day</value>
+    <value>How to start</value>
   </data>
   <data name="Home.Step1Title" xml:space="preserve">
     <value>Create your practice</value>
@@ -576,53 +570,17 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.PaymentPartnerLiqPayAlt" xml:space="preserve">
     <value>LiqPay</value>
   </data>
-  <data name="Home.BarrierTitle" xml:space="preserve">
-    <value>Knowledge only travels through trust</value>
+  <data name="Home.FactsAria" xml:space="preserve">
+    <value>Facts about FlowOS</value>
   </data>
-  <data name="Home.BarrierBody1" xml:space="preserve">
-    <value>The world got used to measuring knowledge by diplomas and ratings, even though a diploma doesn't guarantee skill and a rating can be bought. So a real teacher often stays invisible — simply for having nothing to "prove" it with.</value>
+  <data name="Home.Fact1" xml:space="preserve">
+    <value>Your page is in the city catalogue</value>
   </data>
-  <data name="Home.BarrierBody2" xml:space="preserve">
-    <value>It's really decided in a single moment: before it, you're a stranger with words; after it, a Teacher. Neither a document nor an algorithm makes that shift — trust does.</value>
+  <data name="Home.Fact2" xml:space="preserve">
+    <value>After a class the student can answer «How did it go?»</value>
   </data>
-  <data name="Home.BarrierBody3" xml:space="preserve">
-    <value>FlowOS is built around that moment: it doesn't hand out badges or count stars, it makes visible what you've actually done — sessions held, people who came back, relationships that lasted.</value>
-  </data>
-  <data name="Home.BarrierStep1Label" xml:space="preserve">
-    <value>Reaches for knowledge</value>
-  </data>
-  <data name="Home.BarrierStep1Sub" xml:space="preserve">
-    <value>You're looking for someone who genuinely knows and who can be trusted.</value>
-  </data>
-  <data name="Home.BarrierStep2Label" xml:space="preserve">
-    <value>Crosses the barrier of distrust</value>
-  </data>
-  <data name="Home.BarrierStep2Sub" xml:space="preserve">
-    <value>You see what's been done, not what's been promised: sessions, students, a history.</value>
-  </data>
-  <data name="Home.BarrierStep3Label" xml:space="preserve">
-    <value>Finds their Teacher</value>
-  </data>
-  <data name="Home.BarrierStep3Sub" xml:space="preserve">
-    <value>What makes someone a Teacher isn't a diploma — it's the person who trusted them.</value>
-  </data>
-  <data name="Home.BarrierInstrument1Label" xml:space="preserve">
-    <value>Visibility</value>
-  </data>
-  <data name="Home.BarrierInstrument1Body" xml:space="preserve">
-    <value>Reputation is built from sessions held and people who came back, not from paperwork.</value>
-  </data>
-  <data name="Home.BarrierInstrument2Label" xml:space="preserve">
-    <value>Feedback</value>
-  </data>
-  <data name="Home.BarrierInstrument2Body" xml:space="preserve">
-    <value>After a class you can strengthen or weaken your trust. That answer is never published and never turns into a score.</value>
-  </data>
-  <data name="Home.BarrierInstrument3Label" xml:space="preserve">
-    <value>Circulation</value>
-  </data>
-  <data name="Home.BarrierInstrument3Body" xml:space="preserve">
-    <value>Change spaces, cities or even your craft, and your Trust moves with you, because it's recorded to you, not to the space.</value>
+  <data name="Home.Fact3" xml:space="preserve">
+    <value>You change the hall, and the link to your schedule stays the same</value>
   </data>
   <data name="Home.FaqEyebrow" xml:space="preserve">
     <value>Before you start</value>
@@ -640,19 +598,19 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Is this only for yoga and movement?</value>
   </data>
   <data name="Home.FaqA2" xml:space="preserve">
-    <value>No. Movement, music, languages, crafts, first aid, therapy, tutoring — any knowledge passed on in person. We began with movement, but it was never the limit.</value>
+    <value>No. Movement, music, languages, crafts, first aid, psychological support, tutoring — any knowledge passed on in person.</value>
   </data>
   <data name="Home.FaqQ4" xml:space="preserve">
     <value>Does FlowOS take a cut?</value>
   </data>
   <data name="Home.FaqA4" xml:space="preserve">
-    <value>No. Zero percent of your revenue — always, not just at the start.</value>
+    <value>No. FlowOS takes no cut of your income. For online payment the provider charges its own fee.</value>
   </data>
   <data name="Home.FaqQ5" xml:space="preserve">
     <value>Is it free?</value>
   </data>
   <data name="Home.FaqA5" xml:space="preserve">
-    <value>Yes. Everything you need to gather people and run classes is free forever: profile, schedule, booking, students, payment at the class. You pay only when you want the system to handle the routine — taking cards online, for example. There is never a percentage of your income. Self-hosting arrives with the open-core release under the Apache-2.0 licence.</value>
+    <value>Always free for students. Free with limits for teachers and spaces; Pro removes the limits and opens online payment.</value>
   </data>
   <data name="Home.FaqQ6" xml:space="preserve">
     <value>What is Trust?</value>
@@ -882,6 +840,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.Cancelled.SeenStudio" xml:space="preserve">
     <value>The studio can see the cancellation</value>
   </data>
+  <data name="Booking.Cancelled.SeenTeacher" xml:space="preserve">
+    <value>{0} can see the cancellation</value>
+  </data>
   <data name="Booking.Cancelled.Other" xml:space="preserve">
     <value>Other classes</value>
   </data>
@@ -986,6 +947,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Booking.ConsentLine" xml:space="preserve">
     <value>By booking, you agree to the &lt;a href="{0}"&gt;FlowOS Terms&lt;/a&gt; and &lt;a href="{1}"&gt;Privacy Policy&lt;/a&gt;. The space sees your name and phone.</value>
+  </data>
+  <data name="Booking.ConsentLinePractitioner" xml:space="preserve">
+    <value>By booking, you agree to the &lt;a href="{0}"&gt;FlowOS Terms&lt;/a&gt; and &lt;a href="{1}"&gt;Privacy Policy&lt;/a&gt;.</value>
   </data>
   <data name="Booking.PriceChangedNote" xml:space="preserve">
     <value>The free first class isn't available for you — here is the price for this class.</value>
@@ -1097,9 +1061,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Booking.Error.ClassAlreadyStarted" xml:space="preserve">
     <value>This class has already started.</value>
-  </data>
-  <data name="Booking.Error.EmailNotConfirmed" xml:space="preserve">
-    <value>Confirm your email address before booking.</value>
   </data>
   <data name="Booking.Error.PhoneNotConfirmed" xml:space="preserve">
     <value>Confirm your phone number before booking.</value>
@@ -1894,6 +1855,27 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.MembershipsExpiring" xml:space="preserve">
     <value>Expiring</value>
   </data>
+  <data name="Feed.MembershipsGifts" xml:space="preserve">
+    <value>Gifts · not activated</value>
+  </data>
+  <data name="Feed.MembershipsGiftFrom" xml:space="preserve">
+    <value>{0} · a gift from: {1}</value>
+  </data>
+  <data name="Feed.MembershipsGiftUntil" xml:space="preserve">
+    <value>{0} · valid until {1}</value>
+  </data>
+  <data name="Feed.MembershipsGiftWaiting" xml:space="preserve">
+    <value>not activated</value>
+  </data>
+  <data name="Feed.MembershipsGiftsReturned" xml:space="preserve">
+    <value>Gifts · returned</value>
+  </data>
+  <data name="Feed.MembershipsGiftReturned" xml:space="preserve">
+    <value>returned</value>
+  </data>
+  <data name="Feed.MembershipsGiftPaidReturned" xml:space="preserve">
+    <value>{0} · paid {1} · returned {2}</value>
+  </data>
   <data name="Feed.MembershipsPaused" xml:space="preserve">
     <value>Paused</value>
   </data>
@@ -2070,6 +2052,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Slot.CancelConsequences" xml:space="preserve">
     <value>Every active booking on this class will be cancelled and the people booked will be notified. For paid bookings it is recorded that the money is owed back.</value>
+  </data>
+  <data name="Slot.CancelConsequencesSolo" xml:space="preserve">
+    <value>Every active booking on this class will be cancelled and the people booked will be notified.</value>
   </data>
   <data name="Slot.CancelDone" xml:space="preserve">
     <value>Class cancelled</value>
@@ -3056,9 +3041,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.BookingFailed" xml:space="preserve">
     <value>Couldn't book.</value>
   </data>
-  <data name="Detail.EmailNotConfirmed" xml:space="preserve">
-    <value>Confirm your email before booking — check the link we sent you.</value>
-  </data>
   <data name="Detail.EventNotFound" xml:space="preserve">
     <value>Event not found.</value>
   </data>
@@ -3608,8 +3590,11 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Invite.Gone.SignIn" xml:space="preserve">
     <value>Sign in with your phone</value>
   </data>
+  <data name="Invite.RateLimited.Title" xml:space="preserve">
+    <value>Too many invitations</value>
+  </data>
   <data name="Invite.Gone.RateLimited" xml:space="preserve">
-    <value>Too many invitations were opened from this connection. Try again in a few minutes.</value>
+    <value>Too many invitations were opened from this connection. We did not check the link itself: try again in a few minutes.</value>
   </data>
   <data name="SecuritySettings.DisplayName" xml:space="preserve">
     <value>Display name</value>
@@ -4592,7 +4577,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Pricing</value>
   </data>
   <data name="Pricing.MetaDescription" xml:space="preserve">
-    <value>FlowOS platform pricing: a free-forever tier for running your practice by hand, and Pro for the automation it delivers today. Payment terms, refunds and seller details.</value>
+    <value>FlowOS platform pricing: a free tier for running your practice by hand, and Pro for the automation it delivers today. Payment terms, refunds and seller details.</value>
   </data>
   <data name="Pricing.Title" xml:space="preserve">
     <value>Pricing</value>
@@ -6174,6 +6159,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventOwner.Paid" xml:space="preserve">
     <value>paid</value>
   </data>
+  <data name="EventOwner.Cancelled" xml:space="preserve">
+    <value>cancelled</value>
+  </data>
+  <data name="EventOwner.FactWhere" xml:space="preserve">
+    <value>Where</value>
+  </data>
   <data name="EventOwner.Finished" xml:space="preserve">
     <value>finished</value>
   </data>
@@ -6218,6 +6209,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="EventOwner.First" xml:space="preserve">
     <value>first time</value>
+  </data>
+  <data name="EventOwner.PartlyPaid" xml:space="preserve">
+    <value>partly</value>
+  </data>
+  <data name="EventOwner.StillOwed" xml:space="preserve">
+    <value>{0} left</value>
   </data>
   <data name="EventOwner.Unpaid" xml:space="preserve">
     <value>unpaid</value>
@@ -6321,6 +6318,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Settings.List.SpaceSubscription" xml:space="preserve">
     <value>Plan and invoices</value>
   </data>
+  <data name="EventOwner.Share" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="EventOwner.ShareCopied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
   <data name="EventOwner.CancelOwn" xml:space="preserve">
     <value>Cancel my booking</value>
   </data>
@@ -6339,14 +6342,17 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventOwner.Leader" xml:space="preserve">
     <value>leader</value>
   </data>
-  <data name="EventOwner.YouLeader" xml:space="preserve">
-    <value>you</value>
-  </data>
   <data name="EventOwner.YourClass" xml:space="preserve">
     <value>Your class</value>
   </data>
   <data name="EventOwner.NotesHintLeaderOnly" xml:space="preserve">
     <value>notes — the leader only</value>
+  </data>
+  <data name="EventOwner.NotesHintOwn" xml:space="preserve">
+    <value>notes are yours alone</value>
+  </data>
+  <data name="EventOwner.NotesHintLeader" xml:space="preserve">
+    <value>you see the notes · the space changes bookings</value>
   </data>
   <data name="SecuritySettings.MethodsTitle" xml:space="preserve">
     <value>Ways to sign in</value>
@@ -6697,7 +6703,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Without power</value>
   </data>
   <data name="Home.Trust2Text" xml:space="preserve">
-    <value>Generator, Starlink, shelter — among the space’s conditions; the student sees them in the schedule</value>
+    <value>Generator, Starlink, shelter — among the space’s conditions; the student sees them on the space and class page</value>
   </data>
   <data name="Home.Trust3Name" xml:space="preserve">
     <value>Ukrainian payments</value>
@@ -6799,42 +6805,48 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Lesia Kovalenko</value>
   </data>
   <data name="Home.TeacherBlock1Title" xml:space="preserve">
-    <value>Your students</value>
+    <value>Your own page</value>
   </data>
   <data name="Home.TeacherBlock1Text" xml:space="preserve">
-    <value>Everyone who comes to your class appears in your list. You see the history of classes, memberships and learning plans of each student, wherever they study with you.</value>
+    <value>One link to your schedule and booking, whichever hall you teach in.</value>
   </data>
   <data name="Home.TeacherBlock2Title" xml:space="preserve">
-    <value>Flexible schedule</value>
+    <value>Your students</value>
   </data>
   <data name="Home.TeacherBlock2Text" xml:space="preserve">
-    <value>Create one-off classes, series and courses in one calendar. If the time or place changes, or you move online, booked students are notified.</value>
+    <value>Everyone who comes to your class appears in your list. You see the history of classes, memberships and learning plans of each student, wherever they study with you.</value>
   </data>
   <data name="Home.TeacherBlock3Title" xml:space="preserve">
-    <value>A hall by the hour</value>
+    <value>Flexible schedule</value>
   </data>
   <data name="Home.TeacherBlock3Text" xml:space="preserve">
-    <value>Find and book hours that suit your teaching in spaces nearby.</value>
+    <value>Create one-off classes, series and courses in one calendar. If the time or place changes, or you move online, booked students are notified.</value>
   </data>
   <data name="Home.TeacherBlock4Title" xml:space="preserve">
-    <value>Online and in the hall</value>
+    <value>A hall by the hour</value>
   </data>
   <data name="Home.TeacherBlock4Text" xml:space="preserve">
-    <value>Create online classes with a video-call link, or turn on automatic links through a connected service such as Google Meet. When a class runs in the hall and online at once, the student picks the format.</value>
-  </data>
-  <data name="Home.TeacherBlock4TextBefore" xml:space="preserve">
-    <value>Online classes work with any video link. For open-air classes give an address or a point on the map.</value>
+    <value>Find a hall by date, time and district and send a request to its owner.</value>
   </data>
   <data name="Home.TeacherBlock5Title" xml:space="preserve">
-    <value>Booking and payment</value>
+    <value>Online and in the hall</value>
   </data>
   <data name="Home.TeacherBlock5Text" xml:space="preserve">
-    <value>Students book and pay themselves. When there are no places they join the queue, and a freed place goes to the next one. On the spot you can take payment by monobank QR or cash.</value>
+    <value>Create online classes with a video-call link, or turn on automatic links through a connected service such as Google Meet. When a class runs in the hall and online at once, the student picks the format.</value>
+  </data>
+  <data name="Home.TeacherBlock5TextBefore" xml:space="preserve">
+    <value>Online classes work with any video link. For open-air classes give an address or a point on the map.</value>
   </data>
   <data name="Home.TeacherBlock6Title" xml:space="preserve">
-    <value>Your own classes</value>
+    <value>Booking and payment</value>
   </data>
   <data name="Home.TeacherBlock6Text" xml:space="preserve">
+    <value>Students book themselves and pay on the spot or online (with Pro). When there are no places they join the queue, and the next one in the queue is offered the freed place. On the spot you can take payment by monobank QR or cash.</value>
+  </data>
+  <data name="Home.TeacherBlock7Title" xml:space="preserve">
+    <value>Your own classes</value>
+  </data>
+  <data name="Home.TeacherBlock7Text" xml:space="preserve">
     <value>Announce classes of your own or offer them to spaces. If you need to, you can also find a substitute.</value>
   </data>
   <data name="Home.SpaceEyebrow" xml:space="preserve">
@@ -6859,7 +6871,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Rental of free hours</value>
   </data>
   <data name="Home.SpaceBlock2Text" xml:space="preserve">
-    <value>Mark the hours when the hall is free and set the price and rental rules, including an evening rate. Teachers send a request and you confirm.</value>
+    <value>Set the hours for rent and the price per hour, including an evening rate. Confirm teachers' requests by hand or automatically.</value>
   </data>
   <data name="Home.SpaceBlock3Title" xml:space="preserve">
     <value>Conditions and alarm</value>
@@ -6877,16 +6889,16 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Teachers and instructors</value>
   </data>
   <data name="Home.SpaceBlock5Text" xml:space="preserve">
-    <value>The schedule can include teachers with an account and instructors without one. Soon a substitute teacher will appear, and students will learn about it at once.</value>
+    <value>The schedule can include teachers with an account and instructors without one. A leader can be replaced, and booked students are notified.</value>
   </data>
   <data name="Home.SpaceBlock6Title" xml:space="preserve">
     <value>Page and widget</value>
   </data>
   <data name="Home.SpaceBlock6Text" xml:space="preserve">
-    <value>A space gets its own page in the catalogue of its city and district, which Google finds, and booking can be embedded in your site.</value>
+    <value>A space gets its own page in the catalogue of its city and district, which Google finds, and booking can be embedded in your site (with Pro).</value>
   </data>
   <data name="Home.SpaceBlock6TextBefore" xml:space="preserve">
-    <value>The space gets its own page, and booking can be embedded into your site.</value>
+    <value>The space gets its own page, and booking can be embedded into your site (with Pro).</value>
   </data>
   <data name="Home.SpaceMockTitle" xml:space="preserve">
     <value>Hall «Svitlo»</value>
@@ -6949,7 +6961,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>For students</value>
   </data>
   <data name="Home.StudentTitle" xml:space="preserve">
-    <value>Find your class in a minute</value>
+    <value>Find your class and your people</value>
   </data>
   <data name="Home.StudentLede" xml:space="preserve">
     <value>Book classes of your teachers and spaces or online, without direct messages and calls. FlowOS is always free for students.</value>
@@ -6961,7 +6973,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Search and booking</value>
   </data>
   <data name="Home.StudentBlock1Text" xml:space="preserve">
-    <value>Search by direction, from yoga to languages, music and first aid. Booking and payment take a minute, and if there are no places you can join the queue.</value>
+    <value>Book through a teacher's link or find a class in search. If there are no places, join the queue: when a place frees up, you will be offered it.</value>
   </data>
   <data name="Home.StudentBlock2Title" xml:space="preserve">
     <value>Space conditions</value>
@@ -6973,7 +6985,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Membership</value>
   </data>
   <data name="Home.StudentBlock3Text" xml:space="preserve">
-    <value>You always know how many classes are left and until which day the membership is valid. A reminder comes before the class, and if a class is cancelled, the membership or the money comes back by itself.</value>
+    <value>You always know how many classes are left and until which day the membership is valid. A reminder comes before the class, and a cancelled class is not deducted from the membership.</value>
   </data>
   <data name="Home.StudentBlock4Title" xml:space="preserve">
     <value>Your teachers</value>
@@ -7087,7 +7099,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Hall rental</value>
   </data>
   <data name="Home.Tool4Text" xml:space="preserve">
-    <value>halls for rent, rules, and booking from half an hour</value>
+    <value>halls for rent, hours and price, request and confirmation</value>
   </data>
   <data name="Home.Tool4TextBefore" xml:space="preserve">
     <value>halls for rent and their rules; requests — soon</value>
@@ -7117,7 +7129,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Reminders</value>
   </data>
   <data name="Home.Tool8Text" xml:space="preserve">
-    <value>push, Telegram, SMS; quiet hours — you decide</value>
+    <value>before the class; quiet hours — you decide</value>
   </data>
   <data name="Home.Tool9Name" xml:space="preserve">
     <value>Alarm and conditions</value>
@@ -7129,16 +7141,16 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Page and widget</value>
   </data>
   <data name="Home.Tool10Text" xml:space="preserve">
-    <value>the /s and /p in the city and district catalogue; booking on your own site</value>
+    <value>the /s and /p in the city and district catalogue; booking on your own site (with Pro)</value>
   </data>
   <data name="Home.Tool10TextBefore" xml:space="preserve">
-    <value>the space's /s, the teacher's /p, booking on your own site</value>
+    <value>the space's /s, the teacher's /p, booking on your own site (with Pro)</value>
   </data>
   <data name="Home.Tool11Name" xml:space="preserve">
     <value>Learning plans</value>
   </data>
   <data name="Home.Tool11Text" xml:space="preserve">
-    <value>steps, a streak of weeks and badges for attendance</value>
+    <value>steps of the plan; the student sees their progress</value>
   </data>
   <data name="Home.Tool12Name" xml:space="preserve">
     <value>Schedule import</value>
@@ -7156,7 +7168,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Substitute teacher</value>
   </data>
   <data name="Home.Tool14Text" xml:space="preserve">
-    <value>a request to a colleague, students learn at once</value>
+    <value>a request to a colleague; booked students are notified</value>
   </data>
   <data name="Home.Tool15Name" xml:space="preserve">
     <value>Conversations</value>
@@ -7186,13 +7198,13 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Auto-cancel</value>
   </data>
   <data name="Home.Tool19Text" xml:space="preserve">
-    <value>too few bookings — the class is cancelled at the time you choose, and payment is returned</value>
+    <value>too few bookings — the class is cancelled at the time you choose, a card payment is returned</value>
   </data>
   <data name="Home.Tool20Name" xml:space="preserve">
     <value>Connections</value>
   </data>
   <data name="Home.Tool20Text" xml:space="preserve">
-    <value>Google Calendar and Business Profile, Instagram and Facebook, Telegram</value>
+    <value>Google Calendar and Telegram; Instagram, Facebook and Google Business Profile — soon</value>
   </data>
   <data name="Conversion.Req.Eyebrow" xml:space="preserve">
     <value>Bring FlowOS</value>
@@ -7876,7 +7888,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Any skill — from person to person</value>
   </data>
   <data name="Home.DirLede" xml:space="preserve">
-    <value>Yoga and dance, first aid, support groups, rehabilitation, languages, music — in the same spaces, online or outdoors. A direction is a search filter; what exactly a teacher runs is visible in their class.</value>
+    <value>Yoga and dance, first aid, support groups, recovery after injury, languages, music — in the same spaces, online or outdoors. A direction is a search filter; what exactly a teacher runs is visible in their class.</value>
   </data>
   <data name="Home.DirFind" xml:space="preserve">
     <value>Find →</value>
@@ -7891,7 +7903,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Psychological Support</value>
   </data>
   <data name="Home.Dir2Lines" xml:space="preserve">
-    <value>support groups · art therapy · stress work</value>
+    <value>support groups · art practices · stress work</value>
   </data>
   <data name="Home.Dir2Note" xml:space="preserve">
     <value>led by a specialist; only the host sees who attends · soon</value>
@@ -7903,10 +7915,10 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>pre-hospital care · tactical medicine · civil protection</value>
   </data>
   <data name="Home.Dir4Name" xml:space="preserve">
-    <value>Rehabilitation</value>
+    <value>Recovery after injury</value>
   </data>
   <data name="Home.Dir4Lines" xml:space="preserve">
-    <value>after injury · adaptive sport · occupational therapy</value>
+    <value>after injury · adaptive sport</value>
   </data>
   <data name="Home.Dir5Name" xml:space="preserve">
     <value>Music</value>
@@ -8153,6 +8165,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Detail.LeaderAdd.Empty" xml:space="preserve">
     <value>Nobody in your list yet. Add someone by phone.</value>
+  </data>
+  <data name="Detail.LeaderAdd.EmptyOwn" xml:space="preserve">
+    <value>Nobody in your list yet. People who book your classes appear here.</value>
   </data>
   <data name="Detail.LeaderAdd.NoMatch" xml:space="preserve">
     <value>Nobody in your list has that name.</value>
@@ -8816,6 +8831,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.PayMethod.CashOff" xml:space="preserve">
     <value>this space does not take cash</value>
   </data>
+  <data name="Detail.PayMethod.SumHintRest" xml:space="preserve">
+    <value>what is left of the class · can be changed</value>
+  </data>
+  <data name="Detail.PayMethod.SumHintSingle" xml:space="preserve">
+    <value>single class · you can change it</value>
+  </data>
   <data name="Detail.PayWay.OnSiteNoCash" xml:space="preserve">
     <value>no cash here</value>
   </data>
@@ -9035,11 +9056,11 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="SignIn.Welcome.OtherSms" xml:space="preserve">
     <value>Another way · SMS code</value>
   </data>
-  <data name="SignIn.Welcome.More" xml:space="preserve">
-    <value>More ways · Telegram, Google, e-mail</value>
+  <data name="SignIn.Welcome.MoreLine" xml:space="preserve">
+    <value>More ways · {0}</value>
   </data>
-  <data name="SignIn.Welcome.MoreAfterPasskey" xml:space="preserve">
-    <value>More ways · Google, e-mail</value>
+  <data name="SignIn.Welcome.MoreEmail" xml:space="preserve">
+    <value>e-mail</value>
   </data>
   <data name="SignIn.Ways.Title" xml:space="preserve">
     <value>More ways to sign in</value>
@@ -9048,7 +9069,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>The same buttons — for signing in and for a new account.</value>
   </data>
   <data name="SignIn.Ways.Foot" xml:space="preserve">
-    <value>A phone number is needed to book a class — we will ask then. Several ways in, one account: add them in Profile → Security.</value>
+    <value>You can leave a phone number for the space when you book. Several ways in, one account: add them in Profile → Security.</value>
   </data>
   <data name="SignIn.Welcome.Back" xml:space="preserve">
     <value>Back</value>
@@ -9220,5 +9241,432 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="EventStudent.BookingOpensOn" xml:space="preserve">
     <value>Booking opens {0}</value>
+  </data>
+  <data name="Purchase.Gift.Tabs" xml:space="preserve">
+    <value>Who the membership is for</value>
+  </data>
+  <data name="Purchase.Gift.TabSelf" xml:space="preserve">
+    <value>For me</value>
+  </data>
+  <data name="Purchase.Gift.TabGift" xml:space="preserve">
+    <value>As a gift</value>
+  </data>
+  <data name="Purchase.Gift.Title" xml:space="preserve">
+    <value>{0} as a gift</value>
+  </data>
+  <data name="Purchase.Gift.AllClasses" xml:space="preserve">
+    <value>all classes</value>
+  </data>
+  <data name="Purchase.Gift.Recipient" xml:space="preserve">
+    <value>To · the name on the gift</value>
+  </data>
+  <data name="Purchase.Gift.RecipientPlaceholder" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Purchase.Gift.Wish" xml:space="preserve">
+    <value>A wish · optional</value>
+  </data>
+  <data name="Purchase.Gift.ValidUntil" xml:space="preserve">
+    <value>The gift is valid until {0}. The membership starts when {1} activates it.</value>
+  </data>
+  <data name="Purchase.Gift.RecipientFallback" xml:space="preserve">
+    <value>the recipient</value>
+  </data>
+  <data name="Purchase.Gift.RecipientRequired" xml:space="preserve">
+    <value>Say who the gift is for</value>
+  </data>
+  <data name="Purchase.Gift.WishTooLong" xml:space="preserve">
+    <value>Up to {0} characters · now {1}</value>
+  </data>
+  <data name="Purchase.Gift.ResumeTitle" xml:space="preserve">
+    <value>Payment not finished</value>
+  </data>
+  <data name="Purchase.Gift.ResumeBody" xml:space="preserve">
+    <value>{0}. Your details are kept — carry on from where you stopped.</value>
+  </data>
+  <data name="Purchase.Gift.MinutesAgo" xml:space="preserve">
+    <value>{0} min ago</value>
+  </data>
+  <data name="Purchase.Gift.HoursAgo" xml:space="preserve">
+    <value>{0} h ago</value>
+  </data>
+  <data name="Purchase.Gift.Continue" xml:space="preserve">
+    <value>Continue paying {0}</value>
+  </data>
+  <data name="Purchase.Gift.ClosedTitle" xml:space="preserve">
+    <value>Booking is closed now</value>
+  </data>
+  <data name="Purchase.Gift.ClosedBody" xml:space="preserve">
+    <value>— {0} is not taking new memberships. You can buy the gift when booking opens.</value>
+  </data>
+  <data name="Purchase.Gift.RestoredTitle" xml:space="preserve">
+    <value>You are signed in</value>
+  </data>
+  <data name="Purchase.Gift.RestoredBody" xml:space="preserve">
+    <value>— the name and the wish are kept</value>
+  </data>
+  <data name="Purchase.Gift.PayingEyebrow" xml:space="preserve">
+    <value>Payment · {0}</value>
+  </data>
+  <data name="Purchase.Gift.PayingTitle" xml:space="preserve">
+    <value>Payment is processing</value>
+  </data>
+  <data name="Purchase.Gift.PayingBody" xml:space="preserve">
+    <value>It usually takes under a minute. You can close the page: when the bank confirms the payment, the gift appears in “My payments” and you get a notification.</value>
+  </data>
+  <data name="Purchase.Gift.ToPayments" xml:space="preserve">
+    <value>To “My payments”</value>
+  </data>
+  <data name="Purchase.Gift.CancelledEyebrow" xml:space="preserve">
+    <value>The payment did not go through</value>
+  </data>
+  <data name="Purchase.Gift.CancelledTitle" xml:space="preserve">
+    <value>Payment cancelled</value>
+  </data>
+  <data name="Purchase.Gift.CancelledBody" xml:space="preserve">
+    <value>No money was taken and no gift was created. The name and the wish are kept — you can try again.</value>
+  </data>
+  <data name="Purchase.Gift.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Purchase.Gift.CardEyebrow" xml:space="preserve">
+    <value>Gift · {0}</value>
+  </data>
+  <data name="Purchase.Gift.CardFor" xml:space="preserve">
+    <value>To: {0} · valid until {1}</value>
+  </data>
+  <data name="Purchase.Gift.BoughtEyebrow" xml:space="preserve">
+    <value>Paid · {0}</value>
+  </data>
+  <data name="Purchase.Gift.BoughtTitle" xml:space="preserve">
+    <value>The gift is ready</value>
+  </data>
+  <data name="Purchase.Gift.BoughtBody" xml:space="preserve">
+    <value>Send the link — with it {0} activates the membership in their own FlowOS.</value>
+  </data>
+  <data name="Purchase.Gift.LinkLabel" xml:space="preserve">
+    <value>Link to the gift</value>
+  </data>
+  <data name="Purchase.Gift.Copy" xml:space="preserve">
+    <value>Copy the link</value>
+  </data>
+  <data name="Purchase.Gift.Copied" xml:space="preserve">
+    <value>Link copied</value>
+  </data>
+  <data name="Purchase.Gift.QrCaption" xml:space="preserve">
+    <value>QR — show it on your phone or print it</value>
+  </data>
+  <data name="Purchase.Gift.QrAria" xml:space="preserve">
+    <value>QR code of the gift</value>
+  </data>
+  <data name="Purchase.Gift.BoughtNote" xml:space="preserve">
+    <value>Not activated by {0} — the money can be returned under the space’s rules. The gift is in “My payments”.</value>
+  </data>
+  <data name="Purchase.Gift.Share" xml:space="preserve">
+    <value>Share the link</value>
+  </data>
+  <data name="Purchase.Gift.ReceiptDescription" xml:space="preserve">
+    <value>Prepayment for services: membership {0} (gift)</value>
+  </data>
+  <data name="Purchase.Gift.Error.NotGiftable" xml:space="preserve">
+    <value>This membership is not sold as a gift now.</value>
+  </data>
+  <data name="Purchase.Gift.Validity" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Gift.Redeem.PageTitle" xml:space="preserve">
+    <value>Gift</value>
+  </data>
+  <data name="Gift.Redeem.Eyebrow" xml:space="preserve">
+    <value>A gift for you</value>
+  </data>
+  <data name="Gift.Redeem.Eyebrow.Gift" xml:space="preserve">
+    <value>Gift</value>
+  </data>
+  <data name="Gift.Redeem.TitleFrom" xml:space="preserve">
+    <value>{0} is giving you {1}</value>
+  </data>
+  <data name="Gift.Redeem.TitleNoName" xml:space="preserve">
+    <value>A gift for you — {0}</value>
+  </data>
+  <data name="Gift.Redeem.Where" xml:space="preserve">
+    <value>At {0} · {1}.</value>
+  </data>
+  <data name="Gift.Redeem.AllClasses" xml:space="preserve">
+    <value>all classes</value>
+  </data>
+  <data name="Gift.Redeem.ValidUntil" xml:space="preserve">
+    <value>Valid until</value>
+  </data>
+  <data name="Gift.Redeem.Term" xml:space="preserve">
+    <value>Membership term</value>
+  </data>
+  <data name="Gift.Redeem.TermFromActivation" xml:space="preserve">
+    <value>{0} from activation</value>
+  </data>
+  <data name="Gift.Redeem.TermFromFirstVisit" xml:space="preserve">
+    <value>{0} from the first class</value>
+  </data>
+  <data name="Gift.Redeem.SignInNote" xml:space="preserve">
+    <value>The gift becomes a membership in your name — sign in or create an account with your phone number.</value>
+  </data>
+  <data name="Gift.Redeem.SignedInNote" xml:space="preserve">
+    <value>Once activated, the membership is in your name. The schedule and booking work as usual.</value>
+  </data>
+  <data name="Gift.Redeem.Consent.Before" xml:space="preserve">
+    <value>By activating, you agree to </value>
+  </data>
+  <data name="Gift.Redeem.Consent.Terms" xml:space="preserve">
+    <value>the FlowOS terms</value>
+  </data>
+  <data name="Gift.Redeem.Consent.Between" xml:space="preserve">
+    <value> and </value>
+  </data>
+  <data name="Gift.Redeem.Consent.Rules" xml:space="preserve">
+    <value>the space's rules</value>
+  </data>
+  <data name="Gift.Redeem.Consent.After" xml:space="preserve">
+    <value>.</value>
+  </data>
+  <data name="Gift.Redeem.Activate" xml:space="preserve">
+    <value>Activate</value>
+  </data>
+  <data name="Gift.Redeem.SignInAndActivate" xml:space="preserve">
+    <value>Sign in and activate</value>
+  </data>
+  <data name="Gift.Redeem.Home" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="Gift.Redeem.Done.Eyebrow" xml:space="preserve">
+    <value>Gift activated</value>
+  </data>
+  <data name="Gift.Redeem.Done.Title" xml:space="preserve">
+    <value>The membership is yours</value>
+  </data>
+  <data name="Gift.Redeem.Done.Lead" xml:space="preserve">
+    <value>{0} at {1} are now yours. Book classes — the membership is used by itself.</value>
+  </data>
+  <data name="Gift.Redeem.Done.LeadUnlimited" xml:space="preserve">
+    <value>The membership at {0} is now yours. Book classes — it is used by itself.</value>
+  </data>
+  <data name="Gift.Redeem.Done.Membership" xml:space="preserve">
+    <value>Membership</value>
+  </data>
+  <data name="Gift.Redeem.Done.NoneUsed" xml:space="preserve">
+    <value>{0} · 0 used</value>
+  </data>
+  <data name="Gift.Redeem.Done.Term" xml:space="preserve">
+    <value>Term</value>
+  </data>
+  <data name="Gift.Redeem.Done.GiftFrom" xml:space="preserve">
+    <value>A gift from: {0}. We told them you activated it.</value>
+  </data>
+  <data name="Gift.Redeem.Done.GiftFromUnnamed" xml:space="preserve">
+    <value>We told the person who gave it that you activated it.</value>
+  </data>
+  <data name="Gift.Redeem.ChooseClass" xml:space="preserve">
+    <value>Choose a class</value>
+  </data>
+  <data name="Gift.Redeem.Spent.Eyebrow" xml:space="preserve">
+    <value>Already activated</value>
+  </data>
+  <data name="Gift.Redeem.Mine.Title" xml:space="preserve">
+    <value>This gift is already yours</value>
+  </data>
+  <data name="Gift.Redeem.Mine.Lead" xml:space="preserve">
+    <value>You activated it on {0}. Book classes — the membership is used by itself.</value>
+  </data>
+  <data name="Gift.Redeem.Mine.LeadSuspended" xml:space="preserve">
+    <value>You activated it on {0}.</value>
+  </data>
+  <data name="Gift.Redeem.Taken.Title" xml:space="preserve">
+    <value>The gift is already activated</value>
+  </data>
+  <data name="Gift.Redeem.Taken.Lead" xml:space="preserve">
+    <value>It was activated from another account. If that was not you, write to whoever gave it.</value>
+  </data>
+  <data name="Gift.Redeem.Expired.Eyebrow" xml:space="preserve">
+    <value>Date passed</value>
+  </data>
+  <data name="Gift.Redeem.Expired.Title" xml:space="preserve">
+    <value>The gift no longer works</value>
+  </data>
+  <data name="Gift.Redeem.Expired.Lead" xml:space="preserve">
+    <value>It was valid until {0}. The money goes back to whoever gave it, under the space's rules.</value>
+  </data>
+  <data name="Gift.Redeem.Refunded.Eyebrow" xml:space="preserve">
+    <value>Returned</value>
+  </data>
+  <data name="Gift.Redeem.Refunded.Title" xml:space="preserve">
+    <value>The gift is cancelled</value>
+  </data>
+  <data name="Gift.Redeem.Refunded.Lead" xml:space="preserve">
+    <value>The money was returned to whoever gave it. If this is a mistake, write to them.</value>
+  </data>
+  <data name="Gift.Redeem.Unknown.Title" xml:space="preserve">
+    <value>There is no such gift</value>
+  </data>
+  <data name="Gift.Redeem.Unknown.Lead" xml:space="preserve">
+    <value>Check that the whole link opened — it is easy to cut off when copying.</value>
+  </data>
+  <data name="Gift.Redeem.TooMany.Title" xml:space="preserve">
+    <value>Too many attempts</value>
+  </data>
+  <data name="Gift.Redeem.TooMany.Lead" xml:space="preserve">
+    <value>Try again in 15 minutes.</value>
+  </data>
+  <data name="Gift.Redeem.Refused.Eyebrow" xml:space="preserve">
+    <value>Could not activate</value>
+  </data>
+  <data name="Gift.Redeem.Blocked.Title" xml:space="preserve">
+    <value>Contact the space</value>
+  </data>
+  <data name="Gift.Redeem.Blocked.Lead" xml:space="preserve">
+    <value>{0} cannot accept this membership right now — the contacts are on the space's page. The gift is not lost: it is valid until {1}.</value>
+  </data>
+  <data name="Gift.Redeem.Blocked.LeadSuspended" xml:space="preserve">
+    <value>{0} cannot accept this membership right now. The gift is not lost: it is valid until {1}.</value>
+  </data>
+  <data name="Gift.Redeem.Blocked.SpacePage" xml:space="preserve">
+    <value>The space's page</value>
+  </data>
+  <data name="Gift.Redeem.Error.Title" xml:space="preserve">
+    <value>Something went wrong</value>
+  </data>
+  <data name="Gift.Redeem.Error.Lead" xml:space="preserve">
+    <value>The gift was not activated or changed. Try again in a minute.</value>
+  </data>
+  <data name="Gift.Redeem.Error.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Detail.PaySolo.Title" xml:space="preserve"><value>Accept payment</value></data>
+  <data name="Detail.PaySolo.Sum" xml:space="preserve"><value>Amount</value></data>
+  <data name="Detail.PaySolo.SumHint" xml:space="preserve"><value>the class's price</value></data>
+  <data name="Detail.PaySolo.How" xml:space="preserve"><value>How</value></data>
+  <data name="Detail.PaySolo.Cash" xml:space="preserve"><value>Cash</value></data>
+  <data name="Detail.PaySolo.CashHint" xml:space="preserve"><value>mark as received</value></data>
+  <data name="Detail.PaySolo.Mark" xml:space="preserve"><value>Mark</value></data>
+  <data name="Detail.PaySolo.Failed" xml:space="preserve"><value>The payment could not be marked. Try again.</value></data>
+  <data name="Detail.PaySolo.Done" xml:space="preserve"><value>Marked as paid.</value></data>
+  <data name="EventOwner.OnSpot" xml:space="preserve"><value>on the spot</value></data>
+  <data name="MyPlans.Title" xml:space="preserve">
+    <value>My plans</value>
+  </data>
+  <data name="MyPlans.Completed" xml:space="preserve">
+    <value>Completed · {0}</value>
+  </data>
+  <data name="MyPlans.Done" xml:space="preserve">
+    <value>Finished</value>
+  </data>
+  <data name="MyPlans.Empty" xml:space="preserve">
+    <value>You are not enrolled in any learning plan yet.</value>
+  </data>
+  <data name="MyPlans.LoadFailed" xml:space="preserve">
+    <value>The plans could not be loaded.</value>
+  </data>
+  <data name="MyPlans.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="MyPlans.Kind.Steps" xml:space="preserve">
+    <value>steps</value>
+  </data>
+  <data name="MyPlans.Kind.Levels" xml:space="preserve">
+    <value>levels</value>
+  </data>
+  <data name="MyPlans.Kind.Hours" xml:space="preserve">
+    <value>practice hours</value>
+  </data>
+  <data name="MyPlans.Progress" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="MyPlans.HoursOf" xml:space="preserve">
+    <value>{0} of {1} h</value>
+  </data>
+  <data name="MyPlans.Hours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="MyMemberships.Title" xml:space="preserve">
+    <value>My memberships</value>
+  </data>
+  <data name="MyMemberships.Eyebrow" xml:space="preserve">
+    <value>Mine</value>
+  </data>
+  <data name="MyMemberships.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="MyMemberships.Finished" xml:space="preserve">
+    <value>Finished</value>
+  </data>
+  <data name="MyMemberships.Meta" xml:space="preserve">
+    <value>{0} · until {1}</value>
+  </data>
+  <data name="MyMemberships.Progress" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="MyMemberships.Unlimited" xml:space="preserve">
+    <value>unlimited</value>
+  </data>
+  <data name="MyMemberships.Left" xml:space="preserve">
+    <value>left</value>
+  </data>
+  <data name="MyMemberships.Ending" xml:space="preserve">
+    <value>ending</value>
+  </data>
+  <data name="MyMemberships.Spent" xml:space="preserve">
+    <value>used up</value>
+  </data>
+  <data name="MyMemberships.TermOver" xml:space="preserve">
+    <value>term is over</value>
+  </data>
+  <data name="MyMemberships.Paused" xml:space="preserve">
+    <value>paused</value>
+  </data>
+  <data name="MyMemberships.StartsOn" xml:space="preserve">
+    <value>starts {0}</value>
+  </data>
+  <data name="MyMemberships.DaysLeft.One" xml:space="preserve">
+    <value>{0} day left</value>
+  </data>
+  <data name="MyMemberships.DaysLeft.Few" xml:space="preserve">
+    <value>{0} days left</value>
+  </data>
+  <data name="MyMemberships.DaysLeft.Many" xml:space="preserve">
+    <value>{0} days left</value>
+  </data>
+  <data name="MyMemberships.PaymentsNote.Before" xml:space="preserve">
+    <value>The payments for memberships are in </value>
+  </data>
+  <data name="MyMemberships.PaymentsNote.Link" xml:space="preserve">
+    <value>My payments</value>
+  </data>
+  <data name="MyMemberships.PaymentsNote.After" xml:space="preserve">
+    <value>.</value>
+  </data>
+  <data name="MyMemberships.Empty.Title" xml:space="preserve">
+    <value>No memberships yet</value>
+  </data>
+  <data name="MyMemberships.Empty.Line" xml:space="preserve">
+    <value>A membership is bought on the page of a space or a teacher.</value>
+  </data>
+  <data name="MyMemberships.Empty.Find" xml:space="preserve">
+    <value>Find a class</value>
+  </data>
+  <data name="MyMemberships.LoadFailed" xml:space="preserve">
+    <value>The memberships could not be loaded.</value>
+  </data>
+  <data name="MyMemberships.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Learning.Rewards" xml:space="preserve">
+    <value>Rewards</value>
+  </data>
+  <data name="Learning.RewardFreeClass" xml:space="preserve">
+    <value>A free class</value>
+  </data>
+  <data name="Learning.RewardLine" xml:space="preserve">
+    <value>{0} · until {1}</value>
+  </data>
+  <data name="Learning.RewardUse" xml:space="preserve">
+    <value>Use</value>
   </data>
 </root>

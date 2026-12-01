@@ -95,6 +95,7 @@ watch_recipe="start ONE Monitor task running 'flowos msg watch' (Monitor tool, t
 # shellcheck source=/dev/null
 if ! . "$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)/watch-ownership.sh" 2>/dev/null; then
   nearest_claude_ancestor() { return 1; }
+  watch_takeover_advice() { printf '%s' "Start a readable watch: $2"; }
 fi
 
 my_claude="$(nearest_claude_ancestor "$$" || true)"
@@ -111,7 +112,8 @@ elif [ -n "$watch_pid" ]; then
   watch_age="$(ps -o etimes= -p "$watch_pid" 2>/dev/null | tr -d ' ')"
   watch_who="pid ${watch_pid}"
   [ -n "$watch_age" ] && watch_who="${watch_who}, up ${watch_age}s"
-  emit "  ⚠ msg watch: one is running (${watch_who}) — but it is NOT YOURS. It belongs to another session, so its output goes to a log or terminal you will never read, and it holds the daemon's one-watch-per-session lock against you. You are subscribed to NOTHING until you take it over: pkill -f 'flowos msg watch', then ${watch_recipe}"
+  watch_advice="$(watch_takeover_advice "$watch_pid" "$watch_recipe" 2>/dev/null)"
+  emit "  ⚠ msg watch: one is running (${watch_who}) — but it is NOT YOURS: its output goes to a log or terminal you will never read, and it holds the daemon's one-watch-per-session lock against you. ${watch_advice}"
 elif [ "${FLOWOS_BOOTSTRAP_WATCH:-}" = "1" ]; then
   # Deliberately no longer auto-spawns. Auto-starting a detached watch was actively harmful:
   # nothing reads its output, and it blocks the readable one the agent must start itself.
@@ -161,6 +163,14 @@ usage_script="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)/usag
 if command -v python3 >/dev/null 2>&1 && [ -f "$usage_script" ]; then
   usage_line="$(timeout 6 python3 "$usage_script" 2>/dev/null || true)"
   [ -n "$usage_line" ] && emit "$usage_line"
+fi
+
+# 3d. Free disk on the working volume (flowos-ops#3199) — one line under FLOWOS_DISK_WARN_GB (default 10), silent otherwise. An agent host reached 0 MB mid-session on
+#     2026-11-28 and every shell command then failed; the policy it points at is docs/process/agent-host-disk-hygiene.md. Fail-open like the usage line.
+disk_script="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)/disk-line.py"
+if command -v python3 >/dev/null 2>&1 && [ -f "$disk_script" ]; then
+  disk_line="$(timeout 6 python3 "$disk_script" 2>/dev/null || true)"
+  [ -n "$disk_line" ] && emit "$disk_line"
 fi
 
 # 3c. Work that is ADDRESSED TO THIS SESSION and has no other way of reaching it (#5096 follow-up).

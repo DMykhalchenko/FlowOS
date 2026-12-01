@@ -57,6 +57,25 @@ public sealed class RefundSheetTests : FlowOSTestContext
         Assert.Equal("https://pay.example/deeplink", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
     }
 
+    // #11619 — a row first meant for the terminal and then accepted by hand was never charged there: it is returned the ordinary way, with no terminal note.
+    [Fact]
+    public async Task ATerminalRowAcceptedByHand_IsRecordedAsReturned_NotSentToTheTerminal()
+    {
+        var payment = Owed() with { Provider = "MonobankTerminal", AcceptedAt = Moment, AcceptedMethod = "cash" };
+        var client = Substitute.For<IHostPaymentClient>();
+        client.SettleRefundAsync(TenantGuid, payment.Id, null, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new HostSettleRefund(HostSettleRefundResult.ConfirmedInCash, 25000));
+        var cut = RenderSheet(client, payment);
+
+        Assert.DoesNotContain("Tap to Phone", cut.Markup, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll("[data-testid=refund-sheet-terminal-note]"));
+
+        await cut.InvokeAsync(PressRefundKeyAsync);
+
+        await client.Received(1).SettleRefundAsync(TenantGuid, payment.Id, null, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await client.DidNotReceiveWithAnyArgs().StartTerminalRefundAsync(default, default, default!, default!, default, default);
+    }
+
     // D52-X17 (#11261, boards PaymentLateAfterFailure, DeskPaymentLateAfterFailure) — a payment that arrived after a refusal is kept («Зарахувати», cell 3) or returned («Повернути», cell 1); any other owed payment keeps one key.
     private static PaymentDto LateSettled() => Owed() with { RefundReason = "payment.late_settlement_after_failure" };
 
@@ -131,6 +150,17 @@ public sealed class RefundSheetTests : FlowOSTestContext
         Assert.Contains("250", cut.Find(".rs-amount").TextContent);
     }
 
+    // #11682 — a payment partly returned earlier offers what is still owed, not its whole amount: the press returns the remainder, and the sheet must say the same number.
+    [Fact]
+    public void APaymentPartlyReturnedEarlier_ShowsOnlyWhatIsStillOwed()
+    {
+        var cut = RenderSheet(Substitute.For<IHostPaymentClient>(), Owed() with { ReturnedKopecks = 10000 });
+
+        var amount = cut.Find(".rs-amount").TextContent;
+        Assert.Contains("150", amount);
+        Assert.DoesNotContain("250", amount);
+    }
+
     [Fact]
     public async Task Confirm_AsksTheProviderForTheFullAmount_ThenRaisesOnSettled()
     {
@@ -138,7 +168,7 @@ public sealed class RefundSheetTests : FlowOSTestContext
         var payment = Owed();
         var client = Substitute.For<IHostPaymentClient>();
         client.SettleRefundAsync(TenantGuid, payment.Id, null, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(HostSettleRefundResult.Confirmed);
+            .Returns(new HostSettleRefund(HostSettleRefundResult.Confirmed, 25000));
         var cut = RenderSheet(client, payment, () => settled = true);
 
         await cut.InvokeAsync(PressRefundKeyAsync);
@@ -152,7 +182,7 @@ public sealed class RefundSheetTests : FlowOSTestContext
     {
         var client = Substitute.For<IHostPaymentClient>();
         client.SettleRefundAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(HostSettleRefundResult.RejectedInsufficientFunds);
+            .Returns(new HostSettleRefund(HostSettleRefundResult.RejectedInsufficientFunds, 25000));
         var cut = RenderSheet(client, Owed(), () => { });
 
         await cut.InvokeAsync(PressRefundKeyAsync);
@@ -167,7 +197,7 @@ public sealed class RefundSheetTests : FlowOSTestContext
         var settled = false;
         var client = Substitute.For<IHostPaymentClient>();
         client.SettleRefundAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(HostSettleRefundResult.Rejected);
+            .Returns(new HostSettleRefund(HostSettleRefundResult.Rejected, 25000));
         var cut = RenderSheet(client, Owed(), () => settled = true);
 
         await cut.InvokeAsync(PressRefundKeyAsync);
@@ -182,7 +212,7 @@ public sealed class RefundSheetTests : FlowOSTestContext
     {
         var client = Substitute.For<IHostPaymentClient>();
         client.SettleRefundAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns<HostSettleRefundResult>(_ => throw new InvalidOperationException("payment.refund_requires_refund_owed"));
+            .Returns<HostSettleRefund>(_ => throw new InvalidOperationException("payment.refund_requires_refund_owed"));
         var cut = RenderSheet(client, Owed());
 
         await cut.InvokeAsync(PressRefundKeyAsync);
@@ -191,6 +221,7 @@ public sealed class RefundSheetTests : FlowOSTestContext
         Assert.DoesNotContain("payment.refund_requires_refund_owed", cut.Markup);
     }
 
+    // #11670 — the amount the toast names is what went back on this press (100 ₴ here), not the payment's own 250 ₴: a part was returned earlier.
     [Theory]
     [InlineData(HostSettleRefundResult.ConfirmedInCash, "Payments.RefundDoneCash")]
     [InlineData(HostSettleRefundResult.ConfirmedSameWayCashOff, "Payments.RefundDoneSameWayCashOff")]
@@ -199,13 +230,13 @@ public sealed class RefundSheetTests : FlowOSTestContext
     {
         var settled = false;
         var client = Substitute.For<IHostPaymentClient>();
-        client.SettleRefundAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(result);
+        client.SettleRefundAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new HostSettleRefund(result, 10000));
         var cut = RenderSheet(client, Owed(), () => settled = true);
         var notices = Services.GetRequiredService<FlowOS.Web.Components.ShellNotices>();
 
         await cut.InvokeAsync(PressRefundKeyAsync);
 
         Assert.True(settled);
-        Assert.Equal(string.Format(AdminText.Get(toastKey), FlowOS.Web.Payments.AdminMoneyDisplay.Format(25000)), notices.Toast!.Text);
+        Assert.Equal(string.Format(AdminText.Get(toastKey), FlowOS.Web.Payments.AdminMoneyDisplay.Format(10000)), notices.Toast!.Text);
     }
 }

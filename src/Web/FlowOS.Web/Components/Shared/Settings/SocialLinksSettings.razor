@@ -10,6 +10,7 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@inject ILogger<SocialLinksSettings> Logger
 @inject IPublicOrigin PublicSite
 
 @if (Tenant is not null)
@@ -124,8 +125,8 @@
         var copied = false;
         try
         {
-            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
-            copied = await _module.InvokeAsync<bool>("copyText", LinkFor(network));
+            _module ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+            copied = await OptionalJsModule.InvokeAsync<bool>(_module, Logger, "copyText", LinkFor(network));
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException)
         {

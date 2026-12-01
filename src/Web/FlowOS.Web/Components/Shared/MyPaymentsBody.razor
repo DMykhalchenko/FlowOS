@@ -7,6 +7,7 @@
 @using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Payments
+@using FlowOS.Web.Profile
 @using FlowOS.Web.Scheduling
 @implements IDisposable
 @inject IStudentPaymentHistoryClient Client
@@ -15,6 +16,7 @@
 @inject TimeProvider Clock
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Public
 
 <div class="mp">
     <div class="mp-eyebrow">@Localizer["MyPayments.Eyebrow"]</div>
@@ -55,26 +57,19 @@
             <div class="mp-head"><span>@MonthName(month.Month)</span><span>@month.Rows.Count</span></div>
             @foreach (var row in month.Rows)
             {
-                <button type="button" class="mp-row" data-payment="@row.Id" @onclick="() => Open(row)">
-                    <span class="mp-day">@Day(row)</span>
-                    <span class="mp-main">
-                        <span class="mp-what">@row.What</span>
-                        <span class="mp-where">@Where(row)</span>
-                    </span>
-                    <span class="mp-amt">
-                        @if (row.Kind is StudentPaymentRowKind.MembershipUse)
-                        {
-                            <span class="mp-sum">@Localizer["MyPayments.OneClass"]</span>
-                            <span class="mp-status">@Localizer["MyPayments.Membership"]</span>
-                        }
-                        else
-                        {
-                            <span class="@(row.Status is PersonPaymentStatus.Refunded ? "mp-sum mp-sum--struck" : "mp-sum")">@Sum(row.AmountKopecks)</span>
-                            <span class="@StatusClass(row.Status)">@StatusText(row.Status)</span>
-                        }
-                    </span>
-                    <FlowIcon Name="chevron-right" Size="16" />
-                </button>
+                @if (row.Gift is { OpenHref: { } giftHref })
+                {
+                    @* D52-X39c (board MyPaymentsGift) — an unactivated gift opens «Подарунок готовий», with its link and QR, not the payment's sheet. *@
+                    <a class="mp-row" data-payment="@row.Id" data-gift href="@giftHref">
+                        @RowBody(row, notActivated: true)
+                    </a>
+                }
+                else
+                {
+                    <button type="button" class="mp-row" data-payment="@row.Id" @onclick="() => Open(row)">
+                        @RowBody(row, notActivated: false)
+                    </button>
+                }
             }
         }
 
@@ -87,9 +82,9 @@
 
 @if (Selected is { } selected)
 {
-    <FlowSheet OnClose="CloseAsync" Label="@selected.What">
+    <FlowSheet OnClose="CloseAsync" Label="@Title(selected)">
         <div class="mp-sheet" data-sheet="payment">
-            <h2 class="mp-sheet-title">@selected.What</h2>
+            <h2 class="mp-sheet-title">@Title(selected)</h2>
             <p class="mp-sheet-sub">@selected.PayeeName · @When(selected)</p>
             <div class="mp-sheet-amount">
                 @if (selected.Kind is StudentPaymentRowKind.MembershipUse)
@@ -206,6 +201,39 @@
         return month.Year == Studio.ToDisplay(Clock.GetUtcNow()).Year ? name : $"{name} {month.Year}";
     }
 
+    private RenderFragment RowBody(StudentPaymentRowDto row, bool notActivated) => @<text>
+        <span class="mp-day">@Day(row)</span>
+        <span class="mp-main">
+            <span class="mp-what">@Title(row)</span>
+            <span class="mp-where">@(row.Gift is { } gift ? $"{Localizer["MyPayments.Gift.For", gift.RecipientName]} · {Where(row)}" : Where(row))</span>
+        </span>
+        <span class="mp-amt">
+            @if (row.Kind is StudentPaymentRowKind.MembershipUse)
+            {
+                <span class="mp-sum">@Localizer["MyPayments.OneClass"]</span>
+                <span class="mp-status">@Localizer["MyPayments.Membership"]</span>
+            }
+            else
+            {
+                <span class="@(row.Status is PersonPaymentStatus.Refunded ? "mp-sum mp-sum--struck" : "mp-sum")">@Sum(row.AmountKopecks)</span>
+                @if (notActivated)
+                {
+                    <span class="mp-status">@Localizer["MyPayments.Gift.NotActivated"]</span>
+                }
+                else
+                {
+                    <span class="@StatusClass(row.Status)">@StatusText(row.Status)</span>
+                }
+            }
+        </span>
+        <FlowIcon Name="chevron-right" Size="16" />
+    </text>;
+
+    // «Подарунок · 8 занять» — a gift is named by what it gives, not by the receipt's wording.
+    private string Title(StudentPaymentRowDto row) => row.Gift is { } gift
+        ? Localizer["MyPayments.Gift", gift.IsUnlimited || gift.VisitCount <= 0 ? gift.PlanName : ProfileMetaFormatter.Plural(Public, "StudioHome.PlanVisits", gift.VisitCount)]
+        : row.What;
+
     private string When(StudentPaymentRowDto row) => Studio.ToDisplay(row.AtUtc).ToString("d MMMM, HH:mm", Culture);
 
     // «Простір Дихання · картка»: whoever was paid, then the short way. A membership class names only the space.
@@ -292,6 +320,7 @@
     {
         FlowOS.Modules.Payments.Domain.Aggregates.RefundOwedReason.BookingCancelled => Localizer["MyPayments.Reason.BookingCancelled"].Value,
         FlowOS.Modules.Payments.Domain.Aggregates.RefundOwedReason.ShopOrderCancelled => Localizer["MyPayments.Reason.ShopOrderCancelled"].Value,
+        FlowOS.Modules.Payments.Domain.Aggregates.RefundOwedReason.GiftNotActivated => Localizer["MyPayments.Reason.GiftNotActivated"].Value,
         "host_settled" or "returned_by_host" => Localizer["MyPayments.Reason.HostSettled"].Value,
         _ => null,
     };

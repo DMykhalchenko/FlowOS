@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
@@ -29,6 +30,15 @@ public interface IMembershipPurchaseRepository
 
     /// <summary>#7486 — every purchase of one client of the space, whatever its status: the merge of two clients moves them all.</summary>
     Task<IReadOnlyList<MembershipPurchase>> FindAllByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken cancellationToken);
+
+    /// <summary>D52-X39c — of these purchases, the gifts this person paid for, in ANY space; every other id answers nothing.</summary>
+    Task<IReadOnlyList<MembershipPurchase>> GetGiftsOfBuyerAsync(PlatformActorId buyer, IReadOnlyCollection<MembershipPurchaseId> purchaseIds, CancellationToken cancellationToken);
+
+    /// <summary>These purchases of this space; one of another space is not returned.</summary>
+    Task<IReadOnlyList<MembershipPurchase>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<MembershipPurchaseId> ids, CancellationToken cancellationToken);
+
+    // #11580 — the purchases of gifts the person paid for, in EVERY space: the account merge's read. Not for a screen.
+    Task<IReadOnlyList<MembershipPurchase>> GetByGiftBuyerAsync(PlatformActorId buyer, CancellationToken cancellationToken);
 
     Task AddAsync(MembershipPurchase purchase, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);

@@ -48,7 +48,7 @@
             </button>
         }
 
-        @if (BotOptions.Value.IsConfigured && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AccountTelegramSignIn))
+        @if (SignInWaysLine.TelegramOffered(BotOptions.Value, ReleaseGate))
         {
             <form method="post" action="/account/telegram-signin/start" class="ws-form">
                 <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />

@@ -4,7 +4,7 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // #7688 — the three role screens of the landing follow boards Landing{Teacher,Space,Student} / LandingPhone* (D35 W20-02…04,
-// owner 2026-10-24): a promise, a paragraph, «Що відкривається» as six blocks, one action and a product screen in a phone.
+// owner 2026-10-24): a promise, a paragraph, «Що відкривається» as six blocks (seven for the teacher since #11809), one action and a product screen in a phone.
 // The comparison «Як зараз → Як з FlowOS» and the role captions «знання / гостинність / допитливість» are off the boards.
 public sealed class HomeRoleScreensTests : FlowOSTestContext
 {
@@ -33,7 +33,7 @@ public sealed class HomeRoleScreensTests : FlowOSTestContext
     }
 
     [Fact]
-    public void EachRoleScreen_HasSixBlocks_WithAGlyphAndATitleAndAText_AndNoKeyShowsThrough()
+    public void EachRoleScreen_HasItsBlocks_WithAGlyphAndATitleAndAText_AndNoKeyShowsThrough()
     {
         var cut = Render<Home>();
 
@@ -42,7 +42,7 @@ public sealed class HomeRoleScreensTests : FlowOSTestContext
             var screen = cut.Find($"#lp-role-{role}");
             var blocks = screen.QuerySelectorAll(".lrs-block");
 
-            Assert.Equal(6, blocks.Length);
+            Assert.Equal(role == "teacher" ? 7 : 6, blocks.Length);
             Assert.All(blocks, b =>
             {
                 Assert.NotNull(b.QuerySelector(".lrs-glyph svg"));
@@ -65,7 +65,7 @@ public sealed class HomeRoleScreensTests : FlowOSTestContext
         int[] MarkedRows(string role) => cut.FindAll($"#lp-role-{role} .lrs-block")
             .Select((b, i) => (b, i: i + 1)).Where(x => x.b.QuerySelector(".lrs-soon-mark") is not null).Select(x => x.i).ToArray();
 
-        Assert.Equal([3], MarkedRows("teacher"));
+        Assert.Equal([4], MarkedRows("teacher"));
         Assert.Equal([2], MarkedRows("space"));
         Assert.Empty(MarkedRows("student"));
         Assert.All(cut.FindAll(".lrs-soon-mark"), m =>

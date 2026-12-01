@@ -568,6 +568,12 @@
 
     /* Hairline borders */
     --line:   rgba(42,38,32,.10);
+    /* D52-X39 (#11551): the gift card and its QR are the same in both themes — a printed or photographed object, not a surface. */
+    --gift-card-from: #6e8c4a;
+    --gift-card-to:   #495e30;
+    --gift-card-ink:  #f9f5ee;
+    --qr-paper: #f9f5ee;
+    --qr-ink:   #2a2620;
     --line-1: rgba(42,38,32,.18);
     --line-row: rgba(42,38,32,.13);
 

@@ -21,7 +21,7 @@ public interface IPaymentRepository
 
     // A time WINDOW rather than a page (#2479): the «Оплати» feed cell shows a span of time — pending
     // above «зараз», settled history below — and narrows it by date, instead of paging an unbounded
-    // table. Every status; the caller decides what each one means.
+    // table. Every status; the caller decides what each one means. A row in RefundOwed is returned whatever its age (#11757), here and in the payee's analog below.
     Task<IReadOnlyList<Payment>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken cancellationToken);
 

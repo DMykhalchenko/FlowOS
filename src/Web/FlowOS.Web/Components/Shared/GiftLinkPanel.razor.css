@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.gift-link {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+/* Dark on light in BOTH themes, as FlowQrCode draws it: a camera reads nothing else. */
+.gift-link__qr {
+    flex-shrink: 0;
+    width: 84px;
+    height: 84px;
+    padding: 6px;
+    border-radius: 10px;
+    background: var(--qr-paper);
+    fill: var(--qr-ink);
+}
+
+.gift-link__text { min-width: 0; font-family: var(--sans); }
+.gift-link__label { font-size: 12px; color: var(--sumi-2); }
+.gift-link__url { margin-top: 2px; font-size: 15px; color: var(--sumi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.gift-link__copy {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.gift-link__copy:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+    border-radius: 4px;
+}
+
+.gift-link__hint { font-size: 12px; color: var(--sumi-2); }

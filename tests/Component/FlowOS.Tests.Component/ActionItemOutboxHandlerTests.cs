@@ -2,6 +2,7 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Attendance.Domain.Events;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Domain.Events;
@@ -16,6 +17,9 @@ using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Notifications.ActionItems;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics.Metrics;
 using NSubstitute;
 using Xunit;
 using AttendanceSlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
@@ -50,6 +54,104 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
     private CreateActionItemHandler Create() => new(Repo());
 
     private ResolveActionItemsHandler Resolve() => new(Repo());
+
+    // What the money handlers read to learn whose an order is (#11704). Nothing seeded: not found, which leaves the row the studio's.
+    private readonly IPaymentRepository _moneyPayments = Substitute.For<IPaymentRepository>();
+    private readonly IOrderRepository _moneyOrders = Substitute.For<IOrderRepository>();
+
+    private PaymentRefundOwedActionItemHandler RefundOwedItems() => new(Create(), _time, _moneyPayments, _moneyOrders);
+
+    private PaymentMonobankSettledAfterFailureActionItemHandler MonobankLateItems() => new(Create(), _time, _moneyPayments, _moneyOrders);
+
+    private PaymentLiqPaySettledAfterFailureActionItemHandler LiqPayLateItems() => new(Create(), _time, _moneyPayments, _moneyOrders);
+
+    private PaymentMovedToOrderOnMergeActionItemHandler MergeItems() => new(Create(), _time, _moneyOrders);
+
+    private (Order Order, Payment Payment) Money(ConnectionOwner payee)
+    {
+        var order = Order.Create(Studio, payee, PaymentClientId.ForCrmClient(Guid.NewGuid()), "booking-1", 50000, "Yoga class", Now);
+        var payment = Payment.Create(Studio, order.Id, PaymentClientId.ForCrmClient(Guid.NewGuid()), Guid.NewGuid().ToString(), 50000, "Yoga class");
+        payment.MarkCompleted("callback", Now);
+        payment.MarkRefundOwed(RefundOwedReason.BookingCancelled, Now);
+        _moneyOrders.FindAsync(order.Id, Studio, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Order?>(order));
+        _moneyPayments.FindAsync(payment.Id, Studio, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Payment?>(payment));
+        return (order, payment);
+    }
+
+    // #11704 (INV-PAY-040) — the row of money is its payee's, whichever way it became a matter: a practitioner's (a renter's class in the studio's hall) is their own and the space has none; the studio's is the space's.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AMoneyRow_IsThePayees_OnEveryWayItIsRaised(bool practitionerPayee)
+    {
+        var practitioner = PlatformActorId.New();
+        ConnectionOwner Payee() => practitionerPayee ? ConnectionOwner.Practitioner(practitioner) : ConnectionOwner.Studio(Studio);
+        var owed = Money(Payee());
+        var monobank = Money(Payee());
+        var liqPay = Money(Payee());
+        var merged = Money(Payee());
+
+        await SendAsync(RefundOwedItems(), new PaymentRefundOwed(Studio, owed.Payment.Id, "booking-1", "booking.cancelled", Now));
+        await SendAsync(MonobankLateItems(), new MonobankPaymentSettledAfterFailure(Studio, monobank.Payment.Id, "booking-1", new MonobankInvoiceId("inv-1"), "monobank.provider_failed", Now));
+        await SendAsync(LiqPayLateItems(), new LiqPayPaymentSettledAfterFailure(Studio, liqPay.Payment.Id, "booking-1", "payment.provider_failed", Now));
+        await SendAsync(MergeItems(), new PaymentMovedToOrderOnMerge(Studio, PaymentId.New(), OrderId.New(), merged.Order.Id, Now));
+
+        var recipient = practitionerPayee ? RecipientRef.ForActor(practitioner.Value).ToString() : ActionItemRecipient.ForSpace(Studio).Value;
+        var rows = await AllAsync();
+        Assert.Equal(4, rows.Count);
+        Assert.All(rows, row => Assert.Equal((recipient, (TenantId?)Studio), (row.RecipientRef, row.TenantId)));
+    }
+
+    private sealed class SweepEnd : ILogger<RefundOwedActionItemBackfillWorker>
+    {
+        private readonly TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Ended => _ended.Task;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (formatter(state, exception).Contains("this sweep", StringComparison.Ordinal))
+                _ended.TrySetResult();
+        }
+    }
+
+    // The hourly sweep that opens a missing «refund owed» row opens each payee's own.
+    [Fact]
+    public async Task TheRefundOwedSweep_OpensEachPayeesOwnRow()
+    {
+        var teacher = PlatformActorId.New();
+        var studios = Money(ConnectionOwner.Studio(Studio));
+        var practitioners = Money(ConnectionOwner.Practitioner(teacher));
+        _moneyPayments.GetRefundOwedAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<Payment>>([practitioners.Payment, studios.Payment]));
+        var registration = new WorkerHeartbeatRegistration(
+            typeof(RefundOwedActionItemBackfillWorker), "refund-owed-action-item-backfill", RefundOwedActionItemBackfillWorker.SweepInterval,
+            WorkerHeartbeatServiceCollectionExtensions.StalenessThresholdFor(RefundOwedActionItemBackfillWorker.SweepInterval, WorkerHeartbeatServiceCollectionExtensions.DefaultStalenessFactor));
+        await using var meters = new ServiceCollection().AddMetrics().BuildServiceProvider();
+        var heartbeat = new WorkerHeartbeatContext(new WorkerHeartbeatRegistry(_time, meters.GetRequiredService<IMeterFactory>()), [registration]);
+        await using var services = new ServiceCollection()
+            .AddSingleton(_moneyPayments)
+            .AddSingleton(_moneyOrders)
+            .AddScoped(_ => Create())
+            .BuildServiceProvider();
+        var log = new SweepEnd();
+        using var worker = new RefundOwedActionItemBackfillWorker(heartbeat, services.GetRequiredService<IServiceScopeFactory>(), _time, log);
+
+        // The first tick runs at start; its last line says it is over.
+        await worker.StartAsync(CancellationToken.None);
+        await log.Ended.WaitAsync(TimeSpan.FromSeconds(10));
+        await worker.StopAsync(CancellationToken.None);
+
+        var rows = (await AllAsync()).ToDictionary(r => r.SubjectId, r => r.RecipientRef);
+        Assert.Equal(ActionItemRecipient.ForSpace(Studio).Value, rows[studios.Payment.Id.Value]);
+        Assert.Equal(RecipientRef.ForActor(teacher.Value).ToString(), rows[practitioners.Payment.Id.Value]);
+        Assert.Equal(2, rows.Count);
+    }
 
     private Task<List<ActionItem>> AllAsync() => _db.ActionItems.AsNoTracking().ToListAsync();
 
@@ -197,7 +299,7 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
     public async Task ARefundOwed_IsAnItemForTheSpace_AndEachWayOfRefundingTheChargeClosesIt()
     {
         var charges = new[] { PaymentId.New(), PaymentId.New(), PaymentId.New() };
-        var owed = new PaymentRefundOwedActionItemHandler(Create(), _time);
+        var owed = RefundOwedItems();
         foreach (var charge in charges)
             await SendAsync(owed, new PaymentRefundOwed(Studio, charge, "order-1", "booking.cancelled", Now));
 
@@ -220,10 +322,10 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
         var liqPay = PaymentId.New();
 
         await SendAsync(
-            new PaymentMonobankSettledAfterFailureActionItemHandler(Create(), _time),
+            MonobankLateItems(),
             new MonobankPaymentSettledAfterFailure(Studio, monobank, "order-1", new MonobankInvoiceId("inv-1"), "monobank.provider_failed", Now));
         await SendAsync(
-            new PaymentLiqPaySettledAfterFailureActionItemHandler(Create(), _time),
+            LiqPayLateItems(),
             new LiqPayPaymentSettledAfterFailure(Studio, liqPay, "order-2", "payment.provider_failed", Now));
 
         var all = await AllAsync();
@@ -247,7 +349,7 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
     {
         var payment = PaymentId.New();
         await SendAsync(
-            new PaymentMonobankSettledAfterFailureActionItemHandler(Create(), _time),
+            MonobankLateItems(),
             new MonobankPaymentSettledAfterFailure(Studio, payment, "order-3", new MonobankInvoiceId("inv-3"), "monobank.provider_failed", Now));
         Assert.True(Assert.Single(await AllAsync()).IsOpen);
 
@@ -262,11 +364,11 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
     {
         var payment = PaymentId.New();
         var late = new MonobankPaymentSettledAfterFailure(Studio, payment, "order-1", new MonobankInvoiceId("inv-1"), "monobank.provider_failed", Now);
-        var handler = new PaymentMonobankSettledAfterFailureActionItemHandler(Create(), _time);
+        var handler = MonobankLateItems();
 
         await SendAsync(handler, late);
         await SendAsync(handler, late);
-        await SendAsync(new PaymentRefundOwedActionItemHandler(Create(), _time), new PaymentRefundOwed(Studio, payment, "order-1", "payment.late_settlement_after_failure", Now));
+        await SendAsync(RefundOwedItems(), new PaymentRefundOwed(Studio, payment, "order-1", "payment.late_settlement_after_failure", Now));
 
         Assert.Single(await AllAsync());
     }
@@ -315,7 +417,7 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
     public async Task APaymentMovedOntoAnOrderByAMerge_OpensOneItemForTheSpace_OnThatOrder()
     {
         var kept = OrderId.New();
-        var handler = new PaymentMovedToOrderOnMergeActionItemHandler(Create(), _time);
+        var handler = MergeItems();
 
         await SendAsync(handler, new PaymentMovedToOrderOnMerge(Studio, PaymentId.New(), OrderId.New(), kept, Now));
         await SendAsync(handler, new PaymentMovedToOrderOnMerge(Studio, PaymentId.New(), OrderId.New(), kept, Now));
@@ -350,7 +452,7 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
         payments.FindAsync(refund.Id, Studio, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Payment?>(refund));
         payments.GetByOrderAsync(order.Id, Studio, Arg.Any<CancellationToken>()).Returns([first, second, refund]);
 
-        await SendAsync(new PaymentMovedToOrderOnMergeActionItemHandler(Create(), _time), new PaymentMovedToOrderOnMerge(Studio, second.Id, OrderId.New(), order.Id, Now));
+        await SendAsync(MergeItems(), new PaymentMovedToOrderOnMerge(Studio, second.Id, OrderId.New(), order.Id, Now));
         Assert.True(Assert.Single(await AllAsync()).IsOpen);
 
         await SendAsync(new PaymentRefundConfirmedOverSettledActionItemHandler(payments, orders, Resolve(), _time), new PaymentRefundConfirmed(Studio, refund.Id, "ref-1", second.Id, Now));

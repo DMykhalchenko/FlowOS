@@ -382,7 +382,9 @@ def prompt_main(payload):
     try:
         import pending_reviews  # noqa: E402
 
-        lines = pending_reviews.prompt_lines(pending_reviews.load_pending())
+        lines = pending_reviews.prompt_output(
+            pending_reviews.load_pending(), str(payload.get("session_id") or "")
+        )
     except Exception:
         return 0
     if lines:

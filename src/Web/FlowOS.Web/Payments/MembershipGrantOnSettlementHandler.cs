@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
@@ -47,17 +48,20 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
 {
     private readonly IMembershipPurchaseRepository _purchases;
     private readonly IMembershipRepository _memberships;
+    private readonly IMembershipGiftRepository _gifts;
     private readonly StudioTime _studioTime;
     private readonly ILogger _logger;
 
     protected MembershipGrantOnSettlementHandler(
         IMembershipPurchaseRepository purchases,
         IMembershipRepository memberships,
+        IMembershipGiftRepository gifts,
         StudioTime studioTime,
         ILogger logger)
     {
         _purchases = purchases;
         _memberships = memberships;
+        _gifts = gifts;
         _studioTime = studioTime;
         _logger = logger;
     }
@@ -105,8 +109,8 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
         if (purchase.Status == MembershipPurchaseStatus.Completed)
         {
             _logger.LogInformation(
-                "Ignoring {EventType} for membership purchase {PurchaseId}: already completed as membership {MembershipId}.",
-                EventType, purchaseId, purchase.MembershipId?.Value);
+                "Ignoring {EventType} for membership purchase {PurchaseId}: already completed as membership {MembershipId}, gift {GiftId}.",
+                EventType, purchaseId, purchase.MembershipId?.Value, purchase.GiftId?.Value);
             return;
         }
 
@@ -130,6 +134,22 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
             return;
         }
 
+        var completedAt = DateTimeOffset.UtcNow;
+
+        // D52-X39 (#11551) — a gift: the payer gets no membership. The gift is issued from the purchase's snapshot, valid from the payment's instant, and saved with the purchase for the same reason the
+        // membership is below. Never gated by the release flag: money that landed is honoured whatever the flag says now.
+        if (purchase.IsGift)
+        {
+            var gift = purchase.IssueGift(GiftCode.New(), payload.OccurredAt, _studioTime.Zone, completedAt,
+                payload.ConfirmedBy is { } by ? new PlatformActorId(by.Value) : null);
+            await _gifts.AddAsync(gift, cancellationToken).ConfigureAwait(false);
+            await _purchases.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            _logger.LogInformation(
+                "Membership purchase {PurchaseId} completed after {EventType} — gift {GiftId} issued, valid until {ValidUntil:yyyy-MM-dd}.",
+                purchaseId, EventType, gift.Id.Value, gift.ValidUntil);
+            return;
+        }
+
         // The day the client PAID, as the studio counts days — not the day this row happened to drain.
         //
         // Both halves of that matter. Studio-zone (#3058) because `DateTime.UtcNow.Date` is a different day
@@ -148,27 +168,11 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
         // DAY LABEL, not a moment (#3066/#3077), and converting it would move a one-day pass onto the
         // previous UTC day. Only the question "which day is it" is zone-sensitive.
         var firstDay = DateOnly.FromDateTime(_studioTime.ToDisplay(payload.OccurredAt).Date);
-        var (validFrom, validUntil, termStartLatestOn) = purchase.TermWindowFrom(firstDay);
-
-        var membership = Membership.Create(
-            tenantId,
-            purchase.ClientId,
-            purchase.PlanName,
-            purchase.InitialVisits,
-            validFrom,
-            validUntil,
-            purchase.IsUnlimited,
-            // #3744 — the acquisition MOMENT, and it breaks the tie when two of this client's memberships
-            // expire on the same day. The payment's own timestamp, not UtcNow: a redelivered or slowly
-            // drained event must not order this purchase after one that was genuinely bought later.
-            purchasedAt: payload.OccurredAt,
-            scope: purchase.Scope,
-            pauseDaysAllowed: purchase.PauseDaysAllowed,
-            termStartLatestOn: termStartLatestOn,
-            sourcePlanId: purchase.PlanId.Value);
+        // The payment's own instant as the acquisition moment, not UtcNow: a redelivered or slowly drained event must not order this purchase after one that was genuinely bought later (#3744).
+        var membership = purchase.CreateMembership(purchase.ClientId, firstDay, payload.OccurredAt);
 
         await _memberships.AddAsync(membership, cancellationToken).ConfigureAwait(false);
-        purchase.Complete(membership.Id, DateTimeOffset.UtcNow);
+        purchase.Complete(membership.Id, completedAt);
 
         // ONE SaveChanges for both aggregates, deliberately. Both repositories resolve the same scoped
         // MembershipsDbContext, so this is a single transaction: the membership exists iff the purchase
@@ -179,11 +183,11 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
 
         _logger.LogInformation(
             "Membership purchase {PurchaseId} completed after {EventType} — membership {MembershipId} granted, valid {ValidFrom:yyyy-MM-dd}..{ValidUntil:yyyy-MM-dd}.",
-            purchaseId, EventType, membership.Id.Value, validFrom, validUntil);
+            purchaseId, EventType, membership.Id.Value, membership.ValidFrom, membership.ValidUntil);
     }
 
     private sealed record SettlementPayload(
-        GuidValue TenantId, GuidValue PaymentId, string OrderId, DateTimeOffset OccurredAt);
+        GuidValue TenantId, GuidValue PaymentId, string OrderId, DateTimeOffset OccurredAt, GuidValue? ConfirmedBy = null);
 
     private sealed record GuidValue(Guid Value);
 }

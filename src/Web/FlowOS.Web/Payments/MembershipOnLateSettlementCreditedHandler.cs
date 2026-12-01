@@ -15,9 +15,10 @@ public sealed class MembershipOnLateSettlementCreditedHandler : MembershipGrantO
     public MembershipOnLateSettlementCreditedHandler(
         IMembershipPurchaseRepository purchases,
         IMembershipRepository memberships,
+        IMembershipGiftRepository gifts,
         StudioTime studioTime,
         ILogger<MembershipOnLateSettlementCreditedHandler> logger)
-        : base(purchases, memberships, studioTime, logger)
+        : base(purchases, memberships, gifts, studioTime, logger)
     {
     }
 

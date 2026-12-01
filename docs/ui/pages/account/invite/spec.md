@@ -49,7 +49,9 @@ A link that does not open gets one line, one reason, one action (board `LinkExpi
 
 Revoked, expired and accepted are named only when the token space knows the token; an unknown token never
 reveals whether one ever existed. The lookup stays behind the per-source rate limiter (#6663) and a refused
-source gets `relationships.invitation_rate_limited`.
+source gets `relationships.invitation_rate_limited`. That source is not told the link is out of date — it was never looked up: it gets its own state, a heading «Забагато запрошень» and one line, «З цього підключення відкрито забагато запрошень. Саме посилання ми не перевіряли: спробуйте ще раз за кілька хвилин.» (board `InviteTooMany`, #11668), with no reason row. The page is initialised twice and only the first pass has
+the request: the verdict is kept across the circuit start, and a navigation inside an open circuit is counted
+against the address the circuit was opened from (#11604).
 
 ## Behaviour
 

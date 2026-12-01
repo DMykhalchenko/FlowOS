@@ -10,6 +10,7 @@
    renders (#3002's lesson). *@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject ILogger<FlowKeyRowToggle> Logger
 @inject IStringLocalizer<PublicResource> Localizer
 
 <button type="button" @ref="_ref" class="fkr-toggle" data-key data-key-toggle hidden
@@ -28,9 +29,8 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
-        _module ??= await JS.InvokeAsync<IJSObjectReference>(
-            "import", $"./js/key-row-fit.js?v={FlowOS.Web.AssetVersion.Current}");
-        await _module.InvokeVoidAsync("observe", _ref);
+        _module ??= await OptionalJsModule.ImportAsync(JS, "key-row-fit", Logger);
+        await OptionalJsModule.InvokeVoidAsync(_module, Logger, "observe", _ref);
     }
 
     public async ValueTask DisposeAsync()
