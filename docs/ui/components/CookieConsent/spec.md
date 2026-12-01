@@ -2,6 +2,8 @@
 
 > **D40 (DEC-331, owner 2026-10-13):** the notice is shown by route — only on the public marketing routes where GTM can run; not in the app, on `/s`, `/p`, in the booking, the widget or `/embed/*`.
 
+> **The app carries the manager (#11335, owner 2026-12-01):** a choice made on a marketing page rides into the app — measured on staging, after «Дозволити все» on `/` the container loads in `/me/feed` and `_ga` stays — so on app routes the same markup is mounted as the manager alone (`ManagerOnly`, `data-cc-manager-only`): it never shows the notice by itself and opens only from a `[data-cc-open]` row, so the «Cookie» row of the settings can open it and a person can withdraw a consent given elsewhere. Without a configured container it is not mounted (nothing to ask).
+
 | field | value |
 |---|---|
 | **Type** | `CookieConsent` |
@@ -77,7 +79,7 @@ archetypes.
   a later page (JS or server) reads the same state.
 - **Re-entry** (change your mind): `window.flowosConsent.open()` re-shows the manager. Two entry
   points call it — the `Home.razor` public footer link, and the authenticated Приватність settings
-  row (`PrivacySettingsBody`). No third bespoke surface.
+  row (`PrivacySettingsBody`). No third bespoke surface. The settings row needs the manager mounted in the app (above); on `none` routes there is no manager and no tag.
 
 ## Two states
 

@@ -8,7 +8,7 @@
    (show/hide, toggles, persistence, the flowos:consent-changed event) lives in wwwroot/js/consent.js.
    Mounted document-level in App.razor so it reaches anonymous static-SSR public pages with no circuit.
    `hidden` by default; consent.js reveals it on first visit and re-opens it via window.flowosConsent. *@
-<section class="cc" data-cookie-consent hidden role="region" aria-label="@L["Consent.RegionLabel"]">
+<section class="cc" data-cookie-consent data-cc-manager-only="@(ManagerOnly ? "true" : null)" hidden role="region" aria-label="@L["Consent.RegionLabel"]">
     <div class="cc-notice" data-cc-notice hidden>
         @* #7533 (board CookieBanner, D32-L1 / DEC-293): a title, the copy, two keys of ONE weight — «Лише потрібні» and «Дозволити все», neither lit
            and neither pre-selected — and a row of two links under them, «Налаштувати» (the manager: analytics, marketing) and the privacy policy.
@@ -61,3 +61,10 @@
         <button type="button" class="cc-key cc-key-primary cc-save" data-cc-save>@L["Consent.Save"]</button>
     </div>
 </section>
+
+@code {
+    // #11335 — inside the app the notice never shows by itself (DEC-331, D40-K1), but a person who consented on a marketing page
+    // carries that choice in (gtm-loader.js loads the container there too), so the manager must be there for «Cookie» in the
+    // settings to open (spec: re-entry). `ManagerOnly` is the same markup with no first-visit notice.
+    [Parameter] public bool ManagerOnly { get; set; }
+}

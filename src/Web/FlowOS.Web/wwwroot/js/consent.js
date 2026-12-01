@@ -211,8 +211,9 @@
         if (window.ResizeObserver) new ResizeObserver(scheduleBand).observe(root);
         window.addEventListener('resize', scheduleBand);
 
-        // First visit → collapsed notice; an existing decision keeps it hidden.
-        if (!state.decided) show(false);
+        // First visit → collapsed notice; an existing decision keeps it hidden. Inside the app (#11335) the markup is the manager
+        // alone, opened by a [data-cc-open] row: it never shows the notice by itself.
+        if (!state.decided && !root.hasAttribute('data-cc-manager-only')) show(false);
     }
 
     if (document.readyState === 'loading') {
