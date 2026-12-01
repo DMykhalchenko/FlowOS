@@ -509,7 +509,6 @@ builder.Services.AddScoped<FlowOS.Web.Booking.UsableMembershipLookup>();
 // #3257 — per-discipline free-trial eligibility, composed across Payments/Booking/Scheduling in the host.
 builder.Services.AddScoped<FlowOS.Web.Booking.TrialEligibilityLookup>();
 // #4787 — the booking/waitlist email-confirmation gate, composed across Booking/Auth in the host.
-builder.Services.AddScoped<FlowOS.Web.Booking.ActorEmailConfirmationLookup>();
 builder.Services.AddScoped<FlowOS.Web.Booking.ActorPhoneConfirmationLookup>();
 // DEC-133 (#5894) — the CRM client a booking resolves is built from the account, not from claims.
 builder.Services.AddScoped<FlowOS.Web.Booking.ILinkedClientCommandLookup, FlowOS.Web.Booking.LinkedClientCommandLookup>();

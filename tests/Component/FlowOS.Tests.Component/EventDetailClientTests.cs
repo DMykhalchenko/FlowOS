@@ -509,10 +509,10 @@ public sealed class EventDetailClientTests
         Assert.Empty(notifications.Added);
     }
 
-    // #4787 — reverses #3665's "registration is deliberately NOT gated on confirmation": booking now is.
-    // Mirrors RegisterAsync_TenantBookingClosed's own shape.
+    // D52-X51 (#10525) — signing in by any way is enough to book: a Telegram account has neither a confirmed
+    // email nor a phone, and used to be refused with no way forward. Neither channel proven books.
     [Fact]
-    public async Task RegisterAsync_EmailNotConfirmed_ReturnsEmailNotConfirmed_MintsNoClient_NoNotificationRaised()
+    public async Task RegisterAsync_NeitherEmailNorPhoneConfirmed_Books()
     {
         var actorId = new PlatformActorId(Guid.NewGuid());
         var tenantId = TenantId.New();
@@ -522,57 +522,7 @@ public sealed class EventDetailClientTests
         var bookings = new FakeBookingRepository();
         var notifications = new FakeNotificationRepository();
 
-        // #5317 — `phoneConfirmed: false` is now LOAD-BEARING and is stated rather than inherited. It was
-        // always the fake's default `true` before, so this test was quietly asserting the refusal for an
-        // account whose number IS proven — the exact case that must now be admitted. The refusal it means
-        // to measure is the one where NEITHER channel is proven.
         var client = BuildClient(slots, clients, bookings, notifications, emailConfirmed: false, phoneConfirmed: false);
-
-        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
-
-        Assert.Equal(RegisterOutcome.EmailNotConfirmed, outcome);
-        Assert.Empty(bookings.Added);
-        // The gate is checked before a CRM client is minted — mirrors #3006's own rule.
-        Assert.Empty(clients.Added);
-        Assert.Empty(notifications.Added);
-    }
-
-    [Fact]
-    public async Task JoinWaitlistAsync_EmailNotConfirmed_ReturnsEmailNotConfirmed_MintsNoClient()
-    {
-        var actorId = new PlatformActorId(Guid.NewGuid());
-        var tenantId = TenantId.New();
-        var slotId = ScheduleSlotId.New();
-        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
-        var clients = new FakeClientRepository();
-        var bookings = new FakeBookingRepository();
-        var notifications = new FakeNotificationRepository();
-
-        // #5317 — see the sibling above for why `phoneConfirmed: false` is stated here.
-        var client = BuildClient(slots, clients, bookings, notifications, emailConfirmed: false, phoneConfirmed: false);
-
-        var outcome = await client.JoinWaitlistAsync(slotId.Value, actorId, "student@example.com", CancellationToken.None);
-
-        Assert.Equal(RegisterOutcome.EmailNotConfirmed, outcome);
-        Assert.Empty(clients.Added);
-    }
-
-    // #5317 — the defect this issue fixes, at the surface a person actually meets. An account created by
-    // the phone door (DEC-121) has a proven number and an email that is explicitly OPTIONAL recovery; it
-    // must book. Before the fix this returned EmailNotConfirmed and told the person to look for a
-    // confirmation link they never asked for and could not obtain.
-    [Fact]
-    public async Task RegisterAsync_EmailNotConfirmedButPhoneVerified_Books()
-    {
-        var actorId = new PlatformActorId(Guid.NewGuid());
-        var tenantId = TenantId.New();
-        var slotId = ScheduleSlotId.New();
-        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
-        var clients = new FakeClientRepository();
-        var bookings = new FakeBookingRepository();
-        var notifications = new FakeNotificationRepository();
-
-        var client = BuildClient(slots, clients, bookings, notifications, emailConfirmed: false, phoneConfirmed: true);
 
         var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
 
@@ -580,10 +530,10 @@ public sealed class EventDetailClientTests
         Assert.Single(bookings.Added);
     }
 
-    // #5317 — the waitlist half, for the reason the aggregate test gives: if the two disagreed, the
-    // waitlist would be a way around whichever gate was stricter.
+    // The waitlist is the same act as a seat, so it admits the same people. The default fixture wires a waitlist
+    // repository that throws on first touch: reaching it is only possible once nothing refused this person.
     [Fact]
-    public async Task JoinWaitlistAsync_EmailNotConfirmedButPhoneVerified_DoesNotRefuseOnEmail()
+    public async Task JoinWaitlistAsync_NeitherEmailNorPhoneConfirmed_IsNotRefused()
     {
         var actorId = new PlatformActorId(Guid.NewGuid());
         var tenantId = TenantId.New();
@@ -593,18 +543,13 @@ public sealed class EventDetailClientTests
         var bookings = new FakeBookingRepository();
         var notifications = new FakeNotificationRepository();
 
-        var client = BuildClient(slots, clients, bookings, notifications, emailConfirmed: false, phoneConfirmed: true);
+        var client = BuildClient(slots, clients, bookings, notifications, emailConfirmed: false, phoneConfirmed: false);
 
-        // The gate is what this measures, so the proof is that execution gets PAST it: the default fixture
-        // wires a waitlist repository that throws on first touch, and reaching it is only possible once the
-        // email gate has admitted this person. Before the fix the call returned EmailNotConfirmed and the
-        // repository was never touched at all.
         await Assert.ThrowsAsync<NotSupportedException>(() =>
             client.JoinWaitlistAsync(slotId.Value, actorId, "student@example.com", CancellationToken.None));
     }
 
-    // #4788 — the phone gate, mirroring the email pair above. Its own outcome, because the two refusals
-    // send the person somewhere different.
+    // #4788 — the phone gate (off by default).
     [Fact]
     public async Task RegisterAsync_PhoneUnverifiedAndGateOn_ReturnsPhoneNotConfirmed_MintsNoClient()
     {
@@ -1626,7 +1571,6 @@ public sealed class EventDetailClientTests
         // issue assumed — no online route at all — so they keep answering Booked.
         services.AddScoped<FlowOS.Web.Payments.IPaymentProviderConnectionsClient>(
             _ => new FakePaymentConnections(payTimingPolicy, onlineProviderConnected));
-        services.AddScoped(_ => new ActorEmailConfirmationLookup(new FakeUserManager(emailConfirmed)));
         // #4788 — the gate's own switch is configuration, so the fake carries a real IConfiguration rather
         // than a bool the lookup would not otherwise read. Default OFF, which is how it ships.
         services.AddScoped(_ => new ActorPhoneConfirmationLookup(
@@ -1681,9 +1625,6 @@ public sealed class EventDetailClientTests
             Substitute.For<FlowOS.Modules.CRM.Application.Queries.IClientRepository>());
     }
 
-    // #4787 — stands in for UserManager<FlowOSUser> the same way FakeUserManager does in
-    // SecuritySettingsBodyTests: overrides only the one virtual member ActorEmailConfirmationLookup calls,
-    // and the store is never reached because FindByIdAsync is overridden outright.
     // #5569 — the two reads BookingPaymentFlowResolver needs, and nothing else. Every other member throws:
     // a fixture that quietly answers a question this client is not supposed to ask is how a door acquires a
     // dependency nobody meant it to have.

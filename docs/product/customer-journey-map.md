@@ -53,12 +53,10 @@ where commitment begins. Instrument the verification step as a distinct conversi
 > - **The sender** (#3665). `HandleRegister` now calls `GenerateEmailConfirmationTokenAsync` and sends
 >   the link (`AccountEndpoints.cs`). A failed or unconfigured send does **not** fail registration — the
 >   account is real and is signed in regardless.
-> - **The gate** (#4787, owner authorization 2026-08-30). Booking and waitlist enrolment refuse an
->   account whose email is unconfirmed, enforced **in the domain** — `Booking.Create` and
->   `WaitlistEntry.Join` throw `booking.email_not_confirmed` — not at the UI. The self-service callers
->   (`PublicBookingEndpoints`, `EventDetailClient`) resolve it through `ActorEmailConfirmationLookup`,
->   which reads `FlowOSUser.EmailConfirmed` from the store rather than from the auth cookie — the cookie
->   is not reissued when the address is confirmed, so a claim would be stale exactly when it mattered.
+> - **The gate** (#4787, owner authorization 2026-08-30) — **lifted by D52-X51 (owner 2026-12-01, #10525).** Booking
+>   and waitlist enrolment no longer refuse an account whose email is unconfirmed: signing in by any way is
+>   enough, because a Telegram sign-in has neither an email nor a phone and was refused with no way forward.
+>   `Booking.Create` and `WaitlistEntry.Join` keep only the phone gate of #4788, which ships off.
 >
 > **Two things this note deliberately does NOT claim.** Account *creation* is still not gated on
 > confirmation, by design (#3665) — a person registers, is signed in, and browses; only the commitment

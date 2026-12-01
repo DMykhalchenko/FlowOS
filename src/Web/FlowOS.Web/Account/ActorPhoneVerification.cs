@@ -16,8 +16,7 @@ namespace FlowOS.Web.Account;
 /// never reaches here: <c>UserManager.SetPhoneNumberAsync</c> resets <c>PhoneNumberConfirmed</c>, which is
 /// the invariant that keeps the two apart.</para>
 ///
-/// <para>Wrapped behind a narrow class for the same reason as
-/// <see cref="FlowOS.Web.Booking.ActorEmailConfirmationLookup"/>: the Telegram module must not reference
+/// <para>Wrapped behind a narrow class: the Telegram module must not reference
 /// Platform identity, so the host composes this, and a test can fake one method instead of standing up
 /// Identity's <c>UserManager</c>.</para>
 /// <summary>The seam the Telegram webhook handler depends on, so a test can assert "this actor's phone was

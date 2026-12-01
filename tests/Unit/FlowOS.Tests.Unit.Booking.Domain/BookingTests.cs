@@ -44,59 +44,11 @@ public sealed class BookingTests
         Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
     }
 
-    // #4787 — reverses #3665's "registration is deliberately NOT gated on confirmation": booking now is.
-    // Mirrors the tenantBookingClosed test above.
     [Fact]
-    public void Create_WhenBookerEmailNotConfirmed_ThrowsEmailNotConfirmed()
+    public void Create_WhenPhoneGateRefuses_ThrowsPhoneNotConfirmed()
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerEmailNotConfirmed: true));
-
-        Assert.Equal("booking.email_not_confirmed", ex.Message);
-    }
-
-    // Control: a caller that never resolves the fact (every pre-#4787 call site) must keep booking exactly
-    // as before — the trailing default must not silently start refusing everyone.
-    [Fact]
-    public void Create_WhenBookerEmailNotConfirmedOmitted_CreatesTheBooking()
-    {
-        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
-
-        Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
-    }
-
-    // #5317 — a verified phone satisfies the email gate. Since DEC-116 (ruling 3 is DEC-117's)/DEC-121 (its SMS-only ruling 2 is DEC-122's) the phone is the account
-    // KEY and the email collected after the code is optional recovery, so an unproven backup address must
-    // not refuse a person whose number is proven.
-    [Fact]
-    public void Create_WhenBookerEmailNotConfirmedButPhoneVerified_CreatesTheBooking()
-    {
-        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerEmailNotConfirmed: true, bookerHasVerifiedPhone: true);
-
-        Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
-    }
-
-    // #5317 control, and it is the half that keeps the gate a gate: with NEITHER channel proven the
-    // refusal must stand. Without this the test above would pass just as well against a deleted guard.
-    [Fact]
-    public void Create_WhenBookerEmailNotConfirmedAndNoVerifiedPhone_StillThrowsEmailNotConfirmed()
-    {
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerEmailNotConfirmed: true, bookerHasVerifiedPhone: false));
-
-        Assert.Equal("booking.email_not_confirmed", ex.Message);
-    }
-
-    // #5317 — the escape is scoped to the EMAIL gate and must not leak into the phone one. A verified
-    // phone with the phone gate switched on is a contradiction the caller should never produce, but if it
-    // ever does, the phone gate's own refusal is the one that must survive: these are two different facts
-    // (`bookerPhoneNotConfirmed` folds in the host's switch; `bookerHasVerifiedPhone` does not), and
-    // collapsing them is exactly the bug this issue is fixing in the other direction.
-    [Fact]
-    public void Create_WhenPhoneGateRefusesButHasVerifiedPhone_StillThrowsPhoneNotConfirmed()
-    {
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerPhoneNotConfirmed: true, bookerHasVerifiedPhone: true));
+            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerPhoneNotConfirmed: true));
 
         Assert.Equal("booking.phone_not_confirmed", ex.Message);
     }
@@ -122,17 +74,6 @@ public sealed class BookingTests
         var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
         Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
-    }
-
-    // The two gates are independent: a confirmed email does not excuse an unverified phone, and the
-    // refusal names the phone rather than falling through to the email message.
-    [Fact]
-    public void Create_WhenEmailConfirmedButPhoneNot_ThrowsPhoneNotConfirmed()
-    {
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerEmailNotConfirmed: false, bookerPhoneNotConfirmed: true));
-
-        Assert.Equal("booking.phone_not_confirmed", ex.Message);
     }
 
     // #3006 — the teacher of a class cannot take a seat in it. The scenario that proved this hole runs
@@ -623,8 +564,7 @@ public sealed class BookingTests
         var booking = BookingAggregate.Create(
             TenantId.New(), freshlyMintedClientId, SlotId.New(),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
-            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow,
-            bookerEmailNotConfirmed: true, bookerHasVerifiedPhone: true);
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
         Assert.Equal(BookingSubjectKind.Client, booking.Subject.Kind);
         Assert.Equal(freshlyMintedClientId, booking.ClientId);
@@ -642,8 +582,7 @@ public sealed class BookingTests
         var noCapacity = BookingAggregate.Create(
             TenantId.New(), ClientId.New(), SlotId.New(),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
-            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow,
-            bookerEmailNotConfirmed: true, bookerHasVerifiedPhone: true);
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         var noCapacityEx = Assert.Throws<InvalidOperationException>(
             () => noCapacity.Confirm(remainingCapacity: 0, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero)));
         Assert.Equal("booking.class_is_full", noCapacityEx.Message);
@@ -651,8 +590,7 @@ public sealed class BookingTests
         var duplicate = BookingAggregate.Create(
             TenantId.New(), ClientId.New(), SlotId.New(),
             tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
-            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow,
-            bookerEmailNotConfirmed: true, bookerHasVerifiedPhone: true);
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         var duplicateEx = Assert.Throws<InvalidOperationException>(
             () => duplicate.Confirm(remainingCapacity: 1, duplicateActiveBooking: true, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero)));
         Assert.Equal("booking.duplicate_active_booking", duplicateEx.Message);
