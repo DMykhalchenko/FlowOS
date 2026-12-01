@@ -22,6 +22,19 @@ public sealed class CookieConsentTests : FlowOSTestContext
         Assert.Equal("region", section.GetAttribute("role"));
     }
 
+    // #11335 — inside the app the same markup is the manager alone: consent.js reads this attribute to skip the first-visit notice. The marketing mount carries none.
+    [Fact]
+    public void ManagerOnly_MarksTheSection_AndTheDefaultMountDoesNot()
+    {
+        var managerOnly = Render<CookieConsent>(p => p.Add(c => c.ManagerOnly, true));
+        var normal = Render<CookieConsent>();
+
+        Assert.Equal("true", managerOnly.Find("section[data-cookie-consent]").GetAttribute("data-cc-manager-only"));
+        Assert.False(normal.Find("section[data-cookie-consent]").HasAttribute("data-cc-manager-only"));
+        Assert.NotNull(managerOnly.Find("[data-cc-manager]"));
+        Assert.NotNull(managerOnly.Find("[data-cc-save]"));
+    }
+
     // DEC-289 item 5 (D31-L1, #7521) — every switch is named by the caption of its own row, so a screen reader says «Analytics» and not «switch».
     [Fact]
     public void EverySwitch_IsNamedByTheCaptionOfItsRow()

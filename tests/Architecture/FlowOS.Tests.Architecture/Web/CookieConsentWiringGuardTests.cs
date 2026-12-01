@@ -44,6 +44,26 @@ public sealed class CookieConsentWiringGuardTests
         Assert.Matches(@"!string\.IsNullOrWhiteSpace\(gtmContainer\)\s*&&\s*RouteKind\s*!=\s*FlowOS\.Web\.Analytics\.AnalyticsRouteKind\.None", app);
     }
 
+    // #11335 — a choice made on a marketing page rides into the app (the container loads there after consent), so the app carries the MANAGER: the same markup,
+    // mounted only on app routes and only where a container is configured, and never showing the notice by itself. Without the mount the «Cookie» row of the
+    // settings opens nothing and a person cannot withdraw a consent they gave elsewhere.
+    [Fact]
+    public void AppRazor_MountsTheManagerOnlyOnAppRoutes_WhereTheContainerIsConfigured()
+    {
+        var app = Read("src/Web/FlowOS.Web/Components/App.razor");
+
+        Assert.Matches(@"private bool ShowConsentManager =>\s*!string\.IsNullOrWhiteSpace\(Configuration\[""Analytics:Gtm:ContainerId""\]\)\s*&&\s*RouteKind == FlowOS\.Web\.Analytics\.AnalyticsRouteKind\.App;", app);
+        Assert.Matches(@"else if \(ShowConsentManager\)\s*\{[\s\S]{0,600}<CookieConsent ManagerOnly=""true"" />", app);
+    }
+
+    [Fact]
+    public void ConsentJs_ShowsNoFirstVisitNotice_ForTheManagerOnlyMount()
+    {
+        var js = Read("src/Web/FlowOS.Web/wwwroot/js/consent.js");
+
+        Assert.Contains("if (!state.decided && !root.hasAttribute('data-cc-manager-only')) show(false);", js);
+    }
+
     [Fact]
     public void ConsentJs_DefaultsToDenied()
     {
