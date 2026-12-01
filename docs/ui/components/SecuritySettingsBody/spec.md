@@ -386,10 +386,11 @@ manager filling the field, that is the remaining suspect and needs a measurement
   refuses — correctly and *audibly* this time, with the existing `phone_number_taken` message — a real
   on-screen reason instead of a silent Telegram failure, but not a resolution of the two-account
   collision (DEC-132): the same dead end this spec's #5520-family precedents already route to support
-  for a contested number. **Open, for the owner, not decided here:** whether `phone_number_taken`'s own
-  copy should point at support/merge (mirroring `TelegramAccountAlreadyBound`'s "Напишіть нам, і ми
-  обʼєднаємо їх.") is a natural follow-up but a separate decision about a different string on a
-  different failure, out of #5877's scope.
+  for a contested number. **Decided by the owner 2026-12-01 (#11910):** `phone_number_taken`'s copy points at support/merge, as
+  `TelegramAccountAlreadyBound`'s and `phone_confirmed_by_another_account`'s do: «Цей номер уже належить іншому
+  акаунту. Напишіть нам, і ми об’єднаємо їх.» (en: «Another account already holds this number. Write to us and we
+  will merge them.»). A person signed in with Google who tries the number a guest booking already keyed has no
+  self-service merge (an operator does it, DEC-137); a self-service one is a separate decision.
 
   Why Telegram and not an SMS code: it is the only channel that costs nothing — Telegram vouches for the
   number itself, with no OTP — and it needs a **platform** bot because every studio bot is tenant-owned
