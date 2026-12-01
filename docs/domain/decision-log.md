@@ -8078,6 +8078,7 @@ broken one (#4788).
   where there was one key is a louder door, which is the point and also the cost.
 - Resolved: Telegram and Facebook sit on the door at the same weight as Google (no fold); «Face ID» on Apple
   and «Відбиток або PIN» elsewhere is the labelling.
+- Amended: **Amended by D52-X52 (owner 2026-12-01, #10524):** on a phone the ways are NOT in the open: the door opens on the choice (DEC-290, boards `Welcome`, `SignInMore`) and the line «Інші способи · Telegram, Google, Facebook, e-mail» opens them as a sheet — the line names the ways, which closes this decision's complaint that the keys were hard to find. From 768 px they stay in the open (DEC-310). The footnote of the sheet reads «Телефон для простору можна залишити під час запису» (D52-X51).
 
 ## DEC-157
 - Title: The sign-in door has ONE key, «Вхід», that opens the highest-priority gate — no prompt line, no passkey row

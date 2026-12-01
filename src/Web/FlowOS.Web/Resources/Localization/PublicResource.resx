@@ -9075,7 +9075,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>The same buttons — for signing in and for a new account.</value>
   </data>
   <data name="SignIn.Ways.Foot" xml:space="preserve">
-    <value>A phone number is needed to book a class — we will ask then. Several ways in, one account: add them in Profile → Security.</value>
+    <value>You can leave a phone number for the space when you book. Several ways in, one account: add them in Profile → Security.</value>
   </data>
   <data name="SignIn.Welcome.Back" xml:space="preserve">
     <value>Back</value>
