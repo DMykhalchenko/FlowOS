@@ -760,6 +760,31 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".dp-all"));
     }
 
+    // «Нагороди» (D52-X45, #6274): a row after «Ведучі» in «Люди» behind the release flag, never a tile.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MenuBoard_ASpace_HasTheRewardsRow_OnlyWhenTheFlagIsOn_AndNeverAsATile(bool flagOn)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(flagOn
+            ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.GamificationOwnerRules)
+            : new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
+        GivenSpaceNamed("Простір Дихання");
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
+        ViewAs(AppFacet.Host);
+        var cut = Render(parameters);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile")));
+        Assert.DoesNotContain(cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile"), a => a.GetAttribute("href") == "/admin/gamification");
+        cut.Find("section[aria-labelledby='dp-h-spaces'] button.dp-pill").Click();
+
+        var hrefs = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray();
+        if (flagOn)
+            Assert.Equal(Array.IndexOf(hrefs, "/practitioner/instructors") + 1, Array.IndexOf(hrefs, "/admin/gamification"));
+        else
+            Assert.DoesNotContain("/admin/gamification", hrefs);
+    }
+
     [Fact]
     public void MenuBoard_ATeacherWithoutASpace_HasTheirGroupsAndSettingsOnTheSecondLevel()
     {
