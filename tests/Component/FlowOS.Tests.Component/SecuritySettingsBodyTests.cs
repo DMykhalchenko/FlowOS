@@ -180,12 +180,15 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     public void TheNumberSheet_OpensOnTheCodeStep_WhenTheRedirectCarriesPhaseCode()
     {
         WireUp(UserWithPhone(), []);
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&phase=code&phone=%2B380501112233");
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&phase=code");
 
-        var cut = RenderBody();
+        // #11917 — the number the code went to rides the sealed cookie of the send, never the address.
+        var http = CodeStepCookieHttp.For(Services, FlowOS.Web.Account.CodeStepPhoneCookie.PhoneChange, "+380501112233");
+        var cut = Render<SecuritySettingsBody>(p => p.AddCascadingValue(http));
 
         cut.WaitForAssertion(() =>
         {
+            Assert.Contains("+380501112233", cut.Find(".spc-why").TextContent, StringComparison.Ordinal);
             Assert.Single(cut.FindAll("form[action='/account/change-phone-number/confirm'] input[name='Code']"));
             Assert.Empty(cut.FindAll("input[name='NewPhoneNumber']"));
             Assert.Equal(["Cancel", "Confirm"], DockKeys().Select(k => k.Label));

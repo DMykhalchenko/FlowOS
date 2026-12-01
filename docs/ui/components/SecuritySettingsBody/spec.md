@@ -29,7 +29,7 @@ then the пароль accordion, then the row «Приватність ›».
 
 **Sheets** (`SecurityPhoneChangeSheet`, `SecurityEmailChangeSheet`): a `FlowSheet` over the list; the actions are the **dock** («Скасувати · Надіслати код / Підтвердити / Зберегти»),
 and the dock key submits the sheet's **native POST form** with `flowosSubmitForm` — the endpoints are unchanged and still bump the security stamp, which a circuit cannot
-write a cookie for (see «Email vs Password»). The number sheet opens by itself on the redirect back carrying `phase=code` or a phone/OTP error. The e-mail sheet shows the
+write a cookie for (see «Email vs Password»). The number sheet opens by itself on the redirect back carrying `phase=code` or a phone/OTP error; the code step names the number from the sealed cookie of the send (`CodeStepPhoneCookie`, #11917) — the address carries no phone number. The e-mail sheet shows the
 current address, `не підтверджено` and **Надіслати лист ще раз** (its own hidden form, referenced by `form=`), the new address and the password.
 
 **Key-gate banner** (`SecurityStates`): one line — «Додайте номер телефону — це ключ вашого облікового запису» — and **Додати номер ›** beside it, which opens the number sheet. A stored but
