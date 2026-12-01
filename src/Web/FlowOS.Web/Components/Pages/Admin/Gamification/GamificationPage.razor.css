@@ -82,6 +82,33 @@
     flex-direction: column;
     gap: 2px;
     min-width: 0;
+    flex: 1;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+}
+
+.rwd-open {
+    min-height: 60px;
+    justify-content: center;
+    color: inherit;
+    cursor: pointer;
+}
+
+.rwd-issued {
+    display: flex;
+    justify-content: space-between;
+    margin: 14px 0 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.rwd-error {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--rose-ink, var(--sumi));
 }
 
 .rwd-what {
@@ -97,6 +124,8 @@
 
 .rwd-switch {
     position: relative;
+    padding: 0;
+    cursor: default;
     flex-shrink: 0;
     width: 44px;
     height: 26px;
@@ -115,6 +144,10 @@
     height: 20px;
     border-radius: 50%;
     background: var(--sumi-3);
+}
+
+button.rwd-switch {
+    cursor: pointer;
 }
 
 .rwd-switch--on {

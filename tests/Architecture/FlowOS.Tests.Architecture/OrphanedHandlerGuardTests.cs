@@ -263,16 +263,8 @@ public sealed class OrphanedHandlerGuardTests
         // #7449 (A2, chain A): the module is built end to end — domain (#7837), application (#7838), persistence and the DI/startup
         // wiring (this slice) — and the four handlers are registered and resolvable. What does not exist yet is a CALLER: the
         // first one is the «Вхідні» screen (A6, #7459), whose Web client (ADR-0014: a per-operation scope) composes them. They
-        // come off this list in the commit that wires that client. A deferral with a name, not a verdict.
-        // #7397 built the owner's reward rules end to end — domain, application, persistence, and the award path that READS them, which is
-        // reached today by the four LearningPaths consumers. What has no caller is the owner's side: the screen «за що → що» that creates,
-        // edits and deactivates a rule. It has no canon yet (spec and mockup first, the hard gate of AGENTS.md → UI), so it cannot be written
-        // in the same change, and a Web client that resolves these per operation (ADR-0014) is its first piece. They come off this list in
         // the commit that wires that client. A deferral with a name, not a verdict.
-        ["CreateRewardRuleHandler"] = "#7401 — the owner's rule screen «за що → що» (W8-06) is the first caller; the owner comes from the session, never a request field",
-        ["UpdateRewardRuleHandler"] = "#7401 — the owner's rule screen is the first caller",
         ["AnonymiseStudioInstructorHandler"] = "#7436 — anonymising a name in the history is done at the person\'s request through the operator path (DEC-258 D23-L4); the board draws no button for it",
-        ["DeactivateRewardRuleHandler"] = "#7401 — the owner's rule screen is the first caller",
         ["DeclineHallRentalHandler"] = "#7360 — the host's «Зали і Запити на оренду» screen is the first caller (#7337 built the handler)",
         ["CancelHallRentalHandler"] = "#7389 — the one-operation cancel of a rental (the class first, then HallRentalCancelled) is the first caller (#7337 built the handler)",
         // #7422 — the SlotHostingRequest command layer, landed ahead of the «Організатор»-row surfaces that call it

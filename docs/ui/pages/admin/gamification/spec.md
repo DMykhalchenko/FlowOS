@@ -10,13 +10,13 @@
 | **Entry** | Меню → Простір → Усе про простір → Люди → «Нагороди», a row after «Ведучі» (never a tile, D52-N18) — D52-X45 |
 | **Layout** | the standard shell: the space chip, the title «Нагороди», the tab line «Правила · за що → що», rows of 60 px with a switch |
 | **Auth** | auth (gate); a studio's rules for a tenant claim, a practitioner's own otherwise |
-| **Archetype** | list — board `RewardRules` (390 px); sheets `RewardRuleNew` / `RewardRuleNewBadge` / `RewardRuleEdit` and `DeskRewardRuleNew` are layer 2 |
-| **Canon** | board `RewardRules` and `docs/ui/redesign/decisions-D52-owner-chat.md` (D52-X45); [`../../me/feed/spec.md`](../../me/feed/spec.md) → «Навчання» for what a student earns |
-| **Status** | **Layer 1 of #6274:** the list of the owner's rules (active and deactivated), the empty state, the entry row. The switch is drawn as the board draws it and turns nothing yet; creating, editing and turning a rule off are layer 2, the student's «Нагороди» in «Навчання» is layer 3. Discount is out of scope (DEC-369, D20-R6). |
+| **Archetype** | list with a side sheet — boards `RewardRules` (390), `RewardRuleNew`, `RewardRuleNewBadge`, `RewardRuleEdit` (sheets) and `DeskRewardRuleNew` (the 1440 panel) |
+| **Canon** | the boards above and `docs/ui/redesign/decisions-D52-owner-chat.md` (D52-X45); [`../../me/feed/spec.md`](../../me/feed/spec.md) → «Навчання» for what a student earns |
+| **Status** | **Layers 1–2 of #6274:** the list, the empty state, the entry row, the sheet of a new rule (what it counts: a finished plan · visits · weeks in a row; what it gives: points or a badge, with its sign and description), the sheet of an existing rule (the count, the points and the badge change; what it counts and gives do not), the switch (turns a rule off), the line «Видано за <місяць> · N». The student's «Нагороди» in «Навчання» is layer 3. A free class is made by the domain and is not on these boards; Discount is out of scope (DEC-369, D20-R6). |
 
 ## What this route is
 
-The owner's answer to «за що → що»: one row per rule — the trigger («За 10 відвідувань», «За будь-який план», «4 тижні поспіль») and the reward in green («→ 50 балів», «→ значок «Випускник»»). A rule that is off is drawn with its switch off; a rule is never deleted and a deactivated one is not edited (DEC-369). «Кожен учень бачить лише свої нагороди.» The line «Видано за жовтень · N» of the board needs a count of grants that no query gives yet and comes with layer 2.
+The owner's answer to «за що → що»: one row per rule — the trigger («За 10 відвідувань», «За будь-який план», «4 тижні поспіль») and the reward in green («→ 50 балів», «→ значок «Випускник»»). A rule that is off is drawn with its switch off; a rule is never deleted and a deactivated one is not edited (DEC-369). «Кожен учень бачить лише свої нагороди.» The line «Видано за <місяць> · N» counts what the owner's rules gave in the calendar month (UTC): the badges and free classes granted by those rules plus their points awards (a ledger entry whose source names the rule); a withdrawal's reversal is not counted.
 
 With the flag off the route is the redirect it was (#2506, #6573): the history of what a person has earned is in «Навчання» (the streak, the rewards and the badges, #7358).
 

@@ -963,4 +963,17 @@ public static class DomainErrorCodes
         public const string NotIssued = "gift.not_issued";
         public const string NotDue = "gift.not_due";
     }
+
+    public static class Gamification
+    {
+        public const string RuleLimitReached = "gamification.rule_limit_reached";
+        public const string RuleNotFound = "gamification.rule_not_found";
+        public const string RuleNotActive = "gamification.rule_not_active";
+        public const string RuleThresholdInvalid = "gamification.rule_threshold_invalid";
+        public const string RuleValueInvalid = "gamification.rule_value_invalid";
+        public const string RuleBadgeRequired = "gamification.rule_badge_required";
+        public const string BadgeNameInvalid = "gamification.badge_name_invalid";
+        public const string BadgeIconInvalid = "gamification.badge_icon_invalid";
+        public const string BadgeDescriptionTooLong = "gamification.badge_description_too_long";
+    }
 }

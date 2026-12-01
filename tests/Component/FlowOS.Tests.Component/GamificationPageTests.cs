@@ -18,13 +18,23 @@ public sealed class GamificationPageTests : FlowOSTestContext
     private readonly IRewardRulesClient _rules = Substitute.For<IRewardRulesClient>();
     private readonly TenantId _tenantId = new(Guid.NewGuid());
 
+    private readonly RewardRuleDto[] _ruleList =
+    [
+        new(Guid.NewGuid(), RewardTrigger.Attendances, 10, RewardKind.Points, 50, null, true, DateTimeOffset.UnixEpoch),
+        new(Guid.NewGuid(), RewardTrigger.PlanCompleted, 1, RewardKind.Badge, 0, BadgeSpec.Create("Випускник", "achievement", null), false, DateTimeOffset.UnixEpoch),
+    ];
+
     public GamificationPageTests()
     {
         Services.AddSingleton(_rules);
-        _rules.GetRulesAsync(Arg.Any<RewardOwner>(), Arg.Any<CancellationToken>()).Returns([
-            new RewardRuleDto(Guid.NewGuid(), RewardTrigger.Attendances, 10, RewardKind.Points, 50, null, true, DateTimeOffset.UnixEpoch),
-            new RewardRuleDto(Guid.NewGuid(), RewardTrigger.PlanCompleted, 1, RewardKind.Badge, 0, BadgeSpec.Create("Випускник", "achievement", null), false, DateTimeOffset.UnixEpoch),
-        ]);
+        var sheetFocus = JSInterop.SetupModule($"./js/sheet-focus.js?v={FlowOS.Web.AssetVersion.Current}");
+        sheetFocus.SetupVoid("attach", _ => true).SetVoidResult();
+        sheetFocus.SetupVoid("detach", _ => true).SetVoidResult();
+        var sheetSwipe = JSInterop.SetupModule($"./js/sheet-swipe.js?v={FlowOS.Web.AssetVersion.Current}");
+        sheetSwipe.SetupVoid("attach", _ => true).SetVoidResult();
+        sheetSwipe.SetupVoid("detach", _ => true).SetVoidResult();
+        _rules.CountIssuedAsync(Arg.Any<RewardOwner>(), Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(14);
+        _rules.GetRulesAsync(Arg.Any<RewardOwner>(), Arg.Any<CancellationToken>()).Returns(_ruleList);
     }
 
     [Fact]
@@ -42,6 +52,47 @@ public sealed class GamificationPageTests : FlowOSTestContext
         Assert.Contains("Випускник", rows[1].TextContent);
         Assert.Equal("false", rows[1].QuerySelector("[role=switch]")!.GetAttribute("aria-checked"));
         _rules.Received(1).GetRulesAsync(Arg.Is<RewardOwner>(o => o.Kind == RewardOwnerKind.Studio && o.Id == _tenantId.Value), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void FlagOn_ShowsWhatTheRulesGaveThisMonth()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.GamificationOwnerRules));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("14", cut.Find("[data-testid=rewards-issued]").TextContent));
+    }
+
+    [Fact]
+    public void TheSwitchOfAnActiveRule_TurnsItOff_AndARuleThatIsOffCannotBeOpenedOrTurnedOn()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.GamificationOwnerRules));
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=reward-rule]").Count));
+
+        var rows = cut.FindAll("[data-testid=reward-rule]");
+        Assert.Single(cut.FindAll("[data-testid=reward-rule-open]"));
+        Assert.Empty(rows[1].QuerySelectorAll("button"));
+        rows[0].QuerySelector("[role=switch]")!.Click();
+
+        cut.WaitForAssertion(() => _rules.Received(1).DeactivateAsync(Arg.Any<RewardOwner>(), _ruleList[0].Id, Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
+    public void TheDockKeyNewRule_OpensTheSheetOfANewRule_AndARuleOpensItsOwn()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.GamificationOwnerRules));
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=reward-rule]").Count));
+
+        cut.InvokeAsync(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys!.Single().OnClick.InvokeAsync);
+        cut.WaitForAssertion(() => Assert.Contains("New rule", cut.Find(".rrs-title").TextContent));
+
+        cut.Find("[data-testid=reward-rule-open]").Click();
+        cut.WaitForAssertion(() => Assert.Contains("For 10 visits", cut.Find(".rrs-title").TextContent));
     }
 
     [Fact]

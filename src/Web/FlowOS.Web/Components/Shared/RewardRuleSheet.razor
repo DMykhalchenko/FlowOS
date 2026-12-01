@@ -1,0 +1,202 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Errors
+@using FlowOS.Modules.Gamification.Application.Queries
+@using FlowOS.Modules.Gamification.Domain.ValueObjects
+@using FlowOS.Web.Gamification
+@inject IRewardRulesClient Rules
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<RewardRuleSheet> Logger
+
+@* «Нове правило» / the rule's own sheet (boards RewardRuleNew, RewardRuleNewBadge, RewardRuleEdit, DeskRewardRuleNew; D52-X45, #6274): from 1024 px the right panel, below it a
+   sheet. A NEW rule picks what it counts («За що») and what the student gets («Що учень отримає»: points or a badge); an EXISTING one changes only the count, the
+   points and the badge — what it counts and what it gives never change, a different one is a new rule (DEC-369), and a rule that is off is not edited at all. *@
+<FlowSheet Label="@Title" LabelledBy="rrs-title" OnClose="OnClose" CssClass="rrs-sheet" HidesDock="true">
+    <h2 class="rrs-title" id="rrs-title">@Title</h2>
+    @if (Rule is not null)
+    {
+        <p class="rrs-sub">@Summary</p>
+    }
+    else
+    {
+        <div class="rrs-label">@Localizer["Rewards.Sheet.When"]</div>
+        <FlowSegmented Items="@TriggerItems" Filled="true" ActiveIndex="@_triggerIndex" ActiveIndexChanged="@(i => { _triggerIndex = i; _message = null; })"
+                       AriaLabel="@Localizer["Rewards.Sheet.When"].Value" />
+    }
+
+    @if (Trigger != RewardTrigger.PlanCompleted)
+    {
+        <div class="rrs-label">@(Trigger == RewardTrigger.Attendances ? Localizer["Rewards.Sheet.CountAttendances"] : Localizer["Rewards.Sheet.CountStreak"])</div>
+        <FlowStepper Value="@_threshold.ToString()" ValueName="rewards-threshold" CanDecrease="@(_threshold > 1)" CanIncrease="@(_threshold < MaxThreshold)"
+                     DecreaseLabel="@Localizer["Rewards.Sheet.Less"].Value" IncreaseLabel="@Localizer["Rewards.Sheet.More"].Value"
+                     OnDecrease="@(() => _threshold--)" OnIncrease="@(() => _threshold++)" />
+    }
+    else if (Rule is null)
+    {
+        <p class="rrs-note">@Localizer["Rewards.Sheet.PlanHint"]</p>
+    }
+
+    @if (Rule is null)
+    {
+        <div class="rrs-label">@Localizer["Rewards.Sheet.Gives"]</div>
+        <FlowSegmented Items="@KindItems" Filled="true" ActiveIndex="@_kindIndex" ActiveIndexChanged="@(i => { _kindIndex = i; _message = null; })"
+                       AriaLabel="@Localizer["Rewards.Sheet.Gives"].Value" />
+    }
+
+    @if (Kind == RewardKind.Points)
+    {
+        <FlowLineField Label="@Localizer["Rewards.Sheet.Points"].Value" Name="rewards-points" Type="number" @bind-Value="_points" />
+    }
+    else
+    {
+        @if (Rule is null && Trigger == RewardTrigger.PlanCompleted)
+        {
+            <p class="rrs-note rrs-note--warn" data-testid="rewards-plan-replaces">@Localizer["Rewards.Sheet.PlanReplaces"]</p>
+        }
+
+        <FlowLineField Label="@Localizer["Rewards.Sheet.BadgeName"].Value" Name="rewards-badge-name" MaxLength="@BadgeSpec.MaxName" @bind-Value="_badgeName" />
+        <div class="rrs-label">@Localizer["Rewards.Sheet.BadgeIcon"]</div>
+        <div class="rrs-icons" role="radiogroup" aria-label="@Localizer["Rewards.Sheet.BadgeIcon"]">
+            @foreach (var key in BadgeSpec.IconKeys)
+            {
+                var iconKey = key;
+                <button type="button" role="radio" class="@("rrs-icon" + (_icon == iconKey ? " rrs-icon--on" : string.Empty))" aria-checked="@(_icon == iconKey ? "true" : "false")"
+                        aria-label="@Localizer["Rewards.Icon." + iconKey]" data-testid="rewards-icon" @onclick="() => _icon = iconKey">
+                    <FlowIcon Name="@iconKey" Size="22" Decorative="true" />
+                </button>
+            }
+        </div>
+        <FlowLineField Label="@Localizer["Rewards.Sheet.BadgeDescription"].Value" Name="rewards-badge-description" MaxLength="@BadgeSpec.MaxDescription" @bind-Value="_description" />
+    }
+
+    @if (Rule is null && Trigger == RewardTrigger.Attendances)
+    {
+        <p class="rrs-note">@Localizer["Rewards.Sheet.AttendanceNote"]</p>
+    }
+    else if (Rule is not null)
+    {
+        @if (Trigger == RewardTrigger.Attendances)
+        {
+            <p class="rrs-note">@Localizer["Rewards.Sheet.EditNote"]</p>
+        }
+        <p class="rrs-note" data-testid="rewards-frozen">@Localizer["Rewards.Sheet.Frozen"]</p>
+    }
+
+    @if (_message is not null)
+    {
+        <p class="rrs-error" role="alert" data-testid="rewards-error">@_message</p>
+    }
+
+    <div class="rrs-keys"><ActionRow Keys="Keys" Variant="dock" ButtonClass="rrs-key" Label="@Localizer["Rewards.Sheet.Actions"]" /></div>
+</FlowSheet>
+
+@code {
+    private const int MaxThreshold = 999;
+
+    [Parameter, EditorRequired] public RewardOwner Owner { get; set; }
+
+    /// <summary>The rule to change, or null for a new one.</summary>
+    [Parameter] public RewardRuleDto? Rule { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    /// <summary>The rule was saved: the page reloads its list and closes the sheet.</summary>
+    [Parameter, EditorRequired] public EventCallback OnSaved { get; set; }
+
+    private int _triggerIndex;
+    private int _kindIndex;
+    private int _threshold = 10;
+    private string? _points = "50";
+    private string? _badgeName;
+    private string? _icon = BadgeSpec.IconKeys[0];
+    private string? _description;
+    private string? _message;
+    private bool _busy;
+
+    // The owner's choice of trigger, in the order of the board; a rule that exists keeps its own.
+    private static readonly RewardTrigger[] Triggers = [RewardTrigger.PlanCompleted, RewardTrigger.Attendances, RewardTrigger.StreakWeeks];
+
+    private RewardTrigger Trigger => Rule?.Trigger ?? Triggers[_triggerIndex];
+
+    private RewardKind Kind => Rule?.Kind ?? (_kindIndex == 0 ? RewardKind.Points : RewardKind.Badge);
+
+    private string[] TriggerItems => [Localizer["Rewards.Sheet.TriggerPlan"].Value, Localizer["Rewards.Sheet.TriggerAttendances"].Value, Localizer["Rewards.Sheet.TriggerStreak"].Value];
+
+    private string[] KindItems => [Localizer["Rewards.Sheet.KindPoints"].Value, Localizer["Rewards.Sheet.KindBadge"].Value];
+
+    private string Title => Rule is null
+        ? Localizer["Rewards.Sheet.New"].Value
+        : Rule.Trigger switch
+        {
+            RewardTrigger.Attendances => Localizer["Rewards.When.Attendances", Rule.Threshold].Value,
+            RewardTrigger.StreakWeeks => Localizer["Rewards.When.StreakWeeks", Rule.Threshold].Value,
+            _ => Localizer["Rewards.When.PlanCompleted"].Value,
+        };
+
+    private string Summary => Rule is { Kind: RewardKind.Badge } badge
+        ? Localizer["Rewards.Sheet.EditBadge", badge.Badge?.Name ?? string.Empty].Value
+        : Localizer["Rewards.Sheet.EditPoints", Rule?.Value ?? 0].Value;
+
+    protected override void OnParametersSet()
+    {
+        if (Rule is not { } rule || _loadedFor == rule.Id)
+            return;
+
+        // An existing rule starts from what it holds; the sheet keeps what was typed until another rule is opened.
+        _loadedFor = rule.Id;
+        _threshold = rule.Threshold;
+        _points = rule.Value.ToString();
+        _badgeName = rule.Badge?.Name;
+        _icon = rule.Badge?.IconKey ?? BadgeSpec.IconKeys[0];
+        _description = rule.Badge?.Description;
+    }
+
+    private Guid? _loadedFor;
+
+    private IReadOnlyList<DockKey> Keys =>
+    [
+        new DockKey(Rule is null ? Localizer["Rewards.Sheet.Create"].Value : Localizer["Rewards.Sheet.Save"].Value, "check", EventCallback.Factory.Create(this, SaveAsync), DockKeyKind.Primary, Enabled: !_busy),
+    ];
+
+    private async Task SaveAsync()
+    {
+        if (_busy)
+            return;
+
+        if (!int.TryParse(_points, out var points))
+            points = 0;
+
+        _busy = true;
+        _message = null;
+        try
+        {
+            var rejection = await DomainAction.TryAsync(async () =>
+            {
+                var badge = Kind == RewardKind.Badge ? BadgeSpec.Create(_badgeName ?? string.Empty, _icon ?? string.Empty, _description) : (BadgeSpec?)null;
+                var value = Kind == RewardKind.Points ? points : 0;
+                var threshold = Trigger == RewardTrigger.PlanCompleted ? 1 : _threshold;
+                if (Rule is { } existing)
+                    await Rules.UpdateAsync(Owner, existing.Id, threshold, value, badge, CancellationToken.None);
+                else
+                    await Rules.CreateAsync(Owner, Trigger, threshold, Kind, value, badge, CancellationToken.None);
+            });
+
+            if (rejection is not null)
+            {
+                _message = rejection.IsKnown ? rejection.Message : Shared["Common.UnexpectedError"].Value;
+                return;
+            }
+
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Saving a reward rule failed for owner {OwnerKind}", Owner.Kind);
+            _message = Shared["Common.UnexpectedError"].Value;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
