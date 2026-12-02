@@ -50,7 +50,7 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 
 ### A detail route has no row in #8226, so `board-gate` refuses the PR; and a new operator error code is three places
 - **Symptom:** `/platform/studios/{studioid} has no row in #8226` at `pr open` (#11537, #11539); `ATable_HasNoRowThatWasNotRecorded` «Expected: 15, Actual: 17» after a new code.
-- **Cause / check:** one row per `@page` route; a detail route has none, so add it: `table-set.js --add '<route>' --after '<list route>' --boards=… --state=…` (dry run, `--apply` writes; same guards as an edit, flowos-ops#3184; `board-gate` names it). A new operator-provoked code needs its `OperatorErrorKeys` row, a key in BOTH resx files and the count in `OperatorErrorKeysTests`.
+- **Cause / check:** one row per `@page` route (and one in `docs/ui/sitemap.md`; a JS import via `OptionalJsModule`, #7632); a detail route has none, so add it: `table-set.js --add '<route>' --after '<list route>' --boards=… --state=…` (dry run, `--apply` writes; same guards as an edit, flowos-ops#3184; `board-gate` names it). A new operator-provoked code needs its `OperatorErrorKeys` row, a key in BOTH resx files and the count in `OperatorErrorKeysTests`.
 - 2026-11-26 · Brushka
 
 ### A CSS-only change looks like it failed: `css/app.css` is not fingerprinted

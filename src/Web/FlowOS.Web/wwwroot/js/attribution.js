@@ -36,14 +36,21 @@
         }
     }
 
+    // DEC-341 item 2 (#7635) — a link FlowOS hands out already carries its mark (utm_source=qr&utm_medium=flowos …). An owner who adds
+    // their own utm_* to it appends them after ours, so of a repeated parameter the LAST value is the owner's, and the owner's wins.
+    function last(params, name) {
+        var values = params.getAll(name);
+        return values.length ? values[values.length - 1] : null;
+    }
+
     function captureFromCurrentPage() {
         var params = new URLSearchParams(window.location.search);
         var value = {
-            utmSource: params.get('utm_source'),
-            utmMedium: params.get('utm_medium'),
-            utmCampaign: params.get('utm_campaign'),
-            utmTerm: params.get('utm_term'),
-            utmContent: params.get('utm_content'),
+            utmSource: last(params, 'utm_source'),
+            utmMedium: last(params, 'utm_medium'),
+            utmCampaign: last(params, 'utm_campaign'),
+            utmTerm: last(params, 'utm_term'),
+            utmContent: last(params, 'utm_content'),
             // The booking widget's hand-off names the studio's site here (#7263): FlowOS pages send no
             // referrer, so the frame cannot be one. A real cross-site referrer still wins.
             referrerHost: referrerHost() || params.get('fos_ref')

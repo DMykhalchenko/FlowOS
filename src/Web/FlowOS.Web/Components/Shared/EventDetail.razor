@@ -2158,7 +2158,7 @@ else if (payOptions.Length == 1)
         if (OwnerShareHref is not { } href || _model is null) return;
 
         _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
-        var result = await OptionalJsModule.InvokeAsync<string>(_shareModule, Logger, "shareOrCopy", PublicSite.Origin(Nav.BaseUri) + href, _model.Title);
+        var result = await OptionalJsModule.InvokeAsync<string>(_shareModule, Logger, "shareOrCopy", FlowOS.Web.Presentation.EntryPointLinks.Mark(PublicSite.Origin(Nav.BaseUri) + href, FlowOS.Web.Presentation.EntryPointLinks.Link), _model.Title);
         if (result != "copied") return;
 
         _shareCopied = true;
