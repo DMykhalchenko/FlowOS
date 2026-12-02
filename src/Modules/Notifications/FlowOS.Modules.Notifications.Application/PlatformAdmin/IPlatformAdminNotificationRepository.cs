@@ -34,6 +34,16 @@ public sealed record UndeliveredNotification(
     Guid Id, Guid? TenantId, NotificationChannel Channel, string TemplateKey, string RecipientRef,
     string FailureCode, DateTimeOffset FailedAtUtc, int Attempts, bool WillRetry);
 
+/// <summary>
+/// One channel's week for the cards of the board <c>PlatformDelivery</c> (DEC-305 D34-D1, #7559): how many deliveries were requested, how
+/// many reached their recipient, how many failed with no attempt coming, and the most frequent failure code among those. Counts only.
+/// </summary>
+public sealed record ChannelWeek(NotificationChannel Channel, int Requested, int Delivered, int FailedFinally, string? MainFailureCode)
+{
+    /// <summary>Null when nothing reached an outcome: no traffic is no figure, not 100 % (unknown is not zero).</summary>
+    public decimal? DeliveredShare => Delivered + FailedFinally is var all and > 0 ? (decimal)Delivered / all : null;
+}
+
 [CrossTenantRead]
 public interface IPlatformAdminNotificationRepository
 {
@@ -62,4 +72,11 @@ public interface IPlatformAdminNotificationRepository
 
     /// <summary>Commits an operator action; a retry that collides with a newer pending request for the same key is refused as <c>notification.duplicate_request</c>.</summary>
     Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Per channel of <paramref name="channels"/>, requests made inside the window and their outcomes so far; every channel asked for is
+    /// answered, a quiet one with zeros. Studio-less requests included.
+    /// </summary>
+    Task<IReadOnlyList<ChannelWeek>> CountChannelWeekAsync(
+        IReadOnlyCollection<NotificationChannel> channels, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
 }

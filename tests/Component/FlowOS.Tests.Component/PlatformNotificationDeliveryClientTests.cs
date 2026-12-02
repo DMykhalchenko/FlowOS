@@ -5,7 +5,11 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application.PlatformAdmin;
 using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Web.Platform;
 using FlowOS.Web.Security;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,11 +29,15 @@ public sealed class PlatformNotificationDeliveryClientTests
 
     private readonly IPlatformAdminNotificationRepository _repository = Substitute.For<IPlatformAdminNotificationRepository>();
     private readonly IPlatformRoleGate _roles = Substitute.For<IPlatformRoleGate>();
+    private readonly ITenantRepository _tenants = Substitute.For<ITenantRepository>();
+    private readonly IClientRepository _clients = Substitute.For<IClientRepository>();
 
     private PlatformNotificationDeliveryClient Client()
     {
         var services = new ServiceCollection();
         services.AddSingleton(_repository);
+        services.AddSingleton(_tenants);
+        services.AddSingleton(_clients);
         services.AddSingleton<TimeProvider>(new FixedClock(Now));
         services.AddScoped<ListUndeliveredNotificationsForOperatorHandler>();
         services.AddScoped<OperatorNotificationActionHandler>();
@@ -49,18 +57,44 @@ public sealed class PlatformNotificationDeliveryClientTests
     }
 
     [Fact]
-    public async Task ListUndelivered_AsksForTheLast24Hours()
+    public async Task ListUndelivered_AsksForTheLast24Hours_AndDecoratesTheRowWithoutItsReference()
     {
         _roles.IsAtLeastSupportAsync(Caller).Returns(true);
+        var studio = TenantId.New();
         var row = new UndeliveredNotification(
-            Guid.NewGuid(), null, NotificationChannel.Email, "booking.reminder", "actor:x", "email.mailbox_rejected", Now.AddHours(-2), 3, false);
+            Guid.NewGuid(), studio.Value, NotificationChannel.Email, "booking.reminder", "client:" + Guid.NewGuid(), "email.mailbox_rejected", Now.AddHours(-2), 3, false);
         _repository.ListUndeliveredAsync(Now.AddHours(-24), Now, ListUndeliveredNotificationsForOperatorQuery.DefaultLimit, Arg.Any<CancellationToken>())
             .Returns([row]);
+        _tenants.FindAsync(studio, Arg.Any<CancellationToken>()).Returns(Tenant.Create(studio, "Йога на Оболоні", "yoga-obolon"));
 
         var section = await Client().ListUndeliveredAsync(Caller, default);
 
         Assert.True(section.Known);
-        Assert.Same(row, Assert.Single(section.Value!));
+        var view = Assert.Single(section.Value!);
+        Assert.Equal(row.Id, view.Id);
+        Assert.Equal("Йога на Оболоні", view.StudioName);
+        Assert.True(view.IsSpaceStudent);
+        // The client row was not found: the mask says nothing rather than failing the list.
+        Assert.Equal(RecipientMask.Hidden, view.RecipientMasked);
+        await _clients.Received(1).FindAsync(Arg.Any<ClientId>(), studio, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ListUndelivered_AFailedDecoration_DegradesToTheMask_NeverFailsTheList()
+    {
+        _roles.IsAtLeastSupportAsync(Caller).Returns(true);
+        var studio = TenantId.New();
+        _repository.ListUndeliveredAsync(default, default, default, default).ReturnsForAnyArgs(
+            [new UndeliveredNotification(Guid.NewGuid(), studio.Value, NotificationChannel.Telegram, "x", "client:" + Guid.NewGuid(), "c", Now, 1, false)]);
+        _clients.FindAsync(default, default, default).ReturnsForAnyArgs<Task<FlowOS.Modules.CRM.Domain.Aggregates.Client?>>(_ => throw new InvalidOperationException("boom"));
+        _tenants.FindAsync(default, default).ReturnsForAnyArgs<Task<Tenant?>>(_ => throw new InvalidOperationException("boom"));
+
+        var section = await Client().ListUndeliveredAsync(Caller, default);
+
+        Assert.True(section.Known);
+        var view = Assert.Single(section.Value!);
+        Assert.Equal(RecipientMask.Hidden, view.RecipientMasked);
+        Assert.Null(view.StudioName);
     }
 
     [Fact]

@@ -406,7 +406,6 @@ tests/Component/FlowOS.Tests.Component/MetricsPageTests.cs	2
 tests/Component/FlowOS.Tests.Component/MiniAppCommitmentsTenantIsolationTests.cs	1
 tests/Component/FlowOS.Tests.Component/NotificationsAdminClientTests.cs	6
 tests/Component/FlowOS.Tests.Component/NotificationsOperabilityAdminClientTests.cs	2
-tests/Component/FlowOS.Tests.Component/NotificationsOperabilityPageTests.cs	1
 tests/Component/FlowOS.Tests.Component/NotificationsSettingsBodyTests.cs	1
 tests/Component/FlowOS.Tests.Component/OccurrenceRelationBookingHandlersTests.cs	3
 tests/Component/FlowOS.Tests.Component/OccurrenceRelationHandlersTests.cs	11

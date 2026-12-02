@@ -2,28 +2,35 @@
 @page "/platform/notifications"
 @attribute [Authorize]
 @using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Application.Platform
+@using FlowOS.Modules.Notifications.Application.PlatformAdmin
+@using FlowOS.Modules.Notifications.Domain.ValueObjects
+@using FlowOS.Modules.Platform.Domain.Audit
 @using FlowOS.Web.Components.Pages.Platform.Home
+@using FlowOS.Web.Notifications
 @using FlowOS.Web.Platform
 @using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
-@inject IPlatformNotificationsAdminClient NotificationsAdmin
+@inject IPlatformNotificationDeliveryClient Delivery
+@inject IPlatformWeekClient Week
+@inject INotificationLabelResolver Labels
 @inject IPlatformRoleGate Roles
 @inject IStringLocalizer<AdminResource> Localizer
 
-@* Two cross-tenant operability reads (#5988, parent feature #5969): delivery failures grouped by
-   studio/channel/failure code, and SMS issuance count. Each section fetches and fails on its own — the
-   same discipline /platform/metrics uses — so one section's outage never blanks the other. Gated at the
-   graded PlatformSupport policy (DEC-138), same level /platform/metrics uses. SMS spend is a documented
-   gap, not a fabricated number — spec: docs/ui/pages/platform/notifications/spec.md → *Discrepancy*. *@
+@* «Доставка · Сповіщення й черга» — board PlatformDelivery (DEC-305 D34-D1/D2, DEC-306, #7559). The channel cards of the week, «Не доставлено · 24 год»
+   by masked recipient, and the card of the chosen row with «Повторити зараз» / «Відкинути», each with a reason that goes to the audit. Each read
+   fetches and fails on its own. The operator never sees the text of a message: the rows carry none. The stuck domain events stay on
+   /platform/outbox, fed by their own source (K6). Spec: docs/ui/pages/platform/notifications/spec.md. *@
 
 <PageTitle>@Localizer["PlatformNotifications.Heading"] — FlowOS</PageTitle>
 
 <section class="nf flow-list-page" aria-labelledby="nf-region-title">
     <header class="nf-head flow-list-head">
         <PlatformBackLink />
+        <div class="nf-eyebrow">@Localizer["PlatformNotifications.Eyebrow"]</div>
         <h1 id="nf-region-title" class="nf-title">@Localizer["PlatformNotifications.Heading"]</h1>
-        <p class="nf-sub">@Localizer["PlatformNotifications.Sub"]</p>
     </header>
 
     <div class="nf-scroll flow-list-scroll">
@@ -35,17 +42,137 @@
                 <a class="nf-back" href="/me/feed">@Localizer["PlatformNotifications.DeniedBack"]</a>
             </div>
         }
-        else if (_state == PageState.Loading)
-        {
-            @for (var i = 0; i < 3; i++)
-            {
-                <div class="nf-sk" aria-busy="true"><i></i></div>
-            }
-        }
         else
         {
-            @FailuresSection()
-            @SmsSection()
+            <PlatformSplit Picked="@(_picked is not null)" EmptyHint="@Localizer["PlatformNotifications.PanelEmpty"]">
+                <List>
+                    <ul class="nf-cards" role="list" aria-label="@Localizer["PlatformNotifications.CardsLabel"]">
+                        <li>@SmsCard()</li>
+                        @foreach (var channel in PlatformNotificationDeliveryClient.CardChannels)
+                        {
+                            <li>@ChannelCard(channel)</li>
+                        }
+                    </ul>
+
+                    <h2 class="nf-group" id="nf-undelivered">@Localizer["PlatformNotifications.UndeliveredGroup"]</h2>
+                    @* The action closes the card, so its confirmation stands here, above the list the row left. *@
+                    @if (_notice is not null)
+                    {
+                        <p class="nf-msg ok" role="status">@_notice</p>
+                    }
+                    @if (_rows is null)
+                    {
+                        @for (var i = 0; i < 3; i++)
+                        {
+                            <div class="nf-sk" aria-busy="true"><i></i></div>
+                        }
+                    }
+                    else if (!_rows.Known)
+                    {
+                        @UnknownRow(ReloadRowsAsync)
+                    }
+                    else if (_rows.Value!.Count == 0)
+                    {
+                        <p class="nf-empty">@Localizer["PlatformNotifications.UndeliveredEmpty"]</p>
+                    }
+                    else
+                    {
+                        <div class="nf-table" role="table" aria-labelledby="nf-undelivered">
+                            <div class="nf-tr nf-th" role="row">
+                                <span role="columnheader">@Localizer["PlatformNotifications.ColWhen"]</span>
+                                <span role="columnheader">@Localizer["PlatformNotifications.ColChannel"]</span>
+                                <span role="columnheader">@Localizer["PlatformNotifications.ColWhat"]</span>
+                                <span role="columnheader">@Localizer["PlatformNotifications.ColCause"]</span>
+                                <span role="columnheader">@Localizer["PlatformNotifications.ColNext"]</span>
+                            </div>
+                            @foreach (var item in _rows.Value!)
+                            {
+                                var row = item;
+                                <button type="button" role="row" class="nf-tr @(row.Id == _picked?.Id ? "nf-tr-on" : null)"
+                                        aria-current="@(row.Id == _picked?.Id ? "true" : null)" @onclick="@(() => Pick(row))">
+                                    <span role="cell" class="nf-when">@Time(row.FailedAtUtc)</span>
+                                    <span role="cell">@ChannelName(row.Channel)</span>
+                                    <span role="cell" class="nf-two"><b>@Labels.Label(row.TemplateKey)</b><small>@row.RecipientMasked</small></span>
+                                    <span role="cell" class="nf-two"><b>@Cause(row.FailureCode)</b></span>
+                                    <span role="cell" class="nf-next"><i class="nf-dot @(row.WillRetry ? "again" : "stop")" aria-hidden="true"></i>@NextLine(row)</span>
+                                </button>
+                            }
+                        </div>
+                    }
+                </List>
+                <Card>
+                    @if (_picked is { } p)
+                    {
+                        <PlatformCard Eyebrow="@CardEyebrow(p)" Title="@Labels.Label(p.TemplateKey)">
+                            <Before>
+                                <button type="button" class="nf-panel-back" @onclick="Unpick">
+                                    <FlowIcon Name="chevron-left" Size="16" />@Localizer["PlatformNotifications.PanelBack"]
+                                </button>
+                            </Before>
+                            <ChildContent>
+                                <dl class="nf-facts">
+                                    <div class="nf-fact">
+                                        <dt>@Localizer["PlatformNotifications.FactTo"]</dt>
+                                        <dd><b>@p.RecipientMasked</b>@if (p.IsSpaceStudent && p.StudioName is { } studio)
+                                        {<small>@string.Format(CultureInfo.CurrentCulture, Localizer["PlatformNotifications.SpaceStudent"].Value, studio)</small>}</dd>
+                                    </div>
+                                    <div class="nf-fact">
+                                        <dt>@Localizer["PlatformNotifications.FactChannel"]</dt>
+                                        <dd><b>@ChannelName(p.Channel)</b></dd>
+                                    </div>
+                                    <div class="nf-fact">
+                                        <dt>@Localizer["PlatformNotifications.FactAttempts"]</dt>
+                                        <dd><b>@p.Attempts.ToString(CultureInfo.CurrentCulture)</b><small>@NextLine(p)</small></dd>
+                                    </div>
+                                    <div class="nf-fact">
+                                        <dt>@Localizer["PlatformNotifications.FactError"]</dt>
+                                        <dd><b class="nf-err">@Cause(p.FailureCode)</b><small>@p.FailureCode</small></dd>
+                                    </div>
+                                    <div class="nf-fact">
+                                        <dt>@Localizer["PlatformNotifications.FactIfNot"]</dt>
+                                        <dd><b>@Localizer["PlatformNotifications.IfNotStays"]</b><small>@Localizer["PlatformNotifications.IfNotStaysSub"]</small></dd>
+                                    </div>
+                                    @if (_canAct)
+                                    {
+                                        <div class="nf-fact nf-reason">
+                                            <dt><label for="nf-reason-in">@Localizer["PlatformNotifications.FactReason"]</label></dt>
+                                            <dd>
+                                                <input id="nf-reason-in" type="text" class="nf-reason-in" autocomplete="off"
+                                                       maxlength="@OperatorAuditEntry.MaxReasonLength" aria-describedby="nf-reason-hint"
+                                                       disabled="@(_busy || p.WillRetry)" value="@_reason"
+                                                       @oninput="@(e => _reason = e.Value?.ToString())" />
+                                                <small id="nf-reason-hint">@Localizer["PlatformNotifications.ReasonHint"]</small>
+                                            </dd>
+                                        </div>
+                                    }
+                                </dl>
+                                <p class="nf-note">@Localizer[_canAct ? "PlatformNotifications.PanelNote" : "PlatformNotifications.PanelNoteReadOnly"]</p>
+                                @if (p.WillRetry && _canAct)
+                                {
+                                    <p class="nf-note" role="status">@DomainErrorLocalizer.Localize(DomainErrorCodes.Notification.RetryPending, CultureInfo.CurrentUICulture.Name)</p>
+                                }
+                                @if (_error is not null)
+                                {
+                                    <p class="nf-msg err" role="alert">@_error</p>
+                                }
+                            </ChildContent>
+                            <Actions>
+                                @if (_canAct)
+                                {
+                                    <div class="nf-dock">
+                                        <button type="button" class="nf-key nf-key-primary" disabled="@(_busy || p.WillRetry || NoReason)" @onclick="@(() => ActAsync(p, retry: true))">
+                                            @Localizer["PlatformNotifications.RetryNow"]
+                                        </button>
+                                        <button type="button" class="nf-key" disabled="@(_busy || p.WillRetry || NoReason)" @onclick="@(() => ActAsync(p, retry: false))">
+                                            @Localizer["PlatformNotifications.Discard"]
+                                        </button>
+                                    </div>
+                                }
+                            </Actions>
+                        </PlatformCard>
+                    }
+                </Card>
+            </PlatformSplit>
         }
     </div>
 </section>
@@ -54,98 +181,158 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private PageState _state = PageState.Loading;
+    // A legal or delivery time is read in Kyiv: the platform's day, whatever the operator's own clock says.
+    private static readonly TimeZoneInfo PlatformZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
 
-    private OperabilitySection<IReadOnlyList<NotificationFailureView>>? _failures;
-    private OperabilitySection<int>? _sms;
+    private PageState _state = PageState.Loading;
+    private System.Security.Claims.ClaimsPrincipal? _user;
+    private OperatorContext? _operator;
+    private bool _canAct;
+
+    private OperabilitySection<WeeklySmsFigure>? _sms;
+    private OperabilitySection<IReadOnlyList<ChannelWeek>>? _weeks;
+    private OperabilitySection<IReadOnlyList<UndeliveredRowView>>? _rows;
+
+    private UndeliveredRowView? _picked;
+    private string? _reason;
+    private bool _busy;
+    private string? _error;
+    private string? _notice;
+
+    private bool NoReason => string.IsNullOrWhiteSpace(_reason);
 
     protected override async Task OnInitializedAsync()
     {
-        // Same shape as every sibling /platform/* page: evaluated in OnInitializedAsync, not a route
-        // attribute, so a denied caller sees an in-page message rather than /error/403.
+        // Same shape as every sibling /platform/* page: evaluated here, not a route attribute, so a denied caller sees an in-page message.
         var state = AuthenticationStateTask is null ? null : await AuthenticationStateTask;
-        var user = state?.User;
+        _user = state?.User;
 
-        if (user is null || !await Roles.IsAtLeastSupportAsync(user))
+        if (_user is null || !await Roles.IsAtLeastSupportAsync(_user))
         {
             _state = PageState.Denied;
             return;
         }
 
-        await LoadAsync();
-    }
-
-    private async Task LoadAsync()
-    {
-        _state = PageState.Loading;
-        StateHasChanged();
-
-        var failures = NotificationsAdmin.GetFailuresAsync(CancellationToken.None);
-        var sms = NotificationsAdmin.GetSmsIssuedCountAsync(CancellationToken.None);
-        await Task.WhenAll(failures, sms);
-
-        _failures = await failures;
-        _sms = await sms;
+        // DEC-138: reading is Support, acting is Admin. Below Admin the card shows the facts and no reason row or keys; the client checks again.
+        _canAct = await Roles.IsAtLeastAdminAsync(_user);
+        _operator = OperatorContextFactory.From(_user);
         _state = PageState.Ready;
+
+        await Task.WhenAll(
+            Settle(Week.GetSmsAsync(CancellationToken.None), s => _sms = s),
+            Settle(Delivery.GetChannelWeekAsync(_user, CancellationToken.None), s => _weeks = s),
+            Settle(Delivery.ListUndeliveredAsync(_user, CancellationToken.None), s => _rows = s));
     }
 
-    private async Task RetryFailuresAsync() { _failures = await NotificationsAdmin.GetFailuresAsync(CancellationToken.None); }
-    private async Task RetrySmsAsync() { _sms = await NotificationsAdmin.GetSmsIssuedCountAsync(CancellationToken.None); }
+    // Each read settles on its own, so a slow one never holds the others back.
+    private async Task Settle<T>(Task<T> read, Action<T> assign)
+    {
+        assign(await read);
+        await InvokeAsync(StateHasChanged);
+    }
 
-    private RenderFragment FailuresSection() => @<text>
-        <h2 class="nf-group">@Localizer["PlatformNotifications.FailuresGroup"]</h2>
-        @if (_failures!.Known)
+    private async Task ReloadRowsAsync()
+    {
+        _rows = null;
+        _rows = await Delivery.ListUndeliveredAsync(_user!, CancellationToken.None);
+    }
+
+    private async Task ReloadCardsAsync()
+    {
+        _sms = await Week.GetSmsAsync(CancellationToken.None);
+        _weeks = await Delivery.GetChannelWeekAsync(_user!, CancellationToken.None);
+    }
+
+    private void Pick(UndeliveredRowView row)
+    {
+        _picked = row;
+        _reason = null;
+        _error = null;
+        _notice = null;
+    }
+
+    private void Unpick() => _picked = null;
+
+    private async Task ActAsync(UndeliveredRowView row, bool retry)
+    {
+        if (_busy || NoReason || _operator is null || _user is null)
+            return;
+
+        _busy = true;
+        _error = null;
+        _notice = null;
+        try
         {
-            var groups = _failures.Value!;
-            if (groups.Count == 0)
+            var result = retry
+                ? await Delivery.RetryAsync(row.Id, _reason!, _operator, _user, CancellationToken.None)
+                : await Delivery.DiscardAsync(row.Id, _reason!, _operator, _user, CancellationToken.None);
+
+            if (result.Success)
             {
-                <p class="nf-empty">@Localizer["PlatformNotifications.FailuresEmpty"]</p>
+                _notice = Localizer[retry ? "PlatformNotifications.RetriedNotice" : "PlatformNotifications.DiscardedNotice"];
+                _reason = null;
+                _picked = null;
+                await ReloadRowsAsync();
             }
             else
             {
-                <p class="nf-fresh">@WindowLine()</p>
-                foreach (var studio in groups.GroupBy(g => g.StudioName ?? g.TenantId.ToString()))
-                {
-                    <h3 class="nf-sub-group">@StudioHeading(studio.First())</h3>
-                    <ul class="nf-rows" role="list">
-                        @foreach (var row in studio)
-                        {
-                            <li>@FailureRow(row)</li>
-                        }
-                    </ul>
-                }
+                _error = ErrorText(result.ErrorCode);
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string ErrorText(string? code) => code switch
+    {
+        PlatformNotificationDeliveryClient.ErrorForbidden => Localizer["PlatformNotifications.ErrForbidden"],
+        { } c when DomainErrorLocalizer.TryLocalize(c, out var text, CultureInfo.CurrentUICulture.Name) => text,
+        _ => Localizer["PlatformNotifications.ErrGeneric"],
+    };
+
+    private RenderFragment SmsCard() => @<div class="nf-card">
+        <div class="nf-card-name">@Localizer["PlatformNotifications.ChannelSms"]</div>
+        @if (_sms is null)
+        {
+            <span class="nf-card-sk" aria-busy="true"></span>
+        }
+        else if (_sms.Known)
+        {
+            var e = _sms.Value!.Estimate;
+            <div class="nf-card-num">@Number(e.Codes)</div>
+            <div class="nf-card-line">@Localizer["PlatformNotifications.SmsCodes"]</div>
+            <div class="nf-card-line">@string.Format(CultureInfo.CurrentCulture, Localizer["PlatformNotifications.SmsSum"].Value, Number((long)e.EstimatedUah))</div>
+        }
+        else
+        {
+            <button type="button" class="nf-card-unknown" @onclick="ReloadCardsAsync">@Localizer["PlatformNotifications.Unknown"]</button>
+        }
+    </div>;
+
+    private RenderFragment ChannelCard(NotificationChannel channel) => @<div class="nf-card">
+        <div class="nf-card-name">@ChannelName(channel)</div>
+        @if (_weeks is null)
+        {
+            <span class="nf-card-sk" aria-busy="true"></span>
+        }
+        else if (_weeks.Known && _weeks.Value!.FirstOrDefault(w => w.Channel == channel) is { } week)
+        {
+            <div class="nf-card-num">@Number(week.Requested)</div>
+            @if (week.DeliveredShare is { } share)
+            {
+                <div class="nf-card-share">@string.Format(CultureInfo.CurrentCulture, Localizer["PlatformNotifications.Delivered"].Value, (share * 100).ToString("0.0", CultureInfo.CurrentCulture))</div>
+            }
+            @if (week.MainFailureCode is { } code)
+            {
+                <div class="nf-card-line">@Cause(code)</div>
             }
         }
         else
         {
-            @UnknownRow(RetryFailuresAsync)
+            <button type="button" class="nf-card-unknown" @onclick="ReloadCardsAsync">@Localizer["PlatformNotifications.Unknown"]</button>
         }
-    </text>;
-
-    private RenderFragment SmsSection() => @<text>
-        <h2 class="nf-group">@Localizer["PlatformNotifications.SmsGroup"]</h2>
-        @if (_sms!.Known)
-        {
-            <p class="nf-fresh">@WindowLine()</p>
-            <ul class="nf-rows" role="list">
-                <li>@CountRow(Localizer["PlatformNotifications.SmsIssued"], _sms.Value)</li>
-            </ul>
-            <p class="nf-note">@Localizer["PlatformNotifications.SmsSpendNote"]</p>
-        }
-        else
-        {
-            @UnknownRow(RetrySmsAsync)
-        }
-    </text>;
-
-    private RenderFragment FailureRow(NotificationFailureView row) => @<div class="nf-row">
-        <span class="nf-name">@row.Channel.ToString() <small>@row.FailureCode</small></span>
-        <span class="nf-count">@row.Count.ToString("N0", CultureInfo.CurrentCulture)</span>
-    </div>;
-
-    private RenderFragment CountRow(string name, long count) => @<div class="nf-row">
-        <span class="nf-name">@name</span>
-        <span class="nf-count">@count.ToString("N0", CultureInfo.CurrentCulture)</span>
     </div>;
 
     private RenderFragment UnknownRow(Func<Task> retry) => @<div class="nf-unknown">
@@ -153,15 +340,28 @@
         <button type="button" class="nf-retry" @onclick="retry">@Localizer["PlatformNotifications.Retry"]</button>
     </div>;
 
-    // The studio name is a decoration that can fail to resolve: the heading then says so in words and keeps the first hex characters of the tenant id, which the operator triages by (spec, studio sub-heading).
-    private string StudioHeading(NotificationFailureView row) => row.StudioName
-        ?? string.Format(CultureInfo.CurrentCulture, Localizer["PlatformOperability.StudioNameUnavailable"].Value, row.TenantId.ToString("N")[..4]);
+    private string CardEyebrow(UndeliveredRowView row) =>
+        string.Format(CultureInfo.CurrentCulture, Localizer["PlatformNotifications.PanelEyebrow"].Value, row.Id.ToString("N")[..4]);
 
-    private string WindowLine()
+    private string NextLine(UndeliveredRowView row) => row.WillRetry
+        ? string.Format(CultureInfo.CurrentCulture, Localizer["PlatformNotifications.NextRetrying"].Value, row.Attempts)
+        : Localizer["PlatformNotifications.NextStopped"];
+
+    private string Cause(string failureCode) =>
+        DomainErrorLocalizer.TryLocalize(failureCode, out var text, CultureInfo.CurrentUICulture.Name) ? text : Localizer["PlatformNotifications.CauseOther"];
+
+    private string ChannelName(NotificationChannel channel) => channel switch
     {
-        var days = (int)NotificationsOperabilityAdminClient.Window.TotalDays;
-        return string.Format(CultureInfo.CurrentCulture, Localizer["PlatformNotifications.Window"], days);
-    }
+        NotificationChannel.Telegram => Localizer["PlatformNotifications.ChannelTelegram"],
+        NotificationChannel.Email => Localizer["PlatformNotifications.ChannelEmail"],
+        NotificationChannel.WebPush => Localizer["PlatformNotifications.ChannelPush"],
+        NotificationChannel.Messenger => Localizer["PlatformNotifications.ChannelMessenger"],
+        _ => Localizer["PlatformNotifications.ChannelInApp"],
+    };
+
+    private static string Time(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, PlatformZone).ToString("HH:mm", CultureInfo.CurrentCulture);
+
+    private static string Number(long value) => value.ToString("N0", CultureInfo.CurrentCulture);
 
     private enum PageState { Loading, Ready, Denied }
 }

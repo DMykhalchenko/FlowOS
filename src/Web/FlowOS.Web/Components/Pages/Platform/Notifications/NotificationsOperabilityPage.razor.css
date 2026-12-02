@@ -1,15 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Platform notifications & SMS (spec: docs/ui/pages/platform/notifications).
-   Flat divided rows grouped by section heading, sub-grouped by studio in the failures section —
-   no card frame, no panel, no status colour, these rows are neutral counts. Sibling:
-   ../Metrics/MetricsPage.razor.css, whose vocabulary this reuses almost unchanged. */
+/* «Доставка · Сповіщення й черга» — board PlatformDelivery (DEC-305, #7559; spec: docs/ui/pages/platform/notifications).
+   The channel cards of the week, the «Не доставлено · 24 год» table, and the card of the chosen row (PlatformSplit / PlatformCard).
+   Washi tokens only; the vocabulary of the sibling platform pages (PlatformWeekPanel's figures, PrivacyRequestsPage's reason row and keys). */
 
 .nf {
     display: block;
     padding-bottom: 24px;
 }
 
-/* The list page (#9462): the head and the key row stay, the rows are the scroller. The content area keeps 12 px on top and no sides on a list page; this page kept 16 (24 from 768 px) — the rest is its own padding, so the title and the rows stay where the board puts them. */
+/* The list page (#9462): the head stays, the content is the scroller. */
 .nf.flow-list-page { display: flex; flex-direction: column; padding: 4px 16px 0; }
 .nf-scroll { overscroll-behavior: contain; }
 
@@ -18,100 +17,196 @@
 }
 
 .nf-head {
-    padding: 2px 20px 12px;
+    padding: 2px 4px 12px;
+}
+
+.nf-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
 }
 
 .nf-title {
     font-family: var(--display);
     font-weight: 600;
-    font-size: 17px;
+    font-size: 28px;
     color: var(--sumi);
-    margin: 0;
+    margin: 2px 0 0;
 }
 
-.nf-sub {
-    font-size: 11px;
-    color: var(--sumi-2);
-    font-family: var(--num);
-    margin-top: 4px;
-}
-
-.nf-group {
-    font-family: var(--sans);
-    font-weight: 600;
-    font-size: 12px;
-    color: var(--sumi-3);
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    margin: 22px 0 2px;
-    padding: 0 20px;
-}
-
-.nf-sub-group {
-    font-family: var(--sans);
-    font-weight: 600;
-    font-size: 12px;
-    color: var(--sumi-2);
-    margin: 14px 0 2px;
-    padding: 0 20px;
-}
-
-.nf-fresh {
-    font-size: 11px;
-    color: var(--sumi-3);
-    font-family: var(--num);
-    margin: 0 0 4px;
-    padding: 0 20px;
-}
-
-/* ── flat divided rows ──────────────────────────────────────────────────── */
-.nf-rows {
+/* ── the channel cards of the week ──────────────────────────────────────── */
+.nf-cards {
     list-style: none;
     margin: 0;
     padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
 }
 
-.nf-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 11px 20px;
+@media (min-width: 1024px) {
+    .nf-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.nf-card {
+    padding: 14px 14px 12px;
+    min-height: 112px;
+    border-radius: 16px;
+    background: linear-gradient(var(--paper-2), var(--paper-1));
+    border: 1px solid var(--line);
+    color: var(--sumi);
+}
+
+.nf-card-name {
+    font: 700 13px var(--sans);
+}
+
+.nf-card-num {
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+    margin-top: 4px;
+}
+
+.nf-card-share {
+    font: 700 12px var(--sans);
+    color: var(--take-ink);
+}
+
+.nf-card-line {
+    font-size: 12px;
+    color: var(--sumi-2);
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}
+
+.nf-card-sk {
+    display: block;
+    width: 64px;
+    height: 28px;
+    margin-top: 6px;
+    border-radius: 6px;
+    background: var(--paper-3);
+}
+
+/* Unknown is not zero: its own words, and the way to read again. */
+.nf-card-unknown {
+    display: block;
+    margin-top: 8px;
     min-height: 44px;
-    position: relative;
+    padding: 0;
+    font: 600 13px var(--sans);
+    color: var(--sumi-2);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
 }
 
-.nf-row::after {
-    content: '';
-    position: absolute;
-    left: 20px;
-    right: 20px;
-    bottom: 0;
-    height: 1px;
-    background: var(--line);
+.nf-card-unknown:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
-.nf-rows > li:last-child .nf-row::after {
-    display: none;
+.nf-group {
+    font: 700 13px var(--sans);
+    color: var(--sumi);
+    margin: 24px 0 6px;
 }
 
-.nf-name {
+/* ── «Не доставлено · 24 год» ───────────────────────────────────────────── */
+.nf-table {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+}
+
+.nf-tr {
+    display: grid;
+    grid-template-columns: 56px 80px minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    min-height: 52px;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
     font: 400 14px var(--sans);
     color: var(--sumi);
+    text-align: left;
+    border-radius: 0;
 }
 
-.nf-name small {
-    font: 400 11px var(--num);
-    color: var(--sumi-3);
+button.nf-tr {
+    width: 100%;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    cursor: pointer;
 }
 
-.nf-count {
-    font: 600 15px var(--num);
-    color: var(--sumi);
-    flex: none;
+@media (hover: hover) {
+    button.nf-tr:hover {
+        background: var(--paper-2);
+    }
+}
+
+button.nf-tr:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.nf-tr-on {
+    background: var(--paper-3);
+    border-radius: var(--r-sm);
+}
+
+.nf-th {
+    min-height: 32px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    font: 700 11px var(--sans);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+    border-bottom-color: var(--line-1);
+}
+
+.nf-two {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.nf-two b {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nf-two small {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.nf-next {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 600 13px var(--sans);
+}
+
+/* On a phone the row keeps what the operator triages by — when, what · to whom, and what next. */
+@media (max-width: 767.98px) {
+    .nf-tr { grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1fr); }
+    .nf-tr > :nth-child(2),
+    .nf-tr > :nth-child(4) { display: none; }
 }
 
 .nf-dot {
@@ -122,7 +217,12 @@
     background: var(--sumi-3);
 }
 
-/* «Невідомо» has its own hollow dot so it never reads as a known-count row. */
+/* Still retrying is a state of its own; the colour is never the only sign — the words beside it say it. */
+.nf-dot.again {
+    background: var(--take-ink);
+}
+
+/* «Невідомо» has its own hollow dot so it never reads as a known value. */
 .nf-dot.unk {
     background: transparent;
     box-shadow: inset 0 0 0 1.5px var(--sumi-4);
@@ -133,19 +233,9 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 11px 20px;
+    padding: 11px 10px;
     min-height: 44px;
-    position: relative;
-}
-
-.nf-unknown::after {
-    content: '';
-    position: absolute;
-    left: 20px;
-    right: 20px;
-    bottom: 0;
-    height: 1px;
-    background: var(--line);
+    border-bottom: 1px solid var(--line);
 }
 
 .nf-unknown-text {
@@ -171,24 +261,13 @@
     font-size: 13px;
     color: var(--sumi-2);
     margin: 0;
-    padding: 11px 20px;
-    position: relative;
-}
-
-.nf-note {
-    font-size: 12px;
-    font-style: italic;
-    color: var(--sumi-3);
-    line-height: 1.5;
-    margin: 0;
-    padding: 11px 20px;
-    position: relative;
+    padding: 11px 10px;
 }
 
 /* ── skeleton — the final row height, so a settling row shifts nothing ─── */
 .nf-sk {
-    min-height: 44px;
-    padding: 11px 20px;
+    min-height: 52px;
+    padding: 18px 10px;
 }
 
 .nf-sk i {
@@ -199,9 +278,143 @@
     background: var(--paper-2);
 }
 
+/* ── the card of the chosen row ─────────────────────────────────────────── */
+.nf-panel-back {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0;
+    font: 600 14px var(--sans);
+    color: var(--sumi);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+}
+
+@media (max-width: 1023.98px) {
+    .nf-panel-back { display: inline-flex; }
+}
+
+.nf-facts {
+    margin: 0;
+}
+
+.nf-fact {
+    display: grid;
+    grid-template-columns: minmax(96px, 30%) minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.nf-fact dt {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.nf-fact dd {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.nf-fact dd b {
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.nf-fact dd small {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.nf-err {
+    color: var(--rose-ink);
+}
+
+.nf-reason-in {
+    width: 100%;
+    min-height: 44px;
+    font-family: var(--sans);
+    font-size: 16px;
+    color: var(--sumi);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    padding: 0 2px;
+}
+
+.nf-reason-in:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.nf-note {
+    font-size: 12px;
+    color: var(--sumi-2);
+    line-height: 1.5;
+    margin: 12px 0 0;
+}
+
+.nf-msg {
+    font-size: 13px;
+    margin: 12px 0 0;
+}
+
+.nf-msg.ok { color: var(--take-ink); }
+.nf-msg.err { color: var(--rose-ink); }
+
+.nf-dock {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.nf-key {
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    border-radius: var(--r-sm);
+    padding: 11px 18px;
+    min-height: 48px;
+    border: 1px solid var(--line-1);
+    background: var(--paper-2);
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .nf-key:hover {
+        background: var(--paper-3);
+    }
+}
+
+.nf-key:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.nf-key:disabled {
+    cursor: default;
+    color: var(--sumi-3);
+    background: transparent;
+    border: var(--disabled-border);
+}
+
+.nf-key-primary {
+    background: var(--take-glass);
+    color: var(--take-glass-ink);
+    border: 1px solid var(--take-glass-border);
+    -webkit-backdrop-filter: var(--take-glass-blur);
+    backdrop-filter: var(--take-glass-blur);
+}
+
 /* ── states ─────────────────────────────────────────────────────────────── */
 .nf-state {
-    padding: 22px 20px;
+    padding: 22px 4px;
     font-size: 14px;
     line-height: 1.55;
     color: var(--sumi-2);

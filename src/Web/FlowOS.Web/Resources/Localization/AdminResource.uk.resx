@@ -7427,10 +7427,133 @@
     <value>Понад 24 години немає результату доставки.</value>
   </data>
   <data name="PlatformNotifications.Heading" xml:space="preserve">
-    <value>Сповіщення та SMS</value>
+    <value>Сповіщення й черга</value>
   </data>
-  <data name="PlatformNotifications.Sub" xml:space="preserve">
-    <value>між просторами, за 30 днів</value>
+  <data name="PlatformNotifications.Eyebrow" xml:space="preserve">
+    <value>Доставка</value>
+  </data>
+  <data name="PlatformNotifications.CardsLabel" xml:space="preserve">
+    <value>Доставка за тиждень</value>
+  </data>
+  <data name="PlatformNotifications.ChannelSms" xml:space="preserve">
+    <value>SMS</value>
+  </data>
+  <data name="PlatformNotifications.ChannelTelegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="PlatformNotifications.ChannelPush" xml:space="preserve">
+    <value>Push</value>
+  </data>
+  <data name="PlatformNotifications.ChannelEmail" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="PlatformNotifications.ChannelMessenger" xml:space="preserve">
+    <value>Messenger</value>
+  </data>
+  <data name="PlatformNotifications.ChannelInApp" xml:space="preserve">
+    <value>У застосунку</value>
+  </data>
+  <data name="PlatformNotifications.SmsCodes" xml:space="preserve">
+    <value>кодів входу за тиждень</value>
+  </data>
+  <data name="PlatformNotifications.SmsSum" xml:space="preserve">
+    <value>≈ {0} ₴</value>
+  </data>
+  <data name="PlatformNotifications.Delivered" xml:space="preserve">
+    <value>{0} % доставлено</value>
+  </data>
+  <data name="PlatformNotifications.UndeliveredGroup" xml:space="preserve">
+    <value>Не доставлено · 24 год</value>
+  </data>
+  <data name="PlatformNotifications.UndeliveredEmpty" xml:space="preserve">
+    <value>За останні 24 години все дійшло.</value>
+  </data>
+  <data name="PlatformNotifications.ColWhen" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="PlatformNotifications.ColChannel" xml:space="preserve">
+    <value>Канал</value>
+  </data>
+  <data name="PlatformNotifications.ColWhat" xml:space="preserve">
+    <value>Що · кому</value>
+  </data>
+  <data name="PlatformNotifications.ColCause" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="PlatformNotifications.ColNext" xml:space="preserve">
+    <value>Далі</value>
+  </data>
+  <data name="PlatformNotifications.NextRetrying" xml:space="preserve">
+    <value>спроба {0} · ще спробуємо</value>
+  </data>
+  <data name="PlatformNotifications.NextStopped" xml:space="preserve">
+    <value>не повторюємо</value>
+  </data>
+  <data name="PlatformNotifications.CauseOther" xml:space="preserve">
+    <value>інша помилка</value>
+  </data>
+  <data name="PlatformNotifications.PanelEmpty" xml:space="preserve">
+    <value>Оберіть рядок, щоб побачити спроби й дії.</value>
+  </data>
+  <data name="PlatformNotifications.PanelBack" xml:space="preserve">
+    <value>До списку</value>
+  </data>
+  <data name="PlatformNotifications.PanelEyebrow" xml:space="preserve">
+    <value>Черга відправлення · подія {0}…</value>
+  </data>
+  <data name="PlatformNotifications.FactTo" xml:space="preserve">
+    <value>Кому</value>
+  </data>
+  <data name="PlatformNotifications.FactChannel" xml:space="preserve">
+    <value>Канал</value>
+  </data>
+  <data name="PlatformNotifications.FactAttempts" xml:space="preserve">
+    <value>Спроби</value>
+  </data>
+  <data name="PlatformNotifications.FactError" xml:space="preserve">
+    <value>Помилка</value>
+  </data>
+  <data name="PlatformNotifications.FactIfNot" xml:space="preserve">
+    <value>Якщо не вийде</value>
+  </data>
+  <data name="PlatformNotifications.FactReason" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="PlatformNotifications.SpaceStudent" xml:space="preserve">
+    <value>учень простору «{0}»</value>
+  </data>
+  <data name="PlatformNotifications.IfNotStays" xml:space="preserve">
+    <value>лишиться в «Актуальне»</value>
+  </data>
+  <data name="PlatformNotifications.IfNotStaysSub" xml:space="preserve">
+    <value>нагадування в застосунку не губиться</value>
+  </data>
+  <data name="PlatformNotifications.ReasonHint" xml:space="preserve">
+    <value>обов'язково · піде в Аудит</value>
+  </data>
+  <data name="PlatformNotifications.PanelNote" xml:space="preserve">
+    <value>Текст особистих повідомлень оператор не бачить — лише тип, канал і стан. Без причини кнопки неактивні.</value>
+  </data>
+  <data name="PlatformNotifications.PanelNoteReadOnly" xml:space="preserve">
+    <value>Текст особистих повідомлень оператор не бачить. Повторити чи відкинути може адміністратор платформи.</value>
+  </data>
+  <data name="PlatformNotifications.RetryNow" xml:space="preserve">
+    <value>Повторити зараз</value>
+  </data>
+  <data name="PlatformNotifications.Discard" xml:space="preserve">
+    <value>Відкинути</value>
+  </data>
+  <data name="PlatformNotifications.RetriedNotice" xml:space="preserve">
+    <value>Повторюємо зараз — дію записано в Аудит.</value>
+  </data>
+  <data name="PlatformNotifications.DiscardedNotice" xml:space="preserve">
+    <value>Відкинуто — дію записано в Аудит.</value>
+  </data>
+  <data name="PlatformNotifications.ErrForbidden" xml:space="preserve">
+    <value>Повторити чи відкинути може лише адміністратор платформи.</value>
+  </data>
+  <data name="PlatformNotifications.ErrGeneric" xml:space="preserve">
+    <value>Не вдалося виконати дію. Спробуйте ще раз.</value>
   </data>
   <data name="PlatformNotifications.DeniedHeading" xml:space="preserve">
     <value>Доступ лише для платформи</value>
@@ -7440,24 +7563,6 @@
   </data>
   <data name="PlatformNotifications.DeniedBack" xml:space="preserve">
     <value>До стрічки</value>
-  </data>
-  <data name="PlatformNotifications.FailuresGroup" xml:space="preserve">
-    <value>Помилки доставки</value>
-  </data>
-  <data name="PlatformNotifications.FailuresEmpty" xml:space="preserve">
-    <value>Немає помилок доставки за останні 30 днів.</value>
-  </data>
-  <data name="PlatformNotifications.SmsGroup" xml:space="preserve">
-    <value>SMS</value>
-  </data>
-  <data name="PlatformNotifications.SmsIssued" xml:space="preserve">
-    <value>Видано кодів</value>
-  </data>
-  <data name="PlatformNotifications.SmsSpendNote" xml:space="preserve">
-    <value>Витрати не відстежуються: жоден запис не зберігає вартість SMS від TurboSMS — дивіться білінг провайдера.</value>
-  </data>
-  <data name="PlatformNotifications.Window" xml:space="preserve">
-    <value>за {0} днів</value>
   </data>
   <data name="PlatformNotifications.Unknown" xml:space="preserve">
     <value>Невідомо</value>

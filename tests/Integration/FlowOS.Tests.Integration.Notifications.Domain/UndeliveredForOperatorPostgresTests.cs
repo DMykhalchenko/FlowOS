@@ -80,6 +80,41 @@ public sealed class UndeliveredForOperatorPostgresTests(SharedPostgresContainer 
         Assert.False(rows[1].WillRetry);
     }
 
+    // D34-D1: the channel cards count what was requested in the window and how it ended; a quiet channel answers with zeros. Create stamps
+    // RequestedAtUtc from the real clock, so the window is open at both ends (time-and-clocks.md).
+    [Fact]
+    public async Task TheChannelWeek_CountsRequestsAndOutcomesPerChannel_AndNamesTheMostFrequentCause()
+    {
+        var studio = TenantId.New();
+        static NotificationRequest Telegram(TenantId? t) => NotificationRequest.Create(
+            t, NotificationChannel.Telegram, "booking.reminder", "actor:" + Guid.NewGuid(), Guid.NewGuid().ToString("N"), channelConfigured: true, duplicateRequest: false);
+        var sent = Telegram(studio);
+        sent.MarkSent("a1", "m1", Now);
+        var blocked1 = Telegram(studio);
+        blocked1.MarkFailed("a1", "telegram.bot_blocked", Now, willRetry: false);
+        var blocked2 = Telegram(studio);
+        blocked2.MarkFailed("a1", "telegram.bot_blocked", Now, willRetry: false);
+        var other = Telegram(null);
+        other.MarkFailed("a1", "telegram.chat_not_found", Now, willRetry: false);
+        var retrying = Telegram(studio);
+        retrying.MarkFailed("a1", "telegram.timeout", Now, willRetry: true);
+        await AddAsync(sent, blocked1, blocked2, other, retrying);
+
+        await using var db = new NotificationsDbContext(Options());
+        var weeks = await new PlatformAdminNotificationRepository(db).CountChannelWeekAsync(
+            [NotificationChannel.Telegram, NotificationChannel.WebPush], new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2200, 1, 1, 0, 0, 0, TimeSpan.Zero), default);
+
+        var telegram = Assert.Single(weeks, w => w.Channel == NotificationChannel.Telegram);
+        Assert.Equal(5, telegram.Requested);
+        Assert.Equal(1, telegram.Delivered);
+        Assert.Equal(3, telegram.FailedFinally);
+        Assert.Equal("telegram.bot_blocked", telegram.MainFailureCode);
+        Assert.Equal(0.25m, telegram.DeliveredShare);
+        var push = Assert.Single(weeks, w => w.Channel == NotificationChannel.WebPush);
+        Assert.Equal(0, push.Requested);
+        Assert.Null(push.DeliveredShare);
+    }
+
     [Fact]
     public async Task ADiscard_IsStored()
     {
