@@ -948,6 +948,9 @@
   <data name="Booking.ConsentLine" xml:space="preserve">
     <value>Записуючись, ви погоджуєтесь з &lt;a href="{0}"&gt;умовами FlowOS&lt;/a&gt; і &lt;a href="{1}"&gt;політикою приватності&lt;/a&gt;. Простір бачить ваші імʼя й телефон.</value>
   </data>
+  <data name="Booking.ConsentLineNewEdition" xml:space="preserve">
+    <value>Діє нова редакція &lt;a href="{0}"&gt;умов FlowOS&lt;/a&gt; і &lt;a href="{1}"&gt;політики приватності&lt;/a&gt;. Записуючись, ви погоджуєтесь з нею.</value>
+  </data>
   <data name="Booking.ConsentLinePractitioner" xml:space="preserve">
     <value>Записуючись, ви погоджуєтесь з &lt;a href="{0}"&gt;умовами FlowOS&lt;/a&gt; і &lt;a href="{1}"&gt;політикою приватності&lt;/a&gt;.</value>
   </data>
