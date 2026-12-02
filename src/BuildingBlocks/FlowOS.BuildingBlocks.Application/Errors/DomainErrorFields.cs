@@ -347,6 +347,9 @@ public static class DomainErrorFields
         // Notifications form draws field errors), and a wrong logical name would put the text under the wrong input.
         [DomainErrorCodes.Notification.PreferenceUpdateDenied] = Names.General,
         [DomainErrorCodes.Notification.QuietHoursEmptyWindow] = Names.General,
+        [DomainErrorCodes.Notification.OperatorReasonRequired] = Names.General,
+        [DomainErrorCodes.Notification.NotFailed] = Names.General,
+        [DomainErrorCodes.Notification.RetryContentGone] = Names.General,
         [DomainErrorCodes.Notification.QuietHoursUnknownPassThrough] = Names.General,
         [DomainErrorCodes.Notification.QuietHoursInvalidTimeZone] = Names.General,
         [DomainErrorCodes.Notification.TenantIdNotApplicableForStudioLessRequest] = Names.General,

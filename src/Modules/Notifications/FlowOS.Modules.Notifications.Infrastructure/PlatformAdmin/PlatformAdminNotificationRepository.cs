@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Notifications.Application.PlatformAdmin;
+using FlowOS.BuildingBlocks.Infrastructure.Persistence;
 using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -57,5 +59,46 @@ public sealed class PlatformAdminNotificationRepository : IPlatformAdminNotifica
             .ConfigureAwait(false);
 
         return new NotificationDeliveryOutcomes(delivered, failed);
+    }
+
+    public async Task<IReadOnlyList<UndeliveredNotification>> ListUndeliveredAsync(
+        DateTimeOffset fromUtc, DateTimeOffset toUtc, int limit, CancellationToken cancellationToken)
+    {
+        var erased = NotificationRequest.ErasedRecipientPrefix;
+        var rows = await _context.Notifications
+            .AsNoTracking()
+            .Where(n => n.Status == NotificationDeliveryStatus.Failed
+                && n.DiscardedAtUtc == null
+                && n.FailedAtUtc != null && n.FailedAtUtc >= fromUtc && n.FailedAtUtc <= toUtc
+                && !n.RecipientRef.StartsWith(erased))
+            .OrderByDescending(n => n.FailedAtUtc)
+            .ThenBy(n => n.Id)
+            .Take(limit)
+            .Select(n => new { n.Id, n.TenantIdOrNull, n.Channel, n.TemplateKey, n.RecipientRef, FailureCode = n.FailureCode!, FailedAtUtc = n.FailedAtUtc!.Value, n.RetryCount, n.WillRetry })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows
+            .Select(r => new UndeliveredNotification(
+                r.Id.Value, r.TenantIdOrNull?.Value, r.Channel, r.TemplateKey, r.RecipientRef,
+                r.FailureCode, r.FailedAtUtc, r.RetryCount, r.WillRetry))
+            .ToList();
+    }
+
+    public Task<NotificationRequest?> FindForOperatorAsync(NotificationId id, CancellationToken cancellationToken)
+        => _context.Notifications.FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
+
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            // ux_notification_requests_pending_correlation: a newer request for the same recipient, key and channel is already
+            // waiting to go, so this failed one must not be put back beside it.
+            throw new InvalidOperationException("notification.duplicate_request", ex);
+        }
     }
 }

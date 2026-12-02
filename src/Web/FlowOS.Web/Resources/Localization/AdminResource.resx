@@ -6571,6 +6571,12 @@
   <data name="Audit.Action.platform.outbox.requeue" xml:space="preserve">
     <value>Requeued a stuck outbox message</value>
   </data>
+  <data name="Audit.Action.platform.notifications.retry" xml:space="preserve">
+    <value>Retried a failed notification delivery now</value>
+  </data>
+  <data name="Audit.Action.platform.notifications.discard" xml:space="preserve">
+    <value>Discarded a failed notification delivery</value>
+  </data>
   <data name="Audit.Kind.User" xml:space="preserve">
     <value>User</value>
   </data>
@@ -6606,6 +6612,9 @@
   </data>
   <data name="Audit.Kind.OutboxMessage" xml:space="preserve">
     <value>Outbox message</value>
+  </data>
+  <data name="Audit.Kind.NotificationRequest" xml:space="preserve">
+    <value>Notification delivery</value>
   </data>
   <data name="Studios.Key.Suspend" xml:space="preserve">
     <value>Suspend</value>

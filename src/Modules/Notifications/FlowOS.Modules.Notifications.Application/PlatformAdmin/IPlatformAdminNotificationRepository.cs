@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Notifications.Application.PlatformAdmin;
@@ -25,6 +26,14 @@ public sealed record NotificationDeliveryOutcomes(int Delivered, int FailedFinal
     public decimal? DeliveredShare => Delivered + FailedFinally is var all and > 0 ? (decimal)Delivered / all : null;
 }
 
+/// <summary>
+/// One failed delivery of the last day for «Не доставлено · 24 год» (DEC-305, #7559). The recipient is the opaque
+/// <c>actor:</c> / <c>client:</c> reference, never an address; the page shows it masked. No template parameters, no body.
+/// </summary>
+public sealed record UndeliveredNotification(
+    Guid Id, Guid? TenantId, NotificationChannel Channel, string TemplateKey, string RecipientRef,
+    string FailureCode, DateTimeOffset FailedAtUtc, int Attempts, bool WillRetry);
+
 [CrossTenantRead]
 public interface IPlatformAdminNotificationRepository
 {
@@ -40,4 +49,17 @@ public interface IPlatformAdminNotificationRepository
     /// <summary>Counts only, studio-less requests included (DEC-366) — the share is about the platform's delivery, not a studio's board.</summary>
     Task<NotificationDeliveryOutcomes> CountDeliveryOutcomesAsync(
         DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Deliveries currently <c>Failed</c> that failed inside the window and that no operator discarded, newest first, at most
+    /// <paramref name="limit"/>. Studio-less requests included: here the row is about a person's delivery, not a studio's board.
+    /// </summary>
+    Task<IReadOnlyList<UndeliveredNotification>> ListUndeliveredAsync(
+        DateTimeOffset fromUtc, DateTimeOffset toUtc, int limit, CancellationToken cancellationToken);
+
+    /// <summary>The request an operator acts on, from any studio or none (DEC-305).</summary>
+    Task<NotificationRequest?> FindForOperatorAsync(NotificationId id, CancellationToken cancellationToken);
+
+    /// <summary>Commits an operator action; a retry that collides with a newer pending request for the same key is refused as <c>notification.duplicate_request</c>.</summary>
+    Task SaveChangesAsync(CancellationToken cancellationToken);
 }
