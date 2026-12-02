@@ -7,8 +7,8 @@ public static class EntryPointLinks
 {
     public const string Medium = "flowos";
 
-    // The six points of D43-S1. `widget` waits for the schedule view of D43-W1 and `tg` for the first Telegram link to /s:
-    // the `<booking-door>` loader today is only the button (DEC-342), and no bot message or Mini App screen links to /s.
+    // The six points of D43-S1. A booking inside the `/embed` frame is `widget` (the classifier's Widget channel); `button` waits for a plain
+    // «Записатися» link without the loader (D43-B1) and `tg` for the first Telegram link to /s — no bot message or Mini App screen links there.
     public const string Qr = "qr";
     public const string Button = "button";
     public const string Widget = "widget";

@@ -59,6 +59,10 @@ public static class AttributionChannelClassifier
             return AttributionChannel.Widget;
         if (source == "qr" || medium == "qr")
             return AttributionChannel.Qr;
+        // DEC-341 (#7635): an address the owner copied out of FlowOS and pasted somewhere is not a campaign — it counts as it did
+        // before it carried a mark, a direct visit.
+        if (source == "link" && medium == "flowos")
+            return AttributionChannel.Direct;
         if (medium == "organic")
             return AttributionChannel.Organic;
         if (medium == "maps" || source is "maps" or "google-maps" or "gbp" or "google-business")

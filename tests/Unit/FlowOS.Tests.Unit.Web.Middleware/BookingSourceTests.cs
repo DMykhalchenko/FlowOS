@@ -43,14 +43,14 @@ public sealed class BookingSourceTests
         Assert.Null(attribution.Value.ReferrerHost);
     }
 
-    // DEC-341/342 (#7635) — a frame with no source of the studio's own came in by the `<booking-door>` button.
+    // DEC-341/342 (#7635) — a frame with no source of the studio's own came in by the studio's widget.
     [Fact]
-    public void TheWidget_WithNoCampaignOfTheStudios_IsMarkedAsTheButton()
+    public void TheWidget_WithNoCampaignOfTheStudios_IsMarkedAsTheWidget()
     {
         var attribution = WidgetAttribution.From(null, " ", null, null, null, null);
 
-        Assert.Equal(("button", "flowos"), (attribution!.Value.UtmSource, attribution.Value.UtmMedium));
-        Assert.Equal("button · flowos", BookingSource.Describe(attribution));
+        Assert.Equal(("widget", "flowos"), (attribution!.Value.UtmSource, attribution.Value.UtmMedium));
+        Assert.Equal("widget · flowos", BookingSource.Describe(attribution));
     }
 
     [Fact]
