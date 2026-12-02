@@ -36,9 +36,46 @@ public sealed class PublicSocialLinksOptionsTests
     {
         var options = new PublicSocialLinksOptions
         {
+            YouTube = "https://www.youtube.com/@flowos",
+            Threads = "https://www.threads.net/@flowos",
             Instagram = "https://instagram.com/flowos",
             Facebook = "https://facebook.com/flowos",
             LinkedIn = "https://linkedin.com/company/flowos",
+        };
+
+        Assert.Equal(
+            ["LinkedIn", "Facebook", "Instagram", "Threads", "YouTube"],
+            options.Configured.Select(link => link.Label));
+    }
+
+    [Fact]
+    public void Threads_is_linked_under_its_own_name_when_set()
+    {
+        var (label, url) = Assert.Single(
+            new PublicSocialLinksOptions { Threads = "https://www.threads.net/@flowos" }.Configured);
+
+        Assert.Equal("Threads", label);
+        Assert.Equal("https://www.threads.net/@flowos", url);
+    }
+
+    [Fact]
+    public void YouTube_is_linked_under_its_own_name_when_set()
+    {
+        var (label, url) = Assert.Single(
+            new PublicSocialLinksOptions { YouTube = "https://www.youtube.com/@flowos" }.Configured);
+
+        Assert.Equal("YouTube", label);
+        Assert.Equal("https://www.youtube.com/@flowos", url);
+    }
+
+    [Fact]
+    public void Unset_threads_and_youtube_leave_the_three_configured_accounts_alone()
+    {
+        var options = new PublicSocialLinksOptions
+        {
+            LinkedIn = "https://linkedin.com/company/flowos",
+            Facebook = "https://facebook.com/flowos",
+            Instagram = "https://instagram.com/flowos",
         };
 
         Assert.Equal(["LinkedIn", "Facebook", "Instagram"], options.Configured.Select(link => link.Label));
@@ -51,5 +88,5 @@ public sealed class PublicSocialLinksOptionsTests
     [InlineData("/company/flowos")]               // site-relative — same failure, more convincingly
     [InlineData("javascript:alert(1)")]           // a scheme, and not one a footer link may carry
     public void A_value_that_is_not_an_absolute_web_url_is_dropped(string value)
-        => Assert.Empty(new PublicSocialLinksOptions { Facebook = value }.Configured);
+        => Assert.Empty(new PublicSocialLinksOptions { Facebook = value, Threads = value, YouTube = value }.Configured);
 }
