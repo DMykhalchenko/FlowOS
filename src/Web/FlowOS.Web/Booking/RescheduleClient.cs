@@ -293,6 +293,8 @@ public sealed class RescheduleClient : IRescheduleClient
                         // analytics read the same arrival on the new class as on the old one.
                         Attribution: original?.Attribution,
                         BookedThrough: original?.BookedThrough,
+                        // ...and marks the new booking as the replacement, so the first-touch counts do not take it for a second arrival.
+                        RescheduledFromBookingId: originalBookingId,
                         SlotFormat: FlowOS.Web.Booking.AttendanceModeDefaults.Parse(detail.Format),
                         AttendanceMode: FlowOS.Web.Booking.AttendanceModeDefaults.For(FlowOS.Web.Booking.AttendanceModeDefaults.Parse(detail.Format))),
                     cancellationToken)

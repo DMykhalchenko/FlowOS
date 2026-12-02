@@ -108,7 +108,8 @@ public sealed class BookingRepository : IBookingRepository
 
     public async Task<IReadOnlyList<BookingAttributionRow>> GetAttributionRowsAsync(TenantId? tenant, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
         => await _db.Bookings.AsNoTracking()
-            .Where(b => b.RequestedAtUtc >= fromUtc && b.RequestedAtUtc < toUtc && (tenant == null || b.TenantIdOrNull == tenant))
+            // #11965 — a moved booking is the same arrival as the one it replaced, not a new one.
+            .Where(b => b.RequestedAtUtc >= fromUtc && b.RequestedAtUtc < toUtc && (tenant == null || b.TenantIdOrNull == tenant) && b.RescheduledFromBookingId == null)
             .Select(b => new BookingAttributionRow(b.RequestedAtUtc, b.Attribution))
             .ToListAsync(cancellationToken);
 
@@ -118,7 +119,7 @@ public sealed class BookingRepository : IBookingRepository
             return [];
 
         return await _db.Bookings.AsNoTracking()
-            .Where(b => b.RequestedAtUtc >= fromUtc && b.RequestedAtUtc < toUtc && slotIds.Contains(b.SlotId))
+            .Where(b => b.RequestedAtUtc >= fromUtc && b.RequestedAtUtc < toUtc && slotIds.Contains(b.SlotId) && b.RescheduledFromBookingId == null)
             .Select(b => new BookingAttributionRow(b.RequestedAtUtc, b.Attribution))
             .ToListAsync(cancellationToken);
     }

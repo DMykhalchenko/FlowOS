@@ -231,6 +231,7 @@ public sealed class RescheduleClientTests
         Assert.Equal("qr", moved.Attribution?.UtmSource);
         Assert.Equal("flowos", moved.Attribution?.UtmMedium);
         Assert.Equal(FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.PublicPage, moved.BookedThrough);
+        Assert.Equal(originalBookingId.Value, moved.RescheduledFromBookingId);
     }
 
     // #9044 — a discounted trial (list 350, owes 150) moved to a class at the same list price is still the trial and still owes 150: the move is the same

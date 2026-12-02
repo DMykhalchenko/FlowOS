@@ -62,6 +62,27 @@ public sealed class FirstTouchBookingCountsTests(SharedPostgresContainer postgre
         return await handler.HandleAsync(new GetFirstTouchBookingCountsQuery(from, to, tenant), CancellationToken.None);
     }
 
+    // #11965 (review of #11990) — a move creates a new booking that keeps the original's attribution. It is the same arrival, so the week counts one
+    // QR booking, not two; the operator's platform-wide read and a slot-scoped read skip it alike.
+    [Fact]
+    public async Task AMovedBooking_IsNotCountedAsASecondArrival()
+    {
+        var tenant = TenantId.New();
+        var original = Booking(tenant, WeekOne, From(source: "qr", medium: "flowos"));
+        var moved = BookingAggregate.Create(
+            tenant, ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: ClassStart, nowUtc: WeekOne.AddDays(1), attribution: From(source: "qr", medium: "flowos"),
+            rescheduledFromBookingId: original.Id.Value);
+        await SaveAsync(original, moved);
+
+        var weeks = await CountsAsync(tenant, WeekOne.AddDays(-1), WeekOne.AddDays(6));
+        await using var ctx = new BookingDbContext(Options());
+        var bySlot = await new BookingRepository(ctx).GetAttributionRowsForSlotsAsync([moved.SlotId, original.SlotId], WeekOne.AddDays(-1), WeekOne.AddDays(6), CancellationToken.None);
+
+        Assert.Equal(1, Assert.Single(weeks).Bookings[AttributionChannel.Qr]);
+        Assert.Equal(WeekOne, Assert.Single(bySlot).RequestedAtUtc);
+    }
+
     [Fact]
     public async Task BookingsAreCountedPerWeekAndChannel_FromTheStoredAttribution()
     {
