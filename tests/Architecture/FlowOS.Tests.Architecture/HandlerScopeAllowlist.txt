@@ -13,6 +13,7 @@ GetBookingsForSlotsQueryHandler	id-addressed
 GetWaitlistForSlotsQueryHandler	id-addressed
 IssueBookingReturnKeyHandler	id-addressed
 MarkBookingOnlineJoinedHandler	id-addressed
+ActivateAnnouncedLegalDocumentsHandler	platform-scope
 DraftLegalDocumentVersionHandler	platform-scope
 GetLegalDocumentVersionsQueryHandler	platform-scope
 GetPublishedLegalDocumentQueryHandler	platform-scope

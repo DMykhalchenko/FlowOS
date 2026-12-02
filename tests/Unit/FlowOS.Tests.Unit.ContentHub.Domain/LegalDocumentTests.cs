@@ -173,6 +173,92 @@ public sealed class LegalDocumentTests
         Assert.Equal("legal.effective_date_in_future", error.Message);
     }
 
+    // DEC-304 item 3 (D34-K-L2a, #7558): a version that follows another is announced, and becomes the one in force at its date.
+    private static LegalDocument DraftWithBothLocalesAndSummary()
+    {
+        var document = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(2), Now);
+        document.SetTranslation(Uk, "Політика", new LegalBody("Текст"), Now, "Змінено.");
+        document.SetTranslation(En, "Policy", new LegalBody("Text"), Now, "Changed.");
+        return document;
+    }
+
+    [Fact]
+    public void Publish_WithADateAtLeastFourteenDaysAhead_AnnouncesTheVersionInsteadOfPublishingIt()
+    {
+        var document = DraftWithBothLocalesAndSummary();
+        var date = Now + LegalDocument.MinimumAnnouncement;
+
+        document.Publish(date, Now, previousVersionExists: true);
+
+        Assert.Equal(LegalDocumentStatus.Announced, document.Status);
+        Assert.Equal(date, document.EffectiveFrom);
+        Assert.Equal(Now, document.PublishedAt);
+        Assert.Equal(date, Assert.Single(document.DomainEvents.OfType<LegalDocumentPublished>()).EffectiveFrom);
+    }
+
+    [Fact]
+    public void Publish_WithADateLessThanFourteenDaysAhead_IsRefused()
+    {
+        var document = DraftWithBothLocalesAndSummary();
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => document.Publish(Now + LegalDocument.MinimumAnnouncement - TimeSpan.FromMinutes(1), Now, previousVersionExists: true));
+
+        Assert.Equal("legal.effective_date_too_soon", error.Message);
+        Assert.Equal(LegalDocumentStatus.Draft, document.Status);
+    }
+
+    [Fact]
+    public void Publish_OfAFirstVersionWithAFutureDate_IsStillRefused_BecauseThereIsNothingForItToWaitBehind()
+    {
+        var document = DraftWithText();
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => document.Publish(Now.AddDays(30), Now, previousVersionExists: false));
+
+        Assert.Equal("legal.effective_date_in_future", error.Message);
+    }
+
+    [Fact]
+    public void Activate_BeforeTheDate_IsRefused_AndAtTheDateMakesTheVersionPublished()
+    {
+        var document = DraftWithBothLocalesAndSummary();
+        var date = Now.AddDays(20);
+        document.Publish(date, Now, previousVersionExists: true);
+        document.ClearDomainEvents();
+
+        var error = Assert.Throws<InvalidOperationException>(() => document.Activate(date - TimeSpan.FromSeconds(1)));
+        Assert.Equal("legal.activation_not_due", error.Message);
+        Assert.Equal(LegalDocumentStatus.Announced, document.Status);
+
+        document.Activate(date);
+
+        Assert.Equal(LegalDocumentStatus.Published, document.Status);
+        Assert.Equal(date, Assert.Single(document.DomainEvents.OfType<LegalDocumentActivated>()).EffectiveFrom);
+    }
+
+    [Fact]
+    public void Activate_OfAVersionThatIsNotAnnounced_IsAnInvalidTransition()
+    {
+        var published = DraftWithText();
+        published.Publish(Now, Now);
+
+        Assert.Equal("legal.invalid_status_transition", Assert.Throws<InvalidOperationException>(() => published.Activate(Now)).Message);
+        Assert.Equal("legal.invalid_status_transition", Assert.Throws<InvalidOperationException>(() => DraftWithText().Activate(Now)).Message);
+    }
+
+    [Fact]
+    public void AnAnnouncedVersion_CannotBeEdited_AndCannotBePublishedAgain()
+    {
+        var document = DraftWithBothLocalesAndSummary();
+        document.Publish(Now.AddDays(20), Now, previousVersionExists: true);
+
+        Assert.Equal("legal.document_is_published", Assert.Throws<InvalidOperationException>(
+            () => document.SetTranslation(Uk, "Інше", new LegalBody("Інше"), Now)).Message);
+        Assert.Equal("legal.invalid_status_transition", Assert.Throws<InvalidOperationException>(
+            () => document.Publish(Now, Now, previousVersionExists: true)).Message);
+    }
+
     [Fact]
     public void Publish_RefusesASecondTime()
     {

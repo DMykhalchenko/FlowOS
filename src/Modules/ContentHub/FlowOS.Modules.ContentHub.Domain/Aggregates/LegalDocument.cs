@@ -34,6 +34,9 @@ namespace FlowOS.Modules.ContentHub.Domain.Aggregates;
 public sealed class LegalDocument : IHasDomainEvents, IPlatformGlobal
 {
     // DEC-304 item 4 (D34-K-L2b): a version is read in both languages of the product the day it takes effect, so it is not published with one.
+    /// <summary>DEC-304 item 3 (D34-K-L2a): the date of effect of an announced version is at least this long after the publication.</summary>
+    public static readonly TimeSpan MinimumAnnouncement = TimeSpan.FromDays(14);
+
     public static readonly IReadOnlyList<LocaleCode> RequiredLocales = [LocaleCode.Create("uk"), LocaleCode.Create("en")];
 
     private readonly List<object> _events = [];
@@ -93,7 +96,12 @@ public sealed class LegalDocument : IHasDomainEvents, IPlatformGlobal
     /// <param name="previousVersionExists">
     /// True when an earlier version of this kind was ever published (current or superseded) — the aggregate cannot see its siblings, so the caller says.
     /// Then every translation must carry its «Що змінилося» (D32-K-L2): a reader of a new version is told what moved, in the language they read.
+    /// It also decides whether a date of effect in the future is allowed: only a version that follows another can be announced, because the first version has nothing to wait behind.
     /// </param>
+    /// <remarks>
+    /// A date of effect up to <paramref name="now"/> publishes at once. A later one, at least <see cref="MinimumAnnouncement"/> ahead, announces the version
+    /// (<see cref="LegalDocumentStatus.Announced"/>); <see cref="Activate"/> makes it the instrument in force at that date.
+    /// </remarks>
     public void Publish(DateTimeOffset effectiveFrom, DateTimeOffset now, PlatformActorId? operatorId = null, string? reason = null, bool previousVersionExists = false)
     {
         if (Status != LegalDocumentStatus.Draft)
@@ -108,17 +116,32 @@ public sealed class LegalDocument : IHasDomainEvents, IPlatformGlobal
         if (previousVersionExists && _translations.Any(t => t.ChangeSummary is null))
             throw new InvalidOperationException("legal.change_summary_required");
 
-        // A future effective date would mean "published" and "in force" are different things, and the
-        // public read would need a date comparison it does not do. Scheduled activation needs a
-        // re-prompt scheduler that does not exist yet, so it is refused rather than half-supported.
-        if (effectiveFrom > now)
+        var announced = effectiveFrom > now;
+        if (announced && !previousVersionExists)
             throw new InvalidOperationException("legal.effective_date_in_future");
 
-        Status = LegalDocumentStatus.Published;
+        if (announced && effectiveFrom < now + MinimumAnnouncement)
+            throw new InvalidOperationException("legal.effective_date_too_soon");
+
+        Status = announced ? LegalDocumentStatus.Announced : LegalDocumentStatus.Published;
         EffectiveFrom = effectiveFrom;
         PublishedAt = now;
         UpdatedAt = now;
         _events.Add(new LegalDocumentPublished(Id, Kind, Version, effectiveFrom, now, operatorId, reason));
+    }
+
+    /// <summary>An announced version has reached its date: it becomes the instrument in force. The caller supersedes the version it replaces first.</summary>
+    public void Activate(DateTimeOffset now)
+    {
+        if (Status != LegalDocumentStatus.Announced)
+            throw new InvalidOperationException("legal.invalid_status_transition");
+
+        if (EffectiveFrom is not { } from || from > now)
+            throw new InvalidOperationException("legal.activation_not_due");
+
+        Status = LegalDocumentStatus.Published;
+        UpdatedAt = now;
+        _events.Add(new LegalDocumentActivated(Id, Kind, Version, from, now));
     }
 
     /// <summary>

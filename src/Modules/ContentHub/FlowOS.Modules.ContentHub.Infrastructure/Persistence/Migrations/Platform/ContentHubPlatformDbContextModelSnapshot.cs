@@ -304,6 +304,11 @@ namespace FlowOS.Modules.ContentHub.Infrastructure.Persistence.Migrations.Platfo
                         .HasDatabaseName("uq_legal_documents_kind_published")
                         .HasFilter("status = 'Published'");
 
+                    b.HasIndex("Kind", "Status")
+                        .IsUnique()
+                        .HasDatabaseName("uq_legal_documents_kind_announced")
+                        .HasFilter("status = 'Announced'");
+
                     b.HasIndex("Kind", "Version")
                         .IsUnique()
                         .HasDatabaseName("uq_legal_documents_kind_version");

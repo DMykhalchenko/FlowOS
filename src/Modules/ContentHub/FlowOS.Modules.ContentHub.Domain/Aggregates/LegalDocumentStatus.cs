@@ -16,4 +16,7 @@ public enum LegalDocumentStatus
     Draft,
     Published,
     Superseded,
+
+    /// <summary>Published with a date of effect still ahead (DEC-304 item 3): people can read it, it is not yet the instrument in force. Becomes <see cref="Published"/> at its date.</summary>
+    Announced,
 }

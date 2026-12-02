@@ -110,6 +110,14 @@ public sealed class ContentHubPlatformDbContext : DbContext
              .IsUnique()
              .HasDatabaseName("uq_legal_documents_kind_published")
              .HasFilter("status = 'Published'");
+
+            // At most one Announced version per kind (DEC-304 item 3): the next version waits behind the one in force,
+            // and a second announcement would leave two dates and no rule about which one wins. Over (Kind, Status), not Kind alone: EF
+            // keys an index by its properties, so a second index on Kind would silently rewrite the Published one above.
+            b.HasIndex(nameof(LegalDocument.Kind), nameof(LegalDocument.Status))
+             .IsUnique()
+             .HasDatabaseName("uq_legal_documents_kind_announced")
+             .HasFilter("status = 'Announced'");
         });
 
         builder.Entity<LegalDocumentTranslation>(b =>

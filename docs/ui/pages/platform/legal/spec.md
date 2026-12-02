@@ -151,6 +151,12 @@ than leaving the author to discover it by finding the fields inert.
   never shown as a raw `DbUpdateException`: the refusals are the aggregate's dot-namespaced keys
   (`legal.translation_required`, `legal.locale_missing`, `legal.effective_date_in_future`, `legal.invalid_status_transition`),
   each with its own message.
+- **A version announced ahead** (#7558, DEC-304 item 3; the domain half, no screen yet) — `Publish` with a date of effect at least 14 days ahead
+  (`LegalDocument.MinimumAnnouncement`) makes the version **Announced**: readable, not yet in force, the one in force is **not** superseded. Only a
+  version that follows another can wait (`legal.effective_date_in_future` for a first one, `legal.effective_date_too_soon` under 14 days), and
+  one waits at a time per kind (`legal.announcement_pending`, partial unique index `uq_legal_documents_kind_announced`). At its date
+  `LegalDocumentActivationWorker` (every 10 minutes) supersedes the version in force and makes the announced one Published, in the same two ordered
+  saves as a publish. The editor has no date field and no pill for «Оголошено» yet: they come with the banner of DEC-324 and need a board first.
 - **Responsive** — narrow: single pane, a row navigates to the editor and «Назад» returns. Wide: the
   same navigate-away shape as `/practitioner/content` (#1959 Q3 = A), not a side-by-side pane.
 - **Data** — `GetLegalDocumentVersionsQuery` per kind; the editor addresses one version by id.

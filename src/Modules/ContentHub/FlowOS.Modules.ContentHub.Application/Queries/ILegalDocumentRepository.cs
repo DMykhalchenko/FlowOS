@@ -12,6 +12,12 @@ public interface ILegalDocumentRepository
     /// <summary>The single currently-published version of a kind, or null if none has been published.</summary>
     Task<LegalDocument?> FindPublishedAsync(LegalDocumentKind kind, CancellationToken ct);
 
+    /// <summary>The version of a kind that is announced and waits for its date, or null. At most one (a partial unique index).</summary>
+    Task<LegalDocument?> FindAnnouncedAsync(LegalDocumentKind kind, CancellationToken ct);
+
+    /// <summary>Announced versions whose date of effect has come, oldest date first, at most <paramref name="batchSize"/>.</summary>
+    Task<IReadOnlyList<LegalDocument>> GetAnnouncedDueAsync(DateTimeOffset now, int batchSize, CancellationToken ct);
+
     /// <summary>
     /// The published version's IDENTITY only — no translations, no body text. For a caller that needs to
     /// cite which edition is in force (a consent record, a checkout disclosure) rather than render it.

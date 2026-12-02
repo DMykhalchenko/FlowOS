@@ -30,6 +30,21 @@ public sealed class LegalDocumentRepository : ILegalDocumentRepository
               .Include(d => d.Translations.OrderBy(t => t.Locale))
               .FirstOrDefaultAsync(d => d.Kind == kind && d.Status == LegalDocumentStatus.Published, ct);
 
+    public Task<LegalDocument?> FindAnnouncedAsync(LegalDocumentKind kind, CancellationToken ct)
+        => _db.LegalDocuments
+              .Include(d => d.Translations.OrderBy(t => t.Locale))
+              .FirstOrDefaultAsync(d => d.Kind == kind && d.Status == LegalDocumentStatus.Announced, ct);
+
+    public async Task<IReadOnlyList<LegalDocument>> GetAnnouncedDueAsync(DateTimeOffset now, int batchSize, CancellationToken ct)
+        => await _db.LegalDocuments
+                    .Include(d => d.Translations.OrderBy(t => t.Locale))
+                    .Where(d => d.Status == LegalDocumentStatus.Announced && d.EffectiveFrom <= now)
+                    .OrderBy(d => d.EffectiveFrom)
+                    .ThenBy(d => d.Kind)
+                    .Take(batchSize)
+                    .ToListAsync(ct)
+                    .ConfigureAwait(false);
+
     // A projection, deliberately not an Include: the caller wants the edition, not the text. AsNoTracking
     // because nothing here is ever written back through this path.
     public Task<PublishedLegalEdition?> FindPublishedEditionAsync(LegalDocumentKind kind, CancellationToken ct)
@@ -118,6 +133,7 @@ public sealed class LegalDocumentRepository : ILegalDocumentRepository
         switch (constraintName)
         {
             case "uq_legal_documents_kind_published": return DomainErrorCodes.Legal.ConcurrentPublish;
+            case "uq_legal_documents_kind_announced": return DomainErrorCodes.Legal.AnnouncementPending;
             case "uq_legal_documents_kind_version": return DomainErrorCodes.Legal.DraftAlreadyExists;
             case "uq_legal_document_translations_document_locale": return DomainErrorCodes.Legal.TranslationConflict;
             default:
