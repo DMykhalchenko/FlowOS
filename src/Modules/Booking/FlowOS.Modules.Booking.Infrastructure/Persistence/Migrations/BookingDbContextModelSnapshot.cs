@@ -280,6 +280,10 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("requested_at_utc");
 
+                    b.Property<Guid?>("RescheduledFromBookingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rescheduled_from_booking_id");
+
                     b.Property<DateTimeOffset?>("ReturnKeyExpiresAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("return_key_expires_at_utc");
