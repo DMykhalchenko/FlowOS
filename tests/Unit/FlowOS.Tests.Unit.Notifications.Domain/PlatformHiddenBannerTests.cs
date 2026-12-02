@@ -50,4 +50,36 @@ public sealed class PlatformHiddenBannerTests
 
         Assert.Equal("notifications.hidden_banner.slot_required", ex.Message);
     }
+
+    // D52-P11 (#10630) — a role's profile reminder is hidden for good: one episode, and never a stale row.
+    [Theory]
+    [InlineData(HiddenBannerKind.ProfileReminderStudent)]
+    [InlineData(HiddenBannerKind.ProfileReminderTeacher)]
+    [InlineData(HiddenBannerKind.ProfileReminderSpace)]
+    public void AProfileReminder_IsKeyedByItsSubjectAlone_AndHiddenForGood(HiddenBannerKind kind)
+    {
+        var subject = Guid.NewGuid();
+
+        var banner = PlatformHiddenBanner.Create(Actor, kind, subject, alarmSinceUtc: null, Now);
+
+        Assert.Equal(0, banner.EpisodeTicks);
+        Assert.Equal(subject, banner.SlotId);
+        Assert.True(PlatformHiddenBanner.IsForGood(kind));
+    }
+
+    [Theory]
+    [InlineData(HiddenBannerKind.CountdownStrip)]
+    [InlineData(HiddenBannerKind.AlarmCard)]
+    public void AClassBanner_IsNotHiddenForGood(HiddenBannerKind kind) => Assert.False(PlatformHiddenBanner.IsForGood(kind));
+
+    // The kind is stored by ordinal: these numbers are in the database and must never move.
+    [Fact]
+    public void TheKinds_KeepTheirStoredNumbers()
+    {
+        Assert.Equal(0, (int)HiddenBannerKind.CountdownStrip);
+        Assert.Equal(1, (int)HiddenBannerKind.AlarmCard);
+        Assert.Equal(2, (int)HiddenBannerKind.ProfileReminderStudent);
+        Assert.Equal(3, (int)HiddenBannerKind.ProfileReminderTeacher);
+        Assert.Equal(4, (int)HiddenBannerKind.ProfileReminderSpace);
+    }
 }

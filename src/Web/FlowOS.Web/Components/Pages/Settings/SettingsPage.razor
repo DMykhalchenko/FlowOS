@@ -23,6 +23,8 @@
 @inject IPractitionerClient PractitionerClient
 @inject ITeacherVisibilityClient TeacherVisibilityClient
 @inject FlowOS.Web.Profile.IStudentProfileChecklistClient StudentChecklistClient
+@inject FlowOS.Web.Profile.IProfileReminderClient ProfileReminders
+@inject ILogger<SettingsPage> Logger
 @inject PractitionerGateState TeacherGate
 @inject AdminDisciplineGateState SpaceGate
 @inject NavigationManager Nav
@@ -112,12 +114,14 @@ else
 
 @if (_visibilitySheetOpen && _teacherVisibility is { } openVisibility)
 {
-    <VisibilityChecklistSheet Teacher="true" Checklist="openVisibility.Checklist" NewBookings="openVisibility.NewBookings" OnClose="CloseVisibilitySheet" OnFix="FixVisibilityAsync" />
+    <VisibilityChecklistSheet Teacher="true" Checklist="openVisibility.Checklist" NewBookings="openVisibility.NewBookings" OnClose="CloseVisibilitySheet" OnFix="FixVisibilityAsync"
+                              OnHideReminder="@(_fromReminder ? EventCallback.Factory.Create(this, () => HideReminderAsync(FlowOS.Web.Profile.ProfileReminderRole.Teacher)) : (EventCallback?)null)" />
 }
 
 @if (_studentChecklist is { } openStudentChecklist)
 {
-    <ProfileChecklistSheet Checklist="openStudentChecklist" OnClose="CloseStudentChecklist" />
+    <ProfileChecklistSheet Checklist="openStudentChecklist" OnClose="CloseStudentChecklist"
+                           OnHideReminder="@(_fromReminder ? EventCallback.Factory.Create(this, () => HideReminderAsync(FlowOS.Web.Profile.ProfileReminderRole.Student)) : (EventCallback?)null)" />
 }
 
 @code {
@@ -325,7 +329,11 @@ else
     [SupplyParameterFromQuery(Name = "open")]
     public string? RequestedOpen { get; set; }
 
-    private const string OpenProfile = "profile";
+    // `&from=actual`: the sheet was opened from the reminder row in «Потребує дії», so it offers «Більше не нагадувати» (D52-P11); from the role card it does not.
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? RequestedFrom { get; set; }
+
+    private bool _fromReminder;
     private string? _openConsumedFor;
     private FlowOS.Web.Profile.StudentProfileChecklist? _studentChecklist;
 
@@ -672,17 +680,37 @@ else
             return;
 
         _openConsumedFor = Nav.Uri;
+        _fromReminder = RequestedFrom == FlowOS.Web.Profile.ProfileReminders.FromActual;
         if (open == VisibilityAction && _place == SettingsPlace.Teach && _teacherVisibility is not null)
         {
             _visibilitySheetOpen = true;
             return;
         }
 
-        if (open == OpenProfile && AuthenticationStateTask is not null)
+        if (open == FlowOS.Web.Profile.ProfileReminders.OpenProfile && AuthenticationStateTask is not null)
         {
             var user = (await AuthenticationStateTask).User;
             if (ResolveActorId(user) is { } actor)
                 _studentChecklist = await StudentChecklistClient.GetAsync(user, actor, CancellationToken.None);
+        }
+    }
+
+    // «Більше не нагадувати»: the role's reminder is hidden for good on every device; the sheet closes, and the checklist stays reachable from the role card in «Меню».
+    private async Task HideReminderAsync(FlowOS.Web.Profile.ProfileReminderRole role)
+    {
+        _fromReminder = false;
+        _studentChecklist = null;
+        _visibilitySheetOpen = false;
+        if (AuthenticationStateTask is null || ResolveActorId((await AuthenticationStateTask).User) is not { } actor)
+            return;
+
+        try
+        {
+            await ProfileReminders.HideAsync(actor, new FlowOS.Web.Profile.ProfileReminder(role, 0, 0, actor.Value), CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Could not keep the hidden profile reminder of role {Role}", role);
         }
     }
 

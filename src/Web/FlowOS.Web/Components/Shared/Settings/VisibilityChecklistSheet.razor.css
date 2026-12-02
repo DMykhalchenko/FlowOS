@@ -76,3 +76,20 @@
 @media (min-width: 1024px) {
     .vcs { padding: 0; }
 }
+
+/* D52-P11: «Більше не нагадувати», as the student's checklist draws it (board ProfileChecklistStudent). */
+.vcs-hide-wrap { margin-top: 18px; text-align: center; }
+
+.vcs-hide {
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    font: 600 14px/1 var(--sans);
+    color: var(--sumi-2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.vcs-hide:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }

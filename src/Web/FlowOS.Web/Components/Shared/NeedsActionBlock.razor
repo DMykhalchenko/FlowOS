@@ -16,7 +16,7 @@
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 <section class="na" aria-labelledby="na-title" data-testid="needs-action">
-    @if (Rows.Count == 0 && !PushRowShown && !_offer)
+    @if (Rows.Count == 0 && ProfileRows.Count == 0 && !PushRowShown && !_offer)
     {
         <p class="na-empty" id="na-title">
             <span class="na-empty-ico" aria-hidden="true"><FlowIcon Name="check" Size="18" /></span>
@@ -26,7 +26,7 @@
     else
     {
         @* Board ActualStudent: the title at the left, the count at the right edge (12px, muted), one line under both. *@
-        <h2 class="na-title" id="na-title"><span>@Shared["Actual.Actions.Title"]</span><span class="na-count">@(Rows.Count + (PushRowShown ? 1 : 0) + (_offer ? 1 : 0))</span></h2>
+        <h2 class="na-title" id="na-title"><span>@Shared["Actual.Actions.Title"]</span><span class="na-count">@(Rows.Count + ProfileRows.Count + (PushRowShown ? 1 : 0) + (_offer ? 1 : 0))</span></h2>
         <ul class="na-list">
             @if (PushRowShown)
             {
@@ -76,6 +76,23 @@
                             @Inner(row)
                         </div>
                     }
+                </li>
+            }
+            @foreach (var profile in ProfileRows)
+            {
+                @* D52-P11 (#10630, board ActualProfileTodo): «Профіль · 3 з 5 · Заповнити» — one row per role whose profile is not complete, until the person hides it in the checklist
+                   with «Більше не нагадувати». A teacher's and a space's row name the role after the count. The row opens the role's checklist where the card in «Меню» opens it. *@
+                <li class="na-profile" data-testid="profile-todo-row" data-role="@profile.Role">
+                    <a class="na-row" href="@profile.Href">
+                        <span class="na-disc na-disc--neutral" aria-hidden="true"><FlowIcon Name="profile" Size="18" /></span>
+                        <span class="na-what">
+                            <span class="na-line">
+                                <span class="na-name na-name--lead">@Shared["ProfileReminder.Title"]</span>
+                                <span class="na-note">@ProfileNote(profile)</span>
+                            </span>
+                        </span>
+                        <span class="na-pill">@Shared["ProfileReminder.Fill"]</span>
+                    </a>
                 </li>
             }
         </ul>
@@ -245,6 +262,22 @@
     [Parameter] public Guid? ActorId { get; set; }
 
     [Parameter, EditorRequired] public IReadOnlyList<ActionItemRow> Rows { get; set; } = [];
+
+    /// D52-P11: the roles whose profile is not complete and whose reminder the person has not hidden (<see cref="FlowOS.Web.Profile.IProfileReminderClient"/>).
+    [Parameter] public IReadOnlyList<FlowOS.Web.Profile.ProfileReminder> ProfileRows { get; set; } = [];
+
+    // «3 з 5» for the student (the board's row); a teacher's and a space's row put the role before the count, «Викладання · 4 з 6», «Простір Дихання · 3 з 8».
+    private string ProfileNote(FlowOS.Web.Profile.ProfileReminder profile)
+    {
+        var count = string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["ProfileReminder.Count"].Value, profile.Done, profile.Total);
+        var role = profile.Role switch
+        {
+            FlowOS.Web.Profile.ProfileReminderRole.Teacher => Shared["ProfileReminder.Teacher"].Value,
+            FlowOS.Web.Profile.ProfileReminderRole.Space => string.IsNullOrWhiteSpace(profile.SpaceName) ? Shared["ProfileReminder.Space"].Value : profile.SpaceName,
+            _ => null,
+        };
+        return role is null ? count : $"{role} · {count}";
+    }
 
     /// The row was pressed. The page decides where the action opens: a sheet on a phone, the panel on the right from 768 (D14-H6).
     [Parameter] public EventCallback<ActionItemRow> OnOpen { get; set; }

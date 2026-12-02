@@ -82,6 +82,21 @@ public sealed class HideBannerHandlerTests
         Assert.Equal([newSlot], (await ReadAsync()).Select(h => h.SlotId));
     }
 
+    // D52-P11 (#10630) — «Більше не нагадувати» is for good: a later hide of a class banner, long past the retention, keeps the profile reminder hidden.
+    [Fact]
+    public async Task AHiddenProfileReminder_OutlivesTheRetention()
+    {
+        await Hide.HandleAsync(new HideBannerCommand(Actor, HiddenBannerKind.ProfileReminderStudent, Actor.Value, null), CancellationToken.None);
+        _clock.Now += HideBannerHandler.Retention + TimeSpan.FromDays(200);
+
+        var slot = Guid.NewGuid();
+        await Hide.HandleAsync(new HideBannerCommand(Actor, HiddenBannerKind.CountdownStrip, slot, null), CancellationToken.None);
+
+        var hidden = await ReadAsync();
+        Assert.Contains(hidden, h => h.Kind == HiddenBannerKind.ProfileReminderStudent && h.SlotId == Actor.Value);
+        Assert.Contains(hidden, h => h.Kind == HiddenBannerKind.CountdownStrip && h.SlotId == slot);
+    }
+
     private sealed class SteppingClock(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = now;

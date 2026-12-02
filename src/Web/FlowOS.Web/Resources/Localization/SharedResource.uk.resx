@@ -5879,6 +5879,21 @@ Email: {Email}
   <data name="ProfileChecklist.Progress" xml:space="preserve">
     <value>{0} з {1} готово</value>
   </data>
+  <data name="ProfileReminder.Title" xml:space="preserve">
+    <value>Профіль</value>
+  </data>
+  <data name="ProfileReminder.Count" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="ProfileReminder.Fill" xml:space="preserve">
+    <value>Заповнити</value>
+  </data>
+  <data name="ProfileReminder.Teacher" xml:space="preserve">
+    <value>Викладання</value>
+  </data>
+  <data name="ProfileReminder.Space" xml:space="preserve">
+    <value>Простір</value>
+  </data>
   <data name="ProfileChecklist.Count" xml:space="preserve">
     <value>Профіль · {0} з {1}</value>
   </data>

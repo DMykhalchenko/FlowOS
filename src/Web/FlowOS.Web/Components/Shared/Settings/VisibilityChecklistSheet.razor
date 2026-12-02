@@ -9,6 +9,7 @@
 @using FlowOS.Web.Profile
 @using FlowOS.Web.SEO
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
 
 <FlowSheet Label="@Localizer["Visibility.Heading"].Value" OnClose="OnClose">
     <div class="vcs" data-testid="visibility-sheet">
@@ -73,6 +74,14 @@
                 }
             </section>
         }
+        @* D52-P11 (#10630): opened from the reminder in «Потребує дії», the sheet offers to stop reminding — the same quiet underlined key as the student's checklist
+           (board ProfileChecklistStudent). Opened from the role card or the settings row, it does not. *@
+        @if (OnHideReminder is { HasDelegate: true } hide)
+        {
+            <div class="vcs-hide-wrap">
+                <button type="button" class="vcs-hide" data-testid="visibility-hide-reminder" @onclick="() => hide.InvokeAsync()">@Shared["ProfileChecklist.HideReminder"]</button>
+            </div>
+        }
     </div>
 </FlowSheet>
 
@@ -89,4 +98,7 @@
 
     /// <summary>The caller opens the place where this item is fixed (a sheet of the page, or another page).</summary>
     [Parameter, EditorRequired] public EventCallback<VisibilityItem> OnFix { get; set; }
+
+    /// <summary>«Більше не нагадувати» (D52-P11): drawn only when the caller can hide the role's reminder in «Потребує дії».</summary>
+    [Parameter] public EventCallback? OnHideReminder { get; set; }
 }
