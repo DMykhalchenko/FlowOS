@@ -102,6 +102,6 @@ public sealed class GoogleBusinessImportClient : IGoogleBusinessImportClient
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var service = scope.ServiceProvider.GetRequiredService<GoogleBusinessProfileService>();
-        return await service.SetBookingLinkAsync(tenantId, new Uri($"{_origin.Origin(requestBaseUri)}/s/{slug}"), cancellationToken).ConfigureAwait(false);
+        return await service.SetBookingLinkAsync(tenantId, new Uri(EntryPointLinks.SpaceLink(_origin.Origin(requestBaseUri), slug, EntryPointLinks.Maps)), cancellationToken).ConfigureAwait(false);
     }
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.Web.Embed;
+using FlowOS.Web.Presentation;
 using FlowOS.Web.Scheduling;
 using Xunit;
 
@@ -42,9 +43,46 @@ public sealed class BookingSourceTests
         Assert.Null(attribution.Value.ReferrerHost);
     }
 
+    // DEC-341/342 (#7635) — a frame with no source of the studio's own came in by the studio's widget.
     [Fact]
-    public void TheWidget_WithNoCampaignAndNoDeclaredSite_RecordsNothing() =>
-        Assert.Null(WidgetAttribution.From(null, " ", null, null, null, null));
+    public void TheWidget_WithNoCampaignOfTheStudios_IsMarkedAsTheWidget()
+    {
+        var attribution = WidgetAttribution.From(null, " ", null, null, null, null);
+
+        Assert.Equal(("widget", "flowos"), (attribution!.Value.UtmSource, attribution.Value.UtmMedium));
+        Assert.Equal("widget · flowos", BookingSource.Describe(attribution));
+    }
+
+    [Fact]
+    public void TheWidget_KeepsTheStudiosOwnSource_AndAddsNoMark()
+    {
+        var attribution = WidgetAttribution.From("newsletter", null, "spring", null, null, null);
+
+        Assert.Equal(("newsletter", null, "spring"), (attribution!.Value.UtmSource, attribution.Value.UtmMedium, attribution.Value.UtmCampaign));
+        Assert.Equal("newsletter · spring", BookingSource.Describe(attribution));
+    }
+
+    [Theory]
+    [InlineData("qr", null, "qr · flowos")]
+    [InlineData("qr", "spring", "qr · flowos · spring")]
+    [InlineData("maps", null, "maps · flowos")]
+    public void AFlowOSEntryPoint_SaysSo(string source, string? campaign, string expected) =>
+        Assert.Equal(expected, BookingSource.Describe(AttributionInfo.Capture(source, "flowos", campaign, null, null, null)));
+
+    [Theory]
+    [InlineData(null, null, "qr", "flowos")]
+    [InlineData(" ", "email", "qr", "email")]
+    [InlineData("newsletter", null, "newsletter", null)]
+    [InlineData("newsletter", "email", "newsletter", "email")]
+    public void TheMark_FillsOnlyWhatTheOwnerLeftEmpty(string? source, string? medium, string expectedSource, string? expectedMedium) =>
+        Assert.Equal((expectedSource, expectedMedium), EntryPointLinks.FillEmpty(source, medium, EntryPointLinks.Qr));
+
+    [Theory]
+    [InlineData("https://flowos.in.ua/s/dykhannia", "https://flowos.in.ua/s/dykhannia?utm_source=link&utm_medium=flowos")]
+    [InlineData("/events/1/book", "/events/1/book?utm_source=link&utm_medium=flowos")]
+    [InlineData("https://flowos.in.ua/s/dykhannia?lang=en", "https://flowos.in.ua/s/dykhannia?lang=en&utm_source=link&utm_medium=flowos")]
+    public void Mark_AppendsAfterWhatTheQueryHolds(string url, string expected) =>
+        Assert.Equal(expected, EntryPointLinks.Mark(url, EntryPointLinks.Link));
 
     // #7263 — a hand-off link carries what the frame knew, so the full booking page records the same source.
     [Fact]

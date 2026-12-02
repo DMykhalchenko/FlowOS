@@ -629,7 +629,8 @@
         {
             _socialModule ??= await OptionalJsModule.ImportAsync(JS, "social-links", Logger);
             // No Clipboard API (insecure context) or refused: the full URL is selectable in the row, which is the fallback.
-            if (!await OptionalJsModule.InvokeAsync<bool>(_socialModule, Logger, "copyText", url))
+            // DEC-341 (#7635): the copied address carries the `link` mark; the row shows it without, as the board draws it.
+            if (!await OptionalJsModule.InvokeAsync<bool>(_socialModule, Logger, "copyText", FlowOS.Web.Presentation.EntryPointLinks.Mark(url, FlowOS.Web.Presentation.EntryPointLinks.Link)))
                 return;
         }
         catch (JSDisconnectedException)
