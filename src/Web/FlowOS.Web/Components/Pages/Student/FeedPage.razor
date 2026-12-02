@@ -311,10 +311,12 @@
             }
             else if (FollowsNoOne)
             {
-                @* Board FavoritesEmpty (D52-X55, D52-X55a, #11967): «Обране» is not a feed, so it does not say «Ваша стрічка ще порожня». One quiet row and a hint that names «Дії» in the dock; no group headers and no key. *@
+                @* Board FavoritesEmpty (D52-X55, D52-X55a, D52-X55b, #11967, #11982): «Обране» is not a feed, so it does not say «Ваша стрічка ще порожня». One quiet row and a hint that names «Дії» in the dock; no group headers and no key. *@
                 <div class="fd-fav-empty" data-testid="favorites-empty">
                     <p class="fd-fav-empty-line">@Localizer["Feed.Favorites.EmptyLine"]</p>
-                    <p class="fd-fav-empty-hint">@Localizer["Feed.Favorites.EmptyHint"]</p>
+                    @* D52-X55b: the hint names the key where it is — «Дії» in the phone dock, «Знайти заняття» in the head from 1024 px (board DeskFavoritesEmpty). *@
+                    <p class="fd-fav-empty-hint fd-fav-empty-hint--narrow">@Localizer["Feed.Favorites.EmptyHint"]</p>
+                    <p class="fd-fav-empty-hint fd-fav-empty-hint--wide">@Localizer["Feed.Favorites.EmptyHintWide"]</p>
                 </div>
             }
             else if (FavoritesReasonPending)

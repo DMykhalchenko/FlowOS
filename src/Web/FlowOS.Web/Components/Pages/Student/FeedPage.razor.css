@@ -705,6 +705,20 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     color: var(--sumi-3);
 }
 
+.fd-fav-empty-hint--wide {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .fd-fav-empty-hint--narrow {
+        display: none;
+    }
+
+    .fd-fav-empty-hint--wide {
+        display: block;
+    }
+}
+
 .fd-fav-note {
     margin: 14px 16px 0;
     font-size: 13px;

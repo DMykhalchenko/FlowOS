@@ -500,7 +500,8 @@ public sealed class FeedPageTests : FlowOSTestContext
         if (expectsStateZero)
         {
             Assert.Equal("Nothing in your favorites yet", cut.Find(".fd-fav-empty-line").TextContent);
-            Assert.Contains("«Actions» below", cut.Find(".fd-fav-empty-hint").TextContent, StringComparison.Ordinal);
+            Assert.Contains("«Actions» below", cut.Find(".fd-fav-empty-hint--narrow").TextContent, StringComparison.Ordinal);
+            Assert.Contains("«Find a class» at the top", cut.Find(".fd-fav-empty-hint--wide").TextContent, StringComparison.Ordinal);
             Assert.DoesNotContain("Nothing in your feed yet.", cut.Markup, StringComparison.Ordinal);
         }
         else

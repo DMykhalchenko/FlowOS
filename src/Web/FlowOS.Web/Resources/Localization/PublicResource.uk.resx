@@ -2471,10 +2471,13 @@
     <value>Знайти практиків і простори</value>
   </data>
   <data name="Feed.Favorites.EmptyLine" xml:space="preserve">
-    <value>Ви ще ні за ким не стежите</value>
+    <value>В обраному поки нікого</value>
   </data>
   <data name="Feed.Favorites.EmptyHint" xml:space="preserve">
     <value>Знайдіть заняття через «Дії» внизу й натисніть «В обране» на сторінці викладача чи простору — їхні заняття зʼявляться в Календарі.</value>
+  </data>
+  <data name="Feed.Favorites.EmptyHintWide" xml:space="preserve">
+    <value>Знайдіть заняття кнопкою «Знайти заняття» вгорі й натисніть «В обране» на сторінці викладача чи простору — їхні заняття зʼявляться в Календарі.</value>
   </data>
   <data name="FeedAssist.Favorites.QuietTitle" xml:space="preserve">
     <value>Зараз нічого немає</value>
@@ -2567,7 +2570,7 @@
     <value>наступне: {0} · {1}</value>
   </data>
   <data name="Feed.Favorites.CalendarNote" xml:space="preserve">
-    <value>Усі заняття тих, за ким ви стежите, — у Календарі.</value>
+    <value>Усі заняття з обраного — у Календарі.</value>
   </data>
   <data name="NotFound.PageTitle" xml:space="preserve">
     <value>Сторінку не знайдено — FlowOS</value>
