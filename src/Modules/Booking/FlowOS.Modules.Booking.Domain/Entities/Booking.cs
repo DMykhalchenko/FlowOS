@@ -322,7 +322,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("booking.class_already_started");
         }
 
-        // #11190 (owner 22.11) — the trial price is for an ordinary group class and nothing else; a Series, a Masterclass and an Individual session are always the full price. The caller reports the slot's kind (Booking cannot
+        // #11190 (owner 22.11), #11986 (owner 02.12) — the trial price is for an ordinary group class, one-off or recurring; a Masterclass and an Individual session are always the full price. The caller reports the slot's kind (Booking cannot
         // reference Scheduling) and `slotIsRegularClass` defaults to false, so a caller that asks for a trial without saying the slot is a class is refused here, whatever its own lookup answered: the guard against a forged request.
         if (trialRequested && !slotIsRegularClass)
         {

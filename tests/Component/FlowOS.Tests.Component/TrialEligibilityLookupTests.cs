@@ -81,10 +81,9 @@ public sealed class TrialEligibilityLookupTests
         Assert.False(result.HasPriorInDiscipline);
     }
 
-    // #11190 (owner 22.11) — the trial price is for an ordinary group class and nothing else. A newcomer to the discipline on a priced Series, Masterclass or Individual session is not offered it; the same newcomer on a Class is
-    // (the control below: a lookup that refused everything would pass the three refusals alone).
+    // #11190 (owner 22.11), #11986 (owner 02.12) — the trial price is for an ordinary group class, one-off or recurring. A newcomer to the discipline on a priced
+    // Masterclass or Individual session is not offered it; the same newcomer on a Class or a Series is (the control below).
     [Theory]
-    [InlineData("Series")]
     [InlineData("Masterclass")]
     [InlineData("Individual")]
     public async Task Newcomer_OnAnEventThatIsNotAnOrdinaryClass_IsNeverATrial_TheFullPriceStands(string eventType)
@@ -107,11 +106,15 @@ public sealed class TrialEligibilityLookupTests
         Assert.False(result.TrialApplies);
     }
 
-    [Fact]
-    public async Task Newcomer_OnAnOrdinaryClass_StaysATrial()
+    // #11986 (owner 02.12, prod: a first-timer at Синтез paid 500 for a recurring class) — a Series is a weekly repeat of an ordinary class,
+    // so a newcomer on it gets the trial price exactly as on a one-off Class.
+    [Theory]
+    [InlineData("Class")]
+    [InlineData("Series")]
+    public async Task Newcomer_OnAnOrdinaryClass_OneOffOrRecurring_StaysATrial(string eventType)
     {
         Assert.True((await Build(FreeEnabled())
-            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, slotEventType: "Class", CancellationToken.None)).TrialApplies);
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, slotEventType: eventType, CancellationToken.None)).TrialApplies);
     }
 
     [Fact]

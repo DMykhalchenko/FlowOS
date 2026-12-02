@@ -120,11 +120,16 @@ internal sealed class ClassCatalogueClient(
                     FreeSeats = c.Slot.Capacity > 0
                         ? ClassConfidentiality.SeatsToShow(c.Slot.Confidential, c.Slot.Capacity, Math.Max(0, c.Slot.Capacity - confirmed.GetValueOrDefault(new SlotId(c.Slot.SlotId))))
                         : null,
-                    TrialKopecks = c.Slot.TenantId is { } t && trials.TryGetValue(t, out var trial) && trial.Enabled
-                        ? (trial.DiscountedPriceKopecks is > 0 ? trial.DiscountedPriceKopecks : 0)
-                        : null,
+                    TrialKopecks = TrialLabelKopecks(c.Slot, c.Slot.TenantId is { } t && trials.TryGetValue(t, out var trial) ? trial : null),
                 }),
             ],
         };
     }
+
+    // #11986 — the trial price a catalogue row shows: only where it applies, an ordinary class, one-off or recurring
+    // (TrialEligibilityLookup.IsRegularClass); null when the studio's policy is off or the event is a masterclass or an individual session.
+    internal static long? TrialLabelKopecks(PublicSlotDto slot, TrialClassPolicyResult? trial)
+        => FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(slot.EventType) && trial is { Enabled: true }
+            ? (trial.DiscountedPriceKopecks is > 0 ? trial.DiscountedPriceKopecks : 0)
+            : null;
 }

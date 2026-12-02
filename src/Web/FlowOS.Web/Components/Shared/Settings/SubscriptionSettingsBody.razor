@@ -152,22 +152,24 @@ else
                 }
             </section>
 
-            @if ((BuysDuringTrial(view) || Extends(view)) && _limits.Count > 0)
+            @if (BuysDuringTrial(view) || Extends(view))
             {
+                @* Boards TariffTrial / TariffExtend (#11972): under «Спосіб оплати», what Pro gives a space. Fixed rows, not the week's limits:
+                   while Pro is live the quota answers no limit, so a list built from it came out empty (staging walk, 02.12). *@
                 <section class="sub-grp" aria-label="@Shared["Tariff.WithPro"]">
-                @* Board TariffTrial (#11972): under «Спосіб оплати», the trial already holds Pro, so only what Pro gives is listed — no week's usage. *@
-                <div class="sub-grp-head sub-withpro"><span class="lbl">@Shared["Tariff.WithPro"]</span><span class="rule" aria-hidden="true"></span></div>
-                @foreach (var row in _limits)
-                {
-                    <div class="sub-limit-line sub-unlimited" data-unlimited="@row.Key">
-                        <span>@Shared[row.LabelKey]</span>
+                    <div class="sub-grp-head sub-withpro"><span class="lbl">@Shared["Tariff.WithPro"]</span><span class="rule" aria-hidden="true"></span></div>
+                    <div class="sub-limit-line sub-unlimited" data-unlimited="halls">
+                        <span>@Shared["Tariff.Halls"]</span>
                         <span class="sub-unlimited-n">@Shared["Tariff.Unlimited"]</span>
                     </div>
-                }
-                <div class="sub-limit-line sub-unlimited" data-unlimited="online-payments">
-                    <span>@Shared["Tariff.OnlinePayments"]</span>
-                    <span class="sub-unlimited-n">@Shared["Tariff.Available"]</span>
-                </div>
+                    <div class="sub-limit-line sub-unlimited" data-unlimited="online">
+                        <span>@Shared["Tariff.Online"]</span>
+                        <span class="sub-unlimited-n">@Shared["Tariff.Unlimited"]</span>
+                    </div>
+                    <div class="sub-limit-line sub-unlimited" data-unlimited="online-payments">
+                        <span>@Shared["Tariff.OnlinePayments"]</span>
+                        <span class="sub-unlimited-n">@Shared["Tariff.Available"]</span>
+                    </div>
                 </section>
             }
 
@@ -360,12 +362,10 @@ else
             }
             else if (_view is { } trial && BuysDuringTrial(trial))
             {
-                await LoadLimitsAsync();
                 EnterDock(Shared["Tariff.BuyDuringTrial"].Value);
             }
             else if (_view is { } live && Extends(live))
             {
-                await LoadLimitsAsync();
                 EnterDock(Shared["Tariff.Extend"].Value);
             }
         }
