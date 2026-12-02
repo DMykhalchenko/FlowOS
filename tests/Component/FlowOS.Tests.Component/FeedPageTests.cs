@@ -509,6 +509,34 @@ public sealed class FeedPageTests : FlowOSTestContext
         }
     }
 
+    // Review of #11973: while «does this person follow anyone?» is still in flight, «Обране» must not claim nobody is followed — the answer may be yes.
+    [Fact]
+    public async Task Favorites_AtZero_SaysNothing_WhileTheFollowAnswerIsPending_AndNotNobody_WhenItIsYes()
+    {
+        var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Services.AddScoped<IActiveFeedStore>(_ => new EmptyFavoritesFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient(pending: answer.Task));
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-empty[aria-busy=true]")));
+        Assert.Empty(cut.FindAll("[data-testid=favorites-empty]"));
+        Assert.DoesNotContain("Nothing in your feed yet.", cut.Markup, StringComparison.Ordinal);
+
+        answer.SetResult(true);
+        await cut.InvokeAsync(() => { });
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fd-empty[aria-busy=true]")));
+        Assert.Empty(cut.FindAll("[data-testid=favorites-empty]"));
+    }
+
     [Fact]
     public async Task PeriodScope_IsOffered_OnFavorites_ButNeverHidesTheFollowedPeople()
     {
@@ -1725,7 +1753,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             => Task.FromResult<FlowOS.Web.Practitioner.PractitionerCalendarConflictDto?>(null);
     }
 
-    private sealed class NullFollowClient(bool followsAnyone = false) : FlowOS.Web.Student.IFollowClient
+    private sealed class NullFollowClient(bool followsAnyone = false, Task<bool>? pending = null) : FlowOS.Web.Student.IFollowClient
     {
         public Task<bool> IsFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task SetFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
@@ -1733,7 +1761,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Task SetFollowingStudioAsync(PlatformActorId student, TenantId studio, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<bool> IsFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task SetFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
-        public Task<bool> FollowsAnyoneAsync(PlatformActorId follower, CancellationToken cancellationToken) => Task.FromResult(followsAnyone);
+        public Task<bool> FollowsAnyoneAsync(PlatformActorId follower, CancellationToken cancellationToken) => pending ?? Task.FromResult(followsAnyone);
     }
 
     // #2276 — EventDetail's new host-only "Почати заняття" dock key needs this injected; the feed

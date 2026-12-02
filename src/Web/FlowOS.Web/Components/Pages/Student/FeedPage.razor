@@ -317,6 +317,11 @@
                     <p class="fd-fav-empty-hint">@Localizer["Feed.Favorites.EmptyHint"]</p>
                 </div>
             }
+            else if (FavoritesReasonPending)
+            {
+                @* While «does this person follow anyone?» is still being asked, «Обране» says nothing: either answer would be a guess, and «Ваша стрічка ще порожня» is the line the board removed. *@
+                <div class="fd-empty" aria-busy="true"></div>
+            }
             else
             {
                 <div class="fd-empty">
@@ -3740,8 +3745,11 @@
 
     private AssistView? EmptyAssist => ShowsEmptyAssist ? ResolveAssist(FeedAssistContext.Empty) : null;
 
-    // «Обране» with nobody followed (or not yet known): its own state 0, board FavoritesEmpty. Following people who are quiet keeps the assist phrase «Зараз нічого немає» (#2781).
-    private bool FollowsNoOne => _active?.Role == FeedRole.Favorites && _emptyReason != FeedEmptyReason.HasSourcesButQuiet;
+    // «Обране» with nobody followed: its own state 0, board FavoritesEmpty — keyed on the POSITIVE answer, so a render during the follow check never says it to someone who follows (review of #11973).
+    // Following people who are quiet keeps the assist phrase «Зараз нічого немає» (#2781).
+    private bool FollowsNoOne => _active?.Role == FeedRole.Favorites && _emptyReason == FeedEmptyReason.NoSources;
+
+    private bool FavoritesReasonPending => _active?.Role == FeedRole.Favorites && _emptyReason == FeedEmptyReason.Unknown;
 
     // The cards whose title is a sentence about the cell, not a verb: it becomes the empty message and its key is the plain move.
     private static readonly HashSet<string> PhraseCards = ["FeedAssist.Favorites.QuietTitle", "FeedAssist.Practitioners.EmptyTitle"];
