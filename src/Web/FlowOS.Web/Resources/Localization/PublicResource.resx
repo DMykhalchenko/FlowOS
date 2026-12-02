@@ -6255,6 +6255,24 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventOwner.PaidMark" xml:space="preserve">
     <value>paid</value>
   </data>
+  <data name="EventOwner.SourceHead" xml:space="preserve">
+    <value>name · payment · source</value>
+  </data>
+  <data name="EventOwner.Source.Qr" xml:space="preserve">
+    <value>QR</value>
+  </data>
+  <data name="EventOwner.Source.Widget" xml:space="preserve">
+    <value>widget</value>
+  </data>
+  <data name="EventOwner.Source.Maps" xml:space="preserve">
+    <value>maps</value>
+  </data>
+  <data name="EventOwner.Source.PublicPage" xml:space="preserve">
+    <value>via /s</value>
+  </data>
+  <data name="EventOwner.Source.App" xml:space="preserve">
+    <value>app</value>
+  </data>
   <data name="EventOwner.Membership" xml:space="preserve">
     <value>membership</value>
   </data>

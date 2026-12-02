@@ -303,6 +303,7 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
                 slot.Capacity, suspended, bookerIsSlotInstructor, slot.StartUtc,
                 SlotStatusIsBookingOpen: true,
                 SlotIsConfidential: slot.Confidential,
+                BookedThrough: FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.PublicPage,
                 TenantBookingClosed: bookingClosed,
                 MembershipId: membershipId,
                 Attribution: attribution,

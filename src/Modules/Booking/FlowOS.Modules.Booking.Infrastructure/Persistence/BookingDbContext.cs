@@ -116,6 +116,8 @@ public sealed class BookingDbContext : DbContext
             // #7370 / DEC-233 — how the person attends, by ordinal (AttendanceMode is append-only). Non-nullable, default 0 =
             // InPerson, as the issue fixes it for the rows that predate the column.
             b.Property(x => x.AttendanceMode).HasColumnName("attendance_mode").HasDefaultValue(AttendanceMode.InPerson);
+            // #7635 — the door, by NAME (not ordinal): nullable, no backfill — a row from before the column claims no door.
+            b.Property(x => x.BookedThrough).HasColumnName("booked_through").HasConversion<string>().HasMaxLength(16);
             // #7675 — the student's note for the class leader. Nullable, no backfill: every existing booking
             // genuinely had none. Personal data — carried by BookingStudentNoteSet into the export, cleared by
             // the erasure handlers, and read by no query the space or another student reaches.

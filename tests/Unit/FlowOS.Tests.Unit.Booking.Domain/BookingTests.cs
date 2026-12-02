@@ -14,6 +14,18 @@ public sealed class BookingTests
     private static readonly DateTimeOffset FixedNow = new(2026, 10, 19, 9, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset FixedSlotStart = FixedNow.AddHours(1);
 
+    // #7635 (DEC-341) — the door a self-made booking came through is recorded as the caller states it; no claim leaves it null.
+    [Fact]
+    public void Create_RecordsTheDoorItCameThrough_AndNoneWhenNoneIsClaimed()
+    {
+        BookingAggregate Book(BookedThrough? door) => BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: FixedSlotStart, nowUtc: FixedNow, bookedThrough: door);
+
+        Assert.Equal(BookedThrough.PublicPage, Book(BookedThrough.PublicPage).BookedThrough);
+        Assert.Equal(BookedThrough.App, Book(BookedThrough.App).BookedThrough);
+        Assert.Null(Book(null).BookedThrough);
+    }
+
     [Fact]
     public void Create_WhenTenantSuspended_ThrowsTenantSuspended()
     {

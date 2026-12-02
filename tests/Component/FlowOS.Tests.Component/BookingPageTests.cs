@@ -1146,6 +1146,35 @@ public sealed class BookingPageTests : FlowOSTestContext
             Arg.Any<CancellationToken>());
     }
 
+    // #7635 (DEC-341) — both doors of the public booking page record that the booking came through it, so the host's roster can say «через /s».
+    [Fact]
+    public async Task BookingWithoutACode_RecordsThatItCameThroughThePublicPage()
+    {
+        _trialPolicy = null;
+        var (cut, _) = await RenderCodeStepAsync(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), accountSwitchOff: true);
+
+        await cut.Find(".bk-nocode button").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        await _bookingRepository!.Received(1).AddAsync(
+            Arg.Is<FlowOS.Modules.Booking.Domain.Entities.Booking>(b => b.BookedThrough == FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.PublicPage),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void SignedIn_Confirm_RecordsThatItCameThroughThePublicPage()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+
+        var cut = RenderReady(trialPolicy: null, hasMembership: true);
+        cut.Find(".bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        _bookingRepository!.Received(1).AddAsync(
+            Arg.Is<FlowOS.Modules.Booking.Domain.Entities.Booking>(b => b.BookedThrough == FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.PublicPage),
+            Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task BookingWithACode_StillCreatesAConfirmedClient()
     {

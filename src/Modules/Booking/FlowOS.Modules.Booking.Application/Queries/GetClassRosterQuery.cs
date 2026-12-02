@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
@@ -22,9 +23,10 @@ public sealed record ClassRosterEntryDto(
     IReadOnlyList<SlotId> OtherActiveSlotIds,
     // The membership the person was ADMITTED on (null = pay-per-class), as recorded on the booking.
     Guid? MembershipId,
-    // First-touch utm_source of the person's arrival, already capped at capture (AttributionInfo.MaxFieldLength);
-    // how the PERSON first arrived, not necessarily how they found this class.
-    string? Source);
+    // The attribution the booking carries (utm_* + referrer host, capped at capture), and — #7635 — the door it was made through.
+    // The Web layer reads the two as the one «звідки» word of the host's roster.
+    AttributionInfo? Attribution,
+    BookedThrough? BookedThrough);
 
 /// <param name="ActorSeatCount">Seats held by people who are not this tenant's clients — a student of a practitioner's
 /// class in a rented hall (#7480): a PlatformActor subject stamped with the tenant of the place. A number, never a
@@ -74,7 +76,8 @@ public sealed class GetClassRosterHandler
                 b.RequestedAtUtc,
                 others.TryGetValue(b.ClientId, out var slots) ? slots.Where(s => s != query.SlotId).ToList() : [],
                 b.MembershipId,
-                b.Attribution?.UtmSource))
+                b.Attribution,
+                b.BookedThrough))
             .ToList();
 
         var queue = await _waitlist
