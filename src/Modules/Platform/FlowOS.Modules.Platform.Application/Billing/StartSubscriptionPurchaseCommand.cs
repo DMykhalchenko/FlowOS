@@ -28,7 +28,8 @@ public sealed class StartSubscriptionPurchaseHandler
     // Bridges the gap between "row created" and "hosted-capture callback lands" — StartTrial requires a
     // positive trial length, but this is never relied on to auto-convert: a Conversion charge needs a
     // payment method, which this subject has none of until the capture succeeds. A subject who abandons
-    // checkout simply stays Trialing with no card, same as any other never-converted trial today.
+    // checkout simply stays Trialing with no card, same as any other never-converted trial today; a subject
+    // whose checkout the acquirer REFUSED gets no row at all (#11995).
     private static readonly TimeSpan BridgeTrialLength = TimeSpan.FromDays(1);
 
     private readonly ISubscriptionRepository _subscriptions;
@@ -81,14 +82,27 @@ public sealed class StartSubscriptionPurchaseHandler
         if (!ShowsExactly(command.AcceptedTermsShown, accepted))
             throw new InvalidOperationException("platform.subscription.terms_changed");
 
-        // Minted before the save so the acceptance and the order it settles under commit together — the
-        // record must be able to say WHICH payment concluded the contract, not merely that one was started.
+        // Minted before the acquirer is asked and the row saved, so the acceptance and the order it settles under commit
+        // together — the record must be able to say WHICH payment concluded the contract, not merely that one was started.
         var orderId = BillingOrderReference.New(
             extends ? BillingChargePurpose.Extension : BillingChargePurpose.Capture, command.Subject).ToOrderId();
 
+        // #11995 — the acquirer is asked BEFORE anything is saved. A first purchase's row starts on a bridge trial, which
+        // grants Pro; saved first, a refused or unconfigured acquirer left the subject a day of Pro for a sale that never
+        // began. Asking first is safe: the capture callback can only follow the buyer's payment on the page this returns.
+        var receiptEmail = await _receiptEmails.ResolveAsync(command.Subject, cancellationToken).ConfigureAwait(false);
+        var context = new BillingChargeContext(
+            Amount: SubscriptionPlanPricing.PriceFor(command.Subject.Kind, command.Period),
+            Description: _options.Description,
+            OrderId: orderId,
+            ServerCallbackUrl: _options.ServerCallbackUrl,
+            ResultUrl: command.ResultUrl,
+            ReceiptEmail: receiptEmail);
+        var checkout = await _provider.CreateHostedCaptureAsync(context, cancellationToken).ConfigureAwait(false);
+
         // A first purchase creates the row on a bridge trial; a repeat purchase re-arms the row the subject
-        // already has. Both then hand off to the acquirer and both are activated by the SAME capture callback
-        // — the difference is only which door the row came through, and neither grants Pro here.
+        // already has. Both are activated by the SAME capture callback — the difference is only which door the
+        // row came through.
         Subscription subscription;
         if (existing is null)
         {
@@ -109,16 +123,7 @@ public sealed class StartSubscriptionPurchaseHandler
         subscription.RecordTermsAcceptance(accepted, orderId, now);
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        var receiptEmail = await _receiptEmails.ResolveAsync(command.Subject, cancellationToken).ConfigureAwait(false);
-        var context = new BillingChargeContext(
-            Amount: SubscriptionPlanPricing.PriceFor(command.Subject.Kind, command.Period),
-            Description: _options.Description,
-            OrderId: orderId,
-            ServerCallbackUrl: _options.ServerCallbackUrl,
-            ResultUrl: command.ResultUrl,
-            ReceiptEmail: receiptEmail);
-
-        return await _provider.CreateHostedCaptureAsync(context, cancellationToken).ConfigureAwait(false);
+        return checkout;
     }
 
     // Set equality on (kind, version) — order is a rendering concern, membership and edition are not.
