@@ -111,9 +111,7 @@ public sealed class ReconcileBillingWebhookHandler
         BillingOrderReference order, BillingCallbackResult result,
         Subscription subscription, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        // #11972 — a trial bought during the trial starts its paid period at the trial's end (PaidPeriodStart);
-        // every other activation, renewal and conversion starts it now.
-        var periodEnd = subscription.PaidPeriodStart(now).AddMonths(subscription.Period.Months());
+        var periodEnd = now.AddMonths(subscription.Period.Months());
 
         switch (order.Purpose)
         {
@@ -128,6 +126,16 @@ public sealed class ReconcileBillingWebhookHandler
                 subscription.AttachPaymentMethod(methodId, now);
                 if (subscription.Status != SubscriptionStatus.Active)
                     subscription.Activate(now, periodEnd);
+                break;
+
+            // #11972 — an extension bought while Pro was live: save the card, then the new period starts where the current one
+            // ends at this moment (CompleteExtension). Only a Trialing or Active row; anything else is acknowledged without a
+            // transition, like every out-of-state callback here. A failed extension changes nothing: Pro stays as it was.
+            case BillingChargePurpose.Extension when result.Outcome == BillingChargeOutcome.Success
+                && subscription.Status is SubscriptionStatus.Trialing or SubscriptionStatus.Active:
+                var extensionCard = await SavePaymentMethodAsync(order.Subject, result, now, cancellationToken).ConfigureAwait(false);
+                subscription.AttachPaymentMethod(extensionCard, now);
+                subscription.CompleteExtension(now);
                 break;
 
             // A renewal success advances the paid period; a failure enters dunning. Both accept only an

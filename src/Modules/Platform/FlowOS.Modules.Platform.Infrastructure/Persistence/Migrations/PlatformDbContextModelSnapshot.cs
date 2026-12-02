@@ -1339,10 +1339,6 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("next_charge_at");
 
-                    b.Property<DateTimeOffset?>("PaidPeriodStartsAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("paid_period_starts_at");
-
                     b.Property<Guid?>("PaymentMethodId")
                         .HasColumnType("uuid")
                         .HasColumnName("payment_method_id");
@@ -1356,6 +1352,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("pending_charge_order_id");
+
+                    b.Property<int?>("PendingExtensionPeriod")
+                        .HasColumnType("integer")
+                        .HasColumnName("pending_extension_period");
 
                     b.Property<int>("Period")
                         .HasColumnType("integer")

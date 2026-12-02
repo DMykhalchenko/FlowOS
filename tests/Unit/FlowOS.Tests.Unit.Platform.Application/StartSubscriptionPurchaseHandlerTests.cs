@@ -83,9 +83,13 @@ public sealed class StartSubscriptionPurchaseHandlerTests
     [Fact]
     public async Task ASubjectWhoseSubscriptionStillGrantsPro_IsRefused()
     {
-        // #11972 — an ACTIVE subscription: a running no-card trial may buy now (its own tests below).
-        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-1), TimeSpan.FromDays(14));
-        existing.Activate(Now.AddDays(-1), Now.AddMonths(1));
+        // #11972 — a PASTDUE subscription (owner ruling 1, 02.12): Pro is live but the debt comes first. A live trial or a paid
+        // subscription may extend (its own tests below).
+        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-40), TimeSpan.FromDays(14));
+        existing.Activate(Now.AddDays(-40), Now.AddDays(-2));
+        existing.AttachPaymentMethod(BillingPaymentMethodId.New(), Now.AddDays(-40));
+        existing.BeginCharge("renewal-1", BillingChargePurpose.Renewal, Now.AddDays(-2));
+        existing.RecordChargeFailure(Now.AddDays(-2), new DunningPolicy(3, [TimeSpan.FromDays(1), TimeSpan.FromDays(3)]));
         var subs = new FakeSubscriptionRepository(existing);
         var handler = Handler(subs);
 
@@ -214,10 +218,10 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         Assert.True(await afterTrial.IsProAsync(new TenantId(Subject.Id), CancellationToken.None));
     }
 
-    // #11972 (owner choice 02.12) — a running no-card trial buys Pro during the trial: the same row, still Trialing
-    // (Pro stays live until the capture), the chosen period recorded, and a hosted capture requested.
+    // #11972 (owner, 02.12: «якщо Pro діє, його можна продовжити») — a running no-card trial buys on the same row: still Trialing
+    // (Pro stays live until the capture), the chosen period only remembered, and an Extension capture requested.
     [Fact]
-    public async Task ARunningNoCardTrial_CanBuyDuringTheTrial_OnTheSameRow()
+    public async Task ARunningNoCardTrial_CanBuy_AsAnExtension_OnTheSameRow()
     {
         var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-6), TimeSpan.FromDays(14));
         var subs = new FakeSubscriptionRepository(existing);
@@ -229,28 +233,29 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var row = Assert.Single(subs.Stored);
         Assert.Same(existing, row);
         Assert.Equal(SubscriptionStatus.Trialing, row.Status);
-        Assert.True(row.GrantsPro(Now));
-        Assert.Equal(BillingPeriod.Year, row.Period);
-        Assert.Equal(existing.TrialEndsAt, row.PaidPeriodStartsAt);
+        Assert.Equal(BillingPeriod.Year, row.PendingExtensionPeriod);
         Assert.Equal(Money.FromUah(15000), provider.CapturedContext!.Amount);
+        Assert.True(BillingOrderReference.TryParse(provider.CapturedContext.OrderId, out var order));
+        Assert.Equal(BillingChargePurpose.Extension, order.Purpose);
     }
 
-    // A trial that already has a card converts at its end through the scheduler; a second capture would charge twice.
+    // A carded trial may extend too (the rule says «with or without a card»).
     [Fact]
-    public async Task ACardedTrial_IsStillRefused()
+    public async Task ACardedTrial_CanBuyAnExtension()
     {
         var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-6), TimeSpan.FromDays(14));
         existing.AttachPaymentMethod(BillingPaymentMethodId.New(), Now.AddDays(-1));
-        var subs = new FakeSubscriptionRepository(existing);
+        var provider = new RecordingProvider();
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Handler(subs).HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None));
+        await Handler(new FakeSubscriptionRepository(existing), provider).HandleAsync(
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None);
 
-        Assert.Equal("platform.subscription.already_exists", ex.Message);
+        Assert.True(BillingOrderReference.TryParse(provider.CapturedContext!.OrderId, out var order));
+        Assert.Equal(BillingChargePurpose.Extension, order.Purpose);
     }
 
-    // The whole path: buy during the trial, the capture succeeds, and the paid period starts at the trial's end, not at
-    // the capture. The reconcile reads the real clock, so the trial is placed in 2099 to keep its end after it.
+    // The whole path for a trial: buy, the capture succeeds, and the paid period starts at the trial's end, not at the capture.
+    // The reconcile reads the real clock, so the trial is placed in 2099 to keep its end after it.
     [Fact]
     public async Task BuyDuringTheTrial_ThenCapture_StartsThePaidPeriodAtTheTrialEnd()
     {
@@ -258,26 +263,49 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, trialStart, TimeSpan.FromDays(14));
         var trialEnd = existing.TrialEndsAt!.Value;
         var subs = new FakeSubscriptionRepository(existing);
-        var methods = new FakeBillingPaymentMethodRepository();
         var provider = new RecordingProvider();
 
         await Handler(subs, provider).HandleAsync(
             new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.SixMonth, null, Shown), trialStart.AddDays(5), CancellationToken.None);
-
-        var reconcile = new ReconcileBillingWebhookHandler(
-            new AcceptAllSignatureVerifier(),
-            new LiqPayBillingCallbackTranslator(new BillingReconcileOptions(AllowSandboxSuccess: false)),
-            new StubTokenHasher(), subs, methods, new FakeCallbackLog());
-        Assert.True(BillingOrderReference.TryParse(provider.CapturedContext!.OrderId, out var order));
-        await reconcile.ReconcileResultAsync(
-            new BillingCallbackResult(order.ToOrderId(), "success", BillingChargeOutcome.Success, "tok_trial", "50", "Visa"),
-            CancellationToken.None);
+        await Capture(subs, provider);
 
         Assert.Equal(SubscriptionStatus.Active, existing.Status);
         Assert.NotNull(existing.PaymentMethodId);
         Assert.Equal(trialEnd.AddMonths(6), existing.CurrentPeriodEndsAt);
         Assert.Equal(trialEnd.AddMonths(6), existing.NextChargeAt);
-        Assert.Null(existing.PaidPeriodStartsAt);
+        Assert.Null(existing.PendingExtensionPeriod);
+    }
+
+    // The same for a paid subscription: the extension starts at the current end, and the next charge moves with it.
+    [Fact]
+    public async Task ExtendAnActiveSubscription_ThenCapture_AddsThePeriodToTheCurrentEnd()
+    {
+        var periodEnd = new DateTimeOffset(2099, 6, 1, 9, 0, 0, TimeSpan.Zero);
+        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, periodEnd.AddMonths(-2), TimeSpan.FromDays(14));
+        existing.Activate(periodEnd.AddMonths(-1), periodEnd);
+        var subs = new FakeSubscriptionRepository(existing);
+        var provider = new RecordingProvider();
+
+        await Handler(subs, provider).HandleAsync(
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Year, null, Shown), periodEnd.AddDays(-10), CancellationToken.None);
+        await Capture(subs, provider);
+
+        Assert.Equal(SubscriptionStatus.Active, existing.Status);
+        Assert.Equal(periodEnd.AddMonths(12), existing.CurrentPeriodEndsAt);
+        Assert.Equal(periodEnd.AddMonths(12), existing.NextChargeAt);
+        Assert.Equal(BillingPeriod.Year, existing.Period);
+    }
+
+    private static async Task Capture(FakeSubscriptionRepository subs, RecordingProvider provider)
+    {
+        var reconcile = new ReconcileBillingWebhookHandler(
+            new AcceptAllSignatureVerifier(),
+            new LiqPayBillingCallbackTranslator(new BillingReconcileOptions(AllowSandboxSuccess: false)),
+            new StubTokenHasher(), subs, new FakeBillingPaymentMethodRepository(), new FakeCallbackLog());
+        Assert.True(BillingOrderReference.TryParse(provider.CapturedContext!.OrderId, out var order));
+        await reconcile.ReconcileResultAsync(
+            new BillingCallbackResult(order.ToOrderId(), "success", BillingChargeOutcome.Success, "tok_ext", "50", "Visa"),
+            CancellationToken.None);
     }
 
     private static StartSubscriptionPurchaseHandler Handler(

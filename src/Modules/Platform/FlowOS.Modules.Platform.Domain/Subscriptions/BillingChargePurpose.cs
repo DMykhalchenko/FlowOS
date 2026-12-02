@@ -18,4 +18,9 @@ public enum BillingChargePurpose
     // — the card was already attached (AttachPaymentMethod), so it is a token charge, not a hosted capture.
     // Success → Activate; failure → the trial lapses to Suspended (owner ruling A: no paid grace).
     Conversion,
+
+    // #11972 — a hosted capture bought while Pro was live (owner, 02.12: «якщо Pro діє, його можна продовжити»). A success
+    // saves the card and extends: the new period starts where the current one ends (Subscription.CompleteExtension).
+    // Matched by name in the order id, never persisted as a number, so appending it renumbers nothing stored.
+    Extension,
 }

@@ -53,7 +53,9 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandler
         // The SAME door ReconcileBillingWebhookHandler.ApplyAsync uses for the acquirer path (its Capture
         // and Renewal success branches), guarded by the same Cancelled exclusion above — no second way to
         // grant Pro exists on this path.
-        var periodEnd = now.AddMonths(subscription.Period.Months());
+        // #11972 (owner ruling 4, 02.12) — the paid period follows the time already held, not today: a trial or a paid period that
+        // is still running ends first.
+        var periodEnd = subscription.NextPeriodStart(now).AddMonths(subscription.Period.Months());
         if (subscription.Status != SubscriptionStatus.Active)
             subscription.Activate(now, periodEnd);
         else
