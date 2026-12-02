@@ -123,6 +123,24 @@ public sealed class ActivateAnnouncedLegalDocumentsHandlerTests
     }
 
     [Fact]
+    public async Task AnImmediatePublishOfAnotherVersion_IsRefused_WhileOneWaits_AndTheVersionInForceStays()
+    {
+        var current = InForce();
+        var waiting = Announced(Far);
+        var third = Version(3, "Ще змінено.");
+        var repository = new InMemoryLegalDocumentRepository(current, waiting, third);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => new PublishLegalDocumentHandler(repository)
+            .HandleAsync(new PublishLegalDocumentCommand(third.Id, Operator, "a reason for the audit"), CancellationToken.None));
+
+        Assert.Equal("legal.announcement_pending", error.Message);
+        Assert.Equal(LegalDocumentStatus.Draft, third.Status);
+        Assert.Equal(LegalDocumentStatus.Published, current.Status);
+        Assert.Equal(LegalDocumentStatus.Announced, waiting.Status);
+        Assert.Equal(0, repository.SaveCount);
+    }
+
+    [Fact]
     public async Task ADraftOpenedWhileAVersionWaits_FollowsItsNumber()
     {
         var repository = new InMemoryLegalDocumentRepository(InForce(), Announced(Now.AddDays(20)));

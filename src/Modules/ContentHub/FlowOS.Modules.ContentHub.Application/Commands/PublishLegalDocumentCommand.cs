@@ -56,8 +56,9 @@ public sealed class PublishLegalDocumentHandler
         var announcing = effectiveFrom > now;
         var current = await _repository.FindPublishedAsync(document.Kind, ct).ConfigureAwait(false);
 
-        // One announcement at a time. Checked before the aggregate speaks, so a second one is refused for what it is, not for its date.
-        if (announcing && await _repository.FindAnnouncedAsync(document.Kind, ct).ConfigureAwait(false) is { } waiting && waiting.Id != document.Id)
+        // While a version waits for its date, no other version of the kind is published — neither another announcement nor an immediate one: at the date the sweep
+        // would put the older text back in force over the newer. Checked before the aggregate speaks, so it is refused for what it is, not for its date.
+        if (await _repository.FindAnnouncedAsync(document.Kind, ct).ConfigureAwait(false) is { } waiting && waiting.Id != document.Id)
             throw new InvalidOperationException("legal.announcement_pending");
 
         // Republishing the version that is already current is refused by the aggregate as an invalid
