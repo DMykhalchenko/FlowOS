@@ -1333,7 +1333,8 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         [
             new Claim(ClaimTypes.Name, "Owner"),
             new Claim(ClaimTypes.Role, FlowOSRoles.Host),
-            new Claim("tenant_id", tenantId.ToString())
+            new Claim("tenant_id", tenantId.ToString()),
+            new Claim("platform_actor_id", OwnerActor.ToString())
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
 
@@ -1341,6 +1342,8 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             .Add(p => p.Value, authState)
             .AddChildContent<StudioSettingsBody>());
     }
+
+    private static readonly Guid OwnerActor = Guid.Parse("12121212-3434-4565-8787-909090909090");
 
     // ── #4086 — the logo row ──
     //
@@ -1584,6 +1587,33 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=visibility-row]")));
         Assert.Equal(open ? 1 : 0, cut.FindAll("[data-testid=visibility-sheet]").Count);
+    }
+
+    // D52-P11 (#10630, layer 2): opened from the space's reminder in «Потребує дії» (`from=actual`), the sheet offers «Більше не нагадувати»; pressing it keeps the
+    // reminder hidden for good against THIS space and closes the sheet. Opened from the card in «Меню», it does not offer it.
+    [Theory]
+    [InlineData("http://localhost/settings?place=space&active=space-profile&open=visibility&from=actual", true)]
+    [InlineData("http://localhost/settings?place=space&active=space-profile&open=visibility", false)]
+    public async Task TheVisibilitySheet_OffersToStopReminding_OnlyFromTheReminder(string uri, bool offered)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        _settingsClient.Visibility = Checklist(FlowOS.Web.SEO.VisibilityItem.Description);
+        var reminders = NSubstitute.Substitute.For<FlowOS.Web.Profile.IProfileReminderClient>();
+        Services.AddSingleton(reminders);
+        var tenant = Guid.NewGuid();
+
+        var cut = RenderGalleryRow(tenant, galleryRefs: null, uri: uri);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=visibility-sheet]")));
+        Assert.Equal(offered ? 1 : 0, cut.FindAll("[data-testid=visibility-hide-reminder]").Count);
+        if (!offered)
+            return;
+
+        await cut.InvokeAsync(() => cut.Find("[data-testid=visibility-hide-reminder]").Click());
+
+        await NSubstitute.SubstituteExtensions.Received(reminders, 1).HideAsync(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(OwnerActor),
+            NSubstitute.Arg.Is<FlowOS.Web.Profile.ProfileReminder>(r => r.Role == FlowOS.Web.Profile.ProfileReminderRole.Space && r.Subject == tenant), NSubstitute.Arg.Any<CancellationToken>());
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=visibility-sheet]")));
     }
 
     [Fact]

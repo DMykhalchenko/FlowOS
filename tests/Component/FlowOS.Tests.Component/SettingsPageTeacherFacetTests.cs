@@ -263,6 +263,45 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=profile-checklist-hide]"));   // the settings page cannot hide the reminder; that is the «Потребує дії» row's
     }
 
+    // D52-P11 (#10630, layer 2): opened from the reminder row in «Потребує дії» (`from=actual`), the checklist offers «Більше не нагадувати», and pressing it keeps the
+    // student's reminder hidden for good, against the person, and closes the sheet.
+    [Fact]
+    public async Task LearnPlace_OpenedFromTheReminder_HidesTheStudentReminderForGood()
+    {
+        MenuBoardOn();
+        var checklist = FlowOS.Web.Profile.StudentProfileChecklist.For(new(HasPhoto: true, DisplayName: "Марія Бондар", Phone: "+380501112233", Email: null, Interests: 0, FollowsAnyone: false));
+        var client = Substitute.For<FlowOS.Web.Profile.IStudentProfileChecklistClient>();
+        client.GetAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<FlowOS.Web.Profile.StudentProfileChecklist?>(checklist));
+        Services.RemoveAll<FlowOS.Web.Profile.IStudentProfileChecklistClient>();
+        Services.AddSingleton(client);
+        var reminders = Substitute.For<FlowOS.Web.Profile.IProfileReminderClient>();
+        Services.RemoveAll<FlowOS.Web.Profile.IProfileReminderClient>();
+        Services.AddSingleton(reminders);
+
+        var cut = RenderPage(uri: "/settings?place=learn&open=profile&from=actual");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=profile-checklist-hide]")));
+        await cut.InvokeAsync(() => cut.FindComponent<FlowOS.Web.Components.Shared.Settings.ProfileChecklistSheet>().Instance.OnHideReminder!.Value.InvokeAsync());
+
+        await reminders.Received(1).HideAsync(Arg.Any<PlatformActorId>(),
+            Arg.Is<FlowOS.Web.Profile.ProfileReminder>(r => r.Role == FlowOS.Web.Profile.ProfileReminderRole.Student), Arg.Any<CancellationToken>());
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=profile-checklist-sheet]")));
+    }
+
+    [Theory]
+    [InlineData("/settings?place=teach&open=visibility&from=actual", true)]
+    [InlineData("/settings?place=teach&open=visibility", false)]
+    public void TeachPlace_OffersToStopReminding_OnlyWhenOpenedFromTheReminder(string uri, bool offered)
+    {
+        MenuBoardOn();
+        TeacherVisibilityIs(new FlowOS.Web.Practitioner.TeacherVisibility(TeacherChecklist(FlowOS.Web.SEO.VisibilityItem.Contact), null));
+
+        var cut = RenderPage(uri: uri);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=visibility-sheet]")));
+        Assert.Equal(offered, cut.FindAll("[data-testid=visibility-hide-reminder]").Count == 1);
+    }
+
     [Fact]
     public void TeachPlace_WithoutPhotos_StillOpensWithTheGalleryRow_NoThumbsNoCount()
     {

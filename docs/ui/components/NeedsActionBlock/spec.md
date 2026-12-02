@@ -17,6 +17,7 @@
 |---|---|---|
 | `Rows` | `IReadOnlyList<ActionItemRow>` | the open items visible now, each with the name of its class; the order is the query's (deadline, then the start of the class, then creation — no special case for any type) |
 | `OnOpen` | `EventCallback<ActionItemRow>` | a row was pressed; the page decides where the action opens |
+| `ProfileRows` | `IReadOnlyList<ProfileReminder>` | the roles whose profile is not complete and whose reminder the person has not hidden (D52-P11); empty by default |
 
 `FeedPage` reads the rows through `IActionItemsClient` (a fresh DI scope per call, ADR-0014) and re-reads on the `InboxChanged` / `ConversationMessage` live signals; the block is not rendered until the first read answers, so the empty row never flashes before the rows arrive.
 
@@ -80,3 +81,10 @@ An in-person class with no studio that predates the rule has no place, and its o
 ## The offline snapshot offer — a row of THIS device (#11319, ADR-0031, D52-X19, board `ActualOfferSnapshot`)
 
 Like the push row above the list, one more row that belongs to the device, not to the account: «Розклад без інтернету · Увімкнути» — a take-toned disc with the download glyph, one line, the pill «Увімкнути». It is drawn only for an INSTALLED PWA (`display-mode: standalone`; a browser tab never sees it), only behind `Release.Pwa.OfflineSnapshot`, only while the person never turned the snapshot on and for 30 days from the first time it was drawn, then gone for good on this device. It counts in the title's number. There is no «Не зараз»: a feed row has one action. The tap switches «Зберігати розклад на цьому пристрої» on for that person (the schedule is written on its next live load) and the row goes; the same switch lives in «Безпека → На цьому пристрої». The component takes `ActorId` (null: no offer) and asks `IOfflineSnapshotStore.OfferShownAsync`.
+
+## The profile reminder — one row per role (D52-P11, #10630, board `ActualProfileTodo`)
+
+«Профіль · 3 з 5 · Заповнити»: a neutral disc with the profile glyph, «Профіль» bold, the count after it in the row's own size (on a phone too), the pill «Заповнити». One row per role the person holds whose profile is not complete: the student's (the five required items of `ProfileChecklistStudent`; the optional favourites never keep it), the teacher's and the space's (their «Видимість у пошуку» checklists); a teacher's and a space's row put the role before the count — «Викладання · 4 з 6», «<назва простору> · 3 з 8». The teacher's row needs the teacher role and the space's the space in the session, the same tests the role cards of «Меню» use. The rows count in the title's number and sit after the action items.
+
+The row is a link to the checklist the role card opens, with `from=actual`: `/settings?place=learn&open=profile&from=actual`, `/settings?place=teach&open=visibility&from=actual`, `/settings?place=space&active=space-profile&open=visibility&from=actual`. Only a sheet opened with `from=actual` offers «Більше не нагадувати»; pressing it keeps the role's reminder hidden for good on every device of the person (`PlatformHiddenBanner`, kinds `ProfileReminderStudent|Teacher|Space`, kept against the actor or, for a space, the tenant; never dropped by the 14-day retention of the class banners). The checklist stays reachable from the role card in «Меню». `FeedPage` reads the rows through `IProfileReminderClient` once after the first render; a failed read is no row.
+

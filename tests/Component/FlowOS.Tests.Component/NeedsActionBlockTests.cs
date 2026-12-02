@@ -30,6 +30,44 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         });
     }
 
+    // D52-P11 (#10630, board ActualProfileTodo): «Профіль · 3 з 5 · Заповнити», one row per role, counted in the title; a teacher's and a space's row name the role.
+    [Fact]
+    public void ProfileRows_AreDrawnPerRole_CountedInTheTitle_AndOpenTheirChecklist()
+    {
+        var actor = Guid.NewGuid();
+        var tenant = Guid.NewGuid();
+        Services.AddSingleton<TimeProvider>(new FixedClock(Now));
+        var cut = Render<NeedsActionBlock>(p => p
+            .Add(x => x.Rows, [])
+            .Add(x => x.ProfileRows, [
+                new FlowOS.Web.Profile.ProfileReminder(FlowOS.Web.Profile.ProfileReminderRole.Student, 3, 5, actor),
+                new FlowOS.Web.Profile.ProfileReminder(FlowOS.Web.Profile.ProfileReminderRole.Teacher, 4, 6, actor),
+                new FlowOS.Web.Profile.ProfileReminder(FlowOS.Web.Profile.ProfileReminderRole.Space, 3, 8, tenant, "Простір Дихання"),
+            ]));
+
+        Assert.Empty(cut.FindAll(".na-empty"));
+        Assert.Equal("3", cut.Find(".na-count").TextContent);
+        var rows = cut.FindAll("[data-testid=profile-todo-row]");
+        Assert.Equal(["Student", "Teacher", "Space"], rows.Select(r => r.GetAttribute("data-role")));
+        Assert.All(rows, r => Assert.Equal("Profile", r.QuerySelector(".na-name")!.TextContent));
+        Assert.All(rows, r => Assert.Equal("Fill in", r.QuerySelector(".na-pill")!.TextContent));
+        Assert.Equal(["3 of 5", "Teaching · 4 of 6", "Простір Дихання · 3 of 8"], rows.Select(r => r.QuerySelector(".na-note")!.TextContent));
+        Assert.Equal("/settings?place=learn&open=profile&from=actual", rows[0].QuerySelector("a.na-row")!.GetAttribute("href"));
+        Assert.Equal("/settings?place=teach&open=visibility&from=actual", rows[1].QuerySelector("a.na-row")!.GetAttribute("href"));
+    }
+
+    [Fact]
+    public void ProfileRows_AddToTheActionRows_InTheCount()
+    {
+        Services.AddSingleton<TimeProvider>(new FixedClock(Now));
+        var cut = Render<NeedsActionBlock>(p => p
+            .Add(x => x.Rows, [Row(ActionItemType.PaymentAwaiting, "Mat Pilates", startsAt: Now.AddHours(2))])
+            .Add(x => x.ProfileRows, [new FlowOS.Web.Profile.ProfileReminder(FlowOS.Web.Profile.ProfileReminderRole.Student, 2, 5, Guid.NewGuid())]));
+
+        Assert.Equal("2", cut.Find(".na-count").TextContent);
+        Assert.Single(cut.FindAll("[data-testid=profile-todo-row]"));
+    }
+
     [Fact]
     public void NoRows_FoldsToOneEmptyRow_AndNoList()
     {
