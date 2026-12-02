@@ -58,7 +58,7 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 
 ### The UI PR gate reads the body file BEFORE the command runs, wants a `Table:` line per route, and an override only as the first token
 - **Symptom:** `pr open` / `issue finish` refused: «body file … not found — write it in an earlier call», or «no `Table:` line» for a route the change did not touch.
-- **Cause / check:** write the body with the Write tool in an EARLIER call (`--body-file <literal path>`, no `$VAR`). `Board:` and `Table:` start a line (`Board: <file>.html`, or `Board: N/A - <reason>`); each served route needs `Table: #8226 · <route> · <state>` equal to the live row, a component-only diff `Table: none - <component>`. `FLOWOS_BOARD_GATE_OFF=1` only as the FIRST token, on the owner's word. Never edit #8226's body whole.
+- **Cause / check:** write the body with the Write tool in an EARLIER call (`--body-file <literal path>`, no `$VAR`). `Board:` and `Table:` start a line (`Board: <file>.html`, or `Board: N/A - <reason>`); each served route needs `Table: #8226 · <route> · <state>` equal to the live row, the route NOT in backticks (#11964), a component-only diff `Table: none - <component>`. `FLOWOS_BOARD_GATE_OFF=1` only as the FIRST token, on the owner's word. Never edit #8226's body whole.
 - 2026-10-25 … 11-29 · Tesseract, Brushka
 
 ### One board holds several blocks: a line found by text may belong to another one

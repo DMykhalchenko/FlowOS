@@ -6258,6 +6258,24 @@
   <data name="EventOwner.PaidMark" xml:space="preserve">
     <value>оплачено</value>
   </data>
+  <data name="EventOwner.SourceHead" xml:space="preserve">
+    <value>ім’я · оплата · звідки</value>
+  </data>
+  <data name="EventOwner.Source.Qr" xml:space="preserve">
+    <value>QR</value>
+  </data>
+  <data name="EventOwner.Source.Widget" xml:space="preserve">
+    <value>віджет</value>
+  </data>
+  <data name="EventOwner.Source.Maps" xml:space="preserve">
+    <value>карти</value>
+  </data>
+  <data name="EventOwner.Source.PublicPage" xml:space="preserve">
+    <value>через /s</value>
+  </data>
+  <data name="EventOwner.Source.App" xml:space="preserve">
+    <value>застосунок</value>
+  </data>
   <data name="EventOwner.Membership" xml:space="preserve">
     <value>абонемент</value>
   </data>

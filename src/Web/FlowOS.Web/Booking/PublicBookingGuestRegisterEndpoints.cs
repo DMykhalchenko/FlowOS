@@ -312,6 +312,7 @@ public static class PublicBookingGuestRegisterEndpoints
                 slot.Capacity, suspended, bookerIsSlotInstructor, slot.StartUtc,
                 SlotStatusIsBookingOpen: true,
                 SlotIsConfidential: slot.Confidential,
+                BookedThrough: FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.PublicPage,
                 MembershipId: membershipId,
                 // #7256 — this door is a plain HTTP POST with no JS interop, so it reads the first-touch value
                 // from the cookie attribution.js mirrors it into, as the account it just created did above.

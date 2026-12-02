@@ -2276,6 +2276,7 @@ else
             SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(Slot.EventType),
             HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
             TrialIsDiscounted: trial.IsDiscounted,
+            BookedThrough: FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.PublicPage,
             // #7558 — only when the sheet showed the line: then booking is the act of agreeing to the edition in force.
             Consent: _asksConsentAgain
                 ? await ConsentResolver.ResolveAsync(FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, Time.GetUtcNow(), CancellationToken.None)
@@ -2595,6 +2596,7 @@ else
                 SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(Slot.EventType),
                 HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
                 TrialIsDiscounted: trial.IsDiscounted,
+                BookedThrough: FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.PublicPage,
                 // DEC-281 / D28-B4 — this path shows the consent line too, so the booking names the versions in force now.
                 Consent: await ConsentResolver.ResolveAsync(
                     FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, Time.GetUtcNow(), CancellationToken.None)), CancellationToken.None);

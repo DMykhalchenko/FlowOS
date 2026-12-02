@@ -219,6 +219,11 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("attribution");
 
+                    b.Property<string>("BookedThrough")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("booked_through");
+
                     b.Property<string>("CancellationReasonCode")
                         .HasColumnType("text")
                         .HasColumnName("cancellation_reason_code");

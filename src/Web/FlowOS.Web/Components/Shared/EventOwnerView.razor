@@ -176,7 +176,12 @@
             }
             else
             {
-                <span class="eov-hint">@Localizer[OwnClass ? "EventOwner.NotesHintOwn" : LeaderOnly ? "EventOwner.NotesHintLeader" : YouLead ? "EventOwner.NotesHint" : "EventOwner.NotesHintLeaderOnly"]</span>
+                <span class="eov-hint@(ShowsSource ? " eov-hint--phone" : string.Empty)">@Localizer[OwnClass ? "EventOwner.NotesHintOwn" : LeaderOnly ? "EventOwner.NotesHintLeader" : YouLead ? "EventOwner.NotesHint" : "EventOwner.NotesHintLeaderOnly"]</span>
+                @* #7635 (board EventDesk) — at 1440 the space reads its columns instead: «ім’я · оплата · звідки». The phone boards draw no source. *@
+                @if (ShowsSource)
+                {
+                    <span class="eov-cols">@Localizer["EventOwner.SourceHead"]</span>
+                }
             }
         </h3>
         @if (Roster.Rows.Count == 0)
@@ -218,6 +223,10 @@
                         <button type="button" class="eov-pay eov-pay--tap" disabled="@Busy" @onclick="() => OnMarkPaid.InvokeAsync(row)">@if (IsPartlyPaid(row)) { @Localizer["EventOwner.StillOwed", Money(row.OwedKopecks)]<br /> }@Localizer["EventOwner.OnSpot"]</button>
                         break;
                 }
+                @if (ShowsSource)
+                {
+                    <span class="eov-src" data-testid="eov-src">@(row.Source is { } source ? Localizer[$"EventOwner.Source.{source}"].Value : string.Empty)</span>
+                }
             </div>
         }
 
@@ -230,6 +239,11 @@
                     <span class="eov-face" aria-hidden="true">@Face(waiting.FaceRef, NameInitials.Of(waiting.Name))</span>
                     <span class="eov-row-tx"><span class="eov-name">@Named(waiting.Name)</span></span>
                     <span class="eov-pay">@waiting.Position</span>
+                    @if (ShowsSource)
+                    {
+                        @* An empty cell keeps the position under the payment column; a queued person has not booked anywhere yet. *@
+                        <span class="eov-src"></span>
+                    }
                 </div>
             }
         }
@@ -349,6 +363,9 @@
     private bool ShowSum => !(OwnClass && Roster.PaidKopecks is null);
 
     private ClassRosterRow? OwnRow => !YouLead && OwnBookingId is { } own ? Roster.Rows.FirstOrDefault(r => r.BookingId == own) : null;
+
+    // #7635 — «звідки» is the space's field (ClassRosterClient leaves it null for a leader who is not the space), and a class of her own has no space.
+    private bool ShowsSource => Roster.Role.OwnsSpace() && !OwnClass;
 
     private bool IsOwn(ClassRosterRow row) => OwnRow is { } own && own.BookingId == row.BookingId;
 

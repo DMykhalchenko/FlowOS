@@ -484,6 +484,39 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
         Assert.Contains("оплатили", paidCell);
     }
 
+    // #7635 (board EventDesk) — «звідки»: the space reads where each person booked, a quiet cell when nothing is known; the header names the
+    // columns at 1440. A leader who is not the space, and a class of her own, draw no column at all.
+    [Fact]
+    public void TheSpace_ReadsWhereEachPersonBooked_TheLeaderAndAnOwnClassDoNot()
+    {
+        var rows = new[]
+        {
+            Row("Олег П.", BookingPaymentMark.Paid, paid: 30000) with { Source = RosterEntryPoint.Qr },
+            Row("Леся Коваленко", BookingPaymentMark.Membership) with { Source = RosterEntryPoint.App },
+            Row("Ірина Шевчук", BookingPaymentMark.Paid, paid: 30000),
+        };
+
+        var (cells, head) = InUk(() =>
+        {
+            var cut = Draw(SpaceRoster(rows));
+            return (cut.FindAll(".eov-src").Select(e => e.TextContent).ToList(), cut.Find(".eov-cols").TextContent);
+        });
+        var forLeader = Draw(Roster(rows) with { Role = ClassRosterRole.Leader });
+        var ownClass = Render<EventOwnerView>(p => p
+            .Add(c => c.Title, "Ранкова йога").Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
+            .Add(c => c.LeaderName, "Олена Коваль").Add(c => c.OwnClass, true).Add(c => c.YouLead, true)
+            .Add(c => c.Roster, Roster(rows)).Add(c => c.OnAdd, EventCallback.Empty));
+
+        Assert.Equal(["QR", "застосунок", ""], cells);
+        var queued = Draw(SpaceRoster(rows, queued: 1));
+        queued.Find(".eov-more").Click();
+        Assert.Equal(rows.Length + 1, queued.FindAll(".eov-src").Count);
+        Assert.Equal("ім’я · оплата · звідки", head);
+        Assert.Empty(forLeader.FindAll(".eov-src"));
+        Assert.Empty(forLeader.FindAll(".eov-cols"));
+        Assert.Empty(ownClass.FindAll(".eov-src"));
+    }
+
     // ── EventOwnerBooked: the owner of the space is booked on a class someone else leads ──────────────────────────────────────────────
 
     private static ClassRosterView SpaceRoster(IReadOnlyList<ClassRosterRow> rows, int queued = 0)

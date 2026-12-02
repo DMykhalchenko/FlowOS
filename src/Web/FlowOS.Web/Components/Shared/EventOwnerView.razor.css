@@ -247,6 +247,35 @@
     text-align: right;
 }
 
+/* #7635 (board EventDesk) — «звідки»: a 1440 column in the payment cell's type; the phone boards draw none. */
+.eov-src,
+.eov-cols {
+    display: none;
+}
+
+.eov-cols {
+    text-align: right;
+    font: 500 13px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+@media (min-width: 1024px) {
+    .eov-src {
+        display: block;
+        flex: 0 0 86px;
+        font: 13px/1.3 var(--sans);
+        color: var(--sumi-2);
+    }
+
+    .eov-cols {
+        display: inline;
+    }
+
+    .eov-hint--phone {
+        display: none;
+    }
+}
+
 .eov-pay--tap {
     min-height: 44px;
     padding: 0 4px;

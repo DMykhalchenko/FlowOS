@@ -48,10 +48,10 @@ public static class ClassRosterRoles
 
 // Payment is the same four-state mark the booking card shows (BookingPaymentMarkClient): a membership-drawn seat
 // is its OWN state, never counted as money, and a refunded or refund-owed charge is not «оплатили».
-// Source is how the person first arrived — the space's field, so it is null for a leader who is not also the space.
+// Source is where the person booked (#7635, RosterEntryPoints) — the space's field, so it is null for a leader who is not also the space.
 public sealed record ClassRosterRow(
     Guid BookingId, Guid ClientId, string Name, bool FirstTime, string Status, string? Note,
-    BookingPaymentMark Payment, string? Source,
+    BookingPaymentMark Payment, RosterEntryPoint? Source,
     // What this person paid, in kopecks — the leader's and the space's field alike («оплата кожного»); 0 unless Payment is Paid or the seat has paid part (OwedKopecks).
     long PaidKopecks = 0,
     // The person's own face (FlowOSUser.AvatarRef, an opaque media key) when the client is linked to an account that has one.
@@ -191,7 +191,7 @@ public sealed class ClassRosterClient : IClassRosterClient
                 e.Status,
                 notes.GetValueOrDefault(e.BookingId.Value),
                 marks[e.BookingId.Value].Mark,
-                role.OwnsSpace() ? e.Source : null,
+                role.OwnsSpace() ? RosterEntryPoints.Of(e.Attribution, e.BookedThrough) : null,
                 marks[e.BookingId.Value].Mark == BookingPaymentMark.Paid || marks[e.BookingId.Value].Owed > 0 ? marks[e.BookingId.Value].Kopecks : 0,
                 FaceOf(e.ClientId.Value),
                 marks[e.BookingId.Value].Owed))

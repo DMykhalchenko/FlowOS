@@ -23,6 +23,7 @@ using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
+using BookedThrough = FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough;
 
 namespace FlowOS.Tests.Component;
 
@@ -65,18 +66,18 @@ public sealed class ClassRosterClientTests
         var anna = Client.Create(Studio, "Анна", "Коваль", gdprConsentGiven: true);
         var olha = Client.Create(Studio, "Ольга", "Мельник", gdprConsentGiven: true);
 
-        BookingAggregate Book(Client c, Guid? membershipId = null, AttributionInfo? attribution = null)
+        BookingAggregate Book(Client c, Guid? membershipId = null, AttributionInfo? attribution = null, BookedThrough? bookedThrough = null)
         {
             var b = BookingAggregate.Create(
                 Studio, new BookingClientId(c.Id.Value), slotId, tenantSuspended: false, bookerIsSlotInstructor: false,
-                slotStatusIsBookingOpen: true, slotStartUtc: start, nowUtc: Now, attribution: attribution, membershipId: membershipId);
+                slotStatusIsBookingOpen: true, slotStartUtc: start, nowUtc: Now, attribution: attribution, membershipId: membershipId, bookedThrough: bookedThrough);
             b.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, Now);
             return b;
         }
 
-        var annaBooking = Book(anna, attribution: AttributionInfo.Capture("instagram", null, null, null, null, null));
+        var annaBooking = Book(anna, attribution: AttributionInfo.Capture("qr", "flowos", null, null, null, null), bookedThrough: BookedThrough.PublicPage);
         annaBooking.SetStudentNote("коліно", Now);
-        var olhaBooking = Book(olha, membershipId: olhaOnMembership ? Guid.NewGuid() : null);
+        var olhaBooking = Book(olha, membershipId: olhaOnMembership ? Guid.NewGuid() : null, attribution: AttributionInfo.Capture("instagram", null, null, null, null, null), bookedThrough: BookedThrough.App);
         if (olhaCancelled)
             olhaBooking.Cancel(Now, start, TimeSpan.FromHours(2), "client_request");
 
@@ -330,7 +331,9 @@ public sealed class ClassRosterClientTests
         var forSpace = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None);
         var forLeader = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
 
-        Assert.Equal("instagram", forSpace!.Rows.Single(r => r.ClientId == f.Anna.Id.Value).Source);
+        // #7635 — the entry point's mark wins over the door (Anna came by the QR and booked on /s); a campaign that is no entry point leaves the door (Olha: Instagram, then the app).
+        Assert.Equal(RosterEntryPoint.Qr, forSpace!.Rows.Single(r => r.ClientId == f.Anna.Id.Value).Source);
+        Assert.Equal(RosterEntryPoint.App, forSpace.Rows.Single(r => r.ClientId == f.Olha.Id.Value).Source);
         Assert.NotNull(forSpace.PaidKopecks);
         Assert.All(forLeader!.Rows, r => Assert.Null(r.Source));
         Assert.Null(forLeader.PaidKopecks);
@@ -349,7 +352,7 @@ public sealed class ClassRosterClientTests
         Assert.Equal(ClassRosterRole.LeaderAndSpace, view.Role);
         var anna = view.Rows.Single(r => r.ClientId == f.Anna.Id.Value);
         Assert.Equal("коліно", anna.Note);
-        Assert.Equal("instagram", anna.Source);
+        Assert.Equal(RosterEntryPoint.Qr, anna.Source);
         Assert.Equal(45000, view.PaidKopecks);
         Assert.Equal(1, view.Paid);
     }

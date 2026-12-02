@@ -875,6 +875,7 @@ public sealed class EventDetailClient : IEventDetailClient
                     // asked nothing, so a Cancelled or Draft slot was offered «Записатися» and confirmed.
                     SlotStatusIsBookingOpen: detail.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen),
                     SlotIsConfidential: detail.Confidential,
+                    BookedThrough: FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.App,
                     MembershipId: membershipId,
                     TrialRequested: trial.TrialApplies,
                     SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(detail.EventType),

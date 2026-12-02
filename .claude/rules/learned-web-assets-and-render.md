@@ -17,6 +17,11 @@ Scoped to the files above on purpose: loaded when one of them is opened, not in 
 
 ## Entries
 
+### A field added to a command is missed at a door that lives in a `.razor` file
+- **Symptom:** #7635 layer 2: every `.cs` caller of `CreateBookingCommand` passed `BookedThrough`, the tests were green, and a live `/s` booking stored it empty: `BookingPage.razor` builds the command itself (two calls).
+- **Check:** `grep -rn "TheCommand(" src --include=*.cs --include=*.razor`, then read one stored row after a live action through each door.
+- 2026-12-02 · Tesseract
+
 ### A wait added to a component outlives the component: `RefreshDock()` after dispose takes the dock back
 - **Symptom:** (#11797 review) a sheet closed while it re-read after a booking put its keys back where the navigation keys belong; nobody exits them until the path changes.
 - **Cause / check:** `DisposeAsync` exits the dock, the awaited loop resumes and `Dock.Enter`s again — a generation counter bumped only by a load does not see dispose. Cancel the wait in `DisposeAsync` and return before `RefreshDock()`; test it: hold the read open, remove the component, release, assert the dock is empty.
