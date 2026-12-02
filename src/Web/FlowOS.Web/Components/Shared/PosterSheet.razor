@@ -1,0 +1,51 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #7632 (D52-X54, DEC-340 item 4; boards PosterSheet, PosterSheetLogo, PosterSheetLongName) — the A5 sheet that prints: black on white,
+   sized in millimetres so the preview and the paper are the same sheet. The QR is drawn on the server (QrCodeSvg), so there is no image
+   library and no PDF: «Друкувати» and «Зберегти як PDF» are the browser's. *@
+@using FlowOS.Web.Presentation
+@inject IStringLocalizer<AdminResource> Localizer
+
+<article class="pst-sheet" aria-label="@Localizer["Poster.SheetLabel"]" data-testid="poster-sheet">
+    @if (Model.LogoRef is { Length: > 0 } logo)
+    {
+        <div class="pst-mark pst-mark--logo" data-testid="poster-logo"><img src="@($"/media/{logo}")" alt="" /></div>
+    }
+    else
+    {
+        <div class="pst-mark" aria-hidden="true" data-testid="poster-initials">@PosterSheetText.Initials(Model.Name)</div>
+    }
+    <h2 class="pst-name @(PosterSheetText.IsLongName(Model.Name) ? "pst-name--long" : null)" data-testid="poster-name">@Model.Name</h2>
+    @if (Model.Line is { Length: > 0 } line)
+    {
+        <p class="pst-line" data-testid="poster-line">@line</p>
+    }
+    <hr class="pst-rule" />
+    <p class="pst-title">@Localizer["Poster.SheetTitle"]</p>
+    <p class="pst-hint">@Localizer["Poster.SheetHint"]</p>
+    <svg class="pst-qr" viewBox="0 0 @_code.ViewBoxSize @_code.ViewBoxSize" role="img" shape-rendering="crispEdges"
+         aria-label="@string.Format(Localizer["Poster.QrLabel"].Value, _shortLink)" data-testid="poster-qr" data-href="@_target">
+        <path d="@_code.PathData" />
+    </svg>
+    <p class="pst-link" data-testid="poster-link">@_shortLink</p>
+    <p class="pst-link-hint">@Localizer["Poster.SheetLinkHint"]</p>
+    <p class="pst-foot">@Localizer["Poster.SheetFoot"]</p>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public PosterSheetModel Model { get; set; } = default!;
+
+    // The public origin the page resolved (IPublicOrigin), so the code leads to the site the owner's visitors open.
+    [Parameter, EditorRequired] public string Origin { get; set; } = string.Empty;
+
+    private QrCodeSvg _code = default!;
+    private string _target = string.Empty;
+    private string _shortLink = string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        // D52-X54: /s/{slug}?utm_source=qr&utm_medium=flowos — the entry-point mark of DEC-341, so a booking says it came in by the poster.
+        _target = EntryPointLinks.SpaceLink(Origin, Model.Slug, EntryPointLinks.Qr);
+        _code = QrCodeSvg.Encode(_target);
+        _shortLink = PosterSheetText.ShortLink(Origin, Model.Slug);
+    }
+}

@@ -11158,4 +11158,61 @@
   <data name="Rewards.Icon.gamification" xml:space="preserve">
     <value>Гра</value>
   </data>
+  <data name="Poster.Title" xml:space="preserve">
+    <value>Плакат A5</value>
+  </data>
+  <data name="Poster.Back" xml:space="preserve">
+    <value>Поділитися й вбудувати</value>
+  </data>
+  <data name="Poster.Intro" xml:space="preserve">
+    <value>Повісьте біля входу чи на рецепції — людина наведе камеру й запишеться.</value>
+  </data>
+  <data name="Poster.Unavailable" xml:space="preserve">
+    <value>Плакат недоступний: у простору ще немає публічної сторінки.</value>
+  </data>
+  <data name="Poster.LeadsTo" xml:space="preserve">
+    <value>Код веде на</value>
+  </data>
+  <data name="Poster.LeadsToMark" xml:space="preserve">
+    <value>позначка джерела — utm_source=qr</value>
+  </data>
+  <data name="Poster.Print" xml:space="preserve">
+    <value>Друк</value>
+  </data>
+  <data name="Poster.PrintSize" xml:space="preserve">
+    <value>A5 · 148 × 210 мм · чорно-біле</value>
+  </data>
+  <data name="Poster.CodeOnly" xml:space="preserve">
+    <value>Лише код</value>
+  </data>
+  <data name="Poster.CodeOnlyFormats" xml:space="preserve">
+    <value>SVG · PNG</value>
+  </data>
+  <data name="Poster.CodeOnlyWhere" xml:space="preserve">
+    <value>для власного макета — у «Поділитися й вбудувати»</value>
+  </data>
+  <data name="Poster.PrintAction" xml:space="preserve">
+    <value>Друкувати</value>
+  </data>
+  <data name="Poster.PdfNote" xml:space="preserve">
+    <value>«Зберегти як PDF» — у вікні друку</value>
+  </data>
+  <data name="Poster.SheetLabel" xml:space="preserve">
+    <value>Аркуш плаката A5</value>
+  </data>
+  <data name="Poster.SheetTitle" xml:space="preserve">
+    <value>Запис на заняття</value>
+  </data>
+  <data name="Poster.SheetHint" xml:space="preserve">
+    <value>Наведіть камеру телефона — відкриється розклад і запис</value>
+  </data>
+  <data name="Poster.QrLabel" xml:space="preserve">
+    <value>QR-код запису: {0}</value>
+  </data>
+  <data name="Poster.SheetLinkHint" xml:space="preserve">
+    <value>камера не читає — наберіть адресу</value>
+  </data>
+  <data name="Poster.SheetFoot" xml:space="preserve">
+    <value>запис через FlowOS</value>
+  </data>
 </root>
