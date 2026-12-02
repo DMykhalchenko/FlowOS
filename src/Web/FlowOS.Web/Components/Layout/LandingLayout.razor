@@ -207,6 +207,38 @@
                     </div>
                 </nav>
             </div>
+            @* #11998 — from 1024px the footer is the line DeskLandingFooter draws (owner, 02.12): the legal words with the cookie manager and
+               «Контакти», the accounts under them, then a quiet line of the phone groups' links the line does not show. The four groups above
+               stay the phone's accordion and are not displayed here; the product links they hold are in the header from 1024px. *@
+            <nav class="lp-footer-line" aria-label="@Localizer["Home.FooterLinksLabel"]">
+                <div class="lp-footer-row">
+                    <a class="lp-link" href="@Href("/terms")">@Localizer["Home.FooterTermsShort"]</a>
+                    <a class="lp-link" href="@Href("/privacy")">@Localizer["Home.FooterPrivacyShort"]</a>
+                    <a class="lp-link" href="@Href("/offer")">@Localizer["Home.FooterOfferShort"]</a>
+                    <a class="lp-link" href="@Href("/refund-policy")">@Localizer["Home.FooterRefundsShort"]</a>
+                    @if (!string.IsNullOrWhiteSpace(Configuration["Analytics:Gtm:ContainerId"]))
+                    {
+                        <button type="button" class="lp-link" data-cc-open>@Localizer["Consent.ManagerTitle"]</button>
+                    }
+                    <a class="lp-link" href="@Href("/contacts")">@Localizer["Contacts.Title"]</a>
+                </div>
+                @if (SocialLinks.Value.Configured is { Count: > 0 } accounts)
+                {
+                    <div class="lp-footer-row">
+                        @foreach (var (label, url) in accounts)
+                        {
+                            <a class="lp-link" href="@url" target="_blank" rel="noopener noreferrer me">@label</a>
+                        }
+                    </div>
+                }
+                <div class="lp-footer-row lp-footer-row--quiet">
+                    <a class="lp-link" href="@Href("/#lp-faq-title")">@Localizer["Home.Faq"]</a>
+                    <a class="lp-link" href="@Href("/practitioners")">@Localizer["Home.Practitioners"]</a>
+                    <a class="lp-link" href="@Href("/guides")">@Localizer["Home.FooterGuides"]</a>
+                    <a class="lp-link" href="@Href("/bring-flowos")">@Localizer["Home.BringToCity"]</a>
+                    <a class="lp-link" href="@Href("/feedback")">@Localizer["Feedback.Title"]</a>
+                </div>
+            </nav>
             @* #5021 — LiqPay merchant requirement #9: their own brand mark on any site that processes
                payments through them. #5194 — the row reads the CONFIGURED acquirer (PlatformBilling:Provider,
                ADR-0020) rather than always showing LiqPay: no mark asset exists for any other acquirer yet
