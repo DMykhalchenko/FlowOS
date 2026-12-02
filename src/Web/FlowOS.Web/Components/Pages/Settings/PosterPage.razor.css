@@ -1,0 +1,224 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* #7632 — boards Poster (390) and DeskPoster (1440). Phone: the head, the line, the sheet at half size, the facts, «Друкувати» in the thumb
+   zone. From 1024 px: the sheet at 0.85 on the left, the line, the facts and «Друкувати» in a 420 px column on the right. */
+.pst-page {
+    display: grid;
+    grid-template-areas:
+        "head"
+        "intro"
+        "frame"
+        "facts";
+    padding: 0 20px 24px;
+    color: var(--sumi);
+}
+
+.pst-head {
+    grid-area: head;
+    display: grid;
+    grid-template-areas:
+        "back"
+        "title";
+}
+
+.pst-back {
+    grid-area: back;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 48px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.pst-h1 {
+    grid-area: title;
+    margin: 0;
+    font-family: var(--display);
+    font-size: 32px;
+    font-weight: 600;
+}
+
+.pst-intro,
+.pst-unavailable {
+    grid-area: intro;
+    margin: 6px 0 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+/* The sheet keeps its print size and is scaled for the screen: 148 × 210 mm × 0.5 is the board's 280 × 397 px frame. */
+.pst-frame {
+    grid-area: frame;
+    justify-self: center;
+    width: calc(148mm * 0.5);
+    height: calc(210mm * 0.5);
+    margin-top: 16px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: white;
+    box-shadow: 0 10px 30px color-mix(in srgb, var(--sumi) 18%, transparent);
+}
+
+.pst-scale {
+    width: 148mm;
+    height: 210mm;
+    transform: scale(0.5);
+    transform-origin: 0 0;
+}
+
+.pst-facts {
+    grid-area: facts;
+    margin-top: 14px;
+}
+
+.pst-fact {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    min-height: 48px;
+    padding: 6px 0;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.pst-fact--desk {
+    display: none;
+}
+
+.pst-fact-label {
+    width: 92px;
+    flex-shrink: 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.pst-fact-value {
+    flex: 1;
+    min-width: 0;
+}
+
+.pst-fact-main {
+    display: block;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+.pst-fact-sub {
+    display: block;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+/* Poster: «Друкувати» under the facts, the last thing on the page and so in the thumb zone once scrolled to. Not sticky: in the app shell the
+   page is taller than the board's 844 px, and a sticky key lay over the facts while the shell's dock covered its note (measured at 390). */
+.pst-action {
+    margin-top: 24px;
+}
+
+.pst-print {
+    width: 100%;
+    height: 56px;
+    border: 0;
+    border-radius: 28px;
+    background: var(--cta-fill);
+    color: var(--cta-ink);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--sumi) 12%, transparent);
+}
+
+.pst-print:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.pst-action-note {
+    margin: 8px 0 0;
+    text-align: center;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+@media (min-width: 1024px) {
+    .pst-page {
+        grid-template-areas:
+            "head head"
+            "frame intro"
+            "frame facts";
+        grid-template-columns: auto 420px;
+        grid-template-rows: auto auto 1fr;
+        column-gap: 56px;
+        justify-content: start;
+        padding: 0 40px 40px 0;
+    }
+
+    /* DeskPoster: «‹» before the title, «поділитися й вбудувати» under it. */
+    .pst-head {
+        grid-template-areas:
+            "back title"
+            "back sub";
+        grid-template-columns: auto 1fr;
+        column-gap: 10px;
+        align-items: center;
+        margin: 24px 0 18px;
+    }
+
+    .pst-back {
+        display: contents;
+    }
+
+    .pst-back-arrow {
+        grid-area: back;
+        font-size: 20px;
+        color: var(--sumi-3);
+    }
+
+    .pst-back-label {
+        grid-area: sub;
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--sumi-2);
+        text-transform: lowercase;
+    }
+
+    .pst-h1 {
+        font-size: 26px;
+        line-height: 1.1;
+    }
+
+    .pst-intro {
+        margin: 0 0 14px;
+        font-size: 15px;
+        line-height: 1.45;
+    }
+
+    .pst-frame {
+        justify-self: start;
+        width: calc(148mm * 0.85);
+        height: calc(210mm * 0.85);
+        margin-top: 0;
+    }
+
+    .pst-scale {
+        transform: scale(0.85);
+    }
+
+    .pst-facts {
+        margin-top: 0;
+    }
+
+    .pst-fact--desk {
+        display: flex;
+    }
+
+    .pst-action {
+        width: 260px;
+        margin-top: 22px;
+    }
+}

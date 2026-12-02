@@ -11263,4 +11263,61 @@
   <data name="Rewards.Icon.gamification" xml:space="preserve">
     <value>Game</value>
   </data>
+  <data name="Poster.Title" xml:space="preserve">
+    <value>A5 poster</value>
+  </data>
+  <data name="Poster.Back" xml:space="preserve">
+    <value>Share and embed</value>
+  </data>
+  <data name="Poster.Intro" xml:space="preserve">
+    <value>Hang it by the entrance or at the reception — a person points the camera and books.</value>
+  </data>
+  <data name="Poster.Unavailable" xml:space="preserve">
+    <value>The poster is not available: the space has no public page yet.</value>
+  </data>
+  <data name="Poster.LeadsTo" xml:space="preserve">
+    <value>Code leads to</value>
+  </data>
+  <data name="Poster.LeadsToMark" xml:space="preserve">
+    <value>source mark — utm_source=qr</value>
+  </data>
+  <data name="Poster.Print" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="Poster.PrintSize" xml:space="preserve">
+    <value>A5 · 148 × 210 mm · black and white</value>
+  </data>
+  <data name="Poster.CodeOnly" xml:space="preserve">
+    <value>Code only</value>
+  </data>
+  <data name="Poster.CodeOnlyFormats" xml:space="preserve">
+    <value>SVG · PNG</value>
+  </data>
+  <data name="Poster.CodeOnlyWhere" xml:space="preserve">
+    <value>for a layout of your own — in «Share and embed»</value>
+  </data>
+  <data name="Poster.PrintAction" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="Poster.PdfNote" xml:space="preserve">
+    <value>«Save as PDF» — in the print window</value>
+  </data>
+  <data name="Poster.SheetLabel" xml:space="preserve">
+    <value>A5 poster sheet</value>
+  </data>
+  <data name="Poster.SheetTitle" xml:space="preserve">
+    <value>Book a class</value>
+  </data>
+  <data name="Poster.SheetHint" xml:space="preserve">
+    <value>Point your phone camera — the schedule and booking open</value>
+  </data>
+  <data name="Poster.QrLabel" xml:space="preserve">
+    <value>Booking QR code: {0}</value>
+  </data>
+  <data name="Poster.SheetLinkHint" xml:space="preserve">
+    <value>camera does not read it — type the address</value>
+  </data>
+  <data name="Poster.SheetFoot" xml:space="preserve">
+    <value>booking via FlowOS</value>
+  </data>
 </root>

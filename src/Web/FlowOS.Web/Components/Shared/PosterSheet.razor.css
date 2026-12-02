@@ -1,0 +1,126 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* #7632 — board PosterSheet: A5 (148 × 210 mm), black on white in BOTH themes, because it is paper. CSS fixes 1 mm = 96 / 25.4 px, so
+   the board's 559 × 794 px sheet and its 302 px code ARE 148 × 210 mm and 80 mm; the rest keeps the board's pixel sizes. The plain
+   black and white keywords are deliberate: a theme token would invert in the dark theme, and an inverted code is not read by every camera. */
+.pst-sheet {
+    width: 148mm;
+    height: 210mm;
+    box-sizing: border-box;
+    padding: 44px 48px 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    background: white;
+    color: black;
+    font-family: var(--sans);
+}
+
+.pst-sheet p,
+.pst-sheet h2 {
+    margin: 0;
+}
+
+.pst-mark {
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    border: 2.5px solid black;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+/* Board PosterSheetLogo: the logo takes the same 64 px place, in a circle, drawn in black — the print is black and white. */
+.pst-mark--logo {
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+.pst-mark--logo img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    filter: grayscale(1) contrast(1.4);
+}
+
+.pst-sheet .pst-name {
+    max-width: 440px;
+    margin-top: 12px;
+    font-family: var(--display);
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.08;
+}
+
+/* Board PosterSheetLongName: two lines at 24 px, then «…»; the title, the code and the link never move. */
+.pst-sheet .pst-name--long {
+    font-size: 24px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.pst-sheet .pst-line {
+    margin-top: 6px;
+    font-size: 13px;
+}
+
+.pst-rule {
+    width: 100%;
+    height: 1px;
+    margin: 20px 0 0;
+    border: 0;
+    background: black;
+}
+
+.pst-sheet .pst-title {
+    margin-top: 22px;
+    font-family: var(--display);
+    font-size: 50px;
+    font-weight: 600;
+    line-height: 1.02;
+}
+
+.pst-sheet .pst-hint {
+    margin-top: 8px;
+    font-size: 15px;
+}
+
+/* 8 cm with its four-module quiet zone inside the viewBox (QrCodeSvg), so the white here IS that margin. */
+.pst-qr {
+    display: block;
+    flex-shrink: 0;
+    width: 80mm;
+    height: 80mm;
+    margin-top: 18px;
+    background: white;
+}
+
+.pst-qr path {
+    fill: black;
+}
+
+.pst-sheet .pst-link {
+    margin-top: 12px;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+.pst-sheet .pst-link-hint {
+    margin-top: 4px;
+    font-size: 12px;
+}
+
+.pst-sheet .pst-foot {
+    margin-top: auto;
+    font-size: 12px;
+}
