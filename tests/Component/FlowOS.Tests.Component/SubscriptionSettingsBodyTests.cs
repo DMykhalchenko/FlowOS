@@ -155,8 +155,6 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         var trialEnds = new DateTimeOffset(2099, 12, 8, 12, 0, 0, TimeSpan.Zero);
         _client.View = new SubscriptionBillingView(
             SubscriptionViewState.Trialing, trialEnds, null, null, null, null, false, true, CanBuyDuringTrial: true);
-        Rentals.Quota = new(1, 1);
-        Online.Answer = new FlowOS.Web.Scheduling.OnlineWeekQuota(1, true, default, 0);
 
         var cut = RenderBody(new TenantId(Guid.NewGuid()));
 
@@ -164,6 +162,9 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         Assert.Contains("The paid period starts on 8 December", cut.Find(".sub-trial-note").TextContent);
         Assert.DoesNotContain("No payment method added", cut.Markup);
         Assert.Contains("available", cut.Find("[data-unlimited=online-payments]").TextContent);
+        // Staging walk 02.12: while Pro is live the week's quota answers no limit; the rows must not depend on it.
+        Assert.Contains("without a limit", cut.Find("[data-unlimited=halls]").TextContent);
+        Assert.Contains("without a limit", cut.Find("[data-unlimited=online]").TextContent);
         Assert.Empty(cut.FindAll("[data-limit]"));
 
         var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
@@ -200,8 +201,6 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         var periodEnd = new DateTimeOffset(2099, 1, 15, 12, 0, 0, TimeSpan.Zero);
         _client.View = new SubscriptionBillingView(
             SubscriptionViewState.Active, null, periodEnd, null, "Visa", "50", false, true, CanExtend: true);
-        Rentals.Quota = new(1, 1);
-        Online.Answer = new FlowOS.Web.Scheduling.OnlineWeekQuota(1, true, default, 0);
 
         var cut = RenderBody(new TenantId(Guid.NewGuid()));
 
@@ -209,6 +208,9 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         Assert.Contains("Visa", cut.Find(".sub-card").TextContent);
         Assert.Empty(cut.FindAll("[data-testid=trial-no-card]"));
         Assert.Contains("available", cut.Find("[data-unlimited=online-payments]").TextContent);
+        // Staging walk 02.12: while Pro is live the week's quota answers no limit; the rows must not depend on it.
+        Assert.Contains("without a limit", cut.Find("[data-unlimited=halls]").TextContent);
+        Assert.Contains("without a limit", cut.Find("[data-unlimited=online]").TextContent);
 
         var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
