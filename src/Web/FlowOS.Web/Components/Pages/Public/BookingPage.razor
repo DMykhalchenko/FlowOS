@@ -69,6 +69,7 @@
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject FlowOS.Web.Booking.IBookingPersonalLinkClient PersonalLink
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject FlowOS.Web.Analytics.CheckoutConversionVisitor ConversionVisitor
 
 @* #7319 3b-2 — embedded over `/p`, the page above owns the title and the head. *@
 @if (ReturnHref is null)
@@ -2158,7 +2159,9 @@ else
                 // ReturnUrl pointed at /s/{slug}/classes, so a student who had just paid on a third-party
                 // site was dropped onto an ordinary list that said nothing about either the booking or
                 // the payment — silence at the exact moment they needed an answer.
-                ReturnUrl: $"{baseUrl}/s/{Slug}/book/{SlotId}?booked={held.BookingId}"), CancellationToken.None);
+                ReturnUrl: $"{baseUrl}/s/{Slug}/book/{SlotId}?booked={held.BookingId}",
+                // #11962 — the payer's consented analytics visitor, for the server-side purchase; null without consent.
+                Visitor: ConversionVisitor.Value), CancellationToken.None);
 
             _state = BookState.PayRedirect;
         }

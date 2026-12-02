@@ -1154,6 +1154,9 @@ builder.Services.AddScoped<IOutboxEventHandler, PosChargeCompletedHostNotificati
 // must never sit ahead of the money/receipt handlers above.
 builder.Services.AddScoped<OverSettledOrderActionItemWriter>();
 builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPaymentCompletedHandler>();
+// #11962 (layer 2) — a completed ONLINE payment of a consented checkout sent to GA4 as a purchase (owner ruling: LiqPay and monobank only).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Analytics.Ga4PurchaseOnPaymentCompletedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Analytics.Ga4PurchaseOnMonobankPaymentCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPaymentAcceptedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnMonobankPaymentCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPosChargeCompletedHandler>();
@@ -1619,6 +1622,11 @@ builder.Services.AddSingleton<FlowOS.Web.Booking.PublicBookingPhoneStandingRateL
 // use (HttpContext is gone by then). CircuitHandler registration is app-wide, not per-page.
 builder.Services.AddScoped<FlowOS.Web.Booking.PublicBookingCircuitClientIp>();
 builder.Services.AddScoped<FlowOS.Web.Geo.VisitorCityHint>();
+// #11962 — the checkout's consented analytics visitor, captured at circuit open (the checkout click has no HttpContext).
+builder.Services.AddScoped<FlowOS.Web.Analytics.CheckoutConversionVisitor>();
+builder.Services.AddScoped<
+    Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
+    FlowOS.Web.Analytics.CheckoutConversionVisitorCaptureHandler>();
 builder.Services.AddScoped<FlowOS.Web.Geo.IViewerProfileCityClient, FlowOS.Web.Geo.ViewerProfileCityClient>();
 builder.Services.AddScoped<
     Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,

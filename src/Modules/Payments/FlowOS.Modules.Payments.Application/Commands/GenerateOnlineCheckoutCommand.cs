@@ -30,7 +30,9 @@ public sealed record GenerateOnlineCheckoutCommand(
     bool SaveCard = false,
     string? ClientDisplayName = null,
     // #11046 — the acquirer the PAYER chose when the payee has both connected (board PayTwoOnline). Null is a caller with no chooser (a host's pay link, a walk-in): the payee's default as before.
-    PaymentProvider? Provider = null);
+    PaymentProvider? Provider = null,
+    // #11962 — the payer's consented analytics visitor (null without consent), passed to whichever acquirer takes the attempt.
+    ConversionVisitor? Visitor = null);
 
 // A discriminated result: LiqPay hands back a form-post payload (Data/Signature), monobank a hosted
 // checkout URL to redirect to. Exactly one of the two provider-specific halves is populated — which one is
@@ -75,7 +77,7 @@ public sealed class GenerateOnlineCheckoutHandler
                 new CreateMonobankInvoiceCommand(
                     command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description,
                     command.MonobankWebHookUrl, command.ReturnUrl, command.SaveCard,
-                    ClientDisplayName: command.ClientDisplayName, Payee: command.Payee),
+                    ClientDisplayName: command.ClientDisplayName, Payee: command.Payee, Visitor: command.Visitor),
                 cancellationToken).ConfigureAwait(false);
             return OnlineCheckoutResult.FromMonobank(monoResult);
         }
@@ -84,7 +86,7 @@ public sealed class GenerateOnlineCheckoutHandler
             new GenerateLiqPayCheckoutCommand(
                 command.TenantId, command.Payee, command.ClientId, command.OrderId, command.AmountKopecks,
                 command.Description, command.LiqPayCallbackUrl, command.ReturnUrl, command.SaveCard,
-                command.ClientDisplayName),
+                command.ClientDisplayName, command.Visitor),
             cancellationToken).ConfigureAwait(false);
         return OnlineCheckoutResult.FromLiqPay(liqPayResult);
     }

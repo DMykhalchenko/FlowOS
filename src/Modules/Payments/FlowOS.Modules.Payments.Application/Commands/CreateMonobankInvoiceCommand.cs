@@ -26,7 +26,9 @@ public sealed record CreateMonobankInvoiceCommand(
     // #5884 / DEC-094 rule 1 — the event's owner, mirroring GenerateLiqPayCheckoutCommand.Payee. Used only
     // when no order exists yet under this reference; null keeps the venue, which is right for the
     // tenant-admin charge endpoint (the only caller that has no event owner to name).
-    ConnectionOwner? Payee = null);
+    ConnectionOwner? Payee = null,
+    // #11962 — the payer's consented analytics visitor, kept on the attempt for the server-side conversion; null without consent.
+    ConversionVisitor? Visitor = null);
 
 public sealed record MonobankInvoiceResult(string PageUrl, Guid PaymentId, string InvoiceId);
 
@@ -129,6 +131,8 @@ public sealed class CreateMonobankInvoiceHandler
         var payment = Payment.Create(command.TenantId, order.Id, order.PayerFor(command.ClientId), providerOrderRef,
             command.AmountKopecks, command.Description, provider: PaymentProvider.Monobank,
             clientDisplayName: command.ClientDisplayName);
+        if (command.Visitor is { } visitor)
+            payment.RecordConversionVisitor(visitor);
         payment.AttachMonobankInvoice(new MonobankInvoiceId(invoiceId), pageUrl, DateTimeOffset.UtcNow);
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
 

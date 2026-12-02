@@ -25,7 +25,9 @@ public sealed record GenerateLiqPayCheckoutCommand(
     string CallbackUrl,
     string ReturnUrl,
     bool SaveCard = false,
-    string? ClientDisplayName = null);
+    string? ClientDisplayName = null,
+    // #11962 — the payer's consented analytics visitor, kept on the attempt for the server-side conversion; null without consent.
+    ConversionVisitor? Visitor = null);
 
 public sealed record LiqPayCheckoutResult(string Data, string Signature, Guid PaymentId);
 
@@ -145,6 +147,8 @@ public sealed class GenerateLiqPayCheckoutHandler
         var payment = Payment.Create(command.TenantId, order.Id, order.PayerFor(command.ClientId), providerOrderRef,
             command.AmountKopecks, command.Description, provider: PaymentProvider.LiqPay,
             clientDisplayName: command.ClientDisplayName);
+        if (command.Visitor is { } visitor)
+            payment.RecordConversionVisitor(visitor);
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
 
         // #4612 — the duplicate guard above is a READ, so two concurrent FIRST attempts for one booking
