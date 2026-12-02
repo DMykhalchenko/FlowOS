@@ -273,7 +273,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         // A studio that requires prepayment gets NO in-frame booking: no phone field, no submit key.
         Assert.Empty(cut.FindAll("input, button[type=submit]"));
         var link = cut.Find("a.bw-confirm");
-        Assert.Equal($"/s/sintez/book/{hatha.SlotId}", link.GetAttribute("href"));
+        Assert.Equal($"/s/sintez/book/{hatha.SlotId}?utm_source=button&utm_medium=flowos", link.GetAttribute("href"));
         Assert.Equal("_blank", link.GetAttribute("target"));
         Assert.Equal("noopener", link.GetAttribute("rel"));
         Assert.Equal("#c08a7a", link.QuerySelector("rect")!.GetAttribute("fill"));
@@ -302,7 +302,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         cut.Find(".bw-class").Click();
 
         var payOnline = cut.Find("a.bw-link");
-        Assert.Equal($"/s/sintez/book/{hatha.SlotId}", payOnline.GetAttribute("href"));
+        Assert.Equal($"/s/sintez/book/{hatha.SlotId}?utm_source=button&utm_medium=flowos", payOnline.GetAttribute("href"));
         Assert.Equal("_blank", payOnline.GetAttribute("target"));
     }
 
@@ -369,7 +369,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         cut.Find("#bw-form").Submit();
 
         Assert.Contains("tied to a FlowOS account with another way to sign in", cut.Markup);
-        Assert.Equal($"/s/sintez/book/{hatha.SlotId}", cut.Find("a.bw-confirm").GetAttribute("href"));
+        Assert.Equal($"/s/sintez/book/{hatha.SlotId}?utm_source=button&utm_medium=flowos", cut.Find("a.bw-confirm").GetAttribute("href"));
         Assert.Empty(cut.FindAll("input"));
 
         cut.Find("button.bw-link").Click();
@@ -483,7 +483,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=widget-taken]")));
         Assert.Contains("The last seat has just been taken", cut.Find("[data-testid=widget-taken]").TextContent);
         var queue = cut.Find("a.bw-confirm");
-        Assert.Equal($"/s/sintez/book/{hatha.SlotId}", queue.GetAttribute("href"));
+        Assert.Equal($"/s/sintez/book/{hatha.SlotId}?utm_source=button&utm_medium=flowos", queue.GetAttribute("href"));
         Assert.Equal("_blank", queue.GetAttribute("target"));
         Assert.Contains("Join the queue on the FlowOS site", queue.TextContent);
         Assert.Empty(cut.FindAll(".bw-error"));
@@ -786,8 +786,9 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         Assert.Equal($"/s/sintez/book/{hatha.SlotId}{expectedQuery}", cut.Find("a.bw-confirm").GetAttribute("href"));
     }
 
+    // DEC-341/342 (#7635) — with no campaign of the studio's own, the frame's booking says it came in by the button.
     [Fact]
-    public void ABookingInTheFrame_WithNoCampaignAndNoDeclaredSite_CarriesNoAttribution()
+    public void ABookingInTheFrame_WithNoCampaignOfTheStudios_IsMarkedAsTheButton()
     {
         var hatha = Class("Hatha", 1, 9, Olena, "Olena");
         var cut = RenderPage(WidgetFirstStep.Discipline, classes: hatha);
@@ -801,7 +802,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         cut.Find("#bw-form").Submit();
 
         cut.WaitForAssertion(() => Assert.Contains("You're booked", cut.Markup));
-        _booking.Received(1).BookAsync("sintez", hatha.SlotId, proof, "Olha", null, Arg.Any<CancellationToken>());
+        _booking.Received(1).BookAsync("sintez", hatha.SlotId, proof, "Olha", new AttributionInfo("button", "flowos", null, null, null, null), Arg.Any<CancellationToken>());
     }
 
     private void OpenedFrom(string zone) =>

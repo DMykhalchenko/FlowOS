@@ -269,7 +269,8 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var url = cut.Find("[data-testid='studio-url']").TextContent;
-            Assert.Contains(module.Invocations, i => i.Identifier == "copyText" && (string?)i.Arguments[0] == url);
+            // DEC-341 (#7635): the row shows the plain address, the clipboard gets it with the `link` entry-point mark.
+            Assert.Contains(module.Invocations, i => i.Identifier == "copyText" && (string?)i.Arguments[0] == url + "?utm_source=link&utm_medium=flowos");
             Assert.False(string.IsNullOrWhiteSpace(cut.Find(".ssb-url-live").TextContent));
         });
     }
