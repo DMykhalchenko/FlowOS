@@ -476,6 +476,39 @@ public sealed class FeedPageTests : FlowOSTestContext
     // #6198 (owner ruling) / DEC-108 — «Обране»'s followed PEOPLE never leave, period or not (#2820: a
     // followed person always renders, even class-less); only the followed studios' slot cards are
     // narrowed by the picker.
+    // #11967 (board FavoritesEmpty, D52-X55): «Обране» with nobody followed is not «your feed is empty» — it is one quiet row and a hint that names «Дії»,
+    // with no group headers. Following someone who is quiet keeps the old phrase path (#2781), so the state is keyed on WHO is followed, not on the rows.
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void Favorites_AtZero_SaysNobodyIsFollowed_OnlyWhenNobodyIs(bool followsAnyone, bool expectsStateZero)
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new EmptyFavoritesFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient(followsAnyone));
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(expectsStateZero ? "[data-testid=favorites-empty]" : ".fd-empty")));
+        Assert.Empty(cut.FindAll(".fd-fav-head"));
+        if (expectsStateZero)
+        {
+            Assert.Equal("Nothing in your favorites yet", cut.Find(".fd-fav-empty-line").TextContent);
+            Assert.Contains("«Actions» below", cut.Find(".fd-fav-empty-hint").TextContent, StringComparison.Ordinal);
+            Assert.DoesNotContain("Nothing in your feed yet.", cut.Markup, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Empty(cut.FindAll("[data-testid=favorites-empty]"));
+        }
+    }
+
     [Fact]
     public async Task PeriodScope_IsOffered_OnFavorites_ButNeverHidesTheFollowedPeople()
     {
@@ -1338,6 +1371,23 @@ public sealed class FeedPageTests : FlowOSTestContext
 
     // #6198 / DEC-108 — «Обране»'s picker narrows only the followed studio's slot card (ten days out,
     // outside «Тиждень»); the followed PERSON with no class must survive the same narrowing.
+    private sealed class EmptyFavoritesFeedStore : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
+                new FeedGroup(FeedGroupPolicy.FavoritesId, "Feed.GroupFavorites", AllowsCreate: false, FeedRole.Favorites,
+                    (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])),
+            ]);
+    }
+
     private sealed class FavoritesPeriodFeedStore : IActiveFeedStore
     {
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
@@ -1675,7 +1725,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             => Task.FromResult<FlowOS.Web.Practitioner.PractitionerCalendarConflictDto?>(null);
     }
 
-    private sealed class NullFollowClient : FlowOS.Web.Student.IFollowClient
+    private sealed class NullFollowClient(bool followsAnyone = false) : FlowOS.Web.Student.IFollowClient
     {
         public Task<bool> IsFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task SetFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
@@ -1683,7 +1733,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Task SetFollowingStudioAsync(PlatformActorId student, TenantId studio, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<bool> IsFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task SetFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
-        public Task<bool> FollowsAnyoneAsync(PlatformActorId follower, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<bool> FollowsAnyoneAsync(PlatformActorId follower, CancellationToken cancellationToken) => Task.FromResult(followsAnyone);
     }
 
     // #2276 — EventDetail's new host-only "Почати заняття" dock key needs this injected; the feed

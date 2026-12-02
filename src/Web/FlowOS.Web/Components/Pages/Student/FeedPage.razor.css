@@ -684,6 +684,27 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     padding-inline: 16px;
 }
 
+/* Board FavoritesEmpty (D52-X55, #11967): «Обране» at 0 — one quiet row with its rule, then a hint under it. */
+.fd-fav-empty {
+    margin: 14px 16px 0;
+}
+
+.fd-fav-empty-line {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    margin: 0;
+    border-bottom: 1px solid var(--line-1);
+    font: 14px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.fd-fav-empty-hint {
+    margin: 12px 0 0;
+    font: 13px/1.45 var(--sans);
+    color: var(--sumi-3);
+}
+
 .fd-fav-note {
     margin: 14px 16px 0;
     font-size: 13px;

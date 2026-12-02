@@ -309,6 +309,14 @@
             {
                 <FirstLaunchBlock />
             }
+            else if (FollowsNoOne)
+            {
+                @* Board FavoritesEmpty (D52-X55, D52-X55a, #11967): «Обране» is not a feed, so it does not say «Ваша стрічка ще порожня». One quiet row and a hint that names «Дії» in the dock; no group headers and no key. *@
+                <div class="fd-fav-empty" data-testid="favorites-empty">
+                    <p class="fd-fav-empty-line">@Localizer["Feed.Favorites.EmptyLine"]</p>
+                    <p class="fd-fav-empty-hint">@Localizer["Feed.Favorites.EmptyHint"]</p>
+                </div>
+            }
             else
             {
                 <div class="fd-empty">
@@ -3731,6 +3739,9 @@
     private bool ShowsEmptyAssist => _items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.RentLedger or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory);
 
     private AssistView? EmptyAssist => ShowsEmptyAssist ? ResolveAssist(FeedAssistContext.Empty) : null;
+
+    // «Обране» with nobody followed (or not yet known): its own state 0, board FavoritesEmpty. Following people who are quiet keeps the assist phrase «Зараз нічого немає» (#2781).
+    private bool FollowsNoOne => _active?.Role == FeedRole.Favorites && _emptyReason != FeedEmptyReason.HasSourcesButQuiet;
 
     // The cards whose title is a sentence about the cell, not a verb: it becomes the empty message and its key is the plain move.
     private static readonly HashSet<string> PhraseCards = ["FeedAssist.Favorites.QuietTitle", "FeedAssist.Practitioners.EmptyTitle"];
