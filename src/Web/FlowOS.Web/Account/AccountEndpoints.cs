@@ -770,7 +770,7 @@ public static class AccountEndpoints
         // #6673 — the intent rides along as the event's parameter; READ, not spent: the name gate below is
         // where it routes, and it is spent there.
         var intent = pending.InviteToken is null ? RegistrationIntentCookie.Read(ctx) : null;
-        return Results.Redirect(SignupCompleteEvent.AppendTo("/settings?active=profile&gate=new-account", intent));
+        return Results.Redirect(SignupCompleteEvent.ForNewAccount(ctx, "/settings?active=profile&gate=new-account", intent));
     }
 
     /// <summary>
@@ -2820,7 +2820,7 @@ public static class AccountEndpoints
         var intent = RegistrationIntentCookie.Take(ctx);
         var intentScreen = intent is { } known ? RegistrationIntentCookie.FirstScreen(known) : null;
         var firstScreen = returnUrl == AuthenticatedHome && intentScreen is not null ? intentScreen : returnUrl;
-        return Results.Redirect(SignupCompleteEvent.AppendTo(firstScreen, intent));
+        return Results.Redirect(SignupCompleteEvent.ForNewAccount(ctx, firstScreen, intent));
     }
 
     // Shared by both phone-signup redirect shapes below (caught in review, #5143 — was two independent

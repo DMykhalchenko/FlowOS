@@ -887,6 +887,14 @@ builder.Services.AddAnalyticsProjection(
 // handlers are registered unconditionally so that turning the key on is a configuration change and not a
 // deployment shape change — a handler that exists and does nothing is cheaper to reason about than a
 // registration that silently differs between stands.
+// #11962 — conversions counted from the server for visitors who consented (GA4 Measurement Protocol). Inert without
+// Analytics:Ga4:MeasurementId and the ApiSecret from the stand's secret store: TryCount answers false and the browser markers count.
+builder.Services.Configure<FlowOS.Web.Analytics.Ga4Options>(builder.Configuration.GetSection(FlowOS.Web.Analytics.Ga4Options.SectionName));
+// Sent on the shared IDeferredWork queue (#5249), never in the request.
+builder.Services.AddSingleton<FlowOS.Web.Analytics.IServerConversions, FlowOS.Web.Analytics.ServerConversions>();
+builder.Services.AddSingleton<FlowOS.Web.Analytics.Ga4ConversionSender>();
+builder.Services.AddHttpClient(FlowOS.Web.Analytics.Ga4ConversionSender.HttpClientName, http => http.Timeout = TimeSpan.FromSeconds(10));
+
 builder.Services.Configure<FlowOS.Web.SEO.IndexNow.IndexNowOptions>(
     builder.Configuration.GetSection(FlowOS.Web.SEO.IndexNow.IndexNowOptions.SectionName));
 builder.Services.AddHttpClient<FlowOS.Web.SEO.IndexNow.IIndexNowSubmitter, FlowOS.Web.SEO.IndexNow.IndexNowSubmitter>(

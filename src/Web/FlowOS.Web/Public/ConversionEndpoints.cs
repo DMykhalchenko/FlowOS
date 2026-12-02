@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.Modules.Platform.Application.Conversion;
 using FlowOS.Modules.Platform.Domain.Conversion;
 using FlowOS.Web.Account;
+using FlowOS.Web.Analytics;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -80,8 +81,14 @@ public static class ConversionEndpoints
             return Results.Redirect($"{Page}?done=1");
         }
 
-        return Results.Redirect($"{Page}?done=1");
+        // #11962 — counted from the server for a visitor who consented; the page is then told so and draws no browser marker,
+        // so the lead counts once. Otherwise the page's marker counts it, as before.
+        var counted = ctx.RequestServices.GetService<IServerConversions>()?.TryCount(
+            ctx, "generate_lead", new Dictionary<string, string> { ["source"] = "conversion_form" }) == true;
+        return Results.Redirect(counted ? $"{Page}?done=1&{CountedQuery}" : $"{Page}?done=1");
     }
+
+    internal const string CountedQuery = "counted=1";
 
     private static string BuildRequestErrorRedirect(
         IReadOnlyCollection<string> invalid, ConversionLeadRole? role, string spaceName, string city)

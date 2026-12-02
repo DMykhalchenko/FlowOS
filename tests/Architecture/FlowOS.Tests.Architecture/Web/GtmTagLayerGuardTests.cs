@@ -80,12 +80,12 @@ public sealed class GtmTagLayerGuardTests
     [Theory]
     // The taxonomy is emitted at the three surfaces the task names.
     // DEC-331 (K2, #7607): the app events left the GTM layer — only the marketing conversions are emitted here.
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Public/ConversionFormPage.razor", "data-track-event=\"generate_lead\"")]
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Public/ConversionFormPage.razor", "\"generate_lead\")")]
     [InlineData("src/Web/FlowOS.Web/Account/SignupCompleteEvent.cs", "fos_evt=signup_complete")]
     // #11954 — every door that creates an account appends the marker to its first screen, not only the phone door.
-    [InlineData("src/Web/FlowOS.Web/Account/AccountEndpoints.cs", "SignupCompleteEvent.AppendTo(")]
-    [InlineData("src/Web/FlowOS.Web/Telegram/TelegramSignInEndpoints.cs", "SignupCompleteEvent.AppendTo(")]
-    [InlineData("src/Web/FlowOS.Web/Booking/PublicVenuelessGuestRegisterEndpoints.cs", "SignupCompleteEvent.AppendTo(")]
+    [InlineData("src/Web/FlowOS.Web/Account/AccountEndpoints.cs", "SignupCompleteEvent.ForNewAccount(")]
+    [InlineData("src/Web/FlowOS.Web/Telegram/TelegramSignInEndpoints.cs", "SignupCompleteEvent.ForNewAccount(")]
+    [InlineData("src/Web/FlowOS.Web/Booking/PublicVenuelessGuestRegisterEndpoints.cs", "SignupCompleteEvent.ForNewAccount(")]
     public void ConversionEvent_IsEmittedAtSurface(string file, string marker)
     {
         Assert.Contains(marker, Read(file));
@@ -114,7 +114,8 @@ public sealed class GtmTagLayerGuardTests
     [Fact]
     public void TheMarketingConversionAndTheWorkspaceTileException_StayEmitted()
     {
-        Assert.Contains("data-track-event=\"generate_lead\"", Read("src/Web/FlowOS.Web/Components/Pages/Public/ConversionFormPage.razor"));
+        // #11962 — the marker is drawn unless the server already counted the lead (`counted=1`).
+        Assert.Contains("data-track-event=\"@(Counted ? null : \"generate_lead\")\"", Read("src/Web/FlowOS.Web/Components/Pages/Public/ConversionFormPage.razor"));
         Assert.Contains("data-track-click=\"workspace_tile_open\"", Read("src/Web/FlowOS.Web/Components/Shared/LauncherSheet.razor"));
     }
 
