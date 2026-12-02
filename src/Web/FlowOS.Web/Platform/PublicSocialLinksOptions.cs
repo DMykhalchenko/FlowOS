@@ -39,12 +39,24 @@ internal sealed class PublicSocialLinksOptions
 
     public string Instagram { get; set; } = string.Empty;
 
+    public string Threads { get; set; } = string.Empty;
+
+    public string YouTube { get; set; } = string.Empty;
+
     /// <summary>
     /// The configured accounts, in display order, as (label, absolute url) pairs. Empty when none is
-    /// configured, which is the state that makes the cluster render no social links at all.
+    /// configured, which is the state that makes the cluster render no social links at all. The order is
+    /// the boards' (#11943: <c>LandingPhoneFooterContacts</c>, <c>DeskLandingFooter</c>).
     /// </summary>
     internal IReadOnlyList<(string Label, string Url)> Configured =>
-        new[] { ("LinkedIn", LinkedIn), ("Facebook", Facebook), ("Instagram", Instagram) }
+        new[]
+        {
+            ("LinkedIn", LinkedIn),
+            ("Facebook", Facebook),
+            ("Instagram", Instagram),
+            ("Threads", Threads),
+            ("YouTube", YouTube),
+        }
             .Where(link => IsUsable(link.Item2))
             .ToArray();
 
