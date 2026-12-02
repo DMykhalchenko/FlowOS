@@ -51,7 +51,8 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 
 ### A change breaks test code the Web build never compiles — grep `tests/` for the OLD thing
 - **Cause / check:** the host does not compile `tests/**`; a hand-built DI names dependencies the compiler cannot see; a test reading a file by path has no `using` edge. Before the push grep ALL test projects for the old query, selector, key, `new TypeName`, `AddScoped<TheHandler>`, `Throws.*<BaseType>` (strict wants the three standard exception constructors, RCS1194) and `--include=*.csproj` for a copied file; a stylesheet edit runs the Component project; the strict SOLUTION build is CI's.
-- 2026-07-08 … 2026-11-25 · Tesseract, Brushka
+- **Again 2026-12-01 (#11918 reddened `main`):** removing `?phone=` from a redirect, I grepped `tests/` for `phase=code` and ran the classes whose names I knew; two Integration.Web tests that asserted `phone=` in the Location (`RegisterDefaultFacet…`, `RegistrationProvesThePhone…`) were in neither. Grep the OLD fragment itself (`phone=`) over `tests/Integration` AND `tests/Component`, read each hit, and run the whole project (`DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true`) before the first push.
+- 2026-07-08 … 2026-12-01 · Tesseract, Brushka
 
 ### A test run's COUNT is the tell — stale assembly, stale compile list, aborted host
 - **Cause / check:** the test project can hold an older Web assembly (compare DLL mtimes, `dotnet clean`); MSBuild lists Compile items when the project starts, so a file saved later is missing; the host can die mid-run. Read `Total:` against the last run's and re-run alone; no `Passed!` / `Failed!` line is no measurement; an edit after the last green run, or a branch switch under a background build, voids that result. A step's `$GITHUB_STEP_SUMMARY` is on the run page, not in `gh run view --log`.
