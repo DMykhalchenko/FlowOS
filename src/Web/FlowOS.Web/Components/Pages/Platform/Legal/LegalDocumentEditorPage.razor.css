@@ -58,7 +58,8 @@
     background: var(--take);
 }
 
-.le-pill-draft .le-dot {
+.le-pill-draft .le-dot,
+.le-pill-announced .le-dot {
     background: var(--sumi-3);
 }
 

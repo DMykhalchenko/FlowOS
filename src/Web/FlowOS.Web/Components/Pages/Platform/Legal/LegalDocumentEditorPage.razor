@@ -17,6 +17,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<LegalDocumentEditorPage> Logger
+@inject TimeProvider Clock
 
 @* Legal version editor (spec: docs/ui/pages/platform/legal/spec.md → «The editor»).
    A published version is IMMUTABLE — editing text somebody already consented to would silently
@@ -139,6 +140,31 @@ else
                     <span class="le-fld-hint">@Localizer["Legal.FieldChangeSummaryHint"]</span>
                 </label>
             }
+        }
+
+        @if (_version.Status == LegalDocumentStatus.Announced && _version.EffectiveFrom is { } announcedFrom)
+        {
+            @* #7558 (board PlatformLegalAnnounced): the version waits for its date; the one before stays in force until then. *@
+            <div class="le-langs" data-testid="le-effective-announced">
+                <span class="le-fld-label">@Localizer["Legal.EffectiveLabel"]</span>
+                <span class="le-langs-val">@LegalDate(announcedFrom)</span>
+                <span class="le-fld-hint">@string.Format(CultureInfo.CurrentCulture, Localizer["Legal.EffectiveAnnouncedHint"].Value, _version.Version - 1)</span>
+            </div>
+        }
+
+        @if (!readOnly && _version.Version > 1)
+        {
+            @* #7558 (board PlatformLegal, row «Набуде чинності»): empty publishes at once; a date at least 14 days ahead announces the version.
+               A first version has nothing to stay in force meanwhile, so it is never offered a date. *@
+            <div class="le-fld" data-testid="le-effective">
+                <FlowDateTimeField Name="le-effective"
+                                   DateOnlyMode="true"
+                                   Label="@Localizer["Legal.EffectiveLabel"]"
+                                   Min="@(EarliestAnnouncementDate().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "T00:00")"
+                                   Disabled="@_isMutating"
+                                   @bind-Value="EffectiveValue" />
+                <span class="le-fld-hint">@Localizer["Legal.EffectiveHint"]</span>
+            </div>
         }
 
         @if (!readOnly)
@@ -293,6 +319,32 @@ else
 
     // DEC-306: why the operator publishes; spent by the publish.
     private string? _reason;
+    private DateOnly? _effectiveDate;
+
+    // FlowDateTimeField speaks "yyyy-MM-ddTHH:mm"; in DateOnlyMode only the date half is read back.
+    private string? EffectiveValue
+    {
+        get => _effectiveDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + (_effectiveDate is null ? null : "T00:00");
+        set => _effectiveDate = DateOnly.TryParseExact(value?.Split('T')[0], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+    }
+
+    // A legal date is a day in Kyiv: «діє з 1 листопада» starts at its midnight there, whatever the operator's own clock says.
+    private static readonly TimeZoneInfo LegalZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
+
+    private DateOnly TodayInKyiv() => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Clock.GetUtcNow(), LegalZone).DateTime);
+
+    // The first day whose Kyiv midnight is at least 14 days after now (LegalDocument.MinimumAnnouncement).
+    private DateOnly EarliestAnnouncementDate() => TodayInKyiv().AddDays(LegalDocument.MinimumAnnouncement.Days + 1);
+
+    private DateTimeOffset? EffectiveFrom()
+    {
+        if (_effectiveDate is not { } day) return null;
+        var midnight = day.ToDateTime(TimeOnly.MinValue);
+        return new DateTimeOffset(midnight, LegalZone.GetUtcOffset(midnight));
+    }
+
+    private static string LegalDate(DateTimeOffset at) =>
+        TimeZoneInfo.ConvertTime(at, LegalZone).ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
 
     private async Task PublishAsync()
     {
@@ -305,10 +357,11 @@ else
             // The operator is read from the signed-in principal at the moment of the action, not cached at
             // load: the audit entry names whoever is at the keyboard when the document goes live.
             var state = await AuthenticationStateTask!;
-            _version = await LegalClient.PublishAsync(Id, OperatorContextFactory.From(state.User), _reason!, CancellationToken.None);
+            _version = await LegalClient.PublishAsync(Id, OperatorContextFactory.From(state.User), _reason!, EffectiveFrom(), CancellationToken.None);
             _reason = null;
+            _effectiveDate = null;
             Rebind();
-            _message = Localizer["Legal.PublishedNotice"];
+            _message = Localizer[_version.Status == LegalDocumentStatus.Announced ? "Legal.AnnouncedNotice" : "Legal.PublishedNotice"];
             _isSuccess = true;
         }
         catch (InvalidOperationException ex)
@@ -352,6 +405,7 @@ else
     {
         LegalDocumentStatus.Published => ("pub", Localizer["Legal.StatusPublished"].Value),
         LegalDocumentStatus.Superseded => ("old", Localizer["Legal.StatusSuperseded"].Value),
+        LegalDocumentStatus.Announced => ("announced", Localizer["Legal.StatusAnnounced"].Value),
         _ => ("draft", Localizer["Legal.StatusDraft"].Value),
     };
 

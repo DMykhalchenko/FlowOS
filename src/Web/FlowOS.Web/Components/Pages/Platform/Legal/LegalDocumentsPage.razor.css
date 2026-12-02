@@ -168,7 +168,8 @@
     background: var(--take);
 }
 
-.lg-pill-draft .lg-dot {
+.lg-pill-draft .lg-dot,
+.lg-pill-announced .lg-dot {
     background: var(--sumi-3);
 }
 

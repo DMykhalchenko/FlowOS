@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Web.Components.Pages.Platform.Legal;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Components;
@@ -29,9 +30,87 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
 {
     private readonly FakeLegalDocumentAdminClient _client = new();
 
+    // 2 December 2026, 10:00 in Kyiv: the first day a date can announce is 17 December (14 days on, then the next midnight).
+    private static readonly DateTimeOffset Now = new(2026, 12, 2, 8, 0, 0, TimeSpan.Zero);
+
     public LegalDocumentAuthoringPageTests()
     {
         Services.AddSingleton<ILegalDocumentAdminClient>(_client);
+        Services.AddSingleton<TimeProvider>(new FixedClock(Now));
+    }
+
+    // ── #7558: a date of effect, and the announced state (boards PlatformLegal «Набуде чинності», PlatformLegalAnnounced) ──
+
+    [Fact]
+    public async Task Editor_ALaterVersion_OffersADate_FromTheFirstDayTheRuleAllows_AndPublishesItAsKyivMidnight()
+    {
+        var draft = DraftWithBothLocales(2, changeSummary: "Що змінилося");
+        _client.Versions[LegalDocumentKind.PrivacyPolicy] = [draft];
+        var cut = RenderEditor(draft.Id);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=le-effective]")));
+
+        var field = cut.FindComponent<FlowDateTimeField>();
+        Assert.Equal("2026-12-17T00:00", field.Instance.Min);
+        Assert.True(field.Instance.DateOnlyMode);
+        await cut.InvokeAsync(() => field.Instance.ValueChanged.InvokeAsync("2027-01-01T00:00"));
+        cut.Find(".le-reason-in").Input("New retention period");
+        cut.Find("button.le-key-prim").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal([new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.FromHours(2))], _client.PublishDates));
+    }
+
+    [Fact]
+    public void Editor_ALaterVersionWithNoDate_PublishesAtOnce()
+    {
+        var draft = DraftWithBothLocales(2, changeSummary: "Що змінилося");
+        _client.Versions[LegalDocumentKind.PrivacyPolicy] = [draft];
+        var cut = RenderEditor(draft.Id);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=le-effective]")));
+
+        cut.Find(".le-reason-in").Input("Typo fixed");
+        cut.Find("button.le-key-prim").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal([(DateTimeOffset?)null], _client.PublishDates));
+    }
+
+    [Fact]
+    public void Editor_AFirstVersion_IsOfferedNoDate()
+    {
+        var draft = DraftWithBothLocales(1);
+        _client.Versions[LegalDocumentKind.PrivacyPolicy] = [draft];
+        var cut = RenderEditor(draft.Id);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.le-key-prim")));
+
+        Assert.Empty(cut.FindAll("[data-testid=le-effective]"));
+    }
+
+    [Fact]
+    public void Editor_AnAnnouncedVersion_IsReadOnly_AndSaysWhenItTakesEffectAndWhatStaysInForce()
+    {
+        var announced = DraftWithBothLocales(4) with { Status = LegalDocumentStatus.Announced, EffectiveFrom = new DateTimeOffset(2026, 12, 31, 22, 0, 0, TimeSpan.Zero) };
+        _client.Versions[LegalDocumentKind.PrivacyPolicy] = [announced];
+        var cut = RenderEditor(announced.Id);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=le-effective-announced]")));
+
+        var row = cut.Find("[data-testid=le-effective-announced]").TextContent;
+        Assert.Contains("1 January 2027", row);
+        Assert.Contains("v3 stays in force until this date", row);
+        Assert.Equal("Announced", cut.Find(".le-pill").TextContent.Trim());
+        Assert.Empty(cut.FindAll("button.le-key-prim"));
+        Assert.Empty(cut.FindAll(".le-reason-in"));
+        Assert.Empty(cut.FindAll("[data-testid=le-effective]"));
+    }
+
+    [Fact]
+    public void List_AnAnnouncedVersion_CarriesItsOwnPill_NotTheDraftOne()
+    {
+        _client.Versions[LegalDocumentKind.PrivacyPolicy] = [DraftWithBothLocales(4) with { Status = LegalDocumentStatus.Announced, EffectiveFrom = Now.AddDays(30) }, Published(3)];
+
+        var cut = RenderList();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".lg-pill-announced")));
+        Assert.Equal("Announced", cut.Find(".lg-pill-announced").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".lg-pill-draft"));
     }
 
     // ── list ────────────────────────────────────────────────────────────────
@@ -530,10 +609,12 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
         public List<(string Locale, string? ChangeSummary)> ChangeSummaries { get; } = [];
 
         public List<string> PublishReasons { get; } = [];
+        public List<DateTimeOffset?> PublishDates { get; } = [];
 
-        public Task<LegalDocumentVersionDto> PublishAsync(Guid id, OperatorContext @operator, string reason, CancellationToken ct)
+        public Task<LegalDocumentVersionDto> PublishAsync(Guid id, OperatorContext @operator, string reason, DateTimeOffset? effectiveFrom, CancellationToken ct)
         {
             PublishReasons.Add(reason);
+            PublishDates.Add(effectiveFrom);
             if (ThrowOnPublish is not null) throw ThrowOnPublish;
             var current = Versions.Values.SelectMany(v => v).First(v => v.Id == id);
             return Task.FromResult(current with { Status = LegalDocumentStatus.Published });

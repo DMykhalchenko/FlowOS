@@ -3691,6 +3691,21 @@
   <data name="Legal.StatusDraft" xml:space="preserve">
     <value>Чернетка</value>
   </data>
+  <data name="Legal.StatusAnnounced" xml:space="preserve">
+    <value>Оголошено</value>
+  </data>
+  <data name="Legal.EffectiveLabel" xml:space="preserve">
+    <value>Набуде чинності</value>
+  </data>
+  <data name="Legal.EffectiveHint" xml:space="preserve">
+    <value>Порожньо — одразу. Дата — не раніше ніж за 14 днів після публікації; до неї діє попередня версія.</value>
+  </data>
+  <data name="Legal.EffectiveAnnouncedHint" xml:space="preserve">
+    <value>до цієї дати діє v{0} · далі — автоматично</value>
+  </data>
+  <data name="Legal.AnnouncedNotice" xml:space="preserve">
+    <value>Версію оголошено. Вона набуде чинності у вказаний день.</value>
+  </data>
   <data name="Legal.StatusPublished" xml:space="preserve">
     <value>Опубліковано</value>
   </data>

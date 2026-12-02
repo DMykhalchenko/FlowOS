@@ -3691,6 +3691,21 @@
   <data name="Legal.StatusDraft" xml:space="preserve">
     <value>Draft</value>
   </data>
+  <data name="Legal.StatusAnnounced" xml:space="preserve">
+    <value>Announced</value>
+  </data>
+  <data name="Legal.EffectiveLabel" xml:space="preserve">
+    <value>Takes effect</value>
+  </data>
+  <data name="Legal.EffectiveHint" xml:space="preserve">
+    <value>Empty — at once. A date at least 14 days after publishing; the previous version stays in force until then.</value>
+  </data>
+  <data name="Legal.EffectiveAnnouncedHint" xml:space="preserve">
+    <value>v{0} stays in force until this date · then automatically</value>
+  </data>
+  <data name="Legal.AnnouncedNotice" xml:space="preserve">
+    <value>The version is announced. It takes effect on the given day.</value>
+  </data>
   <data name="Legal.StatusPublished" xml:space="preserve">
     <value>Published</value>
   </data>

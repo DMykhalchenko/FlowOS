@@ -3929,6 +3929,36 @@
   <data name="Legal.Previous" xml:space="preserve">
     <value>Попередні версії</value>
   </data>
+  <data name="Legal.TakesEffectFrom" xml:space="preserve">
+    <value>Діє з {0}</value>
+  </data>
+  <data name="Legal.Others" xml:space="preserve">
+    <value>Інші:</value>
+  </data>
+  <data name="Legal.InForceItem" xml:space="preserve">
+    <value>v{0} чинна</value>
+  </data>
+  <data name="Legal.Upcoming.Title" xml:space="preserve">
+    <value>Нова версія {0} діє з {1}.</value>
+  </data>
+  <data name="Legal.Upcoming.Summary" xml:space="preserve">
+    <value>Що зміниться: {0}</value>
+  </data>
+  <data name="Legal.Upcoming.Read" xml:space="preserve">
+    <value>Прочитати версію {0} →</value>
+  </data>
+  <data name="Legal.Upcoming.Note" xml:space="preserve">
+    <value>Погодитись можна при наступному записі — до {0} діє версія {1}.</value>
+  </data>
+  <data name="Legal.NotYet.Title" xml:space="preserve">
+    <value>Ця версія ще не діє.</value>
+  </data>
+  <data name="Legal.NotYet.Body" xml:space="preserve">
+    <value>До {0} діє версія {1}.</value>
+  </data>
+  <data name="Legal.NotYet.Link" xml:space="preserve">
+    <value>Чинна — версія {0} ›</value>
+  </data>
   <data name="Legal.PreviousItem" xml:space="preserve">
     <value>v{0}</value>
   </data>

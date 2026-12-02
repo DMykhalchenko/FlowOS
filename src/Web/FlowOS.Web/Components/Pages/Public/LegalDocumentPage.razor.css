@@ -47,6 +47,54 @@
     color: var(--sumi-2);
 }
 
+/* #7558 (DEC-324, boards PrivacyNext, LegalDeskNext) — the next version: an ochre plate under the version line, the note under it quiet. */
+.legal-next {
+    margin: 0.875rem 0 0;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--ouchre-line);
+    border-radius: 16px;
+    background: var(--ouchre-lo);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--sumi);
+}
+
+.legal-next-text {
+    margin: 0;
+    white-space: pre-line;
+}
+
+.legal-next-link {
+    display: inline-block;
+    margin-top: 0.5rem;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.legal-next-note {
+    margin: 0.5rem 0 0;
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: var(--sumi-3);
+}
+
+/* #7558 (boards LegalDocNextOpen, LegalDeskNextOpen) — the announced version opened early: the neutral plate of D52-X22. */
+.legal-notyet {
+    margin: 0 0 1.5rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid color-mix(in srgb, var(--sumi) 40%, transparent);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--sumi) 7%, transparent);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--sumi);
+}
+
+.legal-notyet a {
+    font-weight: 600;
+    color: var(--take-ink);
+}
+
 /* #7534 — the plate of what this version changes (board LegalDesk, «Нове у версії N»): a framed block, the take tint only on the line, so the text stays on paper. */
 .legal-changed {
     margin: 0 0 1.5rem;

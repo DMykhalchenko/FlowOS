@@ -3926,6 +3926,36 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Legal.Previous" xml:space="preserve">
     <value>Previous versions</value>
   </data>
+  <data name="Legal.TakesEffectFrom" xml:space="preserve">
+    <value>Takes effect on {0}</value>
+  </data>
+  <data name="Legal.Others" xml:space="preserve">
+    <value>Other versions:</value>
+  </data>
+  <data name="Legal.InForceItem" xml:space="preserve">
+    <value>v{0} in force</value>
+  </data>
+  <data name="Legal.Upcoming.Title" xml:space="preserve">
+    <value>Version {0} takes effect on {1}.</value>
+  </data>
+  <data name="Legal.Upcoming.Summary" xml:space="preserve">
+    <value>What changes: {0}</value>
+  </data>
+  <data name="Legal.Upcoming.Read" xml:space="preserve">
+    <value>Read version {0} →</value>
+  </data>
+  <data name="Legal.Upcoming.Note" xml:space="preserve">
+    <value>You can agree at your next booking — version {1} applies until {0}.</value>
+  </data>
+  <data name="Legal.NotYet.Title" xml:space="preserve">
+    <value>This version is not in force yet.</value>
+  </data>
+  <data name="Legal.NotYet.Body" xml:space="preserve">
+    <value>Version {1} applies until {0}.</value>
+  </data>
+  <data name="Legal.NotYet.Link" xml:space="preserve">
+    <value>In force — version {0} ›</value>
+  </data>
   <data name="Legal.PreviousItem" xml:space="preserve">
     <value>v{0}</value>
   </data>

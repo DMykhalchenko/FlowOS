@@ -60,6 +60,64 @@ public class GetPublishedLegalDocumentQueryTests
         Assert.Equal(Now.AddDays(-30), result.PreviousVersions![0].EffectiveFrom);
     }
 
+    // #7558 (DEC-324) — v1 in force, v2 announced for a date 20 days ahead.
+    private static GetPublishedLegalDocumentQueryHandler WithAnAnnouncedVersion()
+    {
+        var first = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(1), Now);
+        first.SetTranslation(LocaleCode.Create("uk"), "П1", new LegalBody("b"), Now);
+        first.SetTranslation(LocaleCode.Create("en"), "P1", new LegalBody("b"), Now);
+        first.Publish(Now.AddDays(-60), Now);
+        var second = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(2), Now);
+        second.SetTranslation(LocaleCode.Create("uk"), "П2", new LegalBody("b2"), Now, "Код у Telegram.");
+        second.SetTranslation(LocaleCode.Create("en"), "P2", new LegalBody("b2"), Now, "Code by Telegram.");
+        second.Publish(Now.AddDays(20), Now, previousVersionExists: true);
+        return new GetPublishedLegalDocumentQueryHandler(new InMemoryLegalDocumentRepository(first, second));
+    }
+
+    [Fact]
+    public async Task AnAnnouncedVersion_RidesOnTheVersionInForce_AsTheUpcomingOne()
+    {
+        var result = await WithAnAnnouncedVersion().HandleAsync(new GetPublishedLegalDocumentQuery(LegalDocumentKind.PrivacyPolicy, "en", "uk"), CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal(1, result.Version);
+        Assert.Null(result.InForceVersion);
+        Assert.Equal(new PublicLegalUpcomingDto(2, Now.AddDays(20), "Code by Telegram."), result.Upcoming);
+    }
+
+    [Fact]
+    public async Task TheAnnouncedVersionsNumber_OpensItsText_NamingTheVersionStillInForce()
+    {
+        var result = await WithAnAnnouncedVersion().HandleAsync(new GetPublishedLegalDocumentQuery(LegalDocumentKind.PrivacyPolicy, "uk", "uk", Version: 2), CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal((2, "П2", 1), (result.Version, result.Title, result.InForceVersion));
+        Assert.Equal([1], result.PreviousVersions!.Select(v => v.Version));
+        Assert.Null(result.Upcoming);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public async Task AnyOtherNumber_ServesTheVersionInForce(int asked)
+    {
+        var result = await WithAnAnnouncedVersion().HandleAsync(new GetPublishedLegalDocumentQuery(LegalDocumentKind.PrivacyPolicy, "uk", "uk", Version: asked), CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal((1, (int?)null), (result.Version, result.InForceVersion));
+        Assert.Equal(2, result.Upcoming!.Version);
+    }
+
+    [Fact]
+    public async Task WithNothingAnnounced_ThereIsNoUpcomingVersion()
+    {
+        var result = await HandlerFor(Published(("uk", "Політика приватності"))).HandleAsync(new GetPublishedLegalDocumentQuery(LegalDocumentKind.PrivacyPolicy, "uk", "uk", Version: 2), CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Null(result.Upcoming);
+        Assert.Null(result.InForceVersion);
+    }
+
     [Fact]
     public async Task TheFirstVersion_HasNoSummaryAndNoEarlierVersions()
     {

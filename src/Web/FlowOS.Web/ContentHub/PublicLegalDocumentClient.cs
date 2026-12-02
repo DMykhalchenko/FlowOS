@@ -8,7 +8,8 @@ namespace FlowOS.Web.ContentHub;
 
 public interface IPublicLegalDocumentClient
 {
-    Task<PublicLegalDocumentDto?> GetPublishedAsync(LegalDocumentKind kind, string locale, CancellationToken ct);
+    // `version` opens the announced version by its number before its date (#7558); null, or any other number, serves the version in force.
+    Task<PublicLegalDocumentDto?> GetPublishedAsync(LegalDocumentKind kind, string locale, CancellationToken ct, int? version = null);
 }
 
 // Resolves its handler from a fresh DI child scope instead of constructor-injecting it, so
@@ -23,14 +24,14 @@ public sealed class PublicLegalDocumentClient : IPublicLegalDocumentClient
         _scopeFactory = scopeFactory;
     }
 
-    public async Task<PublicLegalDocumentDto?> GetPublishedAsync(LegalDocumentKind kind, string locale, CancellationToken ct)
+    public async Task<PublicLegalDocumentDto?> GetPublishedAsync(LegalDocumentKind kind, string locale, CancellationToken ct, int? version = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetPublishedLegalDocumentQueryHandler>();
 
         // The default locale is supplied here rather than inside the handler: SupportedCultures is the
         // Web layer's to own, and a second copy in the Application layer is how the two drift apart.
-        var query = new GetPublishedLegalDocumentQuery(kind, locale, SupportedCultures.Default);
+        var query = new GetPublishedLegalDocumentQuery(kind, locale, SupportedCultures.Default, version);
         return await handler.HandleAsync(query, ct).ConfigureAwait(false);
     }
 }
