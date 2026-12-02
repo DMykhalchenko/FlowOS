@@ -70,6 +70,65 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         _rent.DidNotReceive().GetQuotaAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>());
     }
 
+    // #11972 (board TariffTrialBuy, owner choice 02.12) — a running no-card trial holds Pro and may still buy: the periods are
+    // offered, with the note that the paid period starts at the trial's end, and the state says it is a trial.
+    [Fact]
+    public void ANoCardTrial_IsOfferedThePeriods_WithThePaidPeriodStartingAtTheTrialEnd()
+    {
+        _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Trialing, new DateTimeOffset(2099, 12, 8, 12, 0, 0, TimeSpan.Zero), null, null, null, null, false, true,
+            CanBuyDuringTrial: true);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Contains("Monthly", visible);
+            Assert.Contains("Yearly", visible);
+            Assert.DoesNotContain("already have a subscription", visible);
+            Assert.Contains("starts on 8 December", cut.Find("[data-testid=trial-buy-note]").TextContent);
+            Assert.Equal("trial · until 8 December", cut.Find(".pc-state-note").TextContent.Trim());
+        });
+    }
+
+    // A trial that already has a card (or anything else holding Pro that may not buy) keeps the notice, not the periods.
+    [Fact]
+    public void ATrialThatMayNotBuy_KeepsTheAlreadySubscribedNotice()
+    {
+        _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Trialing, new DateTimeOffset(2099, 12, 8, 12, 0, 0, TimeSpan.Zero), null, null, "Visa", "50", false, true,
+            CanBuyDuringTrial: false);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("already have a subscription", string.Concat(cut.Nodes.Select(n => n.TextContent))));
+        Assert.Empty(cut.FindAll("#pc-plans"));
+        Assert.Empty(cut.FindAll("[data-testid=trial-buy-note]"));
+    }
+
+    // #11972 (board TariffExtendBuy, owner 02.12) — a live paid Pro is offered the periods to extend, each keyed «Extend», with the note
+    // that the period starts where the current one ends.
+    [Fact]
+    public void ALivePaidPro_IsOfferedThePeriodsToExtend_FromItsCurrentEnd()
+    {
+        _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Active, null, new DateTimeOffset(2099, 1, 15, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false, true,
+            CanExtend: true);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Contains("Yearly", visible);
+            Assert.DoesNotContain("already have a subscription", visible);
+            Assert.Contains("starts on 15 January", cut.Find("[data-testid=extend-note]").TextContent);
+            Assert.All(cut.FindAll("#pc-plans button"), b => Assert.Equal("Extend", b.TextContent.Trim()));
+            Assert.Empty(cut.FindAll("[data-testid=trial-buy-note]"));
+        });
+    }
+
     [Fact]
     public void Free_Shows_AllThreePurchasablePeriods_AndNoAlreadySubscribedNotice()
     {

@@ -111,9 +111,10 @@ public sealed class ReconcileBillingWebhookHandler
         BillingOrderReference order, BillingCallbackResult result,
         Subscription subscription, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        // #11972 — a trial bought during the trial starts its paid period at the trial's end (PaidPeriodStart);
-        // every other activation, renewal and conversion starts it now.
-        var periodEnd = subscription.PaidPeriodStart(now).AddMonths(subscription.Period.Months());
+        var periodEnd = now.AddMonths(subscription.Period.Months());
+        // #11972 (review of #11985) — a scheduler charge whose success lands AFTER an extension was completed adds its period after
+        // the time already paid (NextPeriodStart), never from now: otherwise two charges would buy one period.
+        var stackedEnd = subscription.NextPeriodStart(now).AddMonths(subscription.Period.Months());
 
         switch (order.Purpose)
         {
@@ -130,13 +131,23 @@ public sealed class ReconcileBillingWebhookHandler
                     subscription.Activate(now, periodEnd);
                 break;
 
+            // #11972 — an extension bought while Pro was live: save the card, then the new period starts where the current one
+            // ends at this moment (CompleteExtension). Only a Trialing or Active row; anything else is acknowledged without a
+            // transition, like every out-of-state callback here. A failed extension changes nothing: Pro stays as it was.
+            case BillingChargePurpose.Extension when result.Outcome == BillingChargeOutcome.Success
+                && subscription.Status is SubscriptionStatus.Trialing or SubscriptionStatus.Active:
+                var extensionCard = await SavePaymentMethodAsync(order.Subject, result, now, cancellationToken).ConfigureAwait(false);
+                subscription.AttachPaymentMethod(extensionCard, now);
+                subscription.CompleteExtension(now);
+                break;
+
             // A renewal success advances the paid period; a failure enters dunning. Both accept only an
             // Active or PastDue subscription — a renewal callback for any other state is a late/out-of-order
             // event, acknowledged without transitioning.
             case BillingChargePurpose.Renewal when subscription.Status
                 is SubscriptionStatus.Active or SubscriptionStatus.PastDue:
                 if (result.Outcome == BillingChargeOutcome.Success)
-                    subscription.Renew(now, periodEnd, periodEnd);
+                    subscription.Renew(now, stackedEnd, stackedEnd);
                 else
                     subscription.RecordChargeFailure(now, Dunning);
                 break;
@@ -147,9 +158,17 @@ public sealed class ReconcileBillingWebhookHandler
             // conversion charge once TrialEndsAt<=now.
             case BillingChargePurpose.Conversion when subscription.Status == SubscriptionStatus.Trialing:
                 if (result.Outcome == BillingChargeOutcome.Success)
-                    subscription.Activate(now, periodEnd);
+                    subscription.Activate(now, stackedEnd);
                 else
                     subscription.ExpireTrial(now);
+                break;
+
+            // #11972 (review of #11985) — the conversion was in flight while an extension of the same trial completed and made the
+            // row Active. The conversion charge was taken, so its period is granted after the extended one; a failed one changes
+            // nothing (the extension already paid).
+            case BillingChargePurpose.Conversion when subscription.Status == SubscriptionStatus.Active
+                && result.Outcome == BillingChargeOutcome.Success:
+                subscription.Renew(now, stackedEnd, stackedEnd);
                 break;
 
                 // A failed capture (trial untouched, subject can retry the convert-CTA) and any out-of-state

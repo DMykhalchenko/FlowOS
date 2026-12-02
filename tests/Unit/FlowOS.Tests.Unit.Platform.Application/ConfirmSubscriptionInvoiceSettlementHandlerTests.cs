@@ -71,6 +71,36 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandlerTests
         Assert.Empty(subscription.DomainEvents.OfType<SubscriptionActivated>());
     }
 
+    // #11972 (owner ruling 4, 02.12) — an invoice paid while time is left adds its period after that time, not from today:
+    // a trial from its end, a paid period from its end.
+    [Fact]
+    public async Task AnInvoicePaidDuringATrial_StartsThePaidPeriodAtTheTrialEnd()
+    {
+        var subscription = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-1), TimeSpan.FromDays(14));
+        var trialEnd = subscription.TrialEndsAt!.Value;
+        var invoiceId = subscription.IssueInvoice("INV-T", 150000, Now);
+        var handler = new ConfirmSubscriptionInvoiceSettlementHandler(new FakeSubscriptionRepository(subscription), new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
+
+        await handler.HandleAsync(
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context, "paid per bank statement"), Now, CancellationToken.None);
+
+        Assert.Equal(trialEnd.AddMonths(1), subscription.CurrentPeriodEndsAt);
+    }
+
+    [Fact]
+    public async Task ARenewalInvoicePaidEarly_KeepsTheDaysLeft()
+    {
+        var subscription = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-60), TimeSpan.FromDays(14));
+        subscription.Activate(Now.AddDays(-30), Now.AddDays(5));
+        var invoiceId = subscription.IssueInvoice("INV-EARLY", 150000, Now);
+        var handler = new ConfirmSubscriptionInvoiceSettlementHandler(new FakeSubscriptionRepository(subscription), new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
+
+        await handler.HandleAsync(
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context, "paid per bank statement"), Now, CancellationToken.None);
+
+        Assert.Equal(Now.AddDays(5).AddMonths(1), subscription.CurrentPeriodEndsAt);
+    }
+
     // DoD: "повторное подтверждение не удлиняет период дважды".
     [Fact]
     public async Task ARepeatConfirmation_IsRefused_AndDoesNotAdvanceThePeriodAgain()

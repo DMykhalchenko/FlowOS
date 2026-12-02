@@ -46,6 +46,9 @@ public sealed record SubscriptionTrialExpired(
 // period end; a receipt consumer (#334) and revenue metrics (#347) subscribe to this later.
 public sealed record SubscriptionRenewed(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At, DateTimeOffset CurrentPeriodEndsAt);
+// #11972 — a live Pro was extended in advance: the new period starts where the previous one ended.
+public sealed record SubscriptionExtended(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, BillingPeriod Period, DateTimeOffset CurrentPeriodEndsAt, DateTimeOffset At);
 
 // A recurring charge failed (#3180). DunningAttempt is the running failure count; the dunning worker
 // reacts to schedule the next retry or, once the limit is reached, the subject is already Suspended.

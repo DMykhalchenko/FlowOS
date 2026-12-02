@@ -182,6 +182,14 @@
     color: var(--sumi-2);
 }
 
+/* Board TariffTrialBuy (#11972): one plain note above the periods of a trial that buys now. */
+.pc-trial-note {
+    margin: 10px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
 .pc-sec {
     display: flex;
     justify-content: space-between;

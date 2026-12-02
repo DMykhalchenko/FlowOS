@@ -389,3 +389,19 @@
 .sub-withpro { margin-top: 16px; }
 .sub-unlimited { padding: 6px 0; }
 .sub-unlimited-n { color: var(--take-ink); font-weight: 700; }
+
+/* Board TariffTrial (#11972): the trial's «Картку не додано» is a row with its rule, then one plain note. */
+.sub-trial-card {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line-1);
+    font-size: 16px;
+}
+
+.sub-trial-note {
+    margin: 10px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}

@@ -124,9 +124,12 @@ public sealed record SubscriptionBillingView(
     // is nullable). Trailing, defaulted parameter so every pre-existing positional call site (fakes, tests)
     // predating this field keeps compiling unchanged.
     SignerIdentityView? SignerIdentity = null,
-    // #11972 — a running trial with no card may buy Pro now (Subscription.CanBuyDuringTrial); the paid period then
+    // #11972 — a running trial may buy Pro now (Subscription.CanBuyDuringTrial); the paid period then
     // starts at TrialEndsAt. The plans page offers the periods and «Підписка» the key only when this is true.
-    bool CanBuyDuringTrial = false);
+    bool CanBuyDuringTrial = false,
+    // #11972 (owner, 02.12) — any live Pro that may buy a period in advance (Subscription.CanExtend): a trial, with or without a
+    // card, or a paid subscription. The paid-subscription surfaces read it (boards TariffExtend, TariffExtendBuy).
+    bool CanExtend = false);
 
 // Flat projection of Subscription.SignerIdentity (SigningIdentity) for the «Особа, що підписує» section —
 // pre-fills the form so a second save is an edit, never a blind re-entry (#6084).
@@ -258,7 +261,8 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
             subscription.SignerIdentity is { } signer
                 ? new SignerIdentityView(signer.FullName, signer.Role, signer.TaxIdentifier)
                 : null,
-            subscription.CanBuyDuringTrial(now));
+            subscription.CanBuyDuringTrial(now),
+            subscription.CanExtend(now));
     }
 
     public Task<SignerIdentityResult> SetSignerIdentityForPractitionerAsync(

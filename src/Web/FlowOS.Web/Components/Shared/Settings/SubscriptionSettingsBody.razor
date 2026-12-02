@@ -135,11 +135,41 @@ else
                         <span class="sub-card-tail">•• @last</span>
                     </div>
                 }
+                else if (BuysDuringTrial(view) && view.TrialEndsAt is { } trialEnds)
+                {
+                    @* Board TariffTrial (#11972, owner choice 02.12): the trial can buy now, and the paid period starts where it ends. *@
+                    <div class="sub-trial-card" data-testid="trial-no-card">@Shared["Subscription.Trial.NoCard"]</div>
+                    <p class="sub-trial-note">@string.Format(Shared["Subscription.Trial.BuyHint"].Value, DayMonth(trialEnds))</p>
+                }
                 else
                 {
                     <p class="sub-muted">@Shared["Subscription.NoCard"]</p>
                 }
+                @if (Extends(view) && ExtendFrom(view) is { } extendFrom)
+                {
+                    @* Board TariffExtend (#11972, owner 02.12: «якщо Pro діє, його можна продовжити»): a live Pro buys the next period in advance. *@
+                    <p class="sub-trial-note" data-testid="extend-note">@string.Format(Shared["Subscription.Extend.Hint"].Value, DayMonth(extendFrom))</p>
+                }
             </section>
+
+            @if ((BuysDuringTrial(view) || Extends(view)) && _limits.Count > 0)
+            {
+                <section class="sub-grp" aria-label="@Shared["Tariff.WithPro"]">
+                @* Board TariffTrial (#11972): under «Спосіб оплати», the trial already holds Pro, so only what Pro gives is listed — no week's usage. *@
+                <div class="sub-grp-head sub-withpro"><span class="lbl">@Shared["Tariff.WithPro"]</span><span class="rule" aria-hidden="true"></span></div>
+                @foreach (var row in _limits)
+                {
+                    <div class="sub-limit-line sub-unlimited" data-unlimited="@row.Key">
+                        <span>@Shared[row.LabelKey]</span>
+                        <span class="sub-unlimited-n">@Shared["Tariff.Unlimited"]</span>
+                    </div>
+                }
+                <div class="sub-limit-line sub-unlimited" data-unlimited="online-payments">
+                    <span>@Shared["Tariff.OnlinePayments"]</span>
+                    <span class="sub-unlimited-n">@Shared["Tariff.Available"]</span>
+                </div>
+                </section>
+            }
 
             @* #6084 — «Особа, що підписує». Rendered whenever the subject holds a subscription, BEFORE any
                signing request exists — the two outbox handlers that open one have no live user to ask, so
@@ -261,6 +291,20 @@ else
     // so the way back in there is the public comparison — the same split PaymentsSettingsBody makes (#6556).
     private string UpgradeHref => Tenant is null ? "/pricing" : "/admin/settings/billing/plans";
 
+    // #11972 — a space's running no-card trial may buy Pro now (board TariffTrial). Not a teacher's: there is no surface where a
+    // teacher buys Pro yet, so a key would lead nowhere; that gap is filed on its own (see the PR).
+    private bool BuysDuringTrial(SubscriptionBillingView view) => Tenant is not null && view.CanBuyDuringTrial && view.CardLast is null;
+
+    // #11972 (owner, 02.12) — any other live Pro of a space that may buy a period in advance (board TariffExtend): a paid subscription,
+    // a carded trial, Pro granted for a term. Not PastDue and not a grant free for good — the view's CanExtend already says so.
+    private bool Extends(SubscriptionBillingView view) => Tenant is not null && view.CanExtend && !BuysDuringTrial(view);
+
+    // Where the new period would start: the end of the trial or of the paid period.
+    private static DateTimeOffset? ExtendFrom(SubscriptionBillingView view)
+        => view.State == SubscriptionViewState.Trialing ? view.TrialEndsAt : view.CurrentPeriodEndsAt;
+
+    private static string DayMonth(DateTimeOffset at) => at.ToString("d MMMM", System.Globalization.CultureInfo.CurrentCulture);
+
     private SubscriptionBillingView? _view;
     private BodyState _state = BodyState.Loading;
     private bool _confirmingCancel;
@@ -314,6 +358,16 @@ else
                 await LoadLimitsAsync();
                 EnterDock();
             }
+            else if (_view is { } trial && BuysDuringTrial(trial))
+            {
+                await LoadLimitsAsync();
+                EnterDock(Shared["Tariff.BuyDuringTrial"].Value);
+            }
+            else if (_view is { } live && Extends(live))
+            {
+                await LoadLimitsAsync();
+                EnterDock(Shared["Tariff.Extend"].Value);
+            }
         }
     }
 
@@ -347,14 +401,14 @@ else
     }
 
     // Board Tariff: the one key of the dock is «Активувати Pro», the way to the plans the subject can open (a space — the Host page, a teacher — the public comparison).
-    private void EnterDock()
+    private void EnterDock(string? label = null)
     {
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty,
             SaveLabel: string.Empty,
             OnClose: () => { },
             CloseLabel: string.Empty,
-            Keys: [new DockKey(Shared["Tariff.Activate"].Value, "check", EventCallback.Factory.Create(this, () => Nav.NavigateTo(UpgradeHref)), DockKeyKind.Primary)]));
+            Keys: [new DockKey(label ?? Shared["Tariff.Activate"].Value, "check", EventCallback.Factory.Create(this, () => Nav.NavigateTo(UpgradeHref)), DockKeyKind.Primary)]));
     }
 
     public void Dispose()

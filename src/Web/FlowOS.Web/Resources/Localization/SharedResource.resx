@@ -5879,4 +5879,25 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.D.Rewards" xml:space="preserve">
     <value>Rewards</value>
   </data>
+  <data name="Tariff.BuyDuringTrial" xml:space="preserve">
+    <value>Get Pro</value>
+  </data>
+  <data name="Tariff.OnlinePayments" xml:space="preserve">
+    <value>Online payments</value>
+  </data>
+  <data name="Tariff.Available" xml:space="preserve">
+    <value>available</value>
+  </data>
+  <data name="Subscription.Trial.NoCard" xml:space="preserve">
+    <value>No card added</value>
+  </data>
+  <data name="Subscription.Trial.BuyHint" xml:space="preserve">
+    <value>Get Pro so it does not stop on {0}. The paid period starts on {0}, when the trial ends.</value>
+  </data>
+  <data name="Tariff.Extend" xml:space="preserve">
+    <value>Extend Pro</value>
+  </data>
+  <data name="Subscription.Extend.Hint" xml:space="preserve">
+    <value>Pro can be extended in advance. The new period starts on {0}, when the current one ends, and the next charge moves by the same term.</value>
+  </data>
 </root>

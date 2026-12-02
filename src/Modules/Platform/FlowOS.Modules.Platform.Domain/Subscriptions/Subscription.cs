@@ -83,11 +83,10 @@ public sealed class Subscription : IHasDomainEvents
     // with no card, the convert-CTA collects it); a confirmed method is the precondition for auto-renewal.
     public BillingPaymentMethodId? PaymentMethodId { get; private set; }
 
-    // #11972 — a no-card trial bought DURING the trial (owner choice 02.12): the paid period starts where the trial
-    // ends, so no trial day is lost. Set by BeginTrialConversion, read by the capture callback, cleared by the
-    // transitions that end the attempt (Activate, ExpireTrial, BeginResubscription). Null for every other purchase:
-    // a brand-new subject's one-day bridge trial is NOT a trial to keep, so its paid period starts at the capture.
-    public DateTimeOffset? PaidPeriodStartsAt { get; private set; }
+    // #11972 — the period a subject chose when it bought Pro while Pro was live (owner, 02.12: «якщо Pro діє, його можна
+    // продовжити»). Set by BeginExtension, read and cleared by CompleteExtension when the capture succeeds. The period is not
+    // applied before the money arrives, so an abandoned checkout never changes what the next renewal charges.
+    public BillingPeriod? PendingExtensionPeriod { get; private set; }
 
     // The in-flight-charge marker (#3212). A recurring charge is ISSUED by the scheduler but its
     // authoritative result arrives LATER on the webhook — between the two a crash, a re-sweep, or a lost
@@ -255,7 +254,7 @@ public sealed class Subscription : IHasDomainEvents
 
         Status = SubscriptionStatus.Active;
         TrialEndsAt = null;
-        PaidPeriodStartsAt = null;
+        PendingExtensionPeriod = null;
         CurrentPeriodEndsAt = currentPeriodEndsAt;
         // Arm the first renewal at the paid-period end. Without this an activated subject sits Active with
         // NextChargeAt null, so the renewal sweep (Active + NextChargeAt<=now) never fires and the FIRST
@@ -267,6 +266,67 @@ public sealed class Subscription : IHasDomainEvents
         ClearInFlightCharge();
         AdvanceDiscountPeriod(now);
         _domainEvents.Add(new SubscriptionActivated(Id, Subject, Plan, now));
+    }
+
+    // #11972 — may this subject buy a period now although Pro is live? The owner's rule of 02.12: a trial (with a card or
+    // without) or a paid subscription can be extended in advance. Not PastDue (the debt is paid first, ruling 1), not a
+    // subscription granted free for good (nothing to extend, ruling 3), and not while a charge is in flight.
+    public bool CanExtend(DateTimeOffset now)
+        => Status is SubscriptionStatus.Trialing or SubscriptionStatus.Active
+           && GrantsPro(now)
+           && ChargeInitiatedAt is null
+           && Discount is not { IsFullComp: true, RemainingPeriods: null };
+
+    // The trial half of CanExtend, which the surfaces word differently («Оформити Pro» rather than «Продовжити Pro»).
+    public bool CanBuyDuringTrial(DateTimeOffset now) => Status == SubscriptionStatus.Trialing && CanExtend(now);
+
+    // #11972 — where a period paid now begins: the end of the live trial or paid period, never earlier than now (ruling 4 of
+    // 02.12: the time already paid for is not thrown away). Every other state starts now.
+    public DateTimeOffset NextPeriodStart(DateTimeOffset now)
+    {
+        var currentEnd = Status switch
+        {
+            SubscriptionStatus.Trialing => TrialEndsAt,
+            SubscriptionStatus.Active => CurrentPeriodEndsAt,
+            _ => null,
+        };
+        return currentEnd is { } end && end > now ? end : now;
+    }
+
+    // #11972 — the purchase of a period while Pro is live. Nothing a subject sees changes until the capture succeeds:
+    // the period is only remembered.
+    public void BeginExtension(BillingPeriod period, DateTimeOffset now)
+    {
+        if (!CanExtend(now))
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+
+        PendingExtensionPeriod = period;
+    }
+
+    // #11972 — the capture of an extension succeeded. The new period starts where the current one ends at THIS moment
+    // (the trial end, or CurrentPeriodEndsAt), never earlier than now: if a renewal or the trial conversion landed while
+    // the checkout was open, both periods are paid and both are kept. The next charge moves to the new end, and a
+    // scheduled cancellation is removed — the subject has just paid to stay (ruling 2).
+    public void CompleteExtension(DateTimeOffset now)
+    {
+        if (Status is not (SubscriptionStatus.Trialing or SubscriptionStatus.Active))
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+
+        var period = PendingExtensionPeriod ?? Period;
+        var newEnd = NextPeriodStart(now).AddMonths(period.Months());
+        Period = period;
+        PendingExtensionPeriod = null;
+
+        if (Status == SubscriptionStatus.Trialing)
+        {
+            Activate(now, newEnd);
+            return;
+        }
+
+        CurrentPeriodEndsAt = newEnd;
+        NextChargeAt = newEnd;
+        CancelRequested = false;
+        _domainEvents.Add(new SubscriptionExtended(Id, Subject, period, newEnd, now));
     }
 
     // #5364 — a LAPSED subject buys again. Suspend/ExpireTrial already promise the row is "data preserved,
@@ -282,31 +342,6 @@ public sealed class Subscription : IHasDomainEvents
     // other activation goes through. Cancelled is included for a second, mechanical reason: AttachPaymentMethod
     // refuses a Cancelled row outright, so a resubscription that left the status alone would take the money
     // and then silently fail to attach the card.
-    // #11972 — may this subject buy Pro now although Pro is live? Only a trial that is still running, has no card
-    // and no charge in flight: an armed or carded trial already converts at its end through the scheduler.
-    public bool CanBuyDuringTrial(DateTimeOffset now)
-        => Status == SubscriptionStatus.Trialing
-           && TrialEndsAt is { } ends && now < ends
-           && PaymentMethodId is null
-           && ChargeInitiatedAt is null;
-
-    // #11972 — the purchase during a trial. It changes nothing a subject sees: the row stays Trialing and Pro stays
-    // live until the capture callback activates it. It records the chosen period and where the paid period will
-    // start (the trial's end), which the capture callback reads.
-    public void BeginTrialConversion(BillingPeriod period, DateTimeOffset now)
-    {
-        if (!CanBuyDuringTrial(now))
-            throw new InvalidOperationException("platform.subscription.invalid_transition");
-
-        Period = period;
-        PaidPeriodStartsAt = TrialEndsAt;
-    }
-
-    // Where a paid period that is activated now begins: the end of a trial bought during the trial, never earlier
-    // than now (a capture that lands after the trial ended starts the period at the capture).
-    public DateTimeOffset PaidPeriodStart(DateTimeOffset now)
-        => PaidPeriodStartsAt is { } start && start > now ? start : now;
-
     public void BeginResubscription(BillingPeriod period, DateTimeOffset now)
     {
         if (GrantsPro(now))
@@ -315,7 +350,7 @@ public sealed class Subscription : IHasDomainEvents
         Status = SubscriptionStatus.Suspended;
         Period = period;
         TrialEndsAt = null;
-        PaidPeriodStartsAt = null;
+        PendingExtensionPeriod = null;
         CurrentPeriodEndsAt = null;
         CancelledAt = null;
         CancelRequested = false;
@@ -403,7 +438,7 @@ public sealed class Subscription : IHasDomainEvents
 
         Status = SubscriptionStatus.Suspended;
         TrialEndsAt = null;
-        PaidPeriodStartsAt = null;
+        PendingExtensionPeriod = null;
         NextChargeAt = null;
         // A failed trial-conversion charge (Smith ruling A: no paid grace for a never-paid card) lands here
         // too, so resolve its in-flight marker (#3212).
@@ -511,6 +546,14 @@ public sealed class Subscription : IHasDomainEvents
     // retry" one atomic decision on the same increment.
     public void RecordChargeFailure(DateTimeOffset now, DunningPolicy policy)
     {
+        // #11972 (review of #11985) — a renewal that was in flight while an extension completed: the time is already paid ahead, so
+        // its failure is not a debt. The charge is resolved and nothing else changes; the next charge stays at the extended end.
+        if (Status == SubscriptionStatus.Active && CurrentPeriodEndsAt is { } paidUntil && paidUntil > now)
+        {
+            ClearInFlightCharge();
+            return;
+        }
+
         if (Status is not (SubscriptionStatus.Active or SubscriptionStatus.PastDue))
             throw new InvalidOperationException("platform.subscription.invalid_transition");
         if (policy.MaxAttempts <= 0 || policy.RetryDelays.Count < policy.MaxAttempts - 1)
