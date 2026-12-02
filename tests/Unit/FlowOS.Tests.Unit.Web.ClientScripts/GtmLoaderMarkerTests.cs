@@ -1,0 +1,97 @@
+using Jint;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Web.ClientScripts;
+
+/// #11958 — the declarative [data-track-event] markers of gtm-loader.js, executed as the SHIPPED JavaScript against a
+/// minimal DOM stub. The conversion form's success state is prerendered and then drawn again by the interactive circuit
+/// as a new node: one state, one event. A reload or a back/forward return draws a state already counted.
+///
+/// What this covers: how many pushes reach the dataLayer. What it cannot: GTM and GA4 themselves — that is the live check.
+public sealed class GtmLoaderMarkerTests
+{
+    private const string Stub = """
+        var window = this;
+        var navType = 'navigate';
+        var performance = { getEntriesByType: function (t) { return t === 'navigation' ? [{ type: navType }] : []; } };
+        window.location = { pathname: '/bring-flowos', search: '?done=1', href: 'https://flowos.test/bring-flowos?done=1' };
+        window.addEventListener = function () { };
+        class El {
+            constructor(attrs) { this.attributes = []; this.nodeType = 1; for (var k in attrs) this.setAttribute(k, attrs[k]); }
+            hasAttribute(n) { return this.attributes.some(function (a) { return a.name === n; }); }
+            getAttribute(n) { var a = this.attributes.find(function (x) { return x.name === n; }); return a ? a.value : null; }
+            setAttribute(n, v) { if (!this.hasAttribute(n)) this.attributes.push({ name: n, value: v }); }
+            matches(s) { return s === '[data-track-event]' && this.hasAttribute('data-track-event'); }
+            querySelectorAll() { return []; }
+        }
+        var page = [];
+        var observer = null;
+        class MutationObserver { constructor(fn) { observer = fn; } observe() { } }
+        var document = {
+            readyState: 'complete',
+            body: {},
+            head: { appendChild: function () { } },
+            querySelector: function () { return null; },
+            addEventListener: function () { },
+            querySelectorAll: function () { return page.filter(function (e) { return e.hasAttribute('data-track-event') && !e.hasAttribute('data-tracked'); }); }
+        };
+        function marker(source) { return new El({ 'data-track-event': 'generate_lead', 'data-track-source': source || 'conversion_form' }); }
+        function circuitRedraws(el) { observer([{ type: 'childList', addedNodes: [el] }]); }
+        function leads() { return window.dataLayer.filter(function (e) { return e && e.event === 'generate_lead'; }).length; }
+        """;
+
+    [Fact]
+    public void ThePrerenderedSuccessState_RedrawnByTheCircuit_CountsOnce()
+    {
+        var js = Load("navigate", "page.push(marker());");
+        js.Execute("circuitRedraws(marker());");
+
+        Assert.Equal(1, js.Evaluate("leads()").AsNumber());
+    }
+
+    [Theory]
+    [InlineData("reload")]
+    [InlineData("back_forward")]
+    public void AReturnToTheSuccessPage_CountsNothing_EvenAfterTheCircuitRedraws(string navType)
+    {
+        var js = Load(navType, "page.push(marker());");
+        js.Execute("circuitRedraws(marker());");
+
+        Assert.Equal(0, js.Evaluate("leads()").AsNumber());
+    }
+
+    // The control for the two above: a state that is NOT the one already drawn still fires, so the dedupe is by
+    // state and not a blanket refusal of a second event.
+    [Fact]
+    public void ADifferentState_AppearingLater_StillCounts()
+    {
+        var js = Load("navigate", "page.push(marker());");
+        js.Execute("circuitRedraws(marker('another_surface'));");
+
+        Assert.Equal(2, js.Evaluate("leads()").AsNumber());
+    }
+
+    private static Engine Load(string navType, string seed)
+    {
+        var engine = new Engine();
+        engine.Execute(Stub);
+        engine.Execute($"navType = '{navType}';");
+        engine.Execute(seed);
+        engine.Execute(File.ReadAllText(Find("src/Web/FlowOS.Web/wwwroot/js/gtm-loader.js")));
+        return engine;
+    }
+
+    private static string Find(string relative)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            var candidate = Path.Combine(dir.FullName, relative.Replace('/', Path.DirectorySeparatorChar));
+            if (File.Exists(candidate))
+                return candidate;
+            dir = dir.Parent;
+        }
+
+        throw new FileNotFoundException($"{relative} not found above {AppContext.BaseDirectory}");
+    }
+}
