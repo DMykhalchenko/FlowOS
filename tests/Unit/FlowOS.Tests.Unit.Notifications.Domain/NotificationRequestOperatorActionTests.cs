@@ -44,9 +44,9 @@ public sealed class NotificationRequestOperatorActionTests
     }
 
     [Fact]
-    public void DiscardByOperator_StopsTheDeliveryForGood_AndStampsIt()
+    public void DiscardByOperator_StampsTheRow_AndLeavesItATerminalFailure()
     {
-        var n = Failed(willRetry: true);
+        var n = Failed();
 
         n.DiscardByOperator(Operator, "Клієнт видалив акаунт", Now);
 
@@ -58,16 +58,21 @@ public sealed class NotificationRequestOperatorActionTests
         Assert.Equal("Клієнт видалив акаунт", e.Reason);
     }
 
-    [Fact]
-    public void DiscardByOperator_DropsTheCapturedAddress_AsAnyTerminalFailureDoes()
+    // Tesseract's review of #11951: a row the dispatcher will retry may be loaded by the sweep in the same instant, and the row has no
+    // concurrency token — so the operator acts only once the dispatcher has given up.
+    [Theory]
+    [InlineData(OperatorAction.Retry)]
+    [InlineData(OperatorAction.Discard)]
+    public void ARowStillBeingRetried_IsRefused(OperatorAction action)
     {
-        var n = Failed(NotificationChannel.Email, willRetry: true,
-            parameters: new Dictionary<string, string> { [NotificationParameterKeys.RecipientAddress] = "a@example.com", ["Name"] = "Олена" });
+        var n = Failed(willRetry: true);
 
-        n.DiscardByOperator(Operator, "Скринька не існує", Now);
+        var ex = Assert.Throws<InvalidOperationException>(() => Act(n, action, "reason"));
 
-        Assert.False(n.Parameters.ContainsKey(NotificationParameterKeys.RecipientAddress));
-        Assert.Equal("Олена", n.Parameters["Name"]);
+        Assert.Equal("notification.retry_pending", ex.Message);
+        Assert.Equal(NotificationDeliveryStatus.Failed, n.Status);
+        Assert.Null(n.DiscardedAtUtc);
+        Assert.Empty(n.DomainEvents);
     }
 
     [Theory]
@@ -139,17 +144,6 @@ public sealed class NotificationRequestOperatorActionTests
 
         Assert.Equal("notification.retry_content_gone", ex.Message);
         Assert.Equal(NotificationDeliveryStatus.Failed, n.Status);
-    }
-
-    [Fact]
-    public void RetryByOperator_OfAPushThatStillHasItsLines_IsAllowed()
-    {
-        var n = Failed(NotificationChannel.WebPush, willRetry: true,
-            parameters: new Dictionary<string, string> { [NotificationParameterKeys.PushTitle] = "T", [NotificationParameterKeys.PushBody] = "B" });
-
-        n.RetryByOperator(Operator, "reason", Now);
-
-        Assert.Equal(NotificationDeliveryStatus.Requested, n.Status);
     }
 
     // After a retry the dispatcher records the next attempt as usual: a new key, the count moves on.

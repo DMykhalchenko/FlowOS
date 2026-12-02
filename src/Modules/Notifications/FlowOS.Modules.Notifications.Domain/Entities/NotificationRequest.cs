@@ -276,15 +276,14 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
         AddDomainEvent(new NotificationRetriedByOperator(TenantIdOrNull, Id, Channel, operatorId, why, now));
     }
 
-    /// <summary>DEC-305 «Відкинути»: no further attempt, and the row leaves the operator's list. The in-app record is untouched.</summary>
+    /// <summary>DEC-305 «Відкинути»: a failed delivery with no attempt coming leaves the operator's list. The in-app record is untouched.</summary>
     public void DiscardByOperator(PlatformActorId operatorId, string reason, DateTimeOffset now)
     {
         var why = RequireOperatorReason(reason);
         RequireOperatorActionable();
 
-        WillRetry = false;
+        // The row is already terminal (no retry coming, address dropped by MarkFailed); the stamp is the whole change.
         DiscardedAtUtc = now;
-        ForgetRecipientAddress();
         AddDomainEvent(new NotificationDiscardedByOperator(TenantIdOrNull, Id, Channel, operatorId, why, now));
     }
 
@@ -296,6 +295,12 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
     {
         if (Status != NotificationDeliveryStatus.Failed || DiscardedAtUtc is not null || IsErased)
             throw new InvalidOperationException("notification.not_failed");
+
+        // A row the dispatcher will retry is still its own: the sweep may load it in the same instant, and with no concurrency token
+        // on this row one of the two writes would silently overwrite the other (Tesseract's review of #11951). The operator acts once
+        // the dispatcher has given up.
+        if (WillRetry)
+            throw new InvalidOperationException("notification.retry_pending");
     }
 
     /// <summary>

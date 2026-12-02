@@ -335,6 +335,7 @@ public static class DomainErrorCodes
         public const string OperatorReasonRequired = "notification.operator_reason_required";
         public const string NotFailed = "notification.not_failed";
         public const string RetryContentGone = "notification.retry_content_gone";
+        public const string RetryPending = "notification.retry_pending";
         public const string QuietHoursUnknownPassThrough = "notification.quiet_hours_unknown_pass_through";
         public const string QuietHoursInvalidTimeZone = "notification.quiet_hours_invalid_timezone";
         public const string TenantIdNotApplicableForStudioLessRequest = "notification.tenant_id_not_applicable_for_studioless_request";
