@@ -186,12 +186,12 @@ public sealed class MainLayoutInboxBellTests : FlowOSTestContext
         Assert.DoesNotContain("flow-shell--convo", cut.Find(".flow-shell").ClassName);
     }
 
-    private sealed class FixedUser(ClaimsPrincipal user) : AuthenticationStateProvider
+    internal sealed class FixedUser(ClaimsPrincipal user) : AuthenticationStateProvider
     {
         public override Task<AuthenticationState> GetAuthenticationStateAsync() => Task.FromResult(new AuthenticationState(user));
     }
 
-    private sealed class FakeConversations : IConversationsClient
+    internal sealed class FakeConversations : IConversationsClient
     {
         public Task<ConversationsResult<IReadOnlyList<ChatSearchHit>>> SearchAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, Guid conversationId, string? text, CancellationToken cancellationToken) =>
             Task.FromResult(ConversationsResult<IReadOnlyList<ChatSearchHit>>.Success([]));
