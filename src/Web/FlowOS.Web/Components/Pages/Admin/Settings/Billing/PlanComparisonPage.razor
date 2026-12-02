@@ -106,7 +106,7 @@
     {
         <div aria-busy="true"><FlowSkeleton Lines="3" /></div>
     }
-    else if (_holdsPro)
+    else if (_holdsPro && !_buysDuringTrial)
     {
         @* Pro is live right now (Active, PastDue, or a trial still inside its window) — nothing here to
            purchase; the billing account (state, card, invoices) is the «Підписка» settings tab, not this
@@ -137,6 +137,11 @@
     }
     else
     {
+        @if (_buysDuringTrial && _trialEndsAt is { } trialEnds)
+        {
+            @* Board TariffTrialBuy (#11972, owner choice 02.12): a running no-card trial buys now, and the paid period starts where the trial ends. *@
+            <p class="pc-trial-note" data-testid="trial-buy-note">@Localizer["Plans.TrialBuyNote", DayMonth(trialEnds)]</p>
+        }
         <div id="pc-plans" class="pc-plans" aria-label="@Localizer["Plans.PurchaseAria"]">
             @foreach (var option in PurchasableOptions)
             {
@@ -227,6 +232,9 @@
     // double-purchase on its own, so the recoverable side of an unknown is the one that still lets a paying
     // subject reach checkout.
     private bool _holdsPro;
+    // #11972 — Pro is live through a trial that may still buy (no card, nothing in flight): the periods are offered anyway.
+    private bool _buysDuringTrial;
+    private DateTimeOffset? _trialEndsAt;
     private DateTimeOffset? _proUntil;
     private FlowOS.Modules.Leasing.Application.Queries.RentableHallQuotaDto? _halls;
     private FlowOS.Web.Scheduling.OnlineWeekQuota? _online;
@@ -258,6 +266,8 @@
             var view = await SubscriptionClient.GetForTenantAsync(_tenantId.Value, CancellationToken.None);
             _holdsPro = view.GrantsPro;
             _proUntil = view.CurrentPeriodEndsAt ?? view.TrialEndsAt;
+            _buysDuringTrial = view.CanBuyDuringTrial;
+            _trialEndsAt = view.TrialEndsAt;
         }
         catch (Exception ex)
         {
@@ -299,7 +309,11 @@
 
     private string UsedOf(int used, int? limit) => limit is { } max ? Localizer["Plans.UsedOf", used, max].Value : used.ToString(CultureInfo.CurrentCulture);
 
-    private string ProUntilText => _proUntil is { } until ? Localizer["Plans.StateProUntil", until.ToString("d", CultureInfo.CurrentCulture)].Value : string.Empty;
+    private string ProUntilText => _buysDuringTrial && _trialEndsAt is { } trialEnds
+        ? Localizer["Plans.StateProTrialUntil", DayMonth(trialEnds)].Value
+        : _proUntil is { } until ? Localizer["Plans.StateProUntil", until.ToString("d", CultureInfo.CurrentCulture)].Value : string.Empty;
+
+    private static string DayMonth(DateTimeOffset at) => at.ToString("d MMMM", CultureInfo.CurrentCulture);
 
     // Board Tariff: the dock's one key «Активувати Pro» leads to the purchase cards below; there is none for a subject that already holds Pro.
     private void SyncDock()

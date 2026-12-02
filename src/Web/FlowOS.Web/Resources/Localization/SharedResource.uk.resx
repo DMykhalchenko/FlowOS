@@ -5852,4 +5852,19 @@ Email: {Email}
   <data name="Menu.D.Rewards" xml:space="preserve">
     <value>Нагороди</value>
   </data>
+  <data name="Tariff.BuyDuringTrial" xml:space="preserve">
+    <value>Оформити Pro</value>
+  </data>
+  <data name="Tariff.OnlinePayments" xml:space="preserve">
+    <value>Онлайн-оплата</value>
+  </data>
+  <data name="Tariff.Available" xml:space="preserve">
+    <value>доступна</value>
+  </data>
+  <data name="Subscription.Trial.NoCard" xml:space="preserve">
+    <value>Картку не додано</value>
+  </data>
+  <data name="Subscription.Trial.BuyHint" xml:space="preserve">
+    <value>Оформіть Pro, щоб він не зупинився {0}. Оплачений період почнеться {0}, коли закінчиться пробний.</value>
+  </data>
 </root>

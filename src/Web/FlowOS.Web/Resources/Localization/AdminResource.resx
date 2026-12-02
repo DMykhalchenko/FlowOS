@@ -11320,4 +11320,10 @@
   <data name="Poster.SheetFoot" xml:space="preserve">
     <value>booking via FlowOS</value>
   </data>
+  <data name="Plans.StateProTrialUntil" xml:space="preserve">
+    <value>trial · until {0}</value>
+  </data>
+  <data name="Plans.TrialBuyNote" xml:space="preserve">
+    <value>Choose a period. The paid period starts on {0}, when the trial ends, so no trial days are lost.</value>
+  </data>
 </root>

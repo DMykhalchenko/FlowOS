@@ -147,6 +147,51 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         Assert.Null(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current);
     }
 
+    // #11972 (board TariffTrial, owner choice 02.12) — a space's running no-card trial is told how to keep Pro, sees what Pro
+    // gives, and gets the key «Get Pro» to the plans page. The trial end is a fixed instant far ahead, so the test does not age.
+    [Fact]
+    public async Task ASpacesNoCardTrial_ShowsHowToKeepPro_AndTheKeyToBuyIt()
+    {
+        var trialEnds = new DateTimeOffset(2099, 12, 8, 12, 0, 0, TimeSpan.Zero);
+        _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Trialing, trialEnds, null, null, null, null, false, true, CanBuyDuringTrial: true);
+        Rentals.Quota = new(1, 1);
+        Online.Answer = new FlowOS.Web.Scheduling.OnlineWeekQuota(1, true, default, 0);
+
+        var cut = RenderBody(new TenantId(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() => Assert.Equal("No card added", cut.Find("[data-testid=trial-no-card]").TextContent));
+        Assert.Contains("The paid period starts on 8 December", cut.Find(".sub-trial-note").TextContent);
+        Assert.DoesNotContain("No payment method added", cut.Markup);
+        Assert.Contains("available", cut.Find("[data-unlimited=online-payments]").TextContent);
+        Assert.Empty(cut.FindAll("[data-limit]"));
+
+        var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
+        var key = Assert.Single(dock.Current!.Keys!);
+        Assert.Equal("Get Pro", key.Label);
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+        Assert.EndsWith("/admin/settings/billing/plans", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // A trial that cannot buy (a card is on file, or a teacher's trial, which has no purchase surface yet) keeps the old state:
+    // the plain «no payment method» line and no key.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void ATrialThatCannotBuyHere_KeepsThePlainLine_AndNoKey(bool studio, bool canBuy)
+    {
+        _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Trialing, new DateTimeOffset(2099, 12, 8, 12, 0, 0, TimeSpan.Zero), null, null, null, null, false, true,
+            CanBuyDuringTrial: canBuy);
+
+        var cut = RenderBody(studio ? new TenantId(Guid.NewGuid()) : null);
+
+        cut.WaitForAssertion(() => Assert.Contains("sub-muted", cut.Markup));
+        Assert.Empty(cut.FindAll("[data-testid=trial-no-card]"));
+        Assert.Null(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current);
+    }
+
     [Fact]
     public void LimitsReadFailure_HidesTheSection_ItIsNotTheErrorState()
     {
