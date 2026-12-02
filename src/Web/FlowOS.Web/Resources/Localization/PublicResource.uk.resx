@@ -2470,6 +2470,12 @@
   <data name="FeedAssist.Student.FindTitle" xml:space="preserve">
     <value>Знайти практиків і простори</value>
   </data>
+  <data name="Feed.Favorites.EmptyLine" xml:space="preserve">
+    <value>Ви ще ні за ким не стежите</value>
+  </data>
+  <data name="Feed.Favorites.EmptyHint" xml:space="preserve">
+    <value>Знайдіть заняття через «Дії» внизу й натисніть «В обране» на сторінці викладача чи простору — їхні заняття зʼявляться в Календарі.</value>
+  </data>
   <data name="FeedAssist.Favorites.QuietTitle" xml:space="preserve">
     <value>Зараз нічого немає</value>
   </data>

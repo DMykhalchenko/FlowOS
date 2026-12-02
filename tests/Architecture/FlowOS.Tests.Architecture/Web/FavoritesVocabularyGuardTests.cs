@@ -41,6 +41,7 @@ public sealed class FavoritesVocabularyGuardTests
         ["EventFollower."] = "board EventFollower, ratified 2026-10-22 with «стежити» — #10471",
         ["Home.StudentBlock4Text"] = "board LandingStudent, owner 2026-11-14: «Стежте за викладачами» — #10471",
         ["Feed.Favorites.CalendarNote"] = "board Favorites: «за ким ви стежите» — #10471",
+        ["Feed.Favorites.EmptyLine"] = "board FavoritesEmpty, owner 2026-12-02 (D52-X55): «Ви ще ні за ким не стежите» — #10471",
     };
 
     private static bool IsAllowed(string key) => Allowed.Keys.Any(a => a.EndsWith('.') ? key.StartsWith(a, StringComparison.Ordinal) : key == a);
