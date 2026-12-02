@@ -79,6 +79,7 @@ values render from the aggregate — never a hard-coded literal in the component
 
 - **The banner.** While a version is announced and not yet in force, the header carries under the version line an ochre plate: «Нова версія N діє з <date>.», «Що зміниться: <its ChangeSummary>» in the reader's language, the link «Прочитати версію N →», and under the plate «Погодитись можна при наступному записі — до <date> діє версія N−1.» Agreeing happens by booking (D28-B3/B4, layers 2–4 of #7558).
 - **The announced text.** `?version=N` with the announced number opens that version before its date: its own title, body and table of contents, the line «Версія N · діє з <date>», «Інші: vN−1 чинна · …» (the version in force links back to the page), and in place of «Нове у версії» the neutral plate «Ця версія ще не діє. До <date> діє версія N−1. Чинна — версія N−1 ›». The page is `noindex`. Any other number, or none, serves the version in force; previous versions by number are #7534 (D52-X22).
+- **Dates are Kyiv days.** Every date on the page, shown and in a `datetime` attribute, is read in `Europe/Kyiv`: a version takes effect at Kyiv midnight, which is the evening before in UTC.
 - **Where it comes from.** `PublicLegalDocumentDto.Upcoming` (number, date, summary) and `InForceVersion` (set only on the announced version opened by number), from `GetPublishedLegalDocumentQuery(…, Version)`.
 
 ## Behaviour
