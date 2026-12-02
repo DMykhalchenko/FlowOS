@@ -3,6 +3,9 @@
     <ProjectReference Include="..\FlowOS.Modules.ContentHub.Domain\FlowOS.Modules.ContentHub.Domain.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\FlowOS.BuildingBlocks.Application\FlowOS.BuildingBlocks.Application.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>

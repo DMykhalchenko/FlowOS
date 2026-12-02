@@ -37,6 +37,13 @@ internal sealed class InMemoryLegalDocumentRepository : ILegalDocumentRepository
     public Task<LegalDocument?> FindPublishedAsync(LegalDocumentKind kind, CancellationToken ct) =>
         Task.FromResult(_documents.SingleOrDefault(d => d.Kind == kind && d.Status == LegalDocumentStatus.Published));
 
+    public Task<LegalDocument?> FindAnnouncedAsync(LegalDocumentKind kind, CancellationToken ct) =>
+        Task.FromResult(_documents.SingleOrDefault(d => d.Kind == kind && d.Status == LegalDocumentStatus.Announced));
+
+    public Task<IReadOnlyList<LegalDocument>> GetAnnouncedDueAsync(DateTimeOffset now, int batchSize, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<LegalDocument>>(
+            [.. _documents.Where(d => d.Status == LegalDocumentStatus.Announced && d.EffectiveFrom <= now).OrderBy(d => d.EffectiveFrom).Take(batchSize)]);
+
     public Task<LegalDocument?> FindAsync(LegalDocumentKind kind, DocumentVersion version, CancellationToken ct) =>
         Task.FromResult(_documents.SingleOrDefault(d => d.Kind == kind && d.Version == version));
 

@@ -8,9 +8,9 @@ namespace FlowOS.Modules.ContentHub.Application.Commands;
 
 /// <param name="Reason">DEC-306 (#7560): why the operator publishes — required, and asked for before anything changes.</param>
 /// <param name="EffectiveFrom">
-/// When the version takes legal effect. Null means now. A future date is refused by the aggregate, not
-/// here — the rule has one owner (<c>legal.effective_date_in_future</c>), and a backdated one is
-/// legitimate: a document may have taken effect before anyone got round to entering it.
+/// When the version takes legal effect. Null means now. A future date announces the version instead (DEC-304 item 3): the aggregate
+/// decides whether it may — the rule has one owner (<c>legal.effective_date_in_future</c>, <c>legal.effective_date_too_soon</c>) — and the
+/// version in force stays in force until that date. A backdated one is legitimate: a document may have taken effect before anyone got round to entering it.
 /// </param>
 public sealed record PublishLegalDocumentCommand(
     LegalDocumentId Id, OperatorContext Operator, string Reason, DateTimeOffset? EffectiveFrom = null);
@@ -52,11 +52,19 @@ public sealed class PublishLegalDocumentHandler
             ?? throw new InvalidOperationException("legal.not_found");
 
         var now = DateTimeOffset.UtcNow;
+        var effectiveFrom = command.EffectiveFrom ?? now;
+        var announcing = effectiveFrom > now;
         var current = await _repository.FindPublishedAsync(document.Kind, ct).ConfigureAwait(false);
 
+        // While a version waits for its date, no other version of the kind is published — neither another announcement nor an immediate one: at the date the sweep
+        // would put the older text back in force over the newer. Checked before the aggregate speaks, so it is refused for what it is, not for its date.
+        if (await _repository.FindAnnouncedAsync(document.Kind, ct).ConfigureAwait(false) is { } waiting && waiting.Id != document.Id)
+            throw new InvalidOperationException("legal.announcement_pending");
+
         // Republishing the version that is already current is refused by the aggregate as an invalid
-        // transition. The identity check is what stops it superseding ITSELF on the way there.
-        var superseding = current is not null && current.Id != document.Id ? current : null;
+        // transition. The identity check is what stops it superseding ITSELF on the way there. An announced version supersedes nothing yet:
+        // the one in force stays until the date, and the activation sweep does the replacing.
+        var superseding = !announcing && current is not null && current.Id != document.Id ? current : null;
 
         // D32-K-L2: a version that follows another must say what changed. «Another» is any version of this kind that was ever in force, not only the current one.
         var previousVersionExists = (await _repository.ListAsync(document.Kind, ct).ConfigureAwait(false))
@@ -70,7 +78,7 @@ public sealed class PublishLegalDocumentHandler
                 await _repository.SaveChangesAsync(inner).ConfigureAwait(false);
             }
 
-            document.Publish(command.EffectiveFrom ?? now, now, command.Operator.Actor, reason.Length > 500 ? reason[..500] : reason, previousVersionExists);
+            document.Publish(effectiveFrom, now, command.Operator.Actor, reason.Length > 500 ? reason[..500] : reason, previousVersionExists);
             await _repository.SaveChangesAsync(inner).ConfigureAwait(false);
         }, ct).ConfigureAwait(false);
 

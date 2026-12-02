@@ -25,7 +25,9 @@ public sealed class DraftLegalDocumentVersionHandler
         if (existing is not null)
             throw new InvalidOperationException("legal.draft_already_exists");
 
-        var current = await _repository.FindPublishedAsync(command.Kind, ct).ConfigureAwait(false);
+        // The next number follows the newest version that exists, announced or in force: a draft opened while a version waits for its date must not reuse its number.
+        var announced = await _repository.FindAnnouncedAsync(command.Kind, ct).ConfigureAwait(false);
+        var current = announced ?? await _repository.FindPublishedAsync(command.Kind, ct).ConfigureAwait(false);
         var version = current is null ? DocumentVersion.Initial : current.Version.Next();
 
         var document = LegalDocument.Draft(command.Kind, version, DateTimeOffset.UtcNow);

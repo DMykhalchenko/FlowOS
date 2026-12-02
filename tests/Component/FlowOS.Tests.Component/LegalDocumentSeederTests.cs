@@ -241,6 +241,12 @@ public sealed class LegalDocumentSeederTests
             Task.FromResult(Documents.SingleOrDefault(
                 d => d.Kind == kind && d.Status == LegalDocumentStatus.Published));
 
+        public Task<LegalDocument?> FindAnnouncedAsync(LegalDocumentKind kind, CancellationToken ct) =>
+            Task.FromResult(Documents.SingleOrDefault(d => d.Kind == kind && d.Status == LegalDocumentStatus.Announced));
+
+        public Task<IReadOnlyList<LegalDocument>> GetAnnouncedDueAsync(DateTimeOffset now, int batchSize, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<LegalDocument>>([.. Documents.Where(d => d.Status == LegalDocumentStatus.Announced && d.EffectiveFrom <= now).Take(batchSize)]);
+
         public Task<LegalDocument?> FindAsync(LegalDocumentKind kind, DocumentVersion version, CancellationToken ct) =>
             Task.FromResult(Documents.SingleOrDefault(d => d.Kind == kind && d.Version == version));
 

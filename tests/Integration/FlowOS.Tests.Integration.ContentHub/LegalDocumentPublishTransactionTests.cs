@@ -139,4 +139,70 @@ public sealed class LegalDocumentPublishTransactionTests(SharedPostgresContainer
         Assert.Equal(PostgresErrorCodes.UniqueViolation, postgres.SqlState);
         Assert.Equal("uq_legal_documents_kind_published", postgres.ConstraintName);
     }
+
+    // DEC-304 item 3 (#7558): the announced version waits behind the one in force, and at its date the sweep replaces it — against the
+    // real unique indexes, which no fake models. The control is the second test: without the announced index two versions could wait.
+    [Fact]
+    public async Task AnAnnouncedVersion_BecomesTheOneInForce_AtItsDate_AndNotBefore()
+    {
+        await MigrateAsync();
+        await SeedPublishedV1Async();
+        var date = new DateTimeOffset(2099, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        await using (var ctx = new ContentHubPlatformDbContext(Options()))
+        {
+            var repo = new LegalDocumentRepository(ctx);
+            var v2 = Draft(2);
+            await repo.AddAsync(v2, CancellationToken.None);
+            await repo.SaveChangesAsync(CancellationToken.None);
+            await new PublishLegalDocumentHandler(repo)
+                .HandleAsync(new PublishLegalDocumentCommand(v2.Id, new OperatorContext(PlatformActorId.New()), "a reason for the audit", date), CancellationToken.None);
+        }
+
+        await using (var ctx = new ContentHubPlatformDbContext(Options()))
+        {
+            var rows = await ctx.LegalDocuments.Where(d => d.Kind == LegalDocumentKind.PrivacyPolicy).OrderBy(d => d.Version).ToListAsync();
+            Assert.Equal([LegalDocumentStatus.Published, LegalDocumentStatus.Announced], rows.Select(r => r.Status));
+        }
+
+        await using (var ctx = new ContentHubPlatformDbContext(Options()))
+        {
+            var sweep = new ActivateAnnouncedLegalDocumentsHandler(
+                new LegalDocumentRepository(ctx), Microsoft.Extensions.Logging.Abstractions.NullLogger<ActivateAnnouncedLegalDocumentsHandler>.Instance);
+            Assert.Equal(0, await sweep.HandleAsync(new ActivateAnnouncedLegalDocumentsCommand(date.AddSeconds(-1)), CancellationToken.None));
+            Assert.Equal(1, await sweep.HandleAsync(new ActivateAnnouncedLegalDocumentsCommand(date), CancellationToken.None));
+        }
+
+        await using (var ctx = new ContentHubPlatformDbContext(Options()))
+        {
+            var rows = await ctx.LegalDocuments.Where(d => d.Kind == LegalDocumentKind.PrivacyPolicy).OrderBy(d => d.Version).ToListAsync();
+            Assert.Equal([LegalDocumentStatus.Superseded, LegalDocumentStatus.Published], rows.Select(r => r.Status));
+        }
+    }
+
+    [Fact]
+    public async Task ASecondAnnouncedVersionOfOneKind_IsRefusedByTheIndex_AsAnAnnouncementAlreadyPending()
+    {
+        await MigrateAsync();
+        await SeedPublishedV1Async();
+        var date = new DateTimeOffset(2099, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var now = new DateTimeOffset(2026, 8, 3, 12, 0, 0, TimeSpan.Zero);
+
+        await using var ctx = new ContentHubPlatformDbContext(Options());
+        var repo = new LegalDocumentRepository(ctx);
+        var v2 = Draft(2);
+        v2.Publish(date, now, previousVersionExists: true);
+        await repo.AddAsync(v2, CancellationToken.None);
+        await repo.SaveChangesAsync(CancellationToken.None);
+
+        var v3 = Draft(3);
+        v3.Publish(date.AddDays(30), now, previousVersionExists: true);
+        await repo.AddAsync(v3, CancellationToken.None);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => repo.SaveChangesAsync(CancellationToken.None));
+
+        Assert.Equal("legal.announcement_pending", error.Message);
+        Assert.Equal("uq_legal_documents_kind_announced",
+            Assert.IsType<PostgresException>(Assert.IsType<DbUpdateException>(error.InnerException).InnerException).ConstraintName);
+    }
 }
