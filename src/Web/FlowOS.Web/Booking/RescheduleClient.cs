@@ -289,6 +289,12 @@ public sealed class RescheduleClient : IRescheduleClient
                         TrialRequested: movesATrial,
                         SlotIsRegularClass: TrialEligibilityLookup.IsRegularClass(detail.EventType),
                         TrialIsDiscounted: original is { IsDiscountedTrial: true },
+                        // #11965 — a move keeps where the person came from and the door they booked through, so the host's «звідки» (#7635) and the
+                        // analytics read the same arrival on the new class as on the old one.
+                        Attribution: original?.Attribution,
+                        BookedThrough: original?.BookedThrough,
+                        // ...and marks the new booking as the replacement, so the first-touch counts do not take it for a second arrival.
+                        RescheduledFromBookingId: originalBookingId,
                         SlotFormat: FlowOS.Web.Booking.AttendanceModeDefaults.Parse(detail.Format),
                         AttendanceMode: FlowOS.Web.Booking.AttendanceModeDefaults.For(FlowOS.Web.Booking.AttendanceModeDefaults.Parse(detail.Format))),
                     cancellationToken)

@@ -61,7 +61,9 @@ public sealed record CreateBookingCommand(
     // command, which is the Client route, refuses it. Trailing and defaulted like its siblings: the guard is the last line, the route choice at each door is the first (ActorSlotBooker).
     bool SlotIsConfidential = false,
     // #7635 (DEC-341) — the door the person booked through, stated by the caller that IS that door (the public page, the widget, the app); null for staff, reschedules and seeds.
-    BookedThrough? BookedThrough = null);
+    BookedThrough? BookedThrough = null,
+    // #11965 — the booking this one replaces in a move (RescheduleClient only); the first-touch counts skip it.
+    Guid? RescheduledFromBookingId = null);
 
 public sealed class CreateBookingHandler
 {
@@ -114,7 +116,7 @@ public sealed class CreateBookingHandler
             // booking now REMEMBERS which one admitted this person, so consumption (#3104) spends from the
             // same one rather than resolving a second time against a later state of the data.
             var now = _clock.GetUtcNow();
-            var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed, command.TrialIsDiscounted, command.BookerPhoneNotConfirmed, command.SlotFormat, command.AttendanceMode, command.SlotIsRegularClass, command.BookedThrough);
+            var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed, command.TrialIsDiscounted, command.BookerPhoneNotConfirmed, command.SlotFormat, command.AttendanceMode, command.SlotIsRegularClass, command.BookedThrough, command.RescheduledFromBookingId);
             if (command.Consent is { } consent)
                 booking.RecordConsent(consent);
             booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now, command.SlotFormat);

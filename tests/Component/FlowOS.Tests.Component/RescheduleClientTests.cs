@@ -208,6 +208,32 @@ public sealed class RescheduleClientTests
         Assert.Equal(5_000, status.OutstandingKopecks);
     }
 
+    // #11965 — a moved booking keeps where the person came from and the door they booked through: the host's «звідки» (#7635) read «QR» on the old
+    // class and must read it on the new one, and a reschedule is not a booking «made by staff» that claims no door.
+    [Fact]
+    public async Task Reschedule_KeepsTheOriginalsAttributionAndDoor()
+    {
+        var tenantId = TenantId.New();
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot));
+        var bookings = new FakeBookings(SeedConfirmedFromQr(tenantId, originalBookingId, originalSlot));
+        var client = BuildClient(slots, bookings, new FakeClients());
+
+        var outcome = await client.RescheduleAsync(
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
+        var moved = Assert.Single(bookings.Added);
+        Assert.Equal("qr", moved.Attribution?.UtmSource);
+        Assert.Equal("flowos", moved.Attribution?.UtmMedium);
+        Assert.Equal(FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.PublicPage, moved.BookedThrough);
+        Assert.Equal(originalBookingId.Value, moved.RescheduledFromBookingId);
+    }
+
     // #9044 — a discounted trial (list 350, owes 150) moved to a class at the same list price is still the trial and still owes 150: the move is the same
     // booking at another time, not a new sale at the class's list price.
     [Fact]
@@ -572,6 +598,18 @@ public sealed class RescheduleClientTests
     private static Booking SeedConfirmedDiscountedTrial(TenantId tenantId, BookingId bookingId, ScheduleSlotId slotId)
     {
         var booking = Booking.Create(tenantId, new BookingClientId(Guid.NewGuid()), new BookingSlotId(slotId.Value), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: new DateTimeOffset(2026, 1, 13, 9, 0, 0, TimeSpan.Zero), nowUtc: new DateTimeOffset(2026, 1, 12, 8, 0, 0, TimeSpan.Zero), trialRequested: true, trialIsDiscounted: true, slotIsRegularClass: true);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
+        typeof(Booking).GetProperty(nameof(Booking.Id))!.SetValue(booking, bookingId);
+        booking.ClearDomainEvents();
+        return booking;
+    }
+
+    private static Booking SeedConfirmedFromQr(TenantId tenantId, BookingId bookingId, ScheduleSlotId slotId)
+    {
+        var booking = Booking.Create(tenantId, new BookingClientId(Guid.NewGuid()), new BookingSlotId(slotId.Value), tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: new DateTimeOffset(2026, 1, 13, 9, 0, 0, TimeSpan.Zero), nowUtc: new DateTimeOffset(2026, 1, 12, 8, 0, 0, TimeSpan.Zero),
+            attribution: FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo.Capture("qr", "flowos", null, null, null, null),
+            bookedThrough: FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.PublicPage);
         booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         typeof(Booking).GetProperty(nameof(Booking.Id))!.SetValue(booking, bookingId);
         booking.ClearDomainEvents();

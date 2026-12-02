@@ -118,6 +118,8 @@ public sealed class BookingDbContext : DbContext
             b.Property(x => x.AttendanceMode).HasColumnName("attendance_mode").HasDefaultValue(AttendanceMode.InPerson);
             // #7635 — the door, by NAME (not ordinal): nullable, no backfill — a row from before the column claims no door.
             b.Property(x => x.BookedThrough).HasColumnName("booked_through").HasConversion<string>().HasMaxLength(16);
+            // #11965 — the booking a move replaced; nullable, no backfill (a move made before the column is counted as before).
+            b.Property(x => x.RescheduledFromBookingId).HasColumnName("rescheduled_from_booking_id");
             // #7675 — the student's note for the class leader. Nullable, no backfill: every existing booking
             // genuinely had none. Personal data — carried by BookingStudentNoteSet into the export, cleared by
             // the erasure handlers, and read by no query the space or another student reaches.
