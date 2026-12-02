@@ -842,7 +842,10 @@ else
         if (menuBoard)
         {
             menu = menu with { FactsRead = facts, CanFindHall = canFindHall };
-            menu = await WithProfileCountsAsync(menu, user, actorId, teaches: profile?.Slug is not null, ownsSpace ? tenantId : null);
+            // The teacher's counter opens `/settings?place=teach`, which exists only for a person who HOLDS the teacher role (SettingsPage asks HoldsAsync), so the count is read
+            // on the same test: a practitioner profile without the role would get a counter whose sheet cannot open.
+            var holdsTeacher = profile?.Slug is not null && await FacetRoles.HoldsAsync(user, AppFacet.Teacher);
+            menu = await WithProfileCountsAsync(menu, user, actorId, teaches: holdsTeacher, ownsSpace ? tenantId : null);
             timings.Lap("profile");
         }
         if (menuBoard && Surface is { } surface)
