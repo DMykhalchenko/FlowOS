@@ -44,6 +44,33 @@ public sealed class MediaVariantResolverTests
     }
 
     [Fact]
+    public async Task AThumbnailStoredAsTheOriginalBytes_IsRenderedAgainAndReplaced()
+    {
+        var store = new MemoryStore();
+        var original = SkiaMediaVariantGeneratorTests.Jpeg(3200, 2000);
+        store.Items[MediaVariant.Original] = original;
+        store.Items[MediaVariant.Thumbnail] = original;
+
+        var served = await new MediaVariantResolver(store).ResolveAsync(Ref, MediaVariant.Thumbnail);
+
+        Assert.Equal("image/webp", served?.ContentType);
+        Assert.True(served!.Length < original.Length);
+        Assert.Same(served, store.Items[MediaVariant.Thumbnail]);
+    }
+
+    [Fact]
+    public async Task AStoredRenditionNoWiderThanItsWidth_IsServedAsStored()
+    {
+        var store = new MemoryStore();
+        var original = SkiaMediaVariantGeneratorTests.Jpeg(3200, 2000);
+        store.Items[MediaVariant.Original] = original;
+        var rendition = new SkiaMediaVariantGenerator().Generate(original)[MediaVariant.Thumbnail];
+        store.Items[MediaVariant.Thumbnail] = rendition;
+
+        Assert.Same(rendition, await new MediaVariantResolver(store).ResolveAsync(Ref, MediaVariant.Thumbnail));
+    }
+
+    [Fact]
     public async Task VariantWiderThanTheSource_ServesTheOriginal()
     {
         var store = new MemoryStore();

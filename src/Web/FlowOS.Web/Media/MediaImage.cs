@@ -21,13 +21,22 @@ public static class MediaImage
         (MediaVariant.Large, 1600),
     ];
 
+    // A public rendition is served immutable for a year and the CDN keeps it under its full URL, so a
+    // rendition that was wrong when cached is only replaced by a new URL. Raise this when stored
+    // renditions change; the endpoint ignores the parameter. 2: #11935, the pre-#9972 thumbnails that
+    // were the original bytes.
+    internal const int RenditionRevision = 2;
+
     public static string? Src(string? url, MediaVariant variant = MediaVariant.Medium) =>
-        IsBareMedia(url) ? $"{url}?variant={variant.ToString().ToLowerInvariant()}" : url;
+        IsBareMedia(url) ? Rendition(url!, variant) : url;
 
     public static string? SrcSet(string? url) =>
         IsBareMedia(url)
-            ? string.Join(", ", Ladder.Select(r => $"{url}?variant={r.Variant.ToString().ToLowerInvariant()} {r.Width}w"))
+            ? string.Join(", ", Ladder.Select(r => $"{Rendition(url!, r.Variant)} {r.Width}w"))
             : null;
+
+    private static string Rendition(string url, MediaVariant variant) =>
+        $"{url}?variant={variant.ToString().ToLowerInvariant()}&r={RenditionRevision}";
 
     private static bool IsBareMedia(string? url) =>
         url is not null && url.StartsWith(Prefix, StringComparison.Ordinal) && !url.Contains('?');

@@ -334,7 +334,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
             var photoSlot = slots[0];
             var img = photoSlot.QuerySelector("image");
             Assert.NotNull(img);
-            Assert.Equal("/media/p.avatar123?variant=thumbnail", img!.GetAttribute("href"));
+            Assert.Equal("/media/p.avatar123?variant=thumbnail&r=2", img!.GetAttribute("href"));
             Assert.Null(photoSlot.QuerySelector("text"));
 
             var initialSlot = slots[1];
@@ -843,7 +843,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
             Assert.Contains("cc-av--sq", slots[0].GetAttribute("class"));
             var logo = slots[0].QuerySelector("img.cc-logo");
             Assert.NotNull(logo);
-            Assert.Equal("/media/t.logo123?variant=thumbnail", logo!.GetAttribute("src"));
+            Assert.Equal("/media/t.logo123?variant=thumbnail&r=2", logo!.GetAttribute("src"));
             Assert.Null(slots[0].QuerySelector("svg"));
             Assert.Null(slots[0].QuerySelector("text"));
 
@@ -1148,7 +1148,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(2, PractitionerRows(cut).Count));
         var withPhoto = PractitionerRows(cut)[0].QuerySelector("a.cc-cover")!;
-        Assert.Equal("/media/p.photo1?variant=small", withPhoto.QuerySelector("img.cc-photo")!.GetAttribute("src"));
+        Assert.Equal("/media/p.photo1?variant=small&r=2", withPhoto.QuerySelector("img.cc-photo")!.GetAttribute("src"));
         Assert.Empty(withPhoto.QuerySelectorAll(".cc-aura"));
 
         var aura = PractitionerRows(cut)[1].QuerySelector("a.cc-cover")!;

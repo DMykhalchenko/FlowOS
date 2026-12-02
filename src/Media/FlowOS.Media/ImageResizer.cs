@@ -39,13 +39,29 @@ internal static class ImageResizer
         return encoded is null ? null : new MediaContent(encoded.ToArray(), "image/webp");
     }
 
+    /// <summary>
+    /// The width the image is shown at (EXIF orientation applied), read from the header alone, or
+    /// <c>null</c> when the bytes do not decode.
+    /// </summary>
+    internal static int? UprightWidth(MediaContent content)
+    {
+        using var codec = SKCodec.Create(new SKMemoryStream(content.Bytes));
+        if (codec is null)
+            return null;
+
+        return IsQuarterTurn(codec.EncodedOrigin) ? codec.Info.Height : codec.Info.Width;
+    }
+
+    private static bool IsQuarterTurn(SKEncodedOrigin origin) =>
+        origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop
+            or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+
     private static SKBitmap ApplyOrigin(SKBitmap source, SKEncodedOrigin origin)
     {
         if (origin is SKEncodedOrigin.TopLeft)
             return source.Copy();
 
-        var swap = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop
-            or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+        var swap = IsQuarterTurn(origin);
         var target = new SKBitmap(swap ? source.Height : source.Width, swap ? source.Width : source.Height);
         using var canvas = new SKCanvas(target);
         canvas.Concat(OriginMatrix(origin, source.Width, source.Height));
