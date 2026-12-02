@@ -872,7 +872,7 @@ else
     private const int OnlineFormatIndex = 1;
     private bool CanChooseFormat => !IsEdit;
     private bool IsOnline => CanChooseFormat && _formatIndex == 1;
-    private string UpgradeHref => _tenantId is null ? "/practitioner/settings/billing/plans" : "/admin/settings/billing/plans";
+    private string UpgradeHref => _tenantId is null ? FlowOS.Web.Components.Shared.Settings.PlanComparisonBody.PractitionerRoute : "/admin/settings/billing/plans";
 
     private int? SelectedHallCapacity =>
         Guid.TryParse(_selectedHallId, out var id) ? _halls.FirstOrDefault(h => h.Id == id)?.Capacity : null;

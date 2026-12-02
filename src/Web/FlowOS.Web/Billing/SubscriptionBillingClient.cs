@@ -26,7 +26,7 @@ public interface ISubscriptionBillingClient
     Task<SubscriptionBillingView> GetForTenantAsync(TenantId tenant, CancellationToken cancellationToken);
 
     // #4477/#4531 (DEC-093) — starts the purchase flow for the one paid tier, priced by BillingPeriod, for
-    // the studio subject (PlanComparisonPage, /admin/settings/billing/plans) and returns the signed
+    // the studio subject (PlanComparisonBody on /admin/settings/billing/plans) and returns the signed
     // hosted-capture request the page posts to LiqPay. Never activates anything itself: the subscription is
     // Server-authoritative until ReconcileBillingWebhookHandler's callback lands. The practitioner subject buys through
     // StartPurchaseForPractitionerAsync below, from /practitioner/settings/billing/plans (#11976).

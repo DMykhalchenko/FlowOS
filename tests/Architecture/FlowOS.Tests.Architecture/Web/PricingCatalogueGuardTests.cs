@@ -106,7 +106,8 @@ public sealed class PricingCatalogueGuardTests
     }
 
     // #4572 — the studio price is not optional decoration. The studio checkout is LIVE
-    // (PlanComparisonPage purchases for a tenant, which is a Studio subject), and this page's own lead
+    // (PlanComparisonBody purchases for a tenant on /admin/settings/billing/plans — a Studio subject — and for the teacher
+    // herself on /practitioner/settings/billing/plans, #11976), and this page's own lead
     // calls FlowOS «платформа для практиків і студій» — so a catalogue that prices only the practitioner
     // quotes every studio owner a number that is a third of their actual bill. That is the defect #4572
     // closed, and this is what stops it coming back by omission rather than by a wrong figure.

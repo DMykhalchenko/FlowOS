@@ -295,7 +295,7 @@ else
 
     // The practitioner instance has no studio, and /admin/settings/billing/plans is Host-only (StudioStaff),
     // so a teacher goes to her own plans page (#11976) — the same split PaymentsSettingsBody makes (#6556).
-    private string UpgradeHref => Tenant is null ? "/practitioner/settings/billing/plans" : "/admin/settings/billing/plans";
+    private string UpgradeHref => Tenant is null ? FlowOS.Web.Components.Shared.Settings.PlanComparisonBody.PractitionerRoute : "/admin/settings/billing/plans";
 
     // #11972 — a running no-card trial may buy Pro now (board TariffTrial); a teacher's too since her plans page exists (#11976).
     private bool BuysDuringTrial(SubscriptionBillingView view) => view.CanBuyDuringTrial && view.CardLast is null;
