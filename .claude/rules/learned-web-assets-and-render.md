@@ -17,6 +17,11 @@ Scoped to the files above on purpose: loaded when one of them is opened, not in 
 
 ## Entries
 
+### A fix that renders a derived file «when missing» does not reach a copy an old generator already stored, and an `immutable` URL keeps the old bytes
+- **Symptom:** after #11935 the thumbnails still looked wrong: the old generator's copies existed, so «render when missing» never ran, and the CDN served the cached `public, immutable` bytes.
+- **Cause / check:** a regenerate-on-change needs a version in the stored key, and the URL a new query (`&r=N`). `curl -I` the variant AND a sibling variant of the same ref, read `cf-cache-status`.
+- 2026-12-02 · Brushka
+
 ### A field added to a command is missed at a door that lives in a `.razor` file
 - **Symptom:** #7635 layer 2: every `.cs` caller of `CreateBookingCommand` passed `BookedThrough`, the tests were green, and a live `/s` booking stored it empty: `BookingPage.razor` builds the command itself (two calls).
 - **Check:** `grep -rn "TheCommand(" src --include=*.cs --include=*.razor`, then read one stored row after a live action through each door.
