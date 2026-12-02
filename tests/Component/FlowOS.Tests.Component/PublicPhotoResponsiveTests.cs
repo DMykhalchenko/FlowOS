@@ -17,7 +17,7 @@ public sealed class PublicPhotoResponsiveTests : FlowOSTestContext
 
         Assert.Equal("high", img.GetAttribute("fetchpriority"));
         Assert.Null(img.GetAttribute("loading"));
-        Assert.Equal($"{Photo}?variant=medium", img.GetAttribute("src"));
+        Assert.Equal($"{Photo}?variant=medium&r=2", img.GetAttribute("src"));
         Assert.Equal(MediaImage.SrcSet(Photo), img.GetAttribute("srcset"));
         Assert.StartsWith("(min-width: 48rem) 1px", img.GetAttribute("sizes"));
     }
@@ -43,7 +43,7 @@ public sealed class PublicPhotoResponsiveTests : FlowOSTestContext
     [Fact]
     public void Src_DefaultsToMedium_AndAQueryOrExternalUrlGetsNoLadder()
     {
-        Assert.Equal($"{Photo}?variant=large", MediaImage.Src(Photo, MediaVariant.Large));
+        Assert.Equal($"{Photo}?variant=large&r=2", MediaImage.Src(Photo, MediaVariant.Large));
         Assert.Equal("/media/x?variant=thumbnail", MediaImage.Src("/media/x?variant=thumbnail"));
         Assert.Null(MediaImage.SrcSet("/media/x?variant=thumbnail"));
         Assert.Null(MediaImage.SrcSet(null));

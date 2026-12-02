@@ -118,7 +118,7 @@ public sealed class GalleryEditorTests : FlowOSTestContext
     {
         var cut = RenderSheet("p.a.1", "p.b.2");
         TapAndConfirmEdit(cut, 0);
-        cut.WaitForAssertion(() => Assert.Equal("/media/p.new.photo", cut.FindAll(".gre-img")[0].GetAttribute("src")?.Replace("?variant=medium", "")));
+        cut.WaitForAssertion(() => Assert.Equal("/media/p.new.photo", cut.FindAll(".gre-img")[0].GetAttribute("src")?.Replace("?variant=medium&r=2", "")));
         _focus.DidNotReceiveWithAnyArgs().SetSpaceCoverFocusAsync(default, default, default, default);
 
         cut.Find(".sfs-foot .flow-round-key--primary, .sfs-foot [data-testid=save], .sfs-foot button:last-of-type").Click();
