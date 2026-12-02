@@ -1,0 +1,70 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-P11 / D52-P11b (#10630, board ProfileChecklistStudent): the student's profile checklist. The count «N з 5 готово», one line of what it is for, then the items —
+   a done one is a green check, an open one an empty ring and a key that opens the place where it is fixed. The sixth item, a teacher or space in favourites, is
+   optional: a dashed ring and «необовʼязково», outside the count. «Більше не нагадувати» is drawn only when the caller can hide the reminder (OnHideReminder).
+   A FlowSheet: swipe, Escape and the scrim close it, and from 1024px it is the side panel. *@
+@using FlowOS.Web.Components
+@using FlowOS.Web.Profile
+@inject IStringLocalizer<SharedResource> Shared
+
+<FlowSheet Label="@Shared["ProfileChecklist.Heading"].Value" OnClose="OnClose">
+    <div class="pcs" data-testid="profile-checklist-sheet">
+        <p class="pcs-eyebrow">@Shared["ProfileChecklist.Heading"]</p>
+        <h2 class="pcs-title" data-testid="profile-checklist-progress">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["ProfileChecklist.Progress"].Value, Checklist.DoneCount, Checklist.Total)</h2>
+        <p class="pcs-intro">@Shared["ProfileChecklist.Intro"]</p>
+        <ul class="pcs-list">
+            @foreach (var item in Checklist.Items)
+            {
+                <li class="pcs-item" data-item="@item.Item" data-done="@(item.Done ? "true" : "false")">
+                    <span class="@MarkClass(item)" role="img" aria-label="@Shared[item.Done ? "ProfileChecklist.StateDone" : "ProfileChecklist.StateOpen"].Value">
+                        @if (item.Done)
+                        {
+                            <FlowIcon Name="check" Size="14" />
+                        }
+                    </span>
+                    <span class="pcs-text">
+                        <span class="pcs-name">@Shared["ProfileChecklist.Item." + item.Item].Value</span>
+                        @if (item.Optional)
+                        {
+                            <span class="pcs-sub">@Shared["ProfileChecklist.Optional"]</span>
+                        }
+                    </span>
+                    @if (!item.Done)
+                    {
+                        <a class="pcs-fix" href="@StudentProfileChecklist.FixHref(item.Item)">@Shared[FixKey(item.Item)]</a>
+                    }
+                </li>
+            }
+        </ul>
+        <p class="pcs-note">@Shared["ProfileChecklist.Note"]</p>
+        @if (OnHideReminder is { HasDelegate: true } hide)
+        {
+            <div class="pcs-hide-wrap">
+                <button type="button" class="pcs-hide" data-testid="profile-checklist-hide" @onclick="() => hide.InvokeAsync()">@Shared["ProfileChecklist.HideReminder"]</button>
+            </div>
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public StudentProfileChecklist Checklist { get; set; } = default!;
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    /// <summary>«Більше не нагадувати» — hides the «Потребує дії» row of this role for good; not drawn when the caller passes none.</summary>
+    [Parameter] public EventCallback? OnHideReminder { get; set; }
+
+    private static string MarkClass(StudentProfileItemState item) => item switch
+    {
+        { Done: true } => "pcs-mark pcs-mark--done",
+        { Optional: true } => "pcs-mark pcs-mark--optional",
+        _ => "pcs-mark pcs-mark--open",
+    };
+
+    private static string FixKey(StudentProfileItem item) => item switch
+    {
+        StudentProfileItem.Interests => "ProfileChecklist.Choose",
+        StudentProfileItem.Favourites => "ProfileChecklist.Find",
+        _ => "ProfileChecklist.Add",
+    };
+}

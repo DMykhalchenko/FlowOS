@@ -23,6 +23,8 @@
 @inject FlowOS.Web.Feed.IMenuFactsReader FactsReader
 @inject FlowOS.Web.Scheduling.StudioTime StudioClock
 @inject LauncherMenuCache MenuCache
+@inject FlowOS.Web.Profile.IStudentProfileChecklistClient StudentChecklist
+@inject FlowOS.Web.Practitioner.ITeacherVisibilityClient TeacherVisibility
 @implements IAsyncDisposable
 
 @* docs/ui/pages/workspace/spec.md — the launcher sheet (#6368): the app-launcher grid, raised over the
@@ -79,7 +81,7 @@ else if (MenuBoard)
                         {
                             var plans = _menu.Facts.Plans;
                             <section class="dp-grp" aria-labelledby="dp-h-learning">
-                                <div class="dp-head"><h2 id="dp-h-learning" class="dp-h dp-place-h">@Shared["Menu.Learning"]</h2></div>
+                                <div class="dp-head"><h2 id="dp-h-learning" class="dp-h dp-place-h">@Shared["Menu.Learning"]</h2>@ProfileLink(_menu.LearnProfile, SettingsPlaces.Href(SettingsPlace.Learn) + "&open=profile")</div>
                                 <div class="dp-tiles">
                                     @if (plans.Count == 1)
                                     {
@@ -121,7 +123,7 @@ else if (MenuBoard)
                         {
                             var facts = _menu.Facts;
                             <section class="dp-grp" aria-labelledby="dp-h-teaching">
-                                <div class="dp-head"><h2 id="dp-h-teaching" class="dp-h dp-place-h">@Shared["Menu.Teaching"]</h2>@if (_menu.Space is null){<span class="dp-space-role">@Shared["Menu.D.NoSpaceYet"]</span>}</div>
+                                <div class="dp-head"><h2 id="dp-h-teaching" class="dp-h dp-place-h">@Shared["Menu.Teaching"]</h2>@if (_menu.Space is null){<span class="dp-space-role">@Shared["Menu.D.NoSpaceYet"]</span>}@ProfileLink(_menu.TeachProfile, SettingsPlaces.Href(SettingsPlace.Teach) + "&open=visibility")</div>
                                 <div class="dp-tiles">
                                     <a class="dp-tile dp-tile--wide" href="@(facts.TeacherNext?.SlotId is { } slot ? $"/me/event/{slot}" : "/practitioner/schedule")" @onclick="NavigateAsync">
                                         <span class="dp-t-eyebrow">@Shared["Menu.D.MyNext"]</span>
@@ -150,7 +152,7 @@ else if (MenuBoard)
                             var live = today is not null && MenuFactsRules.IsLive(today, StudioNow);
                             var payments = sp.PaymentsWaiting;
                             <section class="dp-grp" aria-labelledby="dp-h-spaces">
-                                <div class="dp-head"><h2 id="dp-h-spaces" class="dp-h dp-place-h dp-place-h--eyebrow">@sp.Name<span class="dp-space-role"> · @Shared[sp.ViewerIsAdministrator ? "Menu.Administrator" : facts.LetsHalls ? "Menu.D.OwnerLetsHalls" : "Menu.Owner"]</span></h2></div>
+                                <div class="dp-head"><h2 id="dp-h-spaces" class="dp-h dp-place-h dp-place-h--eyebrow">@sp.Name<span class="dp-space-role"> · @Shared[sp.ViewerIsAdministrator ? "Menu.Administrator" : facts.LetsHalls ? "Menu.D.OwnerLetsHalls" : "Menu.Owner"]</span></h2>@ProfileLink(_menu.SpaceProfile, SettingsPlaces.Href(SettingsPlace.Space) + "&active=" + SettingsTree.SpaceProfile + "&open=" + FlowOS.Web.Components.Shared.Settings.StudioSettingsBody.VisibilityOpen)</div>
                                 <div class="dp-tiles">
                                     <a class="dp-tile dp-tile--wide" href="@($"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewAll}")" @onclick="NavigateAsync">
                                         <span class="dp-t-eyebrow">@Shared["Menu.D.ScheduleToday"]</span>
@@ -364,7 +366,8 @@ else
     // The right part of the panel: the person as the practitioner page draws them (photo or an initial, role · city, name, the public link — or the e-mail for one with no public page).
     private sealed record MenuPerson(string Name, string Initial, string? PhotoSrc, string Eyebrow, string? PublicHref, string? Email, string? OwnProfileHref = null);
 
-    private sealed record MenuModel(MenuSpace? Space, MenuAll Learning, bool HoldsFavorites, MenuAll? Teaching, bool Teaches = false, MenuPerson? Person = null, MenuFacts? FactsRead = null, bool CanFindHall = false)
+    private sealed record MenuModel(MenuSpace? Space, MenuAll Learning, bool HoldsFavorites, MenuAll? Teaching, bool Teaches = false, MenuPerson? Person = null, MenuFacts? FactsRead = null, bool CanFindHall = false,
+        ProfileCount? LearnProfile = null, ProfileCount? TeachProfile = null, ProfileCount? SpaceProfile = null)
     {
         public static readonly MenuModel Empty = new(null, MenuAll.None, false, null);
 
@@ -372,6 +375,21 @@ else
 
         public MenuFacts Facts => FactsRead ?? MenuFacts.Empty;
     }
+
+    // D52-P11 (#10630, board MenuPlacesStudentProfile): «Профіль · N з M ›» at the right of a place's heading while that role's profile is not complete. Null = not read
+    // (then nothing is drawn, never «0 з 5»). The student's opens their profile checklist; a teacher's and a space's open their visibility checklist.
+    private sealed record ProfileCount(int Done, int Total)
+    {
+        public bool IsComplete => Done >= Total;
+    }
+
+    private RenderFragment ProfileLink(ProfileCount? count, string href) => __builder =>
+    {
+        if (count is { IsComplete: false } open)
+        {
+            <a class="dp-prof" href="@href" data-testid="menu-profile-count" @onclick="NavigateAsync">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["ProfileChecklist.Count"].Value, open.Done, open.Total) ›</a>
+        }
+    };
 
     private static string NotificationsHref => $"{FacetRoutes.Settings}?active=notifications";
 
@@ -822,7 +840,14 @@ else
         timings.Lap("facts");
         var menu = menuBoard ? await BuildMenuAsync(groups, counts, actorId, tenantId, roles, ownsSpace, profile?.Slug, canFindHall, facts.RentalRequests, timings) : MenuModel.Empty;
         if (menuBoard)
+        {
             menu = menu with { FactsRead = facts, CanFindHall = canFindHall };
+            // The teacher's counter opens `/settings?place=teach`, which exists only for a person who HOLDS the teacher role (SettingsPage asks HoldsAsync), so the count is read
+            // on the same test: a practitioner profile without the role would get a counter whose sheet cannot open.
+            var holdsTeacher = profile?.Slug is not null && await FacetRoles.HoldsAsync(user, AppFacet.Teacher);
+            menu = await WithProfileCountsAsync(menu, user, actorId, teaches: holdsTeacher, ownsSpace ? tenantId : null);
+            timings.Lap("profile");
+        }
         if (menuBoard && Surface is { } surface)
         {
             // Role word and city as the practitioner page eyebrow has them: «Викладач · Київ». The city is the profile's own (Location), absent for a student.
@@ -889,6 +914,29 @@ else
         {
             Logger.LogError(ex, "Reading the menu facts failed");
             return MenuFacts.Empty;
+        }
+    }
+
+    // One read per role the person holds, one after another (each client reads in its own scope, ADR-0014). A failed read is logged and the counter is not drawn:
+    // the checklist is a reminder, never a reason the menu fails.
+    private async Task<MenuModel> WithProfileCountsAsync(MenuModel menu, System.Security.Claims.ClaimsPrincipal user, PlatformActorId actorId, bool teaches, TenantId? spaceTenant)
+    {
+        try
+        {
+            var learn = await StudentChecklist.GetAsync(user, actorId, CancellationToken.None);
+            var teach = teaches ? (await TeacherVisibility.GetAsync(actorId, CancellationToken.None))?.Checklist : null;
+            var space = spaceTenant is { } tid ? await StudioSettings.GetVisibilityChecklistAsync(tid, CancellationToken.None) : null;
+            return menu with
+            {
+                LearnProfile = learn is null ? null : new(learn.DoneCount, learn.Total),
+                TeachProfile = teach is null ? null : new(teach.DoneCount, teach.Total),
+                SpaceProfile = space is null ? null : new(space.DoneCount, space.Total),
+            };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Reading the profile counts of the menu failed");
+            return menu;
         }
     }
 

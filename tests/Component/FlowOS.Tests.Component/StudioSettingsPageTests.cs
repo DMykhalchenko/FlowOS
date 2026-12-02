@@ -1533,13 +1533,15 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     // ── #5501 — the studio's own curated gallery ──
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderGalleryRow(
-        Guid tenantId, IReadOnlyList<string>? galleryRefs = null)
+        Guid tenantId, IReadOnlyList<string>? galleryRefs = null, string? uri = null)
     {
         _settingsClient.Settings = new StudioSettingsDto(
             "Demo Studio", "1 St", "Kyiv", "123", null, "UTC",
             IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false,
             GalleryRefs: galleryRefs);
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+        if (uri is not null)
+            Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo(uri);
         return RenderStudioSettingsPage(tenantId);
     }
 
@@ -1567,6 +1569,21 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         var bare = without.RenderGalleryRow(Guid.NewGuid(), galleryRefs: null);
         bare.WaitForAssertion(() => Assert.Single(bare.FindAll("[data-testid=gallery-row]")));
         Assert.Empty(bare.FindAll("[data-testid=visibility-row]"));
+    }
+
+    // D52-P11 (#10630): «Профіль · N з 8 ›» on the space's card in «Меню» lands with `open=visibility` — the sheet is open on arrival; without it, it is not.
+    [Theory]
+    [InlineData("http://localhost/settings?place=space&active=space-profile&open=visibility", true)]
+    [InlineData("http://localhost/settings?place=space&active=space-profile", false)]
+    public void TheVisibilitySheet_IsOpenOnArrival_OnlyWhenTheAddressAsksForIt(string uri, bool open)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        _settingsClient.Visibility = Checklist(FlowOS.Web.SEO.VisibilityItem.Description);
+
+        var cut = RenderGalleryRow(Guid.NewGuid(), galleryRefs: null, uri: uri);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=visibility-row]")));
+        Assert.Equal(open ? 1 : 0, cut.FindAll("[data-testid=visibility-sheet]").Count);
     }
 
     [Fact]

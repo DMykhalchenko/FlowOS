@@ -5900,4 +5900,58 @@ Submitted: {SubmittedAt}</value>
   <data name="Subscription.Extend.Hint" xml:space="preserve">
     <value>Pro can be extended in advance. The new period starts on {0}, when the current one ends, and the next charge moves by the same term.</value>
   </data>
+  <data name="ProfileChecklist.Heading" xml:space="preserve">
+    <value>Student profile</value>
+  </data>
+  <data name="ProfileChecklist.Progress" xml:space="preserve">
+    <value>{0} of {1} done</value>
+  </data>
+  <data name="ProfileChecklist.Count" xml:space="preserve">
+    <value>Profile · {0} of {1}</value>
+  </data>
+  <data name="ProfileChecklist.Intro" xml:space="preserve">
+    <value>Teachers and spaces see this when you book. Each item opens the place where you change it.</value>
+  </data>
+  <data name="ProfileChecklist.Item.Photo" xml:space="preserve">
+    <value>Photo</value>
+  </data>
+  <data name="ProfileChecklist.Item.FullName" xml:space="preserve">
+    <value>First and last name</value>
+  </data>
+  <data name="ProfileChecklist.Item.Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="ProfileChecklist.Item.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="ProfileChecklist.Item.Interests" xml:space="preserve">
+    <value>Interests</value>
+  </data>
+  <data name="ProfileChecklist.Item.Favourites" xml:space="preserve">
+    <value>A teacher or space in favourites</value>
+  </data>
+  <data name="ProfileChecklist.Optional" xml:space="preserve">
+    <value>optional</value>
+  </data>
+  <data name="ProfileChecklist.Add" xml:space="preserve">
+    <value>Add ›</value>
+  </data>
+  <data name="ProfileChecklist.Choose" xml:space="preserve">
+    <value>Choose ›</value>
+  </data>
+  <data name="ProfileChecklist.Find" xml:space="preserve">
+    <value>Find ›</value>
+  </data>
+  <data name="ProfileChecklist.StateDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="ProfileChecklist.StateOpen" xml:space="preserve">
+    <value>Not filled in</value>
+  </data>
+  <data name="ProfileChecklist.Note" xml:space="preserve">
+    <value>Email is for receipts. «Interests» picks classes in «Find a class». Classes of those in your favourites appear in the Calendar.</value>
+  </data>
+  <data name="ProfileChecklist.HideReminder" xml:space="preserve">
+    <value>Don't remind me again</value>
+  </data>
 </root>
