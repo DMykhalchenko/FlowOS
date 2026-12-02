@@ -108,7 +108,19 @@ public sealed class BookingPageTests : FlowOSTestContext
                 Arg.Any<Func<CancellationToken, Task<WaitlistDto>>>(),
                 Arg.Any<CancellationToken>())
             .Returns(ci => ci.Arg<Func<CancellationToken, Task<WaitlistDto>>>()(ci.Arg<CancellationToken>()));
+        _bookingRepository = bookings;
         return bookings;
+    }
+
+    private IBookingRepository? _bookingRepository;
+
+    // The platform terms and policy in force when the test runs: terms v3, policy v2.
+    private static IPlatformConsentResolver ConsentInForce()
+    {
+        var resolver = Substitute.For<IPlatformConsentResolver>();
+        resolver.ResolveAsync(Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(ci => new FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord(3, 2, ci.ArgAt<DateTimeOffset>(1), ci.ArgAt<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel>(0)));
+        return resolver;
     }
 
     private int? _confirmedSeats;
@@ -203,6 +215,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddSingleton(new PublicBookingPhoneStandingRateLimiter(
             new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build()));
         Services.AddScoped(_ => new PublicBookingCircuitClientIp());
+        Services.AddScoped(_ => ConsentInForce());
         // #6230 — the phone step's existence lookup reads real Identity (FindByNameAsync + the
         // AccountPhoneConflictLookup query), so it runs against an in-memory PlatformDbContext rather than a
         // substitute that would answer whatever it was told. The Telegram ports are the send channel's.
@@ -1090,6 +1103,22 @@ public sealed class BookingPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task BookingWithoutACode_RecordsThePlatformVersionsInForceAtThatMoment()
+    {
+        _trialPolicy = null;
+        var (cut, _) = await RenderCodeStepAsync(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), accountSwitchOff: true);
+
+        await cut.Find(".bk-nocode button").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        await _bookingRepository!.Received(1).AddAsync(
+            Arg.Is<FlowOS.Modules.Booking.Domain.Entities.Booking>(b => b.Consent != null
+                && b.Consent.TermsVersion == 3 && b.Consent.PolicyVersion == 2
+                && b.Consent.Channel == FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task BookingWithACode_StillCreatesAConfirmedClient()
     {
         _trialPolicy = null;
@@ -1779,6 +1808,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddSingleton(new PublicBookingPhoneStandingRateLimiter(
             new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build()));
         Services.AddScoped(_ => new PublicBookingCircuitClientIp());
+        Services.AddScoped(_ => ConsentInForce());
 
         // Invoked only by a test that clicks Confirm (#3881); the price/badge tests below never do.
         Services.AddScoped(_ => _actorBooking);

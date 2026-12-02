@@ -63,6 +63,7 @@
 @inject IServiceScopeFactory ScopeFactory
 @inject ILogger<BookingPage> Logger
 @inject FlowOS.Web.Booking.PublicBookingPhoneStandingRateLimiter StandingRateLimiter
+@inject FlowOS.Web.Booking.IPlatformConsentResolver ConsentResolver
 @inject FlowOS.Web.Booking.PublicBookingCircuitClientIp CircuitClientIp
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject FlowOS.Web.Booking.IBookingPersonalLinkClient PersonalLink
@@ -2565,7 +2566,10 @@ else
                 TrialRequested: trial.TrialApplies,
                 SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(Slot.EventType),
                 HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
-                TrialIsDiscounted: trial.IsDiscounted), CancellationToken.None);
+                TrialIsDiscounted: trial.IsDiscounted,
+                // DEC-281 / D28-B4 — this path shows the consent line too, so the booking names the versions in force now.
+                Consent: await ConsentResolver.ResolveAsync(
+                    FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, Time.GetUtcNow(), CancellationToken.None)), CancellationToken.None);
 
             _guestLinkToken = await IssueGuestLinkAsync(guestBooking.Id);
 
