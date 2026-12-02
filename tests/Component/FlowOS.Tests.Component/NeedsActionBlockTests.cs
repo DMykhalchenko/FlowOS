@@ -51,7 +51,7 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Equal(["Student", "Teacher", "Space"], rows.Select(r => r.GetAttribute("data-role")));
         Assert.All(rows, r => Assert.Equal("Profile", r.QuerySelector(".na-name")!.TextContent));
         Assert.All(rows, r => Assert.Equal("Fill in", r.QuerySelector(".na-pill")!.TextContent));
-        Assert.Equal(["3 of 5", "Teaching · 4 of 6", "Простір Дихання · 3 of 8"], rows.Select(r => r.QuerySelector(".na-note")!.TextContent));
+        Assert.Equal(["3 of 5", "4 of 6 · Teaching", "3 of 8 · Простір Дихання"], rows.Select(r => r.QuerySelector(".na-note")!.TextContent));
         Assert.Equal("/settings?place=learn&open=profile&from=actual", rows[0].QuerySelector("a.na-row")!.GetAttribute("href"));
         Assert.Equal("/settings?place=teach&open=visibility&from=actual", rows[1].QuerySelector("a.na-row")!.GetAttribute("href"));
     }
