@@ -586,6 +586,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         MenuBoardOn();
         GivenPractitionerProfile(has: true);
+        ViewAs(AppFacet.Teacher);                                             // #12009: the place is the role's
         var cut = Render(PersonIn(null, PersonSurface("Марія")));   // no tenant: a teacher with no space of their own
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#dp-h-teaching")));
@@ -605,6 +606,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         MenuBoardOn();
         GivenPractitionerProfile(has: true);
+        ViewAs(AppFacet.Teacher);                                             // #12009: the place is the role's
         var cut = Render(PersonIn(null, PersonSurface("Марія")));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#dp-h-teaching")));
@@ -625,6 +627,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         MenuBoardOn();
         GivenPractitionerProfile(has: true);
+        ViewAs(AppFacet.Teacher);                                             // #12009: the place is the role's
         var cut = Render(PersonIn(null, PersonSurface("Марія")));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#dp-h-teaching")));
@@ -650,6 +653,23 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.FindAll(".dp-row .dp-pl").Last().Click();
         Assert.NotEmpty(cut.FindAll("a.dp-start"));                           // the positive half
         Assert.Empty(cut.FindAll("#dp-h-teaching"));
+    }
+
+    // #12009 — a practitioner profile WITHOUT the teacher role (the demo seed's stand.student) has no place «Викладання»: every row of it and its «Налаштування»
+    // (`/settings?place=teach`) ask the role, so the menu asks it too. The door «Стати викладачем» stays under «+», and the plate opens no teacher profile.
+    [Fact]
+    public void MenuBoard_AProfileWithoutTheTeacherRole_HasNoTeachingPlace_AndKeepsTheBecomeTeacherDoor()
+    {
+        MenuBoardOn();
+        GivenPractitionerProfile(has: true);
+        var cut = Render(PersonIn(null, PersonSurface("Марія")));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
+        Assert.Equal(2, cut.FindAll(".dp-row .dp-pl").Count);                 // «Навчання» and «+» — no «Викладання»
+        Assert.Empty(cut.FindAll("#dp-h-teaching"));
+        Assert.DoesNotContain(cut.FindAll("a").Select(a => a.GetAttribute("href")), h => h is not null && h.Contains("place=teach", StringComparison.Ordinal));
+        cut.FindAll(".dp-row .dp-pl").Last().Click();
+        Assert.Contains("/activate", cut.FindAll("a.dp-start").Select(a => a.GetAttribute("href")));
     }
 
     [Theory]
@@ -790,6 +810,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         MenuBoardOn();
         GivenPractitionerProfile(has: true);
+        ViewAs(AppFacet.Teacher);                                             // #12009: the place is the role's
         var cut = Render(PersonIn(null, PersonSurface("Марія")));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-teaching'] button.dp-pill")));
@@ -983,6 +1004,10 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     }
 
     // The launcher reads «has a practitioner profile» through IPractitionerClient; the gate uses only whether it is null.
+    // A person who holds BOTH creator roles: ViewAs holds one facet only, so the always-allowing check of the context is registered again (the last registration wins).
+    private void HoldsTeacherAndHost() =>
+        Services.AddScoped<FlowOS.Web.Security.IClientPermissionCheck>(sp => new FlowOS.Web.Security.ClientPermissionCheck(sp.GetRequiredService<Microsoft.AspNetCore.Authorization.IAuthorizationService>()));
+
     private void GivenPractitionerProfile(bool has, int disciplines = 0)
     {
         var client = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>();
@@ -1196,6 +1221,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         MenuBoardOn();
         GivenPractitionerProfile(has: true);
+        ViewAs(AppFacet.Teacher);                                             // #12009: the place is the role's
         var cut = Render(PersonIn(null, PersonSurface("Олена Коваль", "/p/olena-koval", "/img/olena.jpg"), "olena@example.com"));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a.dp-who")));
@@ -1397,6 +1423,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         MenuBoardOn();
         GivenPractitionerProfile(has: true);
+        ViewAs(AppFacet.Teacher);                                             // #12009: the place is the role's
         GivenFacts(new(null, new("Вечірня віньяса", PinClockAt(new DateTimeOffset(2026, 11, 2, 10, 0, 0, TimeSpan.Zero)).AddHours(3), new DateTimeOffset(2026, 11, 2, 14, 0, 0, TimeSpan.Zero), "Світлий зал"), [], RentDue: 1, LetsHalls: false, Rents: true));
         var cut = Render(PersonIn(null, PersonSurface("Марія")));
 
@@ -1471,6 +1498,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     {
         MenuBoardOn();
         GivenPractitionerProfile(has: true);
+        ViewAs(AppFacet.Teacher);                                             // #12009: the place is the role's
         var slot = Guid.NewGuid();
         var start = new DateTimeOffset(2026, 11, 2, 13, 0, 0, TimeSpan.Zero);
         GivenFacts(new(null, new("Вечірня віньяса", start, start.AddHours(1), "Світлий зал", SlotId: slot), [], 0, false));
@@ -1516,6 +1544,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
         GivenPractitionerProfile(has: true);
+        HoldsTeacherAndHost();                                                // #12009: «Викладання» needs the teacher role beside the space's
         var parameters = PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена Коваль"));
         var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
         var cut = Render(parameters);
