@@ -145,9 +145,14 @@ else
                 {
                     <p class="sub-muted">@Shared["Subscription.NoCard"]</p>
                 }
+                @if (Extends(view) && ExtendFrom(view) is { } extendFrom)
+                {
+                    @* Board TariffExtend (#11972, owner 02.12: «якщо Pro діє, його можна продовжити»): a live Pro buys the next period in advance. *@
+                    <p class="sub-trial-note" data-testid="extend-note">@string.Format(Shared["Subscription.Extend.Hint"].Value, DayMonth(extendFrom))</p>
+                }
             </section>
 
-            @if (BuysDuringTrial(view) && _limits.Count > 0)
+            @if ((BuysDuringTrial(view) || Extends(view)) && _limits.Count > 0)
             {
                 <section class="sub-grp" aria-label="@Shared["Tariff.WithPro"]">
                 @* Board TariffTrial (#11972): under «Спосіб оплати», the trial already holds Pro, so only what Pro gives is listed — no week's usage. *@
@@ -288,7 +293,15 @@ else
 
     // #11972 — a space's running no-card trial may buy Pro now (board TariffTrial). Not a teacher's: there is no surface where a
     // teacher buys Pro yet, so a key would lead nowhere; that gap is filed on its own (see the PR).
-    private bool BuysDuringTrial(SubscriptionBillingView view) => Tenant is not null && view.CanBuyDuringTrial;
+    private bool BuysDuringTrial(SubscriptionBillingView view) => Tenant is not null && view.CanBuyDuringTrial && view.CardLast is null;
+
+    // #11972 (owner, 02.12) — any other live Pro of a space that may buy a period in advance (board TariffExtend): a paid subscription,
+    // a carded trial, Pro granted for a term. Not PastDue and not a grant free for good — the view's CanExtend already says so.
+    private bool Extends(SubscriptionBillingView view) => Tenant is not null && view.CanExtend && !BuysDuringTrial(view);
+
+    // Where the new period would start: the end of the trial or of the paid period.
+    private static DateTimeOffset? ExtendFrom(SubscriptionBillingView view)
+        => view.State == SubscriptionViewState.Trialing ? view.TrialEndsAt : view.CurrentPeriodEndsAt;
 
     private static string DayMonth(DateTimeOffset at) => at.ToString("d MMMM", System.Globalization.CultureInfo.CurrentCulture);
 
@@ -349,6 +362,11 @@ else
             {
                 await LoadLimitsAsync();
                 EnterDock(Shared["Tariff.BuyDuringTrial"].Value);
+            }
+            else if (_view is { } live && Extends(live))
+            {
+                await LoadLimitsAsync();
+                EnterDock(Shared["Tariff.Extend"].Value);
             }
         }
     }
