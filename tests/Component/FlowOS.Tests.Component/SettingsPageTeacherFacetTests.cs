@@ -218,6 +218,51 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         Assert.EndsWith("/settings?active=profile", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
     }
 
+    // D52-P11 (#10630): «Профіль · N з 6 ›» on the teacher's card in «Меню» lands on `?place=teach&open=visibility` — the sheet is open on arrival, and closing it keeps it closed.
+    [Fact]
+    public async Task TeachPlace_OpenVisibility_OpensTheSheetOnArrival_AndClosingItKeepsItClosed()
+    {
+        MenuBoardOn();
+        TeacherVisibilityIs(new(TeacherChecklist(FlowOS.Web.SEO.VisibilityItem.AboutMe), null));
+
+        var cut = RenderPage(uri: "/settings?place=teach&open=visibility");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=visibility-sheet]")));
+        await cut.InvokeAsync(() => cut.FindComponent<FlowOS.Web.Components.Shared.Settings.VisibilityChecklistSheet>().Instance.OnClose.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=visibility-sheet]")));
+    }
+
+    [Fact]
+    public void TeachPlace_WithoutOpen_DoesNotOpenTheSheet()
+    {
+        MenuBoardOn();
+        TeacherVisibilityIs(new(TeacherChecklist(FlowOS.Web.SEO.VisibilityItem.AboutMe), null));
+
+        var cut = RenderPage(uri: "/settings?place=teach");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=sgl-action-visibility]")));
+        Assert.Empty(cut.FindAll("[data-testid=visibility-sheet]"));
+    }
+
+    // D52-P11 (#10630, board ProfileChecklistStudent): the student's card lands on `?place=learn&open=profile` — the student's checklist, «3 з 5», six items.
+    [Fact]
+    public void LearnPlace_OpenProfile_OpensTheStudentChecklist()
+    {
+        MenuBoardOn();
+        var checklist = FlowOS.Web.Profile.StudentProfileChecklist.For(new(HasPhoto: true, DisplayName: "Марія Бондар", Phone: "+380501112233", Email: null, Interests: 0, FollowsAnyone: false));
+        var client = Substitute.For<FlowOS.Web.Profile.IStudentProfileChecklistClient>();
+        client.GetAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<FlowOS.Web.Profile.StudentProfileChecklist?>(checklist));
+        Services.RemoveAll<FlowOS.Web.Profile.IStudentProfileChecklistClient>();
+        Services.AddSingleton(client);
+
+        var cut = RenderPage(uri: "/settings?place=learn&open=profile");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=profile-checklist-sheet]")));
+        Assert.Equal("3 of 5 done", cut.Find("[data-testid=profile-checklist-progress]").TextContent.Trim());
+        Assert.Equal(6, cut.FindAll(".pcs-item").Count);
+        Assert.Empty(cut.FindAll("[data-testid=profile-checklist-hide]"));   // the settings page cannot hide the reminder; that is the «Потребує дії» row's
+    }
+
     [Fact]
     public void TeachPlace_WithoutPhotos_StillOpensWithTheGalleryRow_NoThumbsNoCount()
     {

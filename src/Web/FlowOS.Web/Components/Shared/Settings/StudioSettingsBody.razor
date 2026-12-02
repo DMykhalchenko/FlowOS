@@ -508,6 +508,9 @@
         _settings = settingsTask.Result;
         _publicSlug = slugTask.Result;
         await LoadVisibilityAsync();
+        // D52-P11 (#10630): «Профіль · N з 8 ›» on the space's card in «Меню» lands here with `open=visibility`.
+        if (RequestedOpen == VisibilityOpen && _visibility is not null)
+            _sheet = SpaceSheet.Visibility;
         // #10258 (G4): the row «Взяти з Google» exists only while the release flag is on and the space has a connected profile (a database read, no call to Google).
         _googleProfileConnected = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsGoogleBusinessProfile)
             && await GoogleBusinessImport.IsConnectedAsync(_tenantId.Value, CancellationToken.None);
@@ -848,6 +851,12 @@
 
     // D52-V2 (#9982): the checklist is read through its own scope; a read that fails costs the row (the page is whole without it), never the settings.
     private SpaceVisibilityChecklist? _visibility;
+
+    [SupplyParameterFromQuery(Name = "open")]
+    public string? RequestedOpen { get; set; }
+
+    /// <summary>The query value that opens this space's visibility checklist on arrival (D52-P11, from the role card of «Меню»).</summary>
+    public const string VisibilityOpen = "visibility";
     private FlowOS.Web.Platform.FirstTouchSources? _newBookings;
 
     private async Task LoadVisibilityAsync()

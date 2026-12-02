@@ -5873,4 +5873,58 @@ Email: {Email}
   <data name="Subscription.Extend.Hint" xml:space="preserve">
     <value>Pro можна продовжити наперед. Новий період почнеться {0}, коли закінчиться поточний, і наступне списання посунеться на цей строк.</value>
   </data>
+  <data name="ProfileChecklist.Heading" xml:space="preserve">
+    <value>Профіль учня</value>
+  </data>
+  <data name="ProfileChecklist.Progress" xml:space="preserve">
+    <value>{0} з {1} готово</value>
+  </data>
+  <data name="ProfileChecklist.Count" xml:space="preserve">
+    <value>Профіль · {0} з {1}</value>
+  </data>
+  <data name="ProfileChecklist.Intro" xml:space="preserve">
+    <value>Це бачать викладачі й простори, коли ви записуєтесь. Кожен пункт відкриває місце, де його змінити.</value>
+  </data>
+  <data name="ProfileChecklist.Item.Photo" xml:space="preserve">
+    <value>Фото</value>
+  </data>
+  <data name="ProfileChecklist.Item.FullName" xml:space="preserve">
+    <value>Ім'я та прізвище</value>
+  </data>
+  <data name="ProfileChecklist.Item.Phone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="ProfileChecklist.Item.Email" xml:space="preserve">
+    <value>Пошта</value>
+  </data>
+  <data name="ProfileChecklist.Item.Interests" xml:space="preserve">
+    <value>Що цікавить</value>
+  </data>
+  <data name="ProfileChecklist.Item.Favourites" xml:space="preserve">
+    <value>Викладач чи простір в обраному</value>
+  </data>
+  <data name="ProfileChecklist.Optional" xml:space="preserve">
+    <value>необовʼязково</value>
+  </data>
+  <data name="ProfileChecklist.Add" xml:space="preserve">
+    <value>Додати ›</value>
+  </data>
+  <data name="ProfileChecklist.Choose" xml:space="preserve">
+    <value>Обрати ›</value>
+  </data>
+  <data name="ProfileChecklist.Find" xml:space="preserve">
+    <value>Знайти ›</value>
+  </data>
+  <data name="ProfileChecklist.StateDone" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="ProfileChecklist.StateOpen" xml:space="preserve">
+    <value>Не заповнено</value>
+  </data>
+  <data name="ProfileChecklist.Note" xml:space="preserve">
+    <value>Пошта — для чеків. «Що цікавить» підбирає заняття в «Знайти заняття». Заняття тих, хто в обраному, зʼявляються в Календарі.</value>
+  </data>
+  <data name="ProfileChecklist.HideReminder" xml:space="preserve">
+    <value>Більше не нагадувати</value>
+  </data>
 </root>
