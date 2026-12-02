@@ -59,7 +59,11 @@ public sealed class StartSubscriptionPurchaseHandler
         // Suspended, Cancelled or trial-expired row grants nothing, and refusing it left the subject with no
         // path to Pro on any surface. Measured on staging, both real studio tenants sat in it.
         var existing = await _subscriptions.FindBySubjectAsync(command.Subject, cancellationToken).ConfigureAwait(false);
-        if (existing is not null && existing.GrantsPro(now))
+        // #11972 — except a trial that is still running with no card: the owner's choice of 02.12 lets it buy Pro
+        // now, the paid period starting where the trial ends. Without this the trial lapsed before anything could be
+        // bought, and the subject lost Pro for at least a moment.
+        var buysDuringTrial = existing is not null && existing.CanBuyDuringTrial(now);
+        if (existing is not null && existing.GrantsPro(now) && !buysDuringTrial)
             throw new InvalidOperationException("platform.subscription.already_exists");
 
         // #4890 — resolved BEFORE the row is created, so a purchase can never be committed without the
@@ -90,6 +94,11 @@ public sealed class StartSubscriptionPurchaseHandler
         {
             subscription = Subscription.StartTrial(command.Subject, SubscriptionPlan.Pro, command.Period, now, BridgeTrialLength);
             await _subscriptions.AddAsync(subscription, cancellationToken).ConfigureAwait(false);
+        }
+        else if (buysDuringTrial)
+        {
+            subscription = existing;
+            subscription.BeginTrialConversion(command.Period, now);
         }
         else
         {

@@ -857,6 +857,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(s => s.Period).HasColumnName("period");
             b.Property(s => s.StartedAt).HasColumnName("started_at");
             b.Property(s => s.TrialEndsAt).HasColumnName("trial_ends_at");
+            b.Property(s => s.PaidPeriodStartsAt).HasColumnName("paid_period_starts_at");
             b.Property(s => s.CurrentPeriodEndsAt).HasColumnName("current_period_ends_at");
             b.Property(s => s.CancelledAt).HasColumnName("cancelled_at");
             // #4482 — the subject asked to leave; access continues until the existing period-end fields say

@@ -111,7 +111,9 @@ public sealed class ReconcileBillingWebhookHandler
         BillingOrderReference order, BillingCallbackResult result,
         Subscription subscription, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var periodEnd = now.AddMonths(subscription.Period.Months());
+        // #11972 — a trial bought during the trial starts its paid period at the trial's end (PaidPeriodStart);
+        // every other activation, renewal and conversion starts it now.
+        var periodEnd = subscription.PaidPeriodStart(now).AddMonths(subscription.Period.Months());
 
         switch (order.Purpose)
         {
