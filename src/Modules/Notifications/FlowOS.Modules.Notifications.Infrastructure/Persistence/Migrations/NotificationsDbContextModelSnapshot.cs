@@ -564,6 +564,10 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("delivered_at_utc");
 
+                    b.Property<DateTimeOffset?>("DiscardedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("discarded_at_utc");
+
                     b.Property<DateTimeOffset?>("FailedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("failed_at_utc");

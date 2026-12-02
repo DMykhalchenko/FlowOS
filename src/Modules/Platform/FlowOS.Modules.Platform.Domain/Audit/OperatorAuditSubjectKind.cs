@@ -20,4 +20,6 @@ public enum OperatorAuditSubjectKind
     OutboxMessage,
     // D52-X41 — a support thread «Підтримка FlowOS» an operator answered, closed or linked to an issue.
     SupportThread,
+    // DEC-305 (#7559) — one notification delivery an operator retried or discarded.
+    NotificationRequest,
 }

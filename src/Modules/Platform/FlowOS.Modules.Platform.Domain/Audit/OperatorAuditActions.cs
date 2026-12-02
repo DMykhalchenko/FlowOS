@@ -96,4 +96,8 @@ public static class OperatorAuditActions
 
     // #5987 — operator-initiated requeue of a stuck outbox message.
     public const string OutboxRequeue = "platform.outbox.requeue";
+
+    // DEC-305 / DEC-306 (#7559) — «Повторити зараз» and «Відкинути» on a failed notification delivery.
+    public const string NotificationRetry = "platform.notifications.retry";
+    public const string NotificationDiscard = "platform.notifications.discard";
 }

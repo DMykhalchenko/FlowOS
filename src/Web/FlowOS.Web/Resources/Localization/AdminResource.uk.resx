@@ -6571,6 +6571,12 @@
   <data name="Audit.Action.platform.outbox.requeue" xml:space="preserve">
     <value>Поставлено застрягле повідомлення в чергу повторно</value>
   </data>
+  <data name="Audit.Action.platform.notifications.retry" xml:space="preserve">
+    <value>Повторено недоставлене сповіщення</value>
+  </data>
+  <data name="Audit.Action.platform.notifications.discard" xml:space="preserve">
+    <value>Відкинуто недоставлене сповіщення</value>
+  </data>
   <data name="Audit.Kind.User" xml:space="preserve">
     <value>Користувач</value>
   </data>
@@ -6606,6 +6612,9 @@
   </data>
   <data name="Audit.Kind.OutboxMessage" xml:space="preserve">
     <value>Повідомлення черги подій</value>
+  </data>
+  <data name="Audit.Kind.NotificationRequest" xml:space="preserve">
+    <value>Доставка сповіщення</value>
   </data>
   <data name="Studios.Key.Suspend" xml:space="preserve">
     <value>Призупинити</value>
