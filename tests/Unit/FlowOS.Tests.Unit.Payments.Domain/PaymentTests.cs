@@ -36,6 +36,40 @@ public sealed class PaymentTests
         Assert.Single(p.DomainEvents.OfType<PaymentCompleted>());
     }
 
+    // #11962 — the consented analytics visitor of an online checkout: kept on a charge attempt, cleared by the erasure of the payer.
+    [Fact]
+    public void RecordConversionVisitor_OnACharge_KeepsIt_AndEraseClearsIt()
+    {
+        var p = Pending();
+
+        p.RecordConversionVisitor(new ConversionVisitor("11.22", "1700000000", AdConsent: true));
+
+        Assert.Equal(new ConversionVisitor("11.22", "1700000000", AdConsent: true), p.ConversionVisitor);
+        Assert.True(p.Erase(Now));
+        Assert.Null(p.ConversionVisitor);
+        Assert.False(p.ConversionAdConsent);
+    }
+
+    [Fact]
+    public void RecordConversionVisitor_IgnoresABlankClientId()
+    {
+        var p = Pending();
+
+        p.RecordConversionVisitor(new ConversionVisitor(" ", null, AdConsent: false));
+
+        Assert.Null(p.ConversionVisitor);
+    }
+
+    [Fact]
+    public void RecordConversionVisitor_AfterTheErasure_KeepsNothing()
+    {
+        var p = Pending();
+        Assert.True(p.Erase(Now));
+        p.RecordConversionVisitor(new ConversionVisitor("11.22", null, AdConsent: false));
+
+        Assert.Null(p.ConversionVisitor);
+    }
+
     // #11072 — the trailing digits of the card the provider confirmed: set once on a settled charge, never on anything else.
     [Fact]
     public void RecordCardLastDigits_OnACompletedPayment_KeepsThem()
