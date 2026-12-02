@@ -11326,4 +11326,10 @@
   <data name="Plans.TrialBuyNote" xml:space="preserve">
     <value>Оберіть період. Оплачений період почнеться {0}, коли закінчиться пробний, тож дні пробного не пропадуть.</value>
   </data>
+  <data name="Plans.ExtendNote" xml:space="preserve">
+    <value>Оберіть період. Він почнеться {0}, коли закінчиться поточний, тож оплачені дні не пропадуть.</value>
+  </data>
+  <data name="Plans.Extend" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
 </root>

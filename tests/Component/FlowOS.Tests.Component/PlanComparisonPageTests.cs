@@ -107,6 +107,28 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=trial-buy-note]"));
     }
 
+    // #11972 (board TariffExtendBuy, owner 02.12) — a live paid Pro is offered the periods to extend, each keyed «Extend», with the note
+    // that the period starts where the current one ends.
+    [Fact]
+    public void ALivePaidPro_IsOfferedThePeriodsToExtend_FromItsCurrentEnd()
+    {
+        _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Active, null, new DateTimeOffset(2099, 1, 15, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false, true,
+            CanExtend: true);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Contains("Yearly", visible);
+            Assert.DoesNotContain("already have a subscription", visible);
+            Assert.Contains("starts on 15 January", cut.Find("[data-testid=extend-note]").TextContent);
+            Assert.All(cut.FindAll("#pc-plans button"), b => Assert.Equal("Extend", b.TextContent.Trim()));
+            Assert.Empty(cut.FindAll("[data-testid=trial-buy-note]"));
+        });
+    }
+
     [Fact]
     public void Free_Shows_AllThreePurchasablePeriods_AndNoAlreadySubscribedNotice()
     {

@@ -192,6 +192,47 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         Assert.Null(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current);
     }
 
+    // #11972 (board TariffExtend, owner 02.12: «якщо Pro діє, його можна продовжити») — a space's paid Pro shows its card, the note on
+    // when an extension would start, what Pro gives, and the key «Extend Pro» to the plans page.
+    [Fact]
+    public async Task ASpacesLivePro_CanBeExtended_FromItsCurrentEnd()
+    {
+        var periodEnd = new DateTimeOffset(2099, 1, 15, 12, 0, 0, TimeSpan.Zero);
+        _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Active, null, periodEnd, null, "Visa", "50", false, true, CanExtend: true);
+        Rentals.Quota = new(1, 1);
+        Online.Answer = new FlowOS.Web.Scheduling.OnlineWeekQuota(1, true, default, 0);
+
+        var cut = RenderBody(new TenantId(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() => Assert.Contains("The new period starts on 15 January", cut.Find("[data-testid=extend-note]").TextContent));
+        Assert.Contains("Visa", cut.Find(".sub-card").TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=trial-no-card]"));
+        Assert.Contains("available", cut.Find("[data-unlimited=online-payments]").TextContent);
+
+        var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
+        var key = Assert.Single(dock.Current!.Keys!);
+        Assert.Equal("Extend Pro", key.Label);
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+        Assert.EndsWith("/admin/settings/billing/plans", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // A live Pro that may not extend (PastDue, a grant free for good — the view says CanExtend false) gets no note and no key.
+    [Fact]
+    public void ALiveProThatMayNotExtend_HasNoNote_AndNoKey()
+    {
+        _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Active, null, new DateTimeOffset(2099, 1, 15, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false, true,
+            CanExtend: false);
+
+        var cut = RenderBody(new TenantId(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() => Assert.Contains("Visa", cut.Markup));
+        Assert.Empty(cut.FindAll("[data-testid=extend-note]"));
+        Assert.Null(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current);
+    }
+
     [Fact]
     public void LimitsReadFailure_HidesTheSection_ItIsNotTheErrorState()
     {

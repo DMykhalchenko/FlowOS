@@ -5894,4 +5894,10 @@ Submitted: {SubmittedAt}</value>
   <data name="Subscription.Trial.BuyHint" xml:space="preserve">
     <value>Get Pro so it does not stop on {0}. The paid period starts on {0}, when the trial ends.</value>
   </data>
+  <data name="Tariff.Extend" xml:space="preserve">
+    <value>Extend Pro</value>
+  </data>
+  <data name="Subscription.Extend.Hint" xml:space="preserve">
+    <value>Pro can be extended in advance. The new period starts on {0}, when the current one ends, and the next charge moves by the same term.</value>
+  </data>
 </root>
