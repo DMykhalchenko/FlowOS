@@ -399,3 +399,35 @@
         transform: translateY(-50%);
     }
 }
+
+/* #11998 — the desktop footer (board DeskLandingFooter): one 120px band. Left, the wordmark and the slogan with the payment partner's mark
+   and © under them; right, the line of legal words, the accounts and a quiet line of the remaining links, right-aligned. The four groups are
+   the phone's (and the tablet's) and are not displayed here. Gaps and sizes are the board's: 26px between, 13px words, 7px between lines. */
+.lp-footer-line { display: none; }
+@media (min-width: 1024px) {
+    .lp-footer { padding: 0; }
+    .lp-footer-inner {
+        display: grid;
+        grid-template-columns: auto auto 1fr auto;
+        grid-template-areas: "brand slogan . line" "marks copy . line";
+        align-content: center;
+        align-items: center;
+        gap: 8px 26px;
+        max-width: none;
+        min-height: 120px;
+        padding: 20px 56px;
+        box-sizing: border-box;
+    }
+    .lp-footer-inner > .lp-brand { grid-area: brand; }
+    .lp-footer-slogan { grid-area: slogan; display: block; margin: 0; font-size: 14px; color: var(--sumi-2); }
+    .lp-footer-links { display: none; }
+    .lp-footer-marks { grid-area: marks; width: auto; }
+    .lp-copy { grid-area: copy; width: auto; margin: 0; font-size: 12px; }
+    .lp-footer-line { grid-area: line; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+    .lp-footer-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 26px; }
+    .lp-footer-row .lp-link { padding: 2px 0; font-size: 13px; color: var(--sumi-2); }
+    .lp-footer-row--quiet .lp-link { color: var(--sumi-3); }
+}
+@media (min-width: 1024px) and (hover: hover) {
+    .lp-footer-row .lp-link:hover { color: var(--take-ink); }
+}

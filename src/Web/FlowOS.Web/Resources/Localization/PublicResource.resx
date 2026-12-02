@@ -4933,6 +4933,21 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.FooterGuides" xml:space="preserve">
     <value>Guides</value>
   </data>
+  <data name="Home.FooterLinksLabel" xml:space="preserve">
+    <value>Footer links</value>
+  </data>
+  <data name="Home.FooterTermsShort" xml:space="preserve">
+    <value>Terms</value>
+  </data>
+  <data name="Home.FooterPrivacyShort" xml:space="preserve">
+    <value>Privacy</value>
+  </data>
+  <data name="Home.FooterOfferShort" xml:space="preserve">
+    <value>Offer</value>
+  </data>
+  <data name="Home.FooterRefundsShort" xml:space="preserve">
+    <value>Refunds</value>
+  </data>
   <data name="Home.FooterGroupLegal" xml:space="preserve">
     <value>Legal</value>
   </data>

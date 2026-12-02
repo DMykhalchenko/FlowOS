@@ -144,7 +144,7 @@
     private bool Rail => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDesktopRail);
 
     private void RebuildAccountSurface() =>
-        _accountSurface = new AccountSurface(_displayName, _avatarInitial, _avatarSrc, _proUpgradeHref, _platformLinks, _facets, _activatable, _activeFacet, _publicProfileHref);
+        _accountSurface = new AccountSurface(_displayName, _avatarInitial, _avatarSrc, _proUpgradeHref, _platformLinks, _facets, _activatable, _activeFacet, _publicProfileHref, _proKeyHref);
 
     // DEC-389 (#9140): the bell counts the unread events and the envelope the unread conversations, each from its own authority-filtered query.
 
@@ -220,6 +220,8 @@
     // #6490 — null for a Pro tenant, a non-Host account, or a tenant-less one; resolved once alongside
     // _facets/_platformLinks above, same lifetime.
     private string? _proUpgradeHref;
+    // #11996 — the crown key of the «Меню» personal block: a teacher with no space of her own and no Pro; null for everyone else.
+    private string? _proKeyHref;
 
     // The public page of one who teaches (AccountSurface.PublicProfileHrefOf). Null for everyone else.
     private string? _publicProfileHref;
@@ -508,6 +510,13 @@
             && !(await BillingClient.GetForTenantAsync(new TenantId(tenantGuid), CancellationToken.None)).GrantsPro
             ? RoleBasedFeedAssistProvider.Routes.PlanComparison
             : null;
+        // #11996 (boards MeTeacherPro, DeskMenuTeacherPro) — a teacher with no space of her own buys Pro for herself, on her own plans page (#11976): the crown key of the
+        // «Меню» personal block and the «Акаунт» row, both only while her own subscription grants nothing.
+        _proKeyHref = isTeacher && !isHost && TryGetActorId(user, out var teacherActor)
+            && !(await BillingClient.GetForPractitionerAsync(new PlatformActorId(teacherActor), CancellationToken.None)).GrantsPro
+            ? FlowOS.Web.Components.Shared.Settings.PlanComparisonBody.PractitionerRoute
+            : null;
+        _proUpgradeHref ??= _proKeyHref;
         RebuildAccountSurface();
 
         // D52-N1 / #9332 — there is no active role to restore: the facet the account screen and the first-run nudges are computed for is the

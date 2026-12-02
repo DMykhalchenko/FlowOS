@@ -15,6 +15,7 @@
 @inject IJSRuntime JS
 @inject ILogger<LauncherSheet> Logger
 @inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> PublicText
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.Practitioner.IPractitionerClient Practitioner
 @inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
@@ -205,6 +206,11 @@ else if (MenuBoard)
                                 <span class="dp-btn dp-btn--ctl"><FlowThemeSwitch /></span>
                                 <span class="dp-btn dp-btn--ctl"><FlowLanguageSwitcher /></span>
                                 <a class="dp-btn" href="@FacetRoutes.Settings" aria-label="@Shared["Nav.Settings"]" title="@Shared["Nav.Settings"]" @onclick="NavigateAsync"><FlowIcon Name="settings" Size="20" Decorative="true" /></a>
+                                @if (Surface?.ProKeyHref is { } proHref)
+                                {
+                                    @* Boards MeTeacherPro, DeskMenuTeacherPro (#11996): a teacher with no space of her own and no Pro has the crown key after «Налаштування», to her plans page. *@
+                                    <a class="dp-btn" href="@proHref" aria-label="@PublicText["FeedAssist.ProUpgrade.Title"]" title="@PublicText["FeedAssist.ProUpgrade.Title"]" @onclick="NavigateAsync"><FlowIcon Name="crown" Size="20" Decorative="true" /></a>
+                                }
                                 @foreach (var link in Surface?.PlatformLinks ?? [])
                                 {
                                     <a class="dp-btn" href="@link.Href" aria-label="@link.Label" title="@link.Label" @onclick="NavigateAsync"><FlowIcon Name="@link.Icon" Size="20" Decorative="true" /></a>

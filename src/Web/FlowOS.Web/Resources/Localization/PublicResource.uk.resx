@@ -4936,6 +4936,21 @@
   <data name="Home.FooterGuides" xml:space="preserve">
     <value>Гіди</value>
   </data>
+  <data name="Home.FooterLinksLabel" xml:space="preserve">
+    <value>Посилання підвалу</value>
+  </data>
+  <data name="Home.FooterTermsShort" xml:space="preserve">
+    <value>Умови</value>
+  </data>
+  <data name="Home.FooterPrivacyShort" xml:space="preserve">
+    <value>Приватність</value>
+  </data>
+  <data name="Home.FooterOfferShort" xml:space="preserve">
+    <value>Оферта</value>
+  </data>
+  <data name="Home.FooterRefundsShort" xml:space="preserve">
+    <value>Повернення</value>
+  </data>
   <data name="Home.FooterGroupLegal" xml:space="preserve">
     <value>Правова інформація</value>
   </data>
