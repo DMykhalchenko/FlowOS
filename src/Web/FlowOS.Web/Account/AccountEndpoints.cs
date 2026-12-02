@@ -769,10 +769,8 @@ public static class AccountEndpoints
         //
         // #6673 — the intent rides along as the event's parameter; READ, not spent: the name gate below is
         // where it routes, and it is spent there.
-        var signupEvent = pending.InviteToken is null && RegistrationIntentCookie.Read(ctx) is { } intent
-            ? $"&fos_ep_intent={RegistrationIntentCookie.ToQueryValue(intent)}"
-            : string.Empty;
-        return Results.Redirect($"/settings?active=profile&gate=new-account&fos_evt=signup_complete{signupEvent}");
+        var intent = pending.InviteToken is null ? RegistrationIntentCookie.Read(ctx) : null;
+        return Results.Redirect(SignupCompleteEvent.AppendTo("/settings?active=profile&gate=new-account", intent));
     }
 
     /// <summary>
@@ -2815,11 +2813,14 @@ public static class AccountEndpoints
         // #6673 — OAuth has no gate of its own, so the intent routes directly — unless the door carried a real
         // errand: a booking ReturnUrl (#5448) outranks a hint. The challenge already defaulted an absent
         // ReturnUrl to «Актуальне», so that default is what "no errand" looks like by now.
+        //
+        // #11954 — this account was created just above, so its first screen carries the signup_complete marker like the
+        // phone door's does. A ReturnUrl under /s or /p loads no tag (DEC-331), so the helper leaves the marker off there.
         var returnUrl = SanitizeReturnUrl(request.ReturnUrl);
-        var intentScreen = RegistrationIntentCookie.Take(ctx) is { } intent
-            ? RegistrationIntentCookie.FirstScreen(intent)
-            : null;
-        return Results.Redirect(returnUrl == AuthenticatedHome && intentScreen is not null ? intentScreen : returnUrl);
+        var intent = RegistrationIntentCookie.Take(ctx);
+        var intentScreen = intent is { } known ? RegistrationIntentCookie.FirstScreen(known) : null;
+        var firstScreen = returnUrl == AuthenticatedHome && intentScreen is not null ? intentScreen : returnUrl;
+        return Results.Redirect(SignupCompleteEvent.AppendTo(firstScreen, intent));
     }
 
     // Shared by both phone-signup redirect shapes below (caught in review, #5143 — was two independent

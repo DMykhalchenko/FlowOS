@@ -300,8 +300,11 @@ internal static class TelegramSignInEndpoints
         await signInManager.SignInAsync(user, isPersistent: true).ConfigureAwait(false);
 
         // #7319 — the person chose Telegram from a sheet that has a page to go back to: back they go, new account or not.
+        // #11954 — a new account carries the signup_complete marker on whichever screen it lands (the phone door's rule).
         if (back is not null)
-            return Results.Redirect(back);
+            return Results.Redirect(row.IsNewAccountRegistration
+                ? SignupCompleteEvent.AppendTo(back, RegistrationIntentCookie.Read(ctx))
+                : back);
 
         // DEC-159 (#6913) — the «secure your account» screen (#5138) is retired: a person who just registered
         // through Telegram goes straight on, like any other sign-in. Their way back in after a lost Telegram account
@@ -312,10 +315,11 @@ internal static class TelegramSignInEndpoints
         if (!row.IsNewAccountRegistration)
             return Results.Redirect(FacetRoutes.Feed);
 
-        return Results.Redirect(RegistrationIntentCookie.Take(ctx) is { } intent
-            && RegistrationIntentCookie.FirstScreen(intent) is { } screen
-                ? screen
-                : FacetRoutes.Feed);
+        var intent = RegistrationIntentCookie.Take(ctx);
+        var firstScreen = intent is { } known && RegistrationIntentCookie.FirstScreen(known) is { } screen
+            ? screen
+            : FacetRoutes.Feed;
+        return Results.Redirect(SignupCompleteEvent.AppendTo(firstScreen, intent));
     }
 
     // The sign-in door posts no return address; a sheet over a public page does. Same sanitizer as the other

@@ -81,7 +81,11 @@ public sealed class GtmTagLayerGuardTests
     // The taxonomy is emitted at the three surfaces the task names.
     // DEC-331 (K2, #7607): the app events left the GTM layer — only the marketing conversions are emitted here.
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Public/ConversionFormPage.razor", "data-track-event=\"generate_lead\"")]
-    [InlineData("src/Web/FlowOS.Web/Account/AccountEndpoints.cs", "fos_evt=signup_complete")]
+    [InlineData("src/Web/FlowOS.Web/Account/SignupCompleteEvent.cs", "fos_evt=signup_complete")]
+    // #11954 — every door that creates an account appends the marker to its first screen, not only the phone door.
+    [InlineData("src/Web/FlowOS.Web/Account/AccountEndpoints.cs", "SignupCompleteEvent.AppendTo(")]
+    [InlineData("src/Web/FlowOS.Web/Telegram/TelegramSignInEndpoints.cs", "SignupCompleteEvent.AppendTo(")]
+    [InlineData("src/Web/FlowOS.Web/Booking/PublicVenuelessGuestRegisterEndpoints.cs", "SignupCompleteEvent.AppendTo(")]
     public void ConversionEvent_IsEmittedAtSurface(string file, string marker)
     {
         Assert.Contains(marker, Read(file));
