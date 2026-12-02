@@ -781,6 +781,7 @@ builder.Services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IOp
 builder.Services.AddScoped<FlowOS.Web.Platform.IPractitionersAdminClient, FlowOS.Web.Platform.PractitionersAdminClient>();
 // #5988 — cross-tenant notification failures and SMS issuance for /platform/notifications.
 builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformNotificationsAdminClient, FlowOS.Web.Platform.NotificationsOperabilityAdminClient>();
+builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformNotificationDeliveryClient, FlowOS.Web.Platform.PlatformNotificationDeliveryClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformWeekClient, FlowOS.Web.Platform.PlatformWeekClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformAttentionClient, FlowOS.Web.Platform.PlatformAttentionClient>();
 // #5989 — cross-tenant integration failures and this process's worker heartbeats for /platform/integrations.
@@ -1279,6 +1280,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyReques
 // #5971 / ADR-0022 — legal publish and practitioner suspend live in modules whose DbContext is not the
 // Platform one, so their operator audit entry is written from the event they commit, not in their transaction.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.LegalDocumentPublishedAuditHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.NotificationRetriedByOperatorAuditHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.NotificationDiscardedByOperatorAuditHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.PractitionerProfileSuspendedAuditHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.OwnDisciplineTakenDownAuditHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.OwnDisciplineTakenDownNotificationHandler>();

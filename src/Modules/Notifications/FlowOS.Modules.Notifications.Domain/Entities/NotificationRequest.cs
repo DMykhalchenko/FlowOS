@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Collections.Immutable;
 using System.Text.Json.Serialization;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Domain.Events;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
@@ -52,6 +53,11 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
     // False on a row that never failed, which is why the terminal question is asked as
     // `Status == Failed && !WillRetry` rather than off this flag alone.
     public bool WillRetry { get; private set; }
+
+    // DEC-305 (#7559) «Відкинути»: an operator stopped a failed delivery for good. The row stays Failed with no further attempt,
+    // like any terminal failure; the stamp only takes it off the operator's «Не доставлено» list. Not a status of its own on
+    // purpose: every reader of Failed (the recipient's own delivery line, the counts) must keep reading it as a failure.
+    public DateTimeOffset? DiscardedAtUtc { get; private set; }
     public bool IsRead { get; private set; }
     public DateTimeOffset? ReadAtUtc { get; private set; }
 
@@ -247,6 +253,49 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
 
         AddDomainEvent(new NotificationUndeliverable(TenantIdOrNull, Id, Channel, reasonCode, occurredAtUtc, attemptKey));
         return true;
+    }
+
+    /// <summary>
+    /// DEC-305 «Повторити зараз»: one more attempt now, on a delivery that failed. The dispatcher resolves the address again
+    /// (a corrected number or a re-linked bot is the usual reason to ask), and the attempt count is kept, so a failure of this
+    /// attempt is recorded like any other.
+    /// </summary>
+    public void RetryByOperator(PlatformActorId operatorId, string reason, DateTimeOffset now)
+    {
+        var why = RequireOperatorReason(reason);
+        RequireOperatorActionable();
+
+        // A web push carries its own lines, and they are dropped with the address once no attempt is coming (#3915): a retry
+        // would send an empty push.
+        if (Channel == NotificationChannel.WebPush && !Parameters.ContainsKey(NotificationParameterKeys.PushBody))
+            throw new InvalidOperationException("notification.retry_content_gone");
+
+        Status = NotificationDeliveryStatus.Requested;
+        WillRetry = false;
+        DeferUntilUtc = null;
+        AddDomainEvent(new NotificationRetriedByOperator(TenantIdOrNull, Id, Channel, operatorId, why, now));
+    }
+
+    /// <summary>DEC-305 «Відкинути»: no further attempt, and the row leaves the operator's list. The in-app record is untouched.</summary>
+    public void DiscardByOperator(PlatformActorId operatorId, string reason, DateTimeOffset now)
+    {
+        var why = RequireOperatorReason(reason);
+        RequireOperatorActionable();
+
+        WillRetry = false;
+        DiscardedAtUtc = now;
+        ForgetRecipientAddress();
+        AddDomainEvent(new NotificationDiscardedByOperator(TenantIdOrNull, Id, Channel, operatorId, why, now));
+    }
+
+    // DEC-306: an operator action goes to the audit with its reason; without one it is not started.
+    private static string RequireOperatorReason(string reason) =>
+        string.IsNullOrWhiteSpace(reason) ? throw new InvalidOperationException("notification.operator_reason_required") : reason.Trim();
+
+    private void RequireOperatorActionable()
+    {
+        if (Status != NotificationDeliveryStatus.Failed || DiscardedAtUtc is not null || IsErased)
+            throw new InvalidOperationException("notification.not_failed");
     }
 
     /// <summary>

@@ -5,6 +5,8 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.Events;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+using FlowOS.Modules.Notifications.Domain.Events;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Audit;
 using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Practitioner.Domain.Events;
@@ -172,6 +174,38 @@ public sealed class OperatorAuditBridgeHandlerTests
         Assert.Equal(typeof(LegalDocumentPublished).FullName, LegalHandler().EventType);
         Assert.Equal(typeof(PractitionerProfileSuspended).FullName, PractitionerHandler().EventType);
         Assert.Equal(typeof(PlatformTelegramBindingRevoked).FullName, TelegramRevokeHandler().EventType);
+    }
+
+    // DEC-305 / DEC-306 (#7559): «Повторити зараз» and «Відкинути» reach the trail against the delivery, with the reason.
+    [Fact]
+    public async Task ANotificationRetry_ByAnOperator_IsRecordedAgainstTheDelivery_WithTheReason()
+    {
+        var id = new NotificationId(Guid.NewGuid());
+        var message = Message(new NotificationRetriedByOperator(null, id, NotificationChannel.Telegram, Operator, "Бот перепідключено", Now));
+
+        await new NotificationRetriedByOperatorAuditHandler(new OperatorAuditTrail(_repository)).HandleAsync(message, default);
+
+        var entry = Assert.Single(_repository.Entries);
+        Assert.Equal(Operator, entry.ActorId);
+        Assert.Equal(OperatorAuditActions.NotificationRetry, entry.Action);
+        Assert.Equal(OperatorAuditSubjectKind.NotificationRequest, entry.SubjectKind);
+        Assert.Equal(id.Value, entry.SubjectId);
+        Assert.Equal("Бот перепідключено", entry.Reason);
+    }
+
+    [Fact]
+    public async Task ANotificationDiscard_ByAnOperator_IsRecordedAgainstTheDelivery_WithTheReason()
+    {
+        var id = new NotificationId(Guid.NewGuid());
+        var message = Message(new NotificationDiscardedByOperator(null, id, NotificationChannel.Email, Operator, "Скринька не існує", Now));
+
+        await new NotificationDiscardedByOperatorAuditHandler(new OperatorAuditTrail(_repository)).HandleAsync(message, default);
+
+        var entry = Assert.Single(_repository.Entries);
+        Assert.Equal(OperatorAuditActions.NotificationDiscard, entry.Action);
+        Assert.Equal(OperatorAuditSubjectKind.NotificationRequest, entry.SubjectKind);
+        Assert.Equal(id.Value, entry.SubjectId);
+        Assert.Equal("Скринька не існує", entry.Reason);
     }
 
     private sealed class RecordingAuditRepository : IOperatorAuditRepository

@@ -83,6 +83,8 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<IPlatformAdminNotificationRepository, PlatformAdminNotificationRepository>();
         services.AddScoped<ListFailedNotificationsForOperatorHandler>();
         services.AddScoped<GetNotificationDeliveryOutcomesForOperatorHandler>();
+        services.AddScoped<ListUndeliveredNotificationsForOperatorHandler>();
+        services.AddScoped<OperatorNotificationActionHandler>();
         services.AddScoped<IEmptinessProbe, PlatformDigestPreferenceEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PlatformHiddenBannerEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PlatformNotificationPreferenceEmptinessProbe>();
