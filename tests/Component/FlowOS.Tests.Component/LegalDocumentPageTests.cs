@@ -80,6 +80,25 @@ public sealed class LegalDocumentPageTests : FlowOSTestContext
         Assert.Null(_client.RequestedVersion);
     }
 
+    // Brushka's review of #11949: a version that took effect at Kyiv midnight is 22:00 UTC the day before; every date on the page, shown and in
+    // `datetime`, is the Kyiv day.
+    [Fact]
+    public void EveryDate_IsTheKyivDay_ShownAndInItsDatetimeAttribute()
+    {
+        var kyivMidnight = new DateTimeOffset(2026, 12, 21, 22, 0, 0, TimeSpan.Zero);
+        _client.Document = new PublicLegalDocumentDto(LegalDocumentKind.TermsOfService, "en", "Terms", "## A", 3, kyivMidnight, kyivMidnight, "Changed.",
+            [new PublicLegalVersionDto(2, kyivMidnight.AddMonths(-1))]);
+        NavigateTo("/terms");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() => Assert.Equal("2026-12-22", cut.Find(".legal-effective").GetAttribute("datetime")));
+        Assert.Contains("22 December 2026", cut.Find(".legal-effective").TextContent);
+        var previous = cut.Find(".legal-previous-date time");
+        Assert.Equal("2026-11-22", previous.GetAttribute("datetime"));
+        Assert.Contains("22 Nov", previous.TextContent);
+    }
+
     [Fact]
     public void WithNothingAnnounced_ThereIsNoBanner()
     {
