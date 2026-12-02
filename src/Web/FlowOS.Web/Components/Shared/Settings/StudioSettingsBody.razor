@@ -27,6 +27,7 @@
 @using Microsoft.AspNetCore.Authentication
 @using FlowOS.Web.Account
 @inject IStudioSettingsClient SettingsClient
+@inject FlowOS.Web.Profile.IProfileReminderClient ProfileReminders
 @inject IGoogleBusinessImportClient GoogleBusinessImport
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IAuthenticationSchemeProvider SchemeProvider
@@ -210,7 +211,8 @@
                 <SpaceAddressSheet Tenant="addressTenant" Settings="_settings" OnChanged="OnAddressChangedAsync" OnClose="CloseSheetAsync" />
                 break;
             case SpaceSheet.Visibility when _visibility is { } openVisibility:
-                <VisibilityChecklistSheet Checklist="openVisibility" NewBookings="_newBookings" OnClose="CloseSheetAsync" OnFix="FixVisibilityAsync" />
+                <VisibilityChecklistSheet Checklist="openVisibility" NewBookings="_newBookings" OnClose="CloseSheetAsync" OnFix="FixVisibilityAsync"
+                                          OnHideReminder="@(_fromReminder ? EventCallback.Factory.Create(this, HideReminderAsync) : (EventCallback?)null)" />
                 break;
             case SpaceSheet.Gallery when _tenantId is { } galleryTenant:
                 <SpaceGallerySheet Tenant="galleryTenant" Refs="_galleryRefs" OnChanged="OnGalleryChanged" OnClose="CloseSheetAsync" />
@@ -510,7 +512,10 @@
         await LoadVisibilityAsync();
         // D52-P11 (#10630): «Профіль · N з 8 ›» on the space's card in «Меню» lands here with `open=visibility`.
         if (RequestedOpen == VisibilityOpen && _visibility is not null)
+        {
             _sheet = SpaceSheet.Visibility;
+            _fromReminder = RequestedFrom == FlowOS.Web.Profile.ProfileReminders.FromActual;
+        }
         // #10258 (G4): the row «Взяти з Google» exists only while the release flag is on and the space has a connected profile (a database read, no call to Google).
         _googleProfileConnected = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsGoogleBusinessProfile)
             && await GoogleBusinessImport.IsConnectedAsync(_tenantId.Value, CancellationToken.None);
@@ -856,7 +861,36 @@
     public string? RequestedOpen { get; set; }
 
     /// <summary>The query value that opens this space's visibility checklist on arrival (D52-P11, from the role card of «Меню»).</summary>
-    public const string VisibilityOpen = "visibility";
+    public const string VisibilityOpen = FlowOS.Web.Profile.ProfileReminders.OpenVisibility;
+
+    // `&from=actual`: opened from the space's reminder in «Потребує дії», so the sheet offers «Більше не нагадувати» (D52-P11).
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? RequestedFrom { get; set; }
+
+    private bool _fromReminder;
+
+    // The space's reminder is hidden for good for the person who pressed it, kept against this space; the checklist stays reachable from the space's card in «Меню».
+    private async Task HideReminderAsync()
+    {
+        _fromReminder = false;
+        _sheet = SpaceSheet.None;
+        if (AuthenticationStateTask is null || _tenantId is not { } tenant)
+            return;
+
+        var actorClaim = (await AuthenticationStateTask).User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (!Guid.TryParse(actorClaim, out var actorGuid))
+            return;
+
+        try
+        {
+            await ProfileReminders.HideAsync(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(actorGuid),
+                new FlowOS.Web.Profile.ProfileReminder(FlowOS.Web.Profile.ProfileReminderRole.Space, 0, 0, tenant.Value), CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Could not keep the hidden profile reminder of space {TenantId}", tenant.Value);
+        }
+    }
     private FlowOS.Web.Platform.FirstTouchSources? _newBookings;
 
     private async Task LoadVisibilityAsync()

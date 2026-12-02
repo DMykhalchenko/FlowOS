@@ -5906,6 +5906,21 @@ Submitted: {SubmittedAt}</value>
   <data name="ProfileChecklist.Progress" xml:space="preserve">
     <value>{0} of {1} done</value>
   </data>
+  <data name="ProfileReminder.Title" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="ProfileReminder.Count" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="ProfileReminder.Fill" xml:space="preserve">
+    <value>Fill in</value>
+  </data>
+  <data name="ProfileReminder.Teacher" xml:space="preserve">
+    <value>Teaching</value>
+  </data>
+  <data name="ProfileReminder.Space" xml:space="preserve">
+    <value>Space</value>
+  </data>
   <data name="ProfileChecklist.Count" xml:space="preserve">
     <value>Profile · {0} of {1}</value>
   </data>

@@ -40,6 +40,7 @@
 @inject IFeedAssistProvider AssistProvider
 @inject ILogger<FeedPage> Logger
 @inject FlowOS.Web.Notifications.IHiddenBannerClient HiddenBanners
+@inject FlowOS.Web.Profile.IProfileReminderClient ProfileReminders
 @inject IPractitionerScheduleClient ScheduleClient
 @inject IHostPaymentClient PaymentClient
 @inject FlowOS.Web.Memberships.IMembershipAdminClient MembershipsAdmin
@@ -228,7 +229,7 @@
         }
         @if (_actionsLoaded)
         {
-            <NeedsActionBlock Rows="NeedsActionRows" OnOpen="OpenActionAsync" ActorId="@(ViewFacet == AppFacet.Student ? _actorId?.Value : null)" />
+            <NeedsActionBlock Rows="NeedsActionRows" ProfileRows="_profileReminders" OnOpen="OpenActionAsync" ActorId="@(ViewFacet == AppFacet.Student ? _actorId?.Value : null)" />
         }
 
         @* The sheets of a row of «Потребує дії» — an unpaid booking (board ActualHostUnpaidSheet), a teacher's invitation (StudentInviteReceive), a studio's hosting request (HostingRequest) — are the host's (#7350). *@
@@ -2371,6 +2372,20 @@
         }
     }
 
+    // D52-P11 (#10630, board ActualProfileTodo) — «Профіль · N з M · Заповнити» for each role the person holds whose profile is not complete and not hidden. Read once after
+    // the first render; the client never throws (an unread reminder is no row).
+    private IReadOnlyList<FlowOS.Web.Profile.ProfileReminder> _profileReminders = [];
+
+    private async Task LoadProfileRemindersAsync()
+    {
+        if (_actorId is not { } actor || AuthenticationStateTask is null)
+            return;
+
+        _profileReminders = await ProfileReminders.GetAsync((await AuthenticationStateTask).User, actor, CancellationToken.None);
+        if (_profileReminders.Count > 0)
+            StateHasChanged();
+    }
+
     private async Task LoadHiddenBannersAsync()
     {
         if (_actorId is not { } actor)
@@ -3852,6 +3867,7 @@
             _ = KeepActionsCurrentAsync();
             await LoadPeriodPreferenceAsync();
             await LoadHiddenBannersAsync();
+            await LoadProfileRemindersAsync();
         }
 
         await LoadSpaceAlarmFactsAsync();

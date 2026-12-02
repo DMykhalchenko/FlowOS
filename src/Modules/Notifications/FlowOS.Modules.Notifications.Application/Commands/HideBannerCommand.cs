@@ -9,7 +9,8 @@ namespace FlowOS.Modules.Notifications.Application.Commands;
 public sealed record HideBannerCommand(PlatformActorId ActorId, HiddenBannerKind Kind, Guid SlotId, DateTimeOffset? AlarmSinceUtc);
 
 // #7477 — records that a person closed a banner. Idempotent: closing the same episode twice is one row. A row is only ever of use until its
-// class is over, so the person's rows older than the retention are dropped on the way (the list stays short without a sweeper).
+// class is over, so the person's rows older than the retention are dropped on the way (the list stays short without a sweeper) — except a profile
+// reminder's, which is hidden for good (D52-P11).
 public sealed class HideBannerHandler
 {
     public static readonly TimeSpan Retention = TimeSpan.FromDays(14);
@@ -29,7 +30,7 @@ public sealed class HideBannerHandler
         var banner = PlatformHiddenBanner.Create(command.ActorId, command.Kind, command.SlotId, command.AlarmSinceUtc, now);
 
         var existing = await _repository.GetByActorAsync(command.ActorId, cancellationToken).ConfigureAwait(false);
-        var stale = existing.Where(b => now - b.HiddenAtUtc > Retention).ToList();
+        var stale = existing.Where(b => !PlatformHiddenBanner.IsForGood(b.Kind) && now - b.HiddenAtUtc > Retention).ToList();
         if (stale.Count > 0)
             await _repository.RemoveRangeAsync(stale, cancellationToken).ConfigureAwait(false);
 

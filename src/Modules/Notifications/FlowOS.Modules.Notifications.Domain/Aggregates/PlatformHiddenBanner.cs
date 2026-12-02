@@ -6,7 +6,7 @@ namespace FlowOS.Modules.Notifications.Domain.Aggregates;
 
 // #7477, DEC-273 (D26-C3, D26-K1) — a banner a person closed with ✕ «Сховати». It stays closed on every device of the person until the next event:
 // a countdown strip is closed per class (SlotId), an alarm card per EPISODE — the class plus the moment the alarm began, so a new alarm shows the
-// card again. Platform-owned (one person, any number of studios), keyed by the actor and never by the browser.
+// card again. A profile reminder (D52-P11) is closed for good, per role. Platform-owned (one person, any number of studios), keyed by the actor and never by the browser.
 public sealed class PlatformHiddenBanner : IPlatformOwned
 {
     public PlatformActorId ActorId { get; private set; }
@@ -31,13 +31,17 @@ public sealed class PlatformHiddenBanner : IPlatformOwned
 
     public static long EpisodeTicksOf(HiddenBannerKind kind, DateTimeOffset? alarmSinceUtc)
     {
-        if (kind == HiddenBannerKind.CountdownStrip)
+        if (kind != HiddenBannerKind.AlarmCard)
             return 0;
 
         return alarmSinceUtc is { } since
             ? since.UtcTicks
             : throw new InvalidOperationException("notifications.hidden_banner.alarm_episode_required");
     }
+
+    // A profile reminder is hidden for good (D52-P11): unlike a class banner it has no class that ends, so it is never dropped as stale.
+    public static bool IsForGood(HiddenBannerKind kind) =>
+        kind is HiddenBannerKind.ProfileReminderStudent or HiddenBannerKind.ProfileReminderTeacher or HiddenBannerKind.ProfileReminderSpace;
 
     public static PlatformHiddenBanner Create(PlatformActorId actorId, HiddenBannerKind kind, Guid slotId, DateTimeOffset? alarmSinceUtc, DateTimeOffset nowUtc)
     {

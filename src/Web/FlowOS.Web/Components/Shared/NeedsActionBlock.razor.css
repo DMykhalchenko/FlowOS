@@ -239,3 +239,21 @@
     flex-wrap: wrap;
     row-gap: 2px;
 }
+
+/* D52-P11 (board ActualProfileTodo): the profile row is a link; its title is bold and «3 з 5» stands after it in the row's own size, on a phone too. */
+a.na-row {
+    text-decoration: none;
+}
+
+.na-profile .na-name--lead {
+    font-weight: 600;
+}
+
+.na-profile .na-note {
+    display: inline;
+    font-size: 15px;
+    color: var(--sumi);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
