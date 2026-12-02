@@ -33,8 +33,8 @@ public sealed class NotificationsOperabilityPageTests : FlowOSTestContext
         Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, admin: true));
     }
 
-    private static UndeliveredRowView Row(bool willRetry = false, string code = "telegram.bot_blocked") =>
-        new(Guid.NewGuid(), NotificationChannel.Telegram, "booking.reminder.upcoming", FailedAt, code, 3, willRetry, "••• 90 11", true, "Йога на Оболоні");
+    private static UndeliveredRowView Row(bool willRetry = false, string code = "telegram.bot_blocked", NotificationChannel channel = NotificationChannel.Telegram) =>
+        new(Guid.NewGuid(), channel, "booking.reminder.upcoming", FailedAt, code, 3, willRetry, "••• 90 11", true, "Йога на Оболоні");
 
     [Fact]
     public void BelowSupport_IsRefused_AndNothingIsRead()
@@ -148,6 +148,35 @@ public sealed class NotificationsOperabilityPageTests : FlowOSTestContext
         Assert.All(cut.FindAll(".nf-key"), k => Assert.True(k.HasAttribute("disabled")));
     }
 
+    // Tesseract's review of #11953: an actionable push row has lost its lines, so it can be discarded and never retried.
+    [Fact]
+    public void APushRow_CanBeDiscarded_ButNotRetried()
+    {
+        _delivery.Rows = OperabilitySection<IReadOnlyList<UndeliveredRowView>>.Ok([Row(channel: NotificationChannel.WebPush)]);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("button.nf-tr").Click());
+
+        cut.Find(".nf-reason-in").Input("Токен прострочено");
+
+        Assert.True(cut.Find(".nf-key-primary").HasAttribute("disabled"));
+        Assert.False(cut.FindAll(".nf-key")[1].HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void AFailureThatIsNotARefusal_IsShownInWords_AndThePageStays()
+    {
+        _delivery.Rows = OperabilitySection<IReadOnlyList<UndeliveredRowView>>.Ok([Row()]);
+        _delivery.Throw = new HttpRequestException("database down");
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find("button.nf-tr").Click());
+
+        cut.Find(".nf-reason-in").Input("reason");
+        cut.Find(".nf-key-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find(".nf-msg.err")));
+        Assert.False(cut.Find(".nf-key-primary").HasAttribute("disabled"));
+    }
+
     [Fact]
     public void ARefusal_IsShownInWords()
     {
@@ -197,6 +226,7 @@ public sealed class NotificationsOperabilityPageTests : FlowOSTestContext
         public OperabilitySection<IReadOnlyList<UndeliveredRowView>> Rows { get; set; } = OperabilitySection<IReadOnlyList<UndeliveredRowView>>.Ok([]);
         public OperabilitySection<IReadOnlyList<ChannelWeek>> Weeks { get; set; } = OperabilitySection<IReadOnlyList<ChannelWeek>>.Ok([]);
         public NotificationActionResult Result { get; set; } = NotificationActionResult.Ok();
+        public Exception? Throw { get; set; }
 
         public int ListCalls { get; private set; }
         public int WeekCalls { get; private set; }
@@ -217,7 +247,7 @@ public sealed class NotificationsOperabilityPageTests : FlowOSTestContext
         public Task<NotificationActionResult> RetryAsync(Guid notificationId, string reason, OperatorContext @operator, ClaimsPrincipal caller, CancellationToken cancellationToken)
         {
             LastAction = (notificationId, true, reason);
-            return Task.FromResult(Result);
+            return Throw is null ? Task.FromResult(Result) : Task.FromException<NotificationActionResult>(Throw);
         }
 
         public Task<NotificationActionResult> DiscardAsync(Guid notificationId, string reason, OperatorContext @operator, ClaimsPrincipal caller, CancellationToken cancellationToken)

@@ -18,6 +18,7 @@
 @inject INotificationLabelResolver Labels
 @inject IPlatformRoleGate Roles
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<NotificationsOperabilityPage> Logger
 
 @* «Доставка · Сповіщення й черга» — board PlatformDelivery (DEC-305 D34-D1/D2, DEC-306, #7559). The channel cards of the week, «Не доставлено · 24 год»
    by masked recipient, and the card of the chosen row with «Повторити зараз» / «Відкинути», each with a reason that goes to the audit. Each read
@@ -151,6 +152,10 @@
                                 {
                                     <p class="nf-note" role="status">@DomainErrorLocalizer.Localize(DomainErrorCodes.Notification.RetryPending, CultureInfo.CurrentUICulture.Name)</p>
                                 }
+                                else if (!CanRetry(p) && _canAct)
+                                {
+                                    <p class="nf-note" role="status">@DomainErrorLocalizer.Localize(DomainErrorCodes.Notification.RetryContentGone, CultureInfo.CurrentUICulture.Name)</p>
+                                }
                                 @if (_error is not null)
                                 {
                                     <p class="nf-msg err" role="alert">@_error</p>
@@ -160,7 +165,7 @@
                                 @if (_canAct)
                                 {
                                     <div class="nf-dock">
-                                        <button type="button" class="nf-key nf-key-primary" disabled="@(_busy || p.WillRetry || NoReason)" @onclick="@(() => ActAsync(p, retry: true))">
+                                        <button type="button" class="nf-key nf-key-primary" disabled="@(_busy || p.WillRetry || NoReason || !CanRetry(p))" @onclick="@(() => ActAsync(p, retry: true))">
                                             @Localizer["PlatformNotifications.RetryNow"]
                                         </button>
                                         <button type="button" class="nf-key" disabled="@(_busy || p.WillRetry || NoReason)" @onclick="@(() => ActAsync(p, retry: false))">
@@ -279,11 +284,22 @@
                 _error = ErrorText(result.ErrorCode);
             }
         }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A refusal of the domain comes back as a code; anything else is a failure of the read or the write, said in words rather
+            // than left to take the circuit down (Tesseract's review of #11953).
+            Logger.LogError(ex, "The operator action on notification {NotificationId} failed", row.Id);
+            _error = Localizer["PlatformNotifications.ErrGeneric"];
+        }
         finally
         {
             _busy = false;
         }
     }
+
+    // A push carries its own lines, and they are dropped once no attempt is coming (#3915); an actionable row is exactly that, so a push
+    // can be discarded but never retried (Tesseract's review of #11953; the domain refuses it as notification.retry_content_gone).
+    private static bool CanRetry(UndeliveredRowView row) => row.Channel != NotificationChannel.WebPush;
 
     private string ErrorText(string? code) => code switch
     {
