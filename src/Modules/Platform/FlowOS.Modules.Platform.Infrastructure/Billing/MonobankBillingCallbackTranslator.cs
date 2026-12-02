@@ -77,8 +77,15 @@ public sealed class MonobankBillingCallbackTranslator : IBillingCallbackTranslat
     // maskedPan is "444444******4444" — Monobank discloses the last FOUR, where LiqPay's mask2 discloses
     // two. The core stores what it is given and never re-derives it, exactly so these two can differ
     // without one acquirer's rule truncating the other's tail into a number no cardholder recognizes.
+    // The tail is the DIGITS after the last mask character, not a fixed four: a test-mode maskedPan came back with fewer than four
+    // trailing digits, and the fixed cut stored «**42», which «Підписка» drew as «•• **42» (staging walk of #11972, 02.12).
     private static string? DisclosedTail(string? maskedPan)
-        => string.IsNullOrWhiteSpace(maskedPan) || maskedPan.Length < 4 ? null : maskedPan[^4..];
+    {
+        if (string.IsNullOrWhiteSpace(maskedPan))
+            return null;
+        var digits = new string(maskedPan.Trim().Reverse().TakeWhile(char.IsAsciiDigit).Reverse().ToArray());
+        return digits.Length is 0 ? null : digits.Length > 4 ? digits[^4..] : digits;
+    }
 
     private static string GetString(JsonElement root, string name)
         => root.TryGetProperty(name, out var value) ? value.GetString() ?? string.Empty : string.Empty;
