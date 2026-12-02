@@ -3906,7 +3906,7 @@
     <value>Не зараз</value>
   </data>
   <data name="Install.IosNoticeText" xml:space="preserve">
-    <value>Поділитися → «На екран Додому» — так встановлюється FlowOS.</value>
+    <value>Поширити → «На екран Додому» — так встановлюється FlowOS.</value>
   </data>
   <data name="Install.IosAcknowledge" xml:space="preserve">
     <value>Зрозуміло</value>
@@ -6382,7 +6382,7 @@
     <value>Тариф і рахунки</value>
   </data>
   <data name="EventOwner.Share" xml:space="preserve">
-    <value>Поділитися</value>
+    <value>Поширити</value>
   </data>
   <data name="EventOwner.ShareCopied" xml:space="preserve">
     <value>Скопійовано</value>

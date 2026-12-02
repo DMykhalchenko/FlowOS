@@ -3480,7 +3480,7 @@ Email: {Email}
     <value>Як?</value>
   </data>
   <data name="Notifications.Push.IosSteps" xml:space="preserve">
-    <value>Відкрийте FlowOS у Safari → кнопка «Поділитися» → «На екран «Початок»». Далі сповіщення працюватимуть із застосунку на головному екрані.</value>
+    <value>Відкрийте FlowOS у Safari → кнопка «Поширити» → «На екран «Початок»». Далі сповіщення працюватимуть із застосунку на головному екрані.</value>
   </data>
   <data name="Actual.Actions.Title" xml:space="preserve">
     <value>Потребує дії</value>
@@ -5523,7 +5523,7 @@ Email: {Email}
     <value>iPhone</value>
   </data>
   <data name="Push.HowTo.IphoneStep1" xml:space="preserve">
-    <value>У Safari: «Поділитися» → «На екран „Додому“»</value>
+    <value>У Safari: «Поширити» → «На екран „Додому“»</value>
   </data>
   <data name="Push.HowTo.IphoneStep2" xml:space="preserve">
     <value>Відкрийте FlowOS з екрана «Додому»</value>
