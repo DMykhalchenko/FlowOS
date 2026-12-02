@@ -159,17 +159,17 @@ public static class PublicVenuelessGuestRegisterEndpoints
 
             await PublicBookingGuestRegisterEndpoints.DrainOutboxAsync(ctx.RequestServices, logger, cancellationToken);
 
-            return Results.Redirect(AfterSignup($"{BookingPageUrl(request.SlotId)}?booked={booking.Id}", accountCreated));
+            return Results.Redirect(AfterSignup(ctx, $"{BookingPageUrl(request.SlotId)}?booked={booking.Id}", accountCreated));
         }
         catch (InvalidOperationException ex)
         {
             logger.LogWarning(ex, "Guest registration for a studio-less class signed the visitor in but the booking refused");
-            return Results.Redirect(AfterSignup($"{BookingPageUrl(request.SlotId)}?guestError={Uri.EscapeDataString(ex.Message)}", accountCreated));
+            return Results.Redirect(AfterSignup(ctx, $"{BookingPageUrl(request.SlotId)}?guestError={Uri.EscapeDataString(ex.Message)}", accountCreated));
         }
     }
 
-    private static string AfterSignup(string url, bool accountCreated) =>
-        accountCreated ? SignupCompleteEvent.AppendTo(url, intent: null) : url;
+    private static string AfterSignup(HttpContext ctx, string url, bool accountCreated) =>
+        accountCreated ? SignupCompleteEvent.ForNewAccount(ctx, url, intent: null) : url;
 
     private static string BookingPageUrl(Guid slotId) => $"/events/{slotId}/book";
 

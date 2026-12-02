@@ -303,7 +303,7 @@ internal static class TelegramSignInEndpoints
         // #11954 — a new account carries the signup_complete marker on whichever screen it lands (the phone door's rule).
         if (back is not null)
             return Results.Redirect(row.IsNewAccountRegistration
-                ? SignupCompleteEvent.AppendTo(back, RegistrationIntentCookie.Read(ctx))
+                ? SignupCompleteEvent.ForNewAccount(ctx, back, RegistrationIntentCookie.Read(ctx))
                 : back);
 
         // DEC-159 (#6913) — the «secure your account» screen (#5138) is retired: a person who just registered
@@ -319,7 +319,7 @@ internal static class TelegramSignInEndpoints
         var firstScreen = intent is { } known && RegistrationIntentCookie.FirstScreen(known) is { } screen
             ? screen
             : FacetRoutes.Feed;
-        return Results.Redirect(SignupCompleteEvent.AppendTo(firstScreen, intent));
+        return Results.Redirect(SignupCompleteEvent.ForNewAccount(ctx, firstScreen, intent));
     }
 
     // The sign-in door posts no return address; a sheet over a public page does. Same sanitizer as the other

@@ -12,6 +12,20 @@ namespace FlowOS.Web.Account;
 internal static class SignupCompleteEvent
 {
     internal const string Query = "fos_evt=signup_complete";
+    internal const string EventName = "signup_complete";
+
+    /// <summary>
+    /// #11962 — the first screen of a new account, counted once: from the server when the visitor consented and the server can send
+    /// (then the address stays clean), otherwise by the browser marker as before.
+    /// </summary>
+    internal static string ForNewAccount(HttpContext http, string localUrl, RegistrationIntent? intent)
+    {
+        var parameters = intent is { } known
+            ? new Dictionary<string, string> { ["intent"] = RegistrationIntentCookie.ToQueryValue(known) }
+            : null;
+        var counted = http.RequestServices.GetService<IServerConversions>()?.TryCount(http, EventName, parameters) == true;
+        return counted ? localUrl : AppendTo(localUrl, intent);
+    }
 
     // A first screen under /s, /p, /help, /embed, /gift or /b loads no tag (DEC-331), so nothing there could fire the
     // marker: it is left off rather than left standing in an address a person may share.

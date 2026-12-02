@@ -21,7 +21,8 @@
     @* #7575 (DEC-312) — the boards BringFlowOS / BringFlowOSError / BringFlowOSDone. *@
     @if (Done)
     {
-        <div class="rq-done" role="status" data-track-event="generate_lead" data-track-source="conversion_form">
+        @* #11962 — the server already counted this lead (`counted=1`) for a visitor who consented: no browser marker then, so it counts once. *@
+        <div class="rq-done" role="status" data-track-event="@(Counted ? null : "generate_lead")" data-track-source="@(Counted ? null : "conversion_form")">
             <span class="rq-done-mark" aria-hidden="true"><FlowIcon Name="check" Size="28" /></span>
             <h1 class="rq-done-title">@L["Conversion.Req.DoneTitle"]</h1>
             <p class="rq-done-body">@L["Conversion.Req.DoneBody"]</p>
@@ -121,7 +122,10 @@
     [SupplyParameterFromQuery(Name = "role")] private string? RoleParam { get; set; }
     [SupplyParameterFromQuery(Name = "space")] private string? Space { get; set; }
 
+    [SupplyParameterFromQuery(Name = "counted")] private string? CountedFlag { get; set; }
+
     private bool Done => DoneFlag == "1";
+    private bool Counted => CountedFlag == "1";
 
     // The board draws «Я власник» chosen; a retry keeps the role the visitor had picked.
     private string SelectedRole =>
