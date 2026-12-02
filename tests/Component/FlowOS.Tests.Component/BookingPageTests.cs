@@ -114,6 +114,13 @@ public sealed class BookingPageTests : FlowOSTestContext
 
     private IBookingRepository? _bookingRepository;
 
+    private bool _asksConsentAgain;
+
+    private sealed class FixedConsentStanding(bool asksAgain) : IPlatformConsentStanding
+    {
+        public Task<bool> AsksAgainAsync(PlatformActorId person, CancellationToken cancellationToken) => Task.FromResult(asksAgain);
+    }
+
     // The platform terms and policy in force when the test runs: terms v3, policy v2.
     private static IPlatformConsentResolver ConsentInForce()
     {
@@ -216,6 +223,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build()));
         Services.AddScoped(_ => new PublicBookingCircuitClientIp());
         Services.AddScoped(_ => ConsentInForce());
+        Services.AddScoped<IPlatformConsentStanding>(_ => new FixedConsentStanding(_asksConsentAgain));
         // #6230 — the phone step's existence lookup reads real Identity (FindByNameAsync + the
         // AccountPhoneConflictLookup query), so it runs against an in-memory PlatformDbContext rather than a
         // substitute that would answer whatever it was told. The Telegram ports are the send channel's.
@@ -1809,6 +1817,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build()));
         Services.AddScoped(_ => new PublicBookingCircuitClientIp());
         Services.AddScoped(_ => ConsentInForce());
+        Services.AddScoped<IPlatformConsentStanding>(_ => new FixedConsentStanding(_asksConsentAgain));
 
         // Invoked only by a test that clicks Confirm (#3881); the price/badge tests below never do.
         Services.AddScoped(_ => _actorBooking);
@@ -2330,6 +2339,41 @@ public sealed class BookingPageTests : FlowOSTestContext
 
     // Confirming books successfully without ever opening an online checkout — PayFlow collapses to
     // StudioOnly for a member, so ConfirmAsync's payOnline is false and the LiqPay branch is never reached.
+    // #7558 (board SpaceBookSignedInNewTerms) — a newer edition is in force than the one this person agreed to: one line between the ways and the action,
+    // and the booking records the act against the edition in force.
+    [Fact]
+    public void SignedIn_NewEditionInForce_ShowsTheLine_AndTheBookingRecordsTheConsent()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        _asksConsentAgain = true;
+
+        var cut = RenderReady(trialPolicy: null, hasMembership: true);
+        var line = Assert.Single(cut.FindAll("[data-testid=consent-new-edition]"));
+        Assert.Contains("href=\"/terms\"", line.InnerHtml, StringComparison.Ordinal);
+        Assert.Contains("href=\"/privacy\"", line.InnerHtml, StringComparison.Ordinal);
+        cut.Find(".bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        _bookingRepository!.Received(1).AddAsync(
+            Arg.Is<FlowOS.Modules.Booking.Domain.Entities.Booking>(b => b.Consent != null && b.Consent.TermsVersion == 3 && b.Consent.PolicyVersion == 2),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void SignedIn_AgreedToTheEditionInForce_ShowsNoLine_AndRecordsNothing()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        _asksConsentAgain = false;
+
+        var cut = RenderReady(trialPolicy: null, hasMembership: true);
+        Assert.Empty(cut.FindAll("[data-testid=consent-new-edition]"));
+        cut.Find(".bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        _bookingRepository!.Received(1).AddAsync(
+            Arg.Is<FlowOS.Modules.Booking.Domain.Entities.Booking>(b => b.Consent == null), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public void UsableMembership_Confirm_BooksDirectly_NeverOpensCheckout()
     {

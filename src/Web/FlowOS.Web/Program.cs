@@ -419,6 +419,7 @@ builder.Services.AddScoped<FlowOS.Web.Security.ISpaceOwnerGuard, FlowOS.Web.Secu
 builder.Services.AddScoped<FlowOS.Web.Security.ISpaceStaffGuard, FlowOS.Web.Security.SpaceStaffGuard>();
 // DEC-281 — the platform terms and policy a guest agrees to by booking.
 builder.Services.AddScoped<FlowOS.Web.Booking.IPlatformConsentResolver, FlowOS.Web.Booking.PlatformConsentResolver>();
+builder.Services.AddScoped<FlowOS.Web.Booking.IPlatformConsentStanding, FlowOS.Web.Booking.PlatformConsentStanding>();
 builder.Services.AddScoped<FlowOS.Web.Access.ISpaceAccessClient, FlowOS.Web.Access.SpaceAccessClient>();
 builder.Services.AddScoped<ISuspendedSpaceClient, SuspendedSpaceClient>();
 builder.Services.AddScoped<IClientPermissionCheck, ClientPermissionCheck>();

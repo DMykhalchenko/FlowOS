@@ -64,6 +64,7 @@
 @inject ILogger<BookingPage> Logger
 @inject FlowOS.Web.Booking.PublicBookingPhoneStandingRateLimiter StandingRateLimiter
 @inject FlowOS.Web.Booking.IPlatformConsentResolver ConsentResolver
+@inject FlowOS.Web.Booking.IPlatformConsentStanding ConsentStanding
 @inject FlowOS.Web.Booking.PublicBookingCircuitClientIp CircuitClientIp
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject FlowOS.Web.Booking.IBookingPersonalLinkClient PersonalLink
@@ -755,6 +756,11 @@ else
                         </div>
                     }
 
+                    @if (_asksConsentAgain)
+                    {
+                        <p class="bk-consent-line" data-testid="consent-new-edition">@((MarkupString)Localizer["Booking.ConsentLineNewEdition", "/terms", "/privacy"].Value)</p>
+                    }
+
                     <button class="@ConfirmClass" disabled="@(_isSubmitting || !CanConfirm)" @onclick="ConfirmAsync">
                         <AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" />
                         <span class="bk-confirm-text">@(_isSubmitting ? Localizer["Booking.Submitting"] : ConfirmLabel)</span>
@@ -1321,6 +1327,20 @@ else
     private bool _hasMembership;
     // #6815 — holds a membership that excludes this individual session; stated, never offered.
     private bool _membershipNotCovering;
+
+    // #7558 (board SpaceBookSignedInNewTerms) — a newer edition of the platform terms or policy is in force than the newest this person agreed to; the sheet
+    // then shows the consent line and the booking records the act. The studio route only: a teacher's own class books through a command that carries no consent yet.
+    private bool _asksConsentAgain;
+
+    private async Task<bool> ResolveAsksConsentAgainAsync()
+    {
+        if (Slot is null || Slot.ActorRoute || AuthenticationStateTask is null) return false;
+        var auth = await AuthenticationStateTask;
+        var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
+            ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        return actorRaw is not null && Guid.TryParse(actorRaw, out var actorGuid)
+            && await ConsentStanding.AsksAgainAsync(new PlatformActorId(actorGuid), CancellationToken.None);
+    }
     private FlowOS.Modules.Memberships.Domain.ValueObjects.PlanScope _notCoveringArea;
 
     // True once the interactive circuit's own first render has happened (OnAfterRender never runs during prerender). The guest field is focused
@@ -1774,6 +1794,7 @@ else
         // ConfirmAsync's own membership lookup (UsableMembership.FindForAsync) would answer differently.
         _hasMembership = await ResolveHasMembershipAsync();
         _trial = await ResolveTrialEligibilityAsync();
+        _asksConsentAgain = await ResolveAsksConsentAgainAsync();
         DefaultFirstClassWay();
 
         _state = BookState.Ready;
@@ -2254,7 +2275,11 @@ else
             TrialRequested: trial.TrialApplies,
             SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(Slot.EventType),
             HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
-            TrialIsDiscounted: trial.IsDiscounted), CancellationToken.None);
+            TrialIsDiscounted: trial.IsDiscounted,
+            // #7558 — only when the sheet showed the line: then booking is the act of agreeing to the edition in force.
+            Consent: _asksConsentAgain
+                ? await ConsentResolver.ResolveAsync(FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, Time.GetUtcNow(), CancellationToken.None)
+                : null), CancellationToken.None);
 
         return (booking.Id, trial);
     }

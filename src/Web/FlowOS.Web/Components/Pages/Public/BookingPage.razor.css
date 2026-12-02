@@ -900,6 +900,9 @@
     .bk-sheet .bk-confirm-btn { order: 2; margin-top: auto; }
 
     .bk-sheet .bk-guest-form:has(.bk-consent-line) .bk-confirm-btn { margin-top: 12px; }
+
+    /* #7558 (DeskSpaceBookSignedInNewTerms) — on the signed-in sheet the line stands right above the action; only the line takes the free space. */
+    .bk-sheet .bk-consent-line + .bk-confirm-btn { margin-top: 12px; }
 }
 
     /* #9046 layer 3 — the guest's personal link, quietly under the cancel line. */

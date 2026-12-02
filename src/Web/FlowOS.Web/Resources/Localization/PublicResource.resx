@@ -948,6 +948,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.ConsentLine" xml:space="preserve">
     <value>By booking, you agree to the &lt;a href="{0}"&gt;FlowOS Terms&lt;/a&gt; and &lt;a href="{1}"&gt;Privacy Policy&lt;/a&gt;. The space sees your name and phone.</value>
   </data>
+  <data name="Booking.ConsentLineNewEdition" xml:space="preserve">
+    <value>A new edition of the &lt;a href="{0}"&gt;FlowOS Terms&lt;/a&gt; and &lt;a href="{1}"&gt;Privacy Policy&lt;/a&gt; is in force. By booking, you agree to it.</value>
+  </data>
   <data name="Booking.ConsentLinePractitioner" xml:space="preserve">
     <value>By booking, you agree to the &lt;a href="{0}"&gt;FlowOS Terms&lt;/a&gt; and &lt;a href="{1}"&gt;Privacy Policy&lt;/a&gt;.</value>
   </data>
