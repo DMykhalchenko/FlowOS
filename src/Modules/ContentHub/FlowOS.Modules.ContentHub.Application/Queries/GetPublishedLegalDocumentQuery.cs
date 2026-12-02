@@ -13,7 +13,9 @@ namespace FlowOS.Modules.ContentHub.Application.Queries;
 public sealed record GetPublishedLegalDocumentQuery(
     LegalDocumentKind Kind,
     string RequestedLocale,
-    string DefaultLocale);
+    string DefaultLocale,
+    // #7558 — the number of the announced version to open before its date (`?version=N`); any other number serves the version in force.
+    int? Version = null);
 
 public sealed class GetPublishedLegalDocumentQueryHandler
 {
@@ -28,9 +30,13 @@ public sealed class GetPublishedLegalDocumentQueryHandler
     /// </summary>
     public async Task<PublicLegalDocumentDto?> HandleAsync(GetPublishedLegalDocumentQuery query, CancellationToken ct)
     {
-        var document = await _repository.FindPublishedAsync(query.Kind, ct).ConfigureAwait(false);
-        if (document is null)
+        var published = await _repository.FindPublishedAsync(query.Kind, ct).ConfigureAwait(false);
+        if (published is null)
             return null;
+
+        var announced = await _repository.FindAnnouncedAsync(query.Kind, ct).ConfigureAwait(false);
+        var opensAnnounced = announced is not null && query.Version == announced.Version.Value;
+        var document = opensAnnounced ? announced! : published;
 
         var translation = Resolve(document, query.RequestedLocale, query.DefaultLocale);
 
@@ -49,7 +55,14 @@ public sealed class GetPublishedLegalDocumentQueryHandler
             .Select(d => new PublicLegalVersionDto(d.Version.Value, d.EffectiveFrom!.Value))
             .ToList();
 
-        return PublicLegalDocumentDto.From(document, translation, previous);
+        var dto = PublicLegalDocumentDto.From(document, translation, previous);
+        if (opensAnnounced)
+            return dto with { InForceVersion = published.Version.Value };
+
+        // DEC-324 — the banner of the next version: its number, its date and its own «що зміниться», in the reader's language where written.
+        return announced is { EffectiveFrom: { } from }
+            ? dto with { Upcoming = new PublicLegalUpcomingDto(announced.Version.Value, from, Resolve(announced, query.RequestedLocale, query.DefaultLocale)?.ChangeSummary) }
+            : dto;
     }
 
     // Requested → product default → any available. A legal document must never render blank because

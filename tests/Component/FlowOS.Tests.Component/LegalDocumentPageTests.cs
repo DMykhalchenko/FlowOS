@@ -56,6 +56,68 @@ public sealed class LegalDocumentPageTests : FlowOSTestContext
         });
     }
 
+    // #7558 (DEC-324, boards PrivacyNext, LegalDeskNext): an announced version — the banner under the version line, its link to the text, and the note.
+    [Fact]
+    public void AnAnnouncedVersion_DrawsTheBanner_WithItsDateSummaryLinkAndTheNote()
+    {
+        _client.Document = Doc(LegalDocumentKind.PrivacyPolicy, "Privacy Policy", "## What we collect", version: 3) with
+        {
+            // Kyiv midnight of 1 November, 22:00 UTC the day before: the banner names the Kyiv day.
+            Upcoming = new PublicLegalUpcomingDto(4, new DateTimeOffset(2026, 10, 31, 22, 0, 0, TimeSpan.Zero), "Telegram added."),
+        };
+        NavigateTo("/privacy");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var banner = cut.Find("[data-testid='legal-next']");
+            Assert.Contains("Version 4 takes effect on 1 November 2026", banner.TextContent);
+            Assert.Contains("What changes: Telegram added.", banner.TextContent);
+            Assert.EndsWith("/privacy?version=4", cut.Find("[data-testid='legal-next-link']").GetAttribute("href"));
+            Assert.Contains("version 3 applies until", cut.Find(".legal-next-note").TextContent);
+        });
+        Assert.Null(_client.RequestedVersion);
+    }
+
+    [Fact]
+    public void WithNothingAnnounced_ThereIsNoBanner()
+    {
+        _client.Document = Doc(LegalDocumentKind.PrivacyPolicy, "Privacy Policy", "## What we collect", version: 3);
+        NavigateTo("/privacy");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() => Assert.Contains("Privacy Policy", cut.Find(".legal-title").TextContent));
+        Assert.Empty(cut.FindAll("[data-testid='legal-next']"));
+        Assert.Empty(cut.FindAll("[data-testid='legal-not-yet']"));
+    }
+
+    // #7558 (boards LegalDocNextOpen, LegalDeskNextOpen): `?version=N` asks for the announced text; it says it is not in force yet and links the version that is.
+    [Fact]
+    public void TheAnnouncedVersionOpenedByNumber_SaysItIsNotInForceYet_AndLinksTheVersionInForce()
+    {
+        _client.Document = Doc(LegalDocumentKind.PrivacyPolicy, "Privacy Policy", "## What we collect", version: 4, changeSummary: "Telegram added.",
+            previous: [new PublicLegalVersionDto(3, Effective), new PublicLegalVersionDto(2, Effective.AddDays(-90))]) with
+        { InForceVersion = 3 };
+        NavigateTo("/privacy?version=4");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var plate = cut.Find("[data-testid='legal-not-yet']");
+            Assert.Contains("This version is not in force yet.", plate.TextContent);
+            Assert.Contains("In force — version 3", plate.TextContent);
+            Assert.Equal("v3 in force", cut.Find("[data-testid='legal-in-force-link']").TextContent.Trim());
+            Assert.Contains("Other versions:", cut.Find("[data-testid='legal-previous']").TextContent);
+            Assert.StartsWith("Takes effect on", cut.Find(".legal-effective").TextContent.Trim());
+        });
+        Assert.Equal(4, _client.RequestedVersion);
+        Assert.Empty(cut.FindAll("[data-testid='legal-changed']"));
+        Assert.Empty(cut.FindAll("[data-testid='legal-next']"));
+    }
+
     [Fact]
     public void AFirstVersion_DrawsNeitherThePlateNorTheList()
     {
@@ -337,10 +399,13 @@ public sealed class LegalDocumentPageTests : FlowOSTestContext
         public TaskCompletionSource? Gate { get; set; }
         public LegalDocumentKind? RequestedKind { get; private set; }
 
+        public int? RequestedVersion { get; private set; }
+
         public async Task<PublicLegalDocumentDto?> GetPublishedAsync(
-            LegalDocumentKind kind, string locale, CancellationToken ct)
+            LegalDocumentKind kind, string locale, CancellationToken ct, int? version = null)
         {
             RequestedKind = kind;
+            RequestedVersion = version;
 
             if (Gate is not null)
                 await Gate.Task;

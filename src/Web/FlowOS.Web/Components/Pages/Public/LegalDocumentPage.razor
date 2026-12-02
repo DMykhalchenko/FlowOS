@@ -20,6 +20,11 @@
 @inject ILogger<LegalDocumentPage> Logger
 
 <PageTitle>@(Document?.Title ?? FallbackTitle)</PageTitle>
+@if (Document?.InForceVersion is not null)
+{
+    @* D52-X22 — a version opened by its number is not the page to index. *@
+    <HeadContent><meta name="robots" content="noindex" /></HeadContent>
+}
 @if (Document is not null)
 {
     <PublicPageMeta Title="@Document.Title" Description="@Localizer["Legal.MetaDescription", Document.Title]" />
@@ -65,7 +70,7 @@ else
             <p class="legal-meta">
                 <span class="legal-version">@Localizer["Legal.Version", Document.Version]</span>
                 <time class="legal-effective" datetime="@Document.EffectiveFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
-                    @Localizer["Legal.EffectiveFrom", Document.EffectiveFrom.ToString("d MMMM yyyy", CultureInfo.CurrentCulture)]
+                    @Localizer[Document.InForceVersion is null ? "Legal.EffectiveFrom" : "Legal.TakesEffectFrom", LegalDay(Document.EffectiveFrom)]
                 </time>
             </p>
             @* #7534 (D32-L2 / D32-K-L2, boards LegalDesk, LegalDoc): the versions that were in force before this one, newest first — a line of labels with the day each took
@@ -73,19 +78,51 @@ else
             @if (Document.PreviousVersions is { Count: > 0 } previous)
             {
                 <p class="legal-previous" data-testid="legal-previous">
-                    <span class="legal-previous-label">@Localizer["Legal.Previous"]</span>
+                    <span class="legal-previous-label">@Localizer[Document.InForceVersion is null ? "Legal.Previous" : "Legal.Others"]</span>
                     @foreach (var earlier in previous)
                     {
                         <span class="legal-previous-item">
-                            @Localizer["Legal.PreviousItem", earlier.Version]<span class="legal-previous-date"> · <time datetime="@earlier.EffectiveFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@earlier.EffectiveFrom.ToString("d MMM yyyy", CultureInfo.CurrentCulture)</time></span>
+                            @if (earlier.Version == Document.InForceVersion)
+                            {
+                                <a href="@DocumentHref(null)" data-testid="legal-in-force-link">@Localizer["Legal.InForceItem", earlier.Version]</a>
+                            }
+                            else
+                            {
+                                @Localizer["Legal.PreviousItem", earlier.Version]
+                            }<span class="legal-previous-date"> · <time datetime="@earlier.EffectiveFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@earlier.EffectiveFrom.ToString("d MMM yyyy", CultureInfo.CurrentCulture)</time></span>
                         </span>
                     }
                 </p>
             }
+            @* #7558 (DEC-324, boards PrivacyNext, LegalDeskNext): the next version is published and not yet in force — its date, what changes, a link to read it,
+               and the note that agreeing happens at the next booking. The summary is operator text: encoded, never a MarkupString. *@
+            @if (Document.InForceVersion is null && Document.Upcoming is { } upcoming)
+            {
+                <aside class="legal-next" data-testid="legal-next">
+                    <p class="legal-next-text">
+                        <b>@Localizer["Legal.Upcoming.Title", upcoming.Version, LegalDay(upcoming.EffectiveFrom)]</b>
+                        @if (!string.IsNullOrWhiteSpace(upcoming.ChangeSummary))
+                        {
+                            @(" ")@Localizer["Legal.Upcoming.Summary", upcoming.ChangeSummary]
+                        }
+                    </p>
+                    <a class="legal-next-link" href="@DocumentHref(upcoming.Version)" data-testid="legal-next-link">@Localizer["Legal.Upcoming.Read", upcoming.Version]</a>
+                </aside>
+                <p class="legal-next-note">@Localizer["Legal.Upcoming.Note", LegalDay(upcoming.EffectiveFrom), Document.Version]</p>
+            }
         </header>
 
+        @* #7558 (boards LegalDocNextOpen, LegalDeskNextOpen, D52-X22): the announced version opened before its date — a neutral plate in place of «Нове у версії». *@
+        @if (Document.InForceVersion is { } inForce)
+        {
+            <aside class="legal-notyet" data-testid="legal-not-yet">
+                <b>@Localizer["Legal.NotYet.Title"]</b> @Localizer["Legal.NotYet.Body", LegalDay(Document.EffectiveFrom), inForce]
+                <a href="@DocumentHref(null)">@Localizer["Legal.NotYet.Link", inForce]</a>
+            </aside>
+        }
+
         @* The summary is plain text an operator wrote: encoded, never a MarkupString. Absent on a first version, so the plate is too. *@
-        @if (!string.IsNullOrWhiteSpace(Document.ChangeSummary))
+        else if (!string.IsNullOrWhiteSpace(Document.ChangeSummary))
         {
             <aside class="legal-changed" aria-labelledby="legal-changed-title" data-testid="legal-changed">
                 <p class="legal-changed-title" id="legal-changed-title">@Localizer["Legal.Changed.Title", Document.Version]</p>
@@ -179,7 +216,7 @@ else
         try
         {
             Document = await LegalClient.GetPublishedAsync(
-                _kind, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+                _kind, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None, RequestedVersion());
             (_bodyHtml, _outline) = ContentMarkdown.ToSafeHtmlWithOutline(Document?.BodyMarkdown);
         }
         catch (Exception ex)
@@ -192,4 +229,25 @@ else
             _loading = false;
         }
     }
+
+    // #7558 — `?version=N` opens the announced version by its number; anything else, or no number, is the version in force.
+    private int? RequestedVersion()
+    {
+        var query = new Uri(Nav.Uri).Query;
+        return Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(query).TryGetValue("version", out var raw)
+               && int.TryParse(raw.ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : null;
+    }
+
+    private string DocumentHref(int? version)
+    {
+        var path = "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Split('#')[0].TrimEnd('/');
+        var href = PublicLanguage.HrefIn(path, Nav);
+        return version is { } n ? href + (href.Contains('?', StringComparison.Ordinal) ? "&" : "?") + "version=" + n.ToString(CultureInfo.InvariantCulture) : href;
+    }
+
+    // A legal date is a day in Kyiv (the editor publishes Kyiv midnight): read in UTC, «з 22 грудня» would show as the 21st.
+    private static readonly TimeZoneInfo LegalZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
+
+    private static string LegalDay(DateTimeOffset at) =>
+        TimeZoneInfo.ConvertTime(at, LegalZone).ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
 }
