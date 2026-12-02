@@ -81,7 +81,7 @@
             @foreach (var profile in ProfileRows)
             {
                 @* D52-P11 (#10630, board ActualProfileTodo): «Профіль · 3 з 5 · Заповнити» — one row per role whose profile is not complete, until the person hides it in the checklist
-                   with «Більше не нагадувати». A teacher's and a space's row name the role after the count. The row opens the role's checklist where the card in «Меню» opens it. *@
+                   with «Більше не нагадувати». A teacher's and a space's row name the role after the count, so a narrow row cuts the name, never the number. The row opens the role's checklist where the card in «Меню» opens it. *@
                 <li class="na-profile" data-testid="profile-todo-row" data-role="@profile.Role">
                     <a class="na-row" href="@profile.Href">
                         <span class="na-disc na-disc--neutral" aria-hidden="true"><FlowIcon Name="profile" Size="18" /></span>
@@ -276,7 +276,7 @@
             FlowOS.Web.Profile.ProfileReminderRole.Space => string.IsNullOrWhiteSpace(profile.SpaceName) ? Shared["ProfileReminder.Space"].Value : profile.SpaceName,
             _ => null,
         };
-        return role is null ? count : $"{role} · {count}";
+        return role is null ? count : $"{count} · {role}";
     }
 
     /// The row was pressed. The page decides where the action opens: a sheet on a phone, the panel on the right from 768 (D14-H6).

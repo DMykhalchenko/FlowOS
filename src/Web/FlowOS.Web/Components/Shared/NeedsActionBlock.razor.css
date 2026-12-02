@@ -245,12 +245,16 @@ a.na-row {
     text-decoration: none;
 }
 
+/* The title is never cut; only the note («Викладання · 4 з 6», a space's name) ends in «…» (board ActualProfileTodo). */
 .na-profile .na-name--lead {
+    flex-shrink: 0;
+    overflow: visible;
     font-weight: 600;
 }
 
 .na-profile .na-note {
     display: inline;
+    min-width: 0;
     font-size: 15px;
     color: var(--sumi);
     overflow: hidden;
