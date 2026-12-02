@@ -13,6 +13,10 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 
 ## Entries
 
+### A full-page `cdpshot` of a booking sheet repeats the sheet; a scratch SQL script through `podman exec` without `-i` runs nothing
+- **Cause / check:** the sheet is fixed, so the stitched capture draws it once per viewport; for a sheet shoot the viewport after `scrollIntoView` of the action (`Page.captureScreenshot`, no `captureBeyondViewport`). `podman exec flowos_db_1 psql … <<'E'` reads no stdin without `-i` and prints nothing: read the row back after every scratch write.
+- 2026-12-02 · Tesseract
+
 ### A live read of a staging URL behind Access: `secret-guard` refuses `sed`/`cat` of `~/.flowos/cf-access`, and a Node script is the sanctioned way
 - **Symptom:** `ID=$(sed -n 1p ~/.flowos/cf-access)` → «would read or send … a credential or key file».
 - **Cause / check:** the guard reads the command text. `verify/scripts/_cdp.js` exports `cfAccessCredentials()`; a script in the scratchpad that `require`s it and sends the two headers in Node never prints the token (used for the staging `.ics` of #11913: `fetch(base + path, { headers, redirect: 'manual' })`, print only the lines asked for). Never the override.

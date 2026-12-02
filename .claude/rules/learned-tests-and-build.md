@@ -14,6 +14,11 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 
 ## Entries
 
+### `build | grep … && dotnet test --no-build` tests the OLD binary when the build fails
+- **Symptom:** a changed interface left a fake in another test file unimplemented (CS0535), yet the same command printed «Passed! 318» (#7558 layer 4).
+- **Cause / check:** a pipeline's exit status is its LAST command's, so `&&` after `… | grep | sort | head` runs on a failed build. Read `Build succeeded` before the count, or `set -o pipefail`; after changing an interface, `git grep ": IThatInterface" -- tests` for every fake.
+- 2026-12-02 · Tesseract
+
 ### The first caller of a handler reds `main` on a guard, and four small things only the whole Architecture project shows
 - **Symptom:** #11894 turned `main` red: `OrphanedHandlerGuardTests` «now HAVE callers — remove from KnownOrphans»; also `ORDER-001` (`ToListAsync` with no `OrderBy`), TIME-003 (`UtcNow` in a test), xUnit1031 (`.Result`).
 - **Check:** the PR that adds the first caller removes the handler's `KnownOrphans` row (and the comment above it); run the WHOLE Architecture project before the first push, not after the merge. A side-fix branch named `…-<issue>` closes that issue on merge.

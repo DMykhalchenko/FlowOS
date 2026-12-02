@@ -1329,12 +1329,12 @@ else
     private bool _membershipNotCovering;
 
     // #7558 (board SpaceBookSignedInNewTerms) — a newer edition of the platform terms or policy is in force than the newest this person agreed to; the sheet
-    // then shows the consent line and the booking records the act. The studio route only: a teacher's own class books through a command that carries no consent yet.
+    // then shows the consent line and the booking records the act, on the studio route and on a teacher's own class alike.
     private bool _asksConsentAgain;
 
     private async Task<bool> ResolveAsksConsentAgainAsync()
     {
-        if (Slot is null || Slot.ActorRoute || AuthenticationStateTask is null) return false;
+        if (Slot is null || AuthenticationStateTask is null) return false;
         var auth = await AuthenticationStateTask;
         var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
             ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
@@ -2288,7 +2288,10 @@ else
     // here so the checkout below, or the own page, finds the one the handler provisioned (#11737).
     private async Task<(Guid BookingId, FlowOS.Web.Booking.TrialEligibility Trial)?> BookOnActorRouteAsync(PlatformActorId actor)
     {
-        var booking = await ActorBooking.BookAsync(SlotId, actor, await ReadAttributionAsync(), CancellationToken.None);
+        var consent = _asksConsentAgain
+            ? await ConsentResolver.ResolveAsync(FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, Time.GetUtcNow(), CancellationToken.None)
+            : null;
+        var booking = await ActorBooking.BookAsync(SlotId, actor, await ReadAttributionAsync(), CancellationToken.None, consent);
         await DrainOutboxNowAsync();
         return (booking.Id, FlowOS.Web.Booking.TrialEligibility.None);
     }
