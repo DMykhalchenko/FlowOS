@@ -16,7 +16,10 @@ public sealed record AccountSurface(
     AppFacet ActiveFacet,
     // «Мій публічний профіль →» (the boards Profile / NavProfile): only for one who TEACHES — a practitioner whose public page answers, `/p/{slug}`. Null for everyone else, so
     // the row is absent, not a dead link (owner 2026-10-22, #8337). Trailing and defaulted so the positional fixtures need no change.
-    string? PublicProfileHref = null)
+    string? PublicProfileHref = null,
+    // The crown key «Розблокувати Pro» of the «Меню» personal block (boards MeTeacherPro, DeskMenuTeacherPro, #11996): only for a teacher with no space of her own who does
+    // not hold Pro, and it leads to her own plans page. A host's Pro offer is ProUpgradeHref above, which no menu board draws as a key.
+    string? ProKeyHref = null)
 {
     // The letter on the avatar (header and «Меню» card): the first letter of the profile's name; a person with no name yet has the first letter of the e-mail they signed in with
     // (boards TabletMenuMeNoName, MeStudent — as FlowAvatar does everywhere), and «?» only when there is neither. The sign-in name is the PHONE, whose first character is «+» — not a letter, so skipped.

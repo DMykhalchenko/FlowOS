@@ -1201,6 +1201,21 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.NotNull(form.QuerySelector("button[aria-label]"));
     }
 
+    // #11996 (boards MeTeacherPro, DeskMenuTeacherPro) — the crown key follows «Налаштування» and leads where the shell resolved it; without it the block keeps its base keys.
+    [Fact]
+    public void Panel_ATeacherOfferedPro_HasTheCrownKeyAfterSettings_ToHerPlansPage()
+    {
+        MenuBoardOn();
+        var cut = Render(PersonIn(null, PersonSurface("Олена Коваль") with { ProKeyHref = "/practitioner/settings/billing/plans" }));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
+        var hrefs = cut.FindAll(".dp-btns a.dp-btn").Select(a => a.GetAttribute("href")!).ToArray();
+        Assert.Equal(["/settings?active=notifications", "/settings", "/practitioner/settings/billing/plans"], hrefs);
+        var key = cut.Find(".dp-btns a.dp-btn[href='/practitioner/settings/billing/plans']");
+        Assert.Equal("Unlock Pro", key.GetAttribute("aria-label"));
+        Assert.Equal("Unlock Pro", key.GetAttribute("title"));
+    }
+
     [Fact]
     public void Panel_ASpaceOwner_SeesTheSpaceWithFourButtonsAndAnAccordion_AndOneCreateRow()
     {
