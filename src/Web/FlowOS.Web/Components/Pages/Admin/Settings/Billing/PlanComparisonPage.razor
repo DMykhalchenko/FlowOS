@@ -322,7 +322,7 @@
 
     private string ProUntilText => _buysDuringTrial && _trialEndsAt is { } trialEnds
         ? Localizer["Plans.StateProTrialUntil", DayMonth(trialEnds)].Value
-        : _proUntil is { } until ? Localizer["Plans.StateProUntil", until.ToString("d", CultureInfo.CurrentCulture)].Value : string.Empty;
+        : _proUntil is { } until ? Localizer["Plans.StateProUntil", DayMonth(until)].Value : string.Empty;
 
     private static string DayMonth(DateTimeOffset at) => at.ToString("d MMMM", CultureInfo.CurrentCulture);
 

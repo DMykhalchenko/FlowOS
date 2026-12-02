@@ -125,6 +125,8 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
             Assert.DoesNotContain("already have a subscription", visible);
             Assert.Contains("starts on 15 January", cut.Find("[data-testid=extend-note]").TextContent);
             Assert.All(cut.FindAll("#pc-plans button"), b => Assert.Equal("Extend", b.TextContent.Trim()));
+            // Board TariffExtendBuy: the state reads «до 15 січня», a day and a month, as on the trial — not «15.01.2099» (staging walk, 02.12).
+            Assert.Equal("until 15 January", cut.Find(".pc-state-note").TextContent.Trim());
             Assert.Empty(cut.FindAll("[data-testid=trial-buy-note]"));
         });
     }
