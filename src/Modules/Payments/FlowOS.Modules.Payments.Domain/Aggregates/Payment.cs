@@ -105,6 +105,17 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // Set once, when the provider confirms the charge; null for a cash, terminal-by-staff, membership or old row. Never logged and never longer than four digits.
     public string? CardLastDigits { get; private set; }
 
+    // #11962 — the analytics visitor of an online checkout whose payer granted analytics consent; null otherwise. Read by the
+    // server-side conversion on completion, cleared by Erase.
+    public string? ConversionClientId { get; private set; }
+
+    public string? ConversionSessionId { get; private set; }
+
+    public bool ConversionAdConsent { get; private set; }
+
+    public ConversionVisitor? ConversionVisitor =>
+        ConversionClientId is { } clientId ? new ConversionVisitor(clientId, ConversionSessionId, ConversionAdConsent) : null;
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
 
@@ -365,6 +376,18 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         CallbackData = callbackData;
         CompletedAt = now;
         _events.Add(new PaymentCompleted(TenantId, Id, ProviderOrderRef, now));
+    }
+
+    [ExemptFromMoneyTransitionCoverage("records the payer's consented analytics visitor on a charge attempt; it neither settles nor abandons money")]
+    public void RecordConversionVisitor(ConversionVisitor visitor)
+    {
+        // A charge attempt only: a refund or a recorded settlement is not a checkout a visitor walked through.
+        if (Kind is not SettlementKind.Charge || IsClientErased || string.IsNullOrWhiteSpace(visitor.ClientId))
+            return;
+
+        ConversionClientId = visitor.ClientId;
+        ConversionSessionId = visitor.SessionId;
+        ConversionAdConsent = visitor.AdConsent;
     }
 
     [ExemptFromMoneyTransitionCoverage("records a display fact of an already settled charge; it neither settles nor abandons money")]
@@ -955,7 +978,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     {
         var placeholder = ClientId.AnonymisedFor(Id.Value);
         if (ClientId == placeholder && ClientDisplayName is null && Description.Length == 0
-            && CallbackData is null && RefundReason is null && CardLastDigits is null)
+            && CallbackData is null && RefundReason is null && CardLastDigits is null && ConversionClientId is null)
             return false;
 
         ClientId = placeholder;
@@ -964,6 +987,9 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         CallbackData = null;
         RefundReason = null;
         CardLastDigits = null;
+        ConversionClientId = null;
+        ConversionSessionId = null;
+        ConversionAdConsent = false;
         _events.Add(new PaymentClientErased(TenantId, Id, now));
         return true;
     }
