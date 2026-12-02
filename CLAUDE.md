@@ -126,6 +126,15 @@ expiry arrives as one notice; **on that notice, start the same single `Monitor` 
 is not re-armed goes deaf 30 minutes into the session, and nothing else tells you so. A monitor that
 *exits* early (a non-zero exit in the notice) is the same case — start one again.
 
+**A session that is only waiting for the owner may let it lapse** (flowos-ops#3231): each expiry costs a
+full turn on the whole context, every 30 minutes, for nothing. It may lapse when this session has nothing
+in flight that the chat would report — no PR of its own awaiting CI or review, no claim it is acting on,
+no incident it holds — and its last message asked the owner something. Say so in that message. **On
+return** (the owner's next message), re-arm first, before anything else, with `flowos msg watch
+--takeover --replay-age 0`: `--replay-age 0` shows every informational event since the previous watch
+and critical alerts are never aged out, so a lapsed watch loses nothing it would have shown. Anything
+in flight means the re-arm rule above applies, not this one.
+
 Three ways this goes wrong, all observed (#2504):
 
 - **Do not detach it** (`nohup`, `&`, `run_in_background`). A watch whose stdout lands in a log file delivers the chat to nobody, while satisfying every "is the watch running?" check — the agent believes it is coordinating and receives nothing. (This is why `FLOWOS_BOOTSTRAP_WATCH=1` no longer auto-spawns one.)
