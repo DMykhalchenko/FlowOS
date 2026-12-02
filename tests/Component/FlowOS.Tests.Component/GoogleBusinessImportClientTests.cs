@@ -90,7 +90,7 @@ public sealed class GoogleBusinessImportClientTests
         var done = await _client.SetBookingLinkAsync(Tenant, "https://staging.flowos.in.ua/", CancellationToken.None);
 
         Assert.True(done);
-        await _google.Received(1).SetBookingLinkAsync(Arg.Any<string>(), "locations/1", new Uri("https://flowos.in.ua/s/prostir-dykhannia"), Arg.Any<CancellationToken>());
+        await _google.Received(1).SetBookingLinkAsync(Arg.Any<string>(), "locations/1", new Uri("https://flowos.in.ua/s/prostir-dykhannia?utm_source=maps&utm_medium=flowos"), Arg.Any<CancellationToken>());
     }
 
     [Fact]

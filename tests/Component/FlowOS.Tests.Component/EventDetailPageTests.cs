@@ -1844,7 +1844,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.Find(".eov-share").Click();
 
         cut.WaitForAssertion(() => Assert.NotNull(share.SharedUrl));
-        Assert.Matches("^https?://[^/]+/events/[0-9a-f-]{36}/book$", share.SharedUrl);
+        Assert.Matches("^https?://[^/]+/events/[0-9a-f-]{36}/book\\?utm_source=link&utm_medium=flowos$", share.SharedUrl);
     }
 
     private (Guid SlotId, IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut) RenderStudioOwnerView(string? slug)
@@ -1866,7 +1866,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.Find(".eov-share").Click();
 
         cut.WaitForAssertion(() => Assert.NotNull(share.SharedUrl));
-        Assert.EndsWith($"/s/my-studio/book/{id}", share.SharedUrl);
+        Assert.EndsWith($"/s/my-studio/book/{id}?utm_source=link&utm_medium=flowos", share.SharedUrl);
     }
 
     [Theory]

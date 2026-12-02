@@ -6,13 +6,34 @@ namespace FlowOS.Web.Presentation;
 public static class EntryPointLinks
 {
     public const string Medium = "flowos";
+
+    // The six points of D43-S1. A booking inside the `/embed` frame is `widget` (the classifier's Widget channel); `button` waits for a plain
+    // «Записатися» link without the loader (D43-B1) and `tg` for the first Telegram link to /s — no bot message or Mini App screen links there.
     public const string Qr = "qr";
+    public const string Button = "button";
+    public const string Widget = "widget";
+    public const string Maps = "maps";
+    public const string Telegram = "tg";
+    public const string Link = "link";
 
     public static string SpaceLink(string origin, string slug, string mark) =>
         $"{origin}/s/{Uri.EscapeDataString(slug)}?{Marks(mark)}";
 
     public static string ClassLink(string origin, string slug, Guid slotId, string mark) =>
         $"{origin}/s/{Uri.EscapeDataString(slug)}/book/{slotId}?{Marks(mark)}";
+
+    /// <summary>Any address the product hands out (a relative path included), with the mark appended after what its query already holds.</summary>
+    public static string Mark(string url, string mark) =>
+        url + (url.Contains('?', StringComparison.Ordinal) ? "&" : "?") + Marks(mark);
+
+    /// <summary>
+    /// DEC-341 item 2 — the owner's own UTM wins and the mark fills only what is empty. The mark is the pair (point, flowos), so it is
+    /// put in only when no source was given: a source the owner chose is never labelled ours, and a medium they chose is kept.
+    /// </summary>
+    public static (string Source, string? Medium) FillEmpty(string? source, string? medium, string mark) =>
+        string.IsNullOrWhiteSpace(source)
+            ? (mark, string.IsNullOrWhiteSpace(medium) ? Medium : medium)
+            : (source, medium);
 
     private static string Marks(string mark) => $"utm_source={mark}&utm_medium={Medium}";
 }
