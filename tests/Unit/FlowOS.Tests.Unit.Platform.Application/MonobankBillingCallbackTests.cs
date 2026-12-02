@@ -159,6 +159,20 @@ public sealed class MonobankBillingCallbackTests
         Assert.Equal("visa", result.CardBrand);
     }
 
+    // Staging walk of #11972 (02.12): a test-mode maskedPan disclosed fewer than four trailing digits, and the fixed four-character
+    // cut stored «**42», drawn as «•• **42». The tail is the digits after the last mask character, at most four.
+    [Theory]
+    [InlineData("444444******4321", "4321")]
+    [InlineData("424242******42", "42")]
+    [InlineData("4242424242**42", "42")]
+    [InlineData("******", null)]
+    public void Translate_TakesOnlyTheTrailingDigits_AsTheCardTail(string maskedPan, string? expected)
+    {
+        var payload = $$$"""{"status":"success","reference":"o-1","paymentInfo":{"maskedPan":"{{{maskedPan}}}","paymentSystem":"visa"}}""";
+
+        Assert.Equal(expected, new MonobankBillingCallbackTranslator().Translate(payload).CardLast);
+    }
+
     // A capture callback that carries no card data at all (a failure, say) must translate rather than throw
     // — the reconcile core needs the failure, and there is no card to report.
     [Fact]
