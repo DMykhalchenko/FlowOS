@@ -81,17 +81,24 @@ public sealed class AttributionChannelClassifierTests
         Assert.Equal(AttributionChannel.Qr, Of(medium: "qr"));
     }
 
-    // DEC-341 (#7635) — the entry-point marks land in their channels: an address copied out of FlowOS is a direct visit, as it was before
-    // it carried a mark, and the marked QR, widget and maps links keep theirs.
+    // DEC-341 (#7635) — the entry-point marks land in their channels; the marked QR, widget and maps links keep theirs.
     [Fact]
     public void TheEntryPointMarks_LandInTheirChannels()
     {
-        Assert.Equal(AttributionChannel.Direct, Of(source: "link", medium: "flowos"));
         Assert.Equal(AttributionChannel.Qr, Of(source: "qr", medium: "flowos"));
         Assert.Equal(AttributionChannel.Widget, Of(source: "widget", medium: "flowos"));
         Assert.Equal(AttributionChannel.Maps, Of(source: "maps", medium: "flowos"));
         Assert.Equal(AttributionChannel.Campaign, Of(source: "link", medium: "email"));
     }
+
+    // Brushka's review of #11960: a copied FlowOS address is judged by the site that sent the visitor, as before it carried the mark.
+    [Fact]
+    public void ACopiedFlowOSLink_PostedOnInstagram_IsSocial() =>
+        Assert.Equal(AttributionChannel.Social, Of(source: "link", medium: "flowos", host: "l.instagram.com"));
+
+    [Fact]
+    public void ACopiedFlowOSLink_WithNoReferrer_IsDirect() =>
+        Assert.Equal(AttributionChannel.Direct, Of(source: "link", medium: "flowos"));
 
     [Fact]
     public void AnyOtherTaggedLink_IsACampaign() =>

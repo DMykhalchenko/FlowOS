@@ -47,6 +47,11 @@ public static class AttributionChannelClassifier
         var medium = Lower(a.UtmMedium);
         var tagged = source is not null || medium is not null || a.UtmCampaign is not null || a.UtmTerm is not null || a.UtmContent is not null;
 
+        // DEC-341 (#7635): an address the owner copied out of FlowOS is not a campaign of its own. With nothing else tagged it is judged
+        // as it was before it carried the mark — by the site that sent the visitor (a post on Instagram is Social, no referrer is Direct).
+        if (source == "link" && medium == "flowos" && a.UtmCampaign is null && a.UtmTerm is null && a.UtmContent is null)
+            return ClassifyHost(Lower(a.ReferrerHost));
+
         if (tagged)
             return ClassifyTag(source, medium);
 
@@ -59,10 +64,6 @@ public static class AttributionChannelClassifier
             return AttributionChannel.Widget;
         if (source == "qr" || medium == "qr")
             return AttributionChannel.Qr;
-        // DEC-341 (#7635): an address the owner copied out of FlowOS and pasted somewhere is not a campaign — it counts as it did
-        // before it carried a mark, a direct visit.
-        if (source == "link" && medium == "flowos")
-            return AttributionChannel.Direct;
         if (medium == "organic")
             return AttributionChannel.Organic;
         if (medium == "maps" || source is "maps" or "google-maps" or "gbp" or "google-business")
