@@ -75,7 +75,7 @@
 </section>
 
 @code {
-    private const string ModulePath = "./js/poster-print.js";
+    private const string ModuleName = "poster-print";
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
@@ -106,18 +106,8 @@
 
     private async Task PrintAsync()
     {
-        try
-        {
-            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"{ModulePath}?v={FlowOS.Web.AssetVersion.Current}");
-            await _module.InvokeVoidAsync("printSheet");
-        }
-        catch (JSException ex)
-        {
-            Logger.LogWarning(ex, "Opening the print window of the poster failed");
-        }
-        catch (JSDisconnectedException)
-        {
-        }
+        _module ??= await OptionalJsModule.ImportAsync(JS, ModuleName, Logger);
+        await OptionalJsModule.InvokeVoidAsync(_module, Logger, "printSheet");
     }
 
     public async ValueTask DisposeAsync()
