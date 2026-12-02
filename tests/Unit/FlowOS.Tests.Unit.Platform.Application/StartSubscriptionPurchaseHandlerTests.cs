@@ -515,6 +515,47 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         Assert.Single(subs.Stored);
     }
 
+    // #11995 — a refused checkout grants nothing. The bridge trial grants Pro, so a row saved before the acquirer
+    // answered left the subject a day of Pro for a sale that never started (measured on a local stand, 02.12).
+    [Fact]
+    public async Task ARefusedCheckout_CreatesNoRow_AndTheSubjectStaysFree()
+    {
+        var subs = new FakeSubscriptionRepository();
+        var handler = Handler(subs, new RefusingProvider());
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None));
+
+        Assert.Empty(subs.Stored);
+        Assert.Equal(0, subs.SaveCount);
+        Assert.False(await new ProEntitlementQuery(subs, new FakeTimeProvider(Now)).IsProAsync(new TenantId(Subject.Id), CancellationToken.None));
+    }
+
+    // The lapsed subject's row is re-armed in memory before the acquirer is asked; a refusal must not commit it.
+    [Fact]
+    public async Task ARefusedCheckout_ForALapsedSubject_SavesNothing()
+    {
+        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-40), TimeSpan.FromDays(14));
+        existing.ExpireTrial(Now.AddDays(-26));
+        var subs = new FakeSubscriptionRepository(existing);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Handler(subs, new RefusingProvider()).HandleAsync(
+                new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Year, null, Shown), Now, CancellationToken.None));
+
+        Assert.Equal(0, subs.SaveCount);
+    }
+
+    private sealed class RefusingProvider : IBillingProvider
+    {
+        public Task<HostedCheckout> CreateHostedCaptureAsync(BillingChargeContext context, CancellationToken cancellationToken)
+            => throw new InvalidOperationException("platform.billing.provider_not_configured");
+
+        public BillingProviderRequest BuildTokenChargeRequest(RecurringToken token, BillingChargeContext context) => new("data", "sig");
+        public BillingProviderRequest BuildStatusRequest(BillingStatusQuery query) => new("data", "sig");
+        public string? ExtractAcquirerReference(string? syncResponseBody) => null;
+    }
+
     private sealed class FakeTimeProvider(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
