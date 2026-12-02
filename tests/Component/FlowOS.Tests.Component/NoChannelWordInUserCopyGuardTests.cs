@@ -19,6 +19,11 @@ public sealed class NoChannelWordInUserCopyGuardTests
         "TelegramSettings.ChannelsGroup",
         "TelegramSettings.AddChannel",
         "TelegramSettings.AddChannelTitle",
+        // #7559: the ratified board PlatformDelivery (operator console) writes the column «Канал», the card row «Канал» and the note
+        // «лише тип, канал і стан».
+        "PlatformNotifications.ColChannel",
+        "PlatformNotifications.FactChannel",
+        "PlatformNotifications.PanelNote",
     };
 
     [Fact]
