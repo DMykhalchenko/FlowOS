@@ -65,7 +65,7 @@ public sealed class LandingLayoutTests : FlowOSTestContext
 
         // Owner 2026-10-26 — «Викладачі» is not on the boards and leaves the bar; the catalogue is reached by «Знайти заняття» and the footer.
         Assert.Empty(cut.FindAll("header.lp-nav a[href='/practitioners']"));
-        Assert.Single(cut.FindAll("footer a[href='/practitioners']"));
+        Assert.Single(cut.FindAll(".lp-footer-links a[href='/practitioners']"));
     }
 
     // #10476 — the guide index was an orphan (nothing linked to /guides), a signal search engines read as «unimportant»; the footer's community group names it, on every public page.
@@ -74,7 +74,7 @@ public sealed class LandingLayoutTests : FlowOSTestContext
     {
         var cut = RenderLayout(authenticated: false);
 
-        var link = Assert.Single(cut.FindAll("footer a[href='/guides']"));
+        var link = Assert.Single(cut.FindAll(".lp-footer-links a[href='/guides']"));
         Assert.False(string.IsNullOrWhiteSpace(link.TextContent));
         Assert.Contains("lp-footer-community", link.ParentElement!.Id);
     }
@@ -427,8 +427,8 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         Assert.Empty(footer.QuerySelectorAll("a[href='/account/sign-in']"));
         Assert.Empty(footer.QuerySelectorAll("a[href*='mode=register']"));
         // the rest of the footer — including the feedback entry — is unchanged.
-        Assert.Single(footer.QuerySelectorAll("a[href='/feedback']"));
-        Assert.Single(footer.QuerySelectorAll("a[href='/pricing']"));
+        Assert.Single(footer.QuerySelectorAll(".lp-footer-links a[href='/feedback']"));
+        Assert.Single(footer.QuerySelectorAll(".lp-footer-links a[href='/pricing']"));
     }
 
     [Fact]
@@ -453,7 +453,8 @@ public sealed class LandingLayoutTests : FlowOSTestContext
 
         var cut = RenderLayout(authenticated: false);
 
-        Assert.Single(cut.FindAll("footer.lp-footer a[href='/feedback']"));
+        Assert.Single(cut.FindAll(".lp-footer-links a[href='/feedback']"));
+        Assert.Single(cut.FindAll(".lp-footer-line a[href='/feedback']"));
     }
 
     // #5194 — the footer's acquirer trust mark reads PlatformBilling:Provider (ADR-0020): it shows the
@@ -533,8 +534,46 @@ public sealed class LandingLayoutTests : FlowOSTestContext
 
         var cut = RenderLayout(authenticated: false);
 
-        Assert.Equal(expected, cut.FindAll("footer button[data-cc-open]").Count);
+        Assert.Equal(expected, cut.FindAll(".lp-footer-links button[data-cc-open]").Count);
+        Assert.Equal(expected, cut.FindAll(".lp-footer-line button[data-cc-open]").Count);
     }
+
+    // #11998 (board DeskLandingFooter) — from 1024px the footer is one line: the legal words and «Контакти», the accounts under them, and a
+    // quiet line of the phone groups' links the line does not show, in the board's order. The product links stay out: the header holds them.
+    [Fact]
+    public void TheDesktopLine_CarriesTheBoardsLinks_InTheBoardsOrder()
+    {
+        var cut = RenderLayout(authenticated: false);
+
+        var rows = cut.FindAll(".lp-footer-line .lp-footer-row");
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(["/terms", "/privacy", "/offer", "/refund-policy", "/contacts"], Hrefs(rows[0]));
+        Assert.Contains("lp-footer-row--quiet", rows[1].ClassName);
+        Assert.Equal(["/#lp-faq-title", "/practitioners", "/guides", "/bring-flowos", "/feedback"], Hrefs(rows[1]));
+        Assert.All(rows.SelectMany(r => r.QuerySelectorAll(".lp-link")), l => Assert.False(string.IsNullOrWhiteSpace(l.TextContent)));
+        Assert.Empty(cut.FindAll(".lp-footer-line a[href='/pricing'], .lp-footer-line a[href='/account/sign-in']"));
+    }
+
+    // #11998 — the accounts are the line's second row, in the configured order, and the row is absent when no account is set.
+    [Fact]
+    public void TheDesktopLine_ListsTheConfiguredAccounts_AsItsSecondRow()
+    {
+        Services.Configure<FlowOS.Web.Platform.PublicSocialLinksOptions>(o =>
+        {
+            o.LinkedIn = "https://www.linkedin.com/company/flowos";
+            o.YouTube = "https://www.youtube.com/@flowos";
+        });
+
+        var cut = RenderLayout(authenticated: false);
+
+        var rows = cut.FindAll(".lp-footer-line .lp-footer-row");
+        Assert.Equal(3, rows.Count);
+        Assert.Equal(["https://www.linkedin.com/company/flowos", "https://www.youtube.com/@flowos"], Hrefs(rows[1]));
+        Assert.Equal(["LinkedIn", "YouTube"], rows[1].QuerySelectorAll("a").Select(a => a.TextContent.Trim()).ToArray());
+    }
+
+    private static string[] Hrefs(AngleSharp.Dom.IElement row) =>
+        row.QuerySelectorAll("a[href]").Select(a => a.GetAttribute("href")!).ToArray();
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderLayout(bool authenticated)
     {

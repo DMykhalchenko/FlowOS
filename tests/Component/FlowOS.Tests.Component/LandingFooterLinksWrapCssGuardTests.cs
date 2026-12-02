@@ -37,6 +37,19 @@ public sealed class LandingFooterLinksWrapCssGuardTests
         Assert.Contains("min-width: 64rem", css);
     }
 
+    // #11998 (board DeskLandingFooter) — from 1024px the line takes the groups' place: the groups are not displayed there, and the line is not
+    // displayed below it, so a visitor never sees the same link twice.
+    [Fact]
+    public void DesktopLine_ReplacesTheGroups_From1024px()
+    {
+        var css = ReadLandingLayoutCss();
+        Assert.Contains("display: none", Rule(css, @"(?<![\w-])\.lp-footer-line\s*\{"));
+        var desk = Regex.Match(css, @"@media \(min-width: 1024px\) \{(?<body>(?:(?!@media)[\s\S])*?\.lp-footer-line \{[^}]*\}[\s\S]*?)\n\}");
+        Assert.True(desk.Success, "the 1024px block of the footer line is missing");
+        Assert.Matches(new Regex(@"\.lp-footer-links \{ display: none; \}"), desk.Groups["body"].Value);
+        Assert.Matches(new Regex(@"\.lp-footer-line \{ grid-area: line; display: flex;"), desk.Groups["body"].Value);
+    }
+
     private static string Rule(string css, string selectorPattern)
     {
         var m = Regex.Match(css, selectorPattern + @"(?<body>[^}]*)\}");
