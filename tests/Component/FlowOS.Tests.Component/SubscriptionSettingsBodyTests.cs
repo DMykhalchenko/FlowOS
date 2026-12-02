@@ -186,6 +186,9 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         var cut = RenderBody(null);
 
         cut.WaitForAssertion(() => Assert.Equal("No card added", cut.Find("[data-testid=trial-no-card]").TextContent));
+        // A teacher offers no halls (D23-R1): «З Pro» names the online classes, never the halls.
+        Assert.NotEmpty(cut.FindAll("[data-unlimited=online]"));
+        Assert.Empty(cut.FindAll("[data-unlimited=halls]"));
         var key = Assert.Single(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys!);
         await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
         Assert.EndsWith("/practitioner/settings/billing/plans", Services.GetRequiredService<NavigationManager>().Uri);

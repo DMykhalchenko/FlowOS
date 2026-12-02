@@ -158,10 +158,14 @@ else
                    while Pro is live the quota answers no limit, so a list built from it came out empty (staging walk, 02.12). *@
                 <section class="sub-grp" aria-label="@Shared["Tariff.WithPro"]">
                     <div class="sub-grp-head sub-withpro"><span class="lbl">@Shared["Tariff.WithPro"]</span><span class="rule" aria-hidden="true"></span></div>
-                    <div class="sub-limit-line sub-unlimited" data-unlimited="halls">
-                        <span>@Shared["Tariff.Halls"]</span>
-                        <span class="sub-unlimited-n">@Shared["Tariff.Unlimited"]</span>
-                    </div>
+                    @* A teacher offers no halls (D23-R1), so her rows start with the online classes (#11976). *@
+                    @if (Tenant is not null)
+                    {
+                        <div class="sub-limit-line sub-unlimited" data-unlimited="halls">
+                            <span>@Shared["Tariff.Halls"]</span>
+                            <span class="sub-unlimited-n">@Shared["Tariff.Unlimited"]</span>
+                        </div>
+                    }
                     <div class="sub-limit-line sub-unlimited" data-unlimited="online">
                         <span>@Shared["Tariff.Online"]</span>
                         <span class="sub-unlimited-n">@Shared["Tariff.Unlimited"]</span>
