@@ -118,6 +118,8 @@ public static class PublicVenuelessGuestRegisterEndpoints
         if (user is null && standing != PublicBookingPhoneStanding.NoAccount)
             return Results.Redirect(GuestFormUrl(request, "create_failed"));
 
+        // #11954 — only an account made by THIS request counts as a signup; a returning number signs in and books.
+        var accountCreated = user is null;
         if (user is null)
         {
             // Asked once more at the write — only a holder that appeared in between can trip it (the standing check above answered it before the code was spent).
@@ -157,14 +159,17 @@ public static class PublicVenuelessGuestRegisterEndpoints
 
             await PublicBookingGuestRegisterEndpoints.DrainOutboxAsync(ctx.RequestServices, logger, cancellationToken);
 
-            return Results.Redirect($"{BookingPageUrl(request.SlotId)}?booked={booking.Id}");
+            return Results.Redirect(AfterSignup($"{BookingPageUrl(request.SlotId)}?booked={booking.Id}", accountCreated));
         }
         catch (InvalidOperationException ex)
         {
             logger.LogWarning(ex, "Guest registration for a studio-less class signed the visitor in but the booking refused");
-            return Results.Redirect($"{BookingPageUrl(request.SlotId)}?guestError={Uri.EscapeDataString(ex.Message)}");
+            return Results.Redirect(AfterSignup($"{BookingPageUrl(request.SlotId)}?guestError={Uri.EscapeDataString(ex.Message)}", accountCreated));
         }
     }
+
+    private static string AfterSignup(string url, bool accountCreated) =>
+        accountCreated ? SignupCompleteEvent.AppendTo(url, intent: null) : url;
 
     private static string BookingPageUrl(Guid slotId) => $"/events/{slotId}/book";
 

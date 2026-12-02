@@ -371,8 +371,8 @@ public sealed class TelegramSignInDoorCompletionTests : IClassFixture<TelegramSi
     /// account» screen is retired). With no intent that is «Актуальне»; with one, the door's intent — written by the
     /// door's own GET before the browser ever left for Telegram — routes the first screen, and is spent.
     [Theory]
-    [InlineData(null, "/me/feed")]
-    [InlineData("host", "/onboarding/host")]
+    [InlineData(null, "/me/feed?fos_evt=signup_complete")]
+    [InlineData("host", "/onboarding/host?fos_evt=signup_complete&fos_ep_intent=host")]
     public async Task ANewAccount_GoesStraightOn_CarryingTheDoorsIntent(string? intent, string expected)
     {
         var telegramUserId = TelegramUserId + (intent is null ? 60 : 61);

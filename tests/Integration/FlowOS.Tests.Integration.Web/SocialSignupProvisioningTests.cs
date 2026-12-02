@@ -693,7 +693,7 @@ public sealed class SocialSignupProvisioningTests(SocialSignupWebFactory factory
         var accepted = await PostConfirmAsync(client, "google-key-5205-refuse", email, code, fullName: "Оксана Литвин");
 
         Assert.Equal(HttpStatusCode.Redirect, accepted.StatusCode);
-        Assert.Equal("/feed", accepted.Headers.Location?.OriginalString);
+        Assert.Equal("/feed?fos_evt=signup_complete", accepted.Headers.Location?.OriginalString); // #11954 — a new account
 
         using var after = _factory.Services.CreateScope();
         var users = after.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
@@ -742,7 +742,7 @@ public sealed class SocialSignupProvisioningTests(SocialSignupWebFactory factory
         // not the shape of the value, and the same unspent code still creates the account.
         var accepted = await PostConfirmAsync(client, "google-key-5205-long", email, code, new string('%', 200));
 
-        Assert.Equal("/feed", accepted.Headers.Location?.OriginalString);
+        Assert.Equal("/feed?fos_evt=signup_complete", accepted.Headers.Location?.OriginalString); // #11954 — a new account
 
         using var after = _factory.Services.CreateScope();
         var userManager = after.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
@@ -917,8 +917,9 @@ public sealed class SocialSignupProvisioningTests(SocialSignupWebFactory factory
 
         var confirmResponse = await client.SendAsync(confirmRequest);
 
+        // #11954 — the account was created here, so its first screen carries the signup_complete marker.
         Assert.Equal(HttpStatusCode.Redirect, confirmResponse.StatusCode);
-        Assert.Equal("/feed", confirmResponse.Headers.Location?.OriginalString);
+        Assert.Equal("/feed?fos_evt=signup_complete", confirmResponse.Headers.Location?.OriginalString);
     }
 
     private async Task AssertProvisionedAsStudentAsync(string email, string expectedPhone)

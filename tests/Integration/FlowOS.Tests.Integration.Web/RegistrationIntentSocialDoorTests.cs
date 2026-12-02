@@ -93,7 +93,7 @@ public sealed class RegistrationIntentSocialDoorTests(SocialSignupWebFactory fac
 
         var landing = await RegisterThroughAsync(client, "teach", "Google", "teach-6673@flowos.local", DefaultReturnUrl);
 
-        Assert.Equal("/activate", landing);
+        Assert.Equal("/activate?fos_evt=signup_complete&fos_ep_intent=teach", landing);
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed class RegistrationIntentSocialDoorTests(SocialSignupWebFactory fac
 
         var landing = await RegisterThroughAsync(client, "host", "Facebook", "host-6673@flowos.local", DefaultReturnUrl);
 
-        Assert.Equal("/onboarding/host", landing);
+        Assert.Equal("/onboarding/host?fos_evt=signup_complete&fos_ep_intent=host", landing);
         using var scope = _factory.Services.CreateScope();
         var user = await scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>().FindByNameAsync(Phone);
         Assert.NotNull(user);
@@ -120,6 +120,7 @@ public sealed class RegistrationIntentSocialDoorTests(SocialSignupWebFactory fac
 
         var landing = await RegisterThroughAsync(client, "host", "Google", "booking-6673@flowos.local", booking);
 
+        // #11954 — /s loads no tag (DEC-331), so the signup marker is left off the booking address.
         Assert.Equal(booking, landing);
     }
 
@@ -130,6 +131,6 @@ public sealed class RegistrationIntentSocialDoorTests(SocialSignupWebFactory fac
 
         var landing = await RegisterThroughAsync(client, "learn", "Google", "learn-6673@flowos.local", DefaultReturnUrl);
 
-        Assert.Equal(DefaultReturnUrl, landing);
+        Assert.Equal($"{DefaultReturnUrl}?fos_evt=signup_complete&fos_ep_intent=learn", landing);
     }
 }
