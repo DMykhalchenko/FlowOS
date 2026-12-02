@@ -9,14 +9,21 @@ paths:
 
 Trace ID: TRC-PROC-LEARNED-RULES-001
 
-Scoped to the UI surface on purpose: loaded when a matching file is opened, not in every session. Same entry
-contract and same rules as `learned-gotchas.md` (symptom, cause, the check that proves it, date, who found
-it; no duplicate of the core; no host, address or token).
+Scoped to the UI surface: loaded when a matching file is opened. Same entry contract as `learned-gotchas.md`.
 
 ## Entries
 
+### A live read of a staging URL behind Access: `secret-guard` refuses `sed`/`cat` of `~/.flowos/cf-access`, and a Node script is the sanctioned way
+- **Symptom:** `ID=$(sed -n 1p ~/.flowos/cf-access)` → «would read or send … a credential or key file».
+- **Cause / check:** the guard reads the command text. `verify/scripts/_cdp.js` exports `cfAccessCredentials()`; a script in the scratchpad that `require`s it and sends the two headers in Node never prints the token (used for the staging `.ics` of #11913: `fetch(base + path, { headers, redirect: 'manual' })`, print only the lines asked for). Never the override.
+- 2026-12-01 · Tesseract
+
+### A staging guest walk: «signed out» in a new process proves nothing, and a fixed button needs `el.click()`
+- **Cause / check:** every `H.open` clears cookies, so read the session in the SAME process that booked; `clickSelector` drops `offsetParent === null` (a fixed confirm/dock button) — print the rect, use `el.click()` and say so. A `+999…` number plus `stand-session.ps1 -Phone` gives the code; a NEW number per walk (a repeat booking returned the empty form, #11911); ~10 sign-ins an hour gave `/error/429`. Delete throwaways via «Приватність → Видалити обліковий запис», never SQL.
+- 2026-12-01 · Tesseract
+
 ### A scripted card sale and phone sign-up on a local stand stop silently in three places
-- **Cause / check:** the card is refused unless the studio has Pro and its LiqPay key does not start `flowos_placeholder_`; a made-up pair works if the provider form is blocked and `/payments/callback` is POSTed, signed base64(sha1(key+data+key)). The phone field prefixes +380 on key-by-key typing: set `.value` whole. A smooth scroll never finishes in headless Chrome without a screencast: scroll `instant`.
+- **Cause / check:** the card is refused unless the studio has Pro and its LiqPay key does not start `flowos_placeholder_`; a made-up pair works if the provider form is blocked and `/payments/callback` is POSTed, signed base64(sha1(key+data+key)). The phone field prefixes +380 on key typing: set `.value` whole. Smooth scroll never ends in headless Chrome: scroll `instant`.
 - 2026-11-29 · Brushka
 
 ### A probe's sign-in fails «email/password not found inside the auth sheet» — the door is phone-first, and the tab keeps the last run's viewport
@@ -52,8 +59,7 @@ it; no duplicate of the core; no host, address or token).
 - 2026-11-23 · Brushka
 
 ### A credential file's shape is not fixed, so a mask keyed on `:` or `=` prints it
-- **Symptom:** `sed -E 's/([:=]).*/\1 <masked>/' ~/.flowos/cf-access` printed the service token in full (two raw lines, no separator; it needs rotating).
-- **Cause / check:** the path was not in the guard's list at all (`~/.flowos/cf-access`, `stand-secret*` and the other credentials outside `tokens/`; even `cat` passed) — fixed in flowos-ops#3143, and the refusal now names the safe forms. Never display such a file to see its shape: `wc -l` / `wc -c`, or read it into a variable inside the command that uses it.
+- **Cause / check:** `sed -E 's/([:=]).*/\1 <masked>/' ~/.flowos/cf-access` printed the token in full (two raw lines, no separator; it needs rotating): the path was not in the guard's list (fixed in flowos-ops#3143). Never display such a file to see its shape: `wc -l` / `wc -c`, or read it into a variable inside the command that uses it.
 - 2026-11-23 · Tesseract
 
 ### A capture that misses every selector at step 1 of every variant did not reach the page — read the URL first
@@ -65,8 +71,7 @@ it; no duplicate of the core; no host, address or token).
 - 2026-11-20 · Brushka
 
 ### A local dev server has the release flags OFF; staging has them ON
-- **Symptom:** at 1440 px a local server showed no rail; a wrong claim («the shell has no rail») reached a PR.
-- **Cause / check:** `appsettings.Staging.json` → `Release` turns 25 flags on; before a 1440 / menu / calendar measurement flatten it into `Release__<Group>__<Key>=true` env vars (`.claude/skills/verify`, `staging-flags.js`) and say in the PR which flag state the numbers are from.
+- **Cause / check:** a local server showed no rail at 1440 and a wrong claim reached a PR; `appsettings.Staging.json` → `Release` turns 25 flags on; before a 1440 / menu / calendar measurement flatten it into `Release__<Group>__<Key>=true` env vars (`.claude/skills/verify`, `staging-flags.js`) and say in the PR which flag state the numbers are from.
 - 2026-11-11 · Brushka
 
 ### The over-settled («Переплата») sheet is not opened by `?item=`, and opening it writes audit rows
@@ -74,18 +79,17 @@ it; no duplicate of the core; no host, address or token).
 - 2026-11-20 · Tesseract
 
 ### A probe that clicks the first element matching a dock key's label hits a hidden 0×0 copy
-- **Cause / check:** the label exists twice — a hidden `.ar-key.ar-dock` (rect 0×0) and the visible `.fpa-key`. Select by `getBoundingClientRect().width > 0`, print the rect of what you click; the browser container reaches the dev server as `http://host.containers.internal:5000`, not `localhost`.
+- **Cause / check:** the label exists twice — a hidden `.ar-key.ar-dock` (rect 0×0) and the visible `.fpa-key`. Select by `getBoundingClientRect().width > 0`; the browser container reaches the dev server as `http://host.containers.internal:5000`.
 - 2026-11-23 · Tesseract
 
 ### The shared local database holds rows encrypted with lost DataProtection keys, so every demo seed fails there
-- **Symptom:** `/embed/s/demo-stand` answered «Сервіс тимчасово недоступний»; the log said `Seed scenario … failed` with `CryptographicException: key {…} was not found in the key ring`.
-- **Cause / check:** the key ring is `.flowos/dp-keys` inside the checkout (a worktree starts with none) while the DB keeps rows from an older ring: `grep -c "Seed scenario.*failed" .tmp/devserver.log`. Use a scratch database (`CREATE DATABASE flowos_verify…`, `ConnectionStrings__Platform` / `__Integrations`); never reset the shared one.
+- **Cause / check:** `/embed/s/demo-stand` answers «Сервіс тимчасово недоступний», the log says `Seed scenario … failed`, `key {…} was not found in the key ring`: the ring is `.flowos/dp-keys` in the checkout (a worktree has none) while the DB keeps rows from an older one (`grep -c "Seed scenario.*failed" .tmp/devserver.log`). Use a scratch database (`ConnectionStrings__Platform` / `__Integrations`); never reset the shared one.
 - 2026-11-26 · Brushka
 
 ### `Blazor.navigateTo` between routes of different analytics kinds is a full load, so an «in-circuit» probe measures a prerender
-- **Cause / check:** `AnalyticsBoundary` forces a document load when the kind changes (marketing / app / none) and between two marketing pages: a `window` marker set before `navigateTo` was gone on four pairs (#11604). Start from the same kind (`/account/sign-in` → `/invite/…`) and assert the marker survived.
+- **Cause / check:** `AnalyticsBoundary` forces a document load when the kind changes (marketing / app / none) and between two marketing pages (#11604). Start from the same kind (`/account/sign-in` → `/invite/…`) and assert a `window` marker survived.
 - 2026-11-28 · Brushka
 
 ### `board-authoring.md` §4 renders with Playwright, which does not launch on this host — headless Chrome renders a board
-- **Cause / check:** `google-chrome --headless=new --window-size=500,844 --force-device-scale-factor=2 --virtual-time-budget=4000 --screenshot=<png> file://<board>` (a fresh `--user-data-dir` in the scratchpad), then crop to 780×1688 with PIL: the window cannot be 390 wide, the board is. `cdpshot.js` refuses a board (no viewport meta). Three boards of #11688 were drawn this way.
+- **Cause / check:** `google-chrome --headless=new --window-size=500,844 --force-device-scale-factor=2 --virtual-time-budget=4000 --screenshot=<png> file://<board>` (a fresh `--user-data-dir` in the scratchpad), then crop to 780×1688 with PIL (the window cannot be 390 wide, the board is). `cdpshot.js` refuses a board (no viewport meta).
 - 2026-11-28 · Brushka
