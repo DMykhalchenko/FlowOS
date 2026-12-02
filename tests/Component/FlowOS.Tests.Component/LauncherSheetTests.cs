@@ -825,6 +825,71 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile"));
     }
 
+    // D52-P11 (#10630, board MenuPlacesStudentProfile): «Profile · N of M ›» at the right of «Навчання» while the student's profile is not complete; it opens the
+    // student's checklist. Complete, or not read — nothing.
+    private void StudentChecklistIs(FlowOS.Web.Profile.StudentProfileChecklist? checklist)
+    {
+        var client = NSubstitute.Substitute.For<FlowOS.Web.Profile.IStudentProfileChecklistClient>();
+        NSubstitute.SubstituteExtensions.Returns(
+            client.GetAsync(NSubstitute.Arg.Any<ClaimsPrincipal>(), NSubstitute.Arg.Any<PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()),
+            Task.FromResult(checklist));
+        Services.AddSingleton(client);
+    }
+
+    private static FlowOS.Web.Profile.StudentProfileChecklist StudentChecklist(string? email) =>
+        FlowOS.Web.Profile.StudentProfileChecklist.For(new(HasPhoto: true, DisplayName: "Марія Бондар", Phone: "+380501112233", Email: email, Interests: 1, FollowsAnyone: false));
+
+    [Fact]
+    public void MenuBoard_Learning_ShowsTheProfileCount_WhileTheProfileIsIncomplete_AndItOpensTheChecklist()
+    {
+        MenuBoardOn();
+        StudentChecklistIs(StudentChecklist(email: null));
+
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("section[aria-labelledby='dp-h-learning'] [data-testid=menu-profile-count]")));
+        var link = cut.Find("section[aria-labelledby='dp-h-learning'] [data-testid=menu-profile-count]");
+        Assert.Equal("Profile · 4 of 5 ›", link.TextContent.Trim());
+        Assert.Equal("/settings?place=learn&open=profile", link.GetAttribute("href"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MenuBoard_Learning_HasNoProfileCount_WhenTheProfileIsComplete_OrWasNotRead(bool read)
+    {
+        MenuBoardOn();
+        StudentChecklistIs(read ? StudentChecklist(email: "maria@example.com") : null);
+
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning']")));
+        Assert.Empty(cut.FindAll("[data-testid=menu-profile-count]"));
+    }
+
+    [Fact]
+    public void MenuBoard_Teaching_ShowsTheVisibilityCount_AndItOpensTheTeachersVisibilityChecklist()
+    {
+        MenuBoardOn();
+        GivenPractitionerProfile(has: true, disciplines: 1);
+        var visibility = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.ITeacherVisibilityClient>();
+        var items = new[] { FlowOS.Web.SEO.VisibilityItem.Photo, FlowOS.Web.SEO.VisibilityItem.AboutMe, FlowOS.Web.SEO.VisibilityItem.Disciplines, FlowOS.Web.SEO.VisibilityItem.Contact, FlowOS.Web.SEO.VisibilityItem.ClassesInTwoWeeks, FlowOS.Web.SEO.VisibilityItem.PageAddress };
+        var checklist = new FlowOS.Web.SEO.TeacherVisibilityChecklist([.. items.Select((item, i) => new FlowOS.Web.SEO.VisibilityItemState(item, i < 4))]);
+        NSubstitute.SubstituteExtensions.Returns(
+            visibility.GetAsync(NSubstitute.Arg.Any<PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()),
+            Task.FromResult<FlowOS.Web.Practitioner.TeacherVisibility?>(new(checklist, null)));
+        Services.AddSingleton(visibility);
+
+        var cut = Render(TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-row .dp-pl")));
+        cut.FindAll(".dp-row .dp-pl").First(b => b.TextContent.Contains("Teaching", StringComparison.Ordinal)).Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("section[aria-labelledby='dp-h-teaching'] [data-testid=menu-profile-count]")));
+        var link = cut.Find("section[aria-labelledby='dp-h-teaching'] [data-testid=menu-profile-count]");
+        Assert.Equal("Profile · 4 of 6 ›", link.TextContent.Trim());
+        Assert.Equal("/settings?place=teach&open=visibility", link.GetAttribute("href"));
+    }
+
     // #9147 — the head of a space block is the space's mark, not its name: the logo when the space has one, the monogram when it has not; the name is the mark's title and label.
     [Fact]
     public void MenuBoard_ASpaceWithoutALogo_ShowsItsMonogramOnItsPlaceMark()

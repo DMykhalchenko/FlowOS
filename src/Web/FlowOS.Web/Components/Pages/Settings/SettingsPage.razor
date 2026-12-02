@@ -22,6 +22,7 @@
 @inject IStudentClient StudentClient
 @inject IPractitionerClient PractitionerClient
 @inject ITeacherVisibilityClient TeacherVisibilityClient
+@inject FlowOS.Web.Profile.IStudentProfileChecklistClient StudentChecklistClient
 @inject PractitionerGateState TeacherGate
 @inject AdminDisciplineGateState SpaceGate
 @inject NavigationManager Nav
@@ -112,6 +113,11 @@ else
 @if (_visibilitySheetOpen && _teacherVisibility is { } openVisibility)
 {
     <VisibilityChecklistSheet Teacher="true" Checklist="openVisibility.Checklist" NewBookings="openVisibility.NewBookings" OnClose="CloseVisibilitySheet" OnFix="FixVisibilityAsync" />
+}
+
+@if (_studentChecklist is { } openStudentChecklist)
+{
+    <ProfileChecklistSheet Checklist="openStudentChecklist" OnClose="CloseStudentChecklist" />
 }
 
 @code {
@@ -314,6 +320,15 @@ else
     [SupplyParameterFromQuery(Name = "zoom")]
     public string? ZoomResult { get; set; }
 
+    // D52-P11 (#10630): `?open=profile` (with `place=learn`) opens the student's profile checklist, `?open=visibility` (with `place=teach`) the teacher's
+    // visibility checklist — the targets of «Профіль · N з M ›» on the role cards of «Меню». Opened once per address: closing the sheet does not reopen it.
+    [SupplyParameterFromQuery(Name = "open")]
+    public string? RequestedOpen { get; set; }
+
+    private const string OpenProfile = "profile";
+    private string? _openConsumedFor;
+    private FlowOS.Web.Profile.StudentProfileChecklist? _studentChecklist;
+
     private bool _zoomSheetOpen;
     private string? _zoomOutcome;
     private string? _zoomReason;
@@ -393,7 +408,10 @@ else
 
         await Task.Yield();
         if (!_disposed)
+        {
             Apply();
+            await OpenRequestedAsync();
+        }
     }
 
     private int _resolveGeneration;
@@ -469,6 +487,7 @@ else
         _initialized = true;
         Apply();
         ResolveMessengerOutcome();
+        await OpenRequestedAsync();
     }
 
     private static AppFacet FacetFor(string? requestedActive, bool holdsTeacher, bool holdsHost, bool hasSpace)
@@ -646,6 +665,32 @@ else
     }
 
     private const string VisibilityAction = "visibility";
+
+    private async Task OpenRequestedAsync()
+    {
+        if (RequestedOpen is not { Length: > 0 } open || _openConsumedFor == Nav.Uri)
+            return;
+
+        _openConsumedFor = Nav.Uri;
+        if (open == VisibilityAction && _place == SettingsPlace.Teach && _teacherVisibility is not null)
+        {
+            _visibilitySheetOpen = true;
+            return;
+        }
+
+        if (open == OpenProfile && AuthenticationStateTask is not null)
+        {
+            var user = (await AuthenticationStateTask).User;
+            if (ResolveActorId(user) is { } actor)
+                _studentChecklist = await StudentChecklistClient.GetAsync(user, actor, CancellationToken.None);
+        }
+    }
+
+    private Task CloseStudentChecklist()
+    {
+        _studentChecklist = null;
+        return Task.CompletedTask;
+    }
 
     private Task CloseVisibilitySheet()
     {
