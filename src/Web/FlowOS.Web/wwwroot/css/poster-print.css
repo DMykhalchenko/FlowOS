@@ -1,0 +1,48 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* #7632 (DEC-340 item 4, D52-X54) — the print of the A5 poster: the sheet alone, on A5, with no margin. Linked only by PosterPage
+   (HeadContent), so no other page prints with these rules. A global sheet and not the page's scoped CSS: the shell around the sheet
+   is other components' markup, which scoped rules cannot reach. Everything that does not hold the sheet is taken out of the flow,
+   the ancestors that do hold it lose their own box, and the preview's scale is undone, so the paper gets the sheet at 1:1. */
+@page {
+    size: A5;
+    margin: 0;
+}
+
+@media print {
+    html,
+    body {
+        width: 148mm;
+        height: 210mm;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: white;
+    }
+
+    body *:not(:has(.pst-sheet), .pst-sheet, .pst-sheet *) {
+        display: none !important;
+    }
+
+    body *:has(.pst-sheet) {
+        display: block !important;
+        position: static !important;
+        width: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: none !important;
+        box-shadow: none !important;
+        transform: none !important;
+        overflow: visible !important;
+    }
+
+    .pst-sheet {
+        break-inside: avoid;
+        print-color-adjust: exact;
+    }
+}

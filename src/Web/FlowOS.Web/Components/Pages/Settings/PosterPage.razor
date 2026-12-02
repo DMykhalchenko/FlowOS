@@ -1,0 +1,135 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/settings/poster"
+@layout MainLayout
+@attribute [Authorize(Policy = AuthorizationPolicies.StudioStaff)]
+@* #7632 (D52-X54, DEC-340 item 4; boards Poster at 390, DeskPoster at 1440) — the owner's A5 poster: the preview of the sheet, where the code leads,
+   the print size and «Друкувати», which opens the browser's own print window (@page A5, margin 0; css/poster-print.css) once the fonts have
+   loaded. The entry «Поділитися й вбудувати» → «Плакат A5 · друк» is #7634's page; until it exists the way back is the settings. *@
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Presentation
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@implements IAsyncDisposable
+@inject IPosterClient Posters
+@inject IPublicOrigin PublicSite
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<PosterPage> Logger
+
+<PageTitle>@Localizer["Poster.Title"]</PageTitle>
+<HeadContent>
+    <link rel="stylesheet" href="@($"css/poster-print.css?v={FlowOS.Web.AssetVersion.Current}")" />
+</HeadContent>
+
+<section class="pst-page" aria-labelledby="pst-title">
+    <header class="pst-head">
+        <a class="pst-back" href="/settings" data-testid="poster-back">
+            <span class="pst-back-arrow" aria-hidden="true">‹</span>
+            <span class="pst-back-label">@Localizer["Poster.Back"]</span>
+        </a>
+        <h1 id="pst-title" class="pst-h1">@Localizer["Poster.Title"]</h1>
+    </header>
+
+    @if (_loaded && _model is null)
+    {
+        <p class="pst-unavailable" role="status" data-testid="poster-unavailable">@Localizer["Poster.Unavailable"]</p>
+    }
+    else if (_model is not null)
+    {
+        <p class="pst-intro">@Localizer["Poster.Intro"]</p>
+
+        <div class="pst-frame">
+            <div class="pst-scale">
+                <PosterSheet Model="_model" Origin="@_origin" />
+            </div>
+        </div>
+
+        <div class="pst-facts">
+            <div class="pst-fact">
+                <span class="pst-fact-label">@Localizer["Poster.LeadsTo"]</span>
+                <span class="pst-fact-value">
+                    <span class="pst-fact-main" data-testid="poster-leads-to">@PosterSheetText.ShortLink(_origin, _model.Slug)</span>
+                    <span class="pst-fact-sub">@Localizer["Poster.LeadsToMark"]</span>
+                </span>
+            </div>
+            <div class="pst-fact">
+                <span class="pst-fact-label">@Localizer["Poster.Print"]</span>
+                <span class="pst-fact-value"><span class="pst-fact-main">@Localizer["Poster.PrintSize"]</span></span>
+            </div>
+            @* DeskPoster only: the code alone, for a layout of the owner's own, is offered in «Поділитися й вбудувати». *@
+            <div class="pst-fact pst-fact--desk">
+                <span class="pst-fact-label">@Localizer["Poster.CodeOnly"]</span>
+                <span class="pst-fact-value">
+                    <span class="pst-fact-main">@Localizer["Poster.CodeOnlyFormats"]</span>
+                    <span class="pst-fact-sub">@Localizer["Poster.CodeOnlyWhere"]</span>
+                </span>
+            </div>
+
+            <div class="pst-action">
+                <button type="button" class="pst-print" @onclick="PrintAsync" data-testid="poster-print">@Localizer["Poster.PrintAction"]</button>
+                <p class="pst-action-note">@Localizer["Poster.PdfNote"]</p>
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    private const string ModulePath = "./js/poster-print.js";
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private PosterSheetModel? _model;
+    private bool _loaded;
+    private string _origin = string.Empty;
+    private IJSObjectReference? _module;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _origin = PublicSite.Origin(Nav.BaseUri);
+        try
+        {
+            if (AuthenticationStateTask is not null
+                && TenantIntegrationAdminEndpoints.TryGetTenantId((await AuthenticationStateTask).User, out var tenantId))
+            {
+                _model = await Posters.GetAsync(tenantId, CancellationToken.None);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading the poster of the space failed");
+        }
+
+        _loaded = true;
+    }
+
+    private async Task PrintAsync()
+    {
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"{ModulePath}?v={FlowOS.Web.AssetVersion.Current}");
+            await _module.InvokeVoidAsync("printSheet");
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Opening the print window of the poster failed");
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null)
+            return;
+        try
+        {
+            await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}
