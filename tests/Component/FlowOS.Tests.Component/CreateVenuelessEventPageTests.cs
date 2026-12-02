@@ -217,7 +217,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
 
         cut.Find("form").Submit();
 
-        cut.WaitForAssertion(() => Assert.Equal("/pricing", cut.Find("[role=status] a.flow-btn-link").GetAttribute("href")));
+        cut.WaitForAssertion(() => Assert.Equal("/practitioner/settings/billing/plans", cut.Find("[role=status] a.flow-btn-link").GetAttribute("href")));
     }
 
     // #6957 / DEC-165 — the teacher's default format and room link pre-fill a CREATE. A pre-fill, not a rule:

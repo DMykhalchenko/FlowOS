@@ -51,7 +51,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
 
     // #7064 — the persistent tariffs link moved here from the retired «Білінг» body; present whatever the plan state.
     [Theory]
-    [InlineData(false, "/pricing")]
+    [InlineData(false, "/practitioner/settings/billing/plans")]
     [InlineData(true, "/admin/settings/billing/plans")]
     public void TariffsLink_IsPersistentAndPointsToAPageTheSubjectCanOpen(bool studio, string expectedHref)
     {
@@ -68,7 +68,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
 
     // D23-R1 / #7445 — the way back in is the dock key «Активувати Pro», and it goes to a page the subject can open.
     [Theory]
-    [InlineData(false, "/pricing")]
+    [InlineData(false, "/practitioner/settings/billing/plans")]
     [InlineData(true, "/admin/settings/billing/plans")]
     public async Task ActivatePro_IsTheDockKey_AndLinksToAPageTheSubjectCanOpen(bool studio, string expectedHref)
     {
@@ -175,16 +175,32 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         Assert.EndsWith("/admin/settings/billing/plans", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
-    // A trial that cannot buy (a card is on file, or a teacher's trial, which has no purchase surface yet) keeps the old state:
-    // the plain «no payment method» line and no key.
-    [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public void ATrialThatCannotBuyHere_KeepsThePlainLine_AndNoKey(bool studio, bool canBuy)
+    // #11976 — a teacher's no-card trial is offered the same key, and it leads to HER plans page, where she can buy.
+    [Fact]
+    public async Task ATeachersNoCardTrial_GetsTheKey_ToHerOwnPlansPage()
     {
         _client.View = new SubscriptionBillingView(
             SubscriptionViewState.Trialing, new DateTimeOffset(2099, 12, 8, 12, 0, 0, TimeSpan.Zero), null, null, null, null, false, true,
-            CanBuyDuringTrial: canBuy);
+            CanBuyDuringTrial: true);
+
+        var cut = RenderBody(null);
+
+        cut.WaitForAssertion(() => Assert.Equal("No card added", cut.Find("[data-testid=trial-no-card]").TextContent));
+        var key = Assert.Single(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys!);
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+        Assert.EndsWith("/practitioner/settings/billing/plans", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // A trial that cannot buy (the subscription says so: a card is on file, or a purchase is in flight) keeps the old state —
+    // the plain «no payment method» line and no key — for a space and a teacher alike.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ATrialThatCannotBuyHere_KeepsThePlainLine_AndNoKey(bool studio)
+    {
+        _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Trialing, new DateTimeOffset(2099, 12, 8, 12, 0, 0, TimeSpan.Zero), null, null, null, null, false, true,
+            CanBuyDuringTrial: false);
 
         var cut = RenderBody(studio ? new TenantId(Guid.NewGuid()) : null);
 
@@ -787,6 +803,11 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
 
         public Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
             TenantId tenant, BillingPeriod period, string? resultUrl,
+            IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken)
+            => Task.FromResult(SubscriptionPurchaseResult.Fail("not_used_by_this_test"));
+
+        public Task<SubscriptionPurchaseResult> StartPurchaseForPractitionerAsync(
+            PlatformActorId actor, BillingPeriod period, string? resultUrl,
             IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken)
             => Task.FromResult(SubscriptionPurchaseResult.Fail("not_used_by_this_test"));
 

@@ -290,16 +290,15 @@ else
     public TenantId? Tenant { get; set; }
 
     // The practitioner instance has no studio, and /admin/settings/billing/plans is Host-only (StudioStaff),
-    // so the way back in there is the public comparison — the same split PaymentsSettingsBody makes (#6556).
-    private string UpgradeHref => Tenant is null ? "/pricing" : "/admin/settings/billing/plans";
+    // so a teacher goes to her own plans page (#11976) — the same split PaymentsSettingsBody makes (#6556).
+    private string UpgradeHref => Tenant is null ? "/practitioner/settings/billing/plans" : "/admin/settings/billing/plans";
 
-    // #11972 — a space's running no-card trial may buy Pro now (board TariffTrial). Not a teacher's: there is no surface where a
-    // teacher buys Pro yet, so a key would lead nowhere; that gap is filed on its own (see the PR).
-    private bool BuysDuringTrial(SubscriptionBillingView view) => Tenant is not null && view.CanBuyDuringTrial && view.CardLast is null;
+    // #11972 — a running no-card trial may buy Pro now (board TariffTrial); a teacher's too since her plans page exists (#11976).
+    private bool BuysDuringTrial(SubscriptionBillingView view) => view.CanBuyDuringTrial && view.CardLast is null;
 
-    // #11972 (owner, 02.12) — any other live Pro of a space that may buy a period in advance (board TariffExtend): a paid subscription,
+    // #11972 (owner, 02.12) — any other live Pro that may buy a period in advance (board TariffExtend; a teacher too, #11976): a paid subscription,
     // a carded trial, Pro granted for a term. Not PastDue and not a grant free for good — the view's CanExtend already says so.
-    private bool Extends(SubscriptionBillingView view) => Tenant is not null && view.CanExtend && !BuysDuringTrial(view);
+    private bool Extends(SubscriptionBillingView view) => view.CanExtend && !BuysDuringTrial(view);
 
     // Where the new period would start: the end of the trial or of the paid period.
     private static DateTimeOffset? ExtendFrom(SubscriptionBillingView view)
@@ -400,7 +399,7 @@ else
         }
     }
 
-    // Board Tariff: the one key of the dock is «Активувати Pro», the way to the plans the subject can open (a space — the Host page, a teacher — the public comparison).
+    // Board Tariff: the one key of the dock is «Активувати Pro», the way to the plans the subject can open (a space — the Host page, a teacher — her own plans page, #11976).
     private void EnterDock(string? label = null)
     {
         _dockToken = Dock.Enter(new DockContext(

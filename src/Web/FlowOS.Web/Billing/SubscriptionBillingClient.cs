@@ -28,14 +28,18 @@ public interface ISubscriptionBillingClient
     // #4477/#4531 (DEC-093) — starts the purchase flow for the one paid tier, priced by BillingPeriod, for
     // the studio subject (PlanComparisonPage, /admin/settings/billing/plans) and returns the signed
     // hosted-capture request the page posts to LiqPay. Never activates anything itself: the subscription is
-    // Server-authoritative until ReconcileBillingWebhookHandler's callback lands. Practitioner purchase is
-    // out of scope here — the practitioner upgrade path still routes to the anonymous /pricing page
-    // (PaymentsSettingsBody), which this task does not touch.
+    // Server-authoritative until ReconcileBillingWebhookHandler's callback lands. The practitioner subject buys through
+    // StartPurchaseForPractitionerAsync below, from /practitioner/settings/billing/plans (#11976).
     // acceptedTermsShown is what the caller's surface DISPLAYED as the terms being accepted. The handler
     // refuses if it no longer matches what is in force, so a checkout that sat open across a new offer
     // publication cannot record an edition the buyer never saw.
     Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
         TenantId tenant, BillingPeriod period, string? resultUrl,
+        IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken);
+
+    // #11976 — the same purchase for a teacher's own subscription (SubscriptionSubject.Practitioner), priced at the practitioner rate.
+    Task<SubscriptionPurchaseResult> StartPurchaseForPractitionerAsync(
+        PlatformActorId actor, BillingPeriod period, string? resultUrl,
         IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken);
 
     // #4482 — schedules cancellation (Subscription.ScheduleCancellation): access continues until the
@@ -165,6 +169,11 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
         TenantId tenant, BillingPeriod period, string? resultUrl,
         IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken)
         => StartPurchaseAsync(SubscriptionSubject.Studio(tenant), period, resultUrl, acceptedTermsShown, cancellationToken);
+
+    public Task<SubscriptionPurchaseResult> StartPurchaseForPractitionerAsync(
+        PlatformActorId actor, BillingPeriod period, string? resultUrl,
+        IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken)
+        => StartPurchaseAsync(SubscriptionSubject.Practitioner(actor), period, resultUrl, acceptedTermsShown, cancellationToken);
 
     private async Task<SubscriptionPurchaseResult> StartPurchaseAsync(
         SubscriptionSubject subject, BillingPeriod period, string? resultUrl,

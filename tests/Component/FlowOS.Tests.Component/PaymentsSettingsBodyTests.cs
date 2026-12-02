@@ -665,7 +665,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         {
             // ONE lock since #5368 — the online rails share a group and a single «Розблокувати».
             var lockRow = Assert.Single(cut.FindAll("section.ps-grp a.asr"));
-            Assert.Equal("/pricing", lockRow.GetAttribute("href"));
+            Assert.Equal("/practitioner/settings/billing/plans", lockRow.GetAttribute("href"));
         });
     }
 
