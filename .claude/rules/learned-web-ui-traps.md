@@ -53,12 +53,17 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 - **Cause / check:** one row per `@page` route (and one in `docs/ui/sitemap.md`; a JS import via `OptionalJsModule`, #7632); a detail route has none, so add it: `table-set.js --add '<route>' --after '<list route>' --boards=… --state=…` (dry run, `--apply` writes; same guards as an edit, flowos-ops#3184; `board-gate` names it). A new operator-provoked code needs its `OperatorErrorKeys` row, a key in BOTH resx files and the count in `OperatorErrorKeysTests`.
 - 2026-11-26 · Brushka
 
+### A field added to a command is missed at a door that lives in a `.razor` file
+- **Symptom:** #7635 layer 2: every `.cs` caller of `CreateBookingCommand` passed `BookedThrough`, the tests were green, and a live `/s` booking stored it empty: `BookingPage.razor` builds the command itself (two calls).
+- **Check:** `grep -rn "TheCommand(" src --include=*.cs --include=*.razor`, then read one stored row after a live action through each door.
+- 2026-12-02 · Tesseract
+
 ### A CSS-only change looks like it failed: `css/app.css` is not fingerprinted
 - **Check:** `fetch('/css/app.css',{cache:'no-store'})` for your rule; an injected `<style>` is dropped by the CSP, use `element.style.setProperty`. · 2026-09-04 · Tesseract
 
 ### The UI PR gate reads the body file BEFORE the command runs, wants a `Table:` line per route, and an override only as the first token
 - **Symptom:** `pr open` / `issue finish` refused: «body file … not found — write it in an earlier call», or «no `Table:` line» for a route the change did not touch.
-- **Cause / check:** write the body with the Write tool in an EARLIER call (`--body-file <literal path>`, no `$VAR`). `Board:` and `Table:` start a line (`Board: <file>.html`, or `Board: N/A - <reason>`); each served route needs `Table: #8226 · <route> · <state>` equal to the live row, a component-only diff `Table: none - <component>`. `FLOWOS_BOARD_GATE_OFF=1` only as the FIRST token, on the owner's word. Never edit #8226's body whole.
+- **Cause / check:** write the body with the Write tool in an EARLIER call (`--body-file <literal path>`, no `$VAR`). `Board:` and `Table:` start a line (`Board: <file>.html`, or `Board: N/A - <reason>`); each served route needs `Table: #8226 · <route> · <state>` equal to the live row, with the route NOT in backticks (refused for `/s/{Slug}/book/{SlotId}`, #11964), a component-only diff `Table: none - <component>`. `FLOWOS_BOARD_GATE_OFF=1` only as the FIRST token, on the owner's word. Never edit #8226's body whole.
 - 2026-10-25 … 11-29 · Tesseract, Brushka
 
 ### One board holds several blocks: a line found by text may belong to another one
