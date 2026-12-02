@@ -2467,6 +2467,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="FeedAssist.Student.FindTitle" xml:space="preserve">
     <value>Find practitioners and studios</value>
   </data>
+  <data name="Feed.Favorites.EmptyLine" xml:space="preserve">
+    <value>Nothing in your favorites yet</value>
+  </data>
+  <data name="Feed.Favorites.EmptyHint" xml:space="preserve">
+    <value>Find a class through «Actions» below and press «Add to favorites» on a teacher's or a space's page — their classes will appear in the Calendar.</value>
+  </data>
   <data name="FeedAssist.Favorites.QuietTitle" xml:space="preserve">
     <value>Nothing open right now</value>
   </data>
