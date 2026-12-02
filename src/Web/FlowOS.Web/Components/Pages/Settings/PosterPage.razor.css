@@ -60,7 +60,8 @@
     overflow: hidden;
     border-radius: 4px;
     background: white;
-    box-shadow: 0 10px 30px color-mix(in srgb, var(--sumi) 18%, transparent);
+    /* D52-K6d: one light, top-left — the board's straight-down shadow takes x = 3/4 y (ShadowDirectionCssGuardTests). */
+    box-shadow: 7.5px 10px 30px color-mix(in srgb, var(--sumi) 18%, transparent);
 }
 
 .pst-scale {
@@ -130,7 +131,7 @@
     font-size: 16px;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 6px 16px color-mix(in srgb, var(--sumi) 12%, transparent);
+    box-shadow: 4.5px 6px 16px color-mix(in srgb, var(--sumi) 12%, transparent);
 }
 
 .pst-print:focus-visible {
