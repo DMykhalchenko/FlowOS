@@ -17,7 +17,7 @@ internal sealed class ServerConversions(IOptions<Ga4Options> options, IDeferredW
         if (visitor is null)
             return false;
 
-        var conversion = new Ga4Conversion(visitor, name, parameters ?? new Dictionary<string, string>());
+        var conversion = new Ga4Conversion(visitor, name, (parameters ?? new Dictionary<string, string>()).ToDictionary(p => p.Key, p => (object)p.Value));
         deferred.Enqueue($"ga4:{name}", (services, ct) => services.GetRequiredService<Ga4ConversionSender>().SendAsync(conversion, ct));
         return true;
     }

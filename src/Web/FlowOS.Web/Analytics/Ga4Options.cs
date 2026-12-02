@@ -6,7 +6,7 @@ namespace FlowOS.Web.Analytics;
 /// measurement id is public (it is in every page's tag), the API secret is a secret and lives only in the stand's secret store.
 /// Without either the server sends nothing and the browser tag keeps counting as before.
 /// </summary>
-internal sealed class Ga4Options
+public sealed class Ga4Options
 {
     internal const string SectionName = "Analytics:Ga4";
 

@@ -34,7 +34,10 @@ public enum MembershipExtensionPaymentState
     Failed,
 }
 
-public sealed class MembershipExtensionPaymentClient(IServiceScopeFactory scopeFactory, ILogger<MembershipExtensionPaymentClient> logger) : IMembershipExtensionPaymentClient
+// #11962 — conversionVisitor is circuit-scoped and taken from the constructor, not from the per-operation child scope.
+public sealed class MembershipExtensionPaymentClient(
+    IServiceScopeFactory scopeFactory, ILogger<MembershipExtensionPaymentClient> logger, FlowOS.Web.Analytics.CheckoutConversionVisitor? conversionVisitor = null)
+    : IMembershipExtensionPaymentClient
 {
     public async Task<MembershipExtensionCheckout> StartAsync(
         TenantId tenantId, Guid membershipId, Guid clientId, Guid extensionId, long amountKopecks, string description, string? clientDisplayName,
@@ -77,7 +80,7 @@ public sealed class MembershipExtensionPaymentClient(IServiceScopeFactory scopeF
             var checkout = await sp.GetRequiredService<GenerateOnlineCheckoutHandler>().HandleAsync(
                 new GenerateOnlineCheckoutCommand(
                     tenantId, ConnectionOwner.Studio(tenantId), PaymentClientId.ForCrmClient(clientId), orderRef, amountKopecks, description,
-                    liqPayCallbackUrl, monobankWebHookUrl, returnUrl, ClientDisplayName: clientDisplayName),
+                    liqPayCallbackUrl, monobankWebHookUrl, returnUrl, ClientDisplayName: clientDisplayName, Visitor: conversionVisitor?.Value),
                 cancellationToken).ConfigureAwait(false);
             return new(checkout, QrFor(checkout), null);
         }

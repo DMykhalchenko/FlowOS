@@ -214,6 +214,11 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(p => p.AcceptedAt).HasColumnName("accepted_at");
             b.Property(p => p.AcceptedMethod).HasColumnName("accepted_method").HasMaxLength(32);
             b.Property(p => p.CardLastDigits).HasColumnName("card_last_digits").HasMaxLength(4);
+            // #11962 — the consented analytics visitor of an online checkout (a GA4 client id is two dot-joined integers; a session id one integer).
+            b.Property(p => p.ConversionClientId).HasColumnName("conversion_client_id").HasMaxLength(64);
+            b.Property(p => p.ConversionSessionId).HasColumnName("conversion_session_id").HasMaxLength(32);
+            b.Property(p => p.ConversionAdConsent).HasColumnName("conversion_ad_consent").HasDefaultValue(false);
+            b.Ignore(p => p.ConversionVisitor);
             b.Property(p => p.RefundReason).HasColumnName("refund_reason").HasMaxLength(512);
             b.Property(p => p.MonobankInvoiceId)
              .HasConversion(id => id.HasValue ? id.Value.Value : null, raw => raw != null ? new MonobankInvoiceId(raw) : (MonobankInvoiceId?)null)

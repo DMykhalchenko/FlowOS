@@ -494,6 +494,11 @@ public sealed class PaymentOutcomeConsumerCensusTests
             or "LiqPayPaymentSettledAfterFailureHostAlertHandler")
             return "Notification";
 
+        // #11962 — Ga4PurchaseOn*Handler sends the completed online payment to analytics as a conversion: it moves no booking,
+        // membership or order toward a consistent state, so like a notification it never counts toward subject coverage.
+        if (handler.StartsWith("Ga4Purchase", StringComparison.Ordinal))
+            return "Analytics";
+
         throw new InvalidOperationException(
             $"{handler} reacts to a Payment terminal event but {nameof(InferSubject)} cannot classify its " +
             "subject from folder/name — add an explicit case here rather than let it silently miscount.");

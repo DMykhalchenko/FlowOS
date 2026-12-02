@@ -81,7 +81,7 @@ public sealed class ServerConversionsTests
             NullLogger<Ga4ConversionSender>.Instance);
 
         await worker.SendAsync(
-            new Ga4Conversion(new Ga4Visitor("11.22", "1700000000", AdConsent: true), "generate_lead", new Dictionary<string, string> { ["source"] = "conversion_form" }),
+            new Ga4Conversion(new Ga4Visitor("11.22", "1700000000", AdConsent: true), "generate_lead", new Dictionary<string, object> { ["source"] = "conversion_form" }),
             CancellationToken.None);
 
         var request = Assert.Single(handler.Requests);
