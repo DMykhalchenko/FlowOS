@@ -958,6 +958,26 @@ public sealed class BookingPageTests : FlowOSTestContext
         await clients.DidNotReceiveWithAnyArgs().FindByLinkedActorAsync(default!, default!, default);
     }
 
+    // #7558 — the same line on a teacher's own class, and the actor route carries the consent to the booking.
+    [Fact]
+    public async Task SignedIn_ClassInARentedHall_NewEditionInForce_ShowsTheLine_AndHandsTheConsentToTheActorRoute()
+    {
+        _asksConsentAgain = true;
+        var (cut, _) = RenderRentedHall(RentedHallDetail(), StudentUser());
+        _actorBooking.BookAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord?>())
+            .Returns(new VenuelessBookingDto(Guid.NewGuid(), ActorId, SlotId, "Confirmed", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")));
+        Assert.Single(cut.FindAll("[data-testid=consent-new-edition]"));
+
+        await cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")[^1].ClickAsync(new());
+        await cut.Find(".bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        await _actorBooking.Received(1).BookAsync(
+            SlotId, new PlatformActorId(ActorId), Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>(),
+            Arg.Is<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord?>(c => c != null && c.TermsVersion == 3 && c.PolicyVersion == 2));
+    }
+
     [Fact]
     public void SignedIn_ClassInARentedHall_OffersNoFirstClass_AndNamesTheMembershipAsNotCovering()
     {

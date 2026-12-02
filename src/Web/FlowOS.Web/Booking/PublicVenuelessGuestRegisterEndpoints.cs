@@ -51,6 +51,7 @@ public static class PublicVenuelessGuestRegisterEndpoints
         IScheduleSlotRepository slotRepo,
         IsActorSlotInstructorHandler isSlotInstructor,
         ActorSlotBooker booker,
+        IPlatformConsentResolver consentResolver,
         IEventDetailClient eventDetail,
         IFollowClient follow,
         IConfiguration configuration,
@@ -142,7 +143,9 @@ public static class PublicVenuelessGuestRegisterEndpoints
         try
         {
             var bookerIsInstructor = await isSlotInstructor.HandleAsync(new IsActorSlotInstructorQuery(slot.Id, actorId), cancellationToken);
-            var booking = await booker.BookAsync(slot, actorId, bookerIsInstructor, cancellationToken);
+            // DEC-281 / #7558 — the sheet shows the consent line, so the booking records the editions in force.
+            var booking = await booker.BookWithConsentAsync(slot, actorId, bookerIsInstructor,
+                await consentResolver.ResolveAsync(FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, clock.GetUtcNow(), cancellationToken), cancellationToken);
 
             // Consent by an explicit action (D28): the teacher is followed only when the switch was on, and never the person's own self.
             if (request.FollowTeacher == "true")

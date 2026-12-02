@@ -105,6 +105,30 @@ public sealed class ActorSlotBookerTests
         Assert.True(Booker(flagOn: true).Booker.CanBook(VenuelessClass()));
     }
 
+    // #7558 — a door that showed the consent line hands the editions in force to the booker, and both actor routes keep them on the booking.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ABookingWithConsent_RecordsItOnBothActorRoutes(bool inAHall)
+    {
+        var (booker, booked) = Booker(flagOn: true);
+        var consent = new ConsentRecord(2, 1, Start.AddDays(-2), ConsentChannel.PublicPage);
+
+        await booker.BookWithConsentAsync(inAHall ? PractitionersClassInAHall() : VenuelessClass(), PlatformActorId.New(), bookerIsSlotInstructor: false, consent, CancellationToken.None);
+
+        Assert.Equal(consent, Assert.Single(booked.Stored).Consent);
+    }
+
+    [Fact]
+    public async Task ABookingWithoutConsent_RecordsNone()
+    {
+        var (booker, booked) = Booker(flagOn: true);
+
+        await booker.BookAsync(VenuelessClass(), PlatformActorId.New(), bookerIsSlotInstructor: false, CancellationToken.None);
+
+        Assert.Null(Assert.Single(booked.Stored).Consent);
+    }
+
     [Fact]
     public async Task ABookingOfAHallClass_IsTheStudentsActorUnderTheHallsTenant()
     {
