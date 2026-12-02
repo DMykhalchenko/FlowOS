@@ -296,6 +296,90 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         Assert.Equal(BillingPeriod.Year, existing.Period);
     }
 
+    // Review of #11985 — the scheduler's renewal was issued while the extension checkout was open, and the extension's capture
+    // lands FIRST. Both were paid, so the renewal's period is added after the extended end, not from now.
+    [Fact]
+    public async Task ARenewalThatLandsAfterTheExtension_AddsItsPeriodAfterTheExtendedEnd()
+    {
+        var periodEnd = new DateTimeOffset(2099, 6, 1, 9, 0, 0, TimeSpan.Zero);
+        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, periodEnd.AddMonths(-2), TimeSpan.FromDays(14));
+        existing.Activate(periodEnd.AddMonths(-1), periodEnd);
+        existing.AttachPaymentMethod(BillingPaymentMethodId.New(), periodEnd.AddMonths(-1));
+        var subs = new FakeSubscriptionRepository(existing);
+        var provider = new RecordingProvider();
+
+        await Handler(subs, provider).HandleAsync(
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), periodEnd.AddDays(-1), CancellationToken.None);
+        var renewalOrder = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject).ToOrderId();
+        existing.BeginCharge(renewalOrder, BillingChargePurpose.Renewal, periodEnd);
+
+        await Capture(subs, provider);
+        Assert.Equal(periodEnd.AddMonths(1), existing.CurrentPeriodEndsAt);
+        await Callback(subs, renewalOrder, BillingChargeOutcome.Success);
+
+        Assert.Equal(periodEnd.AddMonths(2), existing.CurrentPeriodEndsAt);
+        Assert.Equal(SubscriptionStatus.Active, existing.Status);
+    }
+
+    // The same order for a FAILED renewal: the time is already paid ahead, so it is not a debt — no PastDue.
+    [Fact]
+    public async Task ARenewalThatFailsAfterTheExtension_IsNotADebt()
+    {
+        var periodEnd = new DateTimeOffset(2099, 6, 1, 9, 0, 0, TimeSpan.Zero);
+        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, periodEnd.AddMonths(-2), TimeSpan.FromDays(14));
+        existing.Activate(periodEnd.AddMonths(-1), periodEnd);
+        existing.AttachPaymentMethod(BillingPaymentMethodId.New(), periodEnd.AddMonths(-1));
+        var subs = new FakeSubscriptionRepository(existing);
+        var provider = new RecordingProvider();
+
+        await Handler(subs, provider).HandleAsync(
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), periodEnd.AddDays(-1), CancellationToken.None);
+        var renewalOrder = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject).ToOrderId();
+        existing.BeginCharge(renewalOrder, BillingChargePurpose.Renewal, periodEnd);
+
+        await Capture(subs, provider);
+        await Callback(subs, renewalOrder, BillingChargeOutcome.Failure);
+
+        Assert.Equal(SubscriptionStatus.Active, existing.Status);
+        Assert.Equal(periodEnd.AddMonths(1), existing.CurrentPeriodEndsAt);
+        Assert.Null(existing.ChargeInitiatedAt);
+    }
+
+    // A carded trial: the scheduler's conversion was in flight, the extension lands first and activates the row; the conversion's
+    // success then still grants its period, after the extended one.
+    [Fact]
+    public async Task AConversionThatLandsAfterTheExtension_IsNotDropped()
+    {
+        var trialStart = new DateTimeOffset(2099, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, trialStart, TimeSpan.FromDays(14));
+        var trialEnd = existing.TrialEndsAt!.Value;
+        existing.AttachPaymentMethod(BillingPaymentMethodId.New(), trialStart);
+        var subs = new FakeSubscriptionRepository(existing);
+        var provider = new RecordingProvider();
+
+        await Handler(subs, provider).HandleAsync(
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), trialEnd.AddHours(-1), CancellationToken.None);
+        var conversionOrder = BillingOrderReference.New(BillingChargePurpose.Conversion, Subject).ToOrderId();
+        existing.BeginCharge(conversionOrder, BillingChargePurpose.Conversion, trialEnd);
+
+        await Capture(subs, provider);
+        Assert.Equal(trialEnd.AddMonths(1), existing.CurrentPeriodEndsAt);
+        await Callback(subs, conversionOrder, BillingChargeOutcome.Success);
+
+        Assert.Equal(trialEnd.AddMonths(2), existing.CurrentPeriodEndsAt);
+    }
+
+    private static async Task Callback(FakeSubscriptionRepository subs, string orderId, BillingChargeOutcome outcome)
+    {
+        var reconcile = new ReconcileBillingWebhookHandler(
+            new AcceptAllSignatureVerifier(),
+            new LiqPayBillingCallbackTranslator(new BillingReconcileOptions(AllowSandboxSuccess: false)),
+            new StubTokenHasher(), subs, new FakeBillingPaymentMethodRepository(), new FakeCallbackLog());
+        await reconcile.ReconcileResultAsync(
+            new BillingCallbackResult(orderId, outcome == BillingChargeOutcome.Success ? "success" : "failure", outcome, null, null, null),
+            CancellationToken.None);
+    }
+
     private static async Task Capture(FakeSubscriptionRepository subs, RecordingProvider provider)
     {
         var reconcile = new ReconcileBillingWebhookHandler(

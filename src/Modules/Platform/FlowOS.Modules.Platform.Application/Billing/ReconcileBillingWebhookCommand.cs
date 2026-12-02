@@ -112,6 +112,9 @@ public sealed class ReconcileBillingWebhookHandler
         Subscription subscription, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var periodEnd = now.AddMonths(subscription.Period.Months());
+        // #11972 (review of #11985) — a scheduler charge whose success lands AFTER an extension was completed adds its period after
+        // the time already paid (NextPeriodStart), never from now: otherwise two charges would buy one period.
+        var stackedEnd = subscription.NextPeriodStart(now).AddMonths(subscription.Period.Months());
 
         switch (order.Purpose)
         {
@@ -144,7 +147,7 @@ public sealed class ReconcileBillingWebhookHandler
             case BillingChargePurpose.Renewal when subscription.Status
                 is SubscriptionStatus.Active or SubscriptionStatus.PastDue:
                 if (result.Outcome == BillingChargeOutcome.Success)
-                    subscription.Renew(now, periodEnd, periodEnd);
+                    subscription.Renew(now, stackedEnd, stackedEnd);
                 else
                     subscription.RecordChargeFailure(now, Dunning);
                 break;
@@ -155,9 +158,17 @@ public sealed class ReconcileBillingWebhookHandler
             // conversion charge once TrialEndsAt<=now.
             case BillingChargePurpose.Conversion when subscription.Status == SubscriptionStatus.Trialing:
                 if (result.Outcome == BillingChargeOutcome.Success)
-                    subscription.Activate(now, periodEnd);
+                    subscription.Activate(now, stackedEnd);
                 else
                     subscription.ExpireTrial(now);
+                break;
+
+            // #11972 (review of #11985) — the conversion was in flight while an extension of the same trial completed and made the
+            // row Active. The conversion charge was taken, so its period is granted after the extended one; a failed one changes
+            // nothing (the extension already paid).
+            case BillingChargePurpose.Conversion when subscription.Status == SubscriptionStatus.Active
+                && result.Outcome == BillingChargeOutcome.Success:
+                subscription.Renew(now, stackedEnd, stackedEnd);
                 break;
 
                 // A failed capture (trial untouched, subject can retry the convert-CTA) and any out-of-state

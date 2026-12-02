@@ -546,6 +546,14 @@ public sealed class Subscription : IHasDomainEvents
     // retry" one atomic decision on the same increment.
     public void RecordChargeFailure(DateTimeOffset now, DunningPolicy policy)
     {
+        // #11972 (review of #11985) — a renewal that was in flight while an extension completed: the time is already paid ahead, so
+        // its failure is not a debt. The charge is resolved and nothing else changes; the next charge stays at the extended end.
+        if (Status == SubscriptionStatus.Active && CurrentPeriodEndsAt is { } paidUntil && paidUntil > now)
+        {
+            ClearInFlightCharge();
+            return;
+        }
+
         if (Status is not (SubscriptionStatus.Active or SubscriptionStatus.PastDue))
             throw new InvalidOperationException("platform.subscription.invalid_transition");
         if (policy.MaxAttempts <= 0 || policy.RetryDelays.Count < policy.MaxAttempts - 1)
