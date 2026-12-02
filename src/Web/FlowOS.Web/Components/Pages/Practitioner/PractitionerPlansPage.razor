@@ -1,0 +1,10 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/practitioner/settings/billing/plans"
+@attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
+@using FlowOS.Web.Components.Shared.Settings
+
+@* #11976 — the teacher's plans page: the same boards as the space's (Tariff, TariffTrialBuy, TariffExtendBuy; board-index row
+   /practitioner/settings → Tariff), for her own subscription (SubscriptionSubject.Practitioner) at the practitioner prices.
+   Before it, «Активувати Pro» of a teacher went to the public /pricing, which sells nothing. *@
+
+<PlanComparisonBody ForPractitioner="true" />

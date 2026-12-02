@@ -127,7 +127,7 @@ Pro, `IProEntitlementQuery.IsProAsync(PlatformActorId)`, never a studio's); this
   form, so flipping back to «Офлайн» shows it again. The link is validated by `MeetingLink` (https, public DNS host — INV-SCH-008/009); the form only checks it
   is present, and a refusal comes back as the localised `schedule.meeting_link_*` message in the status line.
 - **Capacity** stays the typed Місткість line — a venue-less class never had a hall ceiling.
-- **Pro gate.** A refusal (`platform.pro_required`) shows its localised sentence plus a «Перейти на Pro» link to `/pricing` in the status line. It never
+- **Pro gate.** A refusal (`platform.pro_required`) shows its localised sentence plus a «Перейти на Pro» link to `/practitioner/settings/billing/plans` (#11976) in the status line. It never
   disables the dock key.
 - **Clone.** A clone starts «Офлайн» and does not carry the source's format or link: the owner's edit DTO deliberately does not carry the room link (a secret of the
   slot's owner, DEC-163 rule 6), so a copied online class is re-answered by choosing «Онлайн» again. A known limit, not a decision.

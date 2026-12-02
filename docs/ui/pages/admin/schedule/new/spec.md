@@ -545,7 +545,7 @@ directly above the «Викладач | Простір» pair it re-answers.
   number `FlowLineField` (`name="slot-capacity-online"`, default 10) instead of the hall-bound stepper.
 - **Pro gate.** Creating an online class is Pro-gated on the slot's **owner** (DEC-163 rule 5), in the
   handler. A refusal (`platform.pro_required`) shows its localised sentence plus a «Перейти на Pro» link in
-  the status line — `/admin/settings/billing/plans` for a studio, `/pricing` without a tenant (the same
+  the status line — `/admin/settings/billing/plans` for a studio, `/practitioner/settings/billing/plans` without a tenant (#11976) (the same
   destination rule as `PaymentsSettingsBody.UpgradeHref`). It never disables the dock key; the host sees
   the refusal and decides.
 - **Pre-fill from the studio's default (#6957, DEC-165).** On a **create** the form reads the studio's default format and room link once (`IClassDefaultsClient.GetForStudioAsync`; a failed read leaves the form as it was). An Online default selects «Онлайн» and fills «Посилання на кімнату»; a saved link under an in-person default fills the field but leaves «Офлайн» selected, so choosing Онлайн shows it already there. The values are ordinary form state — the host edits either freely and nothing is written back. Never on edit, never on a clone (a clone already carries its source), never for an Individual session. Only the studio's default is read here; a teacher's venue-less class is created on another page.

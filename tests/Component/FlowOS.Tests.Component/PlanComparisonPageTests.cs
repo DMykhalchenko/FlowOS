@@ -478,6 +478,74 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
             .AddChildContent<PlanComparisonPage>());
     }
 
+    // #11976 — the teacher's page: her own subscription, signed in with no tenant at all.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderTeacherPage()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim("platform_actor_id", _actorId.Value.ToString()),
+        ], "test"));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FlowOS.Web.Components.Pages.Practitioner.PractitionerPlansPage>());
+    }
+
+    private readonly FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId _actorId = new(Guid.NewGuid());
+
+    // #11976 — a free teacher is offered the three periods at the PRACTITIONER prices (500 / 2 700 / 5 000), the rate her purchase is
+    // charged at, never the space's; her week shows the online classes alone, read for her as a person.
+    [Fact]
+    public void ATeacher_IsOfferedThePeriods_AtThePractitionerPrices_WithTheOnlineLimitAlone()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
+
+        var cut = RenderTeacherPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(["500 UAH", "2 700 UAH", "5 000 UAH"], cut.FindAll(".pc-plan-price").Select(n => n.TextContent.Trim()).ToArray());
+            Assert.Equal(["0 of 1"], cut.FindAll(".pc-use-num").Select(n => n.TextContent.Trim()).ToArray());
+            Assert.Single(cut.FindAll(".pc-row"));
+        });
+        Assert.False(_client.TenantRead);
+        _rent.DidNotReceive().GetQuotaAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>());
+        _online.Received().GetAsync(null, _actorId, Arg.Any<IReadOnlyCollection<DateTimeOffset>>(), null, Arg.Any<CancellationToken>());
+    }
+
+    // #11976 — the purchase is started for HER (the practitioner subject), and the acquirer returns her to her own plans page.
+    [Fact]
+    public void ATeacher_BuyingAPeriod_StartsThePractitionerPurchase_ReturningToHerPlansPage()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
+        _client.PurchaseResult = SubscriptionPurchaseResult.Ok(HostedCheckout.Redirect("https://pay.example/inv/1"));
+
+        var cut = RenderTeacherPage();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("#pc-plans button").Count));
+
+        cut.FindAll("#pc-plans button")[2].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(_actorId, _client.LastActor));
+        Assert.Equal(BillingPeriod.Year, _client.LastPeriod);
+        Assert.Null(_client.LastTenant);
+        Assert.EndsWith("/practitioner/settings/billing/plans", _client.LastResultUrl);
+        Assert.Equal(_client.Terms, _client.LastTermsShown);
+    }
+
+    // #11976 — a direct hit with no person on the session is refused, not shown as a free plan to buy.
+    [Fact]
+    public void TheTeacherPage_WithNoActorClaim_IsAccessUnavailable()
+    {
+        var anonymous = new ClaimsPrincipal(new ClaimsIdentity([], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(anonymous)))
+            .AddChildContent<FlowOS.Web.Components.Pages.Practitioner.PractitionerPlansPage>());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert]")));
+        Assert.Empty(cut.FindAll("#pc-plans"));
+    }
+
     private sealed class FakePurchaseClient : ISubscriptionBillingClient
     {
         public SubscriptionBillingView View { get; set; } = new(SubscriptionViewState.Free, null, null, null, null, null, false, false);
@@ -495,12 +563,15 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         ];
         public BillingPeriod? LastPeriod { get; private set; }
         public TenantId? LastTenant { get; private set; }
+        public FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId? LastActor { get; private set; }
+        public string? LastResultUrl { get; private set; }
+        public bool TenantRead { get; private set; }
 
         public Task<SubscriptionBillingView> GetForPractitionerAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, CancellationToken cancellationToken)
             => Task.FromResult(View);
 
         public Task<SubscriptionBillingView> GetForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
-            => Throw
+            => (TenantRead = true) && Throw
                 ? Task.FromException<SubscriptionBillingView>(new InvalidOperationException("read failed"))
                 : Task.FromResult(View);
 
@@ -514,6 +585,17 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         {
             LastTenant = tenant;
             LastPeriod = period;
+            LastTermsShown = acceptedTermsShown;
+            return Task.FromResult(PurchaseResult);
+        }
+
+        public Task<SubscriptionPurchaseResult> StartPurchaseForPractitionerAsync(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, BillingPeriod period, string? resultUrl,
+            IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken)
+        {
+            LastActor = actor;
+            LastPeriod = period;
+            LastResultUrl = resultUrl;
             LastTermsShown = acceptedTermsShown;
             return Task.FromResult(PurchaseResult);
         }

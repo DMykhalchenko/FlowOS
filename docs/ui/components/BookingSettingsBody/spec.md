@@ -57,7 +57,7 @@ The online/offline split is the page's one structure, and it is drawn at the lev
 | **General / offline** — *not* an accordion, **no caption** | the cancellation-window row, then a **«Встановити за замовчуванням»** switch row for offline classes | always open — it is the common, obvious part, so it needs no heading to be found |
 | **Онлайн** — `FlowAccordion`, the Pro info right-aligned in its header | the room-link field, then a **«Встановити за замовчуванням»** switch row for online classes | collapsed |
 
-The accordion title is just «Онлайн». The Pro requirement is told on the **right of the header** (`FlowAccordion`'s `HeaderAside` slot), so it is visible while the panel is collapsed: for a non-Pro teacher a «Pro» pill, «Доступно в Pro.» and the link «Перейти» (`/pricing`); for a teacher who has Pro, nothing — they have it. The cancellation window is a general setting, not tied to a format, which is why it lives in the open part.
+The accordion title is just «Онлайн». The Pro requirement is told on the **right of the header** (`FlowAccordion`'s `HeaderAside` slot), so it is visible while the panel is collapsed: for a non-Pro teacher a «Pro» pill, «Доступно в Pro.» and the link «Перейти» (`/practitioner/settings/billing/plans`, #11976); for a teacher who has Pro, nothing — they have it. The cancellation window is a general setting, not tied to a format, which is why it lives in the open part.
 
 **Without Pro the online controls stay visible but inert**: the link field and the online switch are `Disabled`, and the header aside above carries the «Pro» pill, «Доступно в Pro.» and «Перейти», so the capability is discoverable rather than hidden or silently active. Nothing is written without Pro (the body checks `ISubscriptionBillingClient…GrantsPro`, and the handler still refuses at the write). With Pro they work as below.
 
@@ -71,7 +71,7 @@ One stored value — the format `/practitioner/events/new` opens with (`ClassFor
 
 The room link is a `FlowLineField` `name="default-meeting-link"`, `type="url"`, inside the online accordion; it commits on change through the same client.
 
-**Pro is asked at the write, not pre-checked**: a change INTO online or a link without Pro is refused with `platform.pro_required`, the switches revert to the stored value (re-read) and the status line carries a «Перейти на Pro» link to `/pricing`. For a non-Pro teacher the online switch is additionally disabled, so the refusal is the server's backstop, not the usual path. A bad link shows the slot's own `schedule.meeting_link_*` message and reverts the box. Switching back to offline with no link is always allowed.
+**Pro is asked at the write, not pre-checked**: a change INTO online or a link without Pro is refused with `platform.pro_required`, the switches revert to the stored value (re-read) and the status line carries a «Перейти на Pro» link to `/practitioner/settings/billing/plans` (#11976). For a non-Pro teacher the online switch is additionally disabled, so the refusal is the server's backstop, not the usual path. A bad link shows the slot's own `schedule.meeting_link_*` message and reverts the box. Switching back to offline with no link is always allowed.
 
 **Wording.** The offline format reads «Офлайн» everywhere user-visible (`CreateSlot.FormatInPerson`, uk; "Offline", en) — it replaced «Очно» (#7157); «Онлайн» is unchanged. Spelled with one ф.
 

@@ -1,0 +1,488 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Settings
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Application.Billing
+@using FlowOS.Modules.Platform.Domain.Subscriptions
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Security
+@using FlowOS.Web.Billing
+@using FlowOS.Web.Components.Shared
+@implements IDisposable
+@inject ISubscriptionBillingClient SubscriptionClient
+@inject FlowOS.Web.Leasing.IRentalTermsClient RentalTerms
+@inject FlowOS.Web.Scheduling.IOnlineWeekQuotaClient OnlineQuota
+@inject FlowOS.Web.Components.ShellDockState Dock
+@inject TimeProvider Clock
+@inject NavigationManager Navigation
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<PlanComparisonBody> Logger
+
+@* #3183/#4477/#4531 — the in-app upgrade destination (canon: docs/ui/pages/admin/settings/billing/plans/spec.md).
+   Reached from the in-ring «Розблокувати Pro» affordance and from Studio Settings → Billing. Authorization
+   is the host page's: the space's OWNER on /admin/settings/billing/plans (DEC-257: the tariff is not an administrator's), the teacher
+   herself on /practitioner/settings/billing/plans (#11976 — one body, two subjects, the same split SubscriptionSettingsBody makes).
+
+   DEC-093 (supersedes DEC-088, #4531): there is ONE paid tier (Pro) — 500 / 2 700 / 5 000 UAH are its
+   month / six-month / year PERIODS, not three plans. Старт and Бізнес are withdrawn from sale (the enum
+   values are not deleted — persisted by ordinal, append-only — they are simply never offered here again).
+   Each period purchases real via a LiqPay hosted-capture checkout (#3180's infra) and RENEWS at that same
+   period and price (SubscriptionPlanPricing.PriceFor) — a six-month purchase never drifts to a flat
+   monthly charge. The full capabilities × plans grid stays out of scope here (#4402/pricing). Server-
+   authoritative throughout: this page never marks the subject upgraded itself — the state shown is
+   whatever ISubscriptionBillingClient reads back, which only changes once ReconcileBillingWebhookHandler's
+   callback lands. *@
+
+<PageTitle>@Localizer["Plans.PageTitle"] — FlowOS</PageTitle>
+
+<SettingsBackLink Place="@(ForPractitioner ? SettingsPlace.Teach : SettingsPlace.Space)" />
+
+<section class="pc" aria-labelledby="pc-title">
+    <header class="pc-head">
+        <h1 id="pc-title" class="pc-title">@Localizer["Plans.TariffTitle"]</h1>
+    </header>
+
+    @* Board Tariff (D23-R1): the state on top, this week's limits as bars (an exhausted one in the key rose), then «З Pro — без ліміту».
+       The numbers are read from the same handlers the guards use (Leasing GetRentableHallQuota, Scheduling GetOnlineWeekQuota), never written here. *@
+    @if (!_forbidden && _state == PageState.Ready)
+    {
+        <div class="pc-state">
+            <span class="pc-state-name">@(_holdsPro ? Localizer["Plans.StatePro"] : Localizer["Plans.StateFree"])</span>
+            <span class="pc-state-note">@(_holdsPro ? ProUntilText : Localizer["Plans.StateFreeNote"].Value)</span>
+        </div>
+
+        @* A teacher offers no halls, so she sees the online classes alone (the same split the «Підписка» body makes, D23-R1). *@
+        @if (!_holdsPro && _online is not null && (ForPractitioner || _halls is not null))
+        {
+            <div class="pc-sec"><span>@Localizer["Plans.WeekHeading"]</span><span>@Localizer["Plans.WeekRange"]</span></div>
+            @if (_halls is not null)
+            {
+            <div class="pc-use">
+                <div class="pc-use-row"><span class="pc-use-name">@Localizer["Plans.LimitHalls"]</span><span class="pc-use-num @(Full(_halls.Used, _halls.Limit) ? "pc-use-full" : "")">@UsedOf(_halls.Used, _halls.Limit)</span></div>
+                <progress class="pc-bar @(Full(_halls.Used, _halls.Limit) ? "pc-use-full" : "")" max="100" value="@Percent(_halls.Used, _halls.Limit)" aria-hidden="true"></progress>
+            </div>
+            }
+            <div class="pc-use">
+                <div class="pc-use-row"><span class="pc-use-name">@Localizer["Plans.LimitOnline"]</span><span class="pc-use-num @(Full(_online.Used, _online.Limit) ? "pc-use-full" : "")">@UsedOf(_online.Used, _online.Limit)</span></div>
+                <progress class="pc-bar @(Full(_online.Used, _online.Limit) ? "pc-use-full" : "")" max="100" value="@Percent(_online.Used, _online.Limit)" aria-hidden="true"></progress>
+            </div>
+        }
+
+        <div class="pc-sec"><span>@Localizer["Plans.WithPro"]</span><span></span></div>
+        @if (!ForPractitioner)
+        {
+            <div class="pc-row"><span class="pc-row-name">@Localizer["Plans.LimitHalls"]</span><span class="pc-row-note">@Localizer["Plans.Unlimited"]</span></div>
+        }
+        <div class="pc-row"><span class="pc-row-name">@Localizer["Plans.LimitOnline"]</span><span class="pc-row-note">@Localizer["Plans.Unlimited"]</span></div>
+    }
+
+    @* #5366 — the shipped Pro set (IProEntitlementQuery), same order as /pricing (spec §Pro capability
+       list): online payments first — it's the gate that routes a visitor to this page in the first
+       place (#4337) — then online classes (#6978; Achievements left the promise, #6960). Shop is deliberately absent here, matching /pricing
+       (#4894): ShopAdminClient gates correctly, but no tenant can act on the entitlement today (no
+       public storefront, #4765; fiscalization gate, docs/domain/shop.md:89). Restore it here the same
+       moment it returns to /pricing, never on one surface alone. *@
+    <ul class="pc-features" aria-label="@Localizer["Plans.FeaturesAria"]">
+        <li class="pc-feature">
+            <FlowIcon Name="payment" Size="22" />
+            <div class="pc-feature-text">
+                <span class="pc-feature-name">@Localizer["Plans.FeatureOnlinePaymentsName"]</span>
+                <span class="pc-feature-detail">@Localizer["Plans.FeatureOnlinePaymentsDetail"]</span>
+            </div>
+        </li>
+        <li class="pc-feature">
+            <FlowIcon Name="link" Size="22" />
+            <div class="pc-feature-text">
+                <span class="pc-feature-name">@Localizer["Plans.FeatureOnlineClassesName"]</span>
+                <span class="pc-feature-detail">@Localizer["Plans.FeatureOnlineClassesDetail"]</span>
+            </div>
+        </li>
+    </ul>
+
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+        </section>
+    }
+    else if (_state == PageState.Loading)
+    {
+        <div aria-busy="true"><FlowSkeleton Lines="3" /></div>
+    }
+    else if (_holdsPro && !_buysDuringTrial && !_extends)
+    {
+        @* Pro is live right now (Active, PastDue, or a trial still inside its window) — nothing here to
+           purchase; the billing account (state, card, invoices) is the «Підписка» settings tab, not this
+           comparison.
+
+           #5364 — this asked `_currentState != SubscriptionViewState.Free` until it was measured on staging.
+           `Free` is the NO-ROW case, so that condition read "a row exists", not "Pro is live", and the two
+           disagree on exactly the subjects who most need this page: a Suspended, Cancelled or trial-expired
+           row grants nothing and was told it was already subscribed. Combined with the handler's own
+           `already_exists` refusal, a lapsed studio had no path to Pro on any surface at all. The answer is
+           now the SAME one every feature gate reads (Subscription.GrantsPro), carried on the view rather
+           than re-derived here — re-deriving it is what produced the defect. *@
+        <div class="pc-soon" role="status">
+            <FlowIcon Name="info" Size="20" />
+            <p class="pc-soon-text">@Localizer["Plans.AlreadySubscribed"]</p>
+        </div>
+    }
+    else if (!_termsKnown)
+    {
+        @* #4890 — the terms could not be established (nothing published, a kind this page cannot name, or
+           the read itself failed). The purchase would be refused server-side, so a live CTA here is a dead
+           end; worse, rendering the cards WITHOUT the acceptance line would put a working Buy button next
+           to no statement of what is being agreed to. The prices go with it: a price beside no purchasable
+           action is an advert, which is /pricing's job, not this surface's. *@
+        <p class="flow-inline-message flow-inline-message-error" role="alert">
+            @DomainErrorLocalizer.Localize(DomainErrorCodes.Subscription.TermsNotPublished)
+        </p>
+    }
+    else
+    {
+        @if (_buysDuringTrial && _trialEndsAt is { } trialEnds)
+        {
+            @* Board TariffTrialBuy (#11972, owner choice 02.12): a running no-card trial buys now, and the paid period starts where the trial ends. *@
+            <p class="pc-trial-note" data-testid="trial-buy-note">@Localizer["Plans.TrialBuyNote", DayMonth(trialEnds)]</p>
+        }
+        else if (_extends && _extendFrom is { } extendFrom)
+        {
+            @* Board TariffExtendBuy (#11972, owner 02.12: «якщо Pro діє, його можна продовжити»): the period starts where the current one ends. *@
+            <p class="pc-trial-note" data-testid="extend-note">@Localizer["Plans.ExtendNote", DayMonth(extendFrom)]</p>
+        }
+        <div id="pc-plans" class="pc-plans" aria-label="@Localizer["Plans.PurchaseAria"]">
+            @foreach (var option in PurchasableOptions)
+            {
+                <div class="pc-plan">
+                    <div class="pc-plan-head">
+                        <span class="pc-plan-name">@Localizer[option.NameKey]</span>
+                        <span class="pc-plan-price">@FormatPrice(option.Period)</span>
+                    </div>
+                    <p class="pc-plan-detail">@Localizer[option.DetailKey]</p>
+                    @* #4506 — the capture on this path always saves the card (LiqPay recurringbytoken, Monobank saveCard),
+                       so the disclosure is unconditional. #5162 makes that a REQUIREMENT ON THE ACQUIRER rather than a
+                       description of one: an acquirer that cannot save the card must not be offered on this path. Wording reuses the app's existing approved phrases (Subscription.Active.MetaNoDate,
+                       Pricing.Disclosure.RefundValue), not new legal copy — the settled text is the owner/legal's call under #1411. *@
+                    <p class="pc-plan-disclosure flow-muted">@Localizer["Plans.RecurringDisclosure"]</p>
+                    <button type="button" class="flow-btn-publish" disabled="@(_pendingPeriod is not null)" @onclick="() => PurchaseAsync(option.Period)">
+                        @(_pendingPeriod == option.Period ? Shared["Common.Loading"] : _extends ? Localizer["Plans.Extend"] : Localizer["Plans.Buy"])
+                    </button>
+                </div>
+            }
+        </div>
+
+        @* #4890 — the acceptance line. One line under the grid rather than one per card: all three CTAs
+           conclude the SAME contract, and repeating legal text three times on a 390px screen buries it.
+           It names the exact editions the purchase will record, and those same editions are carried INTO
+           the purchase (_terms below) so the handler refuses if they have moved on since this render —
+           the page reading "the same resolver" is not on its own enough to keep the two in step. *@
+        <p class="pc-plans-acceptance flow-muted">
+            @Localizer["Plans.Acceptance.Prefix"]
+            @foreach (var (term, index) in _terms.Select((t, i) => (t, i)))
+            {
+                @(index == 0 ? "\u00A0" : " · ")<a class="pc-plans-acceptance-link" href="@TermRoute(term.Kind)" target="_blank" rel="noopener">@Localizer[TermNameKey(term.Kind)] (@Localizer["Plans.Acceptance.Edition", term.Version])</a>
+            }
+        </p>
+
+        @if (_message is not null)
+        {
+            <p class="@(_isError ? "flow-inline-message flow-inline-message-error" : "flow-inline-message flow-inline-message-success")" role="@(_isError ? "alert" : "status")">
+                @_message
+            </p>
+        }
+
+        @if (_checkout is { Success: true })
+        {
+            <div class="flow-panel flow-state-panel" aria-label="@Localizer["Plans.CheckoutResultAria"]">
+                <p class="flow-muted">@Localizer["Plans.CheckoutHint"]</p>
+                @* #5162 — the acquirer's handoff, in whichever of its two shapes the CONFIGURED acquirer uses
+                   (spec §upgrade action): a signed form POST (LiqPay) or a redirect to a minted invoice page
+                   (Monobank). Neither address is written here — the page renders where it is handed. New tab
+                   in both shapes, same reason as CheckoutPage.razor (#2869): the Blazor Server circuit
+                   survives the navigation. No script, form-action unset. *@
+                @if (_checkout.Checkout is { IsRedirect: true } redirect)
+                {
+                    <a class="flow-btn-publish" href="@redirect.Url" target="_blank" rel="noopener">@Localizer["Plans.Pay"]</a>
+                }
+                else if (_checkout.Checkout is { } post)
+                {
+                    <form method="post" action="@post.Url" accept-charset="utf-8" target="_blank" rel="noopener">
+                        @foreach (var field in post.FormFields)
+                        {
+                            <input type="hidden" name="@field.Key" value="@field.Value" />
+                        }
+                        <button type="submit" class="flow-btn-publish">@Localizer["Plans.Pay"]</button>
+                    </form>
+                }
+            </div>
+        }
+
+        @* Honest interim state — the full capabilities × plans grid lands with #4402/pricing catalogue
+           work. #5366 — scoped to THIS branch (ready, Free, terms known) rather than rendered
+           unconditionally: it used to show even to a visitor offered nothing to buy at all (forbidden,
+           already-subscribed, terms-unknown), which is a promise made to the wrong audience. *@
+        <div class="pc-soon" role="status">
+            <FlowIcon Name="lock" Size="20" />
+            <p class="pc-soon-text">@Localizer["Plans.ComingSoon"]</p>
+        </div>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    // #11976 — false on the space's page (the tenant subject), true on the teacher's (the practitioner subject, no tenant).
+    [Parameter]
+    public bool ForPractitioner { get; set; }
+
+    public const string SpaceRoute = FlowOS.Web.Feed.RoleBasedFeedAssistProvider.Routes.PlanComparison;
+    public const string PractitionerRoute = "/practitioner/settings/billing/plans";
+
+    private string Route => ForPractitioner ? PractitionerRoute : SpaceRoute;
+
+    private TenantId? _tenantId;
+    private PlatformActorId? _actorId;
+    private bool _forbidden;
+    private PageState _state = PageState.Loading;
+    // #5364 — the entitlement, not the row's existence. Defaults to FALSE so a failed read shows the purchase
+    // cards rather than a false "already subscribed": the handler is authoritative and refuses a genuine
+    // double-purchase on its own, so the recoverable side of an unknown is the one that still lets a paying
+    // subject reach checkout.
+    private bool _holdsPro;
+    // #11972 — Pro is live through a trial that may still buy (no card, nothing in flight): the periods are offered anyway.
+    private bool _buysDuringTrial;
+    private DateTimeOffset? _trialEndsAt;
+    // #11972 (owner, 02.12) — any other live Pro that may buy a period in advance (board TariffExtendBuy): a paid subscription, a carded
+    // trial, Pro granted for a term. _extendFrom is where the new period would start.
+    private bool _extends;
+    private DateTimeOffset? _extendFrom;
+    private DateTimeOffset? _proUntil;
+    private FlowOS.Modules.Leasing.Application.Queries.RentableHallQuotaDto? _halls;
+    private FlowOS.Web.Scheduling.OnlineWeekQuota? _online;
+    private int _dockToken;
+    private BillingPeriod? _pendingPeriod;
+    private SubscriptionPurchaseResult? _checkout;
+    private string? _message;
+    private bool _isError;
+    private IReadOnlyList<AcceptedTermsEdition> _terms = [];
+
+    // #4890 — "we know, and can name, every instrument this purchase concludes". FALSE deliberately covers
+    // three different causes (nothing published, a kind this page cannot name, a failed read), because the
+    // buyer-facing consequence is identical: we must not take money under terms we cannot state. Telling
+    // them apart is the log's job, not this flag's.
+    private bool _termsKnown;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ResolveSubjectAsync();
+        if (_tenantId is null && _actorId is null)
+        {
+            _forbidden = true;
+            _state = PageState.Ready;
+            return;
+        }
+
+        try
+        {
+            var view = _tenantId is { } tenant
+                ? await SubscriptionClient.GetForTenantAsync(tenant, CancellationToken.None)
+                : await SubscriptionClient.GetForPractitionerAsync(_actorId!.Value, CancellationToken.None);
+            _holdsPro = view.GrantsPro;
+            _proUntil = view.CurrentPeriodEndsAt ?? view.TrialEndsAt;
+            _buysDuringTrial = view.CanBuyDuringTrial && view.CardLast is null;
+            _trialEndsAt = view.TrialEndsAt;
+            _extends = view.CanExtend && !_buysDuringTrial;
+            _extendFrom = view.State == SubscriptionViewState.Trialing ? view.TrialEndsAt : view.CurrentPeriodEndsAt;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading subscription state failed for tenant {TenantId} / actor {ActorId}", _tenantId, _actorId);
+        }
+
+        // Sequential after the read above (the #2453 shape). A failed read hides the bars: an unknown count is not shown as zero.
+        if (!_holdsPro)
+            await ReloadUseAsync();
+
+        // #4890 — its OWN try, and sequential after the read above. Sequential because both resolve their
+        // own child scope but the circuit is still one Blazor Server connection, and overlapping awaits
+        // here are the #2453 shape. Its own catch because a shared one would let a failure in the state
+        // read skip this entirely, leaving _termsKnown false for a reason no log names.
+        await ReloadTermsAsync();
+
+        _state = PageState.Ready;
+        SyncDock();
+    }
+
+    private async Task ReloadUseAsync()
+    {
+        try
+        {
+            if (_tenantId is { } tenant)
+                _halls = await RentalTerms.GetQuotaAsync(tenant, CancellationToken.None);
+            _online = await OnlineQuota.GetAsync(_tenantId, _actorId, [Clock.GetUtcNow()], null, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _halls = null;
+            _online = null;
+            Logger.LogError(ex, "Loading the week's limits failed for tenant {TenantId} / actor {ActorId}", _tenantId, _actorId);
+        }
+    }
+
+    private static bool Full(int used, int? limit) => limit is { } max && used >= max;
+
+    private static int Percent(int used, int? limit) => limit is not { } max || max <= 0 ? 100 : Math.Clamp(used * 100 / max, 4, 100);
+
+    private string UsedOf(int used, int? limit) => limit is { } max ? Localizer["Plans.UsedOf", used, max].Value : used.ToString(CultureInfo.CurrentCulture);
+
+    private string ProUntilText => _buysDuringTrial && _trialEndsAt is { } trialEnds
+        ? Localizer["Plans.StateProTrialUntil", DayMonth(trialEnds)].Value
+        : _proUntil is { } until ? Localizer["Plans.StateProUntil", DayMonth(until)].Value : string.Empty;
+
+    private static string DayMonth(DateTimeOffset at) => at.ToString("d MMMM", CultureInfo.CurrentCulture);
+
+    // Board Tariff: the dock's one key «Активувати Pro» leads to the purchase cards below; there is none for a subject that already holds Pro.
+    private void SyncDock()
+    {
+        Dock.Exit(_dockToken);
+        if (_holdsPro || !_termsKnown)
+            return;
+
+        var keys = new List<FlowOS.Web.Components.DockKey>
+        {
+            new(Localizer["Plans.Activate"].Value, "check", EventCallback.Factory.Create(this, () => Navigation.NavigateTo(Route + "#pc-plans")), FlowOS.Web.Components.DockKeyKind.Primary),
+        };
+        _dockToken = Dock.Enter(new FlowOS.Web.Components.DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+
+    // The purchasable periods on this surface (#4477, re-priced #4531/DEC-093) — ONE paid tier, priced by
+    // BillingPeriod. The full capabilities × plans grid stays out of scope; see the file-header comment.
+    private static readonly IReadOnlyList<PlanOption> PurchasableOptions =
+    [
+        new(BillingPeriod.Month, "Plans.Month.Name", "Plans.Month.Detail"),
+        new(BillingPeriod.SixMonth, "Plans.SixMonth.Name", "Plans.SixMonth.Detail"),
+        new(BillingPeriod.Year, "Plans.Year.Name", "Plans.Year.Detail"),
+    ];
+
+    private sealed record PlanOption(BillingPeriod Period, string NameKey, string DetailKey);
+
+    // The routes and labels for the instruments this page can name. There is no fallback arm on purpose:
+    // labelling an unknown instrument «Публічна оферта» and pointing it at "/" would be a WRONG legal
+    // disclosure, which is worse than none. An unnameable kind instead makes _termsKnown false and
+    // withdraws the purchase, so the page can never take money under a term it could not put in front of
+    // the buyer — which is why these two can throw without that being reachable from a render.
+    private static bool CanName(AcceptedLegalDocumentKind kind)
+        => kind is AcceptedLegalDocumentKind.PublicOffer or AcceptedLegalDocumentKind.RefundPolicy;
+
+    private static string TermRoute(AcceptedLegalDocumentKind kind) => kind switch
+    {
+        AcceptedLegalDocumentKind.PublicOffer => "/offer",
+        AcceptedLegalDocumentKind.RefundPolicy => "/refund-policy",
+        _ => throw new InvalidOperationException($"No public route for {kind}; CanName withdraws the purchase first."),
+    };
+
+    private static string TermNameKey(AcceptedLegalDocumentKind kind) => kind switch
+    {
+        AcceptedLegalDocumentKind.PublicOffer => "Plans.Acceptance.Offer",
+        AcceptedLegalDocumentKind.RefundPolicy => "Plans.Acceptance.RefundPolicy",
+        _ => throw new InvalidOperationException($"No label for {kind}; CanName withdraws the purchase first."),
+    };
+
+    // Reads the SAME source `StartSubscriptionPurchaseHandler` charges (SubscriptionPlanPricing.PriceFor) —
+    // never a literal price string — so a future re-price cannot leave the displayed amount and the actual
+    // LiqPay charge disagreeing (review finding on this diff, #4531). The price is the rate of the subject this
+    // body purchases FOR (#4537): the Studio rate on the space's page, the Practitioner rate on the teacher's (#11976) —
+    // showing one while charging the other is exactly the disagreement this read exists to prevent.
+    private string FormatPrice(BillingPeriod period)
+    {
+        var kind = ForPractitioner ? SubscriptionSubjectKind.Practitioner : SubscriptionSubjectKind.Studio;
+        var uah = SubscriptionPlanPricing.PriceFor(kind, period).Uah;
+        return string.Create(CultureInfo.InvariantCulture, $"{uah:#,0}").Replace(",", " ") + " UAH";
+    }
+
+    private async Task PurchaseAsync(BillingPeriod period)
+    {
+        if ((_tenantId is null && _actorId is null) || _pendingPeriod is not null) return;
+
+        _pendingPeriod = period;
+        _message = null;
+        _checkout = null;
+
+        try
+        {
+            var resultUrl = Navigation.ToAbsoluteUri(Route).ToString();
+            var result = _tenantId is { } tenant
+                ? await SubscriptionClient.StartPurchaseForTenantAsync(tenant, period, resultUrl, _terms, CancellationToken.None)
+                : await SubscriptionClient.StartPurchaseForPractitionerAsync(_actorId!.Value, period, resultUrl, _terms, CancellationToken.None);
+            if (result.Success)
+            {
+                _checkout = result;
+            }
+            else
+            {
+                _isError = true;
+                _message = DomainErrorLocalizer.Localize(result.ErrorCode ?? string.Empty);
+                // A stale disclosure is the one refusal this page can ACT on rather than only report:
+                // re-read, so the line the buyer sees next is the edition now in force and a second click
+                // accepts THAT. Without it the message says "review the new edition" beside the old one.
+                if (result.ErrorCode == DomainErrorCodes.Subscription.TermsChanged)
+                    await ReloadTermsAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Starting subscription purchase failed for tenant {TenantId} / actor {ActorId}, period {Period}", _tenantId, _actorId, period);
+            _isError = true;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _pendingPeriod = null;
+        }
+    }
+
+    private async Task ReloadTermsAsync()
+    {
+        try
+        {
+            _terms = await SubscriptionClient.GetTermsInForceAsync(CancellationToken.None);
+            // Against the REQUIRED set, not merely "non-empty": with only the offer published this page
+            // rendered three live CTAs above a line naming the offer alone — a partial disclosure beside a
+            // working Buy button, which is the same defect as no disclosure at all. The server refused the
+            // click, so nothing was recorded, but a CTA whose only backstop is the server is a dead end
+            // dressed as an offer. Measured on the dev stand 2026-09-01 by unpublishing the refund policy.
+            _termsKnown = SubscriptionAcceptedTerms.Required.All(k => _terms.Any(t => t.Kind == k))
+                          && _terms.All(t => CanName(t.Kind));
+        }
+        catch (Exception ex)
+        {
+            _terms = [];
+            _termsKnown = false;
+            Logger.LogError(ex, "Loading the legal terms in force failed for tenant {TenantId} / actor {ActorId}", _tenantId, _actorId);
+        }
+    }
+
+    // Exactly one subject is set: the tenant on the space's page, the person on the teacher's. A teacher who also owns a space
+    // buys for herself here — her own Pro is the practitioner subscription, never the space's.
+    private async Task ResolveSubjectAsync()
+    {
+        if (AuthenticationStateTask is null) return;
+        var state = await AuthenticationStateTask;
+        if (ForPractitioner)
+        {
+            var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+            _actorId = value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+            return;
+        }
+
+        _tenantId = TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+
+    private enum PageState { Loading, Ready }
+}

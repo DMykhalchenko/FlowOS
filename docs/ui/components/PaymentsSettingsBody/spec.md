@@ -25,7 +25,7 @@ category with (#7064 — they were sibling accordion sections of «Білінг�
 
 The single discriminator. **null = independent teacher / practitioner subject; set = studio / host
 subject.** `Subject` resolves Studio(tenant) vs Practitioner(actor); `_isPro` is read per-subject and
-defaults FALSE (safe = locked). `UpgradeHref`: null → `/pricing`, set → `/admin/settings/billing/plans`.
+defaults FALSE (safe = locked). `UpgradeHref`: null → `/practitioner/settings/billing/plans` (the teacher's own plans page, #11976), set → `/admin/settings/billing/plans`.
 
 **One group is studio-only** (`@if (Tenant is not null)`) and is entirely absent for an independent
 teacher:

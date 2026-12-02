@@ -406,9 +406,9 @@ else if (_actorId != Guid.Empty)
 
     // The upgrade destination has to be one the viewer can actually OPEN, or the locked row is the dead 403
     // the packaging blueprint forbids: /admin/settings/billing/plans inherits the admin area's StudioStaff
-    // (Host) policy, and an independent practitioner holds Teacher. The public /pricing page is the plan
-    // comparison they can reach.
-    private string UpgradeHref => Tenant is null ? "/pricing" : "/admin/settings/billing/plans";
+    // (Host) policy, and an independent practitioner holds Teacher. The teacher's own plans page is the one she can
+    // reach and buy on (#11976; the public /pricing sells nothing).
+    private string UpgradeHref => Tenant is null ? FlowOS.Web.Components.Shared.Settings.PlanComparisonBody.PractitionerRoute : "/admin/settings/billing/plans";
 
     // #5368 — "connected" is what decides whether an online provider renders in full on the free plan and
     // whether the group still owes a lock. Kept as one predicate rather than repeated inline: the two reads

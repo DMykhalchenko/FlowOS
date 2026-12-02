@@ -138,7 +138,7 @@ public sealed class BookingSettingsBodyTests : FlowOSTestContext
         OpenOnlineGroup(cut);
 
         Assert.Equal("Pro", cut.Find(".bks-pro-badge").TextContent.Trim());
-        Assert.Equal("/pricing", cut.Find(".fac-aside a").GetAttribute("href"));
+        Assert.Equal("/practitioner/settings/billing/plans", cut.Find(".fac-aside a").GetAttribute("href"));
         Assert.Equal("Upgrade", cut.Find(".fac-aside a").TextContent.Trim());
         // the aside sits beside the header button, never inside it
         Assert.Empty(cut.FindAll(".fac-head a"));
@@ -310,7 +310,7 @@ public sealed class BookingSettingsBodyTests : FlowOSTestContext
         {
             var message = cut.Find("p.flow-inline-message-error");
             Assert.Contains("Pro", message.TextContent);
-            Assert.Equal("/pricing", message.QuerySelector("a")!.GetAttribute("href"));
+            Assert.Equal("/practitioner/settings/billing/plans", message.QuerySelector("a")!.GetAttribute("href"));
             Assert.True(IsOn(cut, OfflineSwitch));
             Assert.False(IsOn(cut, OnlineSwitch));
             Assert.False(cut.Find(LinkField).HasAttribute("disabled"));

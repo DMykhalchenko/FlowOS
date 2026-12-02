@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/admin/settings/billing/plans` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Settings/Billing/PlanComparisonPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Settings/Billing/PlanComparisonPage.razor` (host) → `Components/Shared/Settings/PlanComparisonBody.razor` (the body, #11976) |
 | **Layout** | Admin (auth inherited from `Admin/_Imports.razor` — `[Authorize(Policy = StudioStaff)]`) |
 | **Auth** | auth (StudioStaff/Host) — the billing surface is StudioOwner-only in the full build (`billing-subscription-ux.md` §Billing Account); the scaffold inherits the admin StudioStaff policy |
 | **Archetype** | Admin (tablet/laptop-first, must not break mobile) |
@@ -14,6 +14,10 @@
 ## The first screen — board Tariff (#10589, D23-R1)
 
 The page opens with the board `Tariff`, not with the purchase: the title «Тариф»; the state («Без Pro · безкоштовно», or «Pro · до <дата>»); for a space without Pro «Цього тижня · пн–нд» with two limit lines as bars — «Зали в оренду N з M» and «Онлайн-заняття N з M», the exhausted one in the key rose; «З Pro» with «без ліміту» for both; the dock key «Активувати Pro» leading to the purchase cards below. The numbers come from the guards' own reads (Leasing `GetRentableHallQuota`, Scheduling `GetOnlineWeekQuota`), never from literals; a failed read hides the bars instead of showing zero. A Pro space sees the state and «З Pro» only. The space name above the title of the board is not drawn yet.
+
+## The teacher's instance — `/practitioner/settings/billing/plans` (#11976)
+
+The same body serves a teacher's OWN subscription (`SubscriptionSubject.Practitioner`, no tenant) from `Practitioner/PractitionerPlansPage.razor` (policy `Practitioner`; the space's page stays owner-only, DEC-257). Boards: the same `Tariff`, `TariffTrialBuy`, `TariffExtendBuy` (board-index row `/practitioner/settings` names `Tariff`). What differs, and only this: the prices are the practitioner rate (500 / 2 700 / 5 000 UAH, `SubscriptionPlanPricing`), read from the same table the purchase charges; the week shows «Онлайн-заняття» alone and «З Pro» has no halls row, because a teacher offers no halls (the same split as `SubscriptionSettingsBody`, D23-R1); the back link goes to the teaching settings; the acquirer returns her to this route. Every teacher-side «Активувати Pro» — her «Підписка», «Налаштування платежів», booking settings, the class wizard's Pro refusals — leads here, not to the public `/pricing`, which sells nothing. A session with no person on it is refused (access unavailable), never shown a free plan.
 
 ## Purpose
 
