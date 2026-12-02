@@ -102,15 +102,32 @@
         return params;
     }
 
-    function emitFrom(el) {
+    // #11958 — one rendered state is one conversion. The prerendered marker and the node the interactive circuit
+    // renders in its place are two elements but ONE state, so data-tracked on the element is not enough: the key
+    // is the event, its parameters and the address, once per page load. A reload or a back/forward return draws a
+    // state that was already counted, so the markers present when such a load starts are recorded, not sent.
+    var fired = {};
+    var revisit = (function () {
+        try {
+            var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+            return !!nav && (nav.type === 'reload' || nav.type === 'back_forward');
+        } catch { return false; }
+    })();
+
+    function emitFrom(el, silent) {
         if (!el || el.hasAttribute('data-tracked')) return;
         el.setAttribute('data-tracked', '');
+        var name = el.getAttribute('data-track-event');
         var params = paramsFromPrefix(el, 'data-track-', 'data-track-event');
-        window.flowosAnalytics.track(el.getAttribute('data-track-event'), params);
+        var key = name + '|' + JSON.stringify(params) + '|' + window.location.pathname + window.location.search;
+        if (fired[key]) return;
+        fired[key] = true;
+        if (silent) return;
+        window.flowosAnalytics.track(name, params);
     }
 
-    function scan(root) {
-        (root || document).querySelectorAll('[data-track-event]:not([data-tracked])').forEach(emitFrom);
+    function scan(root, silent) {
+        (root || document).querySelectorAll('[data-track-event]:not([data-tracked])').forEach(function (el) { emitFrom(el, silent); });
     }
 
     // #6275 — a THIRD trigger, for a repeatable interaction rather than a one-time state marker.
@@ -151,7 +168,7 @@
     }
 
     function init() {
-        scan(document);
+        scan(document, revisit);
         emitFromUrl();
         // #5661 — attributes: true / attributeFilter, in addition to the original childList-only watch.
         // A marker that only exists once the interactive circuit is up (rendered from OnAfterRender's
