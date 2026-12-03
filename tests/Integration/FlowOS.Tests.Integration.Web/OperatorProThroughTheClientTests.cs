@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
 using FlowOS.Web.Billing;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -30,6 +35,32 @@ public sealed class OperatorProThroughTheClientTests(ScenarioWorld world) : ICla
 
     private static async Task<SubscriptionLedgerRow?> RowOfAsync(ISubscriptionAdminClient client, Guid subject) =>
         (await client.ListAsync(default)).Rows.SingleOrDefault(r => r.SubjectId == subject);
+
+    // #12039: on prod a phone-only teacher (DEC-156: no email) granted Pro read «видалений суб'єкт» — the label was the account's email only.
+    [Fact]
+    public async Task APhoneOnlyTeacher_GrantedPro_IsNamedByHerProfile_NotTheDeletedSubject()
+    {
+        var (factory, client) = await BuildAsync();
+        using var _ = factory;
+        var name = $"Мирослава {Guid.NewGuid():N}";
+        Guid subject;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<PractitionerDbContext>().Database.MigrateAsync();
+            var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create($"+38067{System.Security.Cryptography.RandomNumberGenerator.GetInt32(1000000, 9999999)}"));
+            Assert.True((await scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>().CreateAsync(user)).Succeeded);
+            subject = user.Id;
+            var profiles = scope.ServiceProvider.GetRequiredService<IPractitionerProfileRepository>();
+            await profiles.AddAsync(PractitionerProfile.Create(new PlatformActorId(subject), name), default);
+            await profiles.SaveChangesAsync(default);
+        }
+
+        var granted = await client.GrantProAsync(SubscriptionSubjectKind.Practitioner, subject, "Partner demonstration agreed on 03.12", 6, Operator(), default);
+        var row = await RowOfAsync(client, subject);
+
+        Assert.True(granted.Success);
+        Assert.Equal(name, row!.SubjectLabel);
+    }
 
     [Fact]
     public async Task ARowlessSubject_IsGranted_Suspended_AndGrantedAgain()
