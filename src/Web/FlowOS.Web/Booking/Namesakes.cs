@@ -7,7 +7,7 @@ public sealed record NamesakeMark(string? PhoneTail);
 
 public static class Namesakes
 {
-    /// <summary>The positions of the names that occur more than once in one list — compared as a person reads them: trimmed, inner spaces collapsed, case ignored. An empty name is no
+    /// <summary>The positions of the names that occur more than once in one list — compared as a person reads them: trimmed, any run of white space (a tab, a no-break space) read as one space, case ignored. An empty name is no
     /// name (the screen draws a placeholder for it), so it is never anyone's namesake.</summary>
     public static IReadOnlySet<int> Find(IReadOnlyList<string?> names)
     {
@@ -17,5 +17,5 @@ public static class Namesakes
     }
 
     private static string Key(string? name) =>
-        string.IsNullOrWhiteSpace(name) ? string.Empty : string.Join(' ', name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        string.IsNullOrWhiteSpace(name) ? string.Empty : string.Join(' ', name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 }

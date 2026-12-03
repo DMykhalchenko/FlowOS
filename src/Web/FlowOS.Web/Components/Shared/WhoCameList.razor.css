@@ -20,6 +20,8 @@
 .wcl-avatar { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--line-1); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--sumi); }
 .wcl-name { flex: 1 1 0; min-width: 0; font-size: 16px; color: var(--sumi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wcl-name--host { display: flex; flex-direction: column; justify-content: center; white-space: normal; }
+/* D52-X59 (board AttendNamesakes) — the tail «•• 45 67» or «номер приховано» after a repeated name: quieter than the name, digits of one width. */
+.wcl-namesake { margin-left: 8px; font: 500 12.5px/1.3 var(--sans); font-variant-numeric: tabular-nums; color: var(--sumi-2); white-space: nowrap; }
 .wcl-role { font-size: 12.5px; line-height: 1.2; color: var(--sumi-2); }
 .wcl-paid { flex: none; font-size: 14px; font-weight: 700; color: var(--take-ink); }
 .wcl-accept:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
@@ -37,9 +39,10 @@
 .wcl-act--flip, .wcl-chip { display: none; }
 .wcl-chip { flex: none; padding: 3px 10px; border: 1px dashed var(--sumi-4); border-radius: 12px; font-size: 12.5px; color: var(--sumi-2); }
 @media (min-width: 1024px) {
-    .wcl-sw--fix { display: none; }
+    /* The switch's button is FlowSwitch's markup, so the class is reached from a row this component owns. */
+    .wcl-line ::deep .wcl-sw--fix { display: none; }
     .wcl-act--flip { display: inline-block; }
     .wcl-chip { display: inline-block; }
-    .wcl-sw--lock { display: none; }
+    .wcl-line ::deep .wcl-sw--lock { display: none; }
     .wcl-reason { display: none; }
 }

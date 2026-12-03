@@ -72,7 +72,7 @@ public sealed class OwnClassRosterClient : IOwnClassRosterClient
                     mark, Source: null, PaidKopecks: mark == BookingPaymentMark.Paid || owed > 0 ? kopecks : 0, FaceRef: faces.GetValueOrDefault(e.ParticipantActorId), OwedKopecks: owed);
             })
             .ToList();
-        rows = await MarkNamesakesAsync(sp, viewer, rows).ConfigureAwait(false);
+        rows = await MarkNamesakesAsync(sp, viewer, rows, cancellationToken).ConfigureAwait(false);
         var queue = hall.Waiting
             .Select(w => new ClassRosterQueueRow(w.Position, w.Actor, NameOf(w.Actor), faces.GetValueOrDefault(w.Actor)))
             .ToList();
@@ -85,7 +85,7 @@ public sealed class OwnClassRosterClient : IOwnClassRosterClient
 
     // D52-X59/X59a — on her own class two people with one profile name are told apart by the phone tail. A row here is a person, not a space's record (its ClientId is the actor), so the
     // teacher's rule decides it (HostPhoneRule.TeacherAsync, the same as her «Подзвонити» on the student's card): no open edge or no share is «номер приховано».
-    private static async Task<List<ClassRosterRow>> MarkNamesakesAsync(IServiceProvider sp, PlatformActorId viewer, List<ClassRosterRow> rows)
+    private static async Task<List<ClassRosterRow>> MarkNamesakesAsync(IServiceProvider sp, PlatformActorId viewer, List<ClassRosterRow> rows, CancellationToken cancellationToken)
     {
         var namesakes = Namesakes.Find([.. rows.Select(r => r.Name)]);
         if (namesakes.Count == 0)
@@ -103,7 +103,7 @@ public sealed class OwnClassRosterClient : IOwnClassRosterClient
             string? tail;
             try
             {
-                var phone = await FlowOS.Web.CRM.HostPhoneRule.TeacherAsync(sp, viewer, new PlatformActorId(rows[i].ClientId)).ConfigureAwait(false);
+                var phone = await FlowOS.Web.CRM.HostPhoneRule.TeacherAsync(sp, viewer, new PlatformActorId(rows[i].ClientId), cancellationToken).ConfigureAwait(false);
                 tail = phone is null ? null : FlowOS.Web.Account.PhoneClaimMasks.Tail(phone);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
