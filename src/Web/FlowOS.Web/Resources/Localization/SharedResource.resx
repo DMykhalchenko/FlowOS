@@ -3312,7 +3312,7 @@ Submitted: {SubmittedAt}</value>
     <value>Then we move the class and the payment is kept. From 1 to 240.</value>
   </data>
   <data name="Wizard.Premises.AlarmNote" xml:space="preserve">
-    <value>Students see the rule before they book. During an alarm everyone booked gets a notification with the route to the shelter.</value>
+    <value>Students see the rule before they book. During an alarm, those booked see a quiet banner in the app with the state of the class and the route to the shelter — no notification and no sound.</value>
   </data>
   <data name="Wizard.Premises.Nearby" xml:space="preserve">
     <value>Nearby</value>
