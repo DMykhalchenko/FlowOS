@@ -6,7 +6,8 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
-public sealed record RepointPaymentRecordsOnClientsMergedCommand(TenantId TenantId, Guid SurvivorClientId, Guid RetiredClientId);
+// SurvivorPayer is the id the survivor is billed under (IPaymentPayerResolver): its linked account when it has one, the client id otherwise (#12079).
+public sealed record RepointPaymentRecordsOnClientsMergedCommand(TenantId TenantId, Guid SurvivorClientId, Guid RetiredClientId, PaymentClientId SurvivorPayer);
 
 public sealed record RepointPaymentRecordsOnClientsMergedResult(int Orders, int Payments, int StoredMethods);
 
@@ -15,6 +16,9 @@ public sealed record RepointPaymentRecordsOnClientsMergedResult(int Orders, int 
 // survivor; only the payer reference changes, so the studio's ledger keeps every amount and status. Re-runnable: it reads the retired client's rows fresh.
 // The books are cut to this tenant — GetByClientAsync is platform-wide, and a CRM client id belongs to one studio only by the id's own uniqueness, which
 // is the wrong thing to rest a rewrite of someone's ledger on.
+//
+// #12079 — the rows land under the survivor's payer id, not its client id: a survivor linked to an account is read under that account, and a row
+// moved onto its client id would drop out of its ledger and its erasure. The card check looks at both ids the survivor can hold a card under.
 //
 // A card the survivor already holds (same provider, same token hash, both active) cannot be moved as active — the filtered unique index would refuse
 // it, and two copies of one card help nobody — so the retired copy is revoked first and its row moves as an audit record.
@@ -37,7 +41,7 @@ public sealed class RepointPaymentRecordsOnClientsMergedHandler
     public async Task<RepointPaymentRecordsOnClientsMergedResult> HandleAsync(RepointPaymentRecordsOnClientsMergedCommand command, CancellationToken cancellationToken)
     {
         var retired = PaymentClientId.ForCrmClient(command.RetiredClientId);
-        var survivor = PaymentClientId.ForCrmClient(command.SurvivorClientId);
+        var survivor = command.SurvivorPayer;
         var now = _clock.GetUtcNow();
 
         var orders = (await _orders.GetByClientAsync(retired, cancellationToken).ConfigureAwait(false))
@@ -57,7 +61,10 @@ public sealed class RepointPaymentRecordsOnClientsMergedHandler
         var methods = await _methods.GetByClientAsync(command.TenantId, retired, cancellationToken).ConfigureAwait(false);
         if (methods.Count > 0)
         {
-            var held = await _methods.GetByClientAsync(command.TenantId, survivor, cancellationToken).ConfigureAwait(false);
+            var held = (await _methods.GetByClientAsync(command.TenantId, survivor, cancellationToken).ConfigureAwait(false)).ToList();
+            var survivorClient = PaymentClientId.ForCrmClient(command.SurvivorClientId);
+            if (survivorClient != survivor)
+                held.AddRange(await _methods.GetByClientAsync(command.TenantId, survivorClient, cancellationToken).ConfigureAwait(false));
             foreach (var method in methods)
             {
                 if (method.Status == StoredPaymentMethodStatus.Active

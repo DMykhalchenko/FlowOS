@@ -31,7 +31,10 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Shop.Application.Commands;
 using ShopOrderRepository = FlowOS.Modules.Shop.Application.Queries.IOrderRepository;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Payments;
 using FlowOS.Web.Crm;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -88,6 +91,12 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         payments.GetByClientAsync(Arg.Any<PaymentClientId>(), Arg.Any<CancellationToken>()).Returns([]);
         var cards = Substitute.For<IStoredPaymentMethodRepository>();
         cards.GetByClientAsync(Arg.Any<TenantId>(), Arg.Any<PaymentClientId>(), Arg.Any<CancellationToken>()).Returns([]);
+        // #12079 — the survivor is linked to an account: the moved rows go under the id the resolver gives, not under its client id.
+        var survivorAccount = PaymentClientId.ForPlatformActor(new PlatformActorId(Guid.NewGuid()));
+        var payer = Substitute.For<IPaymentPayerResolver>();
+        payer.ResolveFromCrmClientAsync(Tenant, Survivor.Value, Arg.Any<CancellationToken>()).Returns(survivorAccount);
+        var retiredOrder = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), PaymentClientId.ForCrmClient(Retired.Value), "booking-r", 10_000, "class", At);
+        orders.GetByClientAsync(PaymentClientId.ForCrmClient(Retired.Value), Arg.Any<CancellationToken>()).Returns([retiredOrder]);
 
         var shopOrders = Substitute.For<ShopOrderRepository>();
         shopOrders.GetByClientAsync(Arg.Any<TenantId>(), Arg.Any<ShopClientId>(), Arg.Any<CancellationToken>()).Returns([]);
@@ -117,6 +126,7 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         services.AddSingleton(orders);
         services.AddSingleton(payments);
         services.AddSingleton(cards);
+        services.AddSingleton(payer);
         services.AddSingleton(shopOrders);
         services.AddSingleton(gamificationStore);
         services.AddSingleton(Substitute.For<IAchievementRepository>());
@@ -160,6 +170,7 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         await memberships.Received(1).GetByClientAsync(Tenant, new MembershipClientId(Retired.Value), 0, int.MaxValue, Arg.Any<CancellationToken>());
         await purchases.Received(1).FindAllByClientAsync(Tenant, new MembershipClientId(Retired.Value), Arg.Any<CancellationToken>());
         await orders.Received(1).GetByClientAsync(PaymentClientId.ForCrmClient(Retired.Value), Arg.Any<CancellationToken>());
+        Assert.Equal(survivorAccount, retiredOrder.ClientId);
         await payments.Received(1).GetByClientAsync(PaymentClientId.ForCrmClient(Retired.Value), Arg.Any<CancellationToken>());
         await cards.Received(1).GetByClientAsync(Tenant, PaymentClientId.ForCrmClient(Retired.Value), Arg.Any<CancellationToken>());
         await shopOrders.Received(1).GetByClientAsync(Tenant, new ShopClientId(Retired.Value), Arg.Any<CancellationToken>());
