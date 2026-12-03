@@ -23,6 +23,8 @@ public sealed class MoveWaitlistEntriesOnMergeHandlerTests
     private readonly PlatformActorId _retiredActor = PlatformActorId.New();
     private readonly FakeBookingRepository _bookings = new();
 
+    private static (int Moved, int Removed) Counts(MoveWaitlistEntriesOnMergeResult result) => (result.Moved, result.Removed);
+
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
@@ -63,7 +65,7 @@ public sealed class MoveWaitlistEntriesOnMergeHandlerTests
 
         var result = await MergeClients(queue);
 
-        Assert.Equal(new MoveWaitlistEntriesOnMergeResult(3, 0), result);
+        Assert.Equal((3, 0), Counts(result));
         Assert.All([waiting, offered, history], e => Assert.Equal(_survivor.Value, e.SubjectId));
         Assert.Equal(3, waiting.Position);
         Assert.Equal(WaitlistStatus.Promoted, offered.Status);
@@ -84,11 +86,11 @@ public sealed class MoveWaitlistEntriesOnMergeHandlerTests
         var queue = new Queue(survivors, retired);
         var result = await MergeClients(queue);
 
-        Assert.Equal(new MoveWaitlistEntriesOnMergeResult(1, 1), result);
+        Assert.Equal((1, 1), Counts(result));
         Assert.Equal(WaitlistStatus.Removed, retired.Status);
         Assert.Equal(WaitlistEntry.MergedDuplicateReason, retired.RemovalReasonCode);
         Assert.Equal(_survivor.Value, retired.SubjectId);
-        Assert.Equal(new MoveWaitlistEntriesOnMergeResult(0, 0), await MergeClients(queue));
+        Assert.Equal((0, 0), Counts(await MergeClients(queue)));
         Assert.Equal(WaitlistStatus.Queued, survivors.Status);
     }
 
@@ -115,7 +117,7 @@ public sealed class MoveWaitlistEntriesOnMergeHandlerTests
 
         var result = await MergeClients(new Queue(retired));
 
-        Assert.Equal(new MoveWaitlistEntriesOnMergeResult(1, 1), result);
+        Assert.Equal((1, 1), Counts(result));
         Assert.Equal(WaitlistStatus.Removed, retired.Status);
     }
 
@@ -129,11 +131,51 @@ public sealed class MoveWaitlistEntriesOnMergeHandlerTests
 
         var result = await MergeClients(new Queue(survivors, offer));
 
-        Assert.Equal(new MoveWaitlistEntriesOnMergeResult(1, 1), result);
+        Assert.Equal((1, 1), Counts(result));
         Assert.Equal(_survivor.Value, offer.SubjectId);
         Assert.Equal(WaitlistStatus.Promoted, offer.Status);
         Assert.Equal(WaitlistStatus.Removed, survivors.Status);
         Assert.Equal(WaitlistEntry.MergedDuplicateReason, survivors.RemovalReasonCode);
+    }
+
+    // #12111 — the survivor holds the class already (a booking, or an offer of their own) and cannot take a second seat: the retired offer is withdrawn
+    // at once and its seat returned for the next person, instead of sitting held until it lapses.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARetiredOffer_ForAClassTheSurvivorHolds_IsWithdrawn_AndItsSeatIsReturned(bool survivorBooked)
+    {
+        var slot = new SlotId(Guid.NewGuid());
+        var queue = survivorBooked ? new Queue(Promoted(BookingSubject.OfClient(_retired), slot)) : new Queue(
+            Promoted(BookingSubject.OfClient(_survivor), slot), Promoted(BookingSubject.OfClient(_retired), slot));
+        var offer = queue.Entries.Single(e => e.SubjectId == _retired.Value);
+        var seat = offer.PromotedForBookingId!.Value;
+        if (survivorBooked)
+            await _bookings.AddAsync(
+                BookingAggregate.Create(Tenant, _survivor, slot, tenantSuspended: false, bookerIsSlotInstructor: false,
+                    slotStatusIsBookingOpen: true, slotStartUtc: ClassStart, nowUtc: Now),
+                CancellationToken.None);
+
+        var result = await MergeClients(queue);
+
+        Assert.Equal((1, 1), Counts(result));
+        var freed = Assert.Single(result.Freed);
+        Assert.Equal(new FreedSeat(Tenant, slot, seat, offer.Id), freed);
+        Assert.Equal(WaitlistStatus.Removed, offer.Status);
+        Assert.Equal(WaitlistEntry.MergedDuplicateReason, offer.RemovalReasonCode);
+        Assert.Null(offer.PromotedForBookingId);
+        Assert.Equal(_survivor.Value, offer.SubjectId);
+        var declined = Assert.Single(offer.DomainEvents.OfType<WaitlistPromotionDeclined>());
+        Assert.Equal(_retired.Value, declined.ClientId.Value);
+        Assert.Equal(seat, declined.FreedBookingId);
+    }
+
+    [Fact]
+    public async Task ARetiredOffer_TheSurvivorDoesNotHold_FreesNoSeat()
+    {
+        var result = await MergeClients(new Queue(Promoted(BookingSubject.OfClient(_retired), new SlotId(Guid.NewGuid()))));
+
+        Assert.Empty(result.Freed);
     }
 
     [Fact]
@@ -144,7 +186,7 @@ public sealed class MoveWaitlistEntriesOnMergeHandlerTests
 
         var again = await MergeClients(queue);
 
-        Assert.Equal(new MoveWaitlistEntriesOnMergeResult(0, 0), again);
+        Assert.Equal((0, 0), Counts(again));
     }
 
     [Fact]
@@ -155,7 +197,7 @@ public sealed class MoveWaitlistEntriesOnMergeHandlerTests
 
         var result = await MergeClients(queue);
 
-        Assert.Equal(new MoveWaitlistEntriesOnMergeResult(0, 0), result);
+        Assert.Equal((0, 0), Counts(result));
         Assert.NotEqual(_survivor.Value, stranger.SubjectId);
     }
 
@@ -172,7 +214,7 @@ public sealed class MoveWaitlistEntriesOnMergeHandlerTests
 
         var result = await Handler(queue).ForActorsAsync(_survivorActor, _retiredActor, CancellationToken.None);
 
-        Assert.Equal(new MoveWaitlistEntriesOnMergeResult(3, 1), result);
+        Assert.Equal((3, 1), Counts(result));
         Assert.Equal(_survivorActor.Value, offer.SubjectId);
         Assert.Equal(_survivorActor.Value, waiting.SubjectId);
         Assert.Equal(WaitlistStatus.Removed, duplicate.Status);
@@ -182,6 +224,8 @@ public sealed class MoveWaitlistEntriesOnMergeHandlerTests
     private sealed class Queue(params WaitlistEntry[] entries) : IWaitlistRepository
     {
         public int Saves { get; private set; }
+
+        public IReadOnlyList<WaitlistEntry> Entries => entries;
 
         public Task<IReadOnlyList<WaitlistEntry>> GetAllByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<WaitlistEntry>>(entries.Where(e =>

@@ -27,6 +27,28 @@ public sealed class WaitlistSeatOfferer
         _bookings = bookings;
     }
 
+    // #12111 — the seats of offers a merge withdrew (MoveWaitlistEntriesOnMergeHandler): each goes to the next person, like a declined one. The merge has
+    // already committed, and a redelivery would find no offer left to withdraw, so a failure here is logged per seat and never fails the merge — the
+    // same choice StudentWaitlistClient.DeclineOfferAsync makes for a refusal.
+    public static async Task OfferMergeFreedAsync(IServiceProvider sp, IReadOnlyList<FreedSeat> freed, ILogger logger, CancellationToken cancellationToken)
+    {
+        if (freed.Count == 0)
+            return;
+
+        var offerer = sp.GetRequiredService<WaitlistSeatOfferer>();
+        foreach (var seat in freed)
+        {
+            try
+            {
+                await offerer.OfferOnwardAsync(seat, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "Seat of offer {EntryId} withdrawn at a merge could not be offered onward", seat.LapsedEntryId.Value);
+            }
+        }
+    }
+
     public async Task OfferOnwardAsync(FreedSeat seat, CancellationToken cancellationToken)
     {
         // Scheduling names the slot in its own language (ScheduleSlotId), Booking in its own (SlotId) — the same guid,

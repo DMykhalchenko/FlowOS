@@ -9,7 +9,9 @@ namespace FlowOS.Modules.Booking.Application.Commands;
 
 // Moved = places now on the survivor (every retired place, a closed duplicate included); Removed = queue places closed as duplicates (the retired one, or
 // the survivor's own that a moved offer replaced).
-public sealed record MoveWaitlistEntriesOnMergeResult(int Moved, int Removed);
+// Freed = the seats of retired offers withdrawn at the merge (#12111); the caller offers each to the next person (WaitlistSeatOfferer), which needs
+// the slot's capacity from Scheduling and so cannot happen here.
+public sealed record MoveWaitlistEntriesOnMergeResult(int Moved, int Removed, IReadOnlyList<FreedSeat> Freed);
 
 // #12078 — this module's queue step of both merges: the host's of two clients (#7486, ClientsMerged) and the operator's of two accounts (#6092,
 // PlatformAccountsMerged). Without it a freed seat was offered to the merged-away record, whose address is a tombstone, and the person never saw it.
@@ -20,9 +22,10 @@ public sealed record MoveWaitlistEntriesOnMergeResult(int Moved, int Removed);
 // One subject waits for a class once. So a retired place that is still open meets the survivor's own as follows:
 //   - retired Queued, and the survivor already waits for that class (queued or offered) or holds an active booking for it: the retired place is
 //     closed (MergedDuplicateReason) and then moved as history — the survivor's wins, as for bookings;
-//   - retired Promoted (a live offer of a seat): it always moves, since the offer is further ahead than any queue place, and a survivor's Queued place
-//     for the same class is closed as the duplicate. If the survivor already holds a booking, the moved offer lapses by the existing expiry path, which
-//     offers the seat to the next person.
+//   - retired Promoted (a live offer of a seat), and the survivor already holds an active booking for that class or an offer of their own (#12111):
+//     the survivor cannot take a second seat, so the retired offer is withdrawn and its seat returned in Freed, then moved as history;
+//   - retired Promoted otherwise: it moves, since the offer is further ahead than any queue place, and a survivor's Queued place for the same class is
+//     closed as the duplicate.
 public sealed class MoveWaitlistEntriesOnMergeHandler
 {
     private readonly IWaitlistRepository _waitlist;
@@ -60,11 +63,12 @@ public sealed class MoveWaitlistEntriesOnMergeHandler
         IReadOnlyList<WaitlistEntry> entries, BookingSubject survivor, Func<SlotId, Task<bool>> survivorHoldsBooking, CancellationToken cancellationToken)
     {
         if (entries.Count == 0)
-            return new MoveWaitlistEntriesOnMergeResult(0, 0);
+            return new MoveWaitlistEntriesOnMergeResult(0, 0, []);
 
         var now = _clock.GetUtcNow();
         var moved = 0;
         var removed = 0;
+        var freed = new List<FreedSeat>();
         foreach (var entry in entries)
         {
             if (entry.Status is WaitlistStatus.Queued or WaitlistStatus.Promoted)
@@ -83,6 +87,12 @@ public sealed class MoveWaitlistEntriesOnMergeHandler
                         removed++;
                     }
                 }
+                else if (await _waitlist.FindPromotedAsync(entry.TenantId, survivor, entry.SlotId, cancellationToken).ConfigureAwait(false) is not null
+                         || await survivorHoldsBooking(entry.SlotId).ConfigureAwait(false))
+                {
+                    freed.Add(new FreedSeat(entry.TenantId, entry.SlotId, entry.WithdrawOfferOnMerge(now), entry.Id));
+                    removed++;
+                }
                 else if (survivorQueued is not null)
                 {
                     survivorQueued.Remove(WaitlistEntry.MergedDuplicateReason, now);
@@ -95,6 +105,6 @@ public sealed class MoveWaitlistEntriesOnMergeHandler
         }
 
         await _waitlist.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return new MoveWaitlistEntriesOnMergeResult(moved, removed);
+        return new MoveWaitlistEntriesOnMergeResult(moved, removed, freed);
     }
 }

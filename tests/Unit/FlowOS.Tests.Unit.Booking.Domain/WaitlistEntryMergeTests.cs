@@ -51,6 +51,34 @@ public sealed class WaitlistEntryMergeTests
         Assert.Empty(entry.DomainEvents);
     }
 
+    // #12111 — an offer withdrawn at a merge ends like a refusal: the seat is released and returned, the offer item closes through the declined event.
+    [Fact]
+    public void WithdrawOfferOnMerge_ClosesTheOffer_AndReturnsItsSeat()
+    {
+        var entry = QueuedFor(BookingSubject.OfClient(ClientId.New()));
+        var seat = BookingId.New();
+        Assert.True(entry.TryPromote(membershipValid: true, seat, Now.AddDays(1), Now));
+        entry.ClearDomainEvents();
+
+        var returned = entry.WithdrawOfferOnMerge(Now.AddMinutes(5));
+
+        Assert.Equal(seat, returned);
+        Assert.Equal(WaitlistStatus.Removed, entry.Status);
+        Assert.Equal(WaitlistEntry.MergedDuplicateReason, entry.RemovalReasonCode);
+        Assert.Null(entry.PromotedForBookingId);
+        Assert.Null(entry.PromotionExpiresAtUtc);
+        Assert.Equal(seat, Assert.Single(entry.DomainEvents.OfType<WaitlistPromotionDeclined>()).FreedBookingId);
+    }
+
+    [Fact]
+    public void WithdrawOfferOnMerge_OfAPlaceWithNoOffer_IsRefused()
+    {
+        var entry = QueuedFor(BookingSubject.OfClient(ClientId.New()));
+
+        Assert.Equal("booking.invalid_waitlist_transition",
+            Assert.Throws<InvalidOperationException>(() => entry.WithdrawOfferOnMerge(Now)).Message);
+    }
+
     [Fact]
     public void MoveSubjectOnMerge_AcrossKinds_IsRefused()
     {
