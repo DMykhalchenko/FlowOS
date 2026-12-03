@@ -75,7 +75,8 @@ public sealed class TelegramBookingAdapterTests
             tenantStatus: tenantStatus,
             checkout: null!,
             configuration: null!,
-            actorBooker: null!);
+            actorBooker: null!,
+            trials: null!);
 
         var result = await adapter.CancelBookingAsync(Tenant, bookingId, CancellationToken.None);
 
@@ -126,7 +127,8 @@ public sealed class TelegramBookingAdapterTests
             tenantStatus: tenantStatus,
             checkout: null!,
             configuration: null!,
-            actorBooker: null!);
+            actorBooker: null!,
+            trials: null!);
 
         var result = await adapter.CancelBookingAsync(Tenant, Guid.NewGuid(), CancellationToken.None);
 
