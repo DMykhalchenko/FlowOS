@@ -28,7 +28,7 @@ public sealed class RecordCompHandlerTests
     private static Fixture NewFixture() => new(new SeedablePaymentRepository(), new SeedableOrderRepository());
 
     private static RecordCompCommand Comp(string subjectRef, long amountKopecks = 30_000)
-        => new(Tenant, Client, subjectRef, amountKopecks, "Хатха-йога");
+        => new(Tenant, ConnectionOwner.Studio(Tenant), Client, subjectRef, amountKopecks, "Хатха-йога");
 
     [Fact]
     public async Task Comp_SettlesTheOrder_SoTheStudentIsNotOfferedACharge()

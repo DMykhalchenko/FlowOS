@@ -2775,7 +2775,7 @@ public sealed class PaymentApplicationTests
     private static async Task<(IPaymentRepository Repo, Payment Charge, Payment Attempt)> AnUnconfirmedLiqPayRefundAsync(long attemptKopecks = 10000)
     {
         var repo = new FakePaymentRepository();
-        var order = OrderId.New();
+        var order = await AStudioOrderAsync();
         var charge = Payment.Create(Tenant, order, PaymentClientId.ForCrmClient(Guid.NewGuid()), $"order-{Guid.NewGuid():N}", 10000, "Class", provider: PaymentProvider.LiqPay);
         charge.MarkCompleted("callback", QueueAnchor);
         charge.MarkRefundOwed(RefundOwedReason.BookingCancelled, QueueAnchor);
@@ -2786,8 +2786,18 @@ public sealed class PaymentApplicationTests
         return (repo, charge, attempt);
     }
 
+    // #12064 — the handler reads the attempt's order to check the payee (INV-PAY-040); these attempts hang on a studio order of Tenant.
+    private static readonly IOrderRepository ResolveOrders = new FakeOrderRepository();
+
+    private static async Task<OrderId> AStudioOrderAsync()
+    {
+        var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), PaymentClientId.ForCrmClient(Guid.NewGuid()), $"booking-{Guid.NewGuid():N}", 10000, "Class", QueueAnchor);
+        await ResolveOrders.AddAsync(order, CancellationToken.None);
+        return order.Id;
+    }
+
     private static ResolveUnconfirmedRefundHandler ResolveUnconfirmed(IPaymentRepository repo) =>
-        new(repo, new FixedClock(QueueAnchor.AddHours(30)), NullLogger<ResolveUnconfirmedRefundHandler>.Instance);
+        new(repo, ResolveOrders, new FixedClock(QueueAnchor.AddHours(30)), NullLogger<ResolveUnconfirmedRefundHandler>.Instance);
 
     // #10937 layer 7 — «Повернення пройшло»: the attempt is recorded as made by this person and the fully refunded charge becomes Refunded.
     [Fact]
@@ -2795,7 +2805,7 @@ public sealed class PaymentApplicationTests
     {
         var (repo, charge, attempt) = await AnUnconfirmedLiqPayRefundAsync();
 
-        await ResolveUnconfirmed(repo).HandleAsync(new ResolveUnconfirmedRefundCommand(Tenant, attempt.Id, RefundMade: true, "actor-1"), CancellationToken.None);
+        await ResolveUnconfirmed(repo).HandleAsync(new ResolveUnconfirmedRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), attempt.Id, RefundMade: true, "actor-1"), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Completed, attempt.Status);
         Assert.Equal("actor-1", attempt.RefundActorId);
@@ -2807,7 +2817,7 @@ public sealed class PaymentApplicationTests
     {
         var (repo, charge, attempt) = await AnUnconfirmedLiqPayRefundAsync(attemptKopecks: 4000);
 
-        await ResolveUnconfirmed(repo).HandleAsync(new ResolveUnconfirmedRefundCommand(Tenant, attempt.Id, RefundMade: true, "actor-1"), CancellationToken.None);
+        await ResolveUnconfirmed(repo).HandleAsync(new ResolveUnconfirmedRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), attempt.Id, RefundMade: true, "actor-1"), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Completed, attempt.Status);
         Assert.Equal(PaymentStatus.RefundOwed, charge.Status);
@@ -2819,7 +2829,7 @@ public sealed class PaymentApplicationTests
     {
         var (repo, charge, attempt) = await AnUnconfirmedLiqPayRefundAsync();
 
-        await ResolveUnconfirmed(repo).HandleAsync(new ResolveUnconfirmedRefundCommand(Tenant, attempt.Id, RefundMade: false, "actor-1"), CancellationToken.None);
+        await ResolveUnconfirmed(repo).HandleAsync(new ResolveUnconfirmedRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), attempt.Id, RefundMade: false, "actor-1"), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundFailed, attempt.Status);
         Assert.Equal(Payment.HostReportedNotMadeCode, attempt.FailureCode);
@@ -2831,7 +2841,7 @@ public sealed class PaymentApplicationTests
     public async Task ResolveUnconfirmedRefund_ForAnAttemptNotFlaggedUnconfirmed_IsRefused_AndChangesNothing()
     {
         var repo = new FakePaymentRepository();
-        var order = OrderId.New();
+        var order = await AStudioOrderAsync();
         var charge = Payment.Create(Tenant, order, PaymentClientId.ForCrmClient(Guid.NewGuid()), $"order-{Guid.NewGuid():N}", 10000, "Class", provider: PaymentProvider.LiqPay);
         charge.MarkCompleted("callback", QueueAnchor);
         charge.MarkRefundOwed(RefundOwedReason.BookingCancelled, QueueAnchor);
@@ -2840,7 +2850,7 @@ public sealed class PaymentApplicationTests
         await repo.AddAsync(attempt, CancellationToken.None);
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => ResolveUnconfirmed(repo)
-            .HandleAsync(new ResolveUnconfirmedRefundCommand(Tenant, attempt.Id, RefundMade: true, "actor-1"), CancellationToken.None));
+            .HandleAsync(new ResolveUnconfirmedRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), attempt.Id, RefundMade: true, "actor-1"), CancellationToken.None));
 
         Assert.Equal("payment.invalid_transition", error.Message);
         Assert.Equal(PaymentStatus.Pending, attempt.Status);
@@ -3212,7 +3222,7 @@ public sealed class PaymentApplicationTests
 
         var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
-                new RecordCompCommand(Tenant, Client, "comp-race", 10000, "Class"),
+                new RecordCompCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "comp-race", 10000, "Class"),
                 CancellationToken.None));
 
         Assert.Equal(DomainErrorCodes.Payment.OrderAlreadyRecorded, refusal.Message);

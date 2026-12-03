@@ -11,17 +11,19 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // #10937 layer 7 (owner 22.11, boards RefundUnconfirmed / DeskRefundUnconfirmed) — the host looked in the provider's cabinet and chose: «Повернення пройшло» (`RefundMade`) records the refund as made,
 // the charge becomes Refunded once the ledger shows nothing left; «Не пройшло» fails the attempt and the charge stays RefundOwed, so the usual «Повернути» is available again. The choice is kept as
 // who (`ActorId` on the attempt), when (its final time) and which key (its final status and, for «Не пройшло», its failure code); no reason is asked.
-public sealed record ResolveUnconfirmedRefundCommand(TenantId TenantId, PaymentId AttemptId, bool RefundMade, string ActorId);
+public sealed record ResolveUnconfirmedRefundCommand(TenantId TenantId, ConnectionOwner ActingParty, PaymentId AttemptId, bool RefundMade, string ActorId);
 
 public sealed class ResolveUnconfirmedRefundHandler
 {
     private readonly IPaymentRepository _payments;
+    private readonly IOrderRepository _orders;
     private readonly TimeProvider _clock;
     private readonly ILogger<ResolveUnconfirmedRefundHandler> _logger;
 
-    public ResolveUnconfirmedRefundHandler(IPaymentRepository payments, TimeProvider clock, ILogger<ResolveUnconfirmedRefundHandler> logger)
+    public ResolveUnconfirmedRefundHandler(IPaymentRepository payments, IOrderRepository orders, TimeProvider clock, ILogger<ResolveUnconfirmedRefundHandler> logger)
     {
         _payments = payments;
+        _orders = orders;
         _clock = clock;
         _logger = logger;
     }
@@ -32,6 +34,11 @@ public sealed class ResolveUnconfirmedRefundHandler
             ?? throw new InvalidOperationException(DomainErrorCodes.Payment.NotFound);
         var original = await _payments.FindAsync(attempt.RefundOfPaymentId ?? throw new InvalidOperationException(DomainErrorCodes.Payment.NotFound), command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException(DomainErrorCodes.Payment.NotFound);
+
+        // INV-PAY-040 (#12064) — the refund went out through the payee's rail, so only the payee says whether it was made; checked before either row moves.
+        var order = await _orders.FindAsync(attempt.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException(DomainErrorCodes.Payment.OrderNotFound);
+        order.EnsureActedOnBy(command.ActingParty);
 
         var now = _clock.GetUtcNow();
 
