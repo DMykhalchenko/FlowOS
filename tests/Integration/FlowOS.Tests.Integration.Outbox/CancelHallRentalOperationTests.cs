@@ -77,15 +77,21 @@ public sealed class CancelHallRentalOperationTests : IClassFixture<OutboxFixture
         return slot.Id;
     }
 
-    private async Task RunAsync(CancelHallRentalOperationCommand command, int? planLimit)
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private async Task RunAsync(CancelHallRentalOperationCommand command, int? planLimit, TimeProvider? clock = null)
+    {
+        clock ??= TimeProvider.System;
         await using var leasing = Leasing();
         await using var scheduling = Scheduling();
         var slots = new ScheduleSlotRepository(scheduling);
         var requests = new HallRentalRequestRepository(leasing);
         var operation = new CancelHallRentalOperation(
             requests, slots, new MoveSlotOnlineHandler(slots, new Plan(planLimit)), new CancelSlotHandler(slots),
-            new CancelHallRentalHandler(requests, new HostLeaseRepository(leasing), TimeProvider.System), TimeProvider.System);
+            new CancelHallRentalHandler(requests, new HostLeaseRepository(leasing), clock), clock);
 
         await operation.HandleAsync(command, CancellationToken.None);
     }
@@ -235,6 +241,27 @@ public sealed class CancelHallRentalOperationTests : IClassFixture<OutboxFixture
 
         Assert.Equal(ScheduleSlotStatus.Cancelled, (await SlotAsync(first)).Status);
         Assert.Equal(HallRentalStatus.Cancelled, (await RequestAsync(rental)).Status);
+    }
+
+    // #12077 — the window has begun (its first class is under way): the rental's own refusal comes before any class is touched, so the later
+    // class is not cancelled one save ahead of a refusal on the started one.
+    [Theory]
+    [InlineData(RentalParty.Requester)]
+    [InlineData(RentalParty.Landlord)]
+    public async Task OnceTheWindowHasBegun_TheWholeOperationIsRefused_AndNoClassIsTouched(RentalParty by)
+    {
+        var rental = await ConfirmedRentalAsync();
+        var started = await ClassAsync(_windowStart);
+        var later = await ClassAsync(_windowStart.AddHours(2));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            RunAsync(Command(rental, RentalCancellationClassChoice.CancelClasses, by), planLimit: 0, new FixedClock(_windowStart.AddMinutes(30))));
+
+        Assert.Equal("hall_rental.window_started", ex.Message);
+        Assert.NotEqual(ScheduleSlotStatus.Cancelled, (await SlotAsync(started)).Status);
+        Assert.NotEqual(ScheduleSlotStatus.Cancelled, (await SlotAsync(later)).Status);
+        Assert.Equal(HallRentalStatus.Confirmed, (await RequestAsync(rental)).Status);
+        Assert.Equal(HostLeaseStatus.Active, await LeaseStatusAsync(rental));
     }
 
     [Fact]

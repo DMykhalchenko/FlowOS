@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Platform.Domain.Events;
@@ -12,9 +13,13 @@ namespace FlowOS.Web.Booking;
 public sealed class PlatformAccountsMergedBookingSubjectHandler : IOutboxEventHandler
 {
     private readonly MoveBookingSubjectsOnMergeHandler _handler;
+    private readonly MoveWaitlistEntriesOnMergeHandler _waitlist;
 
-    public PlatformAccountsMergedBookingSubjectHandler(MoveBookingSubjectsOnMergeHandler handler) =>
+    public PlatformAccountsMergedBookingSubjectHandler(MoveBookingSubjectsOnMergeHandler handler, MoveWaitlistEntriesOnMergeHandler waitlist)
+    {
         _handler = handler;
+        _waitlist = waitlist;
+    }
 
     public string EventType => typeof(PlatformAccountsMerged).FullName!;
 
@@ -26,6 +31,10 @@ public sealed class PlatformAccountsMergedBookingSubjectHandler : IOutboxEventHa
         await _handler.HandleAsync(
             new MoveBookingSubjectsOnMergeCommand(payload.SurvivorAccountId, payload.RetiredAccountId),
             cancellationToken).ConfigureAwait(false);
+
+        // #12078 — the person's queue places in halls (actor entries) follow the bookings, so an offered seat reaches the survivor.
+        await _waitlist.ForActorsAsync(
+            PlatformActorId.From(payload.SurvivorAccountId), PlatformActorId.From(payload.RetiredAccountId), cancellationToken).ConfigureAwait(false);
     }
 
     // SurvivorAccountId/RetiredAccountId/MergeId are plain Guid on the event (not value objects), so they

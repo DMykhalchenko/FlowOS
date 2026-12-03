@@ -94,6 +94,10 @@ public sealed class CancelHallRentalOperation
         if (command.By == RentalParty.Landlord && command.Choice == RentalCancellationClassChoice.MoveOnline)
             throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.HallRental.LandlordCannotMoveOnline);
 
+        // #12077 — asked before the first class is touched: a window that has begun holds classes that may have started, and cancelling them one
+        // save at a time would stop on the started one after the earlier ones were already cancelled. The rental's own refusal, not a Scheduling one.
+        request.RequireCancellable(_clock.GetUtcNow());
+
         var classes = request.Status == HallRentalStatus.Confirmed
             ? await ClassesInWindowAsync(request, cancellationToken).ConfigureAwait(false)
             : [];

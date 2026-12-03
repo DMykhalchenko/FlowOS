@@ -58,6 +58,8 @@ public sealed class ClientsMergedMoveRowsHandlerTests
     {
         var bookings = Substitute.For<IBookingRepository>();
         bookings.FindAllByClientAsync(Arg.Any<TenantId>(), Arg.Any<BookingClientId>(), Arg.Any<CancellationToken>()).Returns([]);
+        var waitlist = Substitute.For<IWaitlistRepository>();
+        waitlist.GetAllByClientAsync(Arg.Any<TenantId>(), Arg.Any<BookingClientId>(), Arg.Any<CancellationToken>()).Returns([]);
         var occurrences = Substitute.For<IActOccurrenceRepository>();
         occurrences.FindOpenOrClosingByParticipantSubjectAsync(Arg.Any<TrustSubjectRef>(), Arg.Any<CancellationToken>()).Returns([]);
         var memberships = Substitute.For<IMembershipRepository>();
@@ -93,6 +95,7 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         var services = new ServiceCollection();
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(bookings);
+        services.AddSingleton(waitlist);
         services.AddSingleton(occurrences);
         services.AddSingleton(memberships);
         services.AddSingleton(purchases);
@@ -110,6 +113,7 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         services.AddSingleton(undelivered);
         services.AddSingleton(actionItems);
         services.AddScoped<MoveBookingsOnClientsMergedHandler>();
+        services.AddScoped<MoveWaitlistEntriesOnMergeHandler>();
         services.AddScoped<ReassignAttendanceParticipantsOnClientsMergedHandler>();
         services.AddScoped<MoveMembershipsOnClientsMergedHandler>();
         services.AddScoped<RepointPaymentRecordsOnClientsMergedHandler>();
@@ -123,6 +127,13 @@ public sealed class ClientsMergedMoveRowsHandlerTests
             .HandleAsync(Message(), CancellationToken.None);
 
         await bookings.Received(1).FindAllByClientAsync(Tenant, new BookingClientId(Retired.Value), Arg.Any<CancellationToken>());
+        // #12078 — the queue step runs after the bookings step, so the survivor's moved bookings count.
+        await waitlist.Received(1).GetAllByClientAsync(Tenant, new BookingClientId(Retired.Value), Arg.Any<CancellationToken>());
+        Received.InOrder(() =>
+        {
+            bookings.FindAllByClientAsync(Tenant, new BookingClientId(Retired.Value), Arg.Any<CancellationToken>());
+            waitlist.GetAllByClientAsync(Tenant, new BookingClientId(Retired.Value), Arg.Any<CancellationToken>());
+        });
         await occurrences.Received(1).FindOpenOrClosingByParticipantSubjectAsync(TrustSubjectRef.From(Tenant, new AttendanceClientId(Retired.Value)), Arg.Any<CancellationToken>());
         await memberships.Received(1).GetByClientAsync(Tenant, new MembershipClientId(Retired.Value), 0, int.MaxValue, Arg.Any<CancellationToken>());
         await purchases.Received(1).FindAllByClientAsync(Tenant, new MembershipClientId(Retired.Value), Arg.Any<CancellationToken>());

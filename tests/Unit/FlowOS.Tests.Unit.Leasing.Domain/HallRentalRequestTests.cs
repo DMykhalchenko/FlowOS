@@ -272,6 +272,50 @@ public sealed class HallRentalRequestTests
             cancelled.Cancel(RentalParty.Landlord, "y", Now)).Message);
     }
 
+    // #12077 — a confirmed rental whose window has begun has happened: its rent is owed and its classes may have started.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(30)]
+    [InlineData(60 * 24 * 3)]
+    public void Cancel_OfAConfirmedRentalWhoseWindowHasBegun_IsRefused_AndNothingChanges(int minutesAfterStart)
+    {
+        var request = Pending();
+        request.Confirm(1_000, HostLeaseId.New(), Now);
+        request.ClearDomainEvents();
+        var at = Start.AddMinutes(minutesAfterStart);
+
+        foreach (var party in new[] { RentalParty.Landlord, RentalParty.Requester })
+            Assert.Equal("hall_rental.window_started", Assert.Throws<InvalidOperationException>(() =>
+                request.Cancel(party, "hall_closed", at)).Message);
+
+        Assert.Equal(HallRentalStatus.Confirmed, request.Status);
+        Assert.Null(request.CancelledAt);
+        Assert.Empty(request.DomainEvents);
+    }
+
+    [Fact]
+    public void Cancel_OfAConfirmedRental_AMinuteBeforeItsWindow_StillGoesThrough()
+    {
+        var request = Pending();
+        request.Confirm(1_000, HostLeaseId.New(), Now);
+
+        request.Cancel(RentalParty.Landlord, "hall_closed", Start.AddMinutes(-1));
+
+        Assert.Equal(HallRentalStatus.Cancelled, request.Status);
+    }
+
+    // A Pending request is only an ask: withdrawing it after its time is harmless (nothing was confirmed, nothing is owed).
+    [Fact]
+    public void Cancel_OfAPendingRequestWhoseWindowHasBegun_IsAWithdrawal_AndGoesThrough()
+    {
+        var request = Pending();
+
+        request.Cancel(RentalParty.Requester, "changed_mind", Start.AddMinutes(30));
+
+        Assert.Equal(HallRentalStatus.Cancelled, request.Status);
+        Assert.False(Assert.Single(request.DomainEvents.OfType<HallRentalCancelled>()).WasConfirmed);
+    }
+
     // Strict, like TimeRange.Overlaps: abutting windows do not overlap.
     [Fact]
     public void Overlaps_IsStrict()
