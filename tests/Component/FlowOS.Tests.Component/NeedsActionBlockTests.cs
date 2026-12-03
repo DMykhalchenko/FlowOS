@@ -68,6 +68,41 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Single(cut.FindAll("[data-testid=profile-todo-row]"));
     }
 
+    // D20-T1 (#12046, board ActualReflect): «вчора 19:00 · Вечірня віньяса · як пройшло? · Відповісти», counted in the title, the press hands the item to the page.
+    [Fact]
+    public void ReflectionRows_ReadWhenAndTitle_CountInTheTitle_AndThePressHandsTheItemToThePage()
+    {
+        var startedUtc = StudioClock.FromWallClock(StudioClock.Today.AddDays(-1).AddHours(19));
+        var item = new FlowOS.Web.Feed.TrustReflectionFeedItem(Guid.NewGuid(), Guid.NewGuid(), "Вечірня віньяса", "Студія", startedUtc.AddHours(1), ClassStartsAt: startedUtc);
+        FlowOS.Web.Feed.TrustReflectionFeedItem? pressed = null;
+        var cut = Render<NeedsActionBlock>(p => p
+            .Add(x => x.Rows, [Row(ActionItemType.PaymentAwaiting, "Mat Pilates", startsAt: Now.AddHours(2))])
+            .Add(x => x.ReflectionRows, [item])
+            .Add(x => x.OnReflect, (FlowOS.Web.Feed.TrustReflectionFeedItem r) => pressed = r));
+
+        Assert.Equal("2", cut.Find(".na-count").TextContent);
+        var row = cut.Find("[data-testid=reflection-todo-row]");
+        Assert.Equal("yesterday 19:00", row.QuerySelector(".na-when")!.TextContent);
+        Assert.Equal("Вечірня віньяса · how was it?", row.QuerySelector(".na-name")!.TextContent);
+        Assert.Equal("Reply", row.QuerySelector(".na-pill")!.TextContent);
+
+        row.QuerySelector("button.na-row")!.Click();
+
+        Assert.Same(item, pressed);
+    }
+
+    [Fact]
+    public void AReflectionRowAlone_IsNotTheEmptyState()
+    {
+        var cut = Render<NeedsActionBlock>(p => p
+            .Add(x => x.Rows, [])
+            .Add(x => x.ReflectionRows, [new FlowOS.Web.Feed.TrustReflectionFeedItem(Guid.NewGuid(), Guid.NewGuid(), "Хатха", "Студія", StudioClock.FromWallClock(StudioClock.Today.AddHours(8)))]));
+
+        Assert.Empty(cut.FindAll(".na-empty"));
+        Assert.Equal("1", cut.Find(".na-count").TextContent);
+        Assert.Equal("08:00", cut.Find("[data-testid=reflection-todo-row] .na-when").TextContent);
+    }
+
     [Fact]
     public void NoRows_FoldsToOneEmptyRow_AndNoList()
     {

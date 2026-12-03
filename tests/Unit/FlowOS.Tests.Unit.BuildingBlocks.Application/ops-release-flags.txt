@@ -17,6 +17,7 @@ Release.Attendance.WalkInUnmarkedItem
 Release.Scheduling.MinBookingsCancel
 Release.Attendance.SealedRosterCorrection
 Release.Feed.SoonBanner
+Release.Feed.ReflectionRow
 Release.Account.TelegramSignIn
 Release.Landing.Directions
 Release.Classes.Catalogue

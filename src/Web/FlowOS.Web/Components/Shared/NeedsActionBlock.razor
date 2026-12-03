@@ -16,7 +16,7 @@
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 <section class="na" aria-labelledby="na-title" data-testid="needs-action">
-    @if (Rows.Count == 0 && ProfileRows.Count == 0 && !PushRowShown && !_offer)
+    @if (Rows.Count == 0 && ProfileRows.Count == 0 && ReflectionRows.Count == 0 && !PushRowShown && !_offer)
     {
         <p class="na-empty" id="na-title">
             <span class="na-empty-ico" aria-hidden="true"><FlowIcon Name="check" Size="18" /></span>
@@ -26,7 +26,7 @@
     else
     {
         @* Board ActualStudent: the title at the left, the count at the right edge (12px, muted), one line under both. *@
-        <h2 class="na-title" id="na-title"><span>@Shared["Actual.Actions.Title"]</span><span class="na-count">@(Rows.Count + ProfileRows.Count + (PushRowShown ? 1 : 0) + (_offer ? 1 : 0))</span></h2>
+        <h2 class="na-title" id="na-title"><span>@Shared["Actual.Actions.Title"]</span><span class="na-count">@(Rows.Count + ProfileRows.Count + ReflectionRows.Count + (PushRowShown ? 1 : 0) + (_offer ? 1 : 0))</span></h2>
         <ul class="na-list">
             @if (PushRowShown)
             {
@@ -57,6 +57,21 @@
                             <span class="na-name na-name--whole">@Shared["Offline.Offer.Title"]</span>
                         </span>
                         <span class="na-pill">@Shared["Offline.Offer.Enable"]</span>
+                    </button>
+                </li>
+            }
+            @foreach (var reflection in ReflectionRows)
+            {
+                @* D20-T1 (#12046, board ActualReflect): «вчора 19:00 · Вечірня віньяса · як пройшло? · Відповісти» — the door to the sheet «Як пройшло?», while its window is open.
+                   An olive ring with ✓: the class is done, only the answer is asked. *@
+                <li class="na-reflect" data-testid="reflection-todo-row">
+                    <button type="button" class="na-row" @onclick="() => OnReflect.InvokeAsync(reflection)">
+                        <span class="na-disc na-disc--offer" aria-hidden="true"><span class="na-glyph">✓</span></span>
+                        <span class="na-what">
+                            <span class="na-when">@ReflectionWhen(reflection)</span>
+                            <span class="na-name">@(string.IsNullOrEmpty(reflection.ClassTitle) ? Shared["Actual.Reflect.Ask"].Value : $"{reflection.ClassTitle} · {Shared["Actual.Reflect.Ask"].Value}")</span>
+                        </span>
+                        <span class="na-pill">@Shared["Actual.Actions.Verb.Reply"]</span>
                     </button>
                 </li>
             }
@@ -277,6 +292,26 @@
             _ => null,
         };
         return role is null ? count : $"{count} · {role}";
+    }
+
+    /// D20-T1 (#12046): the classes whose reflection is still open, each a row «… · як пройшло?»; empty while the flag is off.
+    [Parameter] public IReadOnlyList<FlowOS.Web.Feed.TrustReflectionFeedItem> ReflectionRows { get; set; } = [];
+
+    /// The reflection row was pressed: the page opens the sheet «Як пройшло?» over the feed.
+    [Parameter] public EventCallback<FlowOS.Web.Feed.TrustReflectionFeedItem> OnReflect { get; set; }
+
+    // «19:00» today, «вчора 19:00» yesterday, otherwise the weekday — the start of the class (the seal time when the class could not be read).
+    private string ReflectionWhen(FlowOS.Web.Feed.TrustReflectionFeedItem item)
+    {
+        var local = StudioTime.ToDisplay(item.ClassStartsAt ?? item.SealedAt);
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var days = (StudioTime.Today - local.Date).Days;
+        return days switch
+        {
+            0 => local.ToString("HH:mm", culture),
+            1 => $"{Shared["Inbox.Time.Yesterday"].Value} {local.ToString("HH:mm", culture)}",
+            _ => local.ToString("ddd HH:mm", culture),
+        };
     }
 
     /// The row was pressed. The page decides where the action opens: a sheet on a phone, the panel on the right from 768 (D14-H6).

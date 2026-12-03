@@ -4691,6 +4691,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Actions.Verb.Reply" xml:space="preserve">
     <value>Reply</value>
   </data>
+  <data name="Actual.Reflect.Ask" xml:space="preserve">
+    <value>how was it?</value>
+  </data>
   <data name="InviteClass.Title" xml:space="preserve">
     <value>Invite to a class</value>
   </data>

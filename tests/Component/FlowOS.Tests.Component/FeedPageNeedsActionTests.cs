@@ -65,6 +65,33 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=needs-action]"));
     }
 
+    // D20-T1 (#12046, board ActualReflect): behind Release.Feed.ReflectionRow the door to «Як пройшло?» is a row of «Потребує дії», and the card leaves the stream.
+    private static TrustReflectionFeedItem Reflection() =>
+        new(Guid.NewGuid(), Guid.NewGuid(), "Вечірня віньяса", "Студія", StudioClock.FromWallClock(StudioClock.Today.AddHours(8)));
+
+    [Fact]
+    public void FlagOn_TheReflectionIsARowOfTheBlock_NotACardInTheStream()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedReflectionRow));
+
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, new StubActionItems([]), items: [Reflection()]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=reflection-todo-row]")));
+        Assert.Equal("1", cut.Find(".na-title .na-count").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".fc-trust-label"));
+    }
+
+    [Fact]
+    public void FlagOff_TheReflectionStaysACardInTheStream()
+    {
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, new StubActionItems([]), items: [Reflection()]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-trust-label")));
+        Assert.Empty(cut.FindAll("[data-testid=reflection-todo-row]"));
+        Assert.Single(cut.FindAll(".na-empty"));
+    }
+
     // «Джерело» (#9446, D13-N5 as amended 03.11): «Актуальне» draws it, all three on at rest, over the rows the cell already carries from the legs they came from.
     private static StudentFeedItemDto Row(string title, CalendarEventSource source, int days)
     {
