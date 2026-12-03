@@ -1373,6 +1373,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.BookingStuden
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Conversations.ConversationsAccountErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.TelegramAccountErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.MembershipsAccountErasureHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.PractitionerProfileAccountErasureHandler>();
+builder.Services.AddScoped<FlowOS.Modules.Practitioner.Application.Ports.IPractitionerPhotoFiles, FlowOS.Web.Practitioner.MediaPractitionerPhotoFiles>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerGiftWordsOnActivated>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerGiftWordsOnExpired>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerGiftWordsOnRefunded>();

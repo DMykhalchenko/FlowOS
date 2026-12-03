@@ -199,6 +199,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<SetPractitionerFlowOsCalendarHandler>();
         services.AddScoped<PreparePractitionerCalendarDeleteHandler>();
         services.AddScoped<CompletePractitionerCalendarDeleteHandler>();
+        services.AddScoped<ErasePractitionerProfileHandler>();
 
         services.AddScoped<IEmptinessProbe, PractitionerProfileEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, StudioCollaborationEmptinessProbe>();
