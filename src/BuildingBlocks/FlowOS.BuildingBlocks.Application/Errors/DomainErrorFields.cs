@@ -264,6 +264,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.HallRental.NotFound] = Names.General,
         [DomainErrorCodes.HallRental.NotPending] = Names.General,
         [DomainErrorCodes.HallRental.AlreadyTerminal] = Names.General,
+        [DomainErrorCodes.HallRental.WindowStarted] = Names.General,
         [DomainErrorCodes.HallRental.NotTheRequester] = Names.General,
 
         // #7422 — the hosting-request refusals a user can meet (DEC-249 D21-K1).
