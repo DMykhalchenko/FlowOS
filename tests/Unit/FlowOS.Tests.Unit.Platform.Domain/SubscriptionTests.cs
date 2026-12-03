@@ -1175,4 +1175,37 @@ public sealed class SubscriptionTests
         Assert.Null(sub.NextChargeAt);
         Assert.Throws<InvalidOperationException>(() => sub.SuspendByOperator(Now));
     }
+
+    [Fact]
+    public void SuspendByOperator_WhileAChargeIsInFlight_IsRefused_AndTheCallbackStillRenews()
+    {
+        var sub = WithCard();
+        sub.Activate(Now, Now.AddMonths(1));
+        sub.BeginCharge("order-1", BillingChargePurpose.Renewal, Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.SuspendByOperator(Now));
+
+        Assert.Equal("platform.subscription.charge_already_in_flight", ex.Message);
+        Assert.Equal(SubscriptionStatus.Active, sub.Status);
+        Assert.False(sub.SuspendedByOperator);
+        Assert.Equal("order-1", sub.PendingChargeOrderId);
+        sub.Renew(Now, Now.AddMonths(2), Now.AddMonths(2));
+        Assert.Null(sub.ChargeInitiatedAt);
+        sub.SuspendByOperator(Now);
+        Assert.Equal(SubscriptionStatus.Suspended, sub.Status);
+    }
+
+    [Fact]
+    public void SuspendByOperator_AfterAFailedChargeResolved_Suspends()
+    {
+        var sub = WithCard();
+        sub.Activate(Now, Now.AddMonths(1));
+        sub.BeginCharge("order-1", BillingChargePurpose.Renewal, Now);
+        sub.RecordChargeFailure(Now, Dunning);
+
+        sub.SuspendByOperator(Now);
+
+        Assert.Equal(SubscriptionStatus.Suspended, sub.Status);
+        Assert.True(sub.SuspendedByOperator);
+    }
 }
