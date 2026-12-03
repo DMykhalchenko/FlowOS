@@ -6267,6 +6267,10 @@
   <data name="EventOwner.NotesHint" xml:space="preserve">
     <value>нотатки бачите як ведучий</value>
   </data>
+  <data name="Roster.PhoneHidden" xml:space="preserve">
+    <value>номер приховано</value>
+    <comment>D52-X59/X59a — after a name another row of the roster repeats, when the viewer may not see that person's phone here (in place of «•• 45 67»).</comment>
+  </data>
   <data name="EventOwner.First" xml:space="preserve">
     <value>вперше</value>
   </data>

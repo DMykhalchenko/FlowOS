@@ -57,7 +57,9 @@ public sealed record ClassRosterRow(
     // The person's own face (FlowOSUser.AvatarRef, an opaque media key) when the client is linked to an account that has one.
     string? FaceRef = null,
     // #11736 — what the seat still owes when it has paid only part (then Payment is AwaitingPayment and PaidKopecks is what came in); 0 for a seat that owes nothing or has paid nothing.
-    long OwedKopecks = 0);
+    long OwedKopecks = 0,
+    // D52-X59/X59a — set only on a row whose name another row of this roster repeats: the phone tail by the viewer's phone rule, or «номер приховано».
+    NamesakeMark? Namesake = null);
 
 public sealed record ClassRosterQueueRow(int Position, Guid ClientId, string Name, string? FaceRef = null);
 
@@ -217,11 +219,55 @@ public sealed class ClassRosterClient : IClassRosterClient
                 PaidKopecks: null, Rows: [], Queue: [], Concealed: true, FewerThanMinimum: !disclosable);
         }
 
+        // Asked only of the rows a viewer is shown — a concealed class returned above without reading anyone's phone.
+        rows = await MarkNamesakesAsync(sp, tenant, viewer, rows, clients, cancellationToken).ConfigureAwait(false);
+
         return new ClassRosterView(
             role, slot.Capacity ?? 0, rows.Count, queue.Count,
             rows.Count(r => r.Payment == BookingPaymentMark.Paid),
             rows.Count(r => r.Payment == BookingPaymentMark.Membership),
             rows.Count(r => r.Payment == BookingPaymentMark.AwaitingPayment),
             paidKopecks, rows, queue);
+    }
+
+    // D52-X59/X59a — two rows with one name are told apart by the phone tail, and only by it: the rows nobody repeats are untouched, and no phone is read for them. The tail follows the SAME
+    // rule as the full number (HostPhoneRule), so a student who did not open the phone to this viewer shows no digits at all. A read that fails is «номер приховано», never the card's failure.
+    private static async Task<List<ClassRosterRow>> MarkNamesakesAsync(
+        IServiceProvider sp, TenantId tenant, PlatformActorId viewer, List<ClassRosterRow> rows,
+        IReadOnlyDictionary<Guid, FlowOS.Modules.CRM.Domain.Aggregates.Client> clients, CancellationToken cancellationToken)
+    {
+        var namesakes = Namesakes.Find([.. rows.Select(r => r.Name)]);
+        if (namesakes.Count == 0)
+            return rows;
+
+        var release = sp.GetRequiredService<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
+        var marked = new List<ClassRosterRow>(rows.Count);
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            if (!namesakes.Contains(i))
+            {
+                marked.Add(row);
+                continue;
+            }
+
+            string? tail = null;
+            if (clients.TryGetValue(row.ClientId, out var client) && !client.IsErased)
+            {
+                try
+                {
+                    var phone = await FlowOS.Web.CRM.HostPhoneRule.ForViewerAsync(sp, release, tenant, ClientDto.From(client), viewer, cancellationToken).ConfigureAwait(false);
+                    tail = phone is null ? null : FlowOS.Web.Account.PhoneClaimMasks.Tail(phone);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    tail = null;
+                }
+            }
+
+            marked.Add(row with { Namesake = new NamesakeMark(tail) });
+        }
+
+        return marked;
     }
 }

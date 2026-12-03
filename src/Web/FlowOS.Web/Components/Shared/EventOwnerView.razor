@@ -196,6 +196,11 @@
                 <span class="eov-row-tx eov-row-tx--pad">
                     <span class="eov-name">
                         @Named(row.Name)@(IsOwn(row) ? $" ({Localizer["EventOwner.You"].Value})" : string.Empty)
+                        @if (row.Namesake is { } namesake)
+                        {
+                            @* D52-X59/X59a (boards EventOwnerNamesakes, EventOwnerSoloNamesakes, EventDeskNamesakes) — only a name another row repeats: the phone tail, or «номер приховано». *@
+                            <span class="eov-namesake" data-testid="eov-namesake">@(namesake.PhoneTail ?? Localizer["Roster.PhoneHidden"].Value)</span>
+                        }
                         @if (row.FirstTime)
                         {
                             <span class="eov-badge eov-badge--first">@Localizer["EventOwner.First"]</span>

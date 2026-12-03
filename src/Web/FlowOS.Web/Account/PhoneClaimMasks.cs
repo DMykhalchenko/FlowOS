@@ -21,6 +21,14 @@ public static class PhoneClaimMasks
         return $"{shown}{new string(Dot, 3)}{email[at..]}";
     }
 
+    // D52-X59 — the namesake tail: «+380 67 111 45 67» → «•• 45 67», the last four digits in pairs, as Phone() ends. The input is free text (a CRM record or an account), so only its digits
+    // count; fewer than four is no tail at all (null), never a guess.
+    public static string? Tail(string phone)
+    {
+        var digits = new string([.. phone.Where(char.IsAsciiDigit)]);
+        return digits.Length < 4 ? null : $"{Dot}{Dot} {digits[^4..^2]} {digits[^2..]}";
+    }
+
     // +380671112233 → «+380 •• ••• 22 33»: the first three digits, the middle hidden, the last four in pairs.
     public static string Phone(AccountPhoneKey phone)
     {

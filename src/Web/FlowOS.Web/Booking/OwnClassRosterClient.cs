@@ -72,6 +72,7 @@ public sealed class OwnClassRosterClient : IOwnClassRosterClient
                     mark, Source: null, PaidKopecks: mark == BookingPaymentMark.Paid || owed > 0 ? kopecks : 0, FaceRef: faces.GetValueOrDefault(e.ParticipantActorId), OwedKopecks: owed);
             })
             .ToList();
+        rows = await MarkNamesakesAsync(sp, viewer, rows).ConfigureAwait(false);
         var queue = hall.Waiting
             .Select(w => new ClassRosterQueueRow(w.Position, w.Actor, NameOf(w.Actor), faces.GetValueOrDefault(w.Actor)))
             .ToList();
@@ -80,6 +81,40 @@ public sealed class OwnClassRosterClient : IOwnClassRosterClient
             ClassRosterRole.LeaderAndSpace, slot.Capacity ?? 0, rows.Count, queue.Count,
             Paid: rows.Count(r => r.Payment == BookingPaymentMark.Paid), OnMembership: 0, Awaiting: rows.Count(r => r.Payment == BookingPaymentMark.AwaitingPayment),
             PaidKopecks: priced ? rows.Sum(r => r.PaidKopecks) : null, rows, queue);
+    }
+
+    // D52-X59/X59a — on her own class two people with one profile name are told apart by the phone tail. A row here is a person, not a space's record (its ClientId is the actor), so the
+    // teacher's rule decides it (HostPhoneRule.TeacherAsync, the same as her «Подзвонити» on the student's card): no open edge or no share is «номер приховано».
+    private static async Task<List<ClassRosterRow>> MarkNamesakesAsync(IServiceProvider sp, PlatformActorId viewer, List<ClassRosterRow> rows)
+    {
+        var namesakes = Namesakes.Find([.. rows.Select(r => r.Name)]);
+        if (namesakes.Count == 0)
+            return rows;
+
+        var marked = new List<ClassRosterRow>(rows.Count);
+        for (var i = 0; i < rows.Count; i++)
+        {
+            if (!namesakes.Contains(i))
+            {
+                marked.Add(rows[i]);
+                continue;
+            }
+
+            string? tail;
+            try
+            {
+                var phone = await FlowOS.Web.CRM.HostPhoneRule.TeacherAsync(sp, viewer, new PlatformActorId(rows[i].ClientId)).ConfigureAwait(false);
+                tail = phone is null ? null : FlowOS.Web.Account.PhoneClaimMasks.Tail(phone);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                tail = null;
+            }
+
+            marked.Add(rows[i] with { Namesake = new NamesakeMark(tail) });
+        }
+
+        return marked;
     }
 
     // Waiting is in queue order, each with their OWN position — the one they are shown themselves, so a place held by somebody not listed here leaves a gap.
