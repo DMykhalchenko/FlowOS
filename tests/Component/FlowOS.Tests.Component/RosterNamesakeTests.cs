@@ -69,6 +69,34 @@ public sealed class RosterNamesakeTests : FlowOSTestContext
         Assert.Equal([0, 2, 3, 4], found.Order());
     }
 
+    // A name typed with a tab or a no-break space between its words is the same name to the eye, so it is the same name here (review of #12106).
+    [Fact]
+    public void ANameWithATabOrANoBreakSpace_IsTheSameNameAsWithASpace()
+    {
+        var found = Namesakes.Find(["Марія\tКоваль", "Марія\u00A0Коваль", "Марія Коваль", "Марія Ковальчук"]);
+
+        Assert.Equal([0, 1, 2], found.Order());
+    }
+
+    // «Хто прийшов» (board AttendNamesakes): the tail after a repeated name, «number hidden» for the other, and the switch names the person WITH the difference, so a screen reader can
+    // tell the two «Марія» apart as well; a unique name keeps its plain label. The same in a class that is over (AttendSealed: the list in correction).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WhoCame_DrawsTheTailOrHidden_AfterARepeatedName_AndPutsItInTheSwitchName(bool correctingAClassThatIsOver)
+    {
+        RosterRowDto Student(string name, NamesakeMark? mark) =>
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), name, FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present, Namesake: mark);
+        var rows = new[] { Student("Марія", new NamesakeMark("•• 45 67")), Student("Марія", new NamesakeMark(null)), Student("Анна Шевчук", null) };
+
+        var cut = Render<WhoCameList>(p => p.Add(c => c.Rows, rows).Add(c => c.NameOf, r => r.DisplayName).Add(c => c.Correcting, correctingAClassThatIsOver));
+
+        var marks = cut.FindAll("[data-testid=wcl-namesake]");
+        Assert.Equal(["•• 45 67", "number hidden"], marks.Select(m => m.TextContent));
+        var labels = cut.FindAll(".wcl-row [role=switch]").Select(s => s.GetAttribute("aria-label")).ToList();
+        Assert.Equal(["Марія, •• 45 67: present", "Марія, number hidden: present", "Анна Шевчук: present"], labels);
+    }
+
     [Fact]
     public void AnEmptyName_IsNoOnesNamesake()
     {

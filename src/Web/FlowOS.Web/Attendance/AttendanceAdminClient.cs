@@ -43,7 +43,9 @@ public interface IAttendanceAdminClient
 
     // #2278 — the roster-confirm surface (ClassConductSheet): host/teacher/student rows joined from
     // the occurrence's parts, booking roster, and instructor/client display names.
-    Task<RosterDto> GetRosterForSlotAsync(Guid tenantId, Guid slotId, CancellationToken cancellationToken);
+    // D52-X59 — `viewerActorId` is the person looking at «Хто прийшов»: given, two rows with one name carry the phone tail by THAT viewer's phone rule (HostPhoneRule); null (a payment
+    // read that draws no names) marks nothing and reads no phone.
+    Task<RosterDto> GetRosterForSlotAsync(Guid tenantId, Guid slotId, CancellationToken cancellationToken, Guid? viewerActorId = null);
 
     // #6460 — the checkout picker's batch roster-state check: which of these occurrences are Sealed (a
     // dead end — a sealed roster refuses any retroactive attach) versus never opened at all (a slot absent
@@ -307,7 +309,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
             && await MayConductAsync(sp.GetRequiredService<ITenantHostResolver>(), tenant, occurrence.Conductor, actor, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<RosterDto> GetRosterForSlotAsync(Guid tenantId, Guid slotId, CancellationToken cancellationToken)
+    public async Task<RosterDto> GetRosterForSlotAsync(Guid tenantId, Guid slotId, CancellationToken cancellationToken, Guid? viewerActorId = null)
     {
         var tenant = new TenantId(tenantId);
 
@@ -415,10 +417,13 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         // a person (ADR-0016, #2719).
         var bookedActorIds = students.Select(s => s.ActorId).ToHashSet();
         var mergedBookingIds = new HashSet<Guid>();
+        var surrogates = new HashSet<Guid>();
         foreach (var part in occurrence.Parts.Where(p =>
                      p.Role == ActRole.Student && p.Subject is { } s && !bookedActorIds.Contains(s)))
         {
             var actorId = part.Subject!.Value;
+            if (!part.IsPlatformRooted)
+                surrogates.Add(actorId);
             // #6365 — DEC-057's surrogate walk-in carries a CRM ClientId as its Subject, never a
             // PlatformActorId: GetClientByActorAsync looks for a client LINKED to that actor and can
             // never match one, so every anonymous visitor rendered as an unresolvable walk-in (found live).
@@ -475,8 +480,55 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
             .GetManyAsync([.. rows.Where(r => r.ActorId is not null).Select(r => new PlatformActorId(r.ActorId!.Value)).Distinct()], cancellationToken)
             .ConfigureAwait(false);
         var withFaces = rows.Select(r => r.ActorId is { } id && faces.TryGetValue(id, out var face) ? r with { AvatarRef = face } : r).ToList();
+        if (viewerActorId is { } viewer)
+            withFaces = await MarkNamesakesAsync(scope.ServiceProvider, tenant, new PlatformActorId(viewer), withFaces, surrogates, cancellationToken).ConfigureAwait(false);
 
         return new RosterDto(state, occurrence.OccurrenceId, withFaces, stillUnlinked, unlinkedTeacherName, practitionerInHall, occurrence.CorrectionWindowEndsAt);
+    }
+
+    // D52-X59/X59a (board AttendNamesakes) — the rows of «Хто прийшов» (the students with a subject, the set the sheet draws) that repeat a name carry the phone tail by the viewer's rule,
+    // the same one as the client card's «Подзвонити»: a person's row is read through the space's record LINKED to them, a surrogate walk-in's (DEC-057: its subject IS the CRM client) through
+    // that record itself — never passed to the rule as an actor. A person with no record here is judged by the teacher's rule alone, which never reaches past their own consent. Unique
+    // names read no phone at all, and a failed read is «номер приховано», never the roster's failure.
+    private async Task<List<RosterRowDto>> MarkNamesakesAsync(
+        IServiceProvider sp, TenantId tenant, PlatformActorId viewer, List<RosterRowDto> rows, IReadOnlySet<Guid> surrogates, CancellationToken cancellationToken)
+    {
+        var drawn = rows.Select((r, i) => (r, i)).Where(x => x.r.Role == ActRole.Student && x.r.ActorId is not null).ToList();
+        var namesakes = Namesakes.Find([.. drawn.Select(x => x.r.DisplayName)]);
+        if (namesakes.Count == 0)
+            return rows;
+
+        var release = sp.GetRequiredService<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
+        var marked = rows.ToList();
+        foreach (var at in namesakes)
+        {
+            var (row, index) = drawn[at];
+            var subject = row.ActorId!.Value;
+            string? tail = null;
+            try
+            {
+                var surrogate = surrogates.Contains(subject);
+                var client = surrogate
+                    ? await _crmClient.GetClientAsync(tenant, subject, cancellationToken).ConfigureAwait(false)
+                    : await _crmClient.GetClientByActorAsync(tenant, subject, cancellationToken).ConfigureAwait(false);
+                var phone = client switch
+                {
+                    { IsErased: true } => null,
+                    { } record => await HostPhoneRule.ForViewerAsync(sp, release, tenant, record, viewer, cancellationToken).ConfigureAwait(false),
+                    null when !surrogate => await HostPhoneRule.TeacherAsync(sp, viewer, new PlatformActorId(subject), cancellationToken).ConfigureAwait(false),
+                    null => null,
+                };
+                tail = phone is null ? null : FlowOS.Web.Account.PhoneClaimMasks.Tail(phone);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "Roster namesake tail for a row of tenant {TenantId} could not be read; shown as «номер приховано».", tenant.Value);
+            }
+
+            marked[index] = row with { Namesake = new NamesakeMark(tail) };
+        }
+
+        return marked;
     }
 
     public async Task<IReadOnlyDictionary<Guid, OccurrenceStatus>> GetOccurrenceStatusesForSlotsAsync(
@@ -1042,7 +1094,9 @@ public sealed record RosterRowDto(
     Guid? BookingId = null,
     string? AvatarRef = null,
     // DEC-390 — the act.* key saying why a sealed class's row cannot be corrected; null when it can (or the class is not sealed).
-    string? CorrectionLock = null)
+    string? CorrectionLock = null,
+    // D52-X59 — set only when another drawn row repeats this one's name: the phone tail, or null for «номер приховано».
+    NamesakeMark? Namesake = null)
 {
     // DEC-148 rule 2 — once the conductor asked a walk-in to pay, money may land on its order at any moment, so
     // the part is not removable (act.walk_in_with_own_payment_not_removable); the surface must not offer a key

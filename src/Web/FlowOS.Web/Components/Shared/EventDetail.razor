@@ -5600,7 +5600,7 @@ else if (payOptions.Length == 1)
         if (_model is null) return;
         _conductLoading = true;
         StateHasChanged();
-        _roster = await AttendanceClient.GetRosterForSlotAsync(_model.TenantId!.Value, SlotId, CancellationToken.None);
+        _roster = await AttendanceClient.GetRosterForSlotAsync(_model.TenantId!.Value, SlotId, CancellationToken.None, _actor?.Value);
         _room = _model.IsOnline && _actor is { } roomViewer
             ? await Client.GetOnlineRoomAsync(SlotId, roomViewer, CancellationToken.None)
             : null;
