@@ -110,7 +110,8 @@ internal sealed class TrustReflectionFeedSource
                 r.Recap?.Title ?? r.Door.Discipline ?? string.Empty,
                 r.Recap?.StudioName ?? string.Empty,
                 r.Door.SealedAt,
-                r.Recap?.InstructorActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null))
+                r.Recap?.InstructorActorId is { } actorId && faces.TryGetValue(actorId, out var face) ? face : null,
+                r.Recap?.StartUtc))
             .ToList();
     }
 

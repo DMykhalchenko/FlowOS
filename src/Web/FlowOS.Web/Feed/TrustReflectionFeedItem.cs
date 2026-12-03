@@ -22,7 +22,9 @@ public sealed record TrustReflectionFeedItem(
     string ClassTitle,
     string StudioName,
     DateTimeOffset SealedAt,
-    string? FaceRef = null) : IEventFeedItem
+    string? FaceRef = null,
+    // D20-T1 (#12046): the row in «Потребує дії» names the class by the time it STARTED («вчора 19:00»); null when the class could not be read.
+    DateTimeOffset? ClassStartsAt = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => OccurrenceId;
     string IFeedItem.Title => ClassTitle;

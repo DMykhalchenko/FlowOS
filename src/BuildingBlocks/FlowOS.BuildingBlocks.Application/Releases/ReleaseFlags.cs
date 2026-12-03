@@ -91,6 +91,15 @@ public static class ReleaseFlags
         purpose: "The one-line class row (#7315, D13-R1…R7) in place of the person-focus row for a class. Dark until the row, its alerts and the calendar "
             + "day list are built and verified on staging with the real action; then the old row goes with the flag.");
 
+    /// <summary>The door to the sheet «Як пройшло?» as a row of «Потребує дії» (D20-T1, board ActualReflect, #12046): «вчора 19:00 · Вечірня віньяса · як пройшло? ·
+    /// Відповісти», in place of the trust card in the stream. Dark until the row is verified on staging with the real action; then the card goes with the flag.</summary>
+    public static readonly ReleaseFlag FeedReflectionRow = new(
+        name: "Release.Feed.ReflectionRow",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The D20-T1 row «… · як пройшло? · Відповісти» in «Потребує дії» (#12046, board ActualReflect) in place of the trust card in the stream. "
+            + "Dark in production until it is verified on staging with the real action and the owner says so; then the card goes with the flag.");
+
     /// <summary>The notice to the people booked into a class when its time, place or price changes (#8129, owner 2026-10-20): in-app and a MANDATORY e-mail, once per edit.
     /// It reaches real people and cannot be unsubscribed from, and the edit that triggers it comes from the wizard AND from the flat form, so the event wizard's own flag
     /// does not hold it back. It merges dark: the wording is a draft the owner edits and the rendered letter is read on staging first (its mail goes to the sink there,
@@ -346,5 +355,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The owner's reward rules (#6274, DEC-369): the page «Нагороди», its menu row, the rule editor and the rewards of «Навчання». Dark in production until the whole path is walked on staging; then the flag goes.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules];
 }

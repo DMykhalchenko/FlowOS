@@ -229,7 +229,7 @@
         }
         @if (_actionsLoaded)
         {
-            <NeedsActionBlock Rows="NeedsActionRows" ProfileRows="_profileReminders" OnOpen="OpenActionAsync" ActorId="@(ViewFacet == AppFacet.Student ? _actorId?.Value : null)" />
+            <NeedsActionBlock Rows="NeedsActionRows" ProfileRows="_profileReminders" ReflectionRows="_reflectionRows" OnReflect="(TrustReflectionFeedItem r) => OpenItem(r)" OnOpen="OpenActionAsync" ActorId="@(ViewFacet == AppFacet.Student ? _actorId?.Value : null)" />
         }
 
         @* The sheets of a row of «Потребує дії» — an unpaid booking (board ActualHostUnpaidSheet), a teacher's invitation (StudentInviteReceive), a studio's hosting request (HostingRequest) — are the host's (#7350). *@
@@ -1602,6 +1602,7 @@
     public Guid? RequestedClose { get; set; }
 
     private Guid? _reflectionSheet;
+    private IReadOnlyList<TrustReflectionFeedItem> _reflectionRows = [];
     private Guid? _reflectionHonoured;
 
     private void CloseReflectionSheet()
@@ -3424,6 +3425,16 @@
                 && (await _active.Loader(now.AddYears(-10), now.AddYears(1))).Count == 0;
             if (generation != _loadGeneration)
                 return;
+            // D20-T1 (#12046, board ActualReflect): behind the flag, the door to «Як пройшло?» is a row of «Потребує дії», not a card in the stream.
+            if (_active.Id == FeedGroupPolicy.ActualId && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedReflectionRow))
+            {
+                _reflectionRows = [.. items.OfType<TrustReflectionFeedItem>()];
+                items = [.. items.Where(i => i is not TrustReflectionFeedItem)];
+            }
+            else
+            {
+                _reflectionRows = [];
+            }
             // #6833 — Актуальне is nearest-first (owner ruling): what is running or pending a reflection, then
             //   what is soonest, the farthest last.
             _items = _active.Id == FeedGroupPolicy.ActualId
