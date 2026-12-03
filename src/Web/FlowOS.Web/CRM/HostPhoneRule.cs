@@ -26,15 +26,15 @@ internal static class HostPhoneRule
             return host ? Present(client.Phone) : null;
 
         return host
-            ? await SpaceAsync(sp, release, client, new PlatformActorId(linked)).ConfigureAwait(false)
-            : await TeacherAsync(sp, viewer, new PlatformActorId(linked)).ConfigureAwait(false);
+            ? await SpaceAsync(sp, release, client, new PlatformActorId(linked), ct).ConfigureAwait(false)
+            : await TeacherAsync(sp, viewer, new PlatformActorId(linked), ct).ConfigureAwait(false);
     }
 
     // DEC-032: the space whose client this is sees the phone from ITS OWN record, whatever the student shared with teachers — DEC-391 changed the rule for teachers only (#11044: the edge a space
     // owner never has hid 18 of 21 phones on prod). D52-V1 (flag on): a space reads what the student shares with spaces — the account's phone, or the record's copy of it — and ALWAYS the number
     // the space typed itself, which is its own data. So switching the share off takes away the account's number, never the space's own. Flag off: the record's phone, as #11044 left it. The
     // caller has already proved the viewer the space's owner or administrator and the client its linked client, so nothing here widens beyond the person's own consent.
-    public static async Task<string?> SpaceAsync(IServiceProvider sp, IReleaseFlagGate release, ClientDto client, PlatformActorId student)
+    public static async Task<string?> SpaceAsync(IServiceProvider sp, IReleaseFlagGate release, ClientDto client, PlatformActorId student, CancellationToken ct)
     {
         var record = Present(client.Phone);
         if (!release.IsEnabled(ReleaseFlags.AccountSpaceContactSharing))
@@ -44,7 +44,7 @@ internal static class HostPhoneRule
             return record;
 
         var permission = await sp.GetRequiredService<GetStudentContactForSpaceHandler>()
-            .HandleAsync(new GetStudentContactForSpaceQuery(student), CancellationToken.None).ConfigureAwait(false);
+            .HandleAsync(new GetStudentContactForSpaceQuery(student), ct).ConfigureAwait(false);
         if (!permission.Phone)
             return null;
 
@@ -53,10 +53,10 @@ internal static class HostPhoneRule
 
     // The student shares the phone, the viewer holds an OPEN edge to them (and this edge's override leaves it on), and the account HAS a phone — the same three conditions the student's own
     // «Мої викладачі» sheet uses. A viewer with no edge to the person gets nothing: never a wider answer than the student gave.
-    public static async Task<string?> TeacherAsync(IServiceProvider sp, PlatformActorId viewer, PlatformActorId student)
+    public static async Task<string?> TeacherAsync(IServiceProvider sp, PlatformActorId viewer, PlatformActorId student, CancellationToken ct)
     {
         var permission = await sp.GetRequiredService<GetStudentContactForTeacherHandler>()
-            .HandleAsync(new GetStudentContactForTeacherQuery(viewer, student), CancellationToken.None).ConfigureAwait(false);
+            .HandleAsync(new GetStudentContactForTeacherQuery(viewer, student), ct).ConfigureAwait(false);
         return permission.Phone ? await AccountPhoneAsync(sp, student).ConfigureAwait(false) : null;
     }
 

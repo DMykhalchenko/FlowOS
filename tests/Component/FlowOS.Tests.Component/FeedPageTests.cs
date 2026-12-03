@@ -1774,7 +1774,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<FlowOS.Web.Attendance.SealOccurrenceResult> SealOccurrenceForSlotAsync(Guid tenantId, Guid slotId, Guid sealedByActorId, CancellationToken ct)
             => throw new NotSupportedException();
-        public Task<FlowOS.Web.Attendance.RosterDto> GetRosterForSlotAsync(Guid tenantId, Guid slotId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.RosterDto> GetRosterForSlotAsync(Guid tenantId, Guid slotId, CancellationToken ct, Guid? viewerActorId = null)
             => throw new NotSupportedException();
         public Task<IReadOnlyDictionary<Guid, FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus>> GetOccurrenceStatusesForSlotsAsync(
             Guid tenantId, IReadOnlyCollection<Guid> slotIds, CancellationToken ct)

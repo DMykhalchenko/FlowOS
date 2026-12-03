@@ -6386,7 +6386,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public int RecordTeacherPresentCalls { get; private set; }
         public int RecordPartNotFulfilledCalls { get; private set; }
 
-        public Task<FlowOS.Web.Attendance.RosterDto> GetRosterForSlotAsync(Guid tenantId, Guid slotId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.RosterDto> GetRosterForSlotAsync(Guid tenantId, Guid slotId, CancellationToken ct, Guid? viewerActorId = null)
         {
             GetRosterCalls++;
             return Task.FromResult(NextRoster);
