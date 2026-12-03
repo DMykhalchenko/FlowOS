@@ -52,6 +52,7 @@ public sealed class EfConversationRepository : IConversationRepository
         var platform = ConversationParty.Platform;
         return await _db.Conversations
             .Where(c => c.PartyB == platform)
+            .Where(c => _db.Messages.Any(m => m.ConversationId == c.Id && m.Kind == MessageKind.Regular))
             .OrderByDescending(c => c.LastMessageAt ?? c.StartedAt)
             .ThenByDescending(c => c.Id)
             .Take(take)
@@ -74,7 +75,7 @@ public sealed class EfConversationRepository : IConversationRepository
         var platform = ConversationParty.Platform;
         var ids = conversations.ToList();
         var written = await _db.Messages
-            .Where(m => ids.Contains(m.ConversationId) && m.OnBehalfOf == platform)
+            .Where(m => ids.Contains(m.ConversationId) && m.OnBehalfOf == platform && m.Kind == MessageKind.Regular)
             .Select(m => m.ConversationId)
             .Distinct()
             // order-free: a set of ids, tested for membership and never shown as a list
@@ -137,8 +138,16 @@ public sealed class EfConversationRepository : IConversationRepository
         return [.. hits.Select(h => new MessageCursor(h.SentAt, h.Id))];
     }
 
-    public async Task<IReadOnlyDictionary<ConversationId, Message>> GetLastMessagesAsync(
-        IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken)
+    public Task<IReadOnlyDictionary<ConversationId, Message>> GetLastMessagesAsync(
+        IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken) =>
+        LastMessagesAsync(conversations, exchangedOnly: false, cancellationToken);
+
+    public Task<IReadOnlyDictionary<ConversationId, Message>> GetLastExchangedMessagesAsync(
+        IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken) =>
+        LastMessagesAsync(conversations, exchangedOnly: true, cancellationToken);
+
+    private async Task<IReadOnlyDictionary<ConversationId, Message>> LastMessagesAsync(
+        IReadOnlyCollection<ConversationId> conversations, bool exchangedOnly, CancellationToken cancellationToken)
     {
         if (conversations.Count == 0)
             return new Dictionary<ConversationId, Message>();
@@ -146,12 +155,15 @@ public sealed class EfConversationRepository : IConversationRepository
         // One row per conversation, the newest by (sent_at, id) — the order of ix_messages_conversation_page — so a list of fifty
         // costs one query and not fifty. DISTINCT ON is PostgreSQL's own shape for «the first row of each group».
         var ids = conversations.Select(c => c.Value).ToArray();
+        // The kind is stored by name (ConversationsDbContext); a welcome is no exchange (D52-X60).
+        var regular = nameof(MessageKind.Regular);
         var rows = await _db.Messages
             .FromSql(
                 $"""
                  SELECT DISTINCT ON (conversation_id) *
                  FROM conversations.messages
                  WHERE conversation_id = ANY({ids})
+                   AND (NOT {exchangedOnly} OR kind = {regular})
                  ORDER BY conversation_id, sent_at DESC, id DESC
                  """)
             .AsNoTracking()

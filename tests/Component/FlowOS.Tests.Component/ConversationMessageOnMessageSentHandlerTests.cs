@@ -32,11 +32,31 @@ public sealed class ConversationMessageOnMessageSentHandlerTests
     private void Listen(LiveSignalScope scope) =>
         _broker.Subscribe(scope, s => { _heard.Add((scope, s)); return Task.CompletedTask; });
 
-    private static OutboxMessage Sent(PlatformActorId author, ConversationParty onBehalfOf, ConversationParty recipient) => OutboxMessage.For(
+    private static readonly DateTimeOffset At = new(2026, 12, 3, 12, 0, 0, TimeSpan.Zero);
+
+    private static OutboxMessage Sent(
+        PlatformActorId author, ConversationParty onBehalfOf, ConversationParty recipient, MessageKind kind = MessageKind.Regular) => OutboxMessage.For(
         null,
         typeof(MessageSent).FullName!,
-        JsonSerializer.Serialize(new MessageSent(Conversation, MessageId.New(), author, onBehalfOf, recipient, DateTimeOffset.UtcNow)),
-        DateTimeOffset.UtcNow);
+        JsonSerializer.Serialize(new MessageSent(Conversation, MessageId.New(), author, onBehalfOf, recipient, At, Kind: kind)),
+        At);
+
+    // D52-X60: no signal for the founder's welcome, so the unread count it adds rings no sound; an ordinary message of the founder, in the same
+    // run, signals the person and the founder — so the silence is the welcome's, not the handler's.
+    [Theory]
+    [InlineData(MessageKind.WelcomeStudent)]
+    [InlineData(MessageKind.WelcomeTeaching)]
+    public async Task TheFoundersWelcome_SignalsNobody_WhileAnOrdinaryMessageOfTheFounderDoes(MessageKind welcome)
+    {
+        Listen(LiveSignalScope.ForActor(Student));
+        Listen(LiveSignalScope.ForActor(Teacher));
+
+        await Handler().HandleAsync(Sent(Teacher, ConversationParty.Platform, ConversationParty.Person(Student), welcome), default);
+        Assert.Empty(_heard);
+
+        await Handler().HandleAsync(Sent(Teacher, ConversationParty.Platform, ConversationParty.Person(Student)), default);
+        Assert.Equal(2, _heard.Count);
+    }
 
     [Fact]
     public void ItReadsTheEventThatSaysAMessageWasSent() =>

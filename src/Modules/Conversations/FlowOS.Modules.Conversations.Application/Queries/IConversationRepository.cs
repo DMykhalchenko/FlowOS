@@ -24,7 +24,8 @@ public interface IConversationRepository
     Task<IReadOnlyList<Conversation>> ListForParticipantAsync(ConversationParty participant, int skip, int take, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The newest <paramref name="take"/> support threads (one side is the platform), most recently active first. **Not scoped to a participant** — it is the operator's read
+    /// The newest <paramref name="take"/> support threads (one side is the platform) that hold at least one message that is not a welcome (D52-X60: a thread the
+    /// founder only welcomed is nobody's request and takes no place in the window), most recently active first. **Not scoped to a participant** — it is the operator's read
     /// (D52-X41): the caller is a Platform handler that has checked the role, and never a person's or a space's door.
     /// </summary>
     Task<IReadOnlyList<Conversation>> ListSupportAsync(int take, CancellationToken cancellationToken);
@@ -32,7 +33,7 @@ public interface IConversationRepository
     /// <summary>A support thread by id alone, or null when there is none or the conversation is not a support one. The operator's read, like <see cref="ListSupportAsync"/>.</summary>
     Task<Conversation?> FindSupportAsync(ConversationId id, CancellationToken cancellationToken);
 
-    /// <summary>Which of these conversations hold at least one message written on behalf of the platform — one query, for the queue's «new» state.</summary>
+    /// <summary>Which of these conversations hold at least one message written on behalf of the platform that is not a welcome — one query, for the queue's «new» state (a welcome is not the platform's answer, D52-X60).</summary>
     Task<IReadOnlySet<ConversationId>> GetPlatformWrittenAsync(IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken);
 
     /// <summary>A page of messages, newest first, strictly older than the <paramref name="before"/> cursor when given.</summary>
@@ -57,6 +58,13 @@ public interface IConversationRepository
     /// </para>
     /// </summary>
     Task<IReadOnlyDictionary<ConversationId, Message>> GetLastMessagesAsync(
+        IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// As <see cref="GetLastMessagesAsync"/>, with the welcomes left out (D52-X60): the operator's queue reads the exchange, so a second welcome that arrives after
+    /// the person wrote does not make the thread read as answered. A conversation with only welcomes is absent. Not scoped to a reader either: the operator's read.
+    /// </summary>
+    Task<IReadOnlyDictionary<ConversationId, Message>> GetLastExchangedMessagesAsync(
         IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken);
 
     /// <summary>

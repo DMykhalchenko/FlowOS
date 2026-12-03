@@ -13,7 +13,10 @@ public sealed record GetMessagesQuery(
     MessageCursor? Before = null,
     int Take = 50);
 
-/// <summary>A message as the conversation shows it: the author is always present, and on behalf of whom it was written.</summary>
+/// <summary>
+/// A message as the conversation shows it: the author is always present, and on behalf of whom it was written. <see cref="Kind"/> tells a screen the founder's welcome
+/// (D52-X60), which it draws without an author line.
+/// </summary>
 public sealed record MessageView(
     MessageId Id,
     PlatformActorId Author,
@@ -21,7 +24,8 @@ public sealed record MessageView(
     string Text,
     DateTimeOffset SentAt,
     bool IsRedacted = false,
-    MessageContext? Context = null)
+    MessageContext? Context = null,
+    MessageKind Kind = MessageKind.Regular)
 {
     /// <summary>The cursor of the next (older) page when this is the last message of a page.</summary>
     public MessageCursor Cursor => new(SentAt, Id);
@@ -55,7 +59,7 @@ public sealed class GetMessagesHandler
             .ConfigureAwait(false);
 
         return messages
-            .Select(m => new MessageView(m.Id, m.Author, m.OnBehalfOf, m.Text, m.SentAt, m.IsRedacted, m.Context))
+            .Select(m => new MessageView(m.Id, m.Author, m.OnBehalfOf, m.Text, m.SentAt, m.IsRedacted, m.Context, m.Kind))
             .ToList();
     }
 }

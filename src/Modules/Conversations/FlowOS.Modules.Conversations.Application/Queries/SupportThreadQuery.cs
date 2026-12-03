@@ -35,12 +35,14 @@ public sealed class SupportThreadHandler
             .ConfigureAwait(false);
         var messages = newestFirst
             .OrderBy(m => m.SentAt).ThenBy(m => m.Id.Value)
-            .Select(m => new MessageView(m.Id, m.Author, m.OnBehalfOf, m.Text, m.SentAt, m.IsRedacted, m.Context))
+            .Select(m => new MessageView(m.Id, m.Author, m.OnBehalfOf, m.Text, m.SentAt, m.IsRedacted, m.Context, m.Kind))
             .ToList();
+        // D52-X60: the operator sees the welcome — it is what the person answers — but the state is read off the exchange, as the queue reads it.
+        var exchanged = messages.Where(m => !m.Kind.IsWelcome()).ToList();
 
         var counterpart = thread.PartyA.IsPlatform ? thread.PartyB : thread.PartyA;
-        var lastFromPlatform = messages.Count > 0 && messages[^1].OnBehalfOf.IsPlatform;
-        var platformWrote = messages.Any(m => m.OnBehalfOf.IsPlatform);
+        var lastFromPlatform = exchanged.Count > 0 && exchanged[^1].OnBehalfOf.IsPlatform;
+        var platformWrote = exchanged.Any(m => m.OnBehalfOf.IsPlatform);
         return new SupportThreadView(
             thread.Id,
             counterpart.Kind,

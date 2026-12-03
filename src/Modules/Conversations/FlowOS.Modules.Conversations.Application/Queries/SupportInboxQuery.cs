@@ -64,7 +64,8 @@ public sealed class SupportInboxHandler
     {
         var threads = await _conversations.ListSupportAsync(Window, cancellationToken).ConfigureAwait(false);
         var ids = threads.Select(t => t.Id).ToList();
-        var last = await _conversations.GetLastMessagesAsync(ids, cancellationToken).ConfigureAwait(false);
+        // D52-X60: the queue reads the exchange — the founder's welcome is neither a request nor the platform's answer.
+        var last = await _conversations.GetLastExchangedMessagesAsync(ids, cancellationToken).ConfigureAwait(false);
         var answered = await _conversations.GetPlatformWrittenAsync(ids, cancellationToken).ConfigureAwait(false);
 
         var rows = new List<SupportInboxRow>(threads.Count);
