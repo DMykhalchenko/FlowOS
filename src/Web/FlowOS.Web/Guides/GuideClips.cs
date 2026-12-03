@@ -20,6 +20,7 @@ public static class GuideClips
         "h3-sell-membership",
         "h3-record-payment",
         "h4-add-instructor",
+        "s1-student-books",
     };
 
     public static string Video(string clip) => $"/media/guides/{clip}.mp4";
