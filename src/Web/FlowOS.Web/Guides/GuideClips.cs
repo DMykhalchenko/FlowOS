@@ -13,6 +13,10 @@ public static class GuideClips
         "h1-add-space",
         "h2-rental-rules",
         "h2-confirm-request",
+        "t2-create-class",
+        "t2-share-class",
+        "t3-create-series",
+        "t6-invite-student",
     };
 
     public static string Video(string clip) => $"/media/guides/{clip}.mp4";
