@@ -6264,6 +6264,10 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventOwner.NotesHint" xml:space="preserve">
     <value>you see the notes as the leader</value>
   </data>
+  <data name="Roster.PhoneHidden" xml:space="preserve">
+    <value>number hidden</value>
+    <comment>D52-X59/X59a — after a name another row of the roster repeats, when the viewer may not see that person's phone here (in place of «•• 45 67»).</comment>
+  </data>
   <data name="EventOwner.First" xml:space="preserve">
     <value>first time</value>
   </data>
