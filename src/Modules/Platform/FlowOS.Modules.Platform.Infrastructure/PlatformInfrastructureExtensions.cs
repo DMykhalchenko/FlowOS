@@ -225,6 +225,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<EnsureAccountDeletionRequestedHandler>();
         services.AddScoped<AdvancePrivacyRequestStepHandler>();
         services.AddScoped<EraseDeletedAccountHandler>();
+        services.AddScoped<ErasePersonBillingMethodsHandler>();
         services.AddScoped<CancelMyPrivacyRequestHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Merges.NotifyMergeSurvivorHandler>();
         services.AddScoped<GetMyPrivacyRequestsQueryHandler>();

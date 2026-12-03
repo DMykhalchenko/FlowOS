@@ -160,6 +160,7 @@ public sealed class ReconcileBillingWebhookProviderAgnosticTests
 
     private sealed class StubMethodRepository : IBillingPaymentMethodRepository
     {
+        public Task<IReadOnlyList<BillingPaymentMethod>> GetBySubjectAsync(SubscriptionSubject subject, CancellationToken cancellationToken) => throw new NotSupportedException();
         public List<BillingPaymentMethod> Saved { get; } = [];
 
         public Task AddAsync(BillingPaymentMethod method, CancellationToken cancellationToken)

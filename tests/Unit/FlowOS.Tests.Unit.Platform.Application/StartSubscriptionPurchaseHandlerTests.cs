@@ -586,6 +586,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
 
     private sealed class FakeBillingPaymentMethodRepository : IBillingPaymentMethodRepository
     {
+        public Task<IReadOnlyList<BillingPaymentMethod>> GetBySubjectAsync(SubscriptionSubject subject, CancellationToken cancellationToken) => throw new NotSupportedException();
         private readonly List<BillingPaymentMethod> _stored = [];
 
         public Task AddAsync(BillingPaymentMethod method, CancellationToken cancellationToken)

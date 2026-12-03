@@ -23,4 +23,12 @@ public sealed class BillingPaymentMethodRepository : IBillingPaymentMethodReposi
 
     public Task<BillingPaymentMethod?> FindByIdAsync(BillingPaymentMethodId id, CancellationToken cancellationToken)
         => _db.BillingPaymentMethods.FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<BillingPaymentMethod>> GetBySubjectAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
+        => await _db.BillingPaymentMethods
+            .Where(m => m.Subject.Kind == subject.Kind && m.Subject.Id == subject.Id)
+            .OrderBy(m => m.SavedAt)
+            .ThenBy(m => m.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 }
