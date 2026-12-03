@@ -1,5 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* Boards Guide (390), DeskGuide (1440); issue #10319. /guides/{slug}: an article of the platform with breadcrumbs, a fact lead, its sections, the live block of the nearest classes where the file asks for it, and Article, BreadcrumbList
+@* Boards Guide (390), DeskGuide (1440), GuideVideoStates (the how-to clip and the role card, #12020); issue #10319. /guides/{slug}: an article of the platform with breadcrumbs, a fact lead, its sections, the live block of the nearest classes where the file asks for it, and Article, BreadcrumbList
    and — only when the guide has real questions with answers — FAQPage markup. Public, no sign-in. A draft or an unknown slug is a 404 written by the existence middleware before this runs. *@
 @page "/guides/{Slug}"
 @layout ReadingLayout
@@ -78,6 +78,8 @@ else
         GuideList l => @<ul class="gd-list">@foreach (var item in l.Items) { <li>@Inlines(item)</li> }</ul>,
         GuideTable t => TableFragment(t),
         GuideClassesBlock c => @<GuideClasses City="@c.City" Group="@c.Group" District="@c.District" Space="@c.Space" Limit="@c.Limit" />,
+        GuideVideoBlock v => @<GuideVideo Clip="@v.Clip" Caption="@v.Caption" Guide="@_guide!.Slug" />,
+        GuideCallBlock call => CallFragment(call),
         _ => @<text></text>,
     };
 
@@ -96,6 +98,23 @@ else
             @part.Text
         }
     }</text>;
+
+    // #12020, board GuideVideoStates: the role card that ends a guide. A learners' guide asks teachers and spaces in («Додати простір», sign-up as a space); a guide for teachers and spaces
+    // offers to start free (sign-up as a teacher). One key, counted as cta_click with the guide and which key it was.
+    private RenderFragment CallFragment(GuideCallBlock call)
+    {
+        var (key, href, name) = call.Audience switch
+        {
+            GuideAudience.Learners => ("Guides.CallAddSpace", "/account/sign-in?intent=host", "add_space"),
+            _ => ("Guides.CallStartFree", "/account/sign-in?intent=teach", "start_free"),
+        };
+        return @<aside class="gd-call" aria-labelledby="gd-call-h">
+            <p class="gd-call-kicker">@Localizer["Guides.CallKicker"]</p>
+            <p class="gd-call-h" id="gd-call-h">@call.Heading</p>
+            <p class="gd-call-text">@call.Text</p>
+            <a class="gd-call-key" href="@href" data-track-click="cta_click" data-track-click-guide="@_guide!.Slug" data-track-click-cta="@name"><span class="gd-call-pill">@Localizer[key]</span></a>
+        </aside>;
+    }
 
     // From 48rem a table is a table; on the phone each row stacks under its first cell, the header words in front of the values (board Guide).
     private static RenderFragment TableFragment(GuideTable table) => @<div class="gd-table-wrap">

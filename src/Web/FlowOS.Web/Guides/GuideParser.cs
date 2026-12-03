@@ -7,7 +7,8 @@ namespace FlowOS.Web.Guides;
 
 /// <summary>
 /// Reads one guide file: a frontmatter block between two <c>---</c> lines (<c>slug</c> is the file name, so not a key), then a body in a small markdown subset — <c>##</c> / <c>###</c> headings, paragraphs, <c>-</c> lists,
-/// pipe tables, <c>**bold**</c>, <c>[text](/path or https://…)</c> links, and one directive, <c>:::classes city=kyiv group=yoga district=podil space=slug limit=4</c>. A heading ending in <c>{faq}</c> opens the FAQ: its
+/// pipe tables, <c>**bold**</c>, <c>[text](/path or https://…)</c> links, and three directives: <c>:::classes city=kyiv group=yoga district=podil space=slug limit=4</c>, a how-to clip <c>:::video &lt;clip&gt;</c> with its caption and a role card
+/// <c>:::cta learners|teachers</c> with a heading and a sentence, the last two each closed by a <c>:::</c> line. A heading ending in <c>{faq}</c> opens the FAQ: its
 /// <c>###</c> lines are the questions and the paragraphs under them the answers. Anything else throws <see cref="FormatException"/> naming the line: a half-read guide would publish a wrong page without a sound.
 /// A guide with <c>status: draft</c> is parsed and kept but not served.
 /// </summary>
@@ -22,6 +23,9 @@ public static class GuideParser
     private const string FaqMark = "{faq}";
     private const int DefaultLimit = 4;
     private const int MaxLimit = 6;
+    private const string VideoMark = ":::video";
+    private const string CallMark = ":::cta";
+    private const string BlockEnd = ":::";
 
     // DEC-412 item 6: «{{district:kyiv/podil}}» in a guide's text becomes «Поділ (Подол)» from the one table of place names, so no guide spells a Russian
     // name by hand. Write it once, at the first natural mention in the introduction — never in the title, the description or a heading.
@@ -168,9 +172,33 @@ public static class GuideParser
                 FlushParagraph(number);
                 blocks.Add(Directive(line, number));
             }
+            else if (line.StartsWith(VideoMark, StringComparison.Ordinal) || line.StartsWith(CallMark, StringComparison.Ordinal))
+            {
+                FlushParagraph(number);
+                var body = new List<string>();
+                while (++i < lines.Length && lines[i].Trim() != BlockEnd)
+                {
+                    if (!string.IsNullOrWhiteSpace(lines[i]))
+                        body.Add(lines[i].Trim());
+                }
+
+                if (i >= lines.Length)
+                    throw Error(number, $"the block is not closed by a '{BlockEnd}' line");
+
+                if (line.StartsWith(VideoMark, StringComparison.Ordinal))
+                {
+                    blocks.Add(Video(line, body, number));
+                }
+                else
+                {
+                    if (blocks.OfType<GuideCallBlock>().Any())
+                        throw Error(number, "a guide ends with one role card, not two");
+                    blocks.Add(Call(line, body, number));
+                }
+            }
             else if (line.StartsWith('#') || line.StartsWith(':'))
             {
-                throw Error(number, "a heading is '## ' or '### ', and the only directive is ':::classes'");
+                throw Error(number, "a heading is '## ' or '### ', and the directives are ':::classes', ':::video' and ':::cta'");
             }
             else
             {
@@ -228,6 +256,36 @@ public static class GuideParser
             ? (int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n is >= 1 and <= MaxLimit ? n : throw Error(number, $"limit is 1..{MaxLimit}"))
             : DefaultLimit;
         return new GuideClassesBlock(city, group, args.GetValueOrDefault("district"), args.GetValueOrDefault("space"), limit);
+    }
+
+    // :::video <clip>, then one line — the caption under the clip and its accessible name — then :::.
+    private static GuideVideoBlock Video(string line, List<string> body, int number)
+    {
+        var args = line[VideoMark.Length..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (args.Length != 1)
+            throw Error(number, ":::video names one clip");
+
+        if (!GuideClips.Known.Contains(args[0]))
+            throw Error(number, $"unknown clip '{args[0]}'");
+
+        return body.Count == 1
+            ? new GuideVideoBlock(args[0], body[0])
+            : throw Error(number, ":::video has one line, its caption");
+    }
+
+    // :::cta learners|teachers, then two lines — the card's heading and its sentence — then :::.
+    private static GuideCallBlock Call(string line, List<string> body, int number)
+    {
+        var audience = line[CallMark.Length..].Trim() switch
+        {
+            "learners" => GuideAudience.Learners,
+            "teachers" => GuideAudience.Teachers,
+            var other => throw Error(number, $"':::cta' is for 'learners' or 'teachers', not '{other}'"),
+        };
+
+        return body.Count == 2
+            ? new GuideCallBlock(audience, body[0], body[1])
+            : throw Error(number, ":::cta has two lines, a heading and a sentence");
     }
 
     private static List<GuideInline> Inlines(string text, int line)

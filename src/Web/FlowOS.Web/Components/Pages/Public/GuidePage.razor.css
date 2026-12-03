@@ -180,3 +180,64 @@
         vertical-align: top;
     }
 }
+
+/* #12020, board GuideVideoStates: the role card at the end of a guide — a kicker, the guide's heading and sentence, one key in the take pill. */
+.gd-call {
+    margin-top: 28px;
+    padding: 16px;
+    border: 1px solid var(--line-row);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--paper-3) 60%, transparent);
+}
+
+.gd-call-kicker {
+    margin: 0 0 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.gd-call-h {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.gd-call-text {
+    margin: 6px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+/* The pill is 36 high as drawn; the link around it is 44, so the hit area meets the touch target and the pill still sits 12 below the sentence. */
+.gd-call-key {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 8px;
+    text-decoration: none;
+}
+
+.gd-call-key:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.gd-call-pill {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--take-pill-line);
+    border-radius: 18px;
+    background: var(--take-pill-bg);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--take-ink);
+    white-space: nowrap;
+}

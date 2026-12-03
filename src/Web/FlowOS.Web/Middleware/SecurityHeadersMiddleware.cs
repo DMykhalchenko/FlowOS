@@ -167,6 +167,8 @@ internal sealed class SecurityHeadersMiddleware
                 $"script-src 'self'{(_analyticsEnabled ? " " + GtmScriptSrc : "")}{(_googleSuggestionsEnabled ? " " + GoogleMapsScriptSrc : "")}; " +
                 $"connect-src 'self'{(_analyticsEnabled ? " " + GtmConnectSrc : "")}{(_googleSuggestionsEnabled ? " " + GoogleMapsConnectSrc : "")}; " +
                 "img-src 'self' data:; " +
+                // #12020 — a guide's how-to clip is a same-origin <video>; without media-src it falls back to default-src 'none' and never loads.
+                "media-src 'self'; " +
                 "font-src 'self'; " +
                 "manifest-src 'self'; " +
                 $"frame-src {(_mapsEnabled ? GoogleMapsFrameSrc : "'none'")}; " +

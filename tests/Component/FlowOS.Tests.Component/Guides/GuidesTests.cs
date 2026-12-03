@@ -49,6 +49,8 @@ public sealed class GuidesTests : FlowOSTestContext
         Assert.Single(guide.Blocks.OfType<GuideTable>());
         var classes = Assert.Single(guide.Blocks.OfType<GuideClassesBlock>());
         Assert.Equal(("kyiv", "yoga", "podil", "syntez", 4), (classes.City, classes.Group, classes.District, classes.Space, classes.Limit));
+        Assert.Equal("g1-guest-books", Assert.Single(guide.Blocks.OfType<GuideVideoBlock>()).Clip);
+        Assert.Equal(GuideAudience.Learners, Assert.Single(guide.Blocks.OfType<GuideCallBlock>()).Audience);
         Assert.Empty(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Failed);
     }
 

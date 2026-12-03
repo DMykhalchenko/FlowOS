@@ -1,0 +1,66 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards Guide (390): the clip fills a 4:5 frame across the column; DeskGuide (1440): a 16:9 frame across the 720 column, the 4:5 clip contained in it on the warm ground.
+   GuideVideoStates: no controls while it plays; under «less motion» a round play key in the centre. The caption under the frame is also the video's accessible name. */
+.gv {
+    margin: 14px 0 0;
+}
+
+.gv-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--paper-deep);
+}
+
+.gv-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.gv-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    border: 1px solid var(--line-row);
+    border-radius: 28px;
+    background: color-mix(in srgb, var(--paper-3) 92%, transparent);
+    color: var(--sumi);
+    cursor: pointer;
+    transform: translate(-50%, -50%);
+}
+
+.gv-play[hidden] {
+    display: none;
+}
+
+.gv-play:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.gv-caption {
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--sumi-3);
+}
+
+@media (min-width: 768px) {
+    .gv-frame {
+        aspect-ratio: 16 / 9;
+    }
+
+    .gv-video {
+        object-fit: contain;
+    }
+}

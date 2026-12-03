@@ -1,0 +1,49 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #12020, boards Guide (4:5 on the phone), DeskGuide (a 16:9 frame from 48rem), GuideVideoStates (poster, playing, less motion). A how-to clip of one function: muted, looping, inline, nothing of
+   the file loaded before it comes on screen (preload none + the poster). guide-video.js plays it on screen and pauses it off screen, keeps the poster and shows the play key under «less motion»,
+   and sends video_start / video_complete. Without the module the poster stays: the caption still says what the clip shows. *@
+@using FlowOS.Web.Guides
+@inject IJSRuntime JS
+@inject ILogger<GuideVideo> Logger
+@inject IStringLocalizer<PublicResource> Localizer
+@implements IAsyncDisposable
+
+<figure class="gv" @ref="_figure">
+    <div class="gv-frame">
+        <video class="gv-video" src="@GuideClips.Video(Clip)" poster="@GuideClips.Poster(Clip)" muted loop playsinline preload="none"
+               disablepictureinpicture aria-label="@Caption"></video>
+        <button type="button" class="gv-play" data-guide-video-play hidden aria-label="@Localizer["Guides.PlayVideo"]">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
+        </button>
+    </div>
+    <figcaption class="gv-caption">@Caption</figcaption>
+</figure>
+
+@code {
+    [Parameter, EditorRequired] public string Clip { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Caption { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Guide { get; set; } = string.Empty;
+
+    private ElementReference _figure;
+    private IJSObjectReference? _module;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        _module = await OptionalJsModule.ImportAsync(JS, "guide-video", Logger);
+        await OptionalJsModule.InvokeVoidAsync(_module, Logger, "attach", _figure, Guide, Clip);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null)
+            return;
+
+        await OptionalJsModule.InvokeVoidAsync(_module, Logger, "detach", _figure);
+        await JsInteropTeardown.DisposeQuietlyAsync(() => _module.DisposeAsync());
+    }
+}
