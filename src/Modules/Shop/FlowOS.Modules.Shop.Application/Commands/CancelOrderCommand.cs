@@ -30,8 +30,8 @@ public sealed class CancelOrderHandler
             product?.ReleaseStock(line.Quantity);
         }
 
+        // #12073 — the cancellation and the stock given back commit in one save; an issue of the same order that won the race refuses it.
         await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await _products.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return OrderDto.From(order);
     }
 }

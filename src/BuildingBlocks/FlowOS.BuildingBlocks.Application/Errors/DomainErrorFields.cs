@@ -377,6 +377,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Shop.OrderEmpty] = Names.General,
         [DomainErrorCodes.Shop.OrderNotFound] = Names.General,
         [DomainErrorCodes.Shop.OrderNotCancellable] = Names.General,
+        [DomainErrorCodes.Shop.ConcurrentChange] = Names.General,
         [DomainErrorCodes.Shop.OrderQtyInvalid] = Names.Quantity,
 
         // Payment

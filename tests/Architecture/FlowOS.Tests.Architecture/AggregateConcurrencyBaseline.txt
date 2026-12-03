@@ -91,8 +91,6 @@ SchedulingDbContext.PractitionerAvailability	unclassified - no token, no mechani
 SchedulingDbContext.ScheduleSlot	held by the hall/instructor exclusion constraints and the hall-window lock (ADR-0029 rows 6-8)
 SchedulingDbContext.SlotHostingRequest	unclassified - no token, no mechanism named yet
 SchedulingDbContext.StudioInstructor	unclassified - no token, no mechanism named yet
-ShopDbContext.Order	unclassified - no token, no mechanism named yet
-ShopDbContext.Product	unclassified - no token, no mechanism named yet
 TelegramDbContext.TelegramAnnouncementChannel	unclassified - no token, no mechanism named yet
 TelegramDbContext.TelegramBotConfig	unclassified - raises no events, changes state through its own methods, no token, no mechanism named yet (#8833)
 TelegramDbContext.TelegramIdentityBinding	unclassified - no token, no mechanism named yet

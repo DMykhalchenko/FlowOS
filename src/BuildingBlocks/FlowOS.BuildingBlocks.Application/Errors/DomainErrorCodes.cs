@@ -391,6 +391,8 @@ public static class DomainErrorCodes
         public const string OrderNotFound = "shop.order_not_found";
         public const string OrderNotCancellable = "shop.order_not_cancellable";
         public const string OrderQtyInvalid = "shop.order_qty_invalid";
+        // #12073 — the loser of a race on one product or order row (ADR-0029 row version).
+        public const string ConcurrentChange = "shop.concurrent_change";
     }
 
     public static class Payment

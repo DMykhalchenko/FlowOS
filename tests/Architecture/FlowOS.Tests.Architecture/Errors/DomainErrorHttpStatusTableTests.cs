@@ -33,6 +33,7 @@ public sealed class DomainErrorHttpStatusTableTests
         { DomainErrorCodes.Payment.LiqPayNotConfigured, 503 },
         { DomainErrorCodes.Payment.StoredMethodNotFound, 404 },
         { DomainErrorCodes.Payment.ConcurrentModification, 409 },
+        { DomainErrorCodes.Shop.ConcurrentChange, 409 },
         { DomainErrorCodes.Booking.WaitlistEntryNotFound, 404 },
         { DomainErrorCodes.Practitioner.ProfileNotFound, 404 },
         { DomainErrorCodes.Practitioner.ProfileAlreadyDeleted, 404 },

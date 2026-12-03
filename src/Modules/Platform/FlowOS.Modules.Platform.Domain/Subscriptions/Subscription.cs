@@ -265,6 +265,9 @@ public sealed class Subscription : IHasDomainEvents
         NextChargeAt = currentPeriodEndsAt;
         CancelledAt = null;
         CancelRequested = false;
+        // #12072 — a payment ends the dunning count with the case, as Renew does: left at the old count, the first failure after a
+        // resubscription reached MaxAttempts at once and suspended without the +1d/+3d grace.
+        DunningAttempt = 0;
         EndNonPaymentCase();
         ClearInFlightCharge();
         AdvanceDiscountPeriod(now);
@@ -358,6 +361,8 @@ public sealed class Subscription : IHasDomainEvents
         CancelledAt = null;
         CancelRequested = false;
         NextChargeAt = null;
+        // #12072 — a resubscription starts a new relationship; the old case's failed attempts are not carried into it.
+        DunningAttempt = 0;
         EndNonPaymentCase();
         ClearInFlightCharge();
         _domainEvents.Add(new SubscriptionResubscriptionStarted(Id, Subject, Plan, period, now));
@@ -402,6 +407,8 @@ public sealed class Subscription : IHasDomainEvents
         CancelRequested = false;
         NextChargeAt = null;
         ClearInFlightCharge();
+        // #12071 — a cancelled row owes nothing, so the operator's hold on its non-payment ends here too.
+        DunningHeldAt = null;
         _domainEvents.Add(new SubscriptionCancelled(Id, Subject, now));
     }
 
@@ -515,6 +522,9 @@ public sealed class Subscription : IHasDomainEvents
         GraceUntil = null;
         GraceGrantedInCase = false;
         SuspendedByOperator = false;
+        // #12071 — an operator's dunning hold is put on one case of non-payment and ends with it. Left set, it outlived a payment, a grant or
+        // a resubscription, and the charge sweep (which skips held rows) never renewed the Active row again.
+        DunningHeldAt = null;
     }
 
     // A recurring charge succeeded — advance the paid period, arm the next charge, and clear dunning.
