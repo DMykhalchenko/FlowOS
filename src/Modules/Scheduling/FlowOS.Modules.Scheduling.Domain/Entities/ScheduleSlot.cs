@@ -1800,6 +1800,11 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
 
+        // #12070 — a class is cancelled once: a second cancel (a double tap, a second tab, a retried request) changes nothing and raises nothing,
+        // as EnterAlarm and every Booking.Cancel* already do. Checked before the start, so a repeat after the start is still a no-op, not a refusal.
+        if (Status == ScheduleSlotStatus.Cancelled)
+            return;
+
         // A moved class has no time to have started: the time it had is the one it was moved from (DEC-385), so the host may still cancel it.
         if (Status != ScheduleSlotStatus.MovedPending && TimeRange is { } range && nowUtc >= range.StartUtc)
         {
@@ -1814,6 +1819,10 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     public void CancelFromAlarm(string reasonCode, DateTimeOffset nowUtc)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
+
+        // #12070 — already cancelled (by hand, or by an earlier delivery of the same alarm): nothing to do and nothing to raise.
+        if (Status == ScheduleSlotStatus.Cancelled)
+            return;
 
         if (Status != ScheduleSlotStatus.Alarm)
             throw new InvalidOperationException("schedule.slot_not_in_alarm");
