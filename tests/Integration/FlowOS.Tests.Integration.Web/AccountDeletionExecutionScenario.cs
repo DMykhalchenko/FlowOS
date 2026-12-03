@@ -11,6 +11,7 @@ using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Privacy;
+using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
 using FlowOS.Web.Privacy;
@@ -70,6 +71,7 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
         var payer = PaymentClientId.ForPlatformActor(actor);
         var (clientA, clientB) = await SeedClientsAsync(actor, spaceA, spaceB);
         var (orderId, paymentId) = await SeedLedgerAsync(spaceA, payer);
+        var (ownCard, spaceCard) = await SeedProCardsAsync(actor, spaceA);
         var requestId = await RequestDeletionAsync(actor);
 
         await AdvanceAsync(requestId, PrivacyRequestStepKind.Confirmed);
@@ -79,6 +81,7 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
         // Before the execution nothing is touched — the steps record, they erase nothing.
         Assert.False((await LoadClientAsync(spaceA, clientA)).IsErased);
         Assert.False((await LoadAccountAsync(actor)).IsDeleted);
+        Assert.Equal(BillingPaymentMethodStatus.Active, (await LoadCardAsync(ownCard)).Status);
 
         await AdvanceAsync(requestId, PrivacyRequestStepKind.Executed);
         var delivered = await DeliverTheExecutionAsync(actor);
@@ -111,12 +114,23 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
         var request = await LoadRequestAsync(requestId);
         Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
 
-        var before = await SnapshotAsync(actor, spaceA, spaceB, clientA, clientB, orderId, paymentId);
+        // #12068 — the Pro card the person saved for their own subscription can no longer charge: revoked (the renewal sweep charges only an Active
+        // one), its token and lookup hash gone; the row stays with its brand for the audit. The space's card is the space's and is left as it was.
+        var own = await LoadCardAsync(ownCard);
+        Assert.Equal(BillingPaymentMethodStatus.Revoked, own.Status);
+        Assert.Equal(string.Empty, own.Token.Value);
+        Assert.Equal(string.Empty, own.TokenHash);
+        Assert.Equal("Visa", own.Display.Brand);
+        var space = await LoadCardAsync(spaceCard);
+        Assert.Equal(BillingPaymentMethodStatus.Active, space.Status);
+        Assert.Equal("space-token-12068", space.Token.Value);
+
+        var before = await SnapshotAsync(actor, spaceA, spaceB, clientA, clientB, orderId, paymentId, ownCard);
 
         // At-least-once: the same outbox row handed to the same registered handler again must find nothing left to do.
         await RedeliverAsync(delivered);
 
-        Assert.Equal(before, await SnapshotAsync(actor, spaceA, spaceB, clientA, clientB, orderId, paymentId));
+        Assert.Equal(before, await SnapshotAsync(actor, spaceA, spaceB, clientA, clientB, orderId, paymentId, ownCard));
     }
 
     private async Task<PlatformActorId> SeedAccountAsync(string name)
@@ -150,6 +164,26 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
         db.Payments.Add(payment);
         await db.SaveChangesAsync();
         return (order.Id, payment.Id);
+    }
+
+    // One Pro card saved for the person's own (practitioner) subscription, one for a space's.
+    private async Task<(BillingPaymentMethodId Own, BillingPaymentMethodId Space)> SeedProCardsAsync(PlatformActorId actor, TenantId space)
+    {
+        using var scope = _app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var own = BillingPaymentMethod.Save(SubscriptionSubject.Practitioner(actor), BillingProvider.LiqPay, new RecurringToken("own-token-12068"),
+            $"own-hash-{Guid.NewGuid():N}", new CardDisplay("Visa", "4242"), Anchor);
+        var spaces = BillingPaymentMethod.Save(SubscriptionSubject.Studio(space), BillingProvider.LiqPay, new RecurringToken("space-token-12068"),
+            $"space-hash-{Guid.NewGuid():N}", new CardDisplay("Mastercard", "5454"), Anchor);
+        db.BillingPaymentMethods.AddRange(own, spaces);
+        await db.SaveChangesAsync();
+        return (own.Id, spaces.Id);
+    }
+
+    private async Task<BillingPaymentMethod> LoadCardAsync(BillingPaymentMethodId id)
+    {
+        using var scope = _app.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().BillingPaymentMethods.AsNoTracking().SingleAsync(m => m.Id == id);
     }
 
     private async Task<PrivacyRequestId> RequestDeletionAsync(PlatformActorId actor)
@@ -233,8 +267,10 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
 
     // Everything the execution wrote, as comparable text: a redelivery that rewrote any of it (a fresh tombstone time, another placeholder) shows here.
     private async Task<string> SnapshotAsync(
-        PlatformActorId actor, TenantId spaceA, TenantId spaceB, CrmClientId clientA, CrmClientId clientB, OrderId orderId, PaymentId paymentId)
+        PlatformActorId actor, TenantId spaceA, TenantId spaceB, CrmClientId clientA, CrmClientId clientB, OrderId orderId, PaymentId paymentId,
+        BillingPaymentMethodId card)
     {
+        var proCard = await LoadCardAsync(card);
         var a = await LoadClientAsync(spaceA, clientA);
         var b = await LoadClientAsync(spaceB, clientB);
         var order = await LoadOrderAsync(orderId);
@@ -244,7 +280,8 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
             a.IsErased, a.Email, a.FirstName, b.IsErased, b.Email, b.FirstName,
             order.ClientId.Value, order.Description, order.ClientDisplayName,
             payment.ClientId.Value, payment.Description, payment.ClientDisplayName, payment.AmountKopecks,
-            account.DeletedAtUtc, account.UserName, account.Email, account.SecurityStamp);
+            account.DeletedAtUtc, account.UserName, account.Email, account.SecurityStamp,
+            proCard.Status, proCard.RevokedAt, proCard.Token.Value, proCard.TokenHash);
     }
 }
 

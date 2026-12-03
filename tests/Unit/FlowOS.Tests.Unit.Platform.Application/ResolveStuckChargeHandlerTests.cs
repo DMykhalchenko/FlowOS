@@ -215,6 +215,7 @@ public sealed class ResolveStuckChargeHandlerTests
 
     private sealed class NoMethodRepository : IBillingPaymentMethodRepository
     {
+        public Task<IReadOnlyList<BillingPaymentMethod>> GetBySubjectAsync(SubscriptionSubject subject, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task AddAsync(BillingPaymentMethod method, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<BillingPaymentMethod?> FindByIdAsync(BillingPaymentMethodId id, CancellationToken cancellationToken)
             => Task.FromResult<BillingPaymentMethod?>(null);

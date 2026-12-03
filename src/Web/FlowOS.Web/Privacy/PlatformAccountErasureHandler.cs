@@ -57,6 +57,10 @@ public sealed class PlatformAccountErasureHandler : IOutboxEventHandler
         await scope.ServiceProvider.GetRequiredService<EraseStudentProfileHandler>()
             .HandleAsync(new EraseStudentProfileCommand(actorId), cancellationToken).ConfigureAwait(false);
 
+        // #12068 — the Pro card the person saved for their own subscription stops being chargeable: revoked, its token erased.
+        await scope.ServiceProvider.GetRequiredService<ErasePersonBillingMethodsHandler>()
+            .HandleAsync(new ErasePersonBillingMethodsCommand(actorId), cancellationToken).ConfigureAwait(false);
+
         await scope.ServiceProvider.GetRequiredService<EraseDeletedAccountHandler>()
             .HandleAsync(new EraseDeletedAccountCommand(actorId), cancellationToken).ConfigureAwait(false);
     }
