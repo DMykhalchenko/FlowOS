@@ -407,6 +407,8 @@ public sealed class Subscription : IHasDomainEvents
         CancelRequested = false;
         NextChargeAt = null;
         ClearInFlightCharge();
+        // #12071 — a cancelled row owes nothing, so the operator's hold on its non-payment ends here too.
+        DunningHeldAt = null;
         _domainEvents.Add(new SubscriptionCancelled(Id, Subject, now));
     }
 
@@ -520,6 +522,9 @@ public sealed class Subscription : IHasDomainEvents
         GraceUntil = null;
         GraceGrantedInCase = false;
         SuspendedByOperator = false;
+        // #12071 — an operator's dunning hold is put on one case of non-payment and ends with it. Left set, it outlived a payment, a grant or
+        // a resubscription, and the charge sweep (which skips held rows) never renewed the Active row again.
+        DunningHeldAt = null;
     }
 
     // A recurring charge succeeded — advance the paid period, arm the next charge, and clear dunning.
