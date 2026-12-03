@@ -318,3 +318,24 @@ a client's name into `Name` (`booking.host_notified`, `payment.host_received`, `
 becomes a dash (a template that requires `Name` must still render for a mail in flight), `Note` and the marker are removed. **A limit, stated
 once:** rows written before the key existed carry none, so they are not found by the scrub; they leave with the 12-month sweep. The
 `SessionInterestRequested` and `CollaborationRecommended` rows name a platform actor, not a CRM client, and are outside `ClientDataErased`.
+
+### Account deletion — gifts, Telegram, the practitioner profile (#12080, DEC-431)
+
+The owner's ruling of 2026-12-04 (chat), for three things an executed account deletion (`PrivacyRequestCompleted`, AccountDeletion) had left
+behind. Each module erases its own rows in its own consumer of that signal; every consumer reads the rows fresh, so a redelivery finds nothing
+left.
+
+| Module | Aggregate/Entity | Treatment | Where |
+|---|---|---|---|
+| Telegram | `PlatformTelegramBinding`, `TelegramIdentityBinding` | **Deleted at once**, with the Telegram ids and the display name. A Telegram sign-in then finds no binding, so it cannot reach the deleted account's tombstone. | `TelegramAccountErasureHandler` → `ErasePersonTelegramBindingsHandler` (layer 1) |
+| Memberships | `MembershipGift`, `MembershipPurchase` (a gift) | **The recipient's name and the wish stay while the gift is Issued**, so a paid gift still reaches its recipient. Once it is settled (activated, expired or refunded), the name becomes the neutral word «одержувач» (`MembershipGift.ErasedRecipientName`) and the wish is cleared, on the gift and on its purchase. If the deleted person is the **recipient**, that happens at once. A gift purchase cancelled before any gift was issued loses its words too. Amounts, dates, the plan and the receipts stay. | `MembershipsAccountErasureHandler` (at the deletion), `DeletedBuyerGiftWordsOn{Activated,Expired,Refunded}` and `DeletedBuyerWordsOnGiftPurchaseCancelled` (later, when the buyer's account is not live) (layer 2) |
+| Memberships (Web) | the gift page `/gift/{code}` | **The buyer is anonymous**: a buyer whose account is deleted is no one's name on the gift, so it reads «Подарунок», with no «від …». | `GiftRedemptionClient` (layer 2) |
+| Practitioner | `PractitionerProfile` | **Deleted at once.** Erased with the name: the city, the bio, the year practice began, the meeting link, the social links, the audiences, every discipline with its ★/year/credential, and the photos — **the files too**, not only the references. The slug becomes `deleted-<profile id>`, a reserved prefix no new profile takes, so the old address is free. The public page answers with its not-found state. An own discipline whose name another teacher's class uses lives on in that class's own text (`ScheduleSlot.Discipline`), with no author and no credentials. | `PractitionerProfileAccountErasureHandler` → `ErasePractitionerProfileHandler`, files through `IPractitionerPhotoFiles` (layer 3) |
+
+**What this ruling does not cover, stated so nobody reads it as covered:**
+
+- The host's «Подарунки» lists name a gift's buyer from the **space's CRM client record**, not from the account. That record is erased by CRM's
+  own step of the deletion (`ErasePersonClientsHandler`, `Client.Erase()`); an erased record has no name to give, and the row reads as an
+  unknown client.
+- The **account avatar file** stays in media storage after the deletion clears `FlowOSUser.AvatarRef` — a separate bug, #12132.
+- The erased recipient word is Ukrainian in every interface language, like `StudentProfile.ErasedDisplayName`.

@@ -12549,3 +12549,16 @@ broken one (#4788).
 - Decision: the order's payee can write off what it still owes. One `WriteOff` settlement row for exactly the outstanding amount, accepted at once with the method `write_off` and the person who pressed the key. The order reads settled and leaves every debt list, and its pay key is no longer offered. The money already taken stays as it was. This narrows #9386 only for a part-paid order: dismissing an unpaid one is unchanged.
 - Rules: only the payee writes off (INV-PAY-040, a class in a rented hall is the teacher's). Refused while an online or terminal attempt on the order can still settle (`payment.checkout_still_open`, DEC-150), when nothing is owed (`payment.order_already_settled`) and on a voided order (`payment.order_voided`). The row takes the order's own reference when no row holds it, else the next `:desk:<n>` one.
 - Consequences: layer 1 adds `WriteOffRemainderCommand` and `IHostPaymentClient.WriteOffRemainderAsync`. The key on the debt sheet comes in layer 2 of #12087, after the owner approves its board.
+
+## DEC-431
+- Title: An account deletion erases its gift words once the gift settles, its Telegram bindings at once, and its practitioner profile at once (#12080)
+- Status: **ACCEPTED** — owner rulings of 2026-12-04 (chat, 00:35 and 00:52)
+- Priority: P2
+- Owner: Danylo
+- Related: #12080, #12132, DEC-303, DEC-426, DEC-101
+- Context: an executed account deletion (DEC-303) left three things that still named the person. The gifts they bought or received kept the recipient's name and the wish. Their Telegram bindings kept the Telegram ids and display name, and could still lead a Telegram sign-in to the tombstone. Their practitioner profile stayed public under their name, photos and address.
+- Decision:
+  - **Gifts.** While a gift is Issued, the recipient's name and the wish stay, so the paid gift still reaches its recipient, and the buyer is anonymous on it («Подарунок», no «від …»). Once the gift is activated, expired or refunded, the name becomes the neutral word «одержувач» and the wish is erased, on the gift and on its purchase. If the RECIPIENT deletes the account, that happens at once. Amounts and receipts stay, without names.
+  - **Telegram.** `PlatformTelegramBinding` and `TelegramIdentityBinding` are deleted at once, ids and display name included.
+  - **Practitioner profile.** The profile is Deleted at once. Everything the person wrote about themselves is erased with the name, and the photo files are deleted from storage. An own discipline name used by another teacher's class stays on that class without an author or credentials. The address is freed through the reserved tombstone `deleted-<id>`, and the public page answers «not found».
+- Consequences: delivered as a stack of four layers of #12080 (Telegram, gifts, profile, this record); the table is in `docs/architecture/data-retention.md` → *Account deletion — gifts, Telegram, the practitioner profile*. The account avatar file is a separate bug (#12132). The erased recipient word is Ukrainian in every interface language, as `StudentProfile.ErasedDisplayName` is.
