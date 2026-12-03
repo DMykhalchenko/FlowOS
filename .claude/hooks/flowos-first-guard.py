@@ -48,6 +48,7 @@ proceeds. See that function's docstring for why it deliberately does not go thro
 """
 
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -401,8 +402,13 @@ def _is_pr_creation(name, rest):
     return False
 
 
-def _git(args, timeout=3):
-    """Run `git <args>` and return stripped stdout, or None on any failure.
+def _git(args, timeout=3, cwd=None):
+    """Run `git <args>` in `cwd` (None: this process's directory) and return stripped stdout, or
+    None on any failure.
+
+    flowos-ops#3225: `cwd` is where the COMMAND runs — the payload's `cwd`, moved by a leading `cd`.
+    The hook process runs in the project's main checkout, so a git with no `cwd` measured that
+    checkout's branch from a session worktree: «8 behind» about a worktree that was 0 behind.
 
     Fail-open by construction (AGENTS.md → Evidence: "unknown is not a claim") — a guard that
     cannot measure the branch state (no git, not a repo, no network-fetched `origin/main`,
@@ -411,7 +417,7 @@ def _git(args, timeout=3):
     """
     try:
         result = subprocess.run(
-            ["git", *args], capture_output=True, text=True, timeout=timeout
+            ["git", *args], capture_output=True, text=True, timeout=timeout, cwd=cwd
         )
     except Exception:
         return None
@@ -445,7 +451,7 @@ def _named_head(argv):
     return None
 
 
-def _behind_main_count(head=None):
+def _behind_main_count(head=None, cwd=None):
     """How many commits `origin/main` (falling back to a local `main`) has that the PR's head lacks.
 
     `head` is the branch the command names (`_named_head`); None means the checked-out branch.
@@ -462,7 +468,10 @@ def _behind_main_count(head=None):
             (
                 ref
                 for ref in (head, f"origin/{head}")
-                if _git(["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"])
+                if _git(
+                    cwd=cwd,
+                    args=["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
+                )
                 is not None
             ),
             None,
@@ -470,24 +479,47 @@ def _behind_main_count(head=None):
         if head_ref is None:
             return None
     else:
-        branch = _git(["rev-parse", "--abbrev-ref", "HEAD"])
+        branch = _git(cwd=cwd, args=["rev-parse", "--abbrev-ref", "HEAD"])
         if not branch or branch in ("main", "HEAD"):
             return None
         head_ref = "HEAD"
     # A count against a main nobody fetched is the count of the last fetch, not of now. A failed fetch
     # (offline, no origin) changes nothing: the count below then reads the refs as they are.
-    _git(["fetch", "--quiet", "origin", "main"], timeout=4)
+    _git(cwd=cwd, args=["fetch", "--quiet", "origin", "main"], timeout=4)
     for ref in ("origin/main", "main"):
-        if _git(["rev-parse", "--verify", "--quiet", ref]) is None:
+        if _git(cwd=cwd, args=["rev-parse", "--verify", "--quiet", ref]) is None:
             continue
-        count = _git(["rev-list", "--count", f"{head_ref}..{ref}"])
+        count = _git(cwd=cwd, args=["rev-list", "--count", f"{head_ref}..{ref}"])
         if count is not None and count.isdigit():
             return int(count)
         return None
     return None
 
 
-def _stale_base_reminder(subcmds):
+def _command_cwd(subcmds, base):
+    """The directory a PR-creation command runs in (flowos-ops#3225): the payload's `cwd`, moved by
+    each `cd <dir>` sub-command that comes before it. A `cd` this cannot follow (`cd -`, `cd` with no
+    operand, a directory that does not exist) gives None: «could not measure», never the hook's own
+    directory, which is the main checkout and the very thing that was measured wrongly.
+    """
+    here = base
+    for argv in subcmds:
+        if not argv or argv[0] != "cd":
+            continue
+        if len(argv) != 2 or argv[1] == "-":
+            return None
+        target = os.path.expanduser(argv[1])
+        if not os.path.isabs(target):
+            if not here:
+                return None
+            target = os.path.join(here, target)
+        if not os.path.isdir(target):
+            return None
+        here = target
+    return here
+
+
+def _stale_base_reminder(subcmds, base_cwd=None):
     """Non-blocking reminder for opening a PR from a branch measurably behind main.
 
     Unlike every rule in check(), this is advisory, not a process violation, so it does not
@@ -503,7 +535,16 @@ def _stale_base_reminder(subcmds):
     ]
     if not creations:
         return None
-    behind = _behind_main_count(_named_head(creations[0]))
+    # The `cd`s count up to the creation command only — one after it does not move where it ran.
+    first = next(
+        i
+        for i, argv in enumerate(subcmds)
+        if (r := _resolve(argv))[0] is not None and _is_pr_creation(r[0], r[1])
+    )
+    cwd = _command_cwd(subcmds[:first], base_cwd)
+    if cwd is None and any(argv and argv[0] == "cd" for argv in subcmds[:first]):
+        return None
+    behind = _behind_main_count(_named_head(creations[0]), cwd)
     if not behind:
         return None
     return PR_STALE_BASE_REMIND.format(n=behind)
@@ -716,6 +757,7 @@ def main():
     try:
         payload = json.loads(sys.stdin.read())
         command = (payload.get("tool_input") or {}).get("command") or ""
+        base_cwd = payload.get("cwd") or None
     except Exception:
         return 0
     if not command.strip():
@@ -732,7 +774,7 @@ def main():
             sys.stderr.write(message.strip() + "\n")
             return 2
 
-    reminder = _stale_base_reminder(subcmds)
+    reminder = _stale_base_reminder(subcmds, base_cwd)
     if reminder:
         sys.stdout.write(
             json.dumps(
