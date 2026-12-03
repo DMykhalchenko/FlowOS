@@ -38,6 +38,7 @@ namespace FlowOS.Web.Notifications;
 /// and a class with no studio is not skipped — its bookings are read by slot id and its recipients are people, addressed with a null tenant (DEC-366).
 /// Each person is told only about THEIR booking: one request per booking, parameters that are facts of the class, never a name or a roster. A booking's price is
 /// fixed on its Payments Order at confirmation, so the price line says outright that a new price applies to new bookings only (a draft wording the owner edits).
+/// The price line is left out for a booking that does not pay the class price — a first class or one a membership covers (#12057).
 /// Behind <c>Release.Notifications.ClassTermsChanged</c> (default off).
 /// </remarks>
 internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
@@ -126,22 +127,32 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
         if (toTell.Count == 0)
             return;
 
-        var parameters = new Dictionary<string, string>
-        {
-            [NotificationParameterKeys.TargetRoute] = NotificationTarget.ForEvent(slot.Id.Value),
-            ["ClassName"] = Clamp(slot.Title),
-            ["When"] = _studioTime.ToDisplay(changed.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of()),
-            ["Changes"] = await DescribeAsync(changed, tenant, cancellationToken).ConfigureAwait(false),
-        };
-        ConfidentialClassNotice.Neutralise(slot, parameters);
-
+        var changes = await DescribeAsync(changed, tenant, cancellationToken).ConfigureAwait(false);
         foreach (var booking in toTell)
+        {
+            // #12057 — the price line names the CLASS price. A first class (its own trial price, or free) or a class a membership covers was never
+            // booked at it, so that person is not told a price that is not theirs; a change that was only the price tells them nothing.
+            var text = PaysTheClassPrice(booking) ? changes.WithPrice : changes.WithoutPrice;
+            if (text.Length == 0)
+                continue;
+
+            var parameters = new Dictionary<string, string>
+            {
+                [NotificationParameterKeys.TargetRoute] = NotificationTarget.ForEvent(slot.Id.Value),
+                ["ClassName"] = Clamp(slot.Title),
+                ["When"] = _studioTime.ToDisplay(changed.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of()),
+                ["Changes"] = text,
+            };
+            ConfidentialClassNotice.Neutralise(slot, parameters);
             await TellAsync(booking, tenant, changed.PreviousStartUtc < changed.StartUtc ? changed.PreviousStartUtc : changed.StartUtc, parameters, changed.ChangeId, message, cancellationToken).ConfigureAwait(false);
+        }
     }
+
+    private static bool PaysTheClassPrice(BookingAggregate booking) => !booking.IsTrial && booking.MembershipId is null;
 
     // «час: … → …; місце: … → …; ціна: … → …» — composed NOW, in the product's default language: the e-mail worker renders subject and body in that culture but a
     // parameter value is fixed when the request is built, so building it in the process's culture would make one letter half Ukrainian and half English.
-    private async Task<string> DescribeAsync(ClassTermsChangedPayload changed, TenantId? tenant, CancellationToken cancellationToken)
+    private async Task<(string WithPrice, string WithoutPrice)> DescribeAsync(ClassTermsChangedPayload changed, TenantId? tenant, CancellationToken cancellationToken)
     {
         var hallNames = changed.Changed.HasFlag(ClassTermsChange.Place) && tenant is { } studio
             ? (await ResolveHallNameAsync(changed.PreviousHallId, studio, cancellationToken).ConfigureAwait(false),
@@ -162,13 +173,14 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
         if (changed.Changed.HasFlag(ClassTermsChange.Place))
             parts.Add(string.Format(culture, _localizer["Notifications.TermsChanged.Place"].Value, hallNames.Item1, hallNames.Item2));
 
+        var withoutPrice = string.Join("; ", parts);
         if (changed.Changed.HasFlag(ClassTermsChange.Price))
         {
             parts.Add(string.Format(
                 culture, _localizer["Notifications.TermsChanged.Price"].Value, Price(changed.PreviousPriceKopecks), Price(changed.PriceKopecks)));
         }
 
-        return string.Join("; ", parts);
+        return (string.Join("; ", parts), withoutPrice);
 
         string Moment(DateTimeOffset utc) => _studioTime.ToDisplay(utc).ToString("d MMMM, HH:mm", culture);
     }

@@ -58,11 +58,13 @@ public sealed class ClassTermsChangedNotificationHandlerTests
         return slot;
     }
 
-    private BookingAggregate Booked(ScheduleSlot slot, Client client, DateTimeOffset requestedAt, bool confirm = true, bool cancel = false)
+    private BookingAggregate Booked(
+        ScheduleSlot slot, Client client, DateTimeOffset requestedAt, bool confirm = true, bool cancel = false, Guid? membershipId = null, bool firstClass = false)
     {
         var booking = BookingAggregate.Create(
             _studio, new BookingClientId(client.Id.Value), new BookingSlotId(slot.Id.Value),
-            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: Start, nowUtc: requestedAt);
+            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: Start, nowUtc: requestedAt,
+            membershipId: membershipId, trialRequested: firstClass, slotIsRegularClass: firstClass, trialIsDiscounted: firstClass);
         if (confirm)
             booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, ConfirmedAt);
         if (cancel)
@@ -305,6 +307,34 @@ public sealed class ClassTermsChangedNotificationHandlerTests
         Assert.StartsWith("ціна: 300 ₴ → 500 ₴", priceOnly);
         Assert.DoesNotContain("час:", priceOnly);
         Assert.Contains("нова ціна діє для нових записів", priceOnly);   // the booking's own price is not what changes
+    }
+
+    // #12057 — the price line names the class price («ваш запис — за старою ціною»). A first class was booked at the studio's first-class price and a
+    // membership seat at none, so neither is told a price: a price-only change tells them nothing, a change of time and price tells them the time.
+    [Fact]
+    public async Task APriceChange_IsToldOnlyToBookingsThatPayTheClassPrice()
+    {
+        var slot = InHall();
+        var (ira, newcomer, member) = (LinkedClient(), LinkedClient(), LinkedClient());
+        var paying = Booked(slot, ira, ChangedAt.AddDays(-3));
+        var first = Booked(slot, newcomer, ChangedAt.AddDays(-3), firstClass: true);
+        var covered = Booked(slot, member, ChangedAt.AddDays(-3), membershipId: Guid.NewGuid());
+        var (handler, sent, _) = Build(slot, [paying, first, covered], [ira, newcomer, member]);
+
+        await handler.HandleAsync(Message(Changed(slot, _studio, ClassTermsChange.Price)), CancellationToken.None);
+
+        Assert.NotEmpty(sent);
+        Assert.All(sent, s => Assert.StartsWith($"{paying.Id.Value:N}:", s.Correlation));
+
+        sent.Clear();
+        await handler.HandleAsync(Message(Changed(slot, _studio, ClassTermsChange.Time | ClassTermsChange.Price)), CancellationToken.None);
+
+        string ChangesFor(BookingAggregate b) => sent.First(s => s.Correlation.StartsWith($"{b.Id.Value:N}:", StringComparison.Ordinal)).Parameters["Changes"];
+        Assert.Contains("ціна:", ChangesFor(paying));
+        Assert.StartsWith("час:", ChangesFor(first));
+        Assert.DoesNotContain("ціна:", ChangesFor(first));
+        Assert.StartsWith("час:", ChangesFor(covered));
+        Assert.DoesNotContain("ціна:", ChangesFor(covered));
     }
 
     [Fact]
