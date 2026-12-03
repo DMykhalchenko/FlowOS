@@ -20,7 +20,7 @@ namespace FlowOS.Web.Crm;
 
 // #7486 / DEC-277 item 5 — the host merged two clients of a space (CRM ClientsMerged): every row the other modules hold for the retired client
 // moves onto the survivor. Lives in the composition root because none of these modules may reference CRM. Layer 3a is Booking, Attendance and
-// Memberships; Payments joined in layer 3b, Shop and LearningPaths in 3c, Notifications in 3e, Gamification in 3d.
+// Memberships; Payments joined in layer 3b, Shop and LearningPaths in 3c, Notifications in 3e, Gamification in 3d, the waitlist in #12078.
 //
 // Each module's step is re-runnable (it reads the retired client's rows fresh), so a failure part-way is finished by the redelivery of the
 // same outbox row — at-least-once, ADR-0015 — and the steps share no transaction on purpose. The CRM record is already a tombstone by
@@ -83,6 +83,11 @@ public sealed class ClientsMergedMoveRowsHandler : IOutboxEventHandler
                 retired, survivor, resolved.Cancelled, resolved.DoublePaid.Count);
         }
 
+        // #12078 — AFTER the bookings, so «the survivor already holds this class» counts the bookings that just moved.
+        var waitlist = await sp.GetRequiredService<MoveWaitlistEntriesOnMergeHandler>()
+            .ForClientsAsync(tenant, new BookingClientId(survivor), new BookingClientId(retired), cancellationToken)
+            .ConfigureAwait(false);
+
         var parts = await sp.GetRequiredService<ReassignAttendanceParticipantsOnClientsMergedHandler>()
             .HandleAsync(new ReassignAttendanceParticipantsOnClientsMergedCommand(tenant, new AttendanceClientId(survivor), new AttendanceClientId(retired)), cancellationToken)
             .ConfigureAwait(false);
@@ -114,8 +119,8 @@ public sealed class ClientsMergedMoveRowsHandler : IOutboxEventHandler
             .ConfigureAwait(false);
 
         _logger.LogInformation(
-            "Clients merged in tenant {TenantId}: {Bookings} booking(s), {Parts} roster part(s), {Memberships} membership(s), {Purchases} purchase(s), {Orders} order(s), {Payments} payment(s), {Methods} card(s) on file, {ShopOrders} shop order(s) and {Enrollments} enrolment(s) moved ({Closed} of them closed as a duplicate: the survivor is already active in that plan), {Earned} gamification row(s) moved ({EarnedSkipped} left: the survivor holds the same key); notifications: {Subjects} about the client repointed, {Requests} undelivered request(s) moved ({RequestsSkipped} left), {Items} action item(s) moved and {ItemsDropped} duplicate(s) dropped, from {RetiredClientId} to {SurvivorClientId}.",
-            tenant.Value, bookings.Moved, parts, memberships.Memberships, memberships.Purchases, payments.Orders, payments.Payments, payments.StoredMethods, shopOrders, enrollments.Moved, enrollments.Closed, gamification.Moved, gamification.Skipped, notifications.SubjectsRepointed, notifications.RequestsMoved, notifications.RequestsSkipped, notifications.ItemsMoved, notifications.ItemsDropped, retired, survivor);
+            "Clients merged in tenant {TenantId}: {Bookings} booking(s), {WaitlistMoved} queue place(s) moved ({WaitlistRemoved} closed as a duplicate), {Parts} roster part(s), {Memberships} membership(s), {Purchases} purchase(s), {Orders} order(s), {Payments} payment(s), {Methods} card(s) on file, {ShopOrders} shop order(s) and {Enrollments} enrolment(s) moved ({Closed} of them closed as a duplicate: the survivor is already active in that plan), {Earned} gamification row(s) moved ({EarnedSkipped} left: the survivor holds the same key); notifications: {Subjects} about the client repointed, {Requests} undelivered request(s) moved ({RequestsSkipped} left), {Items} action item(s) moved and {ItemsDropped} duplicate(s) dropped, from {RetiredClientId} to {SurvivorClientId}.",
+            tenant.Value, bookings.Moved, waitlist.Moved, waitlist.Removed, parts, memberships.Memberships, memberships.Purchases, payments.Orders, payments.Payments, payments.StoredMethods, shopOrders, enrollments.Moved, enrollments.Closed, gamification.Moved, gamification.Skipped, notifications.SubjectsRepointed, notifications.RequestsMoved, notifications.RequestsSkipped, notifications.ItemsMoved, notifications.ItemsDropped, retired, survivor);
     }
 
     private sealed record GuidValue(Guid Value);
