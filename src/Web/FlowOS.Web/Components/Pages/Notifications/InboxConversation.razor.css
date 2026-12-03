@@ -115,6 +115,8 @@
     border-radius: 18px 18px 18px 6px;
     box-shadow: 1px 1px 1px color-mix(in srgb, var(--sumi) 8%, transparent);
 }
+/* Boards ChatSupportWelcome / DeskChatSupportWelcome (D52-X60): the founder's welcome is several paragraphs, so its bubble is wider than a reply's. */
+.ic-msg--welcome { max-width: 86%; }
 .ic-msg--mine {
     align-self: flex-end;
     background: color-mix(in srgb, var(--take) 22%, var(--paper-3));
@@ -180,6 +182,7 @@
 @media (min-width: 1024px) {
     .ic-stream { padding-inline: clamp(12px, 8vw, 120px); }
     .ic-input { padding-inline: clamp(10px, 8vw, 120px); }
+    .ic-msg--welcome { max-width: 64%; }
 }
 
 /* On a phone the app's header and the dock step aside (MainLayout), so the pane IS the screen (boards ChatTeacher / ChatNewEmpty): no card, no frame, no radius; the stream scrolls inside it and the input row

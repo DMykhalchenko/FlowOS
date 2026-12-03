@@ -88,13 +88,14 @@
                 <div class="ic-day">@day.Label</div>
                 @foreach (var m in day.Items)
                 {
-                    <div class="ic-msg @(m.FromMySide ? "ic-msg--mine" : "")" id="@MessageDomId(m.Id)">
+                    @* Boards ChatSupportWelcome / DeskChatSupportWelcome (D52-X60): the founder's welcome is a letter, not an operator's reply — wider, and without the «Данило · » prefix, since it signs itself. *@
+                    <div class="ic-msg @(m.FromMySide ? "ic-msg--mine" : "") @(IsWelcome(m) ? "ic-msg--welcome" : "")" id="@MessageDomId(m.Id)">
                         @if (m.Card is { } card)
                         {
                             <ClassQuote Card="card.Class" />
                         }
                         @* Boards ChatTeacher / DeskChatTeacher (#9733): the time and the ticks sit INSIDE the last line of the text, like Telegram's; a message written for a space keeps its «who wrote» caption on a line of its own (D24-I4). *@
-                        <span class="ic-bubble">@if (!m.IsRedacted && IsFromPlatform(m) && !string.IsNullOrWhiteSpace(m.AuthorName)) { <span class="ic-op">@m.AuthorName · </span> }@if (m.IsRedacted) { @Localizer["Inbox.Row.Redacted"].Value } else if (_search is { Query.Length: > 0 } lit) { <ChatSearchHighlight Text="@m.Text" Query="@lit.Query" Current="@(lit.CurrentId == m.Id)" /> } else { @m.Text }</span>
+                        <span class="ic-bubble">@if (!m.IsRedacted && IsFromPlatform(m) && !IsWelcome(m) && !string.IsNullOrWhiteSpace(m.AuthorName)) { <span class="ic-op">@m.AuthorName · </span> }@if (m.IsRedacted) { @Localizer["Inbox.Row.Redacted"].Value } else if (_search is { Query.Length: > 0 } lit) { <ChatSearchHighlight Text="@m.Text" Query="@lit.Query" Current="@(lit.CurrentId == m.Id)" /> } else { @m.Text }</span>
                         <span class="ic-by @(m.WrittenForSpaceId is null ? "ic-by--inline" : "")">@CaptionOf(m)@if (m.IsMine)
                             {
                                 @* Telegram's ticks (owner 03.11): one — sent; two — the OTHER side has read up to it. *@
@@ -672,6 +673,8 @@
     private static readonly Guid SupportPlatformId = FlowOS.Modules.Conversations.Domain.ValueObjects.ConversationParty.PlatformId;
 
     private static bool IsFromPlatform(ConversationMessage m) => m.AuthorActorId == SupportPlatformId;
+
+    private static bool IsWelcome(ConversationMessage m) => m.Kind != FlowOS.Modules.Conversations.Domain.ValueObjects.MessageKind.Regular;
 
     private string CaptionOf(ConversationMessage m)
     {

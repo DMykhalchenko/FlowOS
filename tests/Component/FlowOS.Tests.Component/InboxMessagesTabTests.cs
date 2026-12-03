@@ -177,6 +177,25 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
         Assert.True(cut.Markup.IndexOf("inbox-support-row", StringComparison.Ordinal) < cut.Markup.IndexOf("ib-empty", StringComparison.Ordinal));
     }
 
+    // Board InboxChatsWelcome (D52-X60): a new person whose only message is the founder's welcome. The welcome does not stamp the thread's LastMessageAt (it is not an exchange), so the
+    // row's time is the message's own; and someone HAS written to them, so «Розмов ще немає» is not drawn under the row.
+    [Fact]
+    public void APersonWhoseOnlyMessageIsTheWelcome_SeesTheSupportRowWithItsTime_AndNoEmptyState()
+    {
+        var welcome = new ConversationLastMessage(Guid.NewGuid(), "Данило", false, null, "Вітаємо у FlowOS!", false, new DateTimeOffset(2026, 11, 3, 10, 12, 0, TimeSpan.Zero));
+        _client.Rows = [Row(name: null, unread: 1, last: welcome, kind: ConversationCounterpartKind.Platform) with { LastMessageAt = null }];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() =>
+        {
+            var support = cut.Find("[data-testid='inbox-support-row']");
+            Assert.Contains("Вітаємо у FlowOS!", support.TextContent, StringComparison.Ordinal);
+            Assert.NotEqual(string.Empty, support.QuerySelector(".ib-time")!.TextContent.Trim());
+            Assert.Empty(cut.FindAll(".ib-empty"));
+        });
+    }
+
     [Fact]
     public void AnExistingSupportThread_IsThePinnedFirstRow_WithItsLastLineAndUnread_AndNotAnOrdinaryRow()
     {

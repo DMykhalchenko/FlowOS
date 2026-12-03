@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.LiveSignals;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Conversations.Domain.ValueObjects;
 using FlowOS.Web.Components.Pages.Notifications;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Conversations;
@@ -352,6 +353,31 @@ public sealed class InboxConversationTests : FlowOSTestContext
             var bubbles = cut.FindAll(".ic-bubble").Select(b => b.TextContent.Trim()).ToList();
             Assert.Equal("Данило · Дякуємо, бачимо платіж", bubbles[0]);
             Assert.Equal("А якщо не зʼявиться?", bubbles[1]);
+        });
+    }
+
+    // Boards ChatSupportWelcome / DeskChatSupportWelcome (D52-X60): the founder's welcome signs itself, so it carries no «Данило · » prefix, and its bubble is the wider
+    // welcome one; an operator's answer in the same thread keeps both as they were.
+    private static ConversationMessage Welcome(string text, MessageKind kind = MessageKind.WelcomeStudent) =>
+        FromPlatform(text) with { Kind = kind };
+
+    [Theory]
+    [InlineData(MessageKind.WelcomeStudent)]
+    [InlineData(MessageKind.WelcomeTeaching)]
+    public void TheFoundersWelcome_HasNoPrefix_AndTheWelcomeBubble_WhileAnOperatorsAnswerKeepsItsPrefix(MessageKind kind)
+    {
+        Thread(SupportHeader(), Welcome("Вітаємо у FlowOS!\n\nТут можна знайти заняття.", kind), FromPlatform("Дякуємо, бачимо платіж"));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() =>
+        {
+            var bubbles = cut.FindAll(".ic-bubble").Select(b => b.TextContent.Trim()).ToList();
+            Assert.Equal("Вітаємо у FlowOS!\n\nТут можна знайти заняття.", bubbles[0]);
+            Assert.Equal("Данило · Дякуємо, бачимо платіж", bubbles[1]);
+            var shapes = cut.FindAll(".ic-msg");
+            Assert.Contains("ic-msg--welcome", shapes[0].ClassList);
+            Assert.DoesNotContain("ic-msg--welcome", shapes[1].ClassList);
         });
     }
 

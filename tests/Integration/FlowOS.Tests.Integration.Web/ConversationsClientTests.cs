@@ -462,6 +462,29 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         Assert.Empty((await world_.Client.ListAsync(stranger.Value, [world_.Studio.Value], default)).Value!);
     }
 
+    // D52-X60 (#12102 layer 4): the founder's welcome reaches the person's pane as a welcome — the kind is what drops the operator's prefix — and, like an operator's answer,
+    // it is the platform's, never the founder's own id.
+    [Fact]
+    public async Task TheFoundersWelcome_ReachesThePersonAsAWelcome_InThePlatformsName()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var founder = PlatformActorId.New();
+
+        await using (var scope = world_.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<PostWelcomeHandler>()
+                .HandleAsync(new PostWelcomeCommand(world_.Student, founder, WelcomeKind.Student, "Вітаємо у FlowOS!"), default);
+        var sent = await world_.Client.SendToSupportAsync(world_.Student.Value, null, "Дякую", default);
+        Assert.Equal(ConversationsResultKind.Success, sent.Kind);
+
+        var thread = (await world_.Client.OpenAsync(world_.Student.Value, [], sent.Value, null, default)).Value!;
+        Assert.Equal(
+            [("Вітаємо у FlowOS!", MessageKind.WelcomeStudent), ("Дякую", MessageKind.Regular)],
+            thread.Messages.Select(m => (m.Text, m.Kind)).ToArray());
+        Assert.Equal(ConversationParty.PlatformId, thread.Messages[0].AuthorActorId);
+        Assert.All(thread.Messages, m => Assert.NotEqual(founder.Value, m.AuthorActorId));
+    }
+
     // DEC-425 (#11550 layer 2, screen half) — the pane before the first message to support: no thread yet answers with the space's name for the empty stream, an existing thread
     // answers with its id (never a second one, D24-Q3), and a space the reader is not in is one answer, NotFound.
     [Fact]

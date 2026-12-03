@@ -119,9 +119,10 @@ else
     {
         <p class="ib-empty-text ib-no-results">@Localizer["Inbox.Search.NoResults"]</p>
     }
-    else if (string.IsNullOrWhiteSpace(_query) && _rows.Count == 0 && _pinned.Count == 0)
+    else if (string.IsNullOrWhiteSpace(_query) && _rows.Count == 0 && _pinned.Count == 0 && !_supportThreads.Any(t => t.Last is not null))
     {
-        @* Board InboxMsgsEmpty (owner 03.11): a heading and ONE sentence, true for any reader. With «Підтримка FlowOS» always the first row (DEC-425) the empty state sits UNDER it and speaks for the rest of the list. *@
+        @* Board InboxMsgsEmpty (owner 03.11): a heading and ONE sentence, true for any reader. With «Підтримка FlowOS» always the first row (DEC-425) the empty state sits UNDER it and speaks for the rest of the list.
+           Once a support thread holds a message — the founder's welcome (board InboxChatsWelcome, D52-X60) or any answer — someone has written to the person, so the sentence is no longer true and it is not drawn. *@
         <div class="ib-empty">
             <h2 class="ib-empty-title">@Localizer["Inbox.Empty.Title"]</h2>
             <p class="ib-empty-text">@Localizer["Inbox.Empty.Text"]</p>
@@ -408,10 +409,11 @@ else
         };
     }
 
-    // HH:mm today, «вчора», the short weekday inside a week, then the date (spec).
+    // HH:mm today, «вчора», the short weekday inside a week, then the date (spec). A thread whose only message is the founder's welcome has no LastMessageAt — a welcome does not count as
+    // an exchange (D52-X60) — so its time is the message's own (board InboxChatsWelcome: «10:12»).
     private string TimeOf(ConversationRow row)
     {
-        if (row.LastMessageAt is not { } at)
+        if ((row.LastMessageAt ?? row.Last?.SentAt) is not { } at)
             return string.Empty;
 
         var local = StudioTime.ToDisplay(at);
