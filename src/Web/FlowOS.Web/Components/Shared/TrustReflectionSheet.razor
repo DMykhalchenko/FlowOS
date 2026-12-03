@@ -334,7 +334,7 @@
 
     private Task CloseAsync() => OnClose.InvokeAsync();
 
-    // «вчора, 19:00 · змінити можна до вт, 20:15» — the window is 48 h from the end of the class (ActOccurrence.ReflectionWindow), shown as the subtitle and nowhere else (D20-T2).
+    // «вчора, 19:00 · відповісти можна до вт, 20:15» — the window is 48 h from the end of the class (ActOccurrence.ReflectionWindow), shown as the subtitle and nowhere else (D20-T2): the time to answer — an issued signal is not changed (act.trust_signal_already_issued, #12046).
     private string WhenText(TrustReflectionViewModel model)
     {
         var culture = System.Globalization.CultureInfo.CurrentCulture;

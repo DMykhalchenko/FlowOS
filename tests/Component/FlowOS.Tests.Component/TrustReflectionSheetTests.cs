@@ -65,7 +65,10 @@ public sealed class TrustReflectionSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Contains("Ранкова практика", cut.Markup);
-            Assert.Contains("you can change it until", cut.Find("[data-testid=trust-reflection-when]").TextContent);
+            // D20-T2 (#12046): the window is the time to answer — an issued signal cannot be changed (act.trust_signal_already_issued).
+            var when = cut.Find("[data-testid=trust-reflection-when]").TextContent;
+            Assert.Contains("you can answer until", when);
+            Assert.DoesNotContain("change", when);
             Assert.Contains("Did the class affect trust?", cut.Markup);
         });
         // «Ні» is the default: no table, no circles, until «Так».
