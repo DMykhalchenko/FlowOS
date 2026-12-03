@@ -44,7 +44,7 @@ public sealed class MembershipGiftWordsErasureTests
         };
 
         Assert.True(gift.EraseWordsOnceSettled());
-        Assert.Equal((string.Empty, (string?)null), (gift.RecipientName, gift.Wish));
+        Assert.Equal((MembershipGift.ErasedRecipientName, (string?)null), (gift.RecipientName, gift.Wish));
         Assert.Equal(("8 занять", _buyer), (gift.PlanName, gift.Buyer));
         Assert.True(gift.EraseWordsOnceSettled());
     }
@@ -56,7 +56,7 @@ public sealed class MembershipGiftWordsErasureTests
 
         purchase.EraseGiftWords();
 
-        Assert.Equal((string.Empty, (string?)null), (purchase.GiftRecipientName, purchase.GiftWish));
+        Assert.Equal((MembershipGift.ErasedRecipientName, (string?)null), (purchase.GiftRecipientName, purchase.GiftWish));
         Assert.Equal((160_000L, true), (purchase.PriceKopecks, purchase.IsGift));
     }
 

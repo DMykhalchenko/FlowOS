@@ -1378,6 +1378,7 @@ builder.Services.AddScoped<FlowOS.Modules.Practitioner.Application.Ports.IPracti
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerGiftWordsOnActivated>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerGiftWordsOnExpired>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerGiftWordsOnRefunded>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerWordsOnGiftPurchaseCancelled>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.NotificationsAccountErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.NotificationsClientErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.CollaborationInvitedSupersedeRecommendationsHandler>();

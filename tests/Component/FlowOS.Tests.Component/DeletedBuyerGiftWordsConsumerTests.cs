@@ -59,8 +59,8 @@ public sealed class DeletedBuyerGiftWordsConsumerTests
         await consumer.HandleAsync(Message(activated), CancellationToken.None);
 
         Assert.Equal(typeof(MembershipGiftActivated).FullName, consumer.EventType);
-        Assert.Equal((string.Empty, (string?)null), (_gift.RecipientName, _gift.Wish));
-        Assert.Equal((string.Empty, (string?)null), (_purchase.GiftRecipientName, _purchase.GiftWish));
+        Assert.Equal((MembershipGift.ErasedRecipientName, (string?)null), (_gift.RecipientName, _gift.Wish));
+        Assert.Equal((MembershipGift.ErasedRecipientName, (string?)null), (_purchase.GiftRecipientName, _purchase.GiftWish));
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class DeletedBuyerGiftWordsConsumerTests
         await new DeletedBuyerGiftWordsOnExpired(_gifts, _accounts, Erase())
             .HandleAsync(Message(new MembershipGiftExpired(_space, _gift.Id, _gift.ValidUntil.AddSeconds(1))), CancellationToken.None);
 
-        Assert.Equal(string.Empty, _gift.RecipientName);
+        Assert.Equal(MembershipGift.ErasedRecipientName, _gift.RecipientName);
     }
 
     [Fact]
@@ -86,6 +86,28 @@ public sealed class DeletedBuyerGiftWordsConsumerTests
 
         Assert.Equal(("Марія", "Більше руху"), (_gift.RecipientName, _gift.Wish));
         Assert.Equal("Марія", _purchase.GiftRecipientName);
+    }
+
+    // Review of #12131 — a purchase still waiting for its money at the deletion, cancelled afterwards, delivers nothing: its words go. A live buyer's keeps them.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AGiftPurchaseCancelledAfterTheDeletion_LosesItsWords_OnlyForADeletedBuyer(bool deleted)
+    {
+        var waiting = MembershipPurchase.RequestGift(
+            MembershipPlan.Create(_space, "8 занять", 8, false, 30, 160_000, giftValidMonths: 6), MembershipClientId.New(), _buyer, "Марія", "Більше руху", Paid);
+        waiting.Cancel("payment.expired", Paid.AddHours(1));
+        _purchases.FindAsync(waiting.Id, _space, Arg.Any<CancellationToken>()).Returns(waiting);
+        if (deleted)
+            TheBuyerDeletedTheirAccount();
+        else
+            _accounts.FindLiveAccountAsync(_buyer, Arg.Any<CancellationToken>()).Returns(new ActorAccount(null));
+        var consumer = new DeletedBuyerWordsOnGiftPurchaseCancelled(_purchases, _accounts, new EraseCancelledGiftPurchaseWordsHandler(_purchases));
+
+        await consumer.HandleAsync(Message(new MembershipPurchaseCancelled(_space, waiting.Id, waiting.ClientId, "payment.expired", Paid.AddHours(1))), CancellationToken.None);
+
+        Assert.Equal(typeof(MembershipPurchaseCancelled).FullName, consumer.EventType);
+        Assert.Equal(deleted ? (MembershipGift.ErasedRecipientName, (string?)null) : ("Марія", "Більше руху"), (waiting.GiftRecipientName, waiting.GiftWish));
     }
 
     [Fact]
@@ -102,6 +124,6 @@ public sealed class DeletedBuyerGiftWordsConsumerTests
         Assert.Equal("Марія", _gift.RecipientName);
 
         await handler.HandleAsync(Message(new PrivacyRequestCompleted(_buyer, PrivacyRequestId.New(), PrivacyRequestType.AccountDeletion, "operator", Paid)), CancellationToken.None);
-        Assert.Equal((string.Empty, string.Empty), (_gift.RecipientName, _purchase.GiftRecipientName));
+        Assert.Equal((MembershipGift.ErasedRecipientName, MembershipGift.ErasedRecipientName), (_gift.RecipientName, _purchase.GiftRecipientName));
     }
 }

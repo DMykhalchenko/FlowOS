@@ -47,9 +47,9 @@ public sealed class EraseAccountGiftWordsHandlerTests
         Assert.Equal(("Марія", "Більше руху"), (open.RecipientName, open.Wish));
         Assert.Equal(("Марія", "Більше руху"), (openPurchase.GiftRecipientName, openPurchase.GiftWish));
         Assert.Equal("Марія", waiting.GiftRecipientName);
-        Assert.Equal((string.Empty, (string?)null), (spent.RecipientName, spent.Wish));
-        Assert.Equal((string.Empty, (string?)null), (spentPurchase.GiftRecipientName, spentPurchase.GiftWish));
-        Assert.Equal(string.Empty, cancelled.GiftRecipientName);
+        Assert.Equal((MembershipGift.ErasedRecipientName, (string?)null), (spent.RecipientName, spent.Wish));
+        Assert.Equal((MembershipGift.ErasedRecipientName, (string?)null), (spentPurchase.GiftRecipientName, spentPurchase.GiftWish));
+        Assert.Equal(MembershipGift.ErasedRecipientName, cancelled.GiftRecipientName);
         await _purchases.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -65,7 +65,7 @@ public sealed class EraseAccountGiftWordsHandlerTests
 
         await Erase();
 
-        Assert.Equal(string.Empty, gift.RecipientName);
-        Assert.Equal((string.Empty, (string?)null), (purchase.GiftRecipientName, purchase.GiftWish));
+        Assert.Equal(MembershipGift.ErasedRecipientName, gift.RecipientName);
+        Assert.Equal((MembershipGift.ErasedRecipientName, (string?)null), (purchase.GiftRecipientName, purchase.GiftWish));
     }
 }
