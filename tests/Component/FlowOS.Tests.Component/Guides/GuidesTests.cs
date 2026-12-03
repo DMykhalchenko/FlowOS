@@ -89,6 +89,22 @@ public sealed class GuidesTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TheStudioGuide_Parses_AsADraft_WithThreeClipsFourQuestionsAndTheSpacesCard()
+    {
+        var assembly = typeof(Guide).Assembly;
+        using var stream = assembly.GetManifestResourceStream(EmbeddedGuideCatalogue.ResourcePrefix + "abonementy-i-kasa-studiyi.md")!;
+        using var reader = new StreamReader(stream);
+
+        var guide = GuideParser.Parse("abonementy-i-kasa-studiyi", reader.ReadToEnd());
+
+        Assert.False(guide.Published);
+        Assert.Equal(["h3-sell-membership", "h3-record-payment", "h4-add-instructor"], guide.Blocks.OfType<GuideVideoBlock>().Select(v => v.Clip));
+        Assert.Equal(4, guide.Faq.Count);
+        Assert.Equal(GuideAudience.Spaces, Assert.Single(guide.Blocks.OfType<GuideCallBlock>()).Audience);
+        Assert.Null(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Find("abonementy-i-kasa-studiyi"));
+    }
+
+    [Fact]
     public void ThePublishedGuide_IsServed_ByTheCatalogue()
     {
         var catalogue = new EmbeddedGuideCatalogue(typeof(Guide).Assembly, KyivWithPodil);
