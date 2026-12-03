@@ -220,14 +220,14 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
             .ToList();
     }
 
-    // The buyer of a gift is named from the space's own client record.
+    // The buyer of a gift is named from the space's own client record. An erased record has no name to give (#12080): its row reads as an unknown client, never «[erased] [erased]».
     private static async Task<IReadOnlyDictionary<Guid, string>> ReadBuyerNamesAsync(IServiceProvider services, TenantId tenantId, IEnumerable<Guid> clientIds, CancellationToken cancellationToken)
     {
         var buyers = await services
             .GetRequiredService<GetClientsByIdsQueryHandler>()
             .HandleAsync(new GetClientsByIdsQuery(tenantId, [.. clientIds.Distinct()]), cancellationToken)
             .ConfigureAwait(false);
-        return buyers.ToDictionary(b => b.Id, b => $"{b.FirstName} {b.LastName}".Trim());
+        return buyers.Where(b => !b.IsErased).ToDictionary(b => b.Id, b => $"{b.FirstName} {b.LastName}".Trim());
     }
 
     public Task<IReadOnlyList<MembershipPlanDto>> GetPlansAsync(TenantId tenantId, bool activeOnly, CancellationToken cancellationToken)

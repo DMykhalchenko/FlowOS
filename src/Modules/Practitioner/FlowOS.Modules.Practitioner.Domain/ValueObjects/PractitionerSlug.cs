@@ -25,7 +25,14 @@ public readonly record struct PractitionerSlug
 
     public string Value { get; }
 
-    public static bool IsReserved(string value) => Reserved.Contains(value);
+    // #12080 (owner, 04.12) — the address a deleted account's profile is left with, so its old one is free. The prefix is reserved: no new profile takes it (From, Create, the slug check).
+    private const string TombstonePrefix = "deleted-";
+
+    public static bool IsReserved(string value) => Reserved.Contains(value) || IsTombstone(value);
+
+    public static bool IsTombstone(string value) => value.StartsWith(TombstonePrefix, StringComparison.Ordinal);
+
+    public static PractitionerSlug Tombstone(PractitionerProfileId id) => new($"{TombstonePrefix}{id.Value:N}");
 
     public static bool LooksLikePhone(string value)
     {

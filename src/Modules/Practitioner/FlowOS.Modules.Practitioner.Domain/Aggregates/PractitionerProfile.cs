@@ -534,6 +534,39 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
         AddDomainEvent(new PractitionerProfileMovedOnMerge(newActorId, Id, previous, DateTimeOffset.UtcNow));
     }
 
+    /// <summary>The name a profile of a deleted account keeps, as a student profile of one does (#7673): never shown publicly, since the profile is Deleted.</summary>
+    public const string ErasedDisplayName = "Видалений обліковий запис";
+
+    /// <summary>Erased with its account (<see cref="EraseForAccountDeletion"/>).</summary>
+    public bool IsErased => Status == PractitionerStatus.Deleted && PractitionerSlug.IsTombstone(Slug.Value);
+
+    /// <summary>
+    /// #12080 (owner, 04.12) — the account behind this profile was deleted: the profile is Deleted at once, and everything the person wrote about themselves goes with the name — the city, the bio,
+    /// the year they started, the meeting link, the social links, the audiences, every discipline with its credentials (an own discipline's name used by another teacher's class lives on in that class's
+    /// own text, with no author), and the photos. The slug becomes a tombstone (<see cref="PractitionerSlug.Tombstone"/>) so the old address is free for someone else. The photo FILES are the caller's
+    /// to delete, before this (ErasePractitionerProfileHandler). Idempotent: an erased profile is left as it is and raises nothing.
+    /// </summary>
+    public void EraseForAccountDeletion(DateTimeOffset now)
+    {
+        if (IsErased)
+            return;
+
+        DisplayName = ErasedDisplayName;
+        Slug = PractitionerSlug.Tombstone(Id);
+        Location = null;
+        Bio = null;
+        PracticeSince = null;
+        DefaultMeetingLink = null;
+        _socialLinks.Clear();
+        _audiences.Clear();
+        _disciplines.Clear();
+        _gallery.Clear();
+        CoverFocusX = 0.5;
+        CoverFocusY = 0.5;
+        Status = PractitionerStatus.Deleted;
+        AddDomainEvent(new PractitionerProfileDeleted(ActorId, Id, now));
+    }
+
     private void EnsureNotDeleted()
     {
         if (Status == PractitionerStatus.Deleted)
