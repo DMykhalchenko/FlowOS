@@ -295,7 +295,7 @@ tests/Component/FlowOS.Tests.Component/CollaborationRecommendedNotificationTests
 tests/Component/FlowOS.Tests.Component/CollaborationRequestDetailTests.cs	2
 tests/Component/FlowOS.Tests.Component/ConductorPhoneAddClientTests.cs	1
 tests/Component/FlowOS.Tests.Component/ContentPagesSettingsBodyTests.cs	1
-tests/Component/FlowOS.Tests.Component/ConversationMessageOnMessageSentHandlerTests.cs	4
+tests/Component/FlowOS.Tests.Component/ConversationMessageOnMessageSentHandlerTests.cs	2
 tests/Component/FlowOS.Tests.Component/ConversionLeadNotificationHandlerTests.cs	1
 tests/Component/FlowOS.Tests.Component/ConversionLeadsPageTests.cs	1
 tests/Component/FlowOS.Tests.Component/CreateBookingPageTests.cs	4

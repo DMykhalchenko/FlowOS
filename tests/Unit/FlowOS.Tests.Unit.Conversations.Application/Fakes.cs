@@ -94,7 +94,7 @@ internal sealed class FakeConversationRepository : IConversationRepository
 
     public Task<IReadOnlyList<Conversation>> ListSupportAsync(int take, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Conversation>>(_conversations
-            .Where(c => c.IsSupport)
+            .Where(c => c.IsSupport && _messages.Any(m => m.ConversationId == c.Id && m.Kind == MessageKind.Regular))
             .OrderByDescending(c => c.LastMessageAt ?? c.StartedAt)
             .Take(take)
             .ToList());
@@ -104,7 +104,7 @@ internal sealed class FakeConversationRepository : IConversationRepository
 
     public Task<IReadOnlySet<ConversationId>> GetPlatformWrittenAsync(IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlySet<ConversationId>>(_messages
-            .Where(m => conversations.Contains(m.ConversationId) && m.OnBehalfOf.IsPlatform)
+            .Where(m => conversations.Contains(m.ConversationId) && m.OnBehalfOf.IsPlatform && m.Kind == MessageKind.Regular)
             .Select(m => m.ConversationId)
             .ToHashSet());
 
@@ -130,10 +130,17 @@ internal sealed class FakeConversationRepository : IConversationRepository
 
     public Task<IReadOnlyDictionary<ConversationId, Message>> GetLastMessagesAsync(
         IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyDictionary<ConversationId, Message>>(conversations
-            .Select(id => _messages.Where(m => m.ConversationId == id).OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id.Value).FirstOrDefault())
+        Task.FromResult(Last(conversations, _ => true));
+
+    public Task<IReadOnlyDictionary<ConversationId, Message>> GetLastExchangedMessagesAsync(
+        IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken) =>
+        Task.FromResult(Last(conversations, m => m.Kind == MessageKind.Regular));
+
+    private IReadOnlyDictionary<ConversationId, Message> Last(IReadOnlyCollection<ConversationId> conversations, Func<Message, bool> keep) =>
+        conversations
+            .Select(id => _messages.Where(m => m.ConversationId == id && keep(m)).OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id.Value).FirstOrDefault())
             .Where(m => m is not null)
-            .ToDictionary(m => m!.ConversationId, m => m!));
+            .ToDictionary(m => m!.ConversationId, m => m!);
 
     public Task<IReadOnlyDictionary<ConversationId, int>> CountUnreadAsync(
         ConversationParty reader,
