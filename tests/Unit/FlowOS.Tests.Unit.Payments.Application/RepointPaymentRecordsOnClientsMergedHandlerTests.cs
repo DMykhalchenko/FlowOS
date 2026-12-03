@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
@@ -56,7 +57,12 @@ public sealed class RepointPaymentRecordsOnClientsMergedHandlerTests
     private static RepointPaymentRecordsOnClientsMergedHandler Handler(SeedableOrderRepository orders, SeedablePaymentRepository payments, IStoredPaymentMethodRepository methods) =>
         new(orders, payments, methods, new FixedClock());
 
-    private static RepointPaymentRecordsOnClientsMergedCommand Merge(TenantId tenant) => new(tenant, SurvivorId, RetiredId);
+    private static RepointPaymentRecordsOnClientsMergedCommand Merge(TenantId tenant) => new(tenant, SurvivorId, RetiredId, Survivor);
+
+    private static readonly PaymentClientId SurvivorAccount = PaymentClientId.ForPlatformActor(new PlatformActorId(Guid.NewGuid()));
+
+    // #12079 — the survivor is linked to an account, so its own rows and every reader use the account id (IPaymentPayerResolver).
+    private static RepointPaymentRecordsOnClientsMergedCommand MergeIntoLinked(TenantId tenant) => new(tenant, SurvivorId, RetiredId, SurvivorAccount);
 
     [Fact]
     public async Task OrdersPaymentsAndCards_OfTheRetiredClient_MoveOntoTheSurvivor_WithTheirMoneyUntouched()
@@ -158,5 +164,56 @@ public sealed class RepointPaymentRecordsOnClientsMergedHandlerTests
 
         Assert.Equal(new RepointPaymentRecordsOnClientsMergedResult(1, 0, 1), first);
         Assert.Equal(new RepointPaymentRecordsOnClientsMergedResult(0, 0, 0), second);
+    }
+
+    [Fact]
+    public async Task IntoASurvivorLinkedToAnAccount_TheRowsLandUnderTheAccount_NotUnderItsClientId()
+    {
+        var tenant = TenantId.New();
+        var orders = new SeedableOrderRepository();
+        var payments = new SeedablePaymentRepository();
+        var order = Order.Create(tenant, ConnectionOwner.Studio(tenant), Retired, "booking-a", 25_000, "class", Now);
+        orders.Seed(order);
+        var payment = Payment.Create(tenant, order.Id, Retired, "booking-a", 25_000, "class");
+        payments.Seed(payment);
+        var card = Card(tenant, Retired, "h1");
+
+        var result = await Handler(orders, payments, new MethodRepository([card])).HandleAsync(MergeIntoLinked(tenant), CancellationToken.None);
+
+        Assert.Equal(new RepointPaymentRecordsOnClientsMergedResult(1, 1, 1), result);
+        Assert.Equal(SurvivorAccount, order.ClientId);
+        Assert.Equal(SurvivorAccount, payment.ClientId);
+        Assert.Equal(SurvivorAccount, card.ClientId);
+        Assert.Equal(StoredPaymentMethodStatus.Active, card.Status);
+    }
+
+    [Fact]
+    public async Task IntoASurvivorLinkedToAnAccount_ACardItHoldsUnderTheAccount_RevokesTheRetiredCopy()
+    {
+        var tenant = TenantId.New();
+        var held = Card(tenant, SurvivorAccount, "same-card");
+        var duplicate = Card(tenant, Retired, "same-card");
+
+        await Handler(new SeedableOrderRepository(), new SeedablePaymentRepository(), new MethodRepository([held, duplicate]))
+            .HandleAsync(MergeIntoLinked(tenant), CancellationToken.None);
+
+        Assert.Equal(StoredPaymentMethodStatus.Active, held.Status);
+        Assert.Equal(StoredPaymentMethodStatus.Revoked, duplicate.Status);
+        Assert.Equal(SurvivorAccount, duplicate.ClientId);
+    }
+
+    // A card the linked survivor saved before the link still sits under its client id; it is the same card all the same.
+    [Fact]
+    public async Task IntoASurvivorLinkedToAnAccount_ACardItHoldsUnderItsClientId_AlsoRevokesTheRetiredCopy()
+    {
+        var tenant = TenantId.New();
+        var held = Card(tenant, Survivor, "same-card");
+        var duplicate = Card(tenant, Retired, "same-card");
+
+        await Handler(new SeedableOrderRepository(), new SeedablePaymentRepository(), new MethodRepository([held, duplicate]))
+            .HandleAsync(MergeIntoLinked(tenant), CancellationToken.None);
+
+        Assert.Equal(StoredPaymentMethodStatus.Active, held.Status);
+        Assert.Equal(StoredPaymentMethodStatus.Revoked, duplicate.Status);
     }
 }

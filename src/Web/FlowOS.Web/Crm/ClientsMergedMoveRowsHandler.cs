@@ -99,8 +99,12 @@ public sealed class ClientsMergedMoveRowsHandler : IOutboxEventHandler
             .HandleAsync(new MoveMembershipsOnClientsMergedCommand(tenant, new MembershipClientId(survivor), new MembershipClientId(retired)), cancellationToken)
             .ConfigureAwait(false);
 
+        // #12079 — the survivor's payer id, so the moved rows sit under the id its own rows and every reader use (its account when linked).
+        var survivorPayer = await sp.GetRequiredService<FlowOS.Web.Payments.IPaymentPayerResolver>()
+            .ResolveFromCrmClientAsync(tenant, survivor, cancellationToken)
+            .ConfigureAwait(false);
         var payments = await sp.GetRequiredService<RepointPaymentRecordsOnClientsMergedHandler>()
-            .HandleAsync(new RepointPaymentRecordsOnClientsMergedCommand(tenant, survivor, retired), cancellationToken)
+            .HandleAsync(new RepointPaymentRecordsOnClientsMergedCommand(tenant, survivor, retired, survivorPayer), cancellationToken)
             .ConfigureAwait(false);
 
         var shopOrders = await sp.GetRequiredService<MoveShopOrdersOnClientsMergedHandler>()
