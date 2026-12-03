@@ -10615,6 +10615,7 @@ broken one (#4788).
 ## DEC-308
 - Title: The landing claims only what is shipped — the readiness of the 18 tools from one source, the claims held back, the data statement after the policy (D35 §3, C1–C7, K3, K4, Q3–Q5)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — D35 §3, §4a (Q3–Q5) and §6a (C1–C7, K3, K4).
+- Amended: **Amended by the owner ruling D52-X60 (2026-12-03):** the premise of item 4 was wrong. The privacy policy has said «Платформа не продає персональні дані й не передає їх для стороннього рекламного таргетингу» (uk) / «The platform does not sell personal data, and does not share it for third-party advertising» (en) since #3540 (2026-08-03), before this decision was ratified; «Today the policy has no such sentence» is struck. The order «the policy first, then the landing» is met, so «дані не продаємо» may be published on the landing and in the welcome message (D52-X60). The Next Action «Legal: «дані не продаємо» in the privacy policy» (#7565) has nothing left to add.
 - Owner: Danylo
 - Related: #7286, #7518, #7561, #1411, #5950, #5986, DEC-307, DEC-287
 - Decision:
@@ -10822,6 +10823,7 @@ broken one (#4788).
 ## DEC-324
 - Title: One legal document template, an announcement of the next version, no PDF, the data statement first in the policy (D38 L1–L4, K-L2, K-L3, K-L4)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D38-legal-data-feedback.md` D38-L1…L4 and §3a (K-L2, K-L3, K-L4).
+- Amended: **Amended by the owner ruling D52-X60 (2026-12-03):** item 4 is already met. The privacy policy has carried the statement in uk and en since #3540 (2026-08-03), so no new policy version is needed for it, #7565 has nothing left to add, and the landing and the welcome message (D52-X60) may use it (DEC-308, amended alike).
 - Owner: Danylo
 - Related: #7286, #7518, #7590, #7557, #7558, #7565, DEC-293, DEC-304, D35-K4
 - Decision:
@@ -12526,3 +12528,13 @@ broken one (#4788).
 - Context: the payment timing (`PaymentTimingPolicy`) and «приймаємо готівку» lived only on the studio (`TenantPaymentPolicy`), so a teacher's class in a rented hall always took the hall's.
 - Decision: `PractitionerPaymentPolicy` (platform-owned, keyed by the person; each value null = not set). For a class a practitioner owns: **timing = the teacher's, else the studio's** (booking page, event detail, widget, seat release, and the «Оплатіть до» deadline stamped on the order; a booking by the student's own actor has a deadline only from the teacher's own word); **cash = the teacher's, else accepted — the hall's cash setting is never read** (D52-X48); the terminal stays the money owner's (D52-X49). A studio's own class is unchanged.
 - Consequences: layer 2 of #11745 reads it; the teacher's settings page (layer 3) is where it is set, so until then nobody has a value and nothing changes for anyone.
+
+## DEC-429
+- Title: The card of the person who saved it stops when that person deletes their account; the paid period stays (#12068)
+- Status: **ACCEPTED** — owner answer of 2026-12-03 (chat)
+- Priority: P2
+- Owner: Danylo
+- Related: #12068, #12093, DEC-115, DEC-303
+- Context: an executed account deletion erased the person but left their Pro card chargeable. Layer 1 of #12068 revoked the card of the person's own subscription (subject = the person). It left open the card of a space's subscription (subject = the studio) saved by the person who deletes.
+- Decision: when the person who **saved** a card deletes their account, the card is revoked at once and its token erased; it is never charged again, whatever the subscription's subject. The period already paid stays. The subscription then follows the «no payment method» path: a notice to the space's remaining admins, Pro ends at the end of the paid period, no data is lost.
+- Consequences: `BillingPaymentMethod` records who saved it (a new column; a card saved before it has no recorded saver). The «no payment method» path for a subscription that had a card does not exist yet (#12093: one whose card is revoked stays due and Active) and is built with this. Today the space of a sole owner who deletes is not touched at all. It keeps running and keeps being charged, and its owner-only areas answer to a locked tombstone (measured on #12068). What becomes of such a space is not decided here.
