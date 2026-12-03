@@ -214,6 +214,10 @@ public interface IHostPaymentClient
     // #9386 — «Прибрати»: takes an unpaid order off «Потребує дії» WITHOUT a payment and WITHOUT cancelling the debt (the order still owes the money). A default so a test double stays valid.
     Task HideDebtAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+    // DEC-430 (#12087) — the payee writes off what a part-paid order still owes: one WriteOff row for exactly the remainder, so the order reads settled. Refused with
+    // payment.checkout_still_open while an attempt can still settle, payment.order_already_settled when nothing is owed. A default so a test double stays valid.
+    Task WriteOffRemainderAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     // #5883 — records a refund the host has already returned away from FlowOS (cash at the studio) against
     // an over-settled ORDER. No provider call; the ledger reads the refund and the credit disappears.
     Task RecordRefundAsync(Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId, CancellationToken cancellationToken);
@@ -823,6 +827,18 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var acting = await ActingPartyAsync(new TenantId(tenantId), new OrderId(orderId), cancellationToken).ConfigureAwait(false);
         await handler.HandleAsync(
             new RecordRefundCommand(new TenantId(tenantId), acting, new OrderId(orderId), amountKopecks, reason, actorId),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task WriteOffRemainderAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken)
+    {
+        var tenant = new TenantId(tenantId);
+        // INV-PAY-040 — the payee writes off its own money; the order is read in a scope of its own, before the handler's lock.
+        var acting = await ActingPartyAsync(tenant, new OrderId(orderId), cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<WriteOffRemainderHandler>();
+        await handler.HandleAsync(
+            new WriteOffRemainderCommand(tenant, acting, new OrderId(orderId), await ConfirmingActorAsync().ConfigureAwait(false)),
             cancellationToken).ConfigureAwait(false);
     }
 
