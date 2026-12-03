@@ -835,25 +835,25 @@ else
 
         // The space card is the person's own space (#8521): it reaches them whichever hat they wear, so it asks membership (HoldsAsync), not the active facet.
         var ownsSpace = menuBoard && tenantId is not null && await FacetRoles.HoldsAsync(user, AppFacet.Host);
+        // #12009 — the place «Викладання» is the person's who HOLDS the teacher role, the same test `/settings?place=teach` (SettingsPage) and every `/practitioner/*`
+        // page of the place (the Practitioner policy) ask: a practitioner profile without the role drew a place whose rows and «Налаштування» could not open.
+        var holdsTeacher = menuBoard && await FacetRoles.HoldsAsync(user, AppFacet.Teacher);
         timings.Lap("holds");
-        var facts = menuBoard ? await ReadFactsAsync(actorId, ownsSpace ? tenantId : null, profile?.Slug is not null) : MenuFacts.Empty;
+        var facts = menuBoard ? await ReadFactsAsync(actorId, ownsSpace ? tenantId : null, holdsTeacher) : MenuFacts.Empty;
         timings.Lap("facts");
-        var menu = menuBoard ? await BuildMenuAsync(groups, counts, actorId, tenantId, roles, ownsSpace, profile?.Slug, canFindHall, facts.RentalRequests, timings) : MenuModel.Empty;
+        var menu = menuBoard ? await BuildMenuAsync(groups, counts, actorId, tenantId, holdsTeacher, ownsSpace, canFindHall, facts.RentalRequests, timings) : MenuModel.Empty;
         if (menuBoard)
         {
             menu = menu with { FactsRead = facts, CanFindHall = canFindHall };
-            // The teacher's counter opens `/settings?place=teach`, which exists only for a person who HOLDS the teacher role (SettingsPage asks HoldsAsync), so the count is read
-            // on the same test: a practitioner profile without the role would get a counter whose sheet cannot open.
-            var holdsTeacher = profile?.Slug is not null && await FacetRoles.HoldsAsync(user, AppFacet.Teacher);
-            menu = await WithProfileCountsAsync(menu, user, actorId, teaches: holdsTeacher, ownsSpace ? tenantId : null);
+            // The teacher's counter is the profile's checklist, so it needs the profile as well as the role.
+            menu = await WithProfileCountsAsync(menu, user, actorId, teaches: holdsTeacher && profile?.Slug is not null, ownsSpace ? tenantId : null);
             timings.Lap("profile");
         }
         if (menuBoard && Surface is { } surface)
         {
             // Role word and city as the practitioner page eyebrow has them: «Викладач · Київ». The city is the profile's own (Location), absent for a student.
-            var teaches = profile?.Slug is not null || roles.Contains(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-            var eyebrow = Shared[teaches ? "Facet.Teacher" : "Facet.Student"].Value + (string.IsNullOrWhiteSpace(profile?.Location) ? string.Empty : " · " + profile!.Location);
-            menu = menu with { Person = new(surface.DisplayName, surface.AvatarInitial, surface.AvatarSrc, eyebrow, surface.PublicProfileHref, user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value, profile?.Slug is not null ? FacetRoutes.Profile(AppFacet.Teacher) : null) };
+            var eyebrow = Shared[holdsTeacher ? "Facet.Teacher" : "Facet.Student"].Value + (string.IsNullOrWhiteSpace(profile?.Location) ? string.Empty : " · " + profile!.Location);
+            menu = menu with { Person = new(surface.DisplayName, surface.AvatarInitial, surface.AvatarSrc, eyebrow, surface.PublicProfileHref, user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value, holdsTeacher && profile?.Slug is not null ? FacetRoutes.Profile(AppFacet.Teacher) : null) };
         }
 
         // A newer LoadAsync (started while this run was still awaiting the store) has
@@ -940,7 +940,7 @@ else
         }
     }
 
-    private async Task<MenuModel> BuildMenuAsync(IReadOnlyList<FeedGroup> groups, IReadOnlyDictionary<string, int?> counts, PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles, bool ownsSpace, string? practitionerSlug, bool canFindHall, int rentalRequests, StepTimings timings)
+    private async Task<MenuModel> BuildMenuAsync(IReadOnlyList<FeedGroup> groups, IReadOnlyDictionary<string, int?> counts, PlatformActorId actorId, TenantId? tenantId, bool holdsTeacher, bool ownsSpace, bool canFindHall, int rentalRequests, StepTimings timings)
     {
         static string Group(string id) => $"/me/feed?group={id}";
         string Setting(string id) => OwnPageHref(id) ?? $"{FacetRoutes.Settings}?active={id}";
@@ -1008,9 +1008,9 @@ else
                 !(await SpaceAccess.GetAsync(tenant, actorId, CancellationToken.None)).ViewerIsOwner);
         }
 
-        // «Викладання»: a person with a practitioner profile. A teacher's own «Публічний фід» and «Тариф» are for one with no space (a host's plan is the space's, in its own group).
+        // «Викладання»: a person who holds the teacher role (#12009). A teacher's own «Публічний фід» and «Тариф» are for one with no space (a host's plan is the space's, in its own group).
         MenuAll? teaching = null;
-        if (practitionerSlug is not null)
+        if (holdsTeacher)
         {
             teaching = new MenuAll(
                 [
@@ -1031,8 +1031,7 @@ else
                 SettingsPlaces.Href(SettingsPlace.Teach));
         }
 
-        var teaches = practitionerSlug is not null || roles.Contains(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        return new(space, learning, holdsFavorites, teaching, teaches);
+        return new(space, learning, holdsFavorites, teaching, holdsTeacher);
     }
 
     public async ValueTask DisposeAsync()
