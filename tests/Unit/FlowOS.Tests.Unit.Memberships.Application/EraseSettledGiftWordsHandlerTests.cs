@@ -39,8 +39,8 @@ public sealed class EraseSettledGiftWordsHandlerTests
 
         Assert.True(await Erase());
 
-        Assert.Equal((string.Empty, (string?)null), (_gift.RecipientName, _gift.Wish));
-        Assert.Equal((string.Empty, (string?)null), (_purchase.GiftRecipientName, _purchase.GiftWish));
+        Assert.Equal((MembershipGift.ErasedRecipientName, (string?)null), (_gift.RecipientName, _gift.Wish));
+        Assert.Equal((MembershipGift.ErasedRecipientName, (string?)null), (_purchase.GiftRecipientName, _purchase.GiftWish));
         await _purchases.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
