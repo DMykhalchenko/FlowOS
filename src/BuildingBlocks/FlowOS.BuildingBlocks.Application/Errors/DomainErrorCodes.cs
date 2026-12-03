@@ -98,6 +98,7 @@ public static class DomainErrorCodes
         // #7309 / DEC-182 — pausing a class by hand.
         public const string SlotAlreadyPaused = "schedule.slot_already_paused";
         public const string SlotNotOpenForPause = "schedule.slot_not_open_for_pause";
+        public const string SlotNotOpenable = "schedule.slot_not_openable";
         public const string SlotNotPaused = "schedule.slot_not_paused";
         public const string ResumeTimeInPast = "schedule.resume_time_in_past";
         // #7347 / DEC-229 — an alarm holding a class.

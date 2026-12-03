@@ -1669,6 +1669,14 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     public void OpenBooking(bool silent = false, int? hallCapacity = null, string? location = null, DateTimeOffset? nowUtc = null)
     {
         EnsureNotCancelled();
+
+        // #12066 — opening is the way out of a draft only. An open class is already open: no second BookingOpened. A paused, alarmed or moved class
+        // leaves its state through its own transition (Resume, EndAlarm, ChooseNewTime) and that transition's event; opening it here would skip both.
+        if (Status is ScheduleSlotStatus.BookingOpen)
+            return;
+        if (Status is not ScheduleSlotStatus.Draft)
+            throw new InvalidOperationException("schedule.slot_not_openable");
+
         if (IsHostingRequestDraft)
             throw new InvalidOperationException("schedule.hosting_request_required");
 

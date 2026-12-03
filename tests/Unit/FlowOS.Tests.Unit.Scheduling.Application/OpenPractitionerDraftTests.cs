@@ -129,4 +129,42 @@ public sealed class OpenPractitionerDraftTests
         Assert.Equal(ScheduleSlotStatus.Draft, draft.Status);
         Assert.Empty(quota.ActorsAsked);
     }
+
+    // #12066 — an open class opened again is answered as it is: nothing stamped confidential, nothing saved, no second BookingOpened. The first
+    // open beside it IS stamped, so a fake that never answered would not pass.
+    [Fact]
+    public async Task AnOpenClass_OpenedAgain_IsAnsweredAsItIs_StampsNothing_AndSavesNothing()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var draft = OnlineDraft(Teacher, Monday);
+        await repo.AddAsync(draft, default);
+        var defaults = new CountingConfidentialDefaults();
+        var handler = new OpenSlotForBookingHandler(
+            repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader(), new FakeProEntitlementQuery(freeOnlineClassesPerWeek: 1),
+            confidentialDefaults: defaults);
+
+        await handler.HandleAsync(new OpenSlotForBookingCommand(null, draft.Id, Teacher), default);
+        Assert.Equal(1, defaults.Asked);
+        Assert.True(draft.ConfidentialByDefault);
+        draft.ClearDomainEvents();
+        var saves = repo.SaveCount;
+
+        var dto = await handler.HandleAsync(new OpenSlotForBookingCommand(null, draft.Id, Teacher), default);
+
+        Assert.Equal("BookingOpen", dto.Status);
+        Assert.Equal(1, defaults.Asked);
+        Assert.Equal(saves, repo.SaveCount);
+        Assert.Empty(draft.DomainEvents);
+    }
+
+    private sealed class CountingConfidentialDefaults : IConfidentialClassDefaults
+    {
+        public int Asked { get; private set; }
+
+        public Task<bool> ForClassAsync(string? discipline, Guid leaderActorId, CancellationToken cancellationToken)
+        {
+            Asked++;
+            return Task.FromResult(true);
+        }
+    }
 }
