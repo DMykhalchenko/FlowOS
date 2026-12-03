@@ -53,21 +53,19 @@ internal static class GdprEndpoints
             // The tokens go after the client, not before: if the CRM erase refuses (no such client), there
             // is nothing to erase in Payments either, and we must not scrub a token on the strength of a
             // request that was about to fail.
-            var tokensErased = await paymentTokens.HandleAsync(
-                new EraseStoredPaymentTokensCommand(tenantId, paymentClientId), ct);
-
+            //
             // #8697 — then the ledger: the client's orders and settlements are anonymised in place (the
             // amounts stay, the person goes), after the token so a card that can still charge is never left
-            // behind a ledger that already forgot whose it is.
-            var records = await paymentRecords.HandleAsync(
-                new ErasePaymentRecordsForClientCommand(tenantId, paymentClientId), ct);
+            // behind a ledger that already forgot whose it is. #12067 — under the resolved id AND the CRM-kind
+            // one the host's own write paths use (PaymentRecordsEraser).
+            var erased = await PaymentRecordsEraser.EraseAsync(tenantId, paymentClientId, clientId, paymentTokens, paymentRecords, ct);
 
             return Results.Ok(new
             {
                 client = dto,
-                paymentTokensErased = tokensErased,
-                paymentOrdersErased = records.OrdersErased,
-                paymentsErased = records.PaymentsErased,
+                paymentTokensErased = erased.TokensErased,
+                paymentOrdersErased = erased.OrdersErased,
+                paymentsErased = erased.PaymentsErased,
             });
         });
 

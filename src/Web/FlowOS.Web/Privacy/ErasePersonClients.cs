@@ -27,8 +27,7 @@ public sealed class ErasePersonClientsHandler(
         foreach (var client in linked)
         {
             var payer = await payerResolver.ResolveFromCrmClientAsync(client.TenantId, client.Id.Value, cancellationToken).ConfigureAwait(false);
-            await paymentTokens.HandleAsync(new EraseStoredPaymentTokensCommand(client.TenantId, payer), cancellationToken).ConfigureAwait(false);
-            await paymentRecords.HandleAsync(new ErasePaymentRecordsForClientCommand(client.TenantId, payer), cancellationToken).ConfigureAwait(false);
+            await PaymentRecordsEraser.EraseAsync(client.TenantId, payer, client.Id.Value, paymentTokens, paymentRecords, cancellationToken).ConfigureAwait(false);
             await eraseClient.HandleAsync(new EraseClientDataCommand(client.TenantId, client.Id), cancellationToken).ConfigureAwait(false);
         }
 
