@@ -57,7 +57,7 @@ public sealed class OfflineSettlementPayerTests
     public async Task AWaiverOfAPersonsDebt_IsFiledUnderThePersonToo()
     {
         await new RecordCompHandler(_payments, Provisioner()).HandleAsync(
-            new RecordCompCommand(Space, PaymentClientId.ForCrmClient(Person.Value), "subject-11596", 25_000, "Абонемент"), CancellationToken.None);
+            new RecordCompCommand(Space, ConnectionOwner.Studio(Space), PaymentClientId.ForCrmClient(Person.Value), "subject-11596", 25_000, "Абонемент"), CancellationToken.None);
 
         Assert.Equal(PaymentClientId.ForPlatformActor(Person), _saved!.ClientId);
     }

@@ -19,6 +19,7 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // entered, so they are two commands rather than one with a kind flag.
 public sealed record RecordCompCommand(
     TenantId TenantId,
+    ConnectionOwner ActingParty,
     PaymentClientId ClientId,
     string OrderId,
     long AmountKopecks,
@@ -51,11 +52,13 @@ public sealed class RecordCompHandler
             throw new InvalidOperationException(DomainErrorCodes.Payment.OrderAlreadyRecorded);
 
         var order = await _orders
-            // #4544 — an existing order keeps its payee; a comp against one that does not exist yet is
-            // the studio writing off its own class (DEC-094 rule 1 names who is OWED, and a comp is the
-            // statement that nothing is).
-            .EnsureAsync(command.TenantId, ConnectionOwner.Studio(command.TenantId), command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken, command.ClientDisplayName)
+            // #4544 — an existing order keeps its payee; a comp against one that does not exist yet is the acting party
+            // writing off its own class (DEC-094 rule 1 names who is OWED, and a comp is the statement that nothing is).
+            .EnsureAsync(command.TenantId, command.ActingParty, command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken, command.ClientDisplayName)
             .ConfigureAwait(false);
+
+        // INV-PAY-040 (#12064) — a waiver forgives the payee's money, so only the payee may make it, as every sibling money command checks.
+        order.EnsureActedOnBy(command.ActingParty);
 
         // The waiver covers what the order actually owes, not what the caller believes the price to be:
         // an order created earlier at another amount is the authority on its own balance, and settling a
