@@ -36,6 +36,7 @@ public sealed class HostPaymentClientCreditTests
         public required HostPaymentClient Client { get; init; }
         public required Payment Payment { get; init; }
         public required IPaymentRepository Payments { get; init; }
+        public required IOrderRepository Orders { get; init; }
     }
 
     private static Rig Build(string subjectRef, Func<BookingAggregate?> booking, bool voided = false, ScheduleSlot? slot = null, int confirmedInSlot = 0, MembershipPurchase? purchase = null, string voidReason = "booking.cancelled", Guid? signedInActor = null, bool pendingRefund = false, bool refundedMeanwhile = false)
@@ -58,6 +59,7 @@ public sealed class HostPaymentClientCreditTests
 
         var payments = Substitute.For<IPaymentRepository>();
         payments.FindAsync(payment.Id, Tenant, Arg.Any<CancellationToken>()).Returns(payment);
+        payments.FindOrderIdAsync(payment.Id, Tenant, Arg.Any<CancellationToken>()).Returns(payment.OrderId); // #12069: read before the order's lock
         payments.TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>()).Returns(true);
         payments.GetByOrderAsync(order.Id, Tenant, Arg.Any<CancellationToken>()).Returns(settlements);
         var orders = Substitute.For<IOrderRepository>();
@@ -86,7 +88,7 @@ public sealed class HostPaymentClientCreditTests
         if (signedInActor is { } actor)
             circuit.AddSingleton<AuthenticationStateProvider>(new FixedAuthStateProvider(Task.FromResult(new AuthenticationState(
                 new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, actor.ToString())], "test"))))));
-        return new Rig { Client = new HostPaymentClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), circuit.BuildServiceProvider()), Payment = payment, Payments = payments };
+        return new Rig { Client = new HostPaymentClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), circuit.BuildServiceProvider()), Payment = payment, Payments = payments, Orders = orders };
     }
 
     private sealed class FixedClock : TimeProvider
@@ -120,6 +122,26 @@ public sealed class HostPaymentClientCreditTests
         Assert.Equal(PaymentStatus.Completed, rig.Payment.Status);
         Assert.NotNull(rig.Payment.CreditedAt);
         await rig.Payments.Received(1).TrySaveConcurrentlyAsync(rig.Payment, Arg.Any<CancellationToken>());
+    }
+
+    // #12069 layer 2 — «Зарахувати» takes the order's lock, the one every refund of the row takes, BEFORE its first tracked read of the payment: a store
+    // hands back a tracked row unrefreshed, so a read before the lock would ask the row as it was before a refund the lock was waiting on committed.
+    [Fact]
+    public async Task TheCredit_TakesTheOrdersLock_BeforeItReadsThePayment()
+    {
+        var booking = ConfirmedBooking();
+        var rig = Build(BookingPaymentOrderId.For(booking.Id.Value), () => booking);
+        var log = new List<string>();
+        rig.Orders.When(o => o.LockOrderAsync(Tenant, rig.Payment.OrderId, Arg.Any<CancellationToken>())).Do(_ => log.Add("lock"));
+        rig.Payments.When(p => p.FindAsync(rig.Payment.Id, Tenant, Arg.Any<CancellationToken>())).Do(_ => log.Add("read"));
+        rig.Payments.When(p => p.GetByOrderAsync(rig.Payment.OrderId, Tenant, Arg.Any<CancellationToken>())).Do(_ => log.Add("read"));
+
+        await rig.Client.CreditLateSettlementAsync(Tenant.Value, rig.Payment.Id.Value, CancellationToken.None);
+
+        Assert.Equal("lock", log[0]);
+        Assert.Equal(1, log.Count(e => e == "lock"));
+        Assert.Contains("read", log);
+        Assert.Equal(PaymentStatus.Completed, rig.Payment.Status);
     }
 
     // D52-X39b (#11551) — whoever pressed «Зарахувати» is named on the credit event; a gift issued from it records them.

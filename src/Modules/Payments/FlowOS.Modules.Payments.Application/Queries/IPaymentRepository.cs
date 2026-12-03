@@ -8,6 +8,13 @@ namespace FlowOS.Modules.Payments.Application.Queries;
 public interface IPaymentRepository
 {
     Task<Payment?> FindAsync(PaymentId id, TenantId tenantId, CancellationToken cancellationToken);
+
+    // #12069 — the order a payment belongs to, read WITHOUT tracking the row: a handler that must take the order's lock (IOrderRepository.LockOrderAsync)
+    // learns which order to lock here, and its first tracked read of the payment then comes after the lock. A row tracked before the lock is not
+    // refreshed by a later read in the same scope, so a decision made on it would be made on what the row was before the lock was granted.
+    // The default reads through FindAsync, which is what an in-memory fake has.
+    async Task<OrderId?> FindOrderIdAsync(PaymentId id, TenantId tenantId, CancellationToken cancellationToken)
+        => (await FindAsync(id, tenantId, cancellationToken).ConfigureAwait(false))?.OrderId;
     // ADR-0017 — the provider's own matching key, unique per tenant: a callback names this string and must
     // resolve exactly one settlement row. NOT the way to find "the payment for booking X" — that goes
     // through IOrderRepository.FindBySubjectRefAsync and then GetByOrderAsync, because an order may carry

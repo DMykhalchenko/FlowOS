@@ -371,6 +371,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         var payment = CompletedPayment();
         var (payments, orders) = RepositoriesReturning(payment);
         payments.FindAsync(payment.Id, _tenant, Arg.Any<CancellationToken>()).Returns(payment);
+        payments.FindOrderIdAsync(payment.Id, _tenant, Arg.Any<CancellationToken>()).Returns(payment.OrderId); // #12069: read before the order's lock
 
         await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(CancellationMessage(reasonCode: reasonCode), CancellationToken.None);
@@ -394,6 +395,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         var refundedByTheWinner = CompletedPayment();
         refundedByTheWinner.MarkRefunded("booking.cancelled", Settled);
         payments.FindAsync(payment.Id, _tenant, Arg.Any<CancellationToken>()).Returns(refundedByTheWinner);
+        payments.FindOrderIdAsync(payment.Id, _tenant, Arg.Any<CancellationToken>()).Returns(payment.OrderId); // #12069: read before the order's lock
 
         await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
             .HandleAsync(CancellationMessage(reasonCode: "class_cancelled"), CancellationToken.None);
@@ -414,7 +416,9 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         var (payments, orders) = RepositoriesReturning(first, second);
         payments.TrySaveConcurrentlyAsync(second, Arg.Any<CancellationToken>()).Returns(false);
         payments.FindAsync(second.Id, _tenant, Arg.Any<CancellationToken>()).Returns(CompletedPayment());
+        payments.FindOrderIdAsync(second.Id, _tenant, Arg.Any<CancellationToken>()).Returns(second.OrderId); // #12069: read before the order's lock
         payments.FindAsync(first.Id, _tenant, Arg.Any<CancellationToken>()).Returns(first);
+        payments.FindOrderIdAsync(first.Id, _tenant, Arg.Any<CancellationToken>()).Returns(first.OrderId); // #12069: read before the order's lock
         payments.TrySaveConcurrentlyAsync(Arg.Is<Payment>(p => !ReferenceEquals(p, first) && !ReferenceEquals(p, second)), Arg.Any<CancellationToken>()).Returns(false);
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>

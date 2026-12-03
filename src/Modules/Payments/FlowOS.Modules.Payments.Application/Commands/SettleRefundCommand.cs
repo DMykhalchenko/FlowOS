@@ -37,6 +37,39 @@ public sealed class SettleRefundHandler
 
     public async Task<Payment> HandleAsync(SettleRefundCommand command, CancellationToken cancellationToken)
     {
+        // #12069 — «Зарахувати» (CreditLateSettlement) and a refund of the same row decide on the same RefundOwed row: under the order's lock, taken
+        // before the first tracked read, one of them sees what the other committed. Without it a credit could read «no refund pending», this handler
+        // could then save its Pending attempt (a NEW row, so the credit's row version never moves), and both would go through — the money back and
+        // the seat or membership kept. The lock is released by the Pending attempt's save below, before the provider is called.
+        var orderId = await _payments.FindOrderIdAsync(command.OriginalPaymentId, command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("payment.not_found");
+        await _orders.LockOrderAsync(command.TenantId, orderId, cancellationToken).ConfigureAwait(false);
+
+        Payment attempt;
+        Payment original;
+        Order order;
+        long alreadyRefunded;
+        long amount;
+        IRefundProvider refundProvider;
+        DateTimeOffset now;
+        try
+        {
+            (attempt, original, order, alreadyRefunded, amount, refundProvider, now) = await DecideAsync(command, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            // A refusal before the attempt is saved: the lock and what the unit read are dropped, so a caller whose scope outlives this command (an
+            // outbox drain batch) does not carry the lock into its next save.
+            await _orders.AbandonUnitOfWorkAsync().ConfigureAwait(false);
+            throw;
+        }
+
+        return await SendAsync(command, attempt, original, order, alreadyRefunded, amount, refundProvider, now, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<(Payment Attempt, Payment Original, Order Order, long AlreadyRefunded, long Amount, IRefundProvider Provider, DateTimeOffset Now)> DecideAsync(
+        SettleRefundCommand command, CancellationToken cancellationToken)
+    {
         var original = await _payments.FindAsync(command.OriginalPaymentId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("payment.not_found");
 
@@ -94,6 +127,12 @@ public sealed class SettleRefundHandler
         await _payments.AddAsync(attempt, cancellationToken).ConfigureAwait(false);
         await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
+        return (attempt, original, order, alreadyRefunded, amount, refundProvider, now);
+    }
+
+    private async Task<Payment> SendAsync(SettleRefundCommand command, Payment attempt, Payment original, Order order, long alreadyRefunded, long amount,
+        IRefundProvider refundProvider, DateTimeOffset now, CancellationToken cancellationToken)
+    {
         // #10905 — the row exists Pending BEFORE the provider is called; if the call then throws, this line is the only trace of why a refund
         // attempt sits Pending (and holds the pending-refund slot) with no outcome.
         _logger?.LogInformation(

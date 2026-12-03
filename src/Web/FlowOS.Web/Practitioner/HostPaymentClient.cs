@@ -596,9 +596,19 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var sp = scope.ServiceProvider;
         var tenant = new TenantId(tenantId);
 
-        var payment = await sp.GetRequiredService<IPaymentRepository>().FindAsync(new PaymentId(paymentId), tenant, cancellationToken).ConfigureAwait(false)
+        // #12069 — the order's lock before the first tracked read, the same lock every refund of this row takes (SettleRefundHandler,
+        // RefundByChosenWayHandler, StartMonobankTerminalRefundHandler): the check below, the booking or membership given back and the credit's save
+        // happen while no refund can be started, and a refund already saved Pending is seen by the check. The credit's save releases it; a refusal
+        // releases it when this per-operation scope ends.
+        var payments = sp.GetRequiredService<IPaymentRepository>();
+        var orders = sp.GetRequiredService<IOrderRepository>();
+        var orderId = await payments.FindOrderIdAsync(new PaymentId(paymentId), tenant, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("payment.not_found");
-        var order = await sp.GetRequiredService<IOrderRepository>().FindAsync(payment.OrderId, tenant, cancellationToken).ConfigureAwait(false)
+        await orders.LockOrderAsync(tenant, orderId, cancellationToken).ConfigureAwait(false);
+
+        var payment = await payments.FindAsync(new PaymentId(paymentId), tenant, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("payment.not_found");
+        var order = await orders.FindAsync(payment.OrderId, tenant, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.OrderNotFoundForRefund);
 
         // #11704 — the payee check comes before anything is given back: the steps below save before the command runs.
@@ -611,7 +621,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
             // #12069 — the payment is asked FIRST: the booking and the purchase below are saved before the credit runs, and a refusal after them
             // (a row refunded or reversed meanwhile — a stale sheet, a second host — or a refund attempt still Pending) left a seat or a membership
             // granted against money that went back. The credit asks again under its own row version.
-            var settlements = await sp.GetRequiredService<IPaymentRepository>().GetByOrderAsync(order.Id, tenant, cancellationToken).ConfigureAwait(false);
+            var settlements = await payments.GetByOrderAsync(order.Id, tenant, cancellationToken).ConfigureAwait(false);
             payment.EnsureLateSettlementCreditable(settlements);
 
             if (FlowOS.Web.Payments.MembershipPurchaseOrderId.TryParsePurchaseId(order.CurrentSubjectRef, out var purchaseId))
