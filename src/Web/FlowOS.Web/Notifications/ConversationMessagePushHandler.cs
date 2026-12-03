@@ -6,6 +6,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Conversations.Domain.Events;
+using FlowOS.Modules.Conversations.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
@@ -42,6 +43,10 @@ internal sealed class ConversationMessagePushHandler(
     {
         var sent = JsonSerializer.Deserialize<MessageSent>(message.Payload)
             ?? throw new InvalidOperationException($"outbox.payload_not_readable:{EventType}");
+
+        // D52-X60: the founder's welcome waits in «Підтримка FlowOS» to be read; it is no message to be woken for.
+        if (sent.Kind.IsWelcome())
+            return;
 
         // The platform is no person to push to: its operators are told by their own side (DEC-425).
         IEnumerable<PlatformActorId> recipients = sent.Recipient.IsPlatform

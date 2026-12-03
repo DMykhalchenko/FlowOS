@@ -36,7 +36,9 @@ internal sealed class ConversationMessageOnMessageSentHandler(
         try
         {
             var sent = JsonSerializer.Deserialize<MessageSent>(message.Payload);
-            if (sent is null)
+            // D52-X60: no signal for the founder's welcome, so the unread count it adds rings no sound (EventSoundListener rings on a rise
+            // it hears); a screen shows the welcome on its next read.
+            if (sent is null || sent.Kind.IsWelcome())
                 return;
 
             var signal = new LiveSignal(LiveSignalKind.ConversationMessage, sent.ConversationId.Value);

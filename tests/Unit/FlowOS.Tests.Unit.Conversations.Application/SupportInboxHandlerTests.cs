@@ -168,6 +168,51 @@ public sealed class SupportInboxHandlerTests
         Assert.Equal("conversations.not_a_participant", thrown.Message);
     }
 
+    private async Task WelcomeAsync(PlatformActorId person, WelcomeKind kind, string text) =>
+        Assert.Equal(WelcomeOutcome.Posted, await new PostWelcomeHandler(_store, _time).HandleAsync(new PostWelcomeCommand(person, _operator, kind, text), default));
+
+    // D52-X60: the founder's welcome is no appeal — a thread holding only it is not in the queue; the person's first message makes it one, «new»
+    // (the operator has not written: the welcome is not an answer), and its last line is the person's.
+    [Fact]
+    public async Task AThreadWithOnlyTheFoundersWelcome_IsNotARow_AndThePersonsFirstMessageMakesItNew()
+    {
+        var person = PlatformActorId.New();
+        await WelcomeAsync(person, WelcomeKind.Student, "Вітаю у FlowOS");
+
+        var before = await ReadAsync();
+        Assert.Empty(before.Rows);
+        Assert.Equal(0, before.NewCount);
+
+        _time.Now = T0.AddMinutes(3);
+        await AsPersonAsync(person, "Дякую! А як записатися?");
+
+        var row = Assert.Single((await ReadAsync()).Rows);
+        Assert.Equal(SupportThreadState.New, row.State);
+        Assert.Equal("Дякую! А як записатися?", row.LastText);
+        Assert.False(row.LastFromPlatform);
+    }
+
+    // A welcome that arrives after the person wrote (the teaching one, later) neither answers them nor becomes the row's last line.
+    [Fact]
+    public async Task AWelcomeAfterThePersonWrote_LeavesTheThreadNew_WithThePersonsLastLine()
+    {
+        var person = PlatformActorId.New();
+        await AsPersonAsync(person, "Питання");
+        _time.Now = T0.AddMinutes(5);
+        await WelcomeAsync(person, WelcomeKind.Teaching, "Вітаю з початком викладання");
+
+        var row = Assert.Single((await ReadAsync()).Rows);
+        Assert.Equal(SupportThreadState.New, row.State);
+        Assert.Equal("Питання", row.LastText);
+        Assert.False(row.LastFromPlatform);
+
+        var view = await new SupportThreadHandler(_store).HandleAsync(new SupportThreadQuery(row.Id), default);
+        Assert.Equal(SupportThreadState.New, view.State);
+        Assert.Equal(
+            [("Питання", MessageKind.Regular), ("Вітаю з початком викладання", MessageKind.WelcomeTeaching)],
+            view.Messages.Select(m => (m.Text, m.Kind)));
+    }
+
     [Fact]
     public async Task LinkingATask_KeepsItsNumberOnTheRow()
     {

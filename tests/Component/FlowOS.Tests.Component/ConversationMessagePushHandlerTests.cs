@@ -74,12 +74,32 @@ public sealed class ConversationMessagePushHandlerTests
         return new ConversationMessagePushHandler(request, devices, _spaces, _content, NullLogger<ConversationMessagePushHandler>.Instance);
     }
 
-    private static OutboxMessage Sent(ConversationId conversation, MessageId message, PlatformActorId author, ConversationParty onBehalfOf, ConversationParty recipient) =>
+    private static OutboxMessage Sent(
+        ConversationId conversation, MessageId message, PlatformActorId author, ConversationParty onBehalfOf, ConversationParty recipient,
+        MessageKind kind = MessageKind.Regular) =>
         OutboxMessage.For(
             null,
             typeof(MessageSent).FullName!,
-            JsonSerializer.Serialize(new MessageSent(conversation, message, author, onBehalfOf, recipient, At)),
+            JsonSerializer.Serialize(new MessageSent(conversation, message, author, onBehalfOf, recipient, At, Kind: kind)),
             At);
+
+    // D52-X60: the founder's welcome is read when the person opens «Підтримка FlowOS»; it wakes no device. The ordinary message of the same
+    // founder to the same person, in the same run, is pushed — so the empty half is not an empty handler.
+    [Theory]
+    [InlineData(MessageKind.WelcomeStudent)]
+    [InlineData(MessageKind.WelcomeTeaching)]
+    public async Task TheFoundersWelcome_IsPushedToNobody_WhileAnOrdinaryMessageOfTheFounderIs(MessageKind welcome)
+    {
+        _withDevice.Add(Student);
+        var conversation = ConversationId.New();
+        var ordinary = MessageId.New();
+        var handler = Handler();
+
+        await handler.HandleAsync(Sent(conversation, MessageId.New(), Teacher, ConversationParty.Platform, ConversationParty.Person(Student), welcome), default);
+        await handler.HandleAsync(Sent(conversation, ordinary, Teacher, ConversationParty.Platform, ConversationParty.Person(Student)), default);
+
+        Assert.Equal(ordinary.Value.ToString(), Assert.Single(_rows).CorrelationKey);
+    }
 
     [Fact]
     public void ItReadsTheEventThatSaysAMessageWasSent() =>

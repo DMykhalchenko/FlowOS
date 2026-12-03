@@ -108,6 +108,9 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
             IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken) =>
             inner.GetLastMessagesAsync(conversations, cancellationToken);
 
+        public Task<IReadOnlyDictionary<ConversationId, Message>> GetLastExchangedMessagesAsync(IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken) =>
+            inner.GetLastExchangedMessagesAsync(conversations, cancellationToken);
+
         public Task<IReadOnlyDictionary<ConversationId, int>> CountUnreadAsync(
             ConversationParty reader, IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken) =>
             inner.CountUnreadAsync(reader, conversations, cancellationToken);
@@ -659,5 +662,51 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
             var kinds = await db.Messages.Where(m => m.ConversationId == thread).Select(m => m.Kind).ToListAsync();
             Assert.Equal([MessageKind.Regular, MessageKind.Regular, MessageKind.WelcomeStudent, MessageKind.WelcomeTeaching], kinds.Order());
         }
+    }
+
+    // D52-X60 (#12102 layer 2) — the operator's readers in SQL ignore the welcome: a thread holding only it is not in the queue and is not «written
+    // by the platform», and the last exchanged message skips it, while the plain last-message read (the person's own list) still returns it.
+    [Fact]
+    public async Task TheOperatorsReaders_IgnoreAWelcome_WhileThePersonsLastMessageReadReturnsIt()
+    {
+        var person = PlatformActorId.New();
+        var founder = PlatformActorId.New();
+        await using (var db = NewContext())
+            Assert.Equal(WelcomeOutcome.Posted, await new PostWelcomeHandler(new EfConversationRepository(db), TimeProvider.System)
+                .HandleAsync(new PostWelcomeCommand(person, founder, WelcomeKind.Student, "Вітаємо у FlowOS!"), default));
+
+        ConversationId thread;
+        await using (var read = NewContext())
+        {
+            var repo = new EfConversationRepository(read);
+            thread = (await repo.FindByPairAsync(ConversationParty.Person(person), ConversationParty.Platform, default))!.Id;
+            Assert.DoesNotContain(thread, (await repo.ListSupportAsync(500, default)).Select(c => c.Id));
+            Assert.Empty(await repo.GetPlatformWrittenAsync([thread], default));
+            Assert.Empty(await repo.GetLastExchangedMessagesAsync([thread], default));
+            Assert.Equal(MessageKind.WelcomeStudent, (await repo.GetLastMessagesAsync([thread], default))[thread].Kind);
+        }
+
+        await using (var write = NewContext())
+        {
+            var repo = new EfConversationRepository(write);
+            var support = (await repo.FindSupportAsync(thread, default))!;
+            await repo.AddMessageAsync(support.Send(person, ConversationParty.Person(person), "Дякую!", WriteBasis.Support, Instant), default);
+            await repo.SaveChangesAsync(default);
+        }
+
+        await using (var read = NewContext())
+        {
+            var repo = new EfConversationRepository(read);
+            Assert.Contains(thread, (await repo.ListSupportAsync(500, default)).Select(c => c.Id));
+            Assert.Empty(await repo.GetPlatformWrittenAsync([thread], default));
+            Assert.Equal("Дякую!", (await repo.GetLastExchangedMessagesAsync([thread], default))[thread].Text);
+        }
+
+        var asPlatform = (ConversationsDbContext db) => new SendAsPlatformHandler(new EfConversationRepository(db), new WriteBasisPolicy(new OpenPlatform(), new LinkedTenant()), TimeProvider.System);
+        await using (var db = NewContext())
+            await asPlatform(db).HandleAsync(new SendAsPlatformCommand(founder, ConversationParty.Person(person), "Відповідь"), default);
+
+        await using (var read = NewContext())
+            Assert.Equal([thread], await new EfConversationRepository(read).GetPlatformWrittenAsync([thread], default));
     }
 }
