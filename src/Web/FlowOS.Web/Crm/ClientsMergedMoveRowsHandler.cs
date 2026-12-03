@@ -13,6 +13,7 @@ using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Shop.Application.Commands;
 using AttendanceClientId = FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using BookingSubject = FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject;
 using MembershipClientId = FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipClientId;
 using ShopClientId = FlowOS.Modules.Shop.Domain.ValueObjects.ShopClientId;
 
@@ -87,7 +88,8 @@ public sealed class ClientsMergedMoveRowsHandler : IOutboxEventHandler
         var waitlist = await sp.GetRequiredService<MoveWaitlistEntriesOnMergeHandler>()
             .ForClientsAsync(tenant, new BookingClientId(survivor), new BookingClientId(retired), cancellationToken)
             .ConfigureAwait(false);
-        await FlowOS.Web.Booking.WaitlistSeatOfferer.OfferMergeFreedAsync(sp, waitlist.Freed, _logger, cancellationToken).ConfigureAwait(false);
+        await FlowOS.Web.Booking.WaitlistSeatOfferer.OfferMergeFreedAsync(
+            sp, waitlist.Freed, BookingSubject.OfClient(new BookingClientId(retired)), BookingSubject.OfClient(new BookingClientId(survivor)), _logger, cancellationToken).ConfigureAwait(false);
 
         var parts = await sp.GetRequiredService<ReassignAttendanceParticipantsOnClientsMergedHandler>()
             .HandleAsync(new ReassignAttendanceParticipantsOnClientsMergedCommand(tenant, new AttendanceClientId(survivor), new AttendanceClientId(retired)), cancellationToken)

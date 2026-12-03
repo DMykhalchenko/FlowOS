@@ -2,8 +2,11 @@
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Notifications.ActionItems;
 
 namespace FlowOS.Web.Booking;
 
@@ -30,14 +33,35 @@ public sealed class WaitlistSeatOfferer
     // #12111 — the seats of offers a merge withdrew (MoveWaitlistEntriesOnMergeHandler): each goes to the next person, like a declined one. The merge has
     // already committed, and a redelivery would find no offer left to withdraw, so a failure here is logged per seat and never fails the merge — the
     // same choice StudentWaitlistClient.DeclineOfferAsync makes for a refusal.
-    public static async Task OfferMergeFreedAsync(IServiceProvider sp, IReadOnlyList<FreedSeat> freed, ILogger logger, CancellationToken cancellationToken)
+    //
+    // The «take the seat» item of the withdrawn offer is closed HERE, not left to the WaitlistPromotionDeclined consumer: that one resolves it for the
+    // retired recipient when the event drains, and by then the notifications step of the same merge has moved the item onto the survivor (the client
+    // merge runs it after the queue step; the account merge runs it in a sibling handler, in no fixed order). So it is closed for the retired recipient
+    // now, and for the survivor as well unless the survivor holds a live offer of their own for that class — whose item is theirs and stays.
+    public static async Task OfferMergeFreedAsync(
+        IServiceProvider sp, IReadOnlyList<FreedSeat> freed, BookingSubject retired, BookingSubject survivor, ILogger logger, CancellationToken cancellationToken)
     {
         if (freed.Count == 0)
             return;
 
         var offerer = sp.GetRequiredService<WaitlistSeatOfferer>();
+        var resolve = sp.GetRequiredService<ResolveActionItemsHandler>();
+        var waitlist = sp.GetRequiredService<IWaitlistRepository>();
+        var clock = sp.GetRequiredService<TimeProvider>();
         foreach (var seat in freed)
         {
+            // Two attempts, not one: an item that could not be closed must not keep the seat from the next person.
+            try
+            {
+                await CloseTakeSeatAsync(resolve, seat, retired, clock, cancellationToken).ConfigureAwait(false);
+                if (await waitlist.FindPromotedAsync(seat.TenantId, survivor, seat.SlotId, cancellationToken).ConfigureAwait(false) is null)
+                    await CloseTakeSeatAsync(resolve, seat, survivor, clock, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "The «take the seat» item of offer {EntryId} withdrawn at a merge could not be closed", seat.LapsedEntryId.Value);
+            }
+
             try
             {
                 await offerer.OfferOnwardAsync(seat, cancellationToken).ConfigureAwait(false);
@@ -48,6 +72,14 @@ public sealed class WaitlistSeatOfferer
             }
         }
     }
+
+    private static Task<int> CloseTakeSeatAsync(
+        ResolveActionItemsHandler resolve, FreedSeat seat, BookingSubject recipient, TimeProvider clock, CancellationToken cancellationToken) =>
+        resolve.HandleAsync(
+            new ResolveActionItemsCommand(
+                ActionItemType.TakeSeat, ActionItemSubjectKind.Slot, seat.SlotId.Value, clock.GetUtcNow(),
+                RecipientRef: WaitlistRecipient.Of(recipient.Kind, recipient.Id).ToString()),
+            cancellationToken);
 
     public async Task OfferOnwardAsync(FreedSeat seat, CancellationToken cancellationToken)
     {
