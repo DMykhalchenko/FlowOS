@@ -387,7 +387,7 @@ public sealed class PaymentTests
     {
         var p = LateSettled();
 
-        p.CreditLateSettlement(Now.AddHours(1));
+        p.CreditLateSettlement(Now.AddHours(1), []);
 
         Assert.Equal(PaymentStatus.Completed, p.Status);
         Assert.Null(p.RefundReason);
@@ -401,25 +401,74 @@ public sealed class PaymentTests
     public void CreditLateSettlement_OnAnAlreadyCreditedRow_IsSilent()
     {
         var p = LateSettled();
-        p.CreditLateSettlement(Now);
+        p.CreditLateSettlement(Now, []);
         p.ClearDomainEvents();
 
-        p.CreditLateSettlement(Now.AddHours(1));
+        p.CreditLateSettlement(Now.AddHours(1), []);
 
         Assert.Equal(Now, p.CreditedAt);
         Assert.Empty(p.DomainEvents);
+    }
+
+    // A refund attempt names the charge's provider, so the late-settled charge of the #12069 tests is a Monobank one.
+    private static Payment LateSettledMonobank(OrderId? orderId = null)
+    {
+        var p = Payment.Create(Tenant, orderId ?? OrderId.New(), Client, $"order-{Guid.NewGuid():N}", 10000, "Test payment", provider: PaymentProvider.Monobank);
+        p.AttachMonobankInvoice(new MonobankInvoiceId($"inv_{Guid.NewGuid():N}"), "https://pay.monobank.ua/inv", Now);
+        p.MarkFailedByMonobank("mono.decline", "{}", Now);
+        p.LapseAfterFailure(Now);
+        p.MarkCompletedByMonobankAfterFailure("{}", Now);
+        p.ClearDomainEvents();
+        return p;
+    }
+
+    [Fact]
+    public void CreditLateSettlement_WhileARefundOfThisChargeIsPending_IsRefused_AndTheRowStaysOwedBack()
+    {
+        var p = LateSettledMonobank();
+        var refund = Payment.CreateRefundAttempt(p.TenantId, p.OrderId, p, p.AmountKopecks, "refund-12069", "late", Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => p.CreditLateSettlement(Now.AddHours(1), [p, refund]));
+
+        Assert.Equal("payment.refund_already_pending", ex.Message);
+        Assert.Equal(PaymentStatus.RefundOwed, p.Status);
+        Assert.Null(p.CreditedAt);
+    }
+
+    [Fact]
+    public void CreditLateSettlement_AfterAPartOfThisChargeWasRefunded_IsRefused()
+    {
+        var p = LateSettledMonobank();
+        var refund = Payment.CreateRefundAttempt(p.TenantId, p.OrderId, p, 1, "refund-12069-part", "late", Now);
+        refund.MarkRefundConfirmed(Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => p.EnsureLateSettlementCreditable([p, refund]));
+
+        Assert.Equal("payment.credit_requires_late_settlement", ex.Message);
+    }
+
+    [Fact]
+    public void CreditLateSettlement_IgnoresARefundOfAnotherChargeOnTheOrder()
+    {
+        var p = LateSettledMonobank();
+        var other = LateSettledMonobank(p.OrderId);
+        var refundOfOther = Payment.CreateRefundAttempt(other.TenantId, p.OrderId, other, other.AmountKopecks, "refund-other", "late", Now);
+
+        p.CreditLateSettlement(Now.AddHours(1), [p, refundOfOther]);
+
+        Assert.Equal(PaymentStatus.Completed, p.Status);
     }
 
     [Fact]
     public void CreditLateSettlement_RefusesARowThatIsNotOwedBackForALateSettlement()
     {
         var pending = Pending();
-        Assert.Equal("payment.credit_requires_late_settlement", Assert.Throws<InvalidOperationException>(() => pending.CreditLateSettlement(Now)).Message);
+        Assert.Equal("payment.credit_requires_late_settlement", Assert.Throws<InvalidOperationException>(() => pending.CreditLateSettlement(Now, [])).Message);
 
         var ordinaryRefundOwed = Pending();
         ordinaryRefundOwed.MarkCompleted("{}", Now);
         ordinaryRefundOwed.MarkRefundOwed(RefundOwedReason.BookingCancelled, Now);
-        Assert.Equal("payment.credit_requires_late_settlement", Assert.Throws<InvalidOperationException>(() => ordinaryRefundOwed.CreditLateSettlement(Now)).Message);
+        Assert.Equal("payment.credit_requires_late_settlement", Assert.Throws<InvalidOperationException>(() => ordinaryRefundOwed.CreditLateSettlement(Now, [])).Message);
         Assert.Equal(PaymentStatus.RefundOwed, ordinaryRefundOwed.Status);
     }
 

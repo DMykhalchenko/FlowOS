@@ -671,19 +671,36 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // widening of MarkCompleted* (which require IsSettleable and would raise a first-time settlement again). A replay on an already credited row is silent.
     [ExemptFromMoneyTransitionCoverage(
         "the host attests that a late settlement is kept: RefundOwed to Completed on a row that already held the money — not a first-time settlement, so no consumer of one may run")]
-    public void CreditLateSettlement(DateTimeOffset now, PlatformActorId? confirmedBy = null)
+    public void CreditLateSettlement(DateTimeOffset now, IReadOnlyCollection<Payment> settlements, PlatformActorId? confirmedBy = null)
     {
         if (Status == PaymentStatus.Completed && CreditedAt is not null)
             return;
 
-        if (Status != PaymentStatus.RefundOwed || RefundReason != RefundOwedReason.LateSettlementAfterFailure)
-            throw new InvalidOperationException("payment.credit_requires_late_settlement");
+        EnsureLateSettlementCreditable(settlements);
 
         Status = PaymentStatus.Completed;
         RefundReason = null;
         RefundOwedAt = null;
         CreditedAt = now;
         _events.Add(new LateSettlementCredited(TenantId, Id, ProviderOrderRef, now, confirmedBy));
+    }
+
+    // #12069 — what «Зарахувати» needs of the payment, asked by the host's composition BEFORE it gives back a booking or a membership (those saves
+    // cannot be undone by this row's refusal) and again by CreditLateSettlement. The order's other settlements are passed in: a refund of THIS
+    // charge still Pending (the provider answered Unknown) may yet be confirmed, and one already Completed returned part of the money — keeping
+    // the row in either case would grant the seat against money that went back (the cash refund's guard, RefundByChosenWayHandler, #10905 H2).
+    [ExemptFromMoneyTransitionCoverage(
+        "a precondition check: it changes no state and raises no event, it only refuses")]
+    public void EnsureLateSettlementCreditable(IReadOnlyCollection<Payment> settlements)
+    {
+        if (Status != PaymentStatus.RefundOwed || RefundReason != RefundOwedReason.LateSettlementAfterFailure)
+            throw new InvalidOperationException("payment.credit_requires_late_settlement");
+
+        var refunds = settlements.Where(p => p.Kind is SettlementKind.Refund && p.RefundOfPaymentId == Id).ToList();
+        if (refunds.Any(p => p.Status is PaymentStatus.Pending))
+            throw new InvalidOperationException("payment.refund_already_pending");
+        if (refunds.Any(p => p.Status is PaymentStatus.Completed))
+            throw new InvalidOperationException("payment.credit_requires_late_settlement");
     }
 
     // #3444 — the host's settle action reaches a row AFTER MarkRefundOwed has already moved it to

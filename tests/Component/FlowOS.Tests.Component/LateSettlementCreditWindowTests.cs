@@ -55,7 +55,7 @@ public sealed class LateSettlementCreditWindowTests
     public async Task AfterTheCredit_TheFailedAttemptOfTheSameOrderLeavesTheList_AndThePaymentStays()
     {
         var (failed, late, repository) = AFailedAttemptAndALateSettlementOfOneOrder();
-        late.CreditLateSettlement(Moment.AddHours(1));
+        late.CreditLateSettlement(Moment.AddHours(1), []);
 
         var list = await ListAsync(repository);
 

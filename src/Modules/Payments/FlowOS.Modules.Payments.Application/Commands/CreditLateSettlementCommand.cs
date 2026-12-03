@@ -34,7 +34,8 @@ public sealed class CreditLateSettlementHandler
             ?? throw new InvalidOperationException(DomainErrorCodes.Payment.OrderNotFoundForRefund);
         order.EnsureActedOnBy(command.ActingParty);
 
-        payment.CreditLateSettlement(_clock.GetUtcNow(), command.ConfirmedBy);
+        var settlements = await _repository.GetByOrderAsync(payment.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
+        payment.CreditLateSettlement(_clock.GetUtcNow(), settlements, command.ConfirmedBy);
 
         if (!await _repository.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);

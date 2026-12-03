@@ -38,21 +38,28 @@ public sealed class HostPaymentClientCreditTests
         public required IPaymentRepository Payments { get; init; }
     }
 
-    private static Rig Build(string subjectRef, Func<BookingAggregate?> booking, bool voided = false, ScheduleSlot? slot = null, int confirmedInSlot = 0, MembershipPurchase? purchase = null, string voidReason = "booking.cancelled", Guid? signedInActor = null)
+    private static Rig Build(string subjectRef, Func<BookingAggregate?> booking, bool voided = false, ScheduleSlot? slot = null, int confirmedInSlot = 0, MembershipPurchase? purchase = null, string voidReason = "booking.cancelled", Guid? signedInActor = null, bool pendingRefund = false, bool refundedMeanwhile = false)
     {
         var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), PaymentClientId.ForCrmClient(Guid.NewGuid()), subjectRef, 50000, "Йога", Moment);
         if (voided)
             order.Void([], voidReason, Moment);
 
-        var payment = Payment.Create(Tenant, order.Id, order.ClientId, subjectRef, 50000, "Йога");
+        var payment = Payment.Create(Tenant, order.Id, order.ClientId, subjectRef, 50000, "Йога", provider: PaymentProvider.Monobank);
         payment.AttachMonobankInvoice(new MonobankInvoiceId("inv"), "https://pay.example/inv", Moment);
         payment.MarkFailedByMonobank("mono.decline", "{}", Moment);
         payment.LapseAfterFailure(Moment.AddMinutes(1));
         payment.MarkCompletedByMonobankAfterFailure("{}", Moment.AddMinutes(4));
+        // #12069 — «Повернути» was pressed first and the provider answered Unknown, or another host refunded the row on a sheet this one still shows.
+        IReadOnlyList<Payment> settlements = pendingRefund
+            ? [payment, Payment.CreateRefundAttempt(Tenant, order.Id, payment, 50000, "refund-12069", "late", Moment.AddMinutes(5))]
+            : [payment];
+        if (refundedMeanwhile)
+            payment.MarkRefunded("returned by another host", Moment.AddMinutes(6));
 
         var payments = Substitute.For<IPaymentRepository>();
         payments.FindAsync(payment.Id, Tenant, Arg.Any<CancellationToken>()).Returns(payment);
         payments.TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>()).Returns(true);
+        payments.GetByOrderAsync(order.Id, Tenant, Arg.Any<CancellationToken>()).Returns(settlements);
         var orders = Substitute.For<IOrderRepository>();
         orders.FindAsync(order.Id, Tenant, Arg.Any<CancellationToken>()).Returns(order);
         var bookings = Substitute.For<IBookingRepository>();
@@ -234,6 +241,48 @@ public sealed class HostPaymentClientCreditTests
 
         Assert.Equal(MembershipPurchaseStatus.Requested, purchase.Status);
         Assert.Equal(PaymentStatus.Completed, rig.Payment.Status);
+    }
+
+    // #12069 — the payment is asked BEFORE anything is given back: a refund of it still in flight, or a refund that already went through, leaves
+    // the cancelled booking or purchase as it was, so no seat or membership is granted against money that is going back.
+    [Fact]
+    public async Task ABookingTheLapseCancelled_StaysCancelled_WhileARefundOfThePaymentIsPending()
+    {
+        var booking = CancelledBy("payment_failed");
+        var rig = Build(BookingPaymentOrderId.For(booking.Id.Value), () => booking, voided: true, slot: FutureSlot(capacity: 5), pendingRefund: true);
+        booking.ClearDomainEvents();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Client.CreditLateSettlementAsync(Tenant.Value, rig.Payment.Id.Value, CancellationToken.None));
+
+        Assert.Equal("payment.refund_already_pending", ex.Message);
+        Assert.Equal(FlowOS.Modules.Booking.Domain.Entities.BookingStatus.Cancelled, booking.Status);
+        Assert.DoesNotContain(booking.DomainEvents, e => e is FlowOS.Modules.Booking.Domain.Events.BookingConfirmed);
+        Assert.Equal(PaymentStatus.RefundOwed, rig.Payment.Status);
+    }
+
+    [Fact]
+    public async Task ABookingTheLapseCancelled_StaysCancelled_WhenThePaymentWasRefundedMeanwhile()
+    {
+        var booking = CancelledBy("payment_failed");
+        var rig = Build(BookingPaymentOrderId.For(booking.Id.Value), () => booking, voided: true, slot: FutureSlot(capacity: 5), refundedMeanwhile: true);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Client.CreditLateSettlementAsync(Tenant.Value, rig.Payment.Id.Value, CancellationToken.None));
+
+        Assert.Equal("payment.credit_requires_late_settlement", ex.Message);
+        Assert.Equal(FlowOS.Modules.Booking.Domain.Entities.BookingStatus.Cancelled, booking.Status);
+    }
+
+    [Fact]
+    public async Task AMembershipPurchaseTheLapseCancelled_StaysCancelled_WhileARefundOfThePaymentIsPending()
+    {
+        var purchase = RequestedPurchase();
+        purchase.Cancel("membership_purchase.payment_failed", Moment);
+        var rig = Build(MembershipPurchaseOrderId.For(purchase.Id.Value), () => null, voided: true, purchase: purchase, voidReason: "membership_purchase.payment_failed", pendingRefund: true);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Client.CreditLateSettlementAsync(Tenant.Value, rig.Payment.Id.Value, CancellationToken.None));
+
+        Assert.Equal("payment.refund_already_pending", ex.Message);
+        Assert.Equal(MembershipPurchaseStatus.Cancelled, purchase.Status);
     }
 
     [Fact]
