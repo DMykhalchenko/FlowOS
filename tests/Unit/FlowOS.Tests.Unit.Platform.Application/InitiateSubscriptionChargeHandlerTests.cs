@@ -200,17 +200,41 @@ public sealed class InitiateSubscriptionChargeHandlerTests
         Assert.Equal(Money.FromUah(750m), provider.CapturedContext!.Amount);
     }
 
+    // #12093 / DEC-429 — a revoked card is not skipped forever: the paid period has ended, so Pro ends (Suspended, nothing charged, the
+    // provider never called) and the row is no longer due, so the next sweep does not select it again.
     [Fact]
-    public async Task ARevokedCard_IsSkipped()
+    public async Task ARevokedCard_OnARenewal_EndsTheSubscription_WithoutCalling_TheProvider()
     {
         var (sub, method) = ActiveWithCard();
-        method.Revoke(DateTimeOffset.UtcNow);
+        method.Revoke(method.SavedAt.AddDays(1));
         var env = Env(sub, method, BillingTransportOutcome.Delivered);
 
         var outcome = await env.Handler.HandleAsync(new InitiateSubscriptionChargeCommand(Subject), CancellationToken.None);
 
-        Assert.Equal(ChargeInitiationOutcome.Skipped, outcome);
+        Assert.Equal(ChargeInitiationOutcome.EndedWithoutCard, outcome);
+        Assert.Equal(SubscriptionStatus.Suspended, sub.Status);
+        Assert.Null(sub.NextChargeAt);
         Assert.Null(sub.ChargeInitiatedAt);
+        Assert.Null(env.Transport.SaveCountAtPost);
+        Assert.Equal(1, env.Subs.SaveCount);
+        Assert.Contains(sub.DomainEvents, e => e is SubscriptionEndedWithoutCard);
+    }
+
+    // A carded trial whose card was revoked expires the way a trial without a card does, instead of staying Trialing and due.
+    [Fact]
+    public async Task ARevokedCard_OnATrialConversion_ExpiresTheTrial()
+    {
+        var (sub, method) = TrialingWithCard();
+        method.Revoke(method.SavedAt.AddDays(1));
+        var env = Env(sub, method, BillingTransportOutcome.Delivered);
+
+        var outcome = await env.Handler.HandleAsync(new InitiateSubscriptionChargeCommand(Subject), CancellationToken.None);
+
+        Assert.Equal(ChargeInitiationOutcome.EndedWithoutCard, outcome);
+        Assert.Equal(SubscriptionStatus.Suspended, sub.Status);
+        Assert.Null(env.Transport.SaveCountAtPost);
+        Assert.Equal(1, env.Subs.SaveCount);
+        Assert.Contains(sub.DomainEvents, e => e is SubscriptionTrialExpired);
     }
 
     // --- helpers ---
@@ -243,10 +267,10 @@ public sealed class InitiateSubscriptionChargeHandlerTests
         var transport = new RecordingTransport(outcome, subs, sub);
         var handler = new InitiateSubscriptionChargeHandler(
             subs, new FakeMethodRepository(method), new StubProvider(), transport, new StubReceiptEmailResolver(), Options);
-        return new TestEnv(handler, transport);
+        return new TestEnv(handler, transport, subs);
     }
 
-    private sealed record TestEnv(InitiateSubscriptionChargeHandler Handler, RecordingTransport Transport);
+    private sealed record TestEnv(InitiateSubscriptionChargeHandler Handler, RecordingTransport Transport, FakeSubscriptionRepository Subs);
 
     private sealed class FakeMethodRepository(BillingPaymentMethod? method) : IBillingPaymentMethodRepository
     {

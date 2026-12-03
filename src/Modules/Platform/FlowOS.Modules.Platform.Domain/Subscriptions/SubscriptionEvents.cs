@@ -42,6 +42,11 @@ public sealed record SubscriptionCancellationScheduled(
 public sealed record SubscriptionTrialExpired(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At);
 
+// #12093 / DEC-429 — the renewal came due and the card on file could not be charged (revoked); the subject lapsed to Suspended, data
+// preserved. Distinct from SubscriptionSuspended (dunning: charges were tried and failed) and SubscriptionTrialExpired (never paid).
+public sealed record SubscriptionEndedWithoutCard(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At);
+
 // A recurring charge succeeded and the paid period advanced (#3180). CurrentPeriodEndsAt is the new
 // period end; a receipt consumer (#334) and revenue metrics (#347) subscribe to this later.
 public sealed record SubscriptionRenewed(

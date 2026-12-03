@@ -806,7 +806,7 @@ tests/Unit/FlowOS.Tests.Unit.Platform.Application/FileKeyVerifierTests.cs	6
 tests/Unit/FlowOS.Tests.Unit.Platform.Application/GetConversionLeadsByStatusQueryHandlerTests.cs	1
 tests/Unit/FlowOS.Tests.Unit.Platform.Application/GetNearbyTenantsHandlerTests.cs	2
 tests/Unit/FlowOS.Tests.Unit.Platform.Application/GetSmsSpendForOperatorHandlerTests.cs	2
-tests/Unit/FlowOS.Tests.Unit.Platform.Application/InitiateSubscriptionChargeHandlerTests.cs	20
+tests/Unit/FlowOS.Tests.Unit.Platform.Application/InitiateSubscriptionChargeHandlerTests.cs	19
 tests/Unit/FlowOS.Tests.Unit.Platform.Application/ListStuckOutboxMessagesQueryHandlerTests.cs	1
 tests/Unit/FlowOS.Tests.Unit.Platform.Application/MergeAccountsHandlerTests.cs	1
 tests/Unit/FlowOS.Tests.Unit.Platform.Application/OperatorAuditTrailTests.cs	5
