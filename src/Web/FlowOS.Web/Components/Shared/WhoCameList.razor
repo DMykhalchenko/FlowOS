@@ -44,10 +44,13 @@
             var lockKey = Correcting ? row.CorrectionLock : null;
             var editable = Correcting && row.CorrectionLock is null && row.ActorId is not null;
             var removable = editable && row.IsRemovableWalkIn;
+            // D52-X59/X59a (board AttendNamesakes) — a repeated name carries the phone tail, or «номер приховано», after it and in the switch's name («Марія, •• 45 67 — присутня»).
+            var difference = row.Namesake is { } namesake ? namesake.PhoneTail ?? Localizer["Roster.PhoneHidden"].Value : null;
+            var spoken = difference is null ? name : $"{name}, {difference}";
             <li class="wcl-row @(lockKey is not null ? "wcl-row--lock" : "")" data-part="@row.PartId">
                 <div class="wcl-line">
                     <span class="wcl-avatar" aria-hidden="true">@if (!string.IsNullOrEmpty(row.AvatarRef)) {<img class="wcl-photo" src="@($"/media/{row.AvatarRef}")" alt="" loading="lazy" />} else {@Initial(name)}</span>
-                    <span class="wcl-name">@name</span>
+                    <span class="wcl-name">@name@if (difference is not null) {<span class="wcl-namesake" data-testid="wcl-namesake">@difference</span>}</span>
                     @if (Correcting && row.CommitKind == CommitKind.WalkIn && row.BookingId is null)
                     {
                         <span class="wcl-tag">@Localizer["Detail.RosterWalkIn"]</span>
@@ -64,7 +67,7 @@
                     {
                         <FlowSwitch Class="@($"{(lockKey is not null ? "wcl-sw--lock" : "")} {(editable ? "wcl-sw--fix" : "")}".Trim())"
                                     Checked="present" Locked="@(lockKey is not null)"
-                                    aria-label="@string.Format(Localizer["Detail.WhoCame.SwitchAria"].Value, name)"
+                                    aria-label="@string.Format(Localizer["Detail.WhoCame.SwitchAria"].Value, spoken)"
                                     Disabled="@(Busy || (Locked && !editable) || row.ActorId is null || (row.Fulfilment == PartFulfilment.NotFulfilled && !editable))"
                                     OnToggle="@(() => OnToggle.InvokeAsync(row))" />
                         @if (editable)

@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -13,6 +16,7 @@ using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Student;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -169,14 +173,76 @@ public sealed class AttendanceAdminClientWalkInRosterTests
         Assert.Equal(practitionersClassInTheHall, roster.PractitionerClassInHall);
     }
 
+    // D52-X59/X59a (board AttendNamesakes) — in «Хто прийшов» two students with one name carry the phone tail by the VIEWER's rule (HostPhoneRule, the client card's): the space's
+    // host sees the tail of the record that has a phone and «номер приховано» for the other; a name nobody repeats is unmarked and its phone is never read.
+    [Fact]
+    public async Task TheHost_SeesTheTailOfTheNamesakeWithAPhone_HiddenForTheOther_AndNoMarkOnAUniqueName()
+    {
+        var h = new Harness();
+        var withPhone = PlatformActorId.New();
+        var withoutPhone = PlatformActorId.New();
+        var anna = PlatformActorId.New();
+        h.AddBooking(h.AddClient(withPhone.Value, "Марія", "Коваль", "+380671234567"));
+        h.AddBooking(h.AddClient(withoutPhone.Value, "Марія", "Коваль"));
+        h.AddBooking(h.AddClient(anna.Value, "Анна", "Бондар", "+380501112233"));
+
+        var roster = await h.Client.GetRosterForSlotAsync(Tenant.Value, h.SlotId, CancellationToken.None, h.HostViewer.Value);
+
+        Assert.Equal("•• 45 67", Student(roster, withPhone).Namesake!.PhoneTail);
+        Assert.Null(Assert.IsType<NamesakeMark>(Student(roster, withoutPhone).Namesake).PhoneTail);
+        Assert.Null(Student(roster, anna).Namesake);
+        await h.Crm.DidNotReceive().GetClientByActorAsync(Tenant, anna.Value, Arg.Any<CancellationToken>());
+    }
+
+    // A read that draws no names (the payment step asks for the roster with no viewer) marks nothing and asks nobody's phone rule.
+    [Fact]
+    public async Task WithNoViewer_NoRowIsMarked_AndNoPhoneRuleIsAsked()
+    {
+        var h = new Harness();
+        h.AddBooking(h.AddClient(PlatformActorId.New().Value, "Марія", "Коваль", "+380671234567"));
+        h.AddBooking(h.AddClient(PlatformActorId.New().Value, "Марія", "Коваль"));
+
+        var roster = await h.Client.GetRosterForSlotAsync(Tenant.Value, h.SlotId, CancellationToken.None);
+
+        Assert.All(roster.Rows, r => Assert.Null(r.Namesake));
+        await h.Authority.DidNotReceiveWithAnyArgs().IsOwnerOrAdminAsync(default, default, default);
+    }
+
+    // DEC-057's surrogate walk-in: its subject IS the CRM client, so its phone is read from that record (the host sees the tail) and the id is never passed on as a person's;
+    // a viewer who is not the space's host or admin sees no digit of a record the space keeps.
+    [Theory]
+    [InlineData(true, "•• 45 67")]
+    [InlineData(false, null)]
+    public async Task ASurrogateWalkInNamesake_IsReadThroughItsOwnRecord_AndShowsItsTailOnlyToTheSpace(bool viewerIsHost, string? expected)
+    {
+        var h = new Harness();
+        var booked = PlatformActorId.New();
+        h.AddBooking(h.AddClient(booked.Value, "Марія", "Коваль"));
+        var walkIn = h.AddClient(linkedActor: null, "Марія", " Коваль ", "+380671234567");
+        h.MarkPresent(TrustSubjectRef.From(Tenant, new ClientId(walkIn)));
+
+        var roster = await h.Client.GetRosterForSlotAsync(Tenant.Value, h.SlotId, CancellationToken.None, viewerIsHost ? h.HostViewer.Value : Guid.NewGuid());
+
+        Assert.Equal(expected, Assert.IsType<NamesakeMark>(Student(roster, new PlatformActorId(walkIn)).Namesake).PhoneTail);
+        Assert.Null(Assert.IsType<NamesakeMark>(Student(roster, booked).Namesake).PhoneTail);
+        await h.Crm.DidNotReceive().GetClientByActorAsync(Tenant, walkIn, Arg.Any<CancellationToken>());
+    }
+
+    private static RosterRowDto Student(RosterDto roster, PlatformActorId subject) =>
+        Assert.Single(roster.Rows, r => r.Role == ActRole.Student && r.ActorId == subject.Value);
+
     private sealed class Harness
     {
         private readonly ActOccurrence _occurrence;
         private readonly List<BookingDto> _bookings = [];
         private readonly ICrmAdminClient _crm = Substitute.For<ICrmAdminClient>();
         private readonly TrustSubjectRef _host = TrustSubjectRef.From(PlatformActorId.New());
+        private readonly ISpaceAuthority _authority = Substitute.For<ISpaceAuthority>();
 
         public ICrmAdminClient Crm => _crm;
+        public ISpaceAuthority Authority => _authority;
+        // The space's owner looking at «Хто прийшов»; any other id is a viewer the space's rule does not cover (a teacher with no edge to anyone here).
+        public PlatformActorId HostViewer { get; } = PlatformActorId.New();
         public Guid SlotId { get; }
         public Guid BookingId { get; private set; }
         public AttendanceAdminClient Client { get; }
@@ -211,7 +277,16 @@ public sealed class AttendanceAdminClientWalkInRosterTests
                 .AddScoped<GetEventDetailHandler>()
                 .AddScoped<FindOccurrenceBySlotQueryHandler>()
                 .AddScoped<GetActOccurrenceQueryHandler>()
+                .AddSingleton(_authority)
+                .AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OffReleaseFlagGate())
+                .AddSingleton(Substitute.For<FlowOS.Modules.Relationships.Application.Queries.IEdgeRepository>())
+                .AddSingleton(Substitute.For<FlowOS.Modules.Relationships.Application.Queries.IStudentProfileRepository>())
+                .AddSingleton(Substitute.For<UserManager<FlowOSUser>>(Substitute.For<IUserStore<FlowOSUser>>(), null, null, null, null, null, null, null, null))
+                .AddScoped<GetStudentContactForTeacherHandler>()
+                .AddScoped<GetStudentContactForSpaceHandler>()
                 .BuildServiceProvider();
+            _authority.IsOwnerOrAdminAsync(Arg.Any<PlatformActorId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(call => call.ArgAt<PlatformActorId>(0) == HostViewer && call.ArgAt<TenantId>(1) == Tenant);
 
             var bookingClient = Substitute.For<IBookingAdminClient>();
             bookingClient.GetSlotBookingsAsync(Tenant, SlotId, Arg.Any<CancellationToken>()).Returns(_ => (IReadOnlyList<BookingDto>)_bookings);
@@ -230,10 +305,10 @@ public sealed class AttendanceAdminClientWalkInRosterTests
             }
         }
 
-        public Guid AddClient(Guid? linkedActor, string first, string last)
+        public Guid AddClient(Guid? linkedActor, string first, string last, string? phone = null)
         {
             var id = Guid.NewGuid();
-            var dto = new ClientDto(id, first, last, null, null, "Active", true, false, LinkedActorId: linkedActor);
+            var dto = new ClientDto(id, first, last, null, phone, "Active", true, false, LinkedActorId: linkedActor);
             _crm.GetClientAsync(Tenant, id, Arg.Any<CancellationToken>()).Returns(dto);
             if (linkedActor is { } actor)
                 _crm.GetClientByActorAsync(Tenant, actor, Arg.Any<CancellationToken>()).Returns(dto);
