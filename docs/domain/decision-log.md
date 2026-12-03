@@ -10615,6 +10615,7 @@ broken one (#4788).
 ## DEC-308
 - Title: The landing claims only what is shipped — the readiness of the 18 tools from one source, the claims held back, the data statement after the policy (D35 §3, C1–C7, K3, K4, Q3–Q5)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — D35 §3, §4a (Q3–Q5) and §6a (C1–C7, K3, K4).
+- Amended: **Amended by the owner ruling D52-X60 (2026-12-03):** the premise of item 4 was wrong. The privacy policy has said «Платформа не продає персональні дані й не передає їх для стороннього рекламного таргетингу» (uk) / «The platform does not sell personal data, and does not share it for third-party advertising» (en) since #3540 (2026-08-03), before this decision was ratified; «Today the policy has no such sentence» is struck. The order «the policy first, then the landing» is met, so «дані не продаємо» may be published on the landing and in the welcome message (D52-X60). The Next Action «Legal: «дані не продаємо» in the privacy policy» (#7565) has nothing left to add.
 - Owner: Danylo
 - Related: #7286, #7518, #7561, #1411, #5950, #5986, DEC-307, DEC-287
 - Decision:
@@ -10822,6 +10823,7 @@ broken one (#4788).
 ## DEC-324
 - Title: One legal document template, an announcement of the next version, no PDF, the data statement first in the policy (D38 L1–L4, K-L2, K-L3, K-L4)
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — `decisions-D38-legal-data-feedback.md` D38-L1…L4 and §3a (K-L2, K-L3, K-L4).
+- Amended: **Amended by the owner ruling D52-X60 (2026-12-03):** item 4 is already met. The privacy policy has carried the statement in uk and en since #3540 (2026-08-03), so no new policy version is needed for it, #7565 has nothing left to add, and the landing and the welcome message (D52-X60) may use it (DEC-308, amended alike).
 - Owner: Danylo
 - Related: #7286, #7518, #7590, #7557, #7558, #7565, DEC-293, DEC-304, D35-K4
 - Decision:
