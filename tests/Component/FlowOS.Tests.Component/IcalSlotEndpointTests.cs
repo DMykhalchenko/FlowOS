@@ -26,13 +26,14 @@ public sealed class IcalSlotEndpointTests
         public string BaseUri(string requestBaseUri) => origin + "/";
     }
 
-    private static async Task<string> GetFileAsync(string? token = null)
+    private static async Task<string> GetFileAsync(string? token = null, StudioNapProfile? nap = null)
     {
         var tenant = TenantId.New();
         var slot = new PublicSlotDetail(SlotId, "Вечірня віньяса", Start, Start.AddMinutes(75), 12, 11, "Простір Дихання", tenant,
             SlotOwner.Studio(tenant), 35000, InstructorName: "Марія Бондар", Format: "InPerson");
         var schedule = Substitute.For<IPublicScheduleClient>();
         schedule.GetSlotDetailAsync("demo", SlotId, Arg.Any<CancellationToken>()).Returns(new PublicSlotLookup(slot, false));
+        schedule.GetStudioNapProfileAsync("demo", Arg.Any<CancellationToken>()).Returns(nap);
         var links = Substitute.For<IBookingPersonalLinkClient>();
         var http = new DefaultHttpContext();
         http.Request.Scheme = "https";
@@ -62,5 +63,14 @@ public sealed class IcalSlotEndpointTests
 
         Assert.DoesNotContain("/b/", ics);
         Assert.Contains($"/me/event/{SlotId}", ics);
+    }
+
+    // #12032 — the endpoint reads the studio's address, so Apple and Outlook get the same place as the Google link.
+    [Fact]
+    public async Task TheFile_NamesTheStudiosAddressAsTheLocation()
+    {
+        var ics = await GetFileAsync(nap: new StudioNapProfile("Простір Дихання", "вул. Хрещатик, 1", "Київ", null, null));
+
+        Assert.Contains("LOCATION:Простір Дихання\\, вул. Хрещатик\\, 1\\, Київ", ics);
     }
 }

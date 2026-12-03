@@ -41,6 +41,25 @@ public sealed class IcalSlotRendererTests
         Assert.Contains("DESCRIPTION:Марія Бондар · Простір Дихання", ics);
     }
 
+    // #12032 — with the studio's address known, the place is the name and the address, the line the booking page routes to.
+    [Fact]
+    public void Render_WithTheStudiosAddress_NamesTheStudioAndTheAddressAsTheLocation()
+    {
+        var nap = new StudioNapProfile("Простір Дихання", "вул. Хрещатик, 1", "Київ", null, null);
+
+        var ics = IcalSlotRenderer.Render(Slot(), Now, nap: nap).Replace("\r\n ", string.Empty);
+
+        Assert.Contains("LOCATION:Простір Дихання\\, вул. Хрещатик\\, 1\\, Київ", ics);
+    }
+
+    [Fact]
+    public void Render_ForAnOnlineClass_SaysOnline_EvenWithTheStudiosAddress()
+    {
+        var nap = new StudioNapProfile("Простір Дихання", "вул. Хрещатик, 1", "Київ", null, null);
+
+        Assert.Contains("LOCATION:Online", IcalSlotRenderer.Render(Slot("Online"), Now, nap: nap));
+    }
+
     // #9046 layer 3 — a guest's personal link goes into the file only when the caller states one.
     [Fact]
     public void Render_WithAPersonalLink_CarriesItAsTheUrlAndInTheDescription()

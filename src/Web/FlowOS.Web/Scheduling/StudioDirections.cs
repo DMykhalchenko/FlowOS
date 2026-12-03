@@ -25,19 +25,27 @@ public static class StudioDirections
     // traveller can recognise instead of an unlabelled pin — and since #3529 the stored address is itself
     // a geocoder-canonical string picked from suggestions, so the precision gap is small. Revisit if a
     // studio is ever mis-routed, or once #3521 makes coordinates universal.
-    public static string? BuildUrl(StudioNapProfile? nap)
+    public static string? BuildUrl(StudioNapProfile? nap) => BuildAddressUrl(Destination(nap));
+
+    // The studio's address as one line («street, locality»), or null with no usable street. Locality is appended when present
+    // but never required on its own: a street with no city still routes, a city with no street would send everyone to the city
+    // centre. #12032: the calendar entry of a booked class carries the same line, so it and the route name one place.
+    public static string? Destination(StudioNapProfile? nap)
     {
         if (nap?.StreetAddress is not { Length: > 0 } street || string.IsNullOrWhiteSpace(street))
             return null;
 
-        // Locality is appended when present but never required on its own: a street with no city still
-        // routes, a city with no street would send everyone to the city centre.
-        var destination = nap.AddressLocality is { Length: > 0 } locality && !string.IsNullOrWhiteSpace(locality)
-            ? $"{street}, {locality}"
-            : street;
-
-        return BuildAddressUrl(destination);
+        return nap.AddressLocality is { Length: > 0 } locality && !string.IsNullOrWhiteSpace(locality)
+            ? $"{street.Trim()}, {locality.Trim()}"
+            : street.Trim();
     }
+
+    // #12032 — where a booked class is, for a calendar entry (the booking page's Google link and its one-event .ics): «Online» for
+    // an online class, else the studio's name and its address, else the name alone when the studio keeps no street address.
+    public static string CalendarLocation(PublicSlotDetail slot, StudioNapProfile? nap) =>
+        slot.Format == "Online" ? "Online"
+        : Destination(nap) is { } address ? $"{slot.StudioName}, {address}"
+        : slot.StudioName;
 
     // #6888 — the same deep link for a bare address string (a venue-less event's typed address), so the walk-in
     // card's «Адреса» link and a studio's route link are built by one rule.

@@ -2604,6 +2604,30 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-track-event]"));
     }
 
+    // #12032 — the Google link carries the place as &location=, the studio's name and the address its route goes to.
+    [Fact]
+    public void TheGoogleCalendarLink_CarriesTheStudiosAddressAsTheLocation()
+    {
+        var (cut, _) = RenderWithLookup(
+            PricedLookup(), StudentUser(), eventDetail: OwnedBookingEventDetail(Guid.NewGuid(), owes: false),
+            payments: new DisconnectedOptionalPayments(), napProfile: Nap);
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".bk-cal-row").Count));
+        var href = cut.FindAll(".bk-cal-row")[0].GetAttribute("href");
+        Assert.Contains("&location=" + Uri.EscapeDataString("Demo Studio, Khreshchatyk 1, Kyiv") + "&", href);
+    }
+
+    [Fact]
+    public void TheGoogleCalendarLink_WithNoStudioAddress_NamesTheStudio()
+    {
+        var (cut, _) = RenderWithLookup(
+            PricedLookup(), StudentUser(), eventDetail: OwnedBookingEventDetail(Guid.NewGuid(), owes: false),
+            payments: new DisconnectedOptionalPayments());
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".bk-cal-row").Count));
+        Assert.Contains("&location=" + Uri.EscapeDataString("Demo Studio") + "&", cut.FindAll(".bk-cal-row")[0].GetAttribute("href"));
+    }
+
     // #9046 — Booked board: the confirmation offers the booking to a calendar and closes with «Done», not a
     // bare link back to the list.
     [Fact]
