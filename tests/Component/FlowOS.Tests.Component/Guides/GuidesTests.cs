@@ -56,9 +56,9 @@ public sealed class GuidesTests : FlowOSTestContext
         Assert.Equal(("kyiv", "Київ"), (catalogue.Find("yoga-na-podoli")!.CitySlug, catalogue.Find("yoga-na-podoli")!.CityName));   // #12036: the row's city comes from the table
     }
 
-    // #12023 — the first guide for space owners: a draft until the owner checks its facts, three how-to clips in the order of the work, four questions, and the spaces' card.
+    // #12023 — the first guide for space owners: published by the owner after a fact check (03.12), three how-to clips in the order of the work, four questions, and the spaces' card.
     [Fact]
-    public void TheRentalGuide_Parses_AsADraft_WithThreeClipsFourQuestionsAndTheSpacesCard()
+    public void TheRentalGuide_IsPublished_WithThreeClipsFourQuestionsAndTheSpacesCard()
     {
         var assembly = typeof(Guide).Assembly;
         using var stream = assembly.GetManifestResourceStream(EmbeddedGuideCatalogue.ResourcePrefix + "orenda-zalu-pohodynno-kyiv.md")!;
@@ -66,16 +66,16 @@ public sealed class GuidesTests : FlowOSTestContext
 
         var guide = GuideParser.Parse("orenda-zalu-pohodynno-kyiv", reader.ReadToEnd());
 
-        Assert.False(guide.Published);
+        Assert.True(guide.Published);
         Assert.Equal(["h1-add-space", "h2-rental-rules", "h2-confirm-request"], guide.Blocks.OfType<GuideVideoBlock>().Select(v => v.Clip));
         Assert.Equal(4, guide.Faq.Count);
         Assert.Equal(GuideAudience.Spaces, Assert.Single(guide.Blocks.OfType<GuideCallBlock>()).Audience);
-        Assert.Null(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Find("orenda-zalu-pohodynno-kyiv"));
+        Assert.NotNull(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Find("orenda-zalu-pohodynno-kyiv"));
     }
 
-    // #12027 — the guide for teachers: a draft until the owner checks its facts, four how-to clips in the order of the work, four questions, and the teachers' card.
+    // #12027 — the guide for teachers: published by the owner after a fact check (03.12), four how-to clips in the order of the work, four questions, and the teachers' card.
     [Fact]
-    public void TheTeachersGuide_Parses_AsADraft_WithFourClipsFourQuestionsAndTheTeachersCard()
+    public void TheTeachersGuide_IsPublished_WithFourClipsFourQuestionsAndTheTeachersCard()
     {
         var assembly = typeof(Guide).Assembly;
         using var stream = assembly.GetManifestResourceStream(EmbeddedGuideCatalogue.ResourcePrefix + "zapys-na-hrupovi-zanyattya-dlya-vykladacha.md")!;
@@ -83,15 +83,15 @@ public sealed class GuidesTests : FlowOSTestContext
 
         var guide = GuideParser.Parse("zapys-na-hrupovi-zanyattya-dlya-vykladacha", reader.ReadToEnd());
 
-        Assert.False(guide.Published);
+        Assert.True(guide.Published);
         Assert.Equal(["t2-create-class", "t2-share-class", "t3-create-series", "t6-invite-student"], guide.Blocks.OfType<GuideVideoBlock>().Select(v => v.Clip));
         Assert.Equal(4, guide.Faq.Count);
         Assert.Equal(GuideAudience.Teachers, Assert.Single(guide.Blocks.OfType<GuideCallBlock>()).Audience);
-        Assert.Null(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Find("zapys-na-hrupovi-zanyattya-dlya-vykladacha"));
+        Assert.NotNull(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Find("zapys-na-hrupovi-zanyattya-dlya-vykladacha"));
     }
 
     [Fact]
-    public void TheStudioGuide_Parses_AsADraft_WithThreeClipsFourQuestionsAndTheSpacesCard()
+    public void TheStudioGuide_IsPublished_WithThreeClipsFourQuestionsAndTheSpacesCard()
     {
         var assembly = typeof(Guide).Assembly;
         using var stream = assembly.GetManifestResourceStream(EmbeddedGuideCatalogue.ResourcePrefix + "abonementy-i-kasa-studiyi.md")!;
@@ -99,15 +99,15 @@ public sealed class GuidesTests : FlowOSTestContext
 
         var guide = GuideParser.Parse("abonementy-i-kasa-studiyi", reader.ReadToEnd());
 
-        Assert.False(guide.Published);
+        Assert.True(guide.Published);
         Assert.Equal(["h3-sell-membership", "h3-record-payment", "h4-add-instructor"], guide.Blocks.OfType<GuideVideoBlock>().Select(v => v.Clip));
         Assert.Equal(4, guide.Faq.Count);
         Assert.Equal(GuideAudience.Spaces, Assert.Single(guide.Blocks.OfType<GuideCallBlock>()).Audience);
-        Assert.Null(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Find("abonementy-i-kasa-studiyi"));
+        Assert.NotNull(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Find("abonementy-i-kasa-studiyi"));
     }
 
     [Fact]
-    public void TheStudentGuide_Parses_AsADraft_WithItsClipFourQuestionsAndTheLearnersCard()
+    public void TheStudentGuide_IsPublished_WithItsClipFourQuestionsAndTheLearnersCard()
     {
         var assembly = typeof(Guide).Assembly;
         using var stream = assembly.GetManifestResourceStream(EmbeddedGuideCatalogue.ResourcePrefix + "yak-zapysatysya-na-zanyattya.md")!;
@@ -115,11 +115,11 @@ public sealed class GuidesTests : FlowOSTestContext
 
         var guide = GuideParser.Parse("yak-zapysatysya-na-zanyattya", reader.ReadToEnd());
 
-        Assert.False(guide.Published);
+        Assert.True(guide.Published);
         Assert.Equal(["s1-student-books"], guide.Blocks.OfType<GuideVideoBlock>().Select(v => v.Clip));
         Assert.Equal(4, guide.Faq.Count);
         Assert.Equal(GuideAudience.Learners, Assert.Single(guide.Blocks.OfType<GuideCallBlock>()).Audience);
-        Assert.Null(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Find("yak-zapysatysya-na-zanyattya"));
+        Assert.NotNull(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Find("yak-zapysatysya-na-zanyattya"));
     }
 
     [Fact]
