@@ -132,9 +132,6 @@ public sealed class FeedPageTrustTests : FlowOSTestContext
 
         public Task<IReadOnlyList<RoleTrustBreakdown>> GetTrustByRoleAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<RoleTrustBreakdown>>([]);
-
-        public Task<IReadOnlyList<TrustLedgerEntryDto>> GetSharedEdgeAsync(PlatformActorId viewer, PlatformActorId counterpart, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<TrustLedgerEntryDto>>([]);
     }
 
     // The real source over the fake client: the cell's rows come from TrustLedgerFeedSource, not hand-built

@@ -168,8 +168,5 @@ public sealed class TrustLedgerFeedSourceTests : FlowOSTestContext
 
         public Task<IReadOnlyList<RoleTrustBreakdown>> GetTrustByRoleAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(Breakdown);
-
-        public Task<IReadOnlyList<TrustLedgerEntryDto>> GetSharedEdgeAsync(PlatformActorId viewer, PlatformActorId counterpart, CancellationToken cancellationToken)
-            => Task.FromResult(Entries);
     }
 }
