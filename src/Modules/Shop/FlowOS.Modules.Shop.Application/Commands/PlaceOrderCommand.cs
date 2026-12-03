@@ -32,8 +32,8 @@ public sealed class PlaceOrderHandler
             lineItems.Add(new OrderLineItem(product.Id, product.Name, item.Quantity, product.PriceKopecks));
         }
 
-        await _products.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
+        // #12073 — the stock taken and the order placed commit in ONE save (both repositories share the module's unit of work), so a failure
+        // cannot leave stock taken for an order that was never written; a concurrent order for the same unit loses on the row version.
         var order = Order.Place(command.TenantId, command.ClientId, lineItems, DateTimeOffset.UtcNow);
         await _orders.AddAsync(order, cancellationToken).ConfigureAwait(false);
         await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

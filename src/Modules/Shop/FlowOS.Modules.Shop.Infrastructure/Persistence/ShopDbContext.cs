@@ -33,6 +33,8 @@ public sealed class ShopDbContext : DbContext
             b.Property(p => p.StockCount).HasColumnName("stock_count");
             b.Property(p => p.IsAvailable).HasColumnName("is_available");
             b.Property(p => p.LowStockThreshold).HasColumnName("low_stock_threshold");
+            // #12073 / ADR-0029 — two orders for the last unit, or a sale beside an edit: the loser is refused instead of both decrementing.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
             b.Ignore(p => p.IsLowStock);
             b.Property(p => p.Image)
                 .HasConversion(
@@ -56,6 +58,8 @@ public sealed class ShopDbContext : DbContext
             b.Property(o => o.PlacedAt).HasColumnName("placed_at");
             b.Property(o => o.CancelledAt).HasColumnName("cancelled_at");
             b.Property(o => o.IssuedAt).HasColumnName("issued_at");
+            // #12073 / ADR-0029 — issuing and cancelling one order at the same moment: the second writer is refused, so it is never both.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
             b.Ignore(o => o.DomainEvents);
             b.HasIndex(nameof(Order.TenantId)).HasDatabaseName("ix_orders_tenant_id");
 

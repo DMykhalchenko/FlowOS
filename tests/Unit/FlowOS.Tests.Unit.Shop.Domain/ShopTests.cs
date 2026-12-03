@@ -21,7 +21,8 @@ file sealed class FakeProductRepository : IProductRepository
     public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.Count(p => p.TenantId == tenantId));
     public Task AddAsync(Product p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }
-    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    public int Saves { get; private set; }
+    public Task SaveChangesAsync(CancellationToken ct) { Saves++; return Task.CompletedTask; }
 }
 
 file sealed class FakeOrderRepository : IOrderRepository
@@ -39,7 +40,8 @@ file sealed class FakeOrderRepository : IOrderRepository
     public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.Count(o => o.TenantId == tenantId));
     public Task AddAsync(Order o, CancellationToken ct) { _store.Add(o); return Task.CompletedTask; }
-    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    public int Saves { get; private set; }
+    public Task SaveChangesAsync(CancellationToken ct) { Saves++; return Task.CompletedTask; }
 }
 
 public sealed class ShopTests
@@ -329,6 +331,27 @@ public sealed class ShopTests
             CancellationToken.None);
 
         Assert.Equal(5, product.StockCount);
+    }
+
+    // #12073 — the stock taken and the order written commit in ONE save (the two repositories share the module's unit of work); a separate stock save
+    // committed before the order's, so a failure between them lost the stock. Cancelling gives the stock back in the same save as the cancellation.
+    [Fact]
+    public async Task PlaceAndCancel_EachCommitInASingleSave()
+    {
+        var productRepo = new FakeProductRepository();
+        var orderRepo = new FakeOrderRepository();
+        var product = Product.Create(Tenant, "Mat", "E", 50000, 5);
+        await productRepo.AddAsync(product, CancellationToken.None);
+
+        var placed = await new PlaceOrderHandler(productRepo, orderRepo).HandleAsync(
+            new PlaceOrderCommand(Tenant, Client, [new OrderItemRequest(product.Id.Value, 2)]),
+            CancellationToken.None);
+
+        Assert.Equal((0, 1), (productRepo.Saves, orderRepo.Saves));
+
+        await new CancelOrderHandler(orderRepo, productRepo).HandleAsync(new CancelOrderCommand(Tenant, new OrderId(placed.Id)), CancellationToken.None);
+
+        Assert.Equal((0, 2), (productRepo.Saves, orderRepo.Saves));
     }
 
     // ── CreateProductHandler ──────────────────────────────────────────────

@@ -33,5 +33,5 @@ public sealed class OrderRepository : IOrderRepository
         => _db.Orders.CountAsync(o => o.TenantId == tenantId, ct);
 
     public Task AddAsync(Order order, CancellationToken ct) { _db.Orders.Add(order); return Task.CompletedTask; }
-    public Task SaveChangesAsync(CancellationToken ct) => _db.SaveChangesAsync(ct);
+    public Task SaveChangesAsync(CancellationToken ct) => ShopSave.SaveAsync(_db, ct);
 }
