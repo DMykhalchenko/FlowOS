@@ -8708,6 +8708,24 @@
   <data name="Guides.CallStartFree" xml:space="preserve">
     <value>Почати безкоштовно</value>
   </data>
+  <data name="Guides.ShelfLearners" xml:space="preserve">
+    <value>Учням</value>
+  </data>
+  <data name="Guides.ShelfHosts" xml:space="preserve">
+    <value>Викладачам і просторам</value>
+  </data>
+  <data name="Guides.ForTeachers" xml:space="preserve">
+    <value>Викладачам</value>
+  </data>
+  <data name="Guides.ForSpaces" xml:space="preserve">
+    <value>Просторам</value>
+  </data>
+  <data name="Guides.UpdatedLine" xml:space="preserve">
+    <value>оновлено {0}</value>
+  </data>
+  <data name="Guides.FindClass" xml:space="preserve">
+    <value>Знайти заняття</value>
+  </data>
   <data name="Guides.NotFound" xml:space="preserve">
     <value>Такого гіда немає</value>
   </data>

@@ -29,6 +29,8 @@ public static class GuideParser
 
     // DEC-412 item 6: «{{district:kyiv/podil}}» in a guide's text becomes «Поділ (Подол)» from the one table of place names, so no guide spells a Russian
     // name by hand. Write it once, at the first natural mention in the introduction — never in the title, the description or a heading.
+    private static readonly Regex CitySlug = new(@"\A[a-z0-9-]+\z", RegexOptions.Compiled);
+
     private static readonly Regex PlaceToken = new(@"\{\{(?<kind>city|district):(?<path>[a-z0-9/-]+)\}\}", RegexOptions.Compiled);
 
     /// <param name="placeName">Resolves a place token (<c>city</c>/<c>district</c>, <c>kyiv</c> or <c>kyiv/podil</c>) to its name with the other name in parentheses; null when the place is not in the table. With none, a token is an error.</param>
@@ -77,8 +79,12 @@ public static class GuideParser
                 ? first
                 : throw new FormatException("guide.bad_first_published");
 
+        string? city = null;
+        if (keys.TryGetValue("city", out var cityText))
+            city = CitySlug.IsMatch(cityText) ? cityText : throw new FormatException("guide.bad_city");
+
         var (blocks, faq) = ParseBody(lines, close + 1);
-        return new Guide(slug, title, description, keys.GetValueOrDefault("kicker", string.Empty), updated, published, blocks, faq, firstPublished);
+        return new Guide(slug, title, description, keys.GetValueOrDefault("kicker", string.Empty), updated, published, blocks, faq, firstPublished, city);
     }
 
     private static (List<GuideBlock> Blocks, List<GuideFaqItem> Faq) ParseBody(string[] lines, int start)

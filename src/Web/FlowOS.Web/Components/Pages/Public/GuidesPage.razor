@@ -1,5 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* Boards Guides (390), DeskGuides (1440); issue #10319. /guides: h1, the one fact sentence (D52-V1), the published guides newest first. Public. With none published the page is a 404 written by the existence middleware. *@
+@* Boards Guides (390), DeskGuides (1440); issues #10319, #12036 (D52-X56). /guides: h1, the one fact sentence (D52-V1), then two shelves of published guides newest first, «Учням» and «Викладачам і просторам»,
+   each ending in its one key. A shelf with no published guide is not drawn. Public. With none published the page is a 404 written by the existence middleware. *@
 @page "/guides"
 @layout ReadingLayout
 @attribute [AllowAnonymous]
@@ -22,20 +23,54 @@
     <a class="gx-back" href="/">@Localizer["Guides.Back"]</a>
     <h1 class="gx-title">@Localizer["Guides.Title"]</h1>
     <p class="gx-fact">@Fact</p>
-    <ul class="gx-list">
-        @foreach (var guide in Catalogue.All)
-        {
-            <li>
-                <a class="gx-row" href="/guides/@guide.Slug">
-                    <span class="gx-name">@guide.Title</span>
-                    <span class="gx-desc">@guide.Description</span>
-                    <span class="gx-meta">@Localizer["Guides.Updated", guide.Updated.ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentUICulture)]</span>
-                </a>
-            </li>
-        }
-    </ul>
+    @foreach (var shelf in Shelves)
+    {
+        <section class="gx-shelf" aria-labelledby="gx-shelf-@shelf.Id">
+            <h2 class="gx-shelf-title" id="gx-shelf-@shelf.Id">@Localizer[shelf.TitleKey]</h2>
+            <ul class="gx-list">
+                @foreach (var guide in shelf.Guides)
+                {
+                    <li>
+                        <a class="gx-row" href="/guides/@guide.Slug">
+                            <span class="gx-name">@guide.Title</span>
+                            <span class="gx-desc">@guide.Description</span>
+                            <span class="gx-meta">@Meta(guide, shelf.Mixed)</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+            <a class="gx-key" href="@shelf.Href" data-track-click="cta_click" data-track-click-guide="guides" data-track-click-cta="@shelf.Cta"><span class="gx-pill">@Localizer[shelf.KeyKey]</span></a>
+        </section>
+    }
 </main>
 
 @code {
+    // D52-X56: «Почати безкоштовно» leads where the same key on the home page does; «Знайти заняття» is the landing's action for students (D34-W1).
+    internal const string FindClassHref = "/practitioners?intent=learn";
+    internal const string StartFreeHref = "/account/sign-in?intent=teach";
+
+    private sealed record Shelf(string Id, string TitleKey, bool Mixed, IReadOnlyList<Guide> Guides, string KeyKey, string Href, string Cta);
+
+    private IReadOnlyList<Shelf> Shelves =>
+    [
+        .. new[]
+        {
+            new Shelf("learners", "Guides.ShelfLearners", false, [.. Catalogue.All.Where(g => g.Audience == GuideAudience.Learners)], "Guides.FindClass", FindClassHref, "find_class"),
+            new Shelf("hosts", "Guides.ShelfHosts", true, [.. Catalogue.All.Where(g => g.Audience != GuideAudience.Learners)], "Guides.CallStartFree", StartFreeHref, "start_free"),
+        }.Where(s => s.Guides.Count > 0),
+    ];
+
     private string Fact => ProfileMetaFormatter.Plural(Localizer, "Guides.Fact", Catalogue.All.Count);
+
+    // «Просторам · Київ · оновлено 3 груд. 2026»: the role word only on the mixed shelf (its heading names both), the city when the guide has one.
+    private string Meta(Guide guide, bool mixed)
+    {
+        var parts = new List<string>(3);
+        if (mixed)
+            parts.Add(Localizer[guide.Audience == GuideAudience.Spaces ? "Guides.ForSpaces" : "Guides.ForTeachers"]);
+        if (guide.CityName is { } city)
+            parts.Add(city);
+        parts.Add(Localizer["Guides.UpdatedLine", guide.Updated.ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentUICulture)]);
+        return string.Join(" · ", parts);
+    }
 }
