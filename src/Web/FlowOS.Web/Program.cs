@@ -1372,6 +1372,11 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.BookingStuden
 // #7845 — a deleted account takes its messages: the texts are redacted and the threads become read-only (D24-Q7, D38-D1).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Conversations.ConversationsAccountErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.TelegramAccountErasureHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.MembershipsAccountErasureHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerGiftWordsOnActivated>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerGiftWordsOnExpired>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerGiftWordsOnRefunded>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.DeletedBuyerWordsOnGiftPurchaseCancelled>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.NotificationsAccountErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.NotificationsClientErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.CollaborationInvitedSupersedeRecommendationsHandler>();

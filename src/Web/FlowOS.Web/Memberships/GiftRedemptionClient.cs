@@ -14,6 +14,7 @@ using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
+using FlowOS.Web.Platform;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Student;
@@ -109,8 +110,11 @@ public sealed class GiftRedemptionClient : IGiftRedemptionClient
         if (tenant is null)
             return GiftSheet.Unknown;
 
-        var (giver, _) = await LinkedClientIdentityResolver.ResolveAsync(
-            sp.GetRequiredService<IStudentClient>(), sp.GetRequiredService<IPractitionerClient>(), user: null, gift.Buyer, cancellationToken).ConfigureAwait(false);
+        // #12080 (owner, 04.12) — a buyer who deleted their account is no one's name on the gift: it reads «Подарунок», with no «від …».
+        var giver = await sp.GetRequiredService<IActorAddressResolver>().FindLiveAccountAsync(gift.Buyer, cancellationToken).ConfigureAwait(false) is null
+            ? null
+            : (await LinkedClientIdentityResolver.ResolveAsync(
+                sp.GetRequiredService<IStudentClient>(), sp.GetRequiredService<IPractitionerClient>(), user: null, gift.Buyer, cancellationToken).ConfigureAwait(false)).DisplayName;
 
         var view = gift.State switch
         {

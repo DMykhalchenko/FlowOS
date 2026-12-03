@@ -90,6 +90,29 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
             ActivatedBy = survivor;
     }
 
+    /// <summary>
+    /// #12080 — what an erased gift names its recipient, in place of the name the buyer gave: a word, not a person, so every reader still draws a whole line («Кому: одержувач», the host's list, the buyer's
+    /// payments) without a branch of its own. The same word the gift card falls back to while a buyer is still typing (<c>Purchase.Gift.RecipientFallback</c>).
+    /// </summary>
+    public const string ErasedRecipientName = "одержувач";
+
+    /// <summary>The gift has reached its end: activated, expired or refunded. Nothing more is delivered by it.</summary>
+    public bool IsSettled => State != GiftState.Issued;
+
+    /// <summary>
+    /// #12080 (owner, 04.12) — a deleted account's words leave the gift once nothing more is delivered by it: the recipient's name becomes <see cref="ErasedRecipientName"/> and the wish is erased. Kept while the gift is Issued, so a paid gift
+    /// still reaches its recipient. Answers false, and changes nothing, for an Issued gift; idempotent for a gift already erased. The plan, the dates and the purchase reference stay.
+    /// </summary>
+    public bool EraseWordsOnceSettled()
+    {
+        if (!IsSettled)
+            return false;
+
+        RecipientName = ErasedRecipientName;
+        Wish = null;
+        return true;
+    }
+
     /// <summary>Past its date and not yet stored as Expired (the sweep does that). Such a gift already cannot be activated.</summary>
     public bool IsPastDate(DateTimeOffset now) => State == GiftState.Issued && now > ValidUntil;
 
