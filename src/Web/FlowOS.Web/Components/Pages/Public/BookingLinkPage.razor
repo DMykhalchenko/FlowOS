@@ -114,9 +114,9 @@ else
                 }
             }
         }
-        else if (_slot.PriceKopecks is > 0)
+        else if (OnSiteKopecks is { } onSite)
         {
-            <div class="bkl-row"><span class="bkl-main">@Localizer["BookingLink.PayOnSite", PublicPriceDisplay.Format(_slot.PriceKopecks.Value)]</span></div>
+            <div class="bkl-row"><span class="bkl-main">@Localizer["BookingLink.PayOnSite", PublicPriceDisplay.Format(onSite)]</span></div>
         }
 
         <p class="bkl-note">@Localizer["BookingLink.Note"]</p>
@@ -150,6 +150,15 @@ else
     private long OwedKopecks => _pay!.OrderAmountDueKopecks ?? _pay.PriceKopecks;
     private long PaidKopecks => _pay!.OrderAmountDueKopecks ?? _pay.PriceKopecks;
 
+    // #12055 — what is left to pay at the studio is what the ORDER owes, never the class price: a first class at the discounted
+    // price owes 300 on a 500 class, a free one or a membership seat owes nothing. No order (yet) means no figure, not a guess.
+    private long? OnSiteKopecks => _pay is { OrderAmountDueKopecks: not null, PriceKopecks: > 0 } p ? p.PriceKopecks : null;
+
+    // #12055 — the order is written by the booking's outbox event, and a guest sent here right after booking can arrive before it
+    // (the same window as #10305 on the booking page): without it there is no card key and no owed figure, so read again briefly.
+    private const int OrderWaitAttempts = 8;
+    internal static TimeSpan OrderWaitInterval { get; set; } = TimeSpan.FromMilliseconds(400);
+
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;
@@ -169,7 +178,16 @@ else
                 _slot = null;
             }
             else if (!_cancelled)
+            {
                 _pay = await EventDetail.GetBookingPaymentStateAsync(booking.SlotId, booking.BookingId, CancellationToken.None);
+                for (var attempt = 0;
+                     attempt < OrderWaitAttempts && _pay is { OrderAmountDueKopecks: null } && _slot?.PriceKopecks is > 0 && RendererInfo.IsInteractive;
+                     attempt++)
+                {
+                    await Task.Delay(OrderWaitInterval, Time);
+                    _pay = await EventDetail.GetBookingPaymentStateAsync(booking.SlotId, booking.BookingId, CancellationToken.None);
+                }
+            }
         }
         _loading = false;
     }

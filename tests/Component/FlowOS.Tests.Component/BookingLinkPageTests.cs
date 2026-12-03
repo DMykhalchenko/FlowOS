@@ -24,10 +24,12 @@ public sealed class BookingLinkPageTests : FlowOSTestContext
         "BookingOpen", "Light hall", 35_000, StudioSlug: "breath", CancellationWindow: TimeSpan.FromHours(2),
         StreetAddress: "12 Sahaidachnoho St");
 
-    private IRenderedComponent<BookingLinkPage> Render(string token, FakePersonalLinkClient links, IEventDetailClient detail, string? startUri = null)
+    private IRenderedComponent<BookingLinkPage> Render(string token, FakePersonalLinkClient links, IEventDetailClient detail, string? startUri = null, bool interactive = false)
     {
         Services.AddScoped<IBookingPersonalLinkClient>(_ => links);
         Services.AddScoped(_ => detail);
+        if (interactive)
+            Renderer.SetRendererInfo(new Microsoft.AspNetCore.Components.RendererInfo("Server", isInteractive: true));
         if (startUri is not null)
             Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo(startUri);
         return Render<BookingLinkPage>(p => p.Add(x => x.Token, token));
@@ -183,6 +185,49 @@ public sealed class BookingLinkPageTests : FlowOSTestContext
         await detail.Received(1).InitiateGuestBookingPaymentAsync(
             Token, Arg.Any<string>(), Arg.Any<string>(),
             Arg.Is<string>(u => u.EndsWith("/b/return/return-key-1", StringComparison.Ordinal) && !u.Contains(Token, StringComparison.Ordinal)), Arg.Any<CancellationToken>());
+    }
+
+    // #12055 — a guest's discounted first class in a studio that takes payment on site: the order is 300 on a 350 class, and the
+    // row read the class price. It names what the order still owes.
+    [Fact]
+    public void AFirstClassAtTheDiscountedPrice_PaidOnSite_NamesTheOrdersAmount_NotTheClassPrice()
+    {
+        var trialOnSite = new BookingPaymentState(BookingPayFlow.StudioOnly, 30_000, CanPay: true, HasOutstandingDebt: true, BookingPaymentMark.AwaitingPayment, 30_000);
+
+        var cut = RenderWithPayment(trialOnSite);
+
+        cut.WaitForAssertion(() => Assert.Contains("Pay on site", cut.Markup, StringComparison.Ordinal));
+        Assert.Contains(PublicPriceDisplay.Format(30_000), cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain(PublicPriceDisplay.Format(35_000), cut.Markup, StringComparison.Ordinal);
+    }
+
+    // #12055 — a free first class (or a membership seat) owes nothing: no «pay on site» row with the class price under it.
+    [Fact]
+    public void AFreeFirstClass_HasNoPayOnSiteRow()
+    {
+        var nothingOwed = new BookingPaymentState(BookingPayFlow.StudioOnly, 0, CanPay: true, HasOutstandingDebt: false, BookingPaymentMark.None, 0);
+
+        var cut = RenderWithPayment(nothingOwed);
+
+        cut.WaitForAssertion(() => Assert.Contains("Vinyasa", cut.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain("Pay on site", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain(PublicPriceDisplay.Format(35_000), cut.Markup, StringComparison.Ordinal);
+    }
+
+    // #12055 — a guest sent here straight after booking can arrive before the booking's order exists (its outbox event): the page
+    // read once and showed «pay on site · 350» for a card-only first class of 300. It reads again and offers the card key at 300.
+    [Fact]
+    public void ArrivingBeforeTheOrderExists_WaitsForIt_AndOffersTheCardAtTheOrdersAmount()
+    {
+        var noOrderYet = new BookingPaymentState(BookingPayFlow.OnlineRequired, 35_000, CanPay: false, HasOutstandingDebt: false);
+        var detail = DetailOf(Class(new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero)));
+        detail.GetBookingPaymentStateAsync(SlotId, BookingId, Arg.Any<CancellationToken>()).Returns(noOrderYet, Owing(30_000) with { PriceKopecks = 30_000 });
+
+        var cut = Render(Token, new FakePersonalLinkClient(Token, new PersonalLinkBooking(BookingId, SlotId, IsCancelled: false)), detail, $"/b/{Token}", interactive: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bkl-act")), TimeSpan.FromSeconds(5));
+        Assert.Contains(PublicPriceDisplay.Format(30_000), cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("Pay on site", cut.Markup, StringComparison.Ordinal);
     }
 
     [Fact]
