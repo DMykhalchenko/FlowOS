@@ -16,6 +16,16 @@ public sealed class PaymentRepository : IPaymentRepository
     public Task<Payment?> FindAsync(PaymentId id, TenantId tenantId, CancellationToken cancellationToken)
         => _db.Payments.FirstOrDefaultAsync(p => p.Id == id && p.TenantId == tenantId, cancellationToken);
 
+    public async Task<OrderId?> FindOrderIdAsync(PaymentId id, TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var row = await _db.Payments.AsNoTracking()
+            .Where(p => p.Id == id && p.TenantId == tenantId)
+            .Select(p => new { p.OrderId })
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return row?.OrderId;
+    }
+
     public Task<Payment?> FindByProviderOrderRefAsync(TenantId tenantId, string providerOrderRef, CancellationToken cancellationToken)
         => _db.Payments.FirstOrDefaultAsync(p => p.TenantId == tenantId && p.ProviderOrderRef == providerOrderRef, cancellationToken);
 

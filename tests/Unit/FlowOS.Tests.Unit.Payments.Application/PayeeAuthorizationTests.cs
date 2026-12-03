@@ -41,6 +41,7 @@ public sealed class PayeeAuthorizationTests
         _charge.MarkCompleted("callback", Now);
 
         _payments.FindAsync(_charge.Id, Venue, Arg.Any<CancellationToken>()).Returns(_charge);
+        _payments.FindOrderIdAsync(_charge.Id, Venue, Arg.Any<CancellationToken>()).Returns(_order.Id);
         _payments.TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>()).Returns(true);
         _orders.FindAsync(_order.Id, Venue, Arg.Any<CancellationToken>()).Returns(_order);
         _orders.FindBySubjectRefAsync(Venue, "booking-9066", Arg.Any<CancellationToken>()).Returns(_order);

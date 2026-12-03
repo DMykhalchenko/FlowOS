@@ -74,6 +74,7 @@ public sealed class PractitionerMoneyActingTests
             deeplinks.IsConfigured.Returns(true);
 
             Payments.FindAsync(Payment.Id, Studio, Arg.Any<CancellationToken>()).Returns(Payment);
+            Payments.FindOrderIdAsync(Payment.Id, Studio, Arg.Any<CancellationToken>()).Returns(Payment.OrderId); // #12069: read before the order's lock
             Payments.GetByOrderAsync(Order.Id, Studio, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Payment>>(ledger));
             Payments.TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>()).Returns(true);
             Payments.TrySaveConcurrentlyAsync(Arg.Any<IReadOnlyCollection<Payment>>(), Arg.Any<CancellationToken>()).Returns(true);

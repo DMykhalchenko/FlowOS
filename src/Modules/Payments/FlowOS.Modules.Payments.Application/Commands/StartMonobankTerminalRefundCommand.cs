@@ -74,6 +74,25 @@ public sealed class StartMonobankTerminalRefundHandler
         if (!_deeplinks.IsConfigured)
             throw Refused(command, DomainErrorCodes.Payment.TerminalIntegratorNotConfigured);
 
+        // #12069 — the order's lock, before the first tracked read, as SettleRefundHandler takes it: a terminal charge settled late is RefundOwed
+        // for LateSettlementAfterFailure too, and «Зарахувати» must not read «no refund pending» while this attempt is being written.
+        var orderId = await _payments.FindOrderIdAsync(command.OriginalPaymentId, command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw Refused(command, DomainErrorCodes.Payment.NotFound);
+        await _orders.LockOrderAsync(command.TenantId, orderId, cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            return await StartAsync(command, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await _orders.AbandonUnitOfWorkAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private async Task<MonobankTerminalRefundStarted> StartAsync(StartMonobankTerminalRefundCommand command, CancellationToken cancellationToken)
+    {
         var original = await _payments.FindAsync(command.OriginalPaymentId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw Refused(command, DomainErrorCodes.Payment.NotFound);
 
