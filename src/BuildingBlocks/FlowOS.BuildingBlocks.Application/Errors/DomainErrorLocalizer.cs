@@ -354,6 +354,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Shop.OrderEmpty] = "Замовлення не може бути порожнім.",
         [DomainErrorCodes.Shop.OrderNotFound] = "Замовлення не знайдено.",
         [DomainErrorCodes.Shop.OrderNotCancellable] = "Це замовлення не можна скасувати.",
+        [DomainErrorCodes.Shop.ConcurrentChange] = "Товар або замовлення щойно змінилися. Оновіть сторінку й спробуйте ще раз.",
         [DomainErrorCodes.Shop.OrderQtyInvalid] = "Кількість у замовленні має бути більшою за нуль.",
 
         [DomainErrorCodes.Payment.AmountInvalid] = "Сума платежу має бути більшою за нуль.",
@@ -885,6 +886,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Shop.OrderEmpty] = "Order cannot be empty.",
         [DomainErrorCodes.Shop.OrderNotFound] = "Order not found.",
         [DomainErrorCodes.Shop.OrderNotCancellable] = "This order cannot be cancelled.",
+        [DomainErrorCodes.Shop.ConcurrentChange] = "The product or the order just changed. Refresh the page and try again.",
         [DomainErrorCodes.Shop.OrderQtyInvalid] = "Order quantity must be greater than zero.",
 
         [DomainErrorCodes.Payment.AmountInvalid] = "Payment amount must be greater than zero.",
@@ -1111,6 +1113,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Payment.LiqPayNotConfigured] = 503,
         [DomainErrorCodes.Payment.StoredMethodNotFound] = 404,
         [DomainErrorCodes.Payment.ConcurrentModification] = 409,
+        [DomainErrorCodes.Shop.ConcurrentChange] = 409,
         [DomainErrorCodes.Booking.WaitlistEntryNotFound] = 404,
         [DomainErrorCodes.Practitioner.ProfileNotFound] = 404,
         [DomainErrorCodes.Practitioner.ProfileAlreadyDeleted] = 404,
