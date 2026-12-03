@@ -265,6 +265,9 @@ public sealed class Subscription : IHasDomainEvents
         NextChargeAt = currentPeriodEndsAt;
         CancelledAt = null;
         CancelRequested = false;
+        // #12072 — a payment ends the dunning count with the case, as Renew does: left at the old count, the first failure after a
+        // resubscription reached MaxAttempts at once and suspended without the +1d/+3d grace.
+        DunningAttempt = 0;
         EndNonPaymentCase();
         ClearInFlightCharge();
         AdvanceDiscountPeriod(now);
@@ -358,6 +361,8 @@ public sealed class Subscription : IHasDomainEvents
         CancelledAt = null;
         CancelRequested = false;
         NextChargeAt = null;
+        // #12072 — a resubscription starts a new relationship; the old case's failed attempts are not carried into it.
+        DunningAttempt = 0;
         EndNonPaymentCase();
         ClearInFlightCharge();
         _domainEvents.Add(new SubscriptionResubscriptionStarted(Id, Subject, Plan, period, now));
