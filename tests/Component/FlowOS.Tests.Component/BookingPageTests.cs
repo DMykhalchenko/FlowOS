@@ -1796,7 +1796,8 @@ public sealed class BookingPageTests : FlowOSTestContext
         bool providerConnected = true, Exception? tenantStatusThrows = null,
         IPaymentProviderConnectionsClient? paymentsClient = null,
         bool individualSession = false, bool membershipCoversIndividual = false,
-        bool bookingOpen = true, string? returnHref = null, bool changesAtConfirm = false, TenantTrialPolicy? trialPolicyAtConfirm = null)
+        bool bookingOpen = true, string? returnHref = null, bool changesAtConfirm = false, TenantTrialPolicy? trialPolicyAtConfirm = null,
+        Func<bool>? membershipHeldNow = null)
     {
         AddSpacePageServices();
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient());
@@ -1843,7 +1844,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         // #4022 — a member is a returning client this actor is already linked to; FindByLinkedActorAsync is
         // the read-only lookup ResolveHasMembershipAsync uses (never ResolveOrCreateLinkedClientHandler,
         // which would mint one just to check).
-        var linkedClient = hasMembership
+        var linkedClient = hasMembership || membershipHeldNow is not null
             ? Client.CreateLinked(Tenant, new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(ActorId), "student@example.com")
             : null;
         clients.FindByLinkedActorAsync(Tenant, Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), Arg.Any<CancellationToken>())
@@ -1897,7 +1898,8 @@ public sealed class BookingPageTests : FlowOSTestContext
         Services.AddScoped(_ => new GetBookingByIdQueryHandler(Substitute.For<IBookingRepository>()));
 
         var memberships = Substitute.For<IMembershipRepository>();
-        if (hasMembership && linkedClient is not null)
+        // #12058 — membershipHeldNow: a membership that comes or goes while the page sits open; the read answers what the test holds at that moment.
+        if ((hasMembership || membershipHeldNow is not null) && linkedClient is not null)
         {
             var membership = Membership.Create(
                 Tenant, new MembershipClientId(linkedClient.Id.Value), "Monthly", visits: 8,
@@ -1905,7 +1907,7 @@ public sealed class BookingPageTests : FlowOSTestContext
                 scope: membershipCoversIndividual ? PlanScope.Group | PlanScope.Individual : PlanScope.Group);
             memberships.GetByClientAsync(
                     Tenant, new MembershipClientId(linkedClient.Id.Value), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-                .Returns([membership]);
+                .Returns(_ => membershipHeldNow is null || membershipHeldNow() ? [membership] : []);
         }
         Services.AddScoped(_ => new UsableMembershipLookup(
             new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(memberships)),
@@ -2433,6 +2435,49 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
         Assert.Empty(cut.FindAll("form[action='https://www.liqpay.ua/api/3/checkout']"));
+    }
+
+    // #12058 — no membership when the sheet was drawn (card required), one by the time «Записатися» is pressed: the booking draws it
+    // and no card checkout is opened. The credential has no public key, so a checkout that WAS attempted shows .bk-pay-status.
+    [Fact]
+    public void AMembershipThatAppearedWhileThePageWasOpen_IsDrawn_AndNoCheckoutIsOpened()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var held = false;
+        var resolver = Substitute.For<IPaymentProviderCredentialResolver>();
+        resolver.ResolveAsync(Arg.Any<ConnectionOwner>(), Arg.Any<PaymentProvider>(), Arg.Any<CancellationToken>())
+            .Returns(new ResolvedProviderCredential(PlaintextCredential: "", IsPlatformFallback: false, PublicKey: null));
+        var cut = RenderReady(trialPolicy: null, credentialResolver: resolver,
+            paymentsClient: new ConnectedOptionalPayments(timing: PaymentTimingPolicy.Required), membershipHeldNow: () => held);
+        Assert.Contains("By card", cut.Markup, StringComparison.Ordinal);
+
+        held = true;
+        cut.Find(".bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        Assert.Empty(cut.FindAll(".bk-pay-status"));
+        _bookingRepository!.Received(1).AddAsync(
+            Arg.Is<FlowOS.Modules.Booking.Domain.Entities.Booking>(b => b.MembershipId != null), Arg.Any<CancellationToken>());
+    }
+
+    // #12058, the other way: the sheet said «covered by the membership», and by the press it no longer covers. Nothing is booked on the
+    // old reading — the sheet says the terms changed and shows the pay ways.
+    [Fact]
+    public void AMembershipThatWentAwayWhileThePageWasOpen_BooksNothing_AndAsksAgain()
+    {
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var held = true;
+        var cut = RenderReady(trialPolicy: null,
+            paymentsClient: new ConnectedOptionalPayments(timing: PaymentTimingPolicy.Required), membershipHeldNow: () => held);
+        Assert.DoesNotContain("By card", cut.Markup, StringComparison.Ordinal);
+
+        held = false;
+        cut.Find(".bk-confirm-btn").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Payment options changed", cut.Find(".bk-error-box").TextContent, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll(".bk-success-box"));
+        Assert.Contains("By card", cut.Markup, StringComparison.Ordinal);
+        _bookingRepository!.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
     }
 
     // #5451 — the reported defect: a priced class whose pay-timing collapses to StudioOnly (here, because

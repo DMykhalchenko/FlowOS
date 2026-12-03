@@ -16,7 +16,7 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 
 ### `build | grep … && dotnet test --no-build` tests the OLD binary when the build fails
 - **Symptom:** a changed interface left a fake in another test file unimplemented (CS0535), yet the same command printed «Passed! 318» (#7558 layer 4).
-- **Cause / check:** a pipeline's exit status is its LAST command's, so `&&` after `… | grep | sort | head` runs on a failed build. Read `Build succeeded` before the count, or `set -o pipefail`; after changing an interface, `git grep ": IThatInterface" -- tests` for every fake.
+- **Cause / check:** a pipeline's exit status is its LAST command's, so `&&` after `… | grep | sort | head` runs on a failed build. Read `Build succeeded` before the count, or `set -o pipefail`; after changing an interface, `git grep -nE "[:,.] *IThatInterface\b" -- tests` for every fake — a fake may name it fully qualified (`: FlowOS.Web.Attendance.IWalkInPaymentClient`, missed by `": I…"` on 12-03, #12056).
 - 2026-12-02 · Tesseract
 
 ### The first caller of a handler reds `main` on a guard, and four small things only the whole Architecture project shows

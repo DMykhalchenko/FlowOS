@@ -2096,9 +2096,6 @@ else
             return;
         }
 
-        var payOnline = PayFlow == BookingPayFlow.OnlineRequired
-            || (PayFlow == BookingPayFlow.Choice && _payChoice == PayChoice.Online);
-
         try
         {
             // #11751 / DEC-276 — the route follows the slot's owner, as on every other door: a teacher's class in this hall is booked as the
@@ -2108,6 +2105,11 @@ else
                 : await BookAsStudioClientAsync(new PlatformActorId(actorGuid));
             if (made is not { } held)
                 return;
+
+            // #12058 — decided AFTER the booking: the studio route re-reads the membership there, and a membership that appeared since
+            // the page loaded is drawn by the booking, so PayFlow (which reads _hasMembership) must not ask for the card from the old reading.
+            var payOnline = PayFlow == BookingPayFlow.OnlineRequired
+                || (PayFlow == BookingPayFlow.Choice && _payChoice == PayChoice.Online);
 
             var trial = held.Trial;
             bookingId = held.BookingId;
@@ -2251,6 +2253,19 @@ else
         // #3096 — null means pay-per-class, not a failure.
         var membershipId = await UsableMembership.FindForAsync(
             Slot.TenantId, crmClientId.Value, SlotId, CancellationToken.None);
+
+        // #12058 — the sheet's pay step was drawn from the membership read at load. One that appeared since is drawn by this booking and
+        // nothing is charged (the student only gains); one that is gone would turn a covered class into a charge nobody was shown, so
+        // nothing is booked: the sheet is redrawn with the pay ways and the student confirms again, as for a changed trial offer below.
+        if ((membershipId is not null) != _hasMembership)
+        {
+            _hasMembership = membershipId is not null;
+            if (membershipId is null)
+            {
+                _errorKey = "booking.payment_terms_changed";
+                return null;
+            }
+        }
 
         // #3257 — per-discipline free-trial eligibility (Feature A). A newcomer to a priced class's
         // discipline under a Free-mode policy books a trial and is NOT charged; a returning student in
