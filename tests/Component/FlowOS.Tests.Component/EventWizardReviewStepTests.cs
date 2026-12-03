@@ -249,14 +249,15 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
         Assert.DoesNotContain("first class free", string.Concat(rows.Take(4).Select(r => r.TextContent)));
     }
 
-    // #11235 (owner 2026-11-22, #11190) — the trial suffix is for an ordinary class only: an individual, a masterclass, a series being made (several days) and a class that already belongs to a series show the price alone, though the
-    // studio's policy is on and the price is above zero. The class case is the positive half of the same test, so a missing selector cannot pass the absences.
+    // #11235 (owner 2026-11-22, #11190), corrected by #11986 (owner 2026-12-02; #12055) — the trial suffix is for an ordinary class, one-off or recurring (a series being
+    // made, several days, and a class that already belongs to one): an individual and a masterclass show the price alone, though the studio's policy is on and the
+    // price is above zero. The class case is the positive half of the same test, so a missing selector cannot pass the absences.
     [Theory]
     [InlineData("class", true)]
     [InlineData("individual", false)]
     [InlineData("masterclass", false)]
-    [InlineData("series", false)]
-    [InlineData("inseries", false)]
+    [InlineData("series", true)]
+    [InlineData("inseries", true)]
     public void TheTrialSuffix_IsShownForAnOrdinaryClassOnly(string kind, bool expected)
     {
         var model = kind switch
