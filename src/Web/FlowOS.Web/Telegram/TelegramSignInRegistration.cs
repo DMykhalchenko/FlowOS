@@ -50,6 +50,7 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
     private readonly ActivateStudentFacetHandler _activateStudent;
     private readonly TimeProvider _clock;
     private readonly ILogger<TelegramSignInRegistration> _logger;
+    private readonly FlowOS.Web.Conversations.FounderWelcome _welcome;
 
     public TelegramSignInRegistration(
         ITelegramSignInCodeRepository codes,
@@ -58,7 +59,8 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         RoleManager<FlowOSRole> roleManager,
         ActivateStudentFacetHandler activateStudent,
         TimeProvider clock,
-        ILogger<TelegramSignInRegistration> logger)
+        ILogger<TelegramSignInRegistration> logger,
+        FlowOS.Web.Conversations.FounderWelcome welcome)
     {
         _codes = codes;
         _bindings = bindings;
@@ -67,6 +69,7 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         _activateStudent = activateStudent;
         _clock = clock;
         _logger = logger;
+        _welcome = welcome;
     }
 
     public async Task<TelegramSignInOutcome> TryCompleteAsync(
@@ -192,6 +195,8 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
 
         var actorId = PlatformActorId.From(user.Id);
         var now = _clock.GetUtcNow();
+        // D52-X60a — the bot's webhook, not the person's browser, carries this request: their language is unknown, so Ukrainian.
+        _welcome.QueueStudent(actorId, personsOwnRequest: false);
 
         // The binding is created ALREADY ACTIVATED: the person has just proved this Telegram account is
         // theirs by sharing a contact from it, which is the same evidence Activate() records elsewhere.

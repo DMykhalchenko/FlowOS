@@ -191,6 +191,8 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
             await AccountEndpoints.ProvisionStudentForNewUserAsync(
                 user, $"{firstName} {lastName}", users, sp.GetRequiredService<RoleManager<FlowOSRole>>(),
                 sp.GetRequiredService<ActivateStudentFacetHandler>(), cancellationToken).ConfigureAwait(false);
+            // D52-X60a — the device and the request are the teacher's, so the person's language is unknown: Ukrainian.
+            sp.GetRequiredService<FlowOS.Web.Conversations.FounderWelcome>().QueueStudent(PlatformActorId.From(user.Id), personsOwnRequest: false);
         }
         // Deliberately NO SignInAsync: the device is the teacher's, and so is the session on it.
 

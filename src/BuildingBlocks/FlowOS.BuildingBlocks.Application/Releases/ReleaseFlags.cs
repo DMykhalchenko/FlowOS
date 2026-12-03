@@ -355,5 +355,14 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The owner's reward rules (#6274, DEC-369): the page «Нагороди», its menu row, the rule editor and the rewards of «Навчання». Dark in production until the whole path is walked on staging; then the flag goes.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules];
+    /// <summary>The founder's welcome in a person's «Підтримка FlowOS» (D52-X60, D52-X60a, #12102): the student text when an account is made, the teaching text when the role of a teacher or a
+    /// space appears, written by the founder's account. Dark until the whole path is walked on staging; the founder's account is configuration (<c>FounderWelcome:AccountId</c>), and without it
+    /// nothing is sent even with the flag on.</summary>
+    public static readonly ReleaseFlag ConversationsFounderWelcome = new(
+        name: "Release.Conversations.FounderWelcome",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The founder's welcome in «Підтримка FlowOS» (#12102, D52-X60): the student text at sign-up and the teaching text at /activate or a new space. Dark in production until the path is walked on staging and the founder's account is configured; then the flag goes.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules, ConversationsFounderWelcome];
 }

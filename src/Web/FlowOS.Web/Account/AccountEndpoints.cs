@@ -737,6 +737,8 @@ public static class AccountEndpoints
         // it, not a default anyone is left holding: the gate asks for the real name before anything else
         // in the product renders it.
         await activateStudent.HandleAsync(new ActivateStudentFacetCommand(actorId, phoneKey.Value), ct);
+        // D52-X60a — an account was just made by this request: the founder's welcome, in its language.
+        ctx.RequestServices.GetRequiredService<FlowOS.Web.Conversations.FounderWelcome>().QueueStudent(actorId, personsOwnRequest: true);
 
         if (!string.IsNullOrWhiteSpace(pending.InviteToken))
         {
@@ -966,6 +968,8 @@ public static class AccountEndpoints
 
         await ProvisionStudioForUserAsync(
             user, displayName, studioName, email, userManager, roleManager, tenantRepository, halls, cancellationToken);
+        // D52-X60a — a space's role just appeared (this door bypasses HostProvisioning, so it queues the welcome itself).
+        ctx.RequestServices.GetRequiredService<FlowOS.Web.Conversations.FounderWelcome>().QueueTeaching(PlatformActorId.From(user.Id));
 
         // Reissue the auth cookie so the new tenant and role claims take effect immediately.
         await signInManager.RefreshSignInAsync(user);
@@ -2805,6 +2809,7 @@ public static class AccountEndpoints
         // Human-first Student, like every other sign-up door (#3225) — not a studio.
         await ProvisionStudentForNewUserAsync(
             newUser, displayName, userManager, roleManager, activateStudent, cancellationToken);
+        ctx.RequestServices.GetRequiredService<FlowOS.Web.Conversations.FounderWelcome>().QueueStudent(PlatformActorId.From(newUser.Id), personsOwnRequest: true);
 
         RegistrationIntentCookie.MarkNewAccount(ctx);
         CodeStepPhoneCookie.Clear(ctx, CodeStepPhoneCookie.PhoneSignup);
@@ -3096,6 +3101,9 @@ public static class AccountEndpoints
             await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Teacher));
         if (!await userManager.IsInRoleAsync(user, FlowOSRoles.Teacher))
             await userManager.AddToRoleAsync(user, FlowOSRoles.Teacher);
+
+        // D52-X60a — the teacher's role just appeared: the founder's second welcome (once per account, a space later does not repeat it).
+        ctx.RequestServices.GetRequiredService<FlowOS.Web.Conversations.FounderWelcome>().QueueTeaching(actorId);
 
         await signInManager.RefreshSignInAsync(user);
         return Results.Redirect(QueryHelpers.AddQueryString(AuthenticatedHome, "teacher_welcome", slug));

@@ -38,7 +38,7 @@ public sealed class SupportThreadHandler
             .Select(m => new MessageView(m.Id, m.Author, m.OnBehalfOf, m.Text, m.SentAt, m.IsRedacted, m.Context, m.Kind))
             .ToList();
         // D52-X60: the operator sees the welcome — it is what the person answers — but the state is read off the exchange, as the queue reads it.
-        var exchanged = messages.Where(m => !m.Kind.IsWelcome()).ToList();
+        var exchanged = messages.Where(m => m.Kind == MessageKind.Regular).ToList();
 
         var counterpart = thread.PartyA.IsPlatform ? thread.PartyB : thread.PartyA;
         var lastFromPlatform = exchanged.Count > 0 && exchanged[^1].OnBehalfOf.IsPlatform;

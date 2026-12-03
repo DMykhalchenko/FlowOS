@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.Entities;
@@ -18,6 +20,7 @@ using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Conversations;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Identity;
@@ -25,6 +28,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using AttSlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
 
@@ -58,6 +62,7 @@ public sealed class ConductorPhoneAddClientConfirmTests : IDisposable
     private readonly IStudentProfileRepository _profiles = Substitute.For<IStudentProfileRepository>();
     private readonly IStudentClient _students = Substitute.For<IStudentClient>();
     private readonly ConductorPhoneAddRateLimiter _limiter = new(new ConfigurationBuilder().Build());
+    private readonly IDeferredWork _deferred = Substitute.For<IDeferredWork>();
     private readonly ServiceProvider _provider;
     private readonly ConductorPhoneAddClient _client;
     private readonly Guid _slot;
@@ -103,6 +108,8 @@ public sealed class ConductorPhoneAddClientConfirmTests : IDisposable
             .AddScoped<FindOccurrenceBySlotQueryHandler>()
             .AddScoped<GetActOccurrenceQueryHandler>()
             .AddScoped<AttachConfirmedWalkInHandler>()
+            .AddSingleton(new FounderWelcome(new OnlyReleaseFlagGate(ReleaseFlags.ConversationsFounderWelcome),
+                Options.Create(new FounderWelcomeOptions { AccountId = Guid.NewGuid() }), _deferred, NullLogger<FounderWelcome>.Instance))
             .AddSingleton(new UsableMembershipLookup(
                 new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(Substitute.For<IMembershipRepository>())),
                 new StudioTime(new ConfigurationBuilder().Build(), TimeProvider.System), FixedSlotFormat.Group))
@@ -277,6 +284,8 @@ public sealed class ConductorPhoneAddClientConfirmTests : IDisposable
         Assert.Equal(TrustSubjectRef.From(PlatformActorId.From(created.Id)), part.Subject);
         Assert.Equal(part.Id.Value, result.WalkInPartId);
         await _profiles.Received(1).AddAsync(Arg.Any<StudentProfile>(), Arg.Any<CancellationToken>());
+        // D52-X60a — the account the conductor just made gets the founder's welcome; FounderWelcomeTests covers its text and language.
+        _deferred.Received(1).Enqueue("conversations.founder_welcome", Arg.Any<Func<IServiceProvider, CancellationToken, Task>>());
     }
 
     [Fact]
@@ -308,5 +317,7 @@ public sealed class ConductorPhoneAddClientConfirmTests : IDisposable
         var part = Assert.Single(_occurrence!.Parts, p => p.Role == ActRole.Student);
         Assert.Equal(TrustSubjectRef.From(PlatformActorId.From(existing.Id)), part.Subject);
         await _profiles.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+        // An account that existed before is not welcomed again by this door.
+        _deferred.DidNotReceiveWithAnyArgs().Enqueue(default!, default!);
     }
 }
