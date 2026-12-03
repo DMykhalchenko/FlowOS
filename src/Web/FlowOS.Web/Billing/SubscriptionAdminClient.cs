@@ -8,6 +8,7 @@ using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Platform;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -705,8 +706,11 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
                 return string.IsNullOrWhiteSpace(tenant?.Name) ? null : tenant.Name;
 
             case SubscriptionSubjectKind.Practitioner:
-                var addresses = scope.ServiceProvider.GetRequiredService<IActorAddressResolver>();
-                return await addresses.ResolveEmailAsync(new PlatformActorId(subjectId), cancellationToken).ConfigureAwait(false);
+                return await PractitionerSubjectLabel.ResolveAsync(
+                    scope.ServiceProvider.GetRequiredService<IActorAddressResolver>(),
+                    scope.ServiceProvider.GetRequiredService<IPractitionerProfileRepository>(),
+                    new PlatformActorId(subjectId),
+                    cancellationToken).ConfigureAwait(false);
 
             // SubscriptionSubjectKind is append-only: a third subject added later must force a decision
             // here rather than decaying into an unlabelled row that reads as a deleted one.

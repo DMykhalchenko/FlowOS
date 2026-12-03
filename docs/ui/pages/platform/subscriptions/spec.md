@@ -66,12 +66,14 @@ dock), the privacy queue's shape. No **Plate**, no card-fills, no filter pills, 
 [ Готель Ромашка      ● Пробний · до 3 вересня    Рахунок №INV-2026-04 · 4800.00 UAH · очікує   Підтвердити Знижка ]
 ```
 
-- **Subject label is load-bearing** — a studio renders its **name**, a practitioner their **email**. A
+- **Subject label is load-bearing** — a studio renders its **name**, a practitioner their **email**, or
+  their **profile name** when the account has no email (a phone-only sign-up, DEC-156; #12039). A
   subscription's subject is an opaque `(Kind, Guid)` by design (`SubscriptionSubject`), and a raw GUID on
   screen is both forbidden (page-canon §8) and useless: an operator cannot tell which studio they are
   comping from one. The label is resolved at the Web boundary — the tenant's name from the Platform
   module's own `ITenantRepository`, the practitioner's address from Identity, which only a Web class may
-  read (#3142). A subject whose label cannot be resolved renders «(видалений суб'єкт)» in italic — the
+  read (#3142). Only a practitioner with no live account (none, or erased — DEC-303) goes unresolved; a
+  live account with no email is not a deleted subject. A subject whose label cannot be resolved renders «(видалений суб'єкт)» in italic — the
   same italic-fallback treatment the privacy queue gives a deleted account — never the GUID.
 - **Status is dot + text**, never colour alone: Пробний · Активна · Прострочена · Призупинена · Скасована.
 - **Discount line** — «100% · <причина> · безстроково» or «… · ще N періодів». Absent, not empty, on a row
