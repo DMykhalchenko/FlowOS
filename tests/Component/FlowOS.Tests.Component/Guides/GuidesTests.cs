@@ -71,6 +71,23 @@ public sealed class GuidesTests : FlowOSTestContext
         Assert.Null(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Find("orenda-zalu-pohodynno-kyiv"));
     }
 
+    // #12027 — the guide for teachers: a draft until the owner checks its facts, four how-to clips in the order of the work, four questions, and the teachers' card.
+    [Fact]
+    public void TheTeachersGuide_Parses_AsADraft_WithFourClipsFourQuestionsAndTheTeachersCard()
+    {
+        var assembly = typeof(Guide).Assembly;
+        using var stream = assembly.GetManifestResourceStream(EmbeddedGuideCatalogue.ResourcePrefix + "zapys-na-hrupovi-zanyattya-dlya-vykladacha.md")!;
+        using var reader = new StreamReader(stream);
+
+        var guide = GuideParser.Parse("zapys-na-hrupovi-zanyattya-dlya-vykladacha", reader.ReadToEnd());
+
+        Assert.False(guide.Published);
+        Assert.Equal(["t2-create-class", "t2-share-class", "t3-create-series", "t6-invite-student"], guide.Blocks.OfType<GuideVideoBlock>().Select(v => v.Clip));
+        Assert.Equal(4, guide.Faq.Count);
+        Assert.Equal(GuideAudience.Teachers, Assert.Single(guide.Blocks.OfType<GuideCallBlock>()).Audience);
+        Assert.Null(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Find("zapys-na-hrupovi-zanyattya-dlya-vykladacha"));
+    }
+
     [Fact]
     public void ThePublishedGuide_IsServed_ByTheCatalogue()
     {
