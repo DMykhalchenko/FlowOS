@@ -273,6 +273,30 @@
 
         // The roster comes first in the client search («сперва тех, кто на занятті»).
         _attendees = await ClassCheckout.GetAttendeesAsync(Tenant, occurrence.SlotId, CancellationToken.None);
+        await FillOwedAsync();
+    }
+
+    // #12056 — once the class and the person are both chosen, a booking that already owes something (a discounted first class owes less than the price) gives the sum;
+    // the price stays only while nothing is owed yet. A failed read keeps the price: the payments side still refuses a sum above what is owed.
+    private async Task FillOwedAsync()
+    {
+        if (_tab != PayLinkTab.Class || _class is not { } occurrence || _client is not { } client || ActorId is not { } actor)
+            return;
+
+        long? owed;
+        try
+        {
+            owed = await PayLinks.GetOwedForClassAsync(Tenant, new PlatformActorId(actor), client.Id, occurrence.SlotId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Reading what the booking owes failed for slot {SlotId} in tenant {TenantId}", occurrence.SlotId, Tenant);
+            return;
+        }
+
+        // A later pick replaced this one while the read was in flight.
+        if (owed is > 0 && _tab == PayLinkTab.Class && _class == occurrence && _client == client)
+            _amountText = AdminMoneyDisplay.Format(owed.Value);
     }
 
     private void PickProduct(ProductDto product)
@@ -290,12 +314,16 @@
         _message = null;
     }
 
-    private Task OnClientPickedAsync(ClientDto? client)
+    private async Task OnClientPickedAsync(ClientDto? client)
     {
         _client = client;
-        if (client is not null)
-            _pickingClient = false;
-        return Task.CompletedTask;
+        if (client is null)
+            return;
+
+        _pickingClient = false;
+        if (_tab == PayLinkTab.Class && _class?.PriceKopecks is > 0)
+            _amountText = AdminMoneyDisplay.Format(_class.PriceKopecks.Value);
+        await FillOwedAsync();
     }
 
     private static long Kopecks(string? text) =>

@@ -18,6 +18,10 @@ public interface IPayLinkClient
 
     Task<PayLinkResult> CreateForClassAsync(
         TenantId tenantId, PlatformActorId actor, Guid clientId, CheckoutableOccurrenceDto occurrence, long amountKopecks, string baseUri, CancellationToken cancellationToken);
+
+    /// <summary>#12056 — what this person's confirmed booking of the class still owes (a discounted first class owes less than the price), or null when there is no such booking
+    /// with an order yet, so the sheet keeps the price. Reads only: it books nobody and opens no order.</summary>
+    Task<long?> GetOwedForClassAsync(TenantId tenantId, PlatformActorId actor, Guid clientId, Guid slotId, CancellationToken cancellationToken);
 }
 
 // Exactly one of the three is set: a link (Checkout, with its QR when the provider has an address to encode), a plain outcome that needs no link (Info: the class is free, covered by a plan, or already paid), or a
@@ -96,5 +100,13 @@ public sealed class PayLinkClient : IPayLinkClient
             occurrence.SlotId, subject, actor, amountKopecks, _origin.Origin(baseUri), cancellationToken, occurrence.Title).ConfigureAwait(false);
 
         return checkout.Checkout is null ? PayLinkResult.Refused(checkout.ErrorCode) : new PayLinkResult(checkout.Checkout, checkout.Qr, null, null);
+    }
+
+    public async Task<long?> GetOwedForClassAsync(TenantId tenantId, PlatformActorId actor, Guid clientId, Guid slotId, CancellationToken cancellationToken)
+    {
+        var subject = await _classes.FindBookingSubjectAsync(tenantId, slotId, clientId, cancellationToken).ConfigureAwait(false);
+        return subject is { } booked
+            ? await _walkIns.GetOutstandingAsync(slotId, booked, actor, cancellationToken).ConfigureAwait(false)
+            : null;
     }
 }

@@ -30,6 +30,9 @@ public interface IClassCheckoutClient
     Task<ClassCheckoutSubjectResult> ResolveSubjectAsync(
         TenantId tenantId, Guid slotId, Guid clientId, PlatformActorId actor, CancellationToken cancellationToken);
 
+    /// <summary>#12056 — the first step of <see cref="ResolveSubjectAsync"/> alone: this client's confirmed booking of the class, or null. Creates nothing.</summary>
+    Task<ClassPaymentSubject?> FindBookingSubjectAsync(TenantId tenantId, Guid slotId, Guid clientId, CancellationToken cancellationToken);
+
     /// <summary>#6453 — who's on this occurrence's roster, for the checkout page's attendee-first client
     /// picker ("сперва тех, кто на событии", owner ruling 2026-09-28): every CONFIRMED booking, regardless
     /// of attendance/check-in state — a walk-in not yet on a confirmed booking has no seat to charge for
@@ -141,11 +144,8 @@ public sealed class ClassCheckoutClient : IClassCheckoutClient
         // 1. An existing confirmed booking on this occurrence for this client wins outright — the same
         // ClassPaymentSubject the roster's own «Оплатити» resumes against, so a duplicate checkout is
         // impossible by construction (Order.EnsureChargeable / uq_payments_tenant_order_id, unchanged).
-        var bookings = await _bookingClient.GetSlotBookingsAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
-        var existingBooking = bookings.FirstOrDefault(
-            b => b.ClientId == clientId && string.Equals(b.Status, "Confirmed", StringComparison.OrdinalIgnoreCase));
-        if (existingBooking is not null)
-            return ClassCheckoutSubjectResult.Resolved(ClassPaymentSubject.Booking(existingBooking.Id));
+        if (await FindBookingSubjectAsync(tenantId, slotId, clientId, cancellationToken).ConfigureAwait(false) is { } booked)
+            return ClassCheckoutSubjectResult.Resolved(booked);
 
         var roster = await _attendanceClient.GetRosterForSlotAsync(tenantId.Value, slotId, cancellationToken).ConfigureAwait(false);
 
@@ -219,5 +219,13 @@ public sealed class ClassCheckoutClient : IClassCheckoutClient
         return newRow is not null
             ? ClassCheckoutSubjectResult.Resolved(ClassPaymentSubject.WalkIn(newRow.PartId))
             : ClassCheckoutSubjectResult.Refused("act.own_payment_only_for_walk_in");
+    }
+
+    public async Task<ClassPaymentSubject?> FindBookingSubjectAsync(TenantId tenantId, Guid slotId, Guid clientId, CancellationToken cancellationToken)
+    {
+        var bookings = await _bookingClient.GetSlotBookingsAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
+        var existingBooking = bookings.FirstOrDefault(
+            b => b.ClientId == clientId && string.Equals(b.Status, "Confirmed", StringComparison.OrdinalIgnoreCase));
+        return existingBooking is null ? null : ClassPaymentSubject.Booking(existingBooking.Id);
     }
 }

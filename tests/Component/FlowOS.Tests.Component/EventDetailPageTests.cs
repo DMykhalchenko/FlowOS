@@ -7779,6 +7779,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         public Task<FlowOS.Web.Attendance.WalkInRosterPayments> GetRosterAsync(Guid slotId, IReadOnlyList<Guid> walkInPartIds, PlatformActorId conductor, CancellationToken cancellationToken)
             => Task.FromResult(Roster);
+
+        public Task<long?> GetOutstandingAsync(Guid slotId, FlowOS.Web.Attendance.ClassPaymentSubject subject, PlatformActorId actor, CancellationToken cancellationToken)
+            => Task.FromResult<long?>(null);
     }
 
     // The host's own row is laid with a NULL ActorId, so a row-derived exclusion set cannot see them —
