@@ -14,8 +14,8 @@ public sealed class ClassCatalogueTrialLabelTests
     private static readonly DateTimeOffset Start = new(2026, 12, 3, 8, 30, 0, TimeSpan.Zero);
     private static readonly TrialClassPolicyResult Discounted = new(true, TrialPricingMode.Discounted, 30_000);
 
-    private static PublicSlotDto Slot(string eventType) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), "Йога", Start, Start.AddHours(1), 10, "T", Guid.NewGuid(), "Yoga", null, 50_000, EventType: eventType);
+    private static PublicSlotDto Slot(string eventType, long? price = 50_000, string? discipline = "Yoga") =>
+        new(Guid.NewGuid(), Guid.NewGuid(), "Йога", Start, Start.AddHours(1), 10, "T", Guid.NewGuid(), discipline, null, price, EventType: eventType);
 
     [Theory]
     [InlineData("Class")]
@@ -44,5 +44,22 @@ public sealed class ClassCatalogueTrialLabelTests
     public void AFreeTrial_ShowsZero()
     {
         Assert.Equal(0, ClassCatalogueClient.TrialLabelKopecks(Slot("Class"), new TrialClassPolicyResult(true, TrialPricingMode.Free, null)));
+    }
+
+    // #12055 — the label is what the booking would be charged: the order is written at the lower of the policy and the class price.
+    [Fact]
+    public void AClassCheaperThanTheTrialPrice_ShowsTheClassPrice()
+    {
+        Assert.Equal(20_000, ClassCatalogueClient.TrialLabelKopecks(Slot("Class", price: 20_000), Discounted));
+    }
+
+    // #12055 — the booking offers no trial on a free or unpriced class, or one with no discipline, so the row advertises none.
+    [Theory]
+    [InlineData(0L, "Yoga")]
+    [InlineData(null, "Yoga")]
+    [InlineData(50_000L, null)]
+    public void AFreeOrUnpricedClass_OrOneWithoutADiscipline_ShowsNoTrialPrice(long? price, string? discipline)
+    {
+        Assert.Null(ClassCatalogueClient.TrialLabelKopecks(Slot("Class", price, discipline), Discounted));
     }
 }
