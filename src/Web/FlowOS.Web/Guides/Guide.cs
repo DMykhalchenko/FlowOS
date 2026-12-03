@@ -21,6 +21,22 @@ public sealed record GuideTable(IReadOnlyList<string> Header, IReadOnlyList<IRea
 /// </summary>
 public sealed record GuideClassesBlock(string City, string Group, string? District, string? Space, int Limit) : GuideBlock;
 
+/// <summary>
+/// A how-to clip of one function (#12020, boards Guide / DeskGuide / GuideVideoStates): a muted looping video that loads only when it comes on screen, with its caption under it — the same text is
+/// its accessible name. <see cref="Clip"/> is one of <see cref="GuideClips.Known"/>, the files shipped in <c>wwwroot/media/guides</c>.
+/// </summary>
+public sealed record GuideVideoBlock(string Clip, string Caption) : GuideBlock;
+
+/// <summary>Who a guide speaks to at its end (board GuideVideoStates): a learners' guide asks teachers and spaces to add their space, a guide for teachers and spaces offers to start free.</summary>
+public enum GuideAudience
+{
+    Learners,
+    Teachers,
+}
+
+/// <summary>The role card at the end of a guide (board GuideVideoStates): a kicker, the guide's own heading and sentence, and one key whose words and address follow <see cref="Audience"/>. One per guide.</summary>
+public sealed record GuideCallBlock(GuideAudience Audience, string Heading, string Text) : GuideBlock;
+
 /// <summary>A question of a guide's FAQ and its answer as plain text — what <c>FAQPage</c> markup says, only ever a real question with its real answer (visibility baseline §5).</summary>
 public sealed record GuideFaqItem(string Question, string Answer);
 

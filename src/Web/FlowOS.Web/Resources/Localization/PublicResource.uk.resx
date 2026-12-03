@@ -8696,6 +8696,18 @@
   <data name="Guides.AllClasses" xml:space="preserve">
     <value>Усі заняття ›</value>
   </data>
+  <data name="Guides.PlayVideo" xml:space="preserve">
+    <value>Відтворити ролик</value>
+  </data>
+  <data name="Guides.CallKicker" xml:space="preserve">
+    <value>Викладачам і просторам</value>
+  </data>
+  <data name="Guides.CallAddSpace" xml:space="preserve">
+    <value>Додати простір</value>
+  </data>
+  <data name="Guides.CallStartFree" xml:space="preserve">
+    <value>Почати безкоштовно</value>
+  </data>
   <data name="Guides.NotFound" xml:space="preserve">
     <value>Такого гіда немає</value>
   </data>

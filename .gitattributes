@@ -37,6 +37,7 @@
 *.dll binary
 *.exe binary
 *.snk binary
+*.mp4 binary
 
 # flowos-ops#3129: the design chat's decision log is append-only — every branch adds its row at the END of the table. Five docs
 # branches did that on 2026-11-24, and after the first merge each of the others conflicted on the same last line and had to be

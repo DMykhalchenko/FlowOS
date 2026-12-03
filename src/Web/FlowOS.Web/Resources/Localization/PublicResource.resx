@@ -8693,6 +8693,18 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Guides.AllClasses" xml:space="preserve">
     <value>All classes ›</value>
   </data>
+  <data name="Guides.PlayVideo" xml:space="preserve">
+    <value>Play the clip</value>
+  </data>
+  <data name="Guides.CallKicker" xml:space="preserve">
+    <value>For teachers and spaces</value>
+  </data>
+  <data name="Guides.CallAddSpace" xml:space="preserve">
+    <value>Add a space</value>
+  </data>
+  <data name="Guides.CallStartFree" xml:space="preserve">
+    <value>Start free</value>
+  </data>
   <data name="Guides.NotFound" xml:space="preserve">
     <value>No such guide</value>
   </data>
