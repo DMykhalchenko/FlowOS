@@ -161,10 +161,17 @@ public sealed class BookingAdminClient : IBookingAdminClient
         var membershipId = await sp.GetRequiredService<UsableMembershipLookup>()
             .FindForAsync(tenantId, clientId, slotId, cancellationToken).ConfigureAwait(false);
 
+        // #12059 (owner 03.12) — a newcomer the host adds gets the first-class price, as on every self-service door: the order is written
+        // from these facts, and a host who takes the first-class amount at the desk must not leave the difference owed.
+        var trial = await sp.GetRequiredService<TrialEligibilityLookup>()
+            .ResolveAsync(tenantId, clientId, slotFacts.Discipline, slotFacts.PriceKopecks, slotFacts.EventType, cancellationToken).ConfigureAwait(false);
+
         return await sp.GetRequiredService<CreateBookingHandler>().HandleAsync(
             new CreateBookingCommand(tenantId, new ClientId(clientId), new SlotId(slotId), slotCapacity, TenantSuspended: false,
                 BookerIsSlotInstructor: bookerIsSlotInstructor, SlotStartUtc: slotFacts.StartUtc,
                 SlotStatusIsBookingOpen: slotFacts.IsBookingOpen, MembershipId: membershipId,
+                TrialRequested: trial.TrialApplies, SlotIsRegularClass: TrialEligibilityLookup.IsRegularClass(slotFacts.EventType),
+                HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline, TrialIsDiscounted: trial.IsDiscounted,
                 SlotFormat: slotFacts.Format, AttendanceMode: AttendanceModeDefaults.For(slotFacts.Format)),
             cancellationToken).ConfigureAwait(false);
     }

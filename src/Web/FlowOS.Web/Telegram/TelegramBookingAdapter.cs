@@ -42,6 +42,7 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
     private readonly SelfServiceBookingCheckout _checkout;
     private readonly IConfiguration _configuration;
     private readonly FlowOS.Web.Booking.ActorSlotBooker _actorBooker;
+    private readonly FlowOS.Web.Booking.TrialEligibilityLookup _trials;
 
     public TelegramBookingAdapter(
         CreateBookingHandler createBooking,
@@ -59,9 +60,11 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         ITenantStatusQuery tenantStatus,
         SelfServiceBookingCheckout checkout,
         IConfiguration configuration,
-        FlowOS.Web.Booking.ActorSlotBooker actorBooker)
+        FlowOS.Web.Booking.ActorSlotBooker actorBooker,
+        FlowOS.Web.Booking.TrialEligibilityLookup trials)
     {
         _actorBooker = actorBooker;
+        _trials = trials;
         _createBooking = createBooking;
         _cancelBooking = cancelBooking;
         _getClientBookings = getClientBookings;
@@ -144,6 +147,12 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         var membershipId = await _usableMembership
             .FindForAsync(tenantId, client.Value, slotId, cancellationToken).ConfigureAwait(false);
 
+        // #12059 — a newcomer is booked at the first-class price, as on the web doors: the order is written from the booking's trial
+        // facts, and the checkout link handed back below charges the order.
+        var eventType = slot.EventType.ToString();
+        var trial = await _trials
+            .ResolveAsync(tenantId, client.Value, slot.Discipline, slot.PriceKopecks, eventType, cancellationToken).ConfigureAwait(false);
+
         try
         {
             var dto = await _createBooking.HandleAsync(
@@ -158,6 +167,10 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
                     SlotIsConfidential: slot.IsConfidential,
                     BookedThrough: FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.App,
                     MembershipId: membershipId,
+                    TrialRequested: trial.TrialApplies,
+                    SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(eventType),
+                    HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
+                    TrialIsDiscounted: trial.IsDiscounted,
                     SlotFormat: slot.Format, AttendanceMode: FlowOS.Web.Booking.AttendanceModeDefaults.For(slot.Format)),
                 cancellationToken);
             // #6336 — this door CHARGES now: the studio's payment-timing policy is honoured by handing the

@@ -55,6 +55,7 @@ internal static class BookingEndpoints
             FlowOS.Web.Gamification.GamificationTriggerService gamification,
             SlotStartLookup slotStart,
             UsableMembershipLookup usableMembership,
+            TrialEligibilityLookup trials,
             IReleaseFlagGate flags,
             CancellationToken ct) =>
         {
@@ -80,6 +81,10 @@ internal static class BookingEndpoints
             // seat. Door register: FlowOS.Web.Payments.BookingPaymentFlow.
             var membershipId = await usableMembership.FindForAsync(tenantId, request.ClientId, request.SlotId, ct);
 
+            // #12059 (owner 03.12) — the same first-class right as the host's UI door (BookingAdminClient.CreateBookingAsync).
+            var facts = slotFacts.Value;
+            var trial = await trials.ResolveAsync(tenantId, request.ClientId, facts.Discipline, facts.PriceKopecks, facts.EventType, ct);
+
             var booking = await handler.HandleAsync(
                 new CreateBookingCommand(
                     tenantId,
@@ -91,6 +96,10 @@ internal static class BookingEndpoints
                     SlotStartUtc: slotFacts.Value.StartUtc,
                     SlotStatusIsBookingOpen: slotFacts.Value.IsBookingOpen,
                     MembershipId: membershipId,
+                    TrialRequested: trial.TrialApplies,
+                    SlotIsRegularClass: TrialEligibilityLookup.IsRegularClass(facts.EventType),
+                    HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
+                    TrialIsDiscounted: trial.IsDiscounted,
                     SlotFormat: slotFacts.Value.Format,
                     AttendanceMode: AttendanceModeDefaults.For(slotFacts.Value.Format)), ct);
 

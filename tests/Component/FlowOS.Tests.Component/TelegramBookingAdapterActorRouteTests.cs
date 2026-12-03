@@ -65,7 +65,8 @@ public sealed class TelegramBookingAdapterActorRouteTests
             actorBooker: new ActorSlotBooker(
                 new CreateVenuelessBookingHandler(bookings, new FixedClock()),
                 new CreateBookingForActorOnTenantSlotHandler(bookings, new FixedClock()),
-                flags));
+                flags),
+            trials: null!);
         var actor = PlatformActorId.New();
 
         var result = await adapter.RequestBookingAsync(Hall, actor, slot.Id.Value, CancellationToken.None);
