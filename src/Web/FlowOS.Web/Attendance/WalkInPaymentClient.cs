@@ -74,6 +74,10 @@ public interface IWalkInPaymentClient
 
     /// <summary>The roster's view: is the class priced, and what does each walk-in who was asked to pay still owe.</summary>
     Task<WalkInRosterPayments> GetRosterAsync(Guid slotId, IReadOnlyList<Guid> walkInPartIds, PlatformActorId conductor, CancellationToken cancellationToken);
+
+    /// <summary>#12056 — what the subject's order still owes, under the same checks as <see cref="RequestAsync"/>, but reading only: no request is stamped and no order is
+    /// made or awaited. Null when the actor may not act on it, the class is free, a membership covers the booking, or no order exists yet.</summary>
+    Task<long?> GetOutstandingAsync(Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, CancellationToken cancellationToken);
 }
 
 public enum WalkInPaymentKind { Refused, Free, Covered, Payable, Settled }
@@ -355,6 +359,20 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
             ? payee == actor
             : await _attendance.MayConductAsync(tenantGuid, slotId, actor.Value, cancellationToken).ConfigureAwait(false);
         return mayRead ? payment.Status.ToString() : null;
+    }
+
+    public async Task<long?> GetOutstandingAsync(Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var context = await LoadAsync(sp, slotId, subject, actor, cancellationToken).ConfigureAwait(false);
+        if (context.Refusal is not null || context.Detail!.PriceKopecks is not > 0 || context.Booking?.MembershipId is not null)
+            return null;
+
+        var status = await sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>()
+            .HandleAsync(new GetPaymentStatusByOrderIdQuery(context.Tenant, context.OrderRef), cancellationToken).ConfigureAwait(false);
+        return status.OutstandingKopecks is { } outstanding ? Math.Max(0, outstanding) : null;
     }
 
     public async Task<WalkInRosterPayments> GetRosterAsync(
