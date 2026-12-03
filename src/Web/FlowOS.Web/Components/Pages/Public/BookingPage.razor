@@ -569,7 +569,7 @@ else if (_state == BookState.PayRedirect && _checkout is not null)
             @DescriptionBlock
             @DirectionsAction
         </div>
-        <p class="bk-pay-prompt">@Localizer["Booking.ReservedPayPrompt", PriceDisplay]</p>
+        <p class="bk-pay-prompt">@Localizer["Booking.ReservedPayPrompt", ChargeDisplay]</p>
         @if (_checkout.Provider == FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)
         {
             @* A native form POST needs script-generated fields for monobank's hosted checkout (there are
@@ -577,14 +577,14 @@ else if (_state == BookState.PayRedirect && _checkout is not null)
                below: one user gesture, no auto-navigate. *@
             @* The pay step is a `.bk-shell` state, not the sheet: its key is the tinted pill, never the accent-filled one. The accent fill is an absolutely positioned SVG and only
                `.bk-sheet .bk-confirm-btn--accent` is `position: relative`, so here it painted the space's accent over the whole page (prod, 2026-11-25). *@
-            <a class="bk-confirm-btn" href="@_checkout.MonobankRedirectUrl"><span class="bk-confirm-text">@Localizer["Booking.PayNow", PriceDisplay]</span></a>
+            <a class="bk-confirm-btn" href="@_checkout.MonobankRedirectUrl"><span class="bk-confirm-text">@Localizer["Booking.PayNow", ChargeDisplay]</span></a>
         }
         else
         {
             <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
                 <input type="hidden" name="data" value="@_checkout.LiqPayData" />
                 <input type="hidden" name="signature" value="@_checkout.LiqPaySignature" />
-                <button type="submit" class="bk-confirm-btn"><span class="bk-confirm-text">@Localizer["Booking.PayNow", PriceDisplay]</span></button>
+                <button type="submit" class="bk-confirm-btn"><span class="bk-confirm-text">@Localizer["Booking.PayNow", ChargeDisplay]</span></button>
             </form>
         }
         <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
@@ -1392,8 +1392,11 @@ else
     // #3767 — a Discounted-mode trial claim is priced off the SAME TrialEligibility read used to charge it
     // (ConfirmAsync), never off Slot.PriceKopecks: showing the slot's full price here while the order is
     // billed at the discounted one is exactly the defect this fixes.
-    private long? _guestCheckoutKopecks;
-    private long? EffectivePriceKopecks => _guestCheckoutKopecks ?? (TrialChosen && _trial.IsDiscounted ? _trial.DiscountedPriceKopecks : Slot?.PriceKopecks);
+    // #12055 — the amount the open checkout charges, kept by whichever path opened it (confirm, a held seat
+    // resumed, a guest). The pay step names this figure and never re-derives one: the held-seat path opens
+    // its checkout before _trial is read, so a price derived here showed a trial's 300 as the class's 500.
+    private long? _checkoutKopecks;
+    private long? EffectivePriceKopecks => _checkoutKopecks ?? (TrialChosen && _trial.IsDiscounted ? _trial.DiscountedPriceKopecks : Slot?.PriceKopecks);
     // K14 B4 (#9877, D52-K14a): «від N ₴» — the cheapest ACTIVE, priced plan of this space that covers THIS class (a plan covers a group class always, an
     // individual session only when the plan says so — the rule MembershipValidationAdapter enforces on booking). None covers (or the read fails) → null:
     // the guest is not offered the way, and no amount is ever made up.
@@ -1414,6 +1417,8 @@ else
         }
     }
 
+    // #12055 — the pay step's figure: only what the open checkout charges. Every path into the pay step sets it.
+    private string ChargeDisplay => _checkoutKopecks is { } charged ? PublicPriceDisplay.Format(charged) : PriceDisplay;
     private string FullPriceDisplay => Slot?.PriceKopecks is { } full ? PublicPriceDisplay.Format(full) : string.Empty;
     private string PriceDisplay => EffectivePriceKopecks is { } k
         ? PublicPriceDisplay.Format(k)
@@ -1630,6 +1635,7 @@ else
         _payChoice = PayChoice.None;
         _declineTrial = false;
         _checkout = null;
+        _checkoutKopecks = null;
 
         var lookup = await Schedule.GetSlotDetailAsync(Slug, SlotId, CancellationToken.None);
         if (lookup.AlreadyStarted)
@@ -1929,6 +1935,9 @@ else
         // fall through to the ordinary flow rather than render a pay state with no form in it.
         if (_checkout is null) return false;
 
+        // #12055 — what this checkout charges is what the order owes (OpenCheckoutAsync charges
+        // ChargeKopecks off the same order), not the slot's price: a held trial seat owes the trial amount.
+        _checkoutKopecks = payment.PriceKopecks;
         _state = BookState.PayRedirect;
         return true;
     }
@@ -2166,6 +2175,7 @@ else
                 // #11962 — the payer's consented analytics visitor, for the server-side purchase; null without consent.
                 Visitor: CircuitServices.GetService<FlowOS.Web.Analytics.CheckoutConversionVisitor>()?.Value), CancellationToken.None);
 
+            _checkoutKopecks = amountDueKopecks;
             _state = BookState.PayRedirect;
         }
         catch (InvalidOperationException ex)
@@ -2624,7 +2634,7 @@ else
                     CancellationToken.None);
                 if (_checkout is not null)
                 {
-                    _guestCheckoutKopecks = charge;
+                    _checkoutKopecks = charge;
                     _state = BookState.PayRedirect;
                     return;
                 }
