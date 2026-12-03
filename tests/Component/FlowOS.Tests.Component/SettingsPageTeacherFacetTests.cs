@@ -263,6 +263,27 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=profile-checklist-hide]"));   // the settings page cannot hide the reminder; that is the «Потребує дії» row's
     }
 
+    // #12019: «Додати ›» links to a category of this same page (`/settings?active=profile`); the query-only navigation must close the checklist, or it stays over the
+    // category it opened and the press looks dead (staging, 03.12).
+    [Fact]
+    public async Task LearnPlace_AFixLinkToACategory_ClosesTheChecklist()
+    {
+        MenuBoardOn();
+        var checklist = FlowOS.Web.Profile.StudentProfileChecklist.For(new(HasPhoto: false, DisplayName: "Марія Бондар", Phone: "+380501112233", Email: "maria@example.com", Interests: 0, FollowsAnyone: false));
+        var client = Substitute.For<FlowOS.Web.Profile.IStudentProfileChecklistClient>();
+        client.GetAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<FlowOS.Web.Profile.StudentProfileChecklist?>(checklist));
+        Services.RemoveAll<FlowOS.Web.Profile.IStudentProfileChecklistClient>();
+        Services.AddSingleton(client);
+
+        var cut = RenderPage(uri: "/settings?place=learn&open=profile");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=profile-checklist-sheet]")));
+        var fix = cut.Find("[data-item=Photo] .pcs-fix").GetAttribute("href")!;
+
+        await cut.InvokeAsync(() => Services.GetRequiredService<NavigationManager>().NavigateTo(fix));
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=profile-checklist-sheet]")));
+    }
+
     // D52-P11 (#10630, layer 2): opened from the reminder row in «Потребує дії» (`from=actual`), the checklist offers «Більше не нагадувати», and pressing it keeps the
     // student's reminder hidden for good, against the person, and closes the sheet.
     [Fact]

@@ -676,6 +676,11 @@ else
 
     private async Task OpenRequestedAsync()
     {
+        // #12019 — an open item's «Додати ›» is a link to a category of THIS page, a query-only navigation that reuses the page: the checklist opened
+        // for the previous address must close, or it stays over the category it just opened and the press looks dead.
+        if (_studentChecklist is not null && _openConsumedFor != Nav.Uri)
+            _studentChecklist = null;
+
         if (RequestedOpen is not { Length: > 0 } open || _openConsumedFor == Nav.Uri)
             return;
 
