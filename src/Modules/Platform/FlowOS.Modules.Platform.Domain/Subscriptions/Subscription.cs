@@ -449,6 +449,27 @@ public sealed class Subscription : IHasDomainEvents
         _domainEvents.Add(new SubscriptionTrialExpired(Id, Subject, now));
     }
 
+    // #12093 / DEC-429 — the renewal is due and the card on file can no longer be charged (revoked, its token erased: an account deletion
+    // does it, #12068). Pro ends the way a trial without a card ends (ExpireTrial): Suspended, nothing charged, data preserved, a new card
+    // and a purchase bring it back. No extra grace — the period already paid is the grace. Refused before the paid period's end, while a
+    // charge is in flight, and for a full comp, which never needs a card.
+    public void EndWithoutCard(DateTimeOffset now)
+    {
+        if (Status is not (SubscriptionStatus.Active or SubscriptionStatus.PastDue))
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+        if (ChargeInitiatedAt is not null)
+            throw new InvalidOperationException("platform.subscription.charge_already_in_flight");
+        if (Discount is { IsFullComp: true })
+            throw new InvalidOperationException("platform.subscription.comped_subscription_no_charge");
+        if (Status == SubscriptionStatus.Active && CurrentPeriodEndsAt is { } paidUntil && now < paidUntil)
+            throw new InvalidOperationException("platform.subscription.period_not_ended");
+
+        Status = SubscriptionStatus.Suspended;
+        NextChargeAt = null;
+        CancelRequested = false;
+        _domainEvents.Add(new SubscriptionEndedWithoutCard(Id, Subject, now));
+    }
+
     // #5985/DEC-140 item 4 — an operator, in the subject's favour, without being asked, gives a trialing
     // subscription more runway. Refuses a second call outright (the DEC's "once" is not merely a UI
     // convention) and caps the length at 14 days — the length of the standard trial itself, so an operator

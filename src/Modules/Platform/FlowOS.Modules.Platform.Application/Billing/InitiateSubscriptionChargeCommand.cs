@@ -20,6 +20,9 @@ public enum ChargeInitiationOutcome
     // A full (100%) discount — the acquirer was never contacted; the period advanced via
     // RecordCompedRenewal instead (#4537).
     Comped,
+    // #12093 — the card on file could not be charged (revoked): the subscription ended (or the trial expired) instead of being skipped,
+    // so the next sweep does not select it again.
+    EndedWithoutCard,
 }
 
 public sealed class InitiateSubscriptionChargeHandler
@@ -81,11 +84,20 @@ public sealed class InitiateSubscriptionChargeHandler
         if (subscription.PaymentMethodId is not { } methodId)
             return ChargeInitiationOutcome.Skipped;
 
+        // #12093 / DEC-429 — no chargeable card (revoked, its token erased). Skipping left the row due for every later sweep and Pro on
+        // forever; it ends instead, the way a trial without a card ends. A trial expires; a paid period ends with EndWithoutCard.
         var method = await _paymentMethods.FindByIdAsync(methodId, cancellationToken).ConfigureAwait(false);
-        if (method is null || method.Status != BillingPaymentMethodStatus.Active)
-            return ChargeInitiationOutcome.Skipped; // no chargeable card-on-file (revoked/erased)
-
         var now = DateTimeOffset.UtcNow;
+        if (method is null || method.Status != BillingPaymentMethodStatus.Active)
+        {
+            if (chargePurpose == BillingChargePurpose.Conversion)
+                subscription.ExpireTrial(now);
+            else
+                subscription.EndWithoutCard(now);
+            await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return ChargeInitiationOutcome.EndedWithoutCard;
+        }
+
         var orderId = BillingOrderReference.New(chargePurpose, command.Subject).ToOrderId();
 
         // Resolved BEFORE the in-flight marker is armed and persisted: this is a DB read, and a failure here
