@@ -17,6 +17,7 @@ public interface IStudentProfileChecklistClient
 public sealed class StudentProfileChecklistClient(
     IPersonAvatarClient avatars,
     IStudentClient students,
+    FlowOS.Web.Practitioner.IPractitionerClient practitioners,
     IAccountContactClient contacts,
     IFollowClient follows,
     ILogger<StudentProfileChecklistClient> logger) : IStudentProfileChecklistClient
@@ -27,11 +28,14 @@ public sealed class StudentProfileChecklistClient(
         {
             var avatar = await avatars.GetAsync(actorId, cancellationToken).ConfigureAwait(false);
             var profile = await students.GetOwnProfileAsync(actorId, cancellationToken).ConfigureAwait(false);
+            var practitioner = await practitioners.GetOwnProfileAsync(actorId, cancellationToken).ConfigureAwait(false);
             var contact = await contacts.GetOwnAsync(user, cancellationToken).ConfigureAwait(false);
             var followsAnyone = await follows.FollowsAnyoneAsync(actorId, cancellationToken).ConfigureAwait(false);
             return StudentProfileChecklist.For(new StudentProfileFacts(
                 HasPhoto: !string.IsNullOrWhiteSpace(avatar),
-                DisplayName: profile?.DisplayName,
+                // #12019 — the name the «Профіль» category shows and edits (PersonalInfoSettingsBody): the teacher's first, then the student's. A teacher's
+                // student profile may hold another name (the demo teacher: «Демо Викладач» on screen), and the item must not ask for a name already there.
+                DisplayName: practitioner?.DisplayName ?? profile?.DisplayName,
                 Phone: contact.Phone,
                 Email: contact.Email,
                 Interests: profile?.DisciplinePreferences.Count ?? 0,
