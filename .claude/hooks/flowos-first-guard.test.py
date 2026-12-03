@@ -248,6 +248,22 @@ def _run_in(cwd, command):
     return proc.returncode, proc.stdout
 
 
+def _run_payload_cwd(proc_cwd, payload_cwd, command):
+    """flowos-ops#3225: the harness runs the hook in the project's main checkout and names the
+    session's directory in the payload's `cwd`. Drive both apart, returning (exit_code, stdout)."""
+    payload = {"tool_input": {"command": command}}
+    if payload_cwd is not None:
+        payload["cwd"] = str(payload_cwd)
+    proc = subprocess.run(
+        [sys.executable, str(_HOOK)],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        cwd=str(proc_cwd),
+    )
+    return proc.returncode, proc.stdout
+
+
 def _git_repo(tmp_path, ahead_on_main=0):
     """Build a throwaway repo: `main` at a base commit, `task/x` branched off it, then
     `main` advanced by `ahead_on_main` further commits while `task/x` stays put and checked
@@ -540,6 +556,46 @@ def run():
             (
                 "origin/main moved and was never fetched → the reminder fetches, then counts 2",
                 code == 0 and "2 commit(s) behind main" in out,
+            )
+        )
+
+        # flowos-ops#3225 — the hook runs in the main checkout (`behind`, 2 behind); the session's
+        # worktree is `uptodate`, level with its main. The payload's cwd is what gets measured.
+        code, out = _run_payload_cwd(behind, uptodate, "flowos pr open")
+        stale_cases.append(
+            (
+                "payload cwd level with main, hook's own dir behind → silent (#3225)",
+                code == 0 and out == "",
+            )
+        )
+        code, out = _run_payload_cwd(uptodate, behind, "flowos pr open")
+        stale_cases.append(
+            (
+                "payload cwd behind, hook's own dir level → reminder (#3225)",
+                code == 0 and "2 commit(s) behind main" in out,
+            )
+        )
+        code, out = _run_payload_cwd(
+            uptodate, uptodate, f"cd {behind} && flowos pr open"
+        )
+        stale_cases.append(
+            (
+                "a leading cd moves the measured directory → reminder (#3225)",
+                code == 0 and "2 commit(s) behind main" in out,
+            )
+        )
+        code, out = _run_payload_cwd(behind, None, "cd behind && flowos pr open")
+        stale_cases.append(
+            (
+                "a relative cd with no payload cwd cannot be followed → silent, not the hook's dir",
+                code == 0 and out == "",
+            )
+        )
+        code, out = _run_payload_cwd(uptodate, uptodate, f"flowos pr open; cd {behind}")
+        stale_cases.append(
+            (
+                "a cd AFTER the creation command does not move where it ran → silent",
+                code == 0 and out == "",
             )
         )
 

@@ -639,6 +639,90 @@ def run():
         is not None,
     )
 
+    # flowos-ops#3226 — the project dir is the MAIN checkout, parked on a branch whose index says
+    # «нет доски» for /account/sign-out; the session works in a linked worktree (`.git` is a FILE)
+    # on current main, whose index has the board. The worktree's index decides.
+    with tempfile.TemporaryDirectory() as t3:
+        main_co = os.path.join(t3, "main")
+        wt = os.path.join(main_co, ".claude/worktrees/w1")
+        for co, index in (
+            (main_co, INDEX),
+            (
+                wt,
+                INDEX.replace(
+                    "| `/account/sign-out` | **нет доски** |",
+                    "| `/account/sign-out` | [`SignOut`](canvas/SignOut.html) |",
+                ),
+            ),
+        ):
+            os.makedirs(os.path.join(co, "docs/ui/redesign/canvas"))
+            os.makedirs(os.path.join(co, WEB))
+            with open(
+                os.path.join(co, "docs/ui/redesign/board-index.md"),
+                "w",
+                encoding="utf-8",
+            ) as fh:
+                fh.write(index)
+            with open(
+                os.path.join(co, f"{WEB}/SignOut.razor"), "w", encoding="utf-8"
+            ) as fh:
+                fh.write('@page "/account/sign-out"\n')
+        os.makedirs(os.path.join(main_co, ".git"))
+        with open(os.path.join(wt, ".git"), "w", encoding="utf-8") as fh:
+            fh.write("gitdir: ../../../.git/worktrees/w1\n")
+        st3 = os.path.join(t3, "tmp")
+        os.makedirs(st3)
+
+        def hook3(mode, payload):
+            env = {**os.environ, "CLAUDE_PROJECT_DIR": main_co, "TMPDIR": st3}
+            env.pop("FLOWOS_BOARD_GATE_OFF", None)
+            args = [sys.executable, str(HOOK)] + ([mode] if mode else [])
+            return subprocess.run(
+                args, input=json.dumps(payload), capture_output=True, text=True, env=env
+            )
+
+        wt_page = os.path.join(wt, WEB, "SignOut.razor")
+        r = hook3("", {"session_id": "w1", "tool_input": {"file_path": wt_page}})
+        check(
+            "a worktree edit is judged by the WORKTREE's index: its board is named, not «нет доски» (#3226)",
+            r.returncode == 2 and "SignOut" in r.stderr and "нет доски" not in r.stderr,
+        )
+        hook3(
+            "--record-read",
+            {
+                "session_id": "w1",
+                "tool_name": "Read",
+                "tool_input": {
+                    "file_path": os.path.join(
+                        wt, "docs/ui/redesign/canvas/SignOut.html"
+                    )
+                },
+            },
+        )
+        r = hook3("", {"session_id": "w1", "tool_input": {"file_path": wt_page}})
+        check(
+            "…and once that board is opened, the worktree edit passes (#3226)",
+            r.returncode == 0,
+        )
+        r = hook3(
+            "--bash-gate",
+            {
+                "session_id": "w2",
+                "cwd": wt,
+                "tool_input": {"command": f"sed -i 's/a/b/' {WEB}/SignOut.razor"},
+            },
+        )
+        check(
+            "a Bash write in the worktree is judged by the worktree's index too (#3226)",
+            r.returncode == 2 and "SignOut" in r.stderr and "нет доски" not in r.stderr,
+        )
+        main_page = os.path.join(main_co, WEB, "SignOut.razor")
+        r = hook3("", {"session_id": "w3", "tool_input": {"file_path": main_page}})
+        check(
+            "control: the main checkout's own edit still reads ITS index («нет доски»)",
+            r.returncode == 2 and "нет доски" in r.stderr,
+        )
+
     print(f"\n{total[0] - len(failures)}/{total[0]} passed")
     return 1 if failures else 0
 

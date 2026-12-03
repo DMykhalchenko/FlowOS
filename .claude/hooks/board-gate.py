@@ -79,6 +79,26 @@ def norm_route(route):
     return r if r == "/" else r.rstrip("/")
 
 
+def checkout_of(path, fallback):
+    """The checkout that holds `path` — the nearest directory up from it with a `.git` (a directory in
+    the main checkout, a file in a linked worktree) — or `fallback` when none is found.
+
+    flowos-ops#3226: the index, the boards and the page's own `@page` were read under the project dir,
+    which is the MAIN checkout. A session in a worktree on current main was refused «нет доски» for a
+    route whose boards had merged, because the main checkout was parked on an older branch.
+    """
+    d = os.path.abspath(path)
+    if not os.path.isdir(d):
+        d = os.path.dirname(d)
+    while True:
+        if os.path.exists(os.path.join(d, ".git")):
+            return d
+        parent = os.path.dirname(d)
+        if parent == d:
+            return fallback
+        d = parent
+
+
 def parse_index(root):
     """{key: {"boards": [names], "no_board": bool}} for every route and component row."""
     try:
@@ -268,6 +288,8 @@ def edit_main(payload, root):
     if os.environ.get(OVERRIDE_ENV) == "1":
         log_override(f"edit {fp}")
         return 0
+    if os.path.isabs(fp):
+        root = checkout_of(fp, root)
     index = parse_index(root)
     if index is None:
         return 0
@@ -321,16 +343,16 @@ def bash_main(payload, root):
     ):
         log_override(f"bash {command[:80]}")
         return 0
-    index = parse_index(root)
-    if index is None:
-        return 0
     state = load_state(str(payload.get("session_id") or ""))
     cwd = str(payload.get("cwd") or root)
     for fp in targets:
-        rel = os.path.relpath(fp, root) if os.path.isabs(fp) else fp
-        if not os.path.isabs(fp) and not os.path.exists(os.path.join(root, rel)):
-            rel = os.path.relpath(os.path.join(cwd, fp), root)
-        message = edit_verdict(root, rel, "", state, index)
+        # flowos-ops#3226: judged against the checkout the written file is in (see checkout_of).
+        full = fp if os.path.isabs(fp) else os.path.join(cwd, fp)
+        here = checkout_of(full, root)
+        index = parse_index(here)
+        if index is None:
+            continue
+        message = edit_verdict(here, os.path.relpath(full, here), "", state, index)
         if message:
             sys.stderr.write(
                 message + " (a write through Bash is gated like an Edit, #8889)\n"
@@ -607,7 +629,7 @@ def pr_main(payload, root):
         log_override(f"pr {command[:80]}")
         return 0
     cwd = str(payload.get("cwd") or root)
-    message = pr_verdict(root, cwd, command, tokens)
+    message = pr_verdict(checkout_of(cwd, root), cwd, command, tokens)
     if message:
         sys.stderr.write(message + "\n")
         return 2
