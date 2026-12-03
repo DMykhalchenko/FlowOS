@@ -14,10 +14,11 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject StudioTime StudioTime
+@inject ILogger<UnpaidBookingSheet> Logger
 
 @* The sheet of the host's row «Потребує дії» for an unpaid booking (boards ActualHostUnpaid / ActualHostUnpaidSheet, D52-R16, bug #9021): who has not paid, for which class, how much and
    until when; the dock is «Прибрати · Нагадати · Прийняти» (no «Назад»: a sheet closes by swipe or scrim, D52-E2; #9210). «Прибрати» clears the item without a payment (the debt stays on the booking). «Нагадати» asks the payer once (RemindToPay: the 24-hour limit and the refusals are the domain's) and answers in place;
-   «Прийняти оплату» hands over to the class sheet at its pay step (D52-P1: QR monobank / cash). *@
+   «Прийняти» hands over to the class sheet at its pay step (D52-P1: QR monobank / cash). *@
 <FlowSheet OnClose="CloseAsync" Label="@Shared["UnpaidBooking.Title"].Value">
     @if (_confirmingWriteOff && Row.OwedKopecks is { } owedNow && Row.OrderAmountKopecks is { } totalNow)
     {
@@ -194,6 +195,11 @@
         {
             _notice = DomainErrorLocalizer.Localize(ex.Message);
         }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Writing off the rest of booking {BookingId} failed", Row.Item.SubjectId);
+            _notice = Shared["Common.UnexpectedError"];
+        }
 
         _busy = false;
         StateHasChanged();
@@ -216,6 +222,11 @@
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
             _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reminding the payer of booking {BookingId} failed", Row.Item.SubjectId);
+            _notice = Shared["Common.UnexpectedError"];
         }
         finally
         {

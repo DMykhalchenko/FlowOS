@@ -127,6 +127,23 @@ public sealed class UnpaidBookingSheetTests : FlowOSTestContext
         Assert.DoesNotContain("payment.checkout_still_open", cut.Markup, StringComparison.Ordinal);
     }
 
+    // A failure that is not the domain's (the database, the connection) must not take the circuit down: the step says so, the row stays, and its key is pressable again.
+    [Fact]
+    public async Task WriteOff_WhenTheStoreFails_TheStepSaysSomethingWentWrong_AndCanBePressedAgain()
+    {
+        _row = _row with { OwedKopecks = 20000, OrderAmountKopecks = 30000 };
+        _payments.WriteOffRemainderOfSubjectAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns<Task>(_ => throw new TimeoutException("db"));
+        var cut = RenderSheet();
+
+        await cut.InvokeAsync(DockKeyOf("Write off").OnClick.InvokeAsync);
+        await cut.InvokeAsync(DockKeyOf("Write off 200 ₴").OnClick.InvokeAsync);
+
+        Assert.Equal(0, _dismissed);
+        Assert.Contains("An unexpected error occurred", cut.Find(".fcs").TextContent);
+        Assert.True(DockKeyOf("Write off 200 ₴").Enabled);
+    }
+
     [Fact]
     public async Task Remind_AsksThePayerOnceThroughTheBookingsOrder_AndAnswersInPlace()
     {
@@ -136,6 +153,19 @@ public sealed class UnpaidBookingSheetTests : FlowOSTestContext
 
         await _payments.Received(1).RemindAsync(Studio, $"booking-{Booking}", Actor, Arg.Any<CancellationToken>());
         cut.WaitForAssertion(() => Assert.Contains("Reminder sent", cut.Find(".ubs-notice").TextContent));
+    }
+
+    [Fact]
+    public async Task Remind_WhenTheStoreFails_SaysSomethingWentWrong_AndTheDockComesBack()
+    {
+        _payments.RemindAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns<Task>(_ => throw new TimeoutException("db"));
+        var cut = RenderSheet();
+
+        await cut.InvokeAsync(DockKeyOf("Remind").OnClick.InvokeAsync);
+
+        cut.WaitForAssertion(() => Assert.Contains("An unexpected error occurred", cut.Find(".ubs-notice").TextContent));
+        Assert.True(DockKeyOf("Remind").Enabled);
     }
 
     [Fact]
