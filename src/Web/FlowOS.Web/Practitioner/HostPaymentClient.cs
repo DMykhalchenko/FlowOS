@@ -608,6 +608,12 @@ public sealed class HostPaymentClient : IHostPaymentClient
         // A replay on an already credited row is not asked about its booking again.
         if (payment.CreditedAt is null)
         {
+            // #12069 — the payment is asked FIRST: the booking and the purchase below are saved before the credit runs, and a refusal after them
+            // (a row refunded or reversed meanwhile — a stale sheet, a second host — or a refund attempt still Pending) left a seat or a membership
+            // granted against money that went back. The credit asks again under its own row version.
+            var settlements = await sp.GetRequiredService<IPaymentRepository>().GetByOrderAsync(order.Id, tenant, cancellationToken).ConfigureAwait(false);
+            payment.EnsureLateSettlementCreditable(settlements);
+
             if (FlowOS.Web.Payments.MembershipPurchaseOrderId.TryParsePurchaseId(order.CurrentSubjectRef, out var purchaseId))
             {
                 await ReopenMembershipPurchaseAsync(sp, order, purchaseId, tenant, cancellationToken).ConfigureAwait(false);
