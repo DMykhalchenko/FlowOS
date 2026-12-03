@@ -32,9 +32,9 @@ public sealed class HostPaymentClientPayeeTests
         public required IPaymentRepository Payments { get; init; }
     }
 
-    private static Rig Build(PlatformActorId signedIn)
+    private static Rig Build(PlatformActorId signedIn, bool studioPayee = false)
     {
-        var order = Order.Create(Hall, ConnectionOwner.Practitioner(Teacher), PaymentClientId.ForCrmClient(Guid.NewGuid()), $"booking-{Guid.NewGuid():N}", 40000, "Йога", Moment);
+        var order = Order.Create(Hall, studioPayee ? ConnectionOwner.Studio(Hall) : ConnectionOwner.Practitioner(Teacher), PaymentClientId.ForCrmClient(Guid.NewGuid()), $"booking-{Guid.NewGuid():N}", 40000, "Йога", Moment);
         var pending = Payment.Create(Hall, order.Id, order.ClientId, $"{order.CurrentSubjectRef}:desk:9", 40000, "Йога", kind: SettlementKind.Cash);
 
         var payments = Substitute.For<IPaymentRepository>();
@@ -122,6 +122,23 @@ public sealed class HostPaymentClientPayeeTests
         Assert.Equal(PaymentStatus.Pending, rig.Pending.Status);
         Assert.Null(rig.Order.HostHiddenAt);
         Assert.False(rig.Order.IsVoided);
+    }
+
+    // The hall's own order stays the studio's to act on: the host signed in passes every key.
+    [Fact]
+    public async Task EachKey_ByTheHallsHost_OnTheHallsOwnOrder_GoesThrough()
+    {
+        var rig = Build(HallHost, studioPayee: true);
+
+        await rig.Client.RecordOfflineAsync(Hall.Value, rig.Order.ClientId.Value, rig.Order.CurrentSubjectRef, 40000, "Йога", "cash", "Олена", CancellationToken.None);
+        await rig.Client.AcceptAsync(Hall.Value, rig.Pending.Id.Value, "cash", CancellationToken.None);
+        await rig.Client.HideDebtAsync(Hall.Value, rig.Order.Id.Value, CancellationToken.None);
+        await rig.Client.DismissDebtAsync(Hall.Value, rig.Order.Id.Value, CancellationToken.None);
+
+        await rig.Payments.Received(1).AddAsync(Arg.Is<Payment>(p => p.OrderId == rig.Order.Id && p.Kind == SettlementKind.Cash), Arg.Any<CancellationToken>());
+        Assert.Equal(PaymentStatus.Accepted, rig.Pending.Status);
+        Assert.NotNull(rig.Order.HostHiddenAt);
+        Assert.True(rig.Order.IsVoided);
     }
 
     private static async Task AssertRefusedAsync(Task action)
