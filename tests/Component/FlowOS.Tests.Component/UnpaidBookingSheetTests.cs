@@ -15,7 +15,7 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // Bug #9021 (boards ActualHostUnpaid / ActualHostUnpaidSheet, D52-R16): the sheet of the host's row of an unpaid booking — who has not paid, the class, how much and until when; the dock
-// «Clear · Remind · Take payment» (no «Back»: a sheet closes by swipe or scrim, D52-E2; #9210). (The test context runs the default resource, so the words assert the English values.)
+// «Clear · Remind · Accept» (no «Back»: a sheet closes by swipe or scrim, D52-E2; #9210). (The test context runs the default resource, so the words assert the English values.)
 public sealed class UnpaidBookingSheetTests : FlowOSTestContext
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 29, 12, 0, 0, TimeSpan.Zero);
@@ -59,7 +59,7 @@ public sealed class UnpaidBookingSheetTests : FlowOSTestContext
         Assert.Contains("Ірина Ш.", cut.Find(".ubs-who").TextContent);
         Assert.Contains("Хатха для початківців", cut.Markup);
         Assert.Contains("300 ₴", cut.Markup);
-        Assert.Equal(["Clear", "Remind", "Take payment"], DockLabels());
+        Assert.Equal(["Clear", "Remind", "Accept"], DockLabels());
     }
 
     // #11783 (board ActualHostUnpaidSheetPartly): a seat that has paid part of its price says so, and the sum reads «what is left of the whole».
@@ -75,6 +75,75 @@ public sealed class UnpaidBookingSheetTests : FlowOSTestContext
         Assert.DoesNotContain("not paid", cut.Find(".ubs-sub").TextContent);
     }
 
+    // #12087 (D52-X61, boards ActualHostUnpaidSheetPartly / DeskActualHostUnpaidSheetPartly): a part-paid seat gets «Write off» before the primary key.
+    [Fact]
+    // The unpaid case is the first test of this class: its dock is «Clear · Remind · Accept», with no write-off.
+    public void APartlyPaidBooking_OffersWriteOff_BeforeTakePayment()
+    {
+        _row = _row with { OwedKopecks = 20000, OrderAmountKopecks = 30000 };
+        RenderSheet();
+
+        Assert.Equal(["Clear", "Remind", "Write off", "Accept"], DockLabels());
+        var key = DockKeyOf("Write off");
+        Assert.Equal(("hryvnia-off", DockKeyKind.Default), (key.IconName, key.Kind));
+    }
+
+    // Board DebtWriteOff: the key opens the step; only the step's own key writes off what is left, through the booking's order, and the page drops the row.
+    [Fact]
+    public async Task WriteOff_OpensTheStep_AndWritesOffOnlyAfterItsKey_ThroughTheBookingsOrder()
+    {
+        _row = _row with { OwedKopecks = 20000, OrderAmountKopecks = 30000 };
+        var cut = RenderSheet();
+
+        await cut.InvokeAsync(DockKeyOf("Write off").OnClick.InvokeAsync);
+
+        Assert.Contains("Write off the rest?", cut.Find(".fcs-question").TextContent);
+        Assert.Contains("200 ₴ more of 300 ₴ · Хатха для початківців", cut.Find(".fcs-facts").TextContent);
+        Assert.Contains("100 ₴ already paid", cut.Find(".fcs-consequences").TextContent);
+        await _payments.DidNotReceiveWithAnyArgs().WriteOffRemainderOfSubjectAsync(default, default!, default);
+
+        var confirm = DockKeyOf("Write off 200 ₴");
+        Assert.Equal(DockKeyKind.Danger, confirm.Kind);
+        await cut.InvokeAsync(confirm.OnClick.InvokeAsync);
+
+        await _payments.Received(1).WriteOffRemainderOfSubjectAsync(Studio, $"booking-{Booking}", Arg.Any<CancellationToken>());
+        Assert.Equal(1, _dismissed);
+        Assert.Equal(0, _accepted);
+    }
+
+    [Fact]
+    public async Task WriteOff_WhenACheckoutIsStillOpen_TheStepSaysWhy_AndTheRowStays()
+    {
+        _row = _row with { OwedKopecks = 20000, OrderAmountKopecks = 30000 };
+        _payments.WriteOffRemainderOfSubjectAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns<Task>(_ => throw new InvalidOperationException("payment.checkout_still_open"));
+        var cut = RenderSheet();
+
+        await cut.InvokeAsync(DockKeyOf("Write off").OnClick.InvokeAsync);
+        await cut.InvokeAsync(DockKeyOf("Write off 200 ₴").OnClick.InvokeAsync);
+
+        Assert.Equal(0, _dismissed);
+        Assert.NotEmpty(cut.FindAll(".fcs .flow-inline-message-error"));
+        Assert.DoesNotContain("payment.checkout_still_open", cut.Markup, StringComparison.Ordinal);
+    }
+
+    // A failure that is not the domain's (the database, the connection) must not take the circuit down: the step says so, the row stays, and its key is pressable again.
+    [Fact]
+    public async Task WriteOff_WhenTheStoreFails_TheStepSaysSomethingWentWrong_AndCanBePressedAgain()
+    {
+        _row = _row with { OwedKopecks = 20000, OrderAmountKopecks = 30000 };
+        _payments.WriteOffRemainderOfSubjectAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns<Task>(_ => throw new TimeoutException("db"));
+        var cut = RenderSheet();
+
+        await cut.InvokeAsync(DockKeyOf("Write off").OnClick.InvokeAsync);
+        await cut.InvokeAsync(DockKeyOf("Write off 200 ₴").OnClick.InvokeAsync);
+
+        Assert.Equal(0, _dismissed);
+        Assert.Contains("An unexpected error occurred", cut.Find(".fcs").TextContent);
+        Assert.True(DockKeyOf("Write off 200 ₴").Enabled);
+    }
+
     [Fact]
     public async Task Remind_AsksThePayerOnceThroughTheBookingsOrder_AndAnswersInPlace()
     {
@@ -87,11 +156,24 @@ public sealed class UnpaidBookingSheetTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task Remind_WhenTheStoreFails_SaysSomethingWentWrong_AndTheDockComesBack()
+    {
+        _payments.RemindAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns<Task>(_ => throw new TimeoutException("db"));
+        var cut = RenderSheet();
+
+        await cut.InvokeAsync(DockKeyOf("Remind").OnClick.InvokeAsync);
+
+        cut.WaitForAssertion(() => Assert.Contains("An unexpected error occurred", cut.Find(".ubs-notice").TextContent));
+        Assert.True(DockKeyOf("Remind").Enabled);
+    }
+
+    [Fact]
     public async Task TakePayment_HandsOverToTheClassSheet_WithoutClearingOrRemindingAnything()
     {
         var cut = RenderSheet();
 
-        await cut.InvokeAsync(DockKeyOf("Take payment").OnClick.InvokeAsync);
+        await cut.InvokeAsync(DockKeyOf("Accept").OnClick.InvokeAsync);
         Assert.Equal(1, _accepted);
 
         Assert.Equal(0, _closed);
