@@ -35,6 +35,7 @@ public sealed class HostPaymentClientRefundByHandTests
 
         var payments = Substitute.For<IPaymentRepository>();
         payments.FindAsync(payment.Id, Tenant, Arg.Any<CancellationToken>()).Returns(payment);
+        payments.FindOrderIdAsync(payment.Id, Tenant, Arg.Any<CancellationToken>()).Returns(payment.OrderId); // #12069: read before the order's lock
         payments.GetByOrderAsync(order.Id, Tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Payment>>(ledger));
         payments.TrySaveConcurrentlyAsync(payment, Arg.Any<CancellationToken>()).Returns(true);
         var orders = Substitute.For<IOrderRepository>();

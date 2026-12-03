@@ -36,6 +36,7 @@ public sealed class HostPaymentClientTerminalStatusTests
         var payment = Payment.Create(Studio, order.Id, order.ClientId, $"order-{Guid.NewGuid():N}", 50000, "Йога", SettlementKind.Charge, provider: PaymentProvider.MonobankTerminal);
         var payments = Substitute.For<IPaymentRepository>();
         payments.FindAsync(payment.Id, Studio, Arg.Any<CancellationToken>()).Returns(payment);
+        payments.FindOrderIdAsync(payment.Id, Studio, Arg.Any<CancellationToken>()).Returns(payment.OrderId); // #12069: read before the order's lock
         var orders = Substitute.For<IOrderRepository>();
         orders.FindAsync(order.Id, Studio, Arg.Any<CancellationToken>()).Returns(order);
         var hosts = Substitute.For<ITenantHostResolver>();

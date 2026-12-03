@@ -539,9 +539,12 @@ public sealed class HostPaymentClient : IHostPaymentClient
 
     public async Task ResolveUnconfirmedRefundAsync(Guid tenantId, Guid attemptId, bool refundMade, string actorId, CancellationToken cancellationToken)
     {
+        // #12064 (INV-PAY-040) — the signed-in person decides who acts on the refund's money, never the attempt id the sheet passes along.
+        var tenant = new TenantId(tenantId);
+        var acting = await ActingPartyOfPaymentAsync(tenant, new PaymentId(attemptId), cancellationToken).ConfigureAwait(false);
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ResolveUnconfirmedRefundHandler>();
-        await handler.HandleAsync(new ResolveUnconfirmedRefundCommand(new TenantId(tenantId), new PaymentId(attemptId), refundMade, actorId), cancellationToken).ConfigureAwait(false);
+        await handler.HandleAsync(new ResolveUnconfirmedRefundCommand(tenant, acting, new PaymentId(attemptId), refundMade, actorId), cancellationToken).ConfigureAwait(false);
     }
 
     // #11731 (INV-PAY-040) — knowing the id is not enough: a practitioner's money is told to that practitioner, the studio's to a host of that studio; anyone else is answered as if there were no such payment.
@@ -566,11 +569,21 @@ public sealed class HostPaymentClient : IHostPaymentClient
 
     public async Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken)
     {
+        var tenant = new TenantId(tenantId);
+        // #12064 (INV-PAY-040) — the signed-in person decides who waives the money; an order not created yet is the studio's own, as before.
+        ConnectionOwner acting;
+        await using (var read = _scopeFactory.CreateAsyncScope())
+        {
+            var order = await read.ServiceProvider.GetRequiredService<IOrderRepository>().FindBySubjectRefAsync(tenant, orderId, cancellationToken).ConfigureAwait(false);
+            acting = PractitionerMoney.ActingParty(tenant, order, await ConfirmingActorAsync().ConfigureAwait(false));
+        }
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RecordCompHandler>();
         var id = await handler.HandleAsync(
             new RecordCompCommand(
-                new TenantId(tenantId),
+                tenant,
+                acting,
                 PaymentClientId.ForCrmClient(clientId),
                 orderId,
                 amountKopecks,
@@ -596,9 +609,19 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var sp = scope.ServiceProvider;
         var tenant = new TenantId(tenantId);
 
-        var payment = await sp.GetRequiredService<IPaymentRepository>().FindAsync(new PaymentId(paymentId), tenant, cancellationToken).ConfigureAwait(false)
+        // #12069 — the order's lock before the first tracked read, the same lock every refund of this row takes (SettleRefundHandler,
+        // RefundByChosenWayHandler, StartMonobankTerminalRefundHandler): the check below, the booking or membership given back and the credit's save
+        // happen while no refund can be started, and a refund already saved Pending is seen by the check. The credit's save releases it; a refusal
+        // releases it when this per-operation scope ends.
+        var payments = sp.GetRequiredService<IPaymentRepository>();
+        var orders = sp.GetRequiredService<IOrderRepository>();
+        var orderId = await payments.FindOrderIdAsync(new PaymentId(paymentId), tenant, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("payment.not_found");
-        var order = await sp.GetRequiredService<IOrderRepository>().FindAsync(payment.OrderId, tenant, cancellationToken).ConfigureAwait(false)
+        await orders.LockOrderAsync(tenant, orderId, cancellationToken).ConfigureAwait(false);
+
+        var payment = await payments.FindAsync(new PaymentId(paymentId), tenant, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("payment.not_found");
+        var order = await orders.FindAsync(payment.OrderId, tenant, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.OrderNotFoundForRefund);
 
         // #11704 — the payee check comes before anything is given back: the steps below save before the command runs.
@@ -611,7 +634,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
             // #12069 — the payment is asked FIRST: the booking and the purchase below are saved before the credit runs, and a refusal after them
             // (a row refunded or reversed meanwhile — a stale sheet, a second host — or a refund attempt still Pending) left a seat or a membership
             // granted against money that went back. The credit asks again under its own row version.
-            var settlements = await sp.GetRequiredService<IPaymentRepository>().GetByOrderAsync(order.Id, tenant, cancellationToken).ConfigureAwait(false);
+            var settlements = await payments.GetByOrderAsync(order.Id, tenant, cancellationToken).ConfigureAwait(false);
             payment.EnsureLateSettlementCreditable(settlements);
 
             if (FlowOS.Web.Payments.MembershipPurchaseOrderId.TryParsePurchaseId(order.CurrentSubjectRef, out var purchaseId))

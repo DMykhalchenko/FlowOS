@@ -47,6 +47,27 @@ public sealed class RefundByChosenWayHandler
 
     public async Task<RefundByChosenWayResult> HandleAsync(RefundByChosenWayCommand command, CancellationToken cancellationToken)
     {
+        // #12069 — the order's lock, before the first tracked read, as SettleRefundHandler takes it: a refund by hand and «Зарахувати» of the same
+        // row take turns, so neither decides on a row the other is about to change. A provider refund below takes the same lock again (it is
+        // re-entrant within the unit of work) and its Pending attempt's save releases it; a refund by hand releases it with its own save.
+        var orderId = await _payments.FindOrderIdAsync(command.OriginalPaymentId, command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("payment.not_found");
+        await _orders.LockOrderAsync(command.TenantId, orderId, cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            return await RefundAsync(command, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            // A refusal comes before any save or after the last one of its branch, so nothing is half-written: the lock and the unit's reads go.
+            await _orders.AbandonUnitOfWorkAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private async Task<RefundByChosenWayResult> RefundAsync(RefundByChosenWayCommand command, CancellationToken cancellationToken)
+    {
         var original = await _payments.FindAsync(command.OriginalPaymentId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("payment.not_found");
 

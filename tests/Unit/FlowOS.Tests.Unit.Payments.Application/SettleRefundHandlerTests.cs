@@ -34,6 +34,9 @@ file sealed class FakePaymentRepository : IPaymentRepository
         FindCallCount++;
         return Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
     }
+    // #12069 — the untracked read a refund makes before the order's lock; not a FindAsync, so it is not counted in FindCallCount.
+    public Task<OrderId?> FindOrderIdAsync(PaymentId id, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId)?.OrderId);
     public Task<Payment?> FindByProviderOrderRefAsync(TenantId tenantId, string providerOrderRef, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(p => p.TenantId == tenantId && p.ProviderOrderRef == providerOrderRef));
     public Task<IReadOnlyList<Payment>> GetByOrderAsync(OrderId orderId, TenantId tenantId, CancellationToken ct)

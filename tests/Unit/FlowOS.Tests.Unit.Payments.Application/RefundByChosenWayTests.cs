@@ -44,6 +44,7 @@ public sealed class RefundByChosenWayTests
             Original.MarkRefundOwed("booking.cancelled", Now);
 
             Payments.FindAsync(Original.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Original);
+            Payments.FindOrderIdAsync(Original.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Order.Id);
             Payments.GetByOrderAsync(Order.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromResult<IReadOnlyList<Payment>>(ledger));
             Payments.TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>()).Returns(true);
@@ -150,6 +151,7 @@ public sealed class RefundByChosenWayTests
         var completed = Payment.Create(Tenant, f.Order.Id, Client, $"order-{Guid.NewGuid():N}", 10000, "Хатха-йога", provider: PaymentProvider.LiqPay);
         completed.MarkCompleted("callback", Now);
         f.Payments.FindAsync(completed.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(completed);
+        f.Payments.FindOrderIdAsync(completed.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(f.Order.Id);
         f.Payments.GetByOrderAsync(f.Order.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Payment>>([completed]));
 
