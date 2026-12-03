@@ -98,6 +98,7 @@ public static class BookingInfrastructureExtensions
         // #6092, DEC-137 §4/§6 — the account-merge re-point step.
         services.AddScoped<MoveBookingSubjectsOnMergeHandler>();
         services.AddScoped<MoveBookingsOnClientsMergedHandler>();
+        services.AddScoped<MoveWaitlistEntriesOnMergeHandler>();
 
         return services;
     }
