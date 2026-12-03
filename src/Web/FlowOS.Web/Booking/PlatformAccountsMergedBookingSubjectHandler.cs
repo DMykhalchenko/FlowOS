@@ -3,6 +3,7 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Booking.Application.Commands;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Domain.Events;
 
 namespace FlowOS.Web.Booking;
@@ -41,9 +42,11 @@ public sealed class PlatformAccountsMergedBookingSubjectHandler : IOutboxEventHa
             cancellationToken).ConfigureAwait(false);
 
         // #12078 — the person's queue places in halls (actor entries) follow the bookings, so an offered seat reaches the survivor.
-        var waitlist = await _waitlist.ForActorsAsync(
-            PlatformActorId.From(payload.SurvivorAccountId), PlatformActorId.From(payload.RetiredAccountId), cancellationToken).ConfigureAwait(false);
-        await WaitlistSeatOfferer.OfferMergeFreedAsync(_services, waitlist.Freed, _logger, cancellationToken).ConfigureAwait(false);
+        var survivor = PlatformActorId.From(payload.SurvivorAccountId);
+        var retired = PlatformActorId.From(payload.RetiredAccountId);
+        var waitlist = await _waitlist.ForActorsAsync(survivor, retired, cancellationToken).ConfigureAwait(false);
+        await WaitlistSeatOfferer.OfferMergeFreedAsync(
+            _services, waitlist.Freed, BookingSubject.OfActor(retired), BookingSubject.OfActor(survivor), _logger, cancellationToken).ConfigureAwait(false);
     }
 
     // SurvivorAccountId/RetiredAccountId/MergeId are plain Guid on the event (not value objects), so they
