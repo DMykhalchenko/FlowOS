@@ -80,6 +80,45 @@ public sealed class ClassAlarmHoldHandlersTests
         Assert.Equal("outbox.class_alarm_entered_unreadable", ex.Message);
     }
 
+    // #12076 — the class was cancelled from its alarm: the act did not happen.
+    [Fact]
+    public async Task ClassCancelled_AsTheOutboxWritesIt_AbandonsTheOccurrenceOfThatSlot()
+    {
+        var (repo, occurrence, slot) = OpenOccurrence(Tenant);
+        var handler = new AbandonActOnClassCancelledHandler(new AbandonOccurrenceHandler(repo));
+
+        await handler.HandleAsync(
+            Message(new ClassCancelled(Tenant, new SchedulingSlotId(slot), occurrence.OpenedAt.AddMinutes(30), "alarm", WasBookingOpen: true), Tenant),
+            CancellationToken.None);
+
+        Assert.Equal(OccurrenceStatus.Abandoned, occurrence.Status);
+        Assert.Equal(typeof(ClassCancelled).FullName, handler.EventType);
+    }
+
+    [Fact]
+    public async Task ClassCancelled_OfAClassWithNoStudio_AbandonsItsOccurrence()
+    {
+        var (repo, occurrence, slot) = OpenOccurrence(null);
+        var handler = new AbandonActOnClassCancelledHandler(new AbandonOccurrenceHandler(repo));
+
+        await handler.HandleAsync(
+            Message(new ClassCancelled(null, new SchedulingSlotId(slot), occurrence.OpenedAt.AddMinutes(30), "alarm", WasBookingOpen: true), null),
+            CancellationToken.None);
+
+        Assert.Equal(OccurrenceStatus.Abandoned, occurrence.Status);
+    }
+
+    [Fact]
+    public async Task AClassCancelledPayloadWithNoSlot_IsRefusedLoudly()
+    {
+        var handler = new AbandonActOnClassCancelledHandler(new AbandonOccurrenceHandler(Substitute.For<IActOccurrenceRepository>()));
+        var message = OutboxMessage.For(Tenant, typeof(ClassCancelled).FullName!, "{}", End);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(message, CancellationToken.None));
+
+        Assert.Equal("outbox.class_cancelled_unreadable", ex.Message);
+    }
+
     [Fact]
     public void BothHandlers_AnswerToTheEventTypesTheOutboxWrites()
     {

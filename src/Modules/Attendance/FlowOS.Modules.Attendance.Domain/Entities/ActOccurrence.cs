@@ -250,7 +250,8 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         if (Status == OccurrenceStatus.Sealed)
             throw new InvalidOperationException("act.occurrence_already_sealed");
 
-        if (Status == OccurrenceStatus.Abandoned)
+        // #12076 — a moved act is already closed (MarkMoved treats Abandoned the same way): the class went on at another time, it did not fail to happen.
+        if (Status is OccurrenceStatus.Abandoned or OccurrenceStatus.Moved)
             return;
 
         Status = OccurrenceStatus.Abandoned;
