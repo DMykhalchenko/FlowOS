@@ -90,6 +90,23 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
             ActivatedBy = survivor;
     }
 
+    /// <summary>The gift has reached its end: activated, expired or refunded. Nothing more is delivered by it.</summary>
+    public bool IsSettled => State != GiftState.Issued;
+
+    /// <summary>
+    /// #12080 (owner, 04.12) — a deleted account's words leave the gift once nothing more is delivered by it: the recipient's name and the wish are erased. Kept while the gift is Issued, so a paid gift
+    /// still reaches its recipient. Answers false, and changes nothing, for an Issued gift; idempotent for a gift already erased. The plan, the dates and the purchase reference stay.
+    /// </summary>
+    public bool EraseWordsOnceSettled()
+    {
+        if (!IsSettled)
+            return false;
+
+        RecipientName = string.Empty;
+        Wish = null;
+        return true;
+    }
+
     /// <summary>Past its date and not yet stored as Expired (the sweep does that). Such a gift already cannot be activated.</summary>
     public bool IsPastDate(DateTimeOffset now) => State == GiftState.Issued && now > ValidUntil;
 

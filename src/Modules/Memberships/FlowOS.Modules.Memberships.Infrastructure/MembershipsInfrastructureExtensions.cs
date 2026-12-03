@@ -97,6 +97,8 @@ public static class MembershipsInfrastructureExtensions
         services.AddScoped<GetUnactivatedGiftsQueryHandler>();
         services.AddScoped<GetMembershipsOfClientsQueryHandler>();
         services.AddScoped<MoveMembershipsOnMergeHandler>();
+        services.AddScoped<EraseAccountGiftWordsHandler>();
+        services.AddScoped<EraseSettledGiftWordsHandler>();
         services.AddScoped<GetReturnedGiftsQueryHandler>();
 
         return services;

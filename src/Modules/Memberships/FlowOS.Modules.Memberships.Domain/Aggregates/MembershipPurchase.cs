@@ -95,6 +95,17 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
             GiftBuyer = survivor;
     }
 
+    // #12080 (owner, 04.12) — the gift's words go with a deleted account once the gift is settled (MembershipGift.EraseWordsOnceSettled). Erased to an empty name rather than null: a null name is what
+    // marks an ordinary purchase in the readers of a buyer's gifts. The amount and the terms stay.
+    public void EraseGiftWords()
+    {
+        if (!IsGift)
+            return;
+
+        GiftRecipientName = string.Empty;
+        GiftWish = null;
+    }
+
     // Required by EF Core for materialization.
     private MembershipPurchase() { }
 

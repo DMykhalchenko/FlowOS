@@ -15,6 +15,7 @@ using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Memberships;
+using FlowOS.Web.Platform;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Student;
 using Microsoft.AspNetCore.Identity;
@@ -44,6 +45,7 @@ public sealed class GiftRedemptionClientTests
     private readonly IClientRepository _clients = Substitute.For<IClientRepository>();
     private readonly IStudentClient _students = Substitute.For<IStudentClient>();
     private readonly IPractitionerClient _practitioners = Substitute.For<IPractitionerClient>();
+    private readonly IActorAddressResolver _accounts = Substitute.For<IActorAddressResolver>();
     private readonly UserManager<FlowOSUser> _users = Substitute.For<UserManager<FlowOSUser>>(
         Substitute.For<IUserStore<FlowOSUser>>(), null, null, null, null, null, null, null, null);
     private readonly Tenant _tenant;
@@ -56,6 +58,7 @@ public sealed class GiftRedemptionClientTests
         _clients.AddAsync(Arg.Do<Client>(_added.Add), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
         _clients.FindAsync(Arg.Any<ClientId>(), _space, Arg.Any<CancellationToken>()).Returns(c => _added.SingleOrDefault(x => x.Id == c.Arg<ClientId>()));
         NameTheBuyer("Олена");
+        _accounts.FindLiveAccountAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(new ActorAccount("buyer@example.com"));
     }
 
     private sealed class Clock : TimeProvider
@@ -84,6 +87,7 @@ public sealed class GiftRedemptionClientTests
         .AddSingleton(_clients)
         .AddSingleton(_students)
         .AddSingleton(_practitioners)
+        .AddSingleton(_accounts)
         .AddSingleton(_users)
         .AddSingleton<TimeProvider>(new Clock())
         .AddSingleton(new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), new Clock()))
@@ -132,6 +136,20 @@ public sealed class GiftRedemptionClientTests
         var sheet = await Client().ReadAsync(gift.Code.Value, viewer: null, CancellationToken.None);
 
         Assert.Null(sheet.Gift!.GiverName);
+    }
+
+    // #12080 (owner, 04.12) — a buyer who deleted their account is no one's name on the gift, while the recipient's name and the wish still reach the recipient.
+    [Fact]
+    public async Task AGiverWhoDeletedTheirAccount_HasNoName_AndTheGiftKeepsItsWords()
+    {
+        var gift = Sold();
+        _accounts.FindLiveAccountAsync(_buyer, Arg.Any<CancellationToken>()).Returns((ActorAccount?)null);
+
+        var sheet = await Client().ReadAsync(gift.Code.Value, viewer: null, CancellationToken.None);
+
+        Assert.Equal(GiftView.Offer, sheet.View);
+        Assert.Null(sheet.Gift!.GiverName);
+        Assert.Equal(("Марія", "Більше руху"), (sheet.Gift.RecipientName, sheet.Gift.Wish));
     }
 
     [Theory]
