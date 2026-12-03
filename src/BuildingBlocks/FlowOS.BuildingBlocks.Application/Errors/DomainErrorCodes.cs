@@ -187,6 +187,7 @@ public static class DomainErrorCodes
         public const string NotFound = "hall_rental.not_found";
         public const string NotPending = "hall_rental.not_pending";
         public const string AlreadyTerminal = "hall_rental.already_terminal";
+        public const string WindowStarted = "hall_rental.window_started";
         public const string NotTheRequester = "hall_rental.not_the_requester";
         public const string LandlordCannotMoveOnline = "hall_rental.landlord_cannot_move_online";
     }

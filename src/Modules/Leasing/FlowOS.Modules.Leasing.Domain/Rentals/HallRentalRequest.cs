@@ -161,8 +161,7 @@ public sealed class HallRentalRequest : ITenantOwned, IHasDomainEvents
         if (!Enum.IsDefined(by))
             throw new InvalidOperationException("hall_rental.party_invalid");
 
-        if (Status is not (HallRentalStatus.Pending or HallRentalStatus.Confirmed))
-            throw new InvalidOperationException("hall_rental.already_terminal");
+        RequireCancellable(now);
 
         var wasConfirmed = Status == HallRentalStatus.Confirmed;
         Status = HallRentalStatus.Cancelled;
@@ -172,6 +171,19 @@ public sealed class HallRentalRequest : ITenantOwned, IHasDomainEvents
 
         _domainEvents.Add(new HallRentalCancelled(
             Id, TenantId, RequesterActorId, HallId, WindowStartUtc, WindowEndUtc, FreeCancelHours, by, wasConfirmed, reasonCode, now));
+    }
+
+    // #12077 — a confirmed rental whose window has begun has happened (or is happening): the hall was held, the teacher's classes in it
+    // have started, and its rent is owed. Cancelling it now would cancel a still-Due charge for time already used and stop the class
+    // cancellation half-way on a started class. A Pending request is only an ask, so withdrawing it stays possible at any time.
+    // Public so the operation that cancels the classes first can ask the same question before it touches any of them.
+    public void RequireCancellable(DateTimeOffset now)
+    {
+        if (Status is not (HallRentalStatus.Pending or HallRentalStatus.Confirmed))
+            throw new InvalidOperationException("hall_rental.already_terminal");
+
+        if (Status == HallRentalStatus.Confirmed && WindowStartUtc <= now)
+            throw new InvalidOperationException("hall_rental.window_started");
     }
 
     // Strict overlap, like TimeRange.Overlaps: windows that abut (one ends when the next begins) do not overlap.
