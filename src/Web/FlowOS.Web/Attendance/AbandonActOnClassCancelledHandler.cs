@@ -9,11 +9,11 @@ namespace FlowOS.Web.Attendance;
 
 // #12076 — Scheduling raises ClassCancelled; a class cancelled after it began (only from an alarm, DEC-359) has an open act that did not happen, and Attendance
 // abandons it, which resolves its «відмітити присутність» item. Quiet for a class that never opened an act — the usual cancel, before the start.
-public sealed class AbandonOccurrenceOnClassCancelledHandler : IOutboxEventHandler
+public sealed class AbandonActOnClassCancelledHandler : IOutboxEventHandler
 {
     private readonly AbandonOccurrenceHandler _abandon;
 
-    public AbandonOccurrenceOnClassCancelledHandler(AbandonOccurrenceHandler abandon) => _abandon = abandon;
+    public AbandonActOnClassCancelledHandler(AbandonOccurrenceHandler abandon) => _abandon = abandon;
 
     public string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.ClassCancelled).FullName!;
 

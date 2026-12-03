@@ -85,7 +85,7 @@ public sealed class ClassAlarmHoldHandlersTests
     public async Task ClassCancelled_AsTheOutboxWritesIt_AbandonsTheOccurrenceOfThatSlot()
     {
         var (repo, occurrence, slot) = OpenOccurrence(Tenant);
-        var handler = new AbandonOccurrenceOnClassCancelledHandler(new AbandonOccurrenceHandler(repo));
+        var handler = new AbandonActOnClassCancelledHandler(new AbandonOccurrenceHandler(repo));
 
         await handler.HandleAsync(
             Message(new ClassCancelled(Tenant, new SchedulingSlotId(slot), occurrence.OpenedAt.AddMinutes(30), "alarm", WasBookingOpen: true), Tenant),
@@ -99,7 +99,7 @@ public sealed class ClassAlarmHoldHandlersTests
     public async Task ClassCancelled_OfAClassWithNoStudio_AbandonsItsOccurrence()
     {
         var (repo, occurrence, slot) = OpenOccurrence(null);
-        var handler = new AbandonOccurrenceOnClassCancelledHandler(new AbandonOccurrenceHandler(repo));
+        var handler = new AbandonActOnClassCancelledHandler(new AbandonOccurrenceHandler(repo));
 
         await handler.HandleAsync(
             Message(new ClassCancelled(null, new SchedulingSlotId(slot), occurrence.OpenedAt.AddMinutes(30), "alarm", WasBookingOpen: true), null),
@@ -111,7 +111,7 @@ public sealed class ClassAlarmHoldHandlersTests
     [Fact]
     public async Task AClassCancelledPayloadWithNoSlot_IsRefusedLoudly()
     {
-        var handler = new AbandonOccurrenceOnClassCancelledHandler(new AbandonOccurrenceHandler(Substitute.For<IActOccurrenceRepository>()));
+        var handler = new AbandonActOnClassCancelledHandler(new AbandonOccurrenceHandler(Substitute.For<IActOccurrenceRepository>()));
         var message = OutboxMessage.For(Tenant, typeof(ClassCancelled).FullName!, "{}", End);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(message, CancellationToken.None));
