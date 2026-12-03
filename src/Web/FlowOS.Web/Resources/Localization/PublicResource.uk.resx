@@ -3426,7 +3426,7 @@
     <value>Завантажуємо…</value>
   </data>
   <data name="TrustReflection.SheetWhen" xml:space="preserve">
-    <value>{0} · змінити можна до {1}</value>
+    <value>{0} · відповісти можна до {1}</value>
   </data>
   <data name="TrustReflection.DayToday" xml:space="preserve">
     <value>сьогодні</value>
