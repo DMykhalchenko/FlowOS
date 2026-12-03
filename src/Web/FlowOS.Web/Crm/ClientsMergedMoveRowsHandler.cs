@@ -87,6 +87,7 @@ public sealed class ClientsMergedMoveRowsHandler : IOutboxEventHandler
         var waitlist = await sp.GetRequiredService<MoveWaitlistEntriesOnMergeHandler>()
             .ForClientsAsync(tenant, new BookingClientId(survivor), new BookingClientId(retired), cancellationToken)
             .ConfigureAwait(false);
+        await FlowOS.Web.Booking.WaitlistSeatOfferer.OfferMergeFreedAsync(sp, waitlist.Freed, _logger, cancellationToken).ConfigureAwait(false);
 
         var parts = await sp.GetRequiredService<ReassignAttendanceParticipantsOnClientsMergedHandler>()
             .HandleAsync(new ReassignAttendanceParticipantsOnClientsMergedCommand(tenant, new AttendanceClientId(survivor), new AttendanceClientId(retired)), cancellationToken)

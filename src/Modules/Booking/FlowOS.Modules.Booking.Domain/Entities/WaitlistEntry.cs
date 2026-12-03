@@ -327,6 +327,27 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         _domainEvents.Add(new WaitlistEntrySubjectReassignedOnMerge(TenantId, Id, SubjectKind, survivor.Id, retired, nowUtc));
     }
 
+    // #12111 — a merge found the survivor already holding the class this offer is for (a booking, or an offer of their own): one person takes one seat,
+    // so this offer can only lapse while the seat sits held. It ends at once, closed for the merge (MergedDuplicateReason), and the seat is released
+    // and returned exactly as in DeclinePromotion, so the caller offers it to the next person. WaitlistPromotionDeclined is raised on purpose: its
+    // consumers are the ones an ended offer needs — the «take the seat» item of THIS subject closes, the person · class row is re-read.
+    public BookingId WithdrawOfferOnMerge(DateTimeOffset now)
+    {
+        if (Status != WaitlistStatus.Promoted)
+            throw new InvalidOperationException("booking.invalid_waitlist_transition");
+
+        var seat = PromotedForBookingId!.Value;
+
+        Status = WaitlistStatus.Removed;
+        RemovedAtUtc = now;
+        RemovalReasonCode = MergedDuplicateReason;
+        PromotionExpiresAtUtc = null;
+        PromotedForBookingId = null;
+
+        _domainEvents.Add(new WaitlistPromotionDeclined(TenantId, Id, new ClientId(SubjectId), SlotId, seat, now, SubjectKind));
+        return seat;
+    }
+
     public void Remove(string reasonCode, DateTimeOffset nowUtc)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
