@@ -6,6 +6,10 @@ using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
+using BookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
+using BookingSubject = FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject;
+using SlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 using FlowOS.Modules.CRM.Domain.Events;
 using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
@@ -23,8 +27,11 @@ using FlowOS.Modules.Gamification.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Application.Commands;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Shop.Application.Commands;
 using ShopOrderRepository = FlowOS.Modules.Shop.Application.Queries.IOrderRepository;
+using FlowOS.Web.Booking;
 using FlowOS.Web.Crm;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -58,8 +65,16 @@ public sealed class ClientsMergedMoveRowsHandlerTests
     {
         var bookings = Substitute.For<IBookingRepository>();
         bookings.FindAllByClientAsync(Arg.Any<TenantId>(), Arg.Any<BookingClientId>(), Arg.Any<CancellationToken>()).Returns([]);
+        // #12111 — the retired client holds an offer for a class the survivor is booked into: it is withdrawn and its seat offered onward.
+        var offeredSlot = SlotId.New();
+        var offer = WaitlistEntry.Join(
+            Tenant, BookingSubject.OfClient(new BookingClientId(Retired.Value)), offeredSlot, bookerIsSlotInstructor: false, slotAtCapacity: true,
+            duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: At.AddDays(30), nowUtc: At, bookerHasActiveBooking: false);
+        Assert.True(offer.TryPromote(membershipValid: true, BookingId.New(), At.AddDays(30), At));
+        bookings.HasActiveBookingForSlotByClientAsync(Tenant, new BookingClientId(Survivor.Value), offeredSlot, Arg.Any<CancellationToken>()).Returns(true);
         var waitlist = Substitute.For<IWaitlistRepository>();
-        waitlist.GetAllByClientAsync(Arg.Any<TenantId>(), Arg.Any<BookingClientId>(), Arg.Any<CancellationToken>()).Returns([]);
+        waitlist.GetAllByClientAsync(Arg.Any<TenantId>(), Arg.Any<BookingClientId>(), Arg.Any<CancellationToken>()).Returns([offer]);
+        var slots = Substitute.For<IScheduleSlotRepository>();
         var occurrences = Substitute.For<IActOccurrenceRepository>();
         occurrences.FindOpenOrClosingByParticipantSubjectAsync(Arg.Any<TrustSubjectRef>(), Arg.Any<CancellationToken>()).Returns([]);
         var memberships = Substitute.For<IMembershipRepository>();
@@ -114,6 +129,7 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         services.AddSingleton(actionItems);
         services.AddScoped<MoveBookingsOnClientsMergedHandler>();
         services.AddScoped<MoveWaitlistEntriesOnMergeHandler>();
+        services.AddSingleton(new WaitlistSeatOfferer(new PromoteFromWaitlistHandler(waitlist, bookings), new GetClassAvailabilityQueryHandler(slots), bookings));
         services.AddScoped<ReassignAttendanceParticipantsOnClientsMergedHandler>();
         services.AddScoped<MoveMembershipsOnClientsMergedHandler>();
         services.AddScoped<RepointPaymentRecordsOnClientsMergedHandler>();
@@ -134,6 +150,8 @@ public sealed class ClientsMergedMoveRowsHandlerTests
             bookings.FindAllByClientAsync(Tenant, new BookingClientId(Retired.Value), Arg.Any<CancellationToken>());
             waitlist.GetAllByClientAsync(Tenant, new BookingClientId(Retired.Value), Arg.Any<CancellationToken>());
         });
+        Assert.Equal(WaitlistStatus.Removed, offer.Status);
+        await slots.Received(1).FindAsync(new ScheduleSlotId(offeredSlot.Value), Tenant, Arg.Any<CancellationToken>());
         await occurrences.Received(1).FindOpenOrClosingByParticipantSubjectAsync(TrustSubjectRef.From(Tenant, new AttendanceClientId(Retired.Value)), Arg.Any<CancellationToken>());
         await memberships.Received(1).GetByClientAsync(Tenant, new MembershipClientId(Retired.Value), 0, int.MaxValue, Arg.Any<CancellationToken>());
         await purchases.Received(1).FindAllByClientAsync(Tenant, new MembershipClientId(Retired.Value), Arg.Any<CancellationToken>());

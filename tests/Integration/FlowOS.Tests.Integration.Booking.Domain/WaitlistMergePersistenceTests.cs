@@ -35,6 +35,8 @@ public sealed class WaitlistMergePersistenceTests(SharedPostgresContainer postgr
     private BookingDbContext NewContext() =>
         new(new DbContextOptionsBuilder<BookingDbContext>().UseNpgsql(_connectionString).Options);
 
+    private static (int Moved, int Removed) Counts(MoveWaitlistEntriesOnMergeResult result) => (result.Moved, result.Removed);
+
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
@@ -81,7 +83,7 @@ public sealed class WaitlistMergePersistenceTests(SharedPostgresContainer postgr
 
         var result = await RunAsync(h => h.ForClientsAsync(tenant, survivor, retired, CancellationToken.None));
 
-        Assert.Equal(new MoveWaitlistEntriesOnMergeResult(2, 1), result);
+        Assert.Equal((2, 1), Counts(result));
         Assert.Equal(survivor.Value, (await ReadAsync(own.Id)).SubjectId);
         var closed = await ReadAsync(duplicate.Id);
         Assert.Equal(WaitlistStatus.Removed, closed.Status);
@@ -92,7 +94,7 @@ public sealed class WaitlistMergePersistenceTests(SharedPostgresContainer postgr
         Assert.NotEqual(survivor.Value, (await ReadAsync(stranger.Id)).SubjectId);
 
         var again = await RunAsync(h => h.ForClientsAsync(tenant, survivor, retired, CancellationToken.None));
-        Assert.Equal(new MoveWaitlistEntriesOnMergeResult(0, 0), again);
+        Assert.Equal((0, 0), Counts(again));
     }
 
     // A retired OFFER for a class the survivor is queued for: the offer moves and the survivor's queued place is closed — saved together without
@@ -129,7 +131,7 @@ public sealed class WaitlistMergePersistenceTests(SharedPostgresContainer postgr
 
         var result = await RunAsync(h => h.ForActorsAsync(survivor, retired, CancellationToken.None));
 
-        Assert.Equal(new MoveWaitlistEntriesOnMergeResult(2, 0), result);
+        Assert.Equal((2, 0), Counts(result));
         Assert.Equal(survivor.Value, (await ReadAsync(first.Id)).SubjectId);
         Assert.Equal(survivor.Value, (await ReadAsync(second.Id)).SubjectId);
         Assert.Equal(retired.Value, (await ReadAsync(asClient.Id)).SubjectId);
