@@ -55,6 +55,20 @@ A small, stable set of named conversion events measured consistently across prop
 
 - Events are defined once (a shared taxonomy) and emitted by the relevant surfaces; names are stable to keep historical comparability.
 
+### Guide events (#12020, #12036)
+
+The guide pages (`/guides/*`) and the `/guides` hub are marketing routes, so they carry the container.
+They push three events. All three are funnel signals, not conversions, and none is a key event:
+
+| Event | Params | Fired by |
+|---|---|---|
+| `cta_click` | `guide` (a slug, or `guides` on the hub), `cta` (`find_class`, `start_free`, `add_space`) | a key marked `data-track-click="cta_click"`: the role card of a guide, the shelf keys of the hub |
+| `video_start` | `guide`, `clip` | `guide-video.js`, the first time a clip plays |
+| `video_complete` | `guide`, `clip` | `guide-video.js`, the first time a clip reaches its end |
+
+`guide`, `clip` and `cta` are registered as event-scoped custom dimensions on both properties (see
+*GA4 / GTM Topology*).
+
 ### Emission mechanism (#2636)
 
 Events are pushed to `window.dataLayer` via `window.flowosAnalytics.track(name, params)` (`wwwroot/js/gtm-loader.js`). Two declarative triggers, both structural (never keyed on localized text), so a surface emits without inline script (CSP):
@@ -246,6 +260,12 @@ secret — each is served to every visitor in the page source or in `gtm.js`.
   irreversible for the data it then excludes, so it waits until the label has been seen to match.
 - **Consent settings:** both stands report all four consent signals active.
 - **No Google Ads link** exists.
+- **Guide events (2026-12-03):** both containers carry `DLV - guide`, `DLV - clip`, `DLV - cta`, a
+  `CE - <event>` trigger and a `GA4 Event - <event>` tag for `cta_click`, `video_start` and
+  `video_complete`, shaped like the existing event tags (staging version 9, prod version 7). The custom
+  dimensions are `guide`/`clip`/`cta` on `flowos-staging` and `Guide`/`Clip`/`CTA` on `flowos`. On
+  staging all three events reached Realtime with their parameters; prod was checked only for the
+  published container version, with no hit sent, so that no test traffic enters its data.
 - A third container (`GTM-MNPX794C`, in a duplicate GTM account) was never referenced by either stand
   and was moved to the trash on 2026-10-03.
 
