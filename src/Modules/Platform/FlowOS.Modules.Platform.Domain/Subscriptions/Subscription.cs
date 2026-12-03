@@ -197,11 +197,15 @@ public sealed class Subscription : IHasDomainEvents
     }
 
     // DEC-415 — an existing row (Trialing, PastDue, Suspended, Cancelled, or an Active paying one) is brought to Active with a full comp.
-    // Refused only when it is already Active AND comped: there is nothing to grant.
+    // Refused when it is already Active AND comped (there is nothing to grant), and while a charge is in flight (#12065): a comp
+    // cannot take the charge's callback — Renew and RecordChargeFailure refuse a comped row — so it would be retried forever and
+    // money it captured recorded nowhere. The operator grants once the callback has resolved the charge.
     public void GrantByOperator(DateTimeOffset now, string reason, int? validForPeriods)
     {
         if (Status == SubscriptionStatus.Active && Discount is { IsFullComp: true })
             throw new InvalidOperationException("platform.subscription.already_granted");
+        if (ChargeInitiatedAt is not null)
+            throw new InvalidOperationException("platform.subscription.charge_already_in_flight");
 
         ApplyOperatorGrant(now, reason, validForPeriods);
     }
@@ -237,7 +241,6 @@ public sealed class Subscription : IHasDomainEvents
         CancelRequested = false;
         DunningAttempt = 0;
         EndNonPaymentCase();
-        ClearInFlightCharge();
         if (!wasActive)
             _domainEvents.Add(new SubscriptionActivated(Id, Subject, Plan, now));
 
@@ -763,13 +766,18 @@ public sealed class Subscription : IHasDomainEvents
     // Grants (or replaces) a percentage discount off the list price — a 100% discount is a comp (#4537).
     // Refused only on a Cancelled subscription: a subject who has left has nothing left to discount. Callers
     // (an admin-only Application command) supply the validated reason/period; SubscriptionDiscount.Create
-    // enforces the value's own invariants.
+    // enforces the value's own invariants. A comp is refused while a charge is in flight, for the reason GrantByOperator gives
+    // (#12065); a partial discount is not — the callback still renews a partly discounted row.
     public void GrantDiscount(int percentOff, string reason, int? validForPeriods, DateTimeOffset now)
     {
         if (Status == SubscriptionStatus.Cancelled)
             throw new InvalidOperationException("platform.subscription.invalid_transition");
 
-        Discount = SubscriptionDiscount.Create(percentOff, reason, validForPeriods);
+        var discount = SubscriptionDiscount.Create(percentOff, reason, validForPeriods);
+        if (discount.IsFullComp && ChargeInitiatedAt is not null)
+            throw new InvalidOperationException("platform.subscription.charge_already_in_flight");
+
+        Discount = discount;
         _domainEvents.Add(new SubscriptionDiscountGranted(Id, Subject, Discount.Value.PercentOff, Discount.Value.Reason, Discount.Value.RemainingPeriods, now));
     }
 
