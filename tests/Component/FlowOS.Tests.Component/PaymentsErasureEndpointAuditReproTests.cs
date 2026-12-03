@@ -115,6 +115,25 @@ public sealed class PaymentsErasureEndpointAuditReproTests
         Assert.Null(billed.Payment.ClientDisplayName);
     }
 
+    // #12067 — the host's own write paths (a desk payment, a comp, a pay link) bill ForCrmClient even for a linked client, so the
+    // erase also looks under the CRM-kind id: the card saved there loses its token and the ledger stops naming the person.
+    [Fact]
+    public async Task EraseEndpoint_ForALinkedClient_AlsoErasesWhatTheHostRecordedUnderTheClientId()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var client = Client.CreateLinked(Tenant, actor, "ann@example.com", "Ann Teststudent");
+        var hostRecorded = PaymentClientId.ForCrmClient(client.Id.Value);
+        var billed = BilledUnder(hostRecorded);
+
+        var status = await PostEraseAsync(client, billed, hostRecorded);
+
+        Assert.Equal(StatusCodes.Status200OK, status);
+        Assert.True(client.IsErased);
+        Assert.True(billed.Method.IsTokenErased, "the card the host saved under the client id is still chargeable");
+        Assert.Equal(string.Empty, billed.Order.Description);
+        Assert.Null(billed.Payment.ClientDisplayName);
+    }
+
     // #9009 — a retry after a completed erasure answers 200 and leaves the erased state alone. It cannot reach the rows a
     // second time: the link is gone, so the resolver now answers the CRM-kind id, under which nothing was billed.
     [Fact]
