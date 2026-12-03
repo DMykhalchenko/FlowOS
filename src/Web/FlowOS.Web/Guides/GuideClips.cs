@@ -10,6 +10,9 @@ public static class GuideClips
     public static readonly IReadOnlySet<string> Known = new HashSet<string>(StringComparer.Ordinal)
     {
         "g1-guest-books",
+        "h1-add-space",
+        "h2-rental-rules",
+        "h2-confirm-request",
     };
 
     public static string Video(string clip) => $"/media/guides/{clip}.mp4";

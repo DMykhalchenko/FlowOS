@@ -273,14 +273,15 @@ public static class GuideParser
             : throw Error(number, ":::video has one line, its caption");
     }
 
-    // :::cta learners|teachers, then two lines — the card's heading and its sentence — then :::.
+    // :::cta learners|teachers|spaces, then two lines — the card's heading and its sentence — then :::.
     private static GuideCallBlock Call(string line, List<string> body, int number)
     {
         var audience = line[CallMark.Length..].Trim() switch
         {
             "learners" => GuideAudience.Learners,
             "teachers" => GuideAudience.Teachers,
-            var other => throw Error(number, $"':::cta' is for 'learners' or 'teachers', not '{other}'"),
+            "spaces" => GuideAudience.Spaces,
+            var other => throw Error(number, $"':::cta' is for 'learners', 'teachers' or 'spaces', not '{other}'"),
         };
 
         return body.Count == 2

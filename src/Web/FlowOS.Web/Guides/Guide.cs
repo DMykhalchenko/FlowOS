@@ -27,11 +27,13 @@ public sealed record GuideClassesBlock(string City, string Group, string? Distri
 /// </summary>
 public sealed record GuideVideoBlock(string Clip, string Caption) : GuideBlock;
 
-/// <summary>Who a guide speaks to at its end (board GuideVideoStates): a learners' guide asks teachers and spaces to add their space, a guide for teachers and spaces offers to start free.</summary>
+/// <summary>Who a guide speaks to at its end (board GuideVideoStates): a learners' guide asks teachers and spaces to add their space, a guide for teachers and spaces offers to start free.
+/// <see cref="Spaces"/> is a guide for space owners (#12023): the same «Почати безкоштовно» card, leading to the space sign-up instead of the teacher's.</summary>
 public enum GuideAudience
 {
     Learners,
     Teachers,
+    Spaces,
 }
 
 /// <summary>The role card at the end of a guide (board GuideVideoStates): a kicker, the guide's own heading and sentence, and one key whose words and address follow <see cref="Audience"/>. One per guide.</summary>
