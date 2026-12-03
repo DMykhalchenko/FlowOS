@@ -55,6 +55,7 @@ public sealed class HostPaymentClientPayeeTests
         services.AddScoped<AcceptPaymentHandler>();
         services.AddScoped<HideDebtHandler>();
         services.AddScoped<DismissUnpaidOrderHandler>();
+        services.AddScoped<WriteOffRemainderHandler>();
         var circuit = new ServiceCollection();
         circuit.AddSingleton<AuthenticationStateProvider>(new FixedAuthStateProvider(Task.FromResult(new AuthenticationState(
             new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, signedIn.Value.ToString())], "test"))))));
@@ -139,6 +140,38 @@ public sealed class HostPaymentClientPayeeTests
         Assert.Equal(PaymentStatus.Accepted, rig.Pending.Status);
         Assert.NotNull(rig.Order.HostHiddenAt);
         Assert.True(rig.Order.IsVoided);
+    }
+
+    // DEC-430 (#12087) — the write-off of a remainder is the payee's too.
+    [Fact]
+    public async Task WriteOffRemainder_ByTheTeacherWhoIsThePayee_WritesOffWhatIsOwed()
+    {
+        var rig = Build(Teacher);
+
+        await rig.Client.WriteOffRemainderAsync(Hall.Value, rig.Order.Id.Value, CancellationToken.None);
+
+        await rig.Payments.Received(1).AddAsync(Arg.Is<Payment>(p => p.OrderId == rig.Order.Id && p.Kind == SettlementKind.WriteOff && p.AmountKopecks == 40000), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WriteOffRemainder_ByTheHallsHost_IsRefusedOnTheTeachersOrder_AndGoesThroughOnItsOwn(bool studioPayee)
+    {
+        var rig = Build(HallHost, studioPayee);
+
+        var write = rig.Client.WriteOffRemainderAsync(Hall.Value, rig.Order.Id.Value, CancellationToken.None);
+
+        if (studioPayee)
+        {
+            await write;
+            await rig.Payments.Received(1).AddAsync(Arg.Is<Payment>(p => p.Kind == SettlementKind.WriteOff), Arg.Any<CancellationToken>());
+        }
+        else
+        {
+            await AssertRefusedAsync(write);
+            await rig.Payments.DidNotReceive().AddAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+        }
     }
 
     private static async Task AssertRefusedAsync(Task action)
