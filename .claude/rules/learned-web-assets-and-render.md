@@ -17,6 +17,11 @@ Scoped to the files above on purpose: loaded when one of them is opened, not in 
 
 ## Entries
 
+### A new `wwwroot/js` ES module and a `<video>` pass locally and fail in CI or in the container browser
+- **Symptom:** PR #12022 red on «Lint (stylelint + eslint)»: `'import' and 'export' may appear only with 'sourceType: module'` for `guide-video.js`; the pinned headless-shell answered `canPlayType('video/mp4')` with `""` and played nothing.
+- **Cause / check:** `eslint.config.js` names every ES module in one `files` list (no autodetect): add the new file, then `npx --no-install eslint $(git ls-files '*.js')`. For media use host `google-chrome --headless=new --remote-debugging-port=<port>`; `flowos pr attach` takes ≤ 10 images and ≤ 3 MB, so send JPEG.
+- 2026-12-03 · Brushka
+
 ### A fix that renders a derived file «when missing» does not reach a copy an old generator already stored, and an `immutable` URL keeps the old bytes
 - **Symptom:** after #11935 the thumbnails still looked wrong: the old generator's copies existed, so «render when missing» never ran, and the CDN served the cached `public, immutable` bytes.
 - **Cause / check:** a regenerate-on-change needs a version in the stored key, and the URL a new query (`&r=N`). `curl -I` the variant AND a sibling variant of the same ref, read `cf-cache-status`.
