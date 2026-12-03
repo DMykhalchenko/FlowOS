@@ -25,4 +25,7 @@ internal sealed class NullWalkInPaymentClient : IWalkInPaymentClient
 
     public Task<WalkInRosterPayments> GetRosterAsync(Guid slotId, IReadOnlyList<Guid> walkInPartIds, PlatformActorId conductor, CancellationToken cancellationToken)
         => Task.FromResult(WalkInRosterPayments.None);
+
+    public Task<long?> GetOutstandingAsync(Guid slotId, ClassPaymentSubject subject, PlatformActorId actor, CancellationToken cancellationToken)
+        => Task.FromResult<long?>(null);
 }
