@@ -990,7 +990,9 @@ else
             const string stamp = "yyyyMMdd'T'HHmmss'Z'";
             var dates = Uri.EscapeDataString(
                 $"{Slot!.StartUtc.UtcDateTime.ToString(stamp, System.Globalization.CultureInfo.InvariantCulture)}/{Slot.EndUtc.UtcDateTime.ToString(stamp, System.Globalization.CultureInfo.InvariantCulture)}");
-            return $"https://calendar.google.com/calendar/render?action=TEMPLATE&text={Uri.EscapeDataString(Slot.Title)}&dates={dates}&details={Uri.EscapeDataString($"{Slot.StudioName}\n{ClassLink}")}";
+            // #12032: the place rides along as &location=, by the same rule as the .ics (StudioDirections.CalendarLocation).
+            var location = Uri.EscapeDataString(StudioDirections.CalendarLocation(Slot, _nap));
+            return $"https://calendar.google.com/calendar/render?action=TEMPLATE&text={Uri.EscapeDataString(Slot.Title)}&dates={dates}&location={location}&details={Uri.EscapeDataString($"{Slot.StudioName}\n{ClassLink}")}";
         }
     }
 

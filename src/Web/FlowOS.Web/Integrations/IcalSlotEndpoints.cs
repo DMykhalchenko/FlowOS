@@ -45,8 +45,11 @@ internal static class IcalSlotEndpoints
             personalLink = $"{siteOrigin}/b/{b}";
         }
 
+        // #12032: the file names where the class is, as the booking page's route and Google link do.
+        var nap = await schedule.GetStudioNapProfileAsync(slug, ct).ConfigureAwait(false);
+
         return Results.File(
-            System.Text.Encoding.UTF8.GetBytes(IcalSlotRenderer.Render(slot, time.GetUtcNow(), personalLink, classLink)),
+            System.Text.Encoding.UTF8.GetBytes(IcalSlotRenderer.Render(slot, time.GetUtcNow(), personalLink, classLink, nap)),
             "text/calendar; charset=utf-8",
             $"flowos-{slotId}.ics");
     }
