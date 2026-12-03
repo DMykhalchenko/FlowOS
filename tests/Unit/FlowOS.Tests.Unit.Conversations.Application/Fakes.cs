@@ -69,6 +69,9 @@ internal sealed class FakeConversationRepository : IConversationRepository
     /// <summary>When set, the NEXT save stores this conversation as the winner of the race and refuses the pending pair.</summary>
     public Conversation? WinnerOfTheNextRace { get; set; }
 
+    /// <summary>When set, the NEXT save stores this welcome first, as another delivery that won the race, and refuses the pending one on the «index».</summary>
+    public Message? WelcomeWinnerOfTheNextSave { get; set; }
+
     public int SaveCalls { get; private set; }
 
     public IReadOnlyList<Conversation> StoredConversations => _conversations;
@@ -171,6 +174,9 @@ internal sealed class FakeConversationRepository : IConversationRepository
             .Take(take)
             .ToList());
 
+    public Task<bool> HasMessageOfKindAsync(ConversationId id, MessageKind kind, CancellationToken cancellationToken) =>
+        Task.FromResult(_messages.Any(m => m.ConversationId == id && m.Kind == kind));
+
     public Task AddAsync(Conversation conversation, CancellationToken cancellationToken)
     {
         _pendingConversations.Add(conversation);
@@ -194,6 +200,20 @@ internal sealed class FakeConversationRepository : IConversationRepository
             _pendingConversations.Clear();
             _pendingMessages.Clear();
             throw new ConversationPairAlreadyExistsException();
+        }
+
+        if (WelcomeWinnerOfTheNextSave is { } welcome)
+        {
+            WelcomeWinnerOfTheNextSave = null;
+            _messages.Add(welcome);
+        }
+
+        // The unique index of the table, one welcome of each kind per thread: the whole save is refused, as the database refuses it.
+        if (_pendingMessages.Any(p => p.Kind.IsWelcome() && _messages.Any(m => m.ConversationId == p.ConversationId && m.Kind == p.Kind)))
+        {
+            _pendingConversations.Clear();
+            _pendingMessages.Clear();
+            throw new WelcomeAlreadyPostedException();
         }
 
         _conversations.AddRange(_pendingConversations);

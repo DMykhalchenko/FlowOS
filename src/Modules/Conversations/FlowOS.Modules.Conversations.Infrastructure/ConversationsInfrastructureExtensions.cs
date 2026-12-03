@@ -50,6 +50,7 @@ public static class ConversationsInfrastructureExtensions
 
         services.AddScoped<SendMessageHandler>();
         services.AddScoped<SendAsPlatformHandler>();
+        services.AddScoped<PostWelcomeHandler>();
         services.AddScoped<SupportInboxHandler>();
         services.AddScoped<SupportThreadHandler>();
         services.AddScoped<CloseSupportThreadHandler>();

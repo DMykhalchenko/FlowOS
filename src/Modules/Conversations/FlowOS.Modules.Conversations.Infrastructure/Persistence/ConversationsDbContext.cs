@@ -13,6 +13,9 @@ public sealed class ConversationsDbContext : DbContext
     /// <summary>One conversation per unordered pair, held by the database: two first sends can both pass the application's read.</summary>
     public const string PairIndexName = "ux_conversations_pair";
 
+    /// <summary>D52-X60: one welcome of each kind per thread, held by the database — an outbox consumer is delivered at least once.</summary>
+    public const string WelcomeIndexName = "ux_messages_conversation_welcome";
+
     /// <summary>One title per owner, case-insensitively, held by the database: two saves of one title can both pass the application's read.</summary>
     public const string TemplateTitleIndexName = "ux_user_message_templates_owner_title";
 
@@ -114,6 +117,8 @@ public sealed class ConversationsDbContext : DbContext
             b.Property(m => m.ContextKind).HasColumnName("context_kind").HasMaxLength(MessageContext.MaxKindLength);
             b.Property(m => m.ContextId).HasColumnName("context_id");
             b.Ignore(m => m.Context);
+            // D52-X60: stored as its name, so a value appended later never relabels a row; every row before the column is a Regular one.
+            b.Property(m => m.Kind).HasConversion<string>().HasColumnName("kind").HasMaxLength(32);
             b.Ignore(m => m.DomainEvents);
 
             // A message belongs to a conversation of this module: referential integrity, and no cascade — nothing deletes a thread.
@@ -123,6 +128,10 @@ public sealed class ConversationsDbContext : DbContext
              .IsDescending(false, true, true)
              .HasDatabaseName("ix_messages_conversation_page");
             b.HasIndex(m => m.Author).HasDatabaseName("ix_messages_author_id");
+            b.HasIndex(m => new { m.ConversationId, m.Kind })
+             .IsUnique()
+             .HasFilter("kind <> 'Regular'")
+             .HasDatabaseName(WelcomeIndexName);
         });
 
         // DEC-397 — the team chat of a space. Tenant-owned: every table carries tenant_id and every read filters by it.

@@ -291,6 +291,12 @@ namespace FlowOS.Modules.Conversations.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_redacted");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
                     b.Property<string>("OnBehalfOf")
                         .IsRequired()
                         .HasMaxLength(48)
@@ -310,6 +316,11 @@ namespace FlowOS.Modules.Conversations.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Author")
                         .HasDatabaseName("ix_messages_author_id");
+
+                    b.HasIndex("ConversationId", "Kind")
+                        .IsUnique()
+                        .HasDatabaseName("ux_messages_conversation_welcome")
+                        .HasFilter("kind <> 'Regular'");
 
                     b.HasIndex("ConversationId", "SentAt", "Id")
                         .IsDescending(false, true, true)

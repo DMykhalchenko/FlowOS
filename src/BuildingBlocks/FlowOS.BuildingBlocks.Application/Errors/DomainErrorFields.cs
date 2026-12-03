@@ -145,6 +145,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Conversations.ParticipantDeleted] = Names.General,
         [DomainErrorCodes.Conversations.InvalidParties] = Names.General,
         [DomainErrorCodes.Conversations.NotASupportThread] = Names.General,
+        [DomainErrorCodes.Conversations.WelcomeKindUnknown] = Names.General,
         [DomainErrorCodes.Gift.Invalid] = Names.General,
         [DomainErrorCodes.Gift.CodeInvalid] = Names.General,
         [DomainErrorCodes.Gift.NotFound] = Names.General,
