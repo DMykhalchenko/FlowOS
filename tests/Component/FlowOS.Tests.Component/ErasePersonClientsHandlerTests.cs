@@ -77,6 +77,25 @@ public sealed class ErasePersonClientsHandlerTests
     }
 
     [Fact]
+    public async Task TheLedgerTheHostRecordedUnderTheClientId_IsAnonymisedToo_ThoughTheClientIsLinkedToTheAccount()
+    {
+        // #12067 — the host's desk, comp and pay-link paths bill ForCrmClient whatever the link, so the erase looks under both ids.
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var space = TenantId.New();
+        var client = Client.CreateLinked(space, actor, "ann@example.com", "Ann Teststudent");
+        var hostRecorded = PaymentClientId.ForCrmClient(client.Id.Value);
+        var order = Order.Create(space, ConnectionOwner.Studio(space), hostRecorded, "booking-12067", 10000, "Хатха-йога", Now, "Ann Teststudent");
+        var payment = Payment.Create(space, order.Id, hostRecorded, "order-12067", 10000, "Хатха-йога", clientDisplayName: "Ann Teststudent");
+        var (handler, _, _, _) = Build(actor, [client], hostRecorded, order, payment);
+
+        await handler.HandleAsync(actor, CancellationToken.None);
+
+        Assert.True(client.IsErased);
+        Assert.Equal(string.Empty, order.Description);
+        Assert.Null(payment.ClientDisplayName);
+    }
+
+    [Fact]
     public async Task ARedelivery_FindsNothingLeft_AndChangesNothing()
     {
         var actor = new PlatformActorId(Guid.NewGuid());
