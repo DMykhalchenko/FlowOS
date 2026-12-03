@@ -308,6 +308,25 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         _domainEvents.Add(new WaitlistEntryRemoved(TenantId, Id, new ClientId(SubjectId), SlotId, BookingCancellationReasons.ClassCancelled, now, SubjectKind));
     }
 
+    // #12078 — the reason a queue place of a merged-away subject is closed instead of moved: the survivor already waits for, or holds, that class.
+    public const string MergedDuplicateReason = "client_merged";
+
+    // #12078 — a merge moves the retired subject's queue place, with its position and any live offer, onto the survivor, so a freed seat reaches the
+    // person and not a tombstone. Any status moves (a closed entry is the survivor's history now). The kind never changes: a client merge moves
+    // client places, an account merge actor places. A place that already points at the survivor is a no-op, so a redelivered merge changes nothing.
+    public void MoveSubjectOnMerge(BookingSubject survivor, DateTimeOffset nowUtc)
+    {
+        if (survivor.Kind != SubjectKind)
+            throw new InvalidOperationException("booking.waitlist_subject_kind_mismatch");
+
+        if (survivor.Id == SubjectId)
+            return;
+
+        var retired = SubjectId;
+        SubjectId = survivor.Id;
+        _domainEvents.Add(new WaitlistEntrySubjectReassignedOnMerge(TenantId, Id, SubjectKind, survivor.Id, retired, nowUtc));
+    }
+
     public void Remove(string reasonCode, DateTimeOffset nowUtc)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);

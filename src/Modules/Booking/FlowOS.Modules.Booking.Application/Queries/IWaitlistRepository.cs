@@ -52,6 +52,14 @@ public interface IWaitlistRepository
     // viewer's own id, never typed in. No default, for the reason FindQueuedAsync(BookingSubject) has none.
     Task<IReadOnlyList<WaitlistEntry>> GetQueuedByActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => throw new NotSupportedException("GetQueuedByActorAcrossTenantsAsync must be implemented.");
+
+    // #12078 — every entry of one subject, ANY status: what a merge moves. A client's within its studio; an actor's across tenants (a person waits
+    // in many halls). No defaults that answer «nothing», for the reason FindQueuedAsync(BookingSubject) has none.
+    Task<IReadOnlyList<WaitlistEntry>> GetAllByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
+        => throw new NotSupportedException("GetAllByClientAsync must be implemented.");
+    Task<IReadOnlyList<WaitlistEntry>> GetAllByActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        => throw new NotSupportedException("GetAllByActorAcrossTenantsAsync must be implemented.");
+
     Task<int> CountQueuedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
     Task<int> GetNextPositionAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
     Task AddAsync(WaitlistEntry entry, CancellationToken cancellationToken);
