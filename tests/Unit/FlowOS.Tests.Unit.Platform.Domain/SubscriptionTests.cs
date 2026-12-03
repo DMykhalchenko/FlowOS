@@ -1110,6 +1110,50 @@ public sealed class SubscriptionTests
     }
 
     [Fact]
+    public void GrantByOperator_WhileAChargeIsInFlight_IsRefused_AndTheCallbackStillRenews()
+    {
+        var sub = WithCard();
+        sub.Activate(Now, Now.AddMonths(1));
+        sub.BeginCharge("order-1", BillingChargePurpose.Renewal, Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.GrantByOperator(Now, "Partner from now on", null));
+
+        Assert.Equal("platform.subscription.charge_already_in_flight", ex.Message);
+        Assert.Null(sub.Discount);
+        Assert.Equal("order-1", sub.PendingChargeOrderId);
+        sub.Renew(Now, Now.AddMonths(2), Now.AddMonths(2));
+        Assert.Null(sub.ChargeInitiatedAt);
+    }
+
+    [Fact]
+    public void GrantDiscount_OfAFullComp_WhileAChargeIsInFlight_IsRefused_AndTheFailureCanStillBeRecorded()
+    {
+        var sub = WithCard();
+        sub.Activate(Now, Now.AddMonths(1));
+        sub.BeginCharge("order-1", BillingChargePurpose.Renewal, Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.GrantDiscount(100, "related party", null, Now));
+
+        Assert.Equal("platform.subscription.charge_already_in_flight", ex.Message);
+        Assert.Null(sub.Discount);
+        sub.RecordChargeFailure(Now, Dunning);
+        Assert.Null(sub.ChargeInitiatedAt);
+    }
+
+    [Fact]
+    public void GrantDiscount_OfAPartialDiscount_WhileAChargeIsInFlight_IsAllowed()
+    {
+        var sub = WithCard();
+        sub.Activate(Now, Now.AddMonths(1));
+        sub.BeginCharge("order-1", BillingChargePurpose.Renewal, Now);
+
+        sub.GrantDiscount(50, "promo", null, Now);
+
+        Assert.Equal(50, sub.Discount!.Value.PercentOff);
+        sub.Renew(Now, Now.AddMonths(2), Now.AddMonths(2));
+    }
+
+    [Fact]
     public void GrantByOperator_WithoutAReason_IsRefused_BeforeAnythingMoves()
     {
         var sub = WithCard();
