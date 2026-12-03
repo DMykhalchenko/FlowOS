@@ -18,7 +18,15 @@ public interface IActorAddressResolver
 {
     /// <summary>Null when no account holds this id, or it has no address.</summary>
     Task<string?> ResolveEmailAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The account behind this id, or null when none holds it or it was erased (DEC-303 keeps an erased row as a tombstone).
+    /// A phone-only account (DEC-156) is a live account with no email (#12039).
+    /// </summary>
+    Task<ActorAccount?> FindLiveAccountAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 }
+
+public sealed record ActorAccount(string? Email);
 
 internal sealed class IdentityActorAddressResolver : IActorAddressResolver
 {
@@ -31,5 +39,11 @@ internal sealed class IdentityActorAddressResolver : IActorAddressResolver
         // Cross-module rule: only a Web class reads Identity (see IdentityTenantHostResolver, #3142).
         var user = await _users.FindByIdAsync(actorId.Value.ToString()).ConfigureAwait(false);
         return string.IsNullOrWhiteSpace(user?.Email) ? null : user.Email;
+    }
+
+    public async Task<ActorAccount?> FindLiveAccountAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        var user = await _users.FindByIdAsync(actorId.Value.ToString()).ConfigureAwait(false);
+        return user is null || user.IsDeleted ? null : new ActorAccount(string.IsNullOrWhiteSpace(user.Email) ? null : user.Email);
     }
 }
