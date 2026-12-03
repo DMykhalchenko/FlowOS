@@ -189,6 +189,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Schedule.AlarmRequiresPlace] = Names.General,
         [DomainErrorCodes.Schedule.SlotAlreadyPaused] = Names.General,
         [DomainErrorCodes.Schedule.SlotNotOpenForPause] = Names.General,
+        [DomainErrorCodes.Schedule.SlotNotOpenable] = Names.General,
         [DomainErrorCodes.Schedule.SlotNotPaused] = Names.General,
         [DomainErrorCodes.Schedule.ResumeTimeInPast] = Names.General,
         [DomainErrorCodes.Schedule.SlotNotOpenForAlarm] = Names.General,

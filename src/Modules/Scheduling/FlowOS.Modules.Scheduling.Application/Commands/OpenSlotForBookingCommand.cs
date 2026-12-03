@@ -56,6 +56,10 @@ public sealed class OpenSlotForBookingHandler
     {
         var slot = await FindAsync(command, cancellationToken).ConfigureAwait(false);
 
+        // #12066 — an open class is already open: answered before anything below takes a hall or stamps it confidential, so a repeated open changes nothing.
+        if (slot.Status is ScheduleSlotStatus.BookingOpen)
+            return ScheduleSlotDto.From(slot);
+
         // #11695 — a draft that planned a rented hall takes it now, so every check below is made for that hall. Nothing is saved unless the class opens.
         if (slot.CreationPending && slot.PlannedLeasedHall is { } planned)
             await TakePlannedHallAsync(slot, planned, cancellationToken).ConfigureAwait(false);
