@@ -3285,7 +3285,7 @@ Email: {Email}
     <value>Тоді переносимо, оплата зберігається. Від 1 до 240.</value>
   </data>
   <data name="Wizard.Premises.AlarmNote" xml:space="preserve">
-    <value>Правило бачать учні до запису. Під час тривоги всі записані отримують сповіщення з маршрутом до укриття.</value>
+    <value>Правило бачать учні до запису. Під час тривоги записані бачать у застосунку тиху плашку зі станом заняття й маршрутом до укриття — без сповіщень і звуку.</value>
   </data>
   <data name="Wizard.Premises.Nearby" xml:space="preserve">
     <value>Поруч</value>
