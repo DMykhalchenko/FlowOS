@@ -183,7 +183,7 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
         ArgumentException.ThrowIfNullOrWhiteSpace(providerMessageId);
 
         if (!_processedAttemptKeys.Add(attemptKey)) return false;
-        if (Status == NotificationDeliveryStatus.Sent) return false;
+        if (IsDeliveryClosed) return false;
 
         Status = NotificationDeliveryStatus.Sent;
         DeliveredAtUtc = deliveredAtUtc;
@@ -210,7 +210,7 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
         if (!_processedAttemptKeys.Add(attemptKey)) return false;
         // Undeliverable is terminal (#8683): there was never an address to retry against, and a Failed
         // row with WillRetry would be picked up by GetDueForDeliveryAsync again.
-        if (Status is NotificationDeliveryStatus.Sent or NotificationDeliveryStatus.Undeliverable) return false;
+        if (IsDeliveryClosed) return false;
 
         Status = NotificationDeliveryStatus.Failed;
         FailedAtUtc = failedAtUtc;
@@ -240,7 +240,7 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
 
         if (!_processedAttemptKeys.Add(attemptKey)) return false;
-        if (Status == NotificationDeliveryStatus.Sent) return false;
+        if (IsDeliveryClosed) return false;
 
         Status = NotificationDeliveryStatus.Undeliverable;
         FailedAtUtc = occurredAtUtc;
@@ -404,6 +404,14 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
     }
 
     public bool IsErased => RecipientRef.StartsWith(ErasedRecipientPrefix, StringComparison.Ordinal);
+
+    // #12074 — a delivery that is over stays over: Sent and Undeliverable are terminal, a row an operator discarded has left the
+    // list, and an erased row must raise nothing more about a person. A late provider confirmation or a retry of the dispatcher
+    // finds one of these and changes nothing — the same set RequireOperatorActionable refuses.
+    private bool IsDeliveryClosed =>
+        Status is NotificationDeliveryStatus.Sent or NotificationDeliveryStatus.Undeliverable
+        || DiscardedAtUtc is not null
+        || IsErased;
 
     public void MarkRead(DateTimeOffset readAtUtc)
     {
