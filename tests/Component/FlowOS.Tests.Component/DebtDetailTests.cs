@@ -141,6 +141,73 @@ public sealed class DebtDetailTests : FlowOSTestContext
         Assert.DoesNotContain("payment.order_has_settlements", cut.Markup, StringComparison.Ordinal);
     }
 
+    // #12087 (DEC-430, board DebtDetailPartly) — once money is taken «Скасувати борг» gives its place to a NEUTRAL «Списати»; an unpaid order keeps the rose cancel and has no write-off.
+    [Fact]
+    public void PartiallySettled_OffersANeutralWriteOff_InPlaceOfTheCancel()
+    {
+        RenderDetail(new FakeHostPaymentClient(), item: PartialDebtItem());
+        var keys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+
+        Assert.Contains(keys, k => k.IconName == "hryvnia-off" && k.Kind == DockKeyKind.Default && k.Enabled && k.Label == AdminText.Get("Payments.DebtWriteOff"));
+        Assert.DoesNotContain(keys, k => k.IconName == "cancel");
+        Assert.Equal(["visibility_off", "send", "hryvnia-off", "check"], keys.Where(k => k.Role != DockRoles.Exit).Select(k => k.IconName));
+    }
+
+    [Fact]
+    public void WhollyUnsettled_HasNoWriteOff()
+    {
+        RenderDetail(new FakeHostPaymentClient());
+
+        Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "hryvnia-off");
+    }
+
+    // Board DebtWriteOff: «Списати» only OPENS the step — what is still owed, of what total, and what stays; nothing is written off until the step's own key «Списати 500 ₴».
+    [Fact]
+    public async Task WriteOff_OpensItsStep_AndWritesOffOnlyAfterItsKey_ThenTheFeedDropsTheRow()
+    {
+        var recorded = false;
+        var paymentClient = new FakeHostPaymentClient();
+        var item = PartialDebtItem();
+        var cut = RenderDetail(paymentClient, item: item, onRecorded: () => recorded = true);
+
+        var open = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "hryvnia-off");
+        await cut.InvokeAsync(() => open.OnClick.InvokeAsync());
+
+        Assert.Contains(AdminText.Get("Payments.DebtWriteOffTitle"), cut.Find(".fcs-question").TextContent, StringComparison.Ordinal);
+        Assert.Contains($"{AdminMoneyDisplay.Format(50000)} more of {AdminMoneyDisplay.Format(90000)}", cut.Find(".fcs-facts").TextContent, StringComparison.Ordinal);
+        Assert.Contains(AdminMoneyDisplay.Format(40000), cut.Find(".fcs-consequences").TextContent, StringComparison.Ordinal);
+        Assert.Null(paymentClient.WrittenOffOrder);
+        Assert.False(recorded);
+
+        var confirm = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "hryvnia-off");
+        Assert.Equal(DockKeyKind.Danger, confirm.Kind);
+        Assert.Contains(AdminMoneyDisplay.Format(50000), confirm.Label, StringComparison.Ordinal);
+        await cut.InvokeAsync(() => confirm.OnClick.InvokeAsync());
+
+        Assert.Equal(item.Debt.OrderId, paymentClient.WrittenOffOrder);
+        Assert.Null(paymentClient.DismissedOrder);
+        Assert.False(paymentClient.RecordOfflineCalled);
+        Assert.True(recorded);
+    }
+
+    // A payment still in flight (DEC-150): the step says why in words and stays; the row stays on the feed.
+    [Fact]
+    public async Task WriteOff_WhenACheckoutIsStillOpen_TheStepSaysWhy_AndTheRowStays()
+    {
+        var recorded = false;
+        var paymentClient = new FakeHostPaymentClient(writeOffException: new InvalidOperationException("payment.checkout_still_open"));
+        var cut = RenderDetail(paymentClient, item: PartialDebtItem(), onRecorded: () => recorded = true);
+
+        var open = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "hryvnia-off");
+        await cut.InvokeAsync(() => open.OnClick.InvokeAsync());
+        var confirm = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "hryvnia-off");
+        await cut.InvokeAsync(() => confirm.OnClick.InvokeAsync());
+
+        Assert.False(recorded);
+        Assert.NotEmpty(cut.FindAll(".fcs .flow-inline-message-error"));
+        Assert.DoesNotContain("payment.checkout_still_open", cut.Markup, StringComparison.Ordinal);
+    }
+
     // The DoD line: "the partial case offers «Записати» for what is still owed".
     [Fact]
     public void PartiallySettled_ShowsAlreadySettledRow_AndMethodRadiogroup_AndRecordKeyDisabledUntilChosen()
@@ -288,8 +355,18 @@ public sealed class DebtDetailTests : FlowOSTestContext
         Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.NewGuid(), "Абонемент 8 занять",
         90000, 40000, 50000, DateTimeOffset.UtcNow, "Ірина Левченко", HasSettlementInFlight: false));
 
-    private sealed class FakeHostPaymentClient(Exception? recordException = null, Exception? dismissException = null) : IHostPaymentClient
+    private sealed class FakeHostPaymentClient(Exception? recordException = null, Exception? dismissException = null, Exception? writeOffException = null) : IHostPaymentClient
     {
+        // #12087 — «Списати» remembers the order it was asked to write off.
+        public Guid? WrittenOffOrder { get; private set; }
+
+        public Task WriteOffRemainderAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken)
+        {
+            WrittenOffOrder = orderId;
+            if (writeOffException is not null) throw writeOffException;
+            return Task.CompletedTask;
+        }
+
         // #9386 — «Прибрати» hides, «Скасувати борг» voids; each remembers which order it was asked about.
         public Guid? HiddenOrder { get; private set; }
         public Guid? DismissedOrder { get; private set; }

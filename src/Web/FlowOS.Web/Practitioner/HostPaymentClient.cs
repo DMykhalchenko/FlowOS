@@ -218,6 +218,9 @@ public interface IHostPaymentClient
     // payment.checkout_still_open while an attempt can still settle, payment.order_already_settled when nothing is owed. A default so a test double stays valid.
     Task WriteOffRemainderAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+    // #12087 (D52-X61) — the same write-off from the feed's sheet, which knows the booking's subject reference rather than the order. A default so a test double stays valid.
+    Task WriteOffRemainderOfSubjectAsync(Guid tenantId, string subjectRef, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     // #5883 — records a refund the host has already returned away from FlowOS (cash at the studio) against
     // an over-settled ORDER. No provider call; the ledger reads the refund and the credit disappears.
     Task RecordRefundAsync(Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId, CancellationToken cancellationToken);
@@ -849,6 +852,26 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var handler = scope.ServiceProvider.GetRequiredService<WriteOffRemainderHandler>();
         await handler.HandleAsync(
             new WriteOffRemainderCommand(tenant, acting, new OrderId(orderId), await ConfirmingActorAsync().ConfigureAwait(false)),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task WriteOffRemainderOfSubjectAsync(Guid tenantId, string subjectRef, CancellationToken cancellationToken)
+    {
+        var tenant = new TenantId(tenantId);
+        // The order and its payee are read in a scope of their own, before the handler's lock (as RemindAsync); the handler reads the order again under it.
+        OrderId orderId;
+        ConnectionOwner acting;
+        await using (var read = _scopeFactory.CreateAsyncScope())
+        {
+            var order = await read.ServiceProvider.GetRequiredService<IOrderRepository>().FindBySubjectRefAsync(tenant, subjectRef, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.OrderNotFound);
+            orderId = order.Id;
+            acting = PractitionerMoney.ActingParty(tenant, order, await ConfirmingActorAsync().ConfigureAwait(false));
+        }
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<WriteOffRemainderHandler>().HandleAsync(
+            new WriteOffRemainderCommand(tenant, acting, orderId, await ConfirmingActorAsync().ConfigureAwait(false)),
             cancellationToken).ConfigureAwait(false);
     }
 
