@@ -92,6 +92,45 @@ public sealed class PayLinkSheetTests : FlowOSTestContext
         Assert.True(cut.FindAll("button.plk-key").Single(b => b.GetAttribute("aria-label") == "Create").HasAttribute("disabled"));
     }
 
+    // #12056 — a discounted first class: the booking's order owes 300 of a 500 class, and the sum is that, not the price.
+    [Fact]
+    public void FromAStudentsCard_PickingAClassTheirBookingOwesLessFor_FillsWhatIsOwed()
+    {
+        var occ = Occ("Хатха", 2, 50000);
+        _links.GetOwedForClassAsync(Tenant, Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), _clientId, occ.SlotId, Arg.Any<CancellationToken>()).Returns(30000L);
+        var cut = RenderSheet(_clientId, occ);
+        cut.WaitForAssertion(() => Assert.Contains("Ірина Шевчук", cut.Find("[data-testid=pay-link-whom]").TextContent));
+
+        cut.Find("[data-testid=pay-link-class]").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("300", cut.FindAll("input").Last().GetAttribute("value")));
+    }
+
+    // #12056 — the class first, then the person: the sum follows the person picked, and goes back to the price for one whose booking owes nothing yet.
+    [Fact]
+    public async Task PickingThePersonAfterTheClass_FillsWhatTheirBookingOwes_AndAnotherPersonGetsThePriceBack()
+    {
+        var occ = Occ("Хатха", 2, 50000);
+        var other = new ClientDto(Guid.NewGuid(), "Олег", "Бондар", null, null, "Active", true, false);
+        _links.GetOwedForClassAsync(Tenant, Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), _clientId, occ.SlotId, Arg.Any<CancellationToken>()).Returns(30000L);
+        var cut = RenderSheet(null, occ);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=pay-link-class]")));
+        cut.Find("[data-testid=pay-link-class]").Click();
+        Assert.Contains("500", cut.FindAll("input").Last().GetAttribute("value"));
+
+        cut.Find("[data-testid=pay-link-whom]").Click();
+        var picker = cut.FindComponent<FlowClientPicker>();
+        await cut.InvokeAsync(() => picker.Instance.SelectedChanged.InvokeAsync(new ClientDto(_clientId, "Ірина", "Шевчук", null, null, "Active", true, false)));
+
+        cut.WaitForAssertion(() => Assert.Contains("300", cut.FindAll("input").Last().GetAttribute("value")));
+
+        cut.Find("[data-testid=pay-link-whom]").Click();
+        picker = cut.FindComponent<FlowClientPicker>();
+        await cut.InvokeAsync(() => picker.Instance.SelectedChanged.InvokeAsync(other));
+
+        cut.WaitForAssertion(() => Assert.Contains("500", cut.FindAll("input").Last().GetAttribute("value")));
+    }
+
     [Fact]
     public void FromAStudentsCard_WhoPaysIsAlreadyChosen_AndTheKeyIsLive()
     {
