@@ -25,7 +25,8 @@ public sealed class Message : IHasDomainEvents
         ConversationParty onBehalfOf,
         MessageText text,
         DateTimeOffset sentAt,
-        MessageContext? context)
+        MessageContext? context,
+        MessageKind kind)
     {
         Id = id;
         ConversationId = conversationId;
@@ -35,6 +36,7 @@ public sealed class Message : IHasDomainEvents
         SentAt = sentAt;
         ContextKind = context?.Kind;
         ContextId = context?.Id;
+        Kind = kind;
     }
 
     public MessageId Id { get; private set; }
@@ -51,6 +53,9 @@ public sealed class Message : IHasDomainEvents
     /// make sense.
     /// </summary>
     public bool IsRedacted { get; private set; }
+
+    /// <summary>A welcome is the founder's, posted for a new person (D52-X60); every other message is <see cref="MessageKind.Regular"/>.</summary>
+    public MessageKind Kind { get; private set; }
 
     // What the message is about (D24-C1): two columns, both set or both null. Stored as given and never resolved here.
     public string? ContextKind { get; private set; }
@@ -83,10 +88,11 @@ public sealed class Message : IHasDomainEvents
         ConversationParty recipient,
         MessageText text,
         DateTimeOffset sentAt,
-        MessageContext? context = null)
+        MessageContext? context = null,
+        MessageKind kind = MessageKind.Regular)
     {
-        var message = new Message(MessageId.New(), conversationId, author, onBehalfOf, text, sentAt, context);
-        message._domainEvents.Add(new MessageSent(conversationId, message.Id, author, onBehalfOf, recipient, sentAt, context));
+        var message = new Message(MessageId.New(), conversationId, author, onBehalfOf, text, sentAt, context, kind);
+        message._domainEvents.Add(new MessageSent(conversationId, message.Id, author, onBehalfOf, recipient, sentAt, context, kind));
         return message;
     }
 }

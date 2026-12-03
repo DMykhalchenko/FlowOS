@@ -78,6 +78,9 @@ public interface IConversationRepository
     /// <summary>A page of the messages a person AUTHORED (on behalf of anyone), oldest first — what that person may take with them.</summary>
     Task<IReadOnlyList<Message>> GetMessagesByAuthorAsync(PlatformActorId author, int skip, int take, CancellationToken cancellationToken);
 
+    /// <summary>Whether the conversation holds a message of this kind — the welcome's «once per thread and kind» (D52-X60).</summary>
+    Task<bool> HasMessageOfKindAsync(ConversationId id, MessageKind kind, CancellationToken cancellationToken);
+
     Task AddAsync(Conversation conversation, CancellationToken cancellationToken);
 
     Task AddMessageAsync(Message message, CancellationToken cancellationToken);
@@ -89,7 +92,8 @@ public interface IConversationRepository
     /// caller can read the winner and send into it. Dropping only the entities would leave those outbox rows tracked as added,
     /// and the retry's successful save would write a phantom <c>ConversationStarted</c> and <c>MessageSent</c> for things that
     /// never existed. Detach exactly the delta this save added (a snapshot of the added entries taken before it), not every
-    /// added entry: the scoped context is shared by other components in a circuit.
+    /// added entry: the scoped context is shared by other components in a circuit. A second welcome of one kind in one thread is
+    /// discarded the same way and throws <see cref="WelcomeAlreadyPostedException"/> (D52-X60).
     /// </summary>
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

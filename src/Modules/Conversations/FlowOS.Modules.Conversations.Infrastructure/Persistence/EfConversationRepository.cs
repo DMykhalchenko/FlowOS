@@ -237,7 +237,7 @@ public sealed class EfConversationRepository : IConversationRepository
             await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             _pending.Clear();
         }
-        catch (DbUpdateException ex) when (IsPairViolation(ex))
+        catch (DbUpdateException ex) when (IsPairViolation(ex) || IsWelcomeViolation(ex))
         {
             foreach (var entry in _db.ChangeTracker.Entries()
                          .Where(e => e.State == EntityState.Added && !before.Contains(e.Entity))
@@ -251,11 +251,20 @@ public sealed class EfConversationRepository : IConversationRepository
                 _db.Entry(entity).State = EntityState.Detached;
             _pending.Clear();
 
+            if (IsWelcomeViolation(ex))
+                throw new WelcomeAlreadyPostedException();
             throw new ConversationPairAlreadyExistsException();
         }
     }
 
+    public Task<bool> HasMessageOfKindAsync(ConversationId id, MessageKind kind, CancellationToken cancellationToken) =>
+        _db.Messages.AnyAsync(m => m.ConversationId == id && m.Kind == kind, cancellationToken);
+
     private static bool IsPairViolation(DbUpdateException ex) =>
         ex.InnerException is PostgresException { SqlState: UniqueViolation } pg
         && pg.ConstraintName == ConversationsDbContext.PairIndexName;
+
+    private static bool IsWelcomeViolation(DbUpdateException ex) =>
+        ex.InnerException is PostgresException { SqlState: UniqueViolation } pg
+        && pg.ConstraintName == ConversationsDbContext.WelcomeIndexName;
 }
