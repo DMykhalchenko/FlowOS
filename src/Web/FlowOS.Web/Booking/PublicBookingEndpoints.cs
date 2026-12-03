@@ -111,6 +111,7 @@ internal static class PublicBookingEndpoints
             CreateBookingHandler bookingHandler,
             IsActorSlotInstructorHandler isSlotInstructor,
             UsableMembershipLookup usableMembership,
+            TrialEligibilityLookup trials,
             ActorPhoneConfirmationLookup phoneConfirmation,
             IStudentClient studentClient,
             IPractitionerClient practitionerClient,
@@ -183,6 +184,11 @@ internal static class PublicBookingEndpoints
                 var membershipId = await usableMembership
                     .FindForAsync(tenant.Id, crmClientId.Value, slotId, ct).ConfigureAwait(false);
 
+                // #12059 — a newcomer is booked at the first-class price, as on the storefront page: the order is written from the
+                // booking's trial facts, and the checkout below charges the order.
+                var eventType = slot.EventType.ToString();
+                var trial = await trials.ResolveAsync(tenant.Id, crmClientId.Value, slot.Discipline, slot.PriceKopecks, eventType, ct).ConfigureAwait(false);
+
                 var booking = await bookingHandler.HandleAsync(
                     new CreateBookingCommand(
                         tenant.Id,
@@ -201,6 +207,10 @@ internal static class PublicBookingEndpoints
                         SlotIsConfidential: slot.IsConfidential,
                         BookedThrough: FlowOS.Modules.Booking.Domain.ValueObjects.BookedThrough.PublicPage,
                         MembershipId: membershipId,
+                        TrialRequested: trial.TrialApplies,
+                        SlotIsRegularClass: TrialEligibilityLookup.IsRegularClass(eventType),
+                        HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
+                        TrialIsDiscounted: trial.IsDiscounted,
                         // #3745 — the launch gate, checked again here even though a gated tenant already
                         // 404s on GET /slots/{id} above: this POST is a door of its own, and the aggregate
                         // guard is the one lock a caller cannot forget to check.

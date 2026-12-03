@@ -14,7 +14,9 @@ namespace FlowOS.Web.Booking;
 // #11767, #11776 — OwnedByPractitioner and Confidential ride along: on a teacher's class the actor route holds, the studio books no client (DEC-276).
 // #6767 — IsIndividual rides along: the waitlist boundary refuses an individual slot, and Booking cannot ask
 // Scheduling, so the host resolves it here from the aggregate rather than trusting a request body.
-public readonly record struct SlotBookingFacts(DateTimeOffset StartUtc, bool IsBookingOpen, bool IsIndividual = false, FlowOS.BuildingBlocks.Domain.Online.ClassFormat Format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, bool OwnedByPractitioner = false, bool Confidential = false)
+// #12059 — Discipline, PriceKopecks and EventType ride along: a host door asks TrialEligibilityLookup about the slot like every other door.
+public readonly record struct SlotBookingFacts(DateTimeOffset StartUtc, bool IsBookingOpen, bool IsIndividual = false, FlowOS.BuildingBlocks.Domain.Online.ClassFormat Format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, bool OwnedByPractitioner = false, bool Confidential = false,
+    string? Discipline = null, long? PriceKopecks = null, string? EventType = null)
 {
     // The studio's own doors ask this of a slot read under its tenant, which is therefore a class held in its space.
     public bool IsClosedToTheStudio(IReleaseFlagGate flags) => ActorSlotBooker.IsActorRouteOfHallClass(OwnedByPractitioner, Confidential, flags);
@@ -71,6 +73,7 @@ public sealed class SlotStartLookup
         return slot is null || slot.TimeRange is null
             ? null
             : new SlotBookingFacts(slot.ScheduledRange.StartUtc, slot.Status == ScheduleSlotStatus.BookingOpen,
-                slot.EventType == ScheduleEventType.Individual, slot.Format, slot.Owner.Kind == SlotOwnerKind.Practitioner, slot.IsConfidential);
+                slot.EventType == ScheduleEventType.Individual, slot.Format, slot.Owner.Kind == SlotOwnerKind.Practitioner, slot.IsConfidential,
+                slot.Discipline, slot.PriceKopecks, slot.EventType.ToString());
     }
 }

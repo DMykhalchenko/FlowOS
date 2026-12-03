@@ -105,6 +105,10 @@ public readonly record struct BookingPaymentFlowResult(BookingPayFlow Flow, Book
 //   settled off-screen), and `RescheduleClient` (a MOVE, not a new sale — the money rides the original
 //   order and a second charge is exactly what ADR-0017 / #3443 exist to prevent). The seeding scenarios
 //   under `FlowOS.Web.Seeding` are fixtures, not doors.
+//
+//   WHAT IS OWED is the same on every door: a newcomer's booking asks `TrialEligibilityLookup`, so its order is the first-class price.
+//   The bot, the public POST and both host doors did not ask until #12059 (owner 03.12 for the host doors): a host who took the
+//   first-class amount at the desk left the rest of the class price owed.
 
 public static class BookingPaymentFlowResolver
 {
