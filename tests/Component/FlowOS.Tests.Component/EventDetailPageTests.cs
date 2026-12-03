@@ -124,14 +124,16 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         new(Guid.NewGuid(), tenantId, slotId, Upcoming.AddHours(-20));
 
     private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, Guid Offer) RenderOffered(
-        long? price = 35_000, bool registerFails = false, bool classStarted = false, bool hasMembership = false)
+        long? price = 35_000, bool registerFails = false, bool classStarted = false, bool hasMembership = false,
+        bool trialEligible = false, bool trialDiscounted = false, long? trialPrice = null)
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         var offer = AnOffer(id, tenantId);
         var start = classStarted ? new DateTimeOffset(2020, 1, 1, 10, 0, 0, TimeSpan.Zero) : Upcoming;
         UseClient(new EventDetailViewModel(id, "Mat Pilates", start, start.AddHours(1), "My Studio", tenantId, "Катерина", null, 8, 4, "BookingOpen", null, price),
-            hasMembership: hasMembership, myOffer: offer);
+            hasMembership: hasMembership, myOffer: offer, trialEligible: trialEligible, trialIsDiscounted: trialDiscounted,
+            trialDiscountedPriceKopecks: trialPrice);
         // The client is resolved when the page renders, so what the booking will answer is set after it.
         var cut = RenderAs(id, StudentUser(Guid.NewGuid()));
         if (registerFails)
@@ -255,6 +257,25 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().AllKeys().Single(k => k.Label == "Take the seat").OnClick.InvokeAsync());
         cut.WaitForAssertion(() => Assert.True(_fake!.Registered));
         Assert.Equal(BookingPayTiming.PayAfter, _fake!.RegisteredTiming);
+    }
+
+    // #12055 — a newcomer whose first class here is discounted takes the seat at that figure (the dock asks for the trial and the
+    // order is written at it), so the ways to pay name it, not the class price.
+    [Fact]
+    public void TheWaysToPay_OfANewcomerWithADiscountedFirstClass_NameTheFirstClassPrice()
+    {
+        var (cut, _) = RenderOffered(price: 50_000, trialEligible: true, trialDiscounted: true, trialPrice: 30_000);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shs-row--choice")));
+
+        cut.Find(".shs-row--choice").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pw-way")));
+        foreach (var way in cut.FindAll(".pw-way"))
+        {
+            var text = way.TextContent.Replace("\u00A0", " ");
+            Assert.Contains("300", text);
+            Assert.DoesNotContain("500", text);
+        }
     }
 
     [Fact]
@@ -5231,6 +5252,23 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ffd-dot, .ev-where, .ev-hero"));
     }
 
+    // #12055 — a follower who has never been to the space books their first class at its discounted figure, so the price row names it.
+    [Fact]
+    public void AFollower_EligibleForADiscountedFirstClass_SeesTheFirstClassPrice()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 9, "BookingOpen", "Зал 2", 50000),
+            trialEligible: true, trialIsDiscounted: true, trialDiscountedPriceKopecks: 30000);
+        UseFollowerDetail(FollowsOnly);
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".efv")));
+        var text = cut.Find(".efv").TextContent.Replace("\u00A0", " ");
+        Assert.Contains("300", text);
+        Assert.DoesNotContain("500", text);
+    }
+
     // #9212 — the class description reaches the follower's view too; without one the view draws no paragraph.
     [Theory]
     [InlineData("Спокійна практика на глибоке розслаблення.", true)]
@@ -9467,13 +9505,15 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // ── #10655 (board EventQueue, owner 17.11) — the sheet of a student who WAITS for the class.
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderQueued(
-        long? price = 30000, bool telegram = false, string push = "default", FlowOS.Web.Booking.MembershipVisitsLeft? membership = null)
+        long? price = 30000, bool telegram = false, string push = "default", FlowOS.Web.Booking.MembershipVisitsLeft? membership = null,
+        bool trialEligible = false, bool trialDiscounted = false, long? trialPrice = null)
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(
             new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", tenantId, "Марія", Guid.NewGuid(), 1, 1, "BookingOpen", "Світлий зал", price),
-            myQueueEntry: new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), tenantId, "Простір Дихання", id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), 2));
+            myQueueEntry: new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), tenantId, "Простір Дихання", id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), 2),
+            trialEligible: trialEligible, trialIsDiscounted: trialDiscounted, trialDiscountedPriceKopecks: trialPrice);
         var connect = Substitute.For<FlowOS.Web.Telegram.ITelegramConnectClient>();
         connect.GetAsync(tenantId, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new FlowOS.Web.Telegram.TelegramConnectionDto(telegram, null));
         Services.AddScoped(_ => connect);
@@ -9496,6 +9536,27 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-where, .ev-hero, .esv"));
         var dock = Services.GetRequiredService<ShellDockState>();
         Assert.Contains(dock.AllKeys(), k => k.Label == "Leave the queue");
+    }
+
+    // #12055 — the queue line names what the seat will cost THIS person: their discounted first class, or nothing for a free one.
+    [Fact]
+    public void TheQueueSheet_OfANewcomerWithADiscountedFirstClass_NamesTheFirstClassPrice()
+    {
+        var cut = RenderQueued(price: 50_000, trialEligible: true, trialDiscounted: true, trialPrice: 30_000);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eqv")));
+        var pay = cut.Find("[data-testid=eqv-pay]").TextContent.Replace("\u00A0", " ");
+        Assert.Contains("When you take the place — 300", pay);
+        Assert.DoesNotContain("500", pay);
+    }
+
+    [Fact]
+    public void TheQueueSheet_OfANewcomerWithAFreeFirstClass_SaysNothingIsCharged()
+    {
+        var cut = RenderQueued(price: 50_000, trialEligible: true);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eqv")));
+        Assert.Equal("While you wait nothing is charged.", cut.Find("[data-testid=eqv-pay]").TextContent);
     }
 
     [Fact]

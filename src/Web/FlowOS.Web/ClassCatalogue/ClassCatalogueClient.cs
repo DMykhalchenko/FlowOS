@@ -128,8 +128,11 @@ internal sealed class ClassCatalogueClient(
 
     // #11986 — the trial price a catalogue row shows: only where it applies, an ordinary class, one-off or recurring
     // (TrialEligibilityLookup.IsRegularClass); null when the studio's policy is off or the event is a masterclass or an individual session.
+    // #12055 — and exactly as the booking gets it: never on a free or unpriced class or one without a discipline (the lookup offers
+    // no trial there), and never above the class price (the order is written at the lower of the two).
     internal static long? TrialLabelKopecks(PublicSlotDto slot, TrialClassPolicyResult? trial)
         => FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(slot.EventType) && trial is { Enabled: true }
-            ? (trial.DiscountedPriceKopecks is > 0 ? trial.DiscountedPriceKopecks : 0)
+           && slot.PriceKopecks is { } price && price > 0 && !string.IsNullOrEmpty(slot.Discipline)
+            ? (trial.DiscountedPriceKopecks is { } discounted && discounted > 0 ? Math.Min(discounted, price) : 0)
             : null;
 }

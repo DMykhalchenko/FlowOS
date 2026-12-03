@@ -116,7 +116,7 @@
                            TeacherAvatarRef="@_model.TeacherAvatarRef"
                            TeacherProfileSlug="@_model.InstructorProfileSlug"
                            HasSpots="@(_model.Capacity > _model.Booked)"
-                           PriceKopecks="@_model.PriceKopecks"
+                           PriceKopecks="@NewcomerPriceKopecks"
                            FollowedIsTeacher="@_followedIsTeacher"
                            Busy="@_busy"
                            Notice="@_notice"
@@ -177,7 +177,7 @@
                         HallName="@_model.HallName" IsOnline="@_model.IsOnline"
                         Place="@queued.Place"
                         PushAllowed="@_queuePushAllowed" TelegramConnected="@_queueTelegramConnected"
-                        PriceKopecks="@_model.PriceKopecks" MembershipLeft="@_queueMembershipLeft" />
+                        PriceKopecks="@NewcomerPriceKopecks" MembershipLeft="@_queueMembershipLeft" />
     }
     else if (StudentViewShown)
     {
@@ -2097,6 +2097,13 @@ else if (payOptions.Length == 1)
         : _myBookingIsTrial && _myBookingId is not null ? _paymentState?.OrderAmountDueKopecks
         : _trialEligible ? _trialDiscountedPriceKopecks
         : null;
+    // #12055 — what a seat taken from here costs THIS viewer before they hold one: the studio's first class when they are eligible
+    // for it (free, or the discounted figure), the class price otherwise. The follower view, the queue line and the offer's pay ways
+    // name this figure, because the booking the dock writes asks for the trial and its order is written at it.
+    private long? NewcomerPriceKopecks => _model?.PriceKopecks is not { } price ? null
+        : price > 0 && _trialEligible && !_trialIsDiscounted ? 0
+        : _trialEligible && _trialIsDiscounted && _trialDiscountedPriceKopecks is { } discounted ? Math.Min(discounted, price)
+        : price;
     private string _email = string.Empty;
 
     // Host/owner edit gate (#2173): the current user is a Host and the resolved tenant matches the slot's
@@ -5270,7 +5277,7 @@ else if (payOptions.Length == 1)
     {
         get
         {
-            var sum = PublicPriceDisplay.Format(_model?.PriceKopecks ?? 0);
+            var sum = NewcomerPriceKopecks is { } owed && owed > 0 ? PublicPriceDisplay.Format(owed) : Localizer["Detail.Free"].Value;
             return [.. PayTimings.Select(t => new PayWaySheet.PayWay(OfferWayKey(t.Timing), t.Label, sum))];
         }
     }

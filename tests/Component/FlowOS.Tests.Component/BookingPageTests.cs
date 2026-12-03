@@ -2552,6 +2552,51 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".bk-pay-status"));
     }
 
+    // #12055 — prod 2026-12-03: a held trial seat (order 300, class 500) came back to the pay step and read «Сплатіть 500 ₴».
+    // The held-seat path opens its checkout before the trial is read, and the pay step re-derived its figure from the slot.
+    // It names what the checkout charges: what the order owes.
+    [Fact]
+    public void LandedWithBooked_OwingTheTrialAmount_ThePayStepNamesTheOwedAmount_NotTheClassPrice()
+    {
+        var bookingId = Guid.NewGuid();
+        var eventDetail = Substitute.For<IEventDetailClient>();
+        eventDetail.GetMyBookingIdAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns((Guid?)bookingId);
+        eventDetail.GetBookingPaymentStateAsync(SlotId, bookingId, Arg.Any<CancellationToken>())
+            .Returns(new BookingPaymentState(BookingPayFlow.OnlineRequired, DiscountedPriceKopecks, CanPay: true, HasOutstandingDebt: true, OrderAmountDueKopecks: DiscountedPriceKopecks));
+        eventDetail.InitiateBookingPaymentAsync(
+                SlotId, bookingId, Arg.Any<PlatformActorId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new OnlineCheckoutResult(PaymentProvider.Monobank, Guid.NewGuid(), null, null, "https://pay.example/invoice"));
+        var owed = PublicPriceDisplay.Format(DiscountedPriceKopecks);
+        var classPrice = PublicPriceDisplay.Format(FullPriceKopecks);
+
+        var cut = RenderLandedWithBooked(bookingId, eventDetail);
+
+        cut.WaitForAssertion(() => Assert.Contains(owed, cut.Find(".bk-pay-prompt").TextContent, StringComparison.Ordinal));
+        Assert.DoesNotContain(classPrice, cut.Find(".bk-pay-prompt").TextContent, StringComparison.Ordinal);
+        Assert.Contains(owed, cut.Find("a.bk-confirm-btn").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain(classPrice, cut.Find("a.bk-confirm-btn").TextContent, StringComparison.Ordinal);
+    }
+
+    // #12055 — the same figure on the LiqPay key, the other provider branch of the pay step.
+    [Fact]
+    public void LandedWithBooked_OwingTheTrialAmount_TheLiqPayKeyNamesTheOwedAmount()
+    {
+        var bookingId = Guid.NewGuid();
+        var eventDetail = Substitute.For<IEventDetailClient>();
+        eventDetail.GetMyBookingIdAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns((Guid?)bookingId);
+        eventDetail.GetBookingPaymentStateAsync(SlotId, bookingId, Arg.Any<CancellationToken>())
+            .Returns(new BookingPaymentState(BookingPayFlow.OnlineRequired, DiscountedPriceKopecks, CanPay: true, HasOutstandingDebt: true, OrderAmountDueKopecks: DiscountedPriceKopecks));
+        eventDetail.InitiateBookingPaymentAsync(
+                SlotId, bookingId, Arg.Any<PlatformActorId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new OnlineCheckoutResult(PaymentProvider.LiqPay, Guid.NewGuid(), "data", "signature", null));
+
+        var cut = RenderLandedWithBooked(bookingId, eventDetail);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.bk-confirm-btn")));
+        Assert.Contains(PublicPriceDisplay.Format(DiscountedPriceKopecks), cut.Find("button.bk-confirm-btn").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain(PublicPriceDisplay.Format(FullPriceKopecks), cut.Find("button.bk-confirm-btn").TextContent, StringComparison.Ordinal);
+    }
+
     // #6903 — opening a checkout writes a Pending payment, and the prerender runs OnParametersSetAsync before
     // the circuit's own pass does. A checkout opened by the prerender made the circuit's pass read that row as
     // a return from the provider and swap the pay button for «платіж обробляється»: the button flashed and went.
