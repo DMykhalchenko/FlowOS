@@ -54,6 +54,23 @@ public sealed class GuidesTests : FlowOSTestContext
         Assert.Empty(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Failed);
     }
 
+    // #12023 — the first guide for space owners: a draft until the owner checks its facts, three how-to clips in the order of the work, four questions, and the spaces' card.
+    [Fact]
+    public void TheRentalGuide_Parses_AsADraft_WithThreeClipsFourQuestionsAndTheSpacesCard()
+    {
+        var assembly = typeof(Guide).Assembly;
+        using var stream = assembly.GetManifestResourceStream(EmbeddedGuideCatalogue.ResourcePrefix + "orenda-zalu-pohodynno-kyiv.md")!;
+        using var reader = new StreamReader(stream);
+
+        var guide = GuideParser.Parse("orenda-zalu-pohodynno-kyiv", reader.ReadToEnd());
+
+        Assert.False(guide.Published);
+        Assert.Equal(["h1-add-space", "h2-rental-rules", "h2-confirm-request"], guide.Blocks.OfType<GuideVideoBlock>().Select(v => v.Clip));
+        Assert.Equal(4, guide.Faq.Count);
+        Assert.Equal(GuideAudience.Spaces, Assert.Single(guide.Blocks.OfType<GuideCallBlock>()).Audience);
+        Assert.Null(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Find("orenda-zalu-pohodynno-kyiv"));
+    }
+
     [Fact]
     public void ThePublishedGuide_IsServed_ByTheCatalogue()
     {

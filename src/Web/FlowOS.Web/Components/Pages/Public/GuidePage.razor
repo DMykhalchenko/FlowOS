@@ -100,12 +100,13 @@ else
     }</text>;
 
     // #12020, board GuideVideoStates: the role card that ends a guide. A learners' guide asks teachers and spaces in («Додати простір», sign-up as a space); a guide for teachers and spaces
-    // offers to start free (sign-up as a teacher). One key, counted as cta_click with the guide and which key it was.
+    // offers to start free (sign-up as a teacher; a guide for space owners, #12023, as a space). One key, counted as cta_click with the guide and which key it was.
     private RenderFragment CallFragment(GuideCallBlock call)
     {
         var (key, href, name) = call.Audience switch
         {
             GuideAudience.Learners => ("Guides.CallAddSpace", "/account/sign-in?intent=host", "add_space"),
+            GuideAudience.Spaces => ("Guides.CallStartFree", "/account/sign-in?intent=host", "start_free"),
             _ => ("Guides.CallStartFree", "/account/sign-in?intent=teach", "start_free"),
         };
         return @<aside class="gd-call" aria-labelledby="gd-call-h">

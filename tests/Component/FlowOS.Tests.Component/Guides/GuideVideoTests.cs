@@ -141,6 +141,18 @@ public sealed class GuideVideoTests : FlowOSTestContext
         Assert.Equal("start_free", key.GetAttribute("data-track-click-cta"));
     }
 
+    // #12023 — a guide for space owners: the board's «Почати безкоштовно» card, leading to the space sign-up rather than the teacher's.
+    [Fact]
+    public void AGuideForSpaces_EndsWithStartFree_LeadingToTheSpaceSignUp()
+    {
+        var cut = Page(Learners.Replace("learners", "spaces"));
+
+        var key = Assert.Single(cut.FindAll("a.gd-call-key"));
+        Assert.Equal("Почати безкоштовно", key.TextContent);
+        Assert.Equal("/account/sign-in?intent=host", key.GetAttribute("href"));
+        Assert.Equal("start_free", key.GetAttribute("data-track-click-cta"));
+    }
+
     [Fact]
     public void AGuideWithNeither_DrawsNoClipAndNoCard()
     {
