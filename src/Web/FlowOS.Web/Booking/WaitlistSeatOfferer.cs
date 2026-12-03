@@ -50,12 +50,20 @@ public sealed class WaitlistSeatOfferer
         var clock = sp.GetRequiredService<TimeProvider>();
         foreach (var seat in freed)
         {
+            // Two attempts, not one: an item that could not be closed must not keep the seat from the next person.
             try
             {
                 await CloseTakeSeatAsync(resolve, seat, retired, clock, cancellationToken).ConfigureAwait(false);
                 if (await waitlist.FindPromotedAsync(seat.TenantId, survivor, seat.SlotId, cancellationToken).ConfigureAwait(false) is null)
                     await CloseTakeSeatAsync(resolve, seat, survivor, clock, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "The «take the seat» item of offer {EntryId} withdrawn at a merge could not be closed", seat.LapsedEntryId.Value);
+            }
 
+            try
+            {
                 await offerer.OfferOnwardAsync(seat, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)

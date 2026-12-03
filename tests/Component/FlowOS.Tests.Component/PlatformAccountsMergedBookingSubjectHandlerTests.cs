@@ -91,6 +91,36 @@ public sealed class PlatformAccountsMergedBookingSubjectHandlerTests
             ActionItemType.TakeSeat, ActionItemSubjectKind.Slot, slot.Value, RecipientRef.ForActor(survivor.Value).ToString(), Arg.Any<CancellationToken>());
     }
 
+    // #12115 review — an item that cannot be closed does not keep the seat from the next person.
+    [Fact]
+    public async Task AFailedItemClose_StillOffersTheSeatOnward()
+    {
+        var survivor = PlatformActorId.New();
+        var retired = PlatformActorId.New();
+        var tenant = TenantId.New();
+        var slot = SlotId.New();
+        var bookings = Substitute.For<IBookingRepository>();
+        bookings.FindByActorSubjectAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns([]);
+        bookings.HasActiveBookingForSlotByActorAsync(survivor, slot, Arg.Any<CancellationToken>()).Returns(true);
+        var waitlist = Substitute.For<IWaitlistRepository>();
+        waitlist.GetAllByActorAcrossTenantsAsync(retired, Arg.Any<CancellationToken>()).Returns([OfferFor(tenant, BookingSubject.OfActor(retired), slot)]);
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        var items = Substitute.For<IActionItemRepository>();
+        items.GetOpenBySubjectAsync(Arg.Any<ActionItemType>(), Arg.Any<ActionItemSubjectKind>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns<IReadOnlyList<ActionItem>>(_ => throw new InvalidOperationException("store down"));
+        var services = new ServiceCollection()
+            .AddSingleton(TimeProvider.System)
+            .AddSingleton(waitlist)
+            .AddSingleton(new ResolveActionItemsHandler(items))
+            .AddSingleton(new WaitlistSeatOfferer(
+                new PromoteFromWaitlistHandler(waitlist, bookings), new GetClassAvailabilityQueryHandler(slots), bookings))
+            .BuildServiceProvider();
+
+        await Handler(bookings, waitlist, services).HandleAsync(Merged(survivor, retired), CancellationToken.None);
+
+        await slots.Received(1).FindAsync(new ScheduleSlotId(slot.Value), tenant, Arg.Any<CancellationToken>());
+    }
+
     private static WaitlistEntry OfferFor(TenantId tenant, BookingSubject subject, SlotId slot)
     {
         var entry = WaitlistEntry.Join(
