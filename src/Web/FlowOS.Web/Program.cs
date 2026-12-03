@@ -905,6 +905,11 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.SEO.IndexNow.TenantCo
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.SEO.IndexNow.PlatformContentPagePublishedIndexNowHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.SEO.IndexNow.PractitionerProfileActivatedIndexNowHandler>();
 
+// D52-X60a (#12102) — the founder's welcome: queued by the doors that make an account or a role, in the request's language. The account is per stand (env), absent = off.
+builder.Services.Configure<FlowOS.Web.Conversations.FounderWelcomeOptions>(
+    builder.Configuration.GetSection(FlowOS.Web.Conversations.FounderWelcomeOptions.SectionName));
+builder.Services.AddSingleton<FlowOS.Web.Conversations.FounderWelcome>();
+
 // #5617 — FlowOS's own social accounts, linked from the public footer. Bound unconditionally; an unset
 // or malformed URL is dropped by the options type itself, so the footer simply carries fewer links
 // rather than needing a registration that differs per stand.

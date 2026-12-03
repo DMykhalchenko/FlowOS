@@ -24,9 +24,9 @@ public enum WelcomeOutcome
 }
 
 /// <summary>
-/// Idempotent per thread and kind, because the caller is an outbox consumer delivered at least once: a welcome already there is
-/// answered <see cref="WelcomeOutcome.AlreadyPosted"/>, and two deliveries that race both pass the read and one loses on the unique
-/// index — that one discards its own writes and answers the same.
+/// Idempotent per thread and kind, because more than one door asks for the same welcome (D52-X60a: the teaching one at <c>/activate</c> and
+/// again when the person makes a space) and a request may repeat: a welcome already there is answered <see cref="WelcomeOutcome.AlreadyPosted"/>,
+/// and two calls that race both pass the read and one loses on the unique index — that one discards its own writes and answers the same.
 /// </summary>
 public sealed class PostWelcomeHandler
 {

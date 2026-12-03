@@ -188,6 +188,7 @@ public static class PublicBookingGuestRegisterEndpoints
 
             await AccountEndpoints.ProvisionStudentForNewUserAsync(
                 user, displayName, userManager, roleManager, activateStudent, cancellationToken);
+            ctx.RequestServices.GetRequiredService<FlowOS.Web.Conversations.FounderWelcome>().QueueStudent(PlatformActorId.From(user.Id), personsOwnRequest: true);
         }
 
         await signInManager.SignInAsync(user, isPersistent: false);

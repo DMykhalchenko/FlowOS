@@ -75,6 +75,7 @@ internal sealed class HostProvisioning
     private readonly SetPlacePowerOutageQueueHandler _powerQueue;
     private readonly SetPlaceUnderNameLineHandler _underName;
     private readonly PlatformDbContext _db;
+    private readonly FlowOS.Web.Conversations.FounderWelcome _welcome;
 
     public HostProvisioning(
         UserManager<FlowOSUser> users,
@@ -88,7 +89,8 @@ internal sealed class HostProvisioning
         SetPlaceNearbyHandler nearby,
         SetPlacePowerOutageQueueHandler powerQueue,
         SetPlaceUnderNameLineHandler underName,
-        PlatformDbContext db)
+        PlatformDbContext db,
+        FlowOS.Web.Conversations.FounderWelcome welcome)
     {
         _users = users;
         _roles = roles;
@@ -102,6 +104,7 @@ internal sealed class HostProvisioning
         _powerQueue = powerQueue;
         _underName = underName;
         _db = db;
+        _welcome = welcome;
     }
 
     public async Task<HostProvisioningResult> ProvisionAsync(
@@ -211,6 +214,9 @@ internal sealed class HostProvisioning
 
             throw;
         }
+
+        // D52-X60a — after the commit, so a rolled-back onboarding welcomes nobody: the space's role appeared, the founder's second welcome follows.
+        _welcome.QueueTeaching(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.From(user.Id));
 
         return new HostProvisioningResult(HostProvisioningOutcome.Provisioned, null, tenantId, firstHall);
     }
