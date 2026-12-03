@@ -150,7 +150,6 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<AppendActEntryHandler>();
         services.AddScoped<GetTrustLedgerHandler>();
         services.AddScoped<GetTrustLedgerEntriesHandler>();
-        services.AddScoped<GetSharedTrustEdgeHandler>();
         services.AddScoped<GetTrustByRoleHandler>();
         // #4619 — the DEC-089 rollup, registered now that it has a caller: DataExportPackageAssembler
         // reads it into the person's own dossier. It was written in #4360 with no caller and no
