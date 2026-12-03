@@ -43,7 +43,7 @@ public sealed record ConversationRow(
 
 public sealed record ConversationMessage(
     Guid Id, Guid AuthorActorId, string? AuthorName, bool IsMine, bool FromMySide, Guid? WrittenForSpaceId, string? WrittenForSpaceName,
-    string Text, bool IsRedacted, DateTimeOffset SentAt, MessageCard? Card = null);
+    string Text, bool IsRedacted, DateTimeOffset SentAt, MessageCard? Card = null, MessageKind Kind = MessageKind.Regular);
 
 // `CounterpartReadUpTo`: how far the OTHER side has read (their mark in a conversation of two) — what turns the one tick of an own message into two.
 public sealed record ConversationThread(
@@ -234,7 +234,7 @@ public sealed class ConversationsClient : IConversationsClient
                     m.OnBehalfOf == party,
                     m.OnBehalfOf.IsSpace ? m.OnBehalfOf.Id : null,
                     m.OnBehalfOf.IsSpace ? await names.SpaceAsync(new TenantId(m.OnBehalfOf.Id)).ConfigureAwait(false) : null,
-                    m.Text, m.IsRedacted, m.SentAt, CardOf(m, cards)));
+                    m.Text, m.IsRedacted, m.SentAt, CardOf(m, cards), m.Kind));
             }
 
             var hasOlder = page.Count > PageSize;

@@ -5974,13 +5974,18 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Conversations.FounderWelcome.Student" xml:space="preserve">
     <value>Welcome to FlowOS! I'm Danylo, I make FlowOS.
+
 Here you can find classes, book and pay, and your membership is always at hand.
+
 FlowOS keeps a few rules: there are no stars or ratings, a place in search can't be bought, other students don't see you, and we don't sell your data.
+
 FlowOS grows with the people who use it. If something is missing or unclear, write here — I read every message.</value>
   </data>
   <data name="Conversations.FounderWelcome.Teaching" xml:space="preserve">
     <value>Now your schedule, bookings, payments and students are here. Your students and your income are yours: we take no percentage of your payments.
+
 After a class, everyone who was there privately answers whether it affected trust.
+
 If you like, we'll set up your schedule and page together with you. And if you want not only to use FlowOS but to help build it, write here. We're preparing the core to be opened and looking for our first co-authors.</value>
   </data>
 </root>

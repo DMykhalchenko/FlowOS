@@ -98,7 +98,7 @@ public sealed class FounderWelcomeTests
         Assert.Equal((MessageKind.WelcomeStudent, PlatformActorId.From(FounderId), ConversationParty.Platform, thread.Id),
             (message.Kind, message.Author, message.OnBehalfOf, message.ConversationId));
         Assert.Contains(ConversationParty.Person(Person), new[] { thread.PartyA, thread.PartyB });
-        Assert.StartsWith("Welcome to FlowOS! I'm Danylo, I make FlowOS.\n", message.Text);
+        Assert.StartsWith("Welcome to FlowOS! I'm Danylo, I make FlowOS.\n\nHere", message.Text);
         Assert.EndsWith("I read every message.", message.Text);
     }
 
@@ -110,7 +110,7 @@ public sealed class FounderWelcomeTests
 
         await RunQueuedAsync();
 
-        Assert.StartsWith("Вітаємо у FlowOS! Я Данило, я роблю FlowOS.\n", Assert.Single(_posted).Text);
+        Assert.StartsWith("Вітаємо у FlowOS! Я Данило, я роблю FlowOS.\n\nТут", Assert.Single(_posted).Text);
     }
 
     [Fact]
