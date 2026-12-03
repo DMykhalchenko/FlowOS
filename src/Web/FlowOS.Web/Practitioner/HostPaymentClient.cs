@@ -214,6 +214,10 @@ public interface IHostPaymentClient
     // #9386 — «Прибрати»: takes an unpaid order off «Потребує дії» WITHOUT a payment and WITHOUT cancelling the debt (the order still owes the money). A default so a test double stays valid.
     Task HideDebtAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+    // DEC-430 (#12087) — the payee writes off what a part-paid order still owes: one WriteOff row for exactly the remainder, so the order reads settled. Refused with
+    // payment.checkout_still_open while an attempt can still settle, payment.order_already_settled when nothing is owed. A default so a test double stays valid.
+    Task WriteOffRemainderAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     // #5883 — records a refund the host has already returned away from FlowOS (cash at the studio) against
     // an over-settled ORDER. No provider call; the ledger reads the refund and the credit disappears.
     Task RecordRefundAsync(Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId, CancellationToken cancellationToken);
@@ -371,6 +375,13 @@ public sealed class HostPaymentClient : IHostPaymentClient
         return PractitionerMoney.ActingParty(tenant, order, await ConfirmingActorAsync().ConfigureAwait(false));
     }
 
+    private async Task<ConnectionOwner> ActingPartyOfSubjectAsync(TenantId tenant, string subjectRef, CancellationToken cancellationToken)
+    {
+        await using var read = _scopeFactory.CreateAsyncScope();
+        var order = await read.ServiceProvider.GetRequiredService<IOrderRepository>().FindBySubjectRefAsync(tenant, subjectRef, cancellationToken).ConfigureAwait(false);
+        return PractitionerMoney.ActingParty(tenant, order, await ConfirmingActorAsync().ConfigureAwait(false));
+    }
+
     private async Task<ConnectionOwner> ActingPartyOfPaymentAsync(TenantId tenant, PaymentId paymentId, CancellationToken cancellationToken)
     {
         await using var read = _scopeFactory.CreateAsyncScope();
@@ -469,12 +480,15 @@ public sealed class HostPaymentClient : IHostPaymentClient
 
     public async Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken)
     {
+        var tenant = new TenantId(tenantId);
+        // #12088 (INV-PAY-040) — the payee of the order records its own money taken by hand; an order not created yet is the studio's own.
+        var acting = await ActingPartyOfSubjectAsync(tenant, orderId, cancellationToken).ConfigureAwait(false);
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RecordOfflinePaymentHandler>();
         var id = await handler.HandleAsync(
             new RecordOfflinePaymentCommand(
-                new TenantId(tenantId),
-                ConnectionOwner.Studio(new TenantId(tenantId)),
+                tenant,
+                acting,
                 PaymentClientId.ForCrmClient(clientId),
                 orderId,
                 amountKopecks,
@@ -571,13 +585,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
     {
         var tenant = new TenantId(tenantId);
         // #12064 (INV-PAY-040) — the signed-in person decides who waives the money; an order not created yet is the studio's own, as before.
-        ConnectionOwner acting;
-        await using (var read = _scopeFactory.CreateAsyncScope())
-        {
-            var order = await read.ServiceProvider.GetRequiredService<IOrderRepository>().FindBySubjectRefAsync(tenant, orderId, cancellationToken).ConfigureAwait(false);
-            acting = PractitionerMoney.ActingParty(tenant, order, await ConfirmingActorAsync().ConfigureAwait(false));
-        }
-
+        var acting = await ActingPartyOfSubjectAsync(tenant, orderId, cancellationToken).ConfigureAwait(false);
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RecordCompHandler>();
         var id = await handler.HandleAsync(
@@ -596,9 +604,12 @@ public sealed class HostPaymentClient : IHostPaymentClient
 
     public async Task AcceptAsync(Guid tenantId, Guid paymentId, string method, CancellationToken cancellationToken)
     {
+        var tenant = new TenantId(tenantId);
+        // #12088 (INV-PAY-040) — the payee of the order confirms money taken for it.
+        var acting = await ActingPartyOfPaymentAsync(tenant, new PaymentId(paymentId), cancellationToken).ConfigureAwait(false);
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<AcceptPaymentHandler>();
-        await handler.HandleAsync(new AcceptPaymentCommand(new TenantId(tenantId), ConnectionOwner.Studio(new TenantId(tenantId)), new PaymentId(paymentId), method, await ConfirmingActorAsync().ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
+        await handler.HandleAsync(new AcceptPaymentCommand(tenant, acting, new PaymentId(paymentId), method, await ConfirmingActorAsync().ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
     }
 
     // Layer 1 of #11261 credits a payment whose booking is still on the roster (a class that has begun is never cancelled by the lapse, #5566, so the booking of the 19.11 incident is). A booking the lapse already cancelled
@@ -799,20 +810,23 @@ public sealed class HostPaymentClient : IHostPaymentClient
             .HandleAsync(new RemindToPayCommand(tenant, acting, subjectRef, requestedBy), cancellationToken).ConfigureAwait(false);
     }
 
+    // #12088 (INV-PAY-040) — the payee of the order takes its own debt off the list or cancels it.
     public async Task HideDebtAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken)
     {
+        var tenant = new TenantId(tenantId);
+        var acting = await ActingPartyAsync(tenant, new OrderId(orderId), cancellationToken).ConfigureAwait(false);
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<HideDebtHandler>();
-        var tenant = new TenantId(tenantId);
-        await handler.HandleAsync(new HideDebtCommand(tenant, ConnectionOwner.Studio(tenant), new OrderId(orderId)), cancellationToken).ConfigureAwait(false);
+        await handler.HandleAsync(new HideDebtCommand(tenant, acting, new OrderId(orderId)), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task DismissDebtAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken)
     {
+        var tenant = new TenantId(tenantId);
+        var acting = await ActingPartyAsync(tenant, new OrderId(orderId), cancellationToken).ConfigureAwait(false);
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<DismissUnpaidOrderHandler>();
-        var tenant = new TenantId(tenantId);
-        await handler.HandleAsync(new DismissUnpaidOrderCommand(tenant, ConnectionOwner.Studio(tenant), new OrderId(orderId)), cancellationToken).ConfigureAwait(false);
+        await handler.HandleAsync(new DismissUnpaidOrderCommand(tenant, acting, new OrderId(orderId)), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task RecordRefundAsync(Guid tenantId, Guid orderId, long amountKopecks, string reason, string actorId,
@@ -823,6 +837,18 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var acting = await ActingPartyAsync(new TenantId(tenantId), new OrderId(orderId), cancellationToken).ConfigureAwait(false);
         await handler.HandleAsync(
             new RecordRefundCommand(new TenantId(tenantId), acting, new OrderId(orderId), amountKopecks, reason, actorId),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task WriteOffRemainderAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken)
+    {
+        var tenant = new TenantId(tenantId);
+        // INV-PAY-040 — the payee writes off its own money; the order is read in a scope of its own, before the handler's lock.
+        var acting = await ActingPartyAsync(tenant, new OrderId(orderId), cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<WriteOffRemainderHandler>();
+        await handler.HandleAsync(
+            new WriteOffRemainderCommand(tenant, acting, new OrderId(orderId), await ConfirmingActorAsync().ConfigureAwait(false)),
             cancellationToken).ConfigureAwait(false);
     }
 

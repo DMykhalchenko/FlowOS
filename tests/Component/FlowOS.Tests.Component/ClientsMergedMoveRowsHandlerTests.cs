@@ -129,6 +129,7 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         services.AddSingleton(actionItems);
         services.AddScoped<MoveBookingsOnClientsMergedHandler>();
         services.AddScoped<MoveWaitlistEntriesOnMergeHandler>();
+        services.AddScoped<ResolveActionItemsHandler>();
         services.AddSingleton(new WaitlistSeatOfferer(new PromoteFromWaitlistHandler(waitlist, bookings), new GetClassAvailabilityQueryHandler(slots), bookings));
         services.AddScoped<ReassignAttendanceParticipantsOnClientsMergedHandler>();
         services.AddScoped<MoveMembershipsOnClientsMergedHandler>();
@@ -152,6 +153,9 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         });
         Assert.Equal(WaitlistStatus.Removed, offer.Status);
         await slots.Received(1).FindAsync(new ScheduleSlotId(offeredSlot.Value), Tenant, Arg.Any<CancellationToken>());
+        // The offer's «take the seat» item is closed at the merge, while it is still the retired client's — the notifications step moves it later.
+        await actionItems.Received(1).GetOpenBySubjectAsync(
+            ActionItemType.TakeSeat, ActionItemSubjectKind.Slot, offeredSlot.Value, RecipientRef.ForClient(Retired.Value).ToString(), Arg.Any<CancellationToken>());
         await occurrences.Received(1).FindOpenOrClosingByParticipantSubjectAsync(TrustSubjectRef.From(Tenant, new AttendanceClientId(Retired.Value)), Arg.Any<CancellationToken>());
         await memberships.Received(1).GetByClientAsync(Tenant, new MembershipClientId(Retired.Value), 0, int.MaxValue, Arg.Any<CancellationToken>());
         await purchases.Received(1).FindAllByClientAsync(Tenant, new MembershipClientId(Retired.Value), Arg.Any<CancellationToken>());

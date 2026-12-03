@@ -211,11 +211,15 @@ public sealed class Subscription : IHasDomainEvents
     }
 
     // DEC-415 — the operator takes Pro back. Data and the comp record are kept; the same page can grant again. Unlike Suspend (dunning exhausted),
-    // a Trialing row may be suspended too.
+    // a Trialing row may be suspended too. Refused while a charge is in flight (#12082), as GrantByOperator is: no transition takes a
+    // Renewal callback on a Suspended row, so money the charge captured would be recorded nowhere. The operator suspends once the
+    // callback has resolved the charge.
     public void SuspendByOperator(DateTimeOffset now)
     {
         if (Status is not (SubscriptionStatus.Trialing or SubscriptionStatus.Active or SubscriptionStatus.PastDue))
             throw new InvalidOperationException("platform.subscription.invalid_transition");
+        if (ChargeInitiatedAt is not null)
+            throw new InvalidOperationException("platform.subscription.charge_already_in_flight");
 
         Status = SubscriptionStatus.Suspended;
         SuspendedByOperator = true;
