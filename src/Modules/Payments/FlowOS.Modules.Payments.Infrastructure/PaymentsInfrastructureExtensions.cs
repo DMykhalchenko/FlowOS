@@ -146,6 +146,7 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<LapseUnattemptedOrdersHandler>();
         services.AddScoped<RemindToPayHandler>();
         services.AddScoped<DismissUnpaidOrderHandler>();
+        services.AddScoped<WriteOffRemainderHandler>();
         services.AddScoped<HideDebtHandler>();
         services.AddHeartbeatWorker<PaymentExpiryWorker>(
             "payments-expiry", PaymentExpiryWorker.SweepInterval);
