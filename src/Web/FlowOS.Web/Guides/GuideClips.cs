@@ -17,6 +17,9 @@ public static class GuideClips
         "t2-share-class",
         "t3-create-series",
         "t6-invite-student",
+        "h3-sell-membership",
+        "h3-record-payment",
+        "h4-add-instructor",
     };
 
     public static string Video(string clip) => $"/media/guides/{clip}.mp4";
