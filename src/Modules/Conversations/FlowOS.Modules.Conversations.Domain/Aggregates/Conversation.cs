@@ -135,6 +135,30 @@ public sealed class Conversation : IHasDomainEvents
         return Message.Create(Id, author, onBehalfOf, recipient, messageText, now, context);
     }
 
+    /// <summary>
+    /// D52-X60: the founder's welcome in a person's «Підтримка FlowOS», written by the founder's account on behalf of the platform. It is
+    /// not an exchange, so the thread's last-message time and its closure stay as they were — an operator's list does not move for it —
+    /// and it needs no basis: the support pair is nobody's to refuse. Once per thread and kind is held by the caller and by a unique index,
+    /// because a message is its own aggregate and this one cannot count them.
+    /// </summary>
+    public Message Welcome(PlatformActorId founder, WelcomeKind kind, string text, DateTimeOffset now)
+    {
+        if (!Enum.IsDefined(kind))
+            throw new InvalidOperationException("conversations.welcome_kind_unknown");
+        if (!IsSupport)
+            throw new InvalidOperationException("conversations.not_a_support_thread");
+        if (IsReadOnly)
+            throw new InvalidOperationException("conversations.participant_deleted");
+
+        // A welcome is to a person: a space's support thread is the space's, and the person who made it is welcomed in their own.
+        var recipient = PartyA.IsPlatform ? PartyB : PartyA;
+        if (!recipient.IsPerson)
+            throw new InvalidOperationException("conversations.invalid_parties");
+
+        var messageText = MessageText.Create(text);
+        return Message.Create(Id, founder, ConversationParty.Platform, recipient, messageText, now, kind: kind.ToMessageKind());
+    }
+
     /// <summary>An operator closes the support thread. Idempotent: the first close keeps its time.</summary>
     public void CloseSupport(DateTimeOffset now)
     {

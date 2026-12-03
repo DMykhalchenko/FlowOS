@@ -122,6 +122,9 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
 
         public Task AddMessageAsync(Message message, CancellationToken cancellationToken) => inner.AddMessageAsync(message, cancellationToken);
 
+        public Task<bool> HasMessageOfKindAsync(ConversationId id, MessageKind kind, CancellationToken cancellationToken) =>
+            inner.HasMessageOfKindAsync(id, kind, cancellationToken);
+
         public Task SaveChangesAsync(CancellationToken cancellationToken) => inner.SaveChangesAsync(cancellationToken);
     }
 
@@ -599,5 +602,62 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
         await using var after = NewContext();
         Assert.Equal(ProbeAnswer.Zero, await new ConversationsEmptinessProbe(after).ProbeAsync(person, default));
         Assert.Single(await new EfUserMessageTemplateRepository(after).ListAsync(StudioA, default));
+    }
+
+    // D52-X60 (#12102 layer 1) — the welcome against the real table: the kind is stored by name, the unique index holds one welcome of each kind
+    // per thread while it lets a thread hold any number of ordinary messages, and a losing second delivery leaves no MessageSent behind.
+    [Fact]
+    public async Task AWelcome_IsStoredByItsKind_OncePerThreadAndKind_AndALosingDeliveryLeavesNoEvent()
+    {
+        var person = PlatformActorId.New();
+        var founder = PlatformActorId.New();
+        var handler = (ConversationsDbContext db) => new PostWelcomeHandler(new EfConversationRepository(db), TimeProvider.System);
+
+        await using (var db = NewContext())
+        {
+            Assert.Equal(WelcomeOutcome.Posted, await handler(db).HandleAsync(new PostWelcomeCommand(person, founder, WelcomeKind.Student, "Вітаємо у FlowOS!"), default));
+            Assert.Equal(WelcomeOutcome.Posted, await handler(db).HandleAsync(new PostWelcomeCommand(person, founder, WelcomeKind.Teaching, "Тепер у вас тут розклад"), default));
+        }
+
+        ConversationId thread;
+        await using (var db = NewContext())
+        {
+            var repo = new EfConversationRepository(db);
+            var support = (await repo.FindByPairAsync(ConversationParty.Person(person), ConversationParty.Platform, default))!;
+            thread = support.Id;
+            Assert.True(await repo.HasMessageOfKindAsync(thread, MessageKind.WelcomeStudent, default));
+            Assert.True(await repo.HasMessageOfKindAsync(thread, MessageKind.WelcomeTeaching, default));
+            Assert.False(await repo.HasMessageOfKindAsync(thread, MessageKind.Regular, default));
+            Assert.Null(support.LastMessageAt);
+
+            // Two ordinary messages in one thread: the index is filtered to the welcomes.
+            await repo.AddMessageAsync(support.Send(person, ConversationParty.Person(person), "Питання", WriteBasis.Support, Instant), default);
+            await repo.AddMessageAsync(support.Send(person, ConversationParty.Person(person), "Ще одне", WriteBasis.Support, Instant.AddMinutes(1)), default);
+            await repo.SaveChangesAsync(default);
+        }
+
+        // A second delivery that passed the read (as a race does) and saves a second student welcome: the database refuses it.
+        await using (var db = NewContext())
+        {
+            var repo = new EfConversationRepository(db);
+            var support = (await repo.FindByPairAsync(ConversationParty.Person(person), ConversationParty.Platform, default))!;
+            var duplicate = support.Welcome(founder, WelcomeKind.Student, "Вдруге", Instant);
+            await repo.AddMessageAsync(duplicate, default);
+            await Assert.ThrowsAsync<WelcomeAlreadyPostedException>(() => repo.SaveChangesAsync(default));
+
+            await using var log = Log();
+            var payloads = await log.Messages.Where(m => m.EventType == typeof(MessageSent).FullName).Select(m => m.Payload).ToListAsync();
+            var events = payloads.Select(p => System.Text.Json.JsonSerializer.Deserialize<MessageSent>(p)!).Where(e => e.ConversationId == thread).ToList();
+            Assert.DoesNotContain(events, e => e.MessageId == duplicate.Id);
+            Assert.Equal(
+                [MessageKind.Regular, MessageKind.Regular, MessageKind.WelcomeStudent, MessageKind.WelcomeTeaching],
+                events.Select(e => e.Kind).Order());
+        }
+
+        await using (var db = NewContext())
+        {
+            var kinds = await db.Messages.Where(m => m.ConversationId == thread).Select(m => m.Kind).ToListAsync();
+            Assert.Equal([MessageKind.Regular, MessageKind.Regular, MessageKind.WelcomeStudent, MessageKind.WelcomeTeaching], kinds.Order());
+        }
     }
 }
