@@ -12,15 +12,36 @@
 @inject IHostPaymentClient Payments
 @inject IActionItemsClient ActionItems
 @inject IStringLocalizer<SharedResource> Shared
-@inject IStringLocalizer<PublicResource> Public
+@inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject StudioTime StudioTime
 
 @* The sheet of the host's row «Потребує дії» for an unpaid booking (boards ActualHostUnpaid / ActualHostUnpaidSheet, D52-R16, bug #9021): who has not paid, for which class, how much and
-   until when; the dock is «Прибрати · Нагадати · Прийняти оплату» (no «Назад»: a sheet closes by swipe or scrim, D52-E2; #9210). «Прибрати» clears the item without a payment (the debt stays on the booking). «Нагадати» asks the payer once (RemindToPay: the 24-hour limit and the refusals are the domain's) and answers in place;
+   until when; the dock is «Прибрати · Нагадати · Прийняти» (no «Назад»: a sheet closes by swipe or scrim, D52-E2; #9210). «Прибрати» clears the item without a payment (the debt stays on the booking). «Нагадати» asks the payer once (RemindToPay: the 24-hour limit and the refusals are the domain's) and answers in place;
    «Прийняти оплату» hands over to the class sheet at its pay step (D52-P1: QR monobank / cash). *@
 <FlowSheet OnClose="CloseAsync" Label="@Shared["UnpaidBooking.Title"].Value">
+    @if (_confirmingWriteOff && Row.OwedKopecks is { } owedNow && Row.OrderAmountKopecks is { } totalNow)
+    {
+        @* #12087 (DEC-430, D52-X61, board DebtWriteOff) — the same step as the «Оплати» detail: what is still owed is written off, the money already taken stays. It owns the dock while it is up. *@
+        <div class="ubs">
+            <FlowConfirmStep Question="@AdminLocalizer["Payments.DebtWriteOffTitle"].Value"
+                             ConfirmLabel="@AdminLocalizer["Payments.DebtWriteOffConfirm", Money(owedNow)].Value"
+                             ConfirmIcon="hryvnia-off"
+                             DoneAnnouncement="@AdminLocalizer["Payments.DebtWriteOffDone"].Value"
+                             Notice="@_notice"
+                             OnConfirm="WriteOffAsync"
+                             OnBack="BackFromWriteOff">
+                <Facts>
+                    <strong>@PayerName</strong>
+                    <div>@AdminLocalizer["Payments.DebtWriteOffFacts", Money(owedNow), Money(totalNow)] · @Row.Title</div>
+                </Facts>
+                <Consequences>@AdminLocalizer["Payments.DebtWriteOffBody", Money(totalNow - owedNow)]</Consequences>
+            </FlowConfirmStep>
+        </div>
+    }
+    else
+    {
     <div class="ubs">
-        <p class="ubs-who"><span class="ubs-name">@(string.IsNullOrWhiteSpace(Row.PayerName) ? Shared["UnpaidBooking.Unnamed"].Value : Row.PayerName)</span> <span class="ubs-sub">@Shared[Row.OrderAmountKopecks is null ? "UnpaidBooking.Sub" : "UnpaidBooking.SubPartly"]</span></p>
+        <p class="ubs-who"><span class="ubs-name">@PayerName</span> <span class="ubs-sub">@Shared[Row.OrderAmountKopecks is null ? "UnpaidBooking.Sub" : "UnpaidBooking.SubPartly"]</span></p>
         <dl class="ubs-facts">
             @if (Row.Item.ClassStartsAtUtc is { } start)
             {
@@ -43,6 +64,7 @@
         }
     </div>
     @* From 768 px the dock is not drawn: the keys are the foot of the panel (#11653; an EnterOver sheet brings its own). *@
+    }
     <FlowPanelActions />
 </FlowSheet>
 
@@ -60,10 +82,16 @@
     [Parameter] public EventCallback OnAcceptPayment { get; set; }
 
     private bool _busy;
+    private bool _confirmingWriteOff;
     private string? _notice;
     private int _dockToken;
 
     protected override void OnInitialized() => RefreshDock();
+
+    private string PayerName => string.IsNullOrWhiteSpace(Row.PayerName) ? Shared["UnpaidBooking.Unnamed"].Value : Row.PayerName;
+
+    // #12087 (D52-X61) — «Списати» only for a seat that has paid PART of its price: writing off everything when nothing is paid is «Скасувати борг», another action.
+    private bool CanWriteOff => Row.OrderAmountKopecks is not null && Row.OwedKopecks is > 0 && Row.Item.TenantId is not null;
 
     private static string Money(long kopecks) =>
         (kopecks / 100m).ToString(kopecks % 100 == 0 ? "N0" : "N2", System.Globalization.CultureInfo.GetCultureInfo("uk-UA")) + " ₴";
@@ -78,12 +106,19 @@
 
     private void RefreshDock()
     {
+        // While the write-off step is up it owns the dock (FlowConfirmStep); entering ours would take it away.
+        if (_confirmingWriteOff)
+            return;
+
         var keys = new List<DockKey>
         {
             new(Shared["UnpaidBooking.Dismiss"].Value, "trash", EventCallback.Factory.Create(this, DismissAsync), Enabled: !_busy),
             new(Shared["Actual.Actions.Verb.Remind"].Value, "send", EventCallback.Factory.Create(this, RemindAsync), Enabled: !_busy),
-            new(Public["Detail.PayAccept"].Value, "check", EventCallback.Factory.Create(this, AcceptAsync), DockKeyKind.Primary, Enabled: !_busy),
         };
+        // Boards ActualHostUnpaidSheetPartly / DeskActualHostUnpaidSheetPartly: «Списати» is neutral (ink, no fill) and stands before the primary «Прийняти»; it only opens its step.
+        if (CanWriteOff)
+            keys.Add(new(AdminLocalizer["Payments.DebtWriteOff"].Value, "hryvnia-off", EventCallback.Factory.Create(this, OpenWriteOff), Enabled: !_busy, Role: DockRoles.ConfirmOpener));
+        keys.Add(new(AdminLocalizer["Payments.DebtAccept"].Value, "check", EventCallback.Factory.Create(this, AcceptAsync), DockKeyKind.Primary, Enabled: !_busy));
 
         var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
         if (_dockToken != 0)
@@ -117,6 +152,53 @@
     }
 
     private Task AcceptAsync() => OnAcceptPayment.InvokeAsync();
+
+    // The step is a STEP of this sheet (D41-F6a): it owns the dock while it is up, and the sheet takes its own dock back when it closes.
+    private void OpenWriteOff()
+    {
+        _notice = null;
+        _confirmingWriteOff = true;
+        if (_dockToken != 0)
+        {
+            Dock.Exit(_dockToken);
+            _dockToken = 0;
+        }
+        StateHasChanged();
+    }
+
+    private void BackFromWriteOff()
+    {
+        _confirmingWriteOff = false;
+        _notice = null;
+        RefreshDock();
+    }
+
+    // One WriteOff settlement for exactly what is still owed (DEC-430), acting as the order's payee. The order is settled, so the page drops the row and closes the sheet as after
+    // «Прибрати»; the item itself is closed by the accepted payment (PaymentAwaitingResolver). true = written off; false = the refusal is on the step and the step stays.
+    private async Task<bool> WriteOffAsync()
+    {
+        if (_busy || Row.Item.TenantId is not { } tenant)
+            return false;
+
+        _busy = true;
+        _notice = null;
+        StateHasChanged();
+        try
+        {
+            await Payments.WriteOffRemainderOfSubjectAsync(tenant, BookingPaymentOrderId.For(Row.Item.SubjectId), CancellationToken.None);
+            _busy = false;
+            await OnDismissed.InvokeAsync();
+            return true;
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+
+        _busy = false;
+        StateHasChanged();
+        return false;
+    }
 
     private async Task RemindAsync()
     {

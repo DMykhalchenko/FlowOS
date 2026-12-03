@@ -174,6 +174,38 @@ public sealed class HostPaymentClientPayeeTests
         }
     }
 
+    // #12087 (D52-X61) — the feed's sheet writes off by the booking's subject reference; the same payee rule holds on that path.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WriteOffRemainderOfSubject_GoesThroughForThePayeeOnly(bool hallHost)
+    {
+        var rig = Build(hallHost ? HallHost : Teacher);
+
+        var write = rig.Client.WriteOffRemainderOfSubjectAsync(Hall.Value, rig.Order.CurrentSubjectRef, CancellationToken.None);
+
+        if (hallHost)
+        {
+            await AssertRefusedAsync(write);
+            await rig.Payments.DidNotReceive().AddAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+        }
+        else
+        {
+            await write;
+            await rig.Payments.Received(1).AddAsync(Arg.Is<Payment>(p => p.OrderId == rig.Order.Id && p.Kind == SettlementKind.WriteOff && p.AmountKopecks == 40000), Arg.Any<CancellationToken>());
+        }
+    }
+
+    [Fact]
+    public async Task WriteOffRemainderOfSubject_ForASubjectWithNoOrder_IsNotFound()
+    {
+        var rig = Build(Teacher);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Client.WriteOffRemainderOfSubjectAsync(Hall.Value, $"booking-{Guid.NewGuid()}", CancellationToken.None));
+
+        Assert.Equal("payment.order_not_found", ex.Message);
+    }
+
     private static async Task AssertRefusedAsync(Task action)
     {
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => action);

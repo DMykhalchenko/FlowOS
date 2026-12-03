@@ -2857,6 +2857,28 @@
   <data name="Payments.DebtCancelTitle" xml:space="preserve">
     <value>Скасувати борг?</value>
   </data>
+  <data name="Payments.DebtAccept" xml:space="preserve">
+    <value>Прийняти</value>
+    <comment>#12087 — the primary key of a debt's dock (DebtDetail, the feed's unpaid-booking sheet), as boards DebtDetail*/ActualHostUnpaidSheet* draw it.</comment>
+  </data>
+  <data name="Payments.DebtWriteOff" xml:space="preserve">
+    <value>Списати</value>
+  </data>
+  <data name="Payments.DebtWriteOffTitle" xml:space="preserve">
+    <value>Списати залишок?</value>
+  </data>
+  <data name="Payments.DebtWriteOffConfirm" xml:space="preserve">
+    <value>Списати {0}</value>
+  </data>
+  <data name="Payments.DebtWriteOffFacts" xml:space="preserve">
+    <value>ще {0} з {1}</value>
+  </data>
+  <data name="Payments.DebtWriteOffBody" xml:space="preserve">
+    <value>Решта вважатиметься сплаченою, і борг зникне з усіх списків. Уже сплачені {0} лишаються, нові гроші не записуються.</value>
+  </data>
+  <data name="Payments.DebtWriteOffDone" xml:space="preserve">
+    <value>Залишок списано</value>
+  </data>
   <data name="Payments.DebtCancel" xml:space="preserve">
     <value>Скасувати борг</value>
   </data>

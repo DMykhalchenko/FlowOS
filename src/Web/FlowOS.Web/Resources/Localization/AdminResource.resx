@@ -2857,6 +2857,28 @@
   <data name="Payments.DebtCancelTitle" xml:space="preserve">
     <value>Cancel the debt?</value>
   </data>
+  <data name="Payments.DebtAccept" xml:space="preserve">
+    <value>Accept</value>
+    <comment>#12087 — the primary key of a debt's dock (DebtDetail, the feed's unpaid-booking sheet), as boards DebtDetail*/ActualHostUnpaidSheet* draw it.</comment>
+  </data>
+  <data name="Payments.DebtWriteOff" xml:space="preserve">
+    <value>Write off</value>
+  </data>
+  <data name="Payments.DebtWriteOffTitle" xml:space="preserve">
+    <value>Write off the rest?</value>
+  </data>
+  <data name="Payments.DebtWriteOffConfirm" xml:space="preserve">
+    <value>Write off {0}</value>
+  </data>
+  <data name="Payments.DebtWriteOffFacts" xml:space="preserve">
+    <value>{0} more of {1}</value>
+  </data>
+  <data name="Payments.DebtWriteOffBody" xml:space="preserve">
+    <value>The rest will count as paid, and the debt leaves every list. The {0} already paid stays; no new money is recorded.</value>
+  </data>
+  <data name="Payments.DebtWriteOffDone" xml:space="preserve">
+    <value>Rest written off</value>
+  </data>
   <data name="Payments.DebtCancel" xml:space="preserve">
     <value>Cancel debt</value>
   </data>
