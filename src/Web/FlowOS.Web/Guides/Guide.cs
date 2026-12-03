@@ -52,4 +52,11 @@ public sealed record Guide(
     IReadOnlyList<GuideBlock> Blocks,
     IReadOnlyList<GuideFaqItem> Faq,
     // DEC-413 item 3 — the day of the first publication, for Article.datePublished; null when the file does not say (nothing is invented).
-    DateOnly? FirstPublished = null);
+    DateOnly? FirstPublished = null,
+    // #12036: the city a guide is about, as the slug of the city table (`city: kyiv`); null for a guide of no one city. CityName is filled by the catalogue from that table.
+    string? CitySlug = null,
+    string? CityName = null)
+{
+    /// <summary>Who the guide speaks to, by its role card; a guide with no card is the learners' (#12036, the shelves of <c>/guides</c>).</summary>
+    public GuideAudience Audience => Blocks.OfType<GuideCallBlock>().FirstOrDefault()?.Audience ?? GuideAudience.Learners;
+}

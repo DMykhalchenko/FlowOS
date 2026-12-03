@@ -1,6 +1,6 @@
 # Guides — local selections and price overviews (`/guides`, `/guides/{slug}`) — page spec
 
-Trace ID: TRC-DISCOVERY-BASELINE-001 · TRC-SEO-001 · issue #10319 · owner SEO notes 13.11 · boards [`Guides`](../../redesign/canvas/Guides.html), [`DeskGuides`](../../redesign/canvas/DeskGuides.html), [`Guide`](../../redesign/canvas/Guide.html), [`DeskGuide`](../../redesign/canvas/DeskGuide.html) (ratified, PR #10334; edited in PR #12016), [`GuideVideoStates`](../../redesign/canvas/GuideVideoStates.html) (PR #12016) · issue #12020 (how-to clip, role card).
+Trace ID: TRC-DISCOVERY-BASELINE-001 · TRC-SEO-001 · issue #10319 · owner SEO notes 13.11 · boards [`Guides`](../../redesign/canvas/Guides.html), [`DeskGuides`](../../redesign/canvas/DeskGuides.html) (the hub: PR #12035, D52-X56, issue #12036), [`Guide`](../../redesign/canvas/Guide.html), [`DeskGuide`](../../redesign/canvas/DeskGuide.html) (ratified, PR #10334; edited in PR #12016), [`GuideVideoStates`](../../redesign/canvas/GuideVideoStates.html) (PR #12016) · issue #12020 (how-to clip, role card).
 
 Public, no sign-in, `ReadingLayout` (the page draws its own crumbs). A guide answers a local query («йога на Подолі»): text a person can read, ending in live cards of the nearest classes from the database.
 
@@ -14,6 +14,7 @@ title: …            # h1, <title>, og:title
 description: …      # meta description, Article.description
 kicker: Гід · Київ · Поділ   # optional line above the h1
 updated: 2026-11-13 # yyyy-MM-dd; shown, Article.dateModified, sitemap lastmod
+city: kyiv          # optional; a slug of the city table, shown in the /guides row («Київ · …»); an unknown slug fails the catalogue
 status: draft       # draft (default) or published
 ---
 ```
@@ -35,7 +36,12 @@ Body, a small markdown subset (no raw HTML):
 - **The block «Найближчі заняття»** (`GuideClasses`): the next `limit` classes of the catalogue page (`IClassCatalogueClient.GetPageAsync`), filtered to the space when `space=` is given; a row is time, title, teacher and free seats, price, and links to book it (`/s/{slug}/book/{id}`); the last line goes to the space's classes or to the catalogue page. **Drawn only while the catalogue exists and there is a class; otherwise nothing, not an empty heading.**
 - **The how-to clip** (`GuideVideo`, `js/guide-video.js`): `<video muted loop playsinline preload="none" poster>` in a 4:5 frame on the phone and a 16:9 frame from 48rem (the clip contained in it), the caption under it and as its `aria-label`, no controls. Nothing of the file loads before half of the frame is on screen; then it plays, and it pauses off screen. Under «less motion» the poster stays with a play key and the clip plays only after a tap. The script sets the `muted` property itself (Blazor's interactive render sets only the attribute, and Chrome then refuses to start it). `media-src 'self'` in the app's CSP lets it load. Events: `video_start` the first time it plays and `video_complete` the first time it reaches its end, once each per page, with `guide` (slug) and `clip`.
 - **The role card** (board GuideVideoStates): kicker «Викладачам і просторам», the guide's heading and sentence, one key: a learners' guide «Додати простір» → `/account/sign-in?intent=host`, a guide for teachers and spaces «Почати безкоштовно» → `/account/sign-in?intent=teach`, a guide for space owners the same key → `/account/sign-in?intent=host`. The key is counted as `cta_click` with `guide` and `cta` (`add_space` / `start_free`).
-- `/guides`: h1, one fact sentence with the count (D52-V1), the published guides newest first.
+- `/guides` (#12036, D52-X56): h1, one fact sentence with the count of **published** guides (D52-V1), then two shelves, each an `h2`, its guides newest first, and one key at its end:
+  - «Учням» — the guides whose role card is `learners`, and a guide with no card. Key «Знайти заняття» → `/practitioners?intent=learn` (D34-W1).
+  - «Викладачам і просторам» — the guides with a `teachers` or `spaces` card. Key «Почати безкоштовно» → `/account/sign-in?intent=teach`, where the same key on the home page leads (`/activate` is only in the rental guide).
+  - A row's line under the description: on the mixed shelf the role word first («Просторам» / «Викладачам»; the learners' shelf heading already says who it is for), then the city when the guide has `city:`, then «оновлено …».
+  - **A shelf with no published guide is not drawn at all**, its key with it, and nothing says «незабаром».
+  - Each key is counted as `cta_click` with `guide=guides` and `cta` (`find_class` / `start_free`).
 - A draft or an unknown slug is a **404 written by `PublicSurfaceExistenceMiddleware`** ahead of Blazor, and `/guides` is a 404 while nothing is published. The sitemap lists `/guides` and each published guide (`lastmod` = `updated`) only then.
 
 ## Not on the boards yet

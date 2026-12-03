@@ -51,7 +51,9 @@ public sealed class GuidesTests : FlowOSTestContext
         Assert.Equal(("kyiv", "yoga", "podil", "syntez", 4), (classes.City, classes.Group, classes.District, classes.Space, classes.Limit));
         Assert.Equal("g1-guest-books", Assert.Single(guide.Blocks.OfType<GuideVideoBlock>()).Clip);
         Assert.Equal(GuideAudience.Learners, Assert.Single(guide.Blocks.OfType<GuideCallBlock>()).Audience);
-        Assert.Empty(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Failed);
+        var catalogue = new EmbeddedGuideCatalogue(assembly, KyivWithPodil);
+        Assert.Empty(catalogue.Failed);
+        Assert.Equal(("kyiv", "Київ"), (catalogue.Find("yoga-na-podoli")!.CitySlug, catalogue.Find("yoga-na-podoli")!.CityName));   // #12036: the row's city comes from the table
     }
 
     // #12023 — the first guide for space owners: a draft until the owner checks its facts, three how-to clips in the order of the work, four questions, and the spaces' card.
@@ -219,6 +221,69 @@ public sealed class GuidesTests : FlowOSTestContext
         Assert.Equal("Гіди", cut.Find("h1.gx-title").TextContent);
         Assert.Contains("— 2 статті.", cut.Find(".gx-fact").TextContent);
         Assert.Equal(["/guides/a", "/guides/b"], cut.FindAll(".gx-row").Select(a => a.GetAttribute("href")));
+    }
+
+    // #12036 (boards Guides / DeskGuides via PR #12035, D52-X56): two shelves by the guide's role card, the role word only on the mixed shelf, the city from the table.
+    private static Guide ForAudience(string slug, string? cta, string? city = null, string updated = "2026-12-03") =>
+        GuideParser.Parse(slug, Header.Replace("updated: 2026-11-13", "updated: " + updated)
+            + "Lead.\n" + (cta is null ? "" : $"\n:::cta {cta}\nH\nT\n:::\n")) with
+        { CityName = city };
+
+    [Fact]
+    public void TheIndex_PutsLearnersGuidesOnTheirShelf_AndTeachersAndSpacesOnTheMixedOne_EachEndingInItsKey()
+    {
+        Services.AddSingleton<IGuideCatalogue>(new Catalogue(
+            ForAudience("podil", "learners", city: "Київ"), ForAudience("rent", "spaces", city: "Київ"), ForAudience("teach", "teachers"), ForAudience("book", null)));
+
+        var cut = Render<GuidesPage>();
+
+        var shelves = cut.FindAll("section.gx-shelf");
+        Assert.Equal(["Учням", "Викладачам і просторам"], shelves.Select(s => s.QuerySelector("h2")!.TextContent));
+        Assert.Equal(["/guides/podil", "/guides/book"], shelves[0].QuerySelectorAll(".gx-row").Select(a => a.GetAttribute("href")));
+        Assert.Equal(["/guides/rent", "/guides/teach"], shelves[1].QuerySelectorAll(".gx-row").Select(a => a.GetAttribute("href")));
+
+        Assert.Equal(["Київ · оновлено 3 груд. 2026", "оновлено 3 груд. 2026"], shelves[0].QuerySelectorAll(".gx-meta").Select(m => m.TextContent));
+        Assert.Equal(["Просторам · Київ · оновлено 3 груд. 2026", "Викладачам · оновлено 3 груд. 2026"], shelves[1].QuerySelectorAll(".gx-meta").Select(m => m.TextContent));
+
+        var keys = shelves.Select(s => s.QuerySelector("a.gx-key")!).ToList();
+        Assert.Equal(["Знайти заняття", "Почати безкоштовно"], keys.Select(k => k.TextContent));
+        Assert.Equal(["/practitioners?intent=learn", "/account/sign-in?intent=teach"], keys.Select(k => k.GetAttribute("href")));
+        Assert.Equal(["find_class", "start_free"], keys.Select(k => k.GetAttribute("data-track-click-cta")));
+        Assert.All(keys, k => Assert.Equal(("cta_click", "guides"), (k.GetAttribute("data-track-click"), k.GetAttribute("data-track-click-guide"))));
+    }
+
+    [Fact]
+    public void AShelfWithNoPublishedGuide_IsNotDrawn_AndTheFactCountsOnlyWhatIsListed()
+    {
+        Services.AddSingleton<IGuideCatalogue>(new Catalogue(ForAudience("podil", "learners")));
+
+        var cut = Render<GuidesPage>();
+
+        Assert.Equal(["Учням"], cut.FindAll("section.gx-shelf h2").Select(h => h.TextContent));
+        Assert.Equal(["Знайти заняття"], cut.FindAll("a.gx-key").Select(k => k.TextContent));
+        Assert.DoesNotContain("Почати безкоштовно", cut.Markup);
+        Assert.Contains("— 1 стаття.", cut.Find(".gx-fact").TextContent);
+    }
+
+    [Fact]
+    public void TheMixedShelfAlone_IsDrawnWithoutTheLearnersShelf()
+    {
+        Services.AddSingleton<IGuideCatalogue>(new Catalogue(ForAudience("teach", "teachers")));
+
+        var cut = Render<GuidesPage>();
+
+        Assert.Equal(["Викладачам і просторам"], cut.FindAll("section.gx-shelf h2").Select(h => h.TextContent));
+        Assert.Equal(["/account/sign-in?intent=teach"], cut.FindAll("a.gx-key").Select(k => k.GetAttribute("href")));
+    }
+
+    [Fact]
+    public void TheCityKey_IsReadAsASlug_ResolvedByTheCatalogue_AndABadOneFailsTheParse()
+    {
+        var guide = GuideParser.Parse("x", Header.Replace("status: published", "status: published\ncity: kyiv") + "Lead.\n");
+        Assert.Equal("kyiv", guide.CitySlug);
+        Assert.Null(guide.CityName);
+
+        Assert.Throws<FormatException>(() => GuideParser.Parse("x", Header.Replace("status: published", "status: published\ncity: Kyiv/x") + "Lead.\n"));
     }
 
     private sealed class Links(bool exists) : IClassCatalogueLinks

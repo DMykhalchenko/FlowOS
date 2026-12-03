@@ -39,6 +39,8 @@ public sealed class EmbeddedGuideCatalogue : IGuideCatalogue
                 using var stream = assembly.GetManifestResourceStream(name)!;
                 using var reader = new StreamReader(stream);
                 var guide = GuideParser.Parse(file[..^".md".Length], reader.ReadToEnd(), cities is null ? null : PlaceName(cities));
+                if (guide.CitySlug is { } citySlug && cities is not null)
+                    guide = cities.TryGetBySlug(citySlug, out var city) ? guide with { CityName = city.NameUk } : throw new FormatException("guide.unknown_city");
                 if (guide.Published)
                     guides.Add(guide);
             }

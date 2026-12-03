@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Boards Guides (390) and DeskGuides (1440): h1 in the display face, the fact sentence, rows of title / description / date between hairlines; from 48rem a 720 px column. */
+/* Boards Guides (390) and DeskGuides (1440): h1 in the display face, the fact sentence, then two shelves (#12036) — an h2 in the display face, rows of title / description / meta
+   between hairlines, one 44 px key at the end (the guide card key of GuideVideoStates, enlarged); from 48rem a 720 px column. */
 .gx {
     box-sizing: border-box;
     min-height: 100dvh;
@@ -24,7 +25,8 @@
 }
 
 .gx-back:focus-visible,
-.gx-row:focus-visible {
+.gx-row:focus-visible,
+.gx-key:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-inset);
 }
@@ -41,8 +43,17 @@
     color: var(--sumi-2);
 }
 
+.gx-shelf-title {
+    margin: 24px auto 0;
+    font: 600 26px/1.12 var(--display);
+}
+
+.gx-shelf + .gx-shelf .gx-shelf-title {
+    margin-top: 36px;
+}
+
 .gx-list {
-    margin: 18px auto 0;
+    margin: 12px auto 0;
     padding: 0;
     list-style: none;
     border-top: 1px solid var(--line-soft);
@@ -78,6 +89,27 @@
     color: var(--sumi-3);
 }
 
+.gx-key {
+    display: inline-flex;
+    margin-top: 16px;
+    text-decoration: none;
+}
+
+.gx-pill {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--take-pill-line);
+    border-radius: 22px;
+    background: var(--take-pill-bg);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--take-ink);
+    white-space: nowrap;
+}
+
 @media (min-width: 768px) {
     .gx {
         padding-top: 28px;
@@ -86,5 +118,9 @@
 
     .gx-title {
         font-size: 44px;
+    }
+
+    .gx-shelf-title {
+        font-size: 30px;
     }
 }

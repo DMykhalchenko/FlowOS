@@ -8705,6 +8705,24 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Guides.CallStartFree" xml:space="preserve">
     <value>Start free</value>
   </data>
+  <data name="Guides.ShelfLearners" xml:space="preserve">
+    <value>For learners</value>
+  </data>
+  <data name="Guides.ShelfHosts" xml:space="preserve">
+    <value>For teachers and spaces</value>
+  </data>
+  <data name="Guides.ForTeachers" xml:space="preserve">
+    <value>For teachers</value>
+  </data>
+  <data name="Guides.ForSpaces" xml:space="preserve">
+    <value>For spaces</value>
+  </data>
+  <data name="Guides.UpdatedLine" xml:space="preserve">
+    <value>updated {0}</value>
+  </data>
+  <data name="Guides.FindClass" xml:space="preserve">
+    <value>Find a class</value>
+  </data>
   <data name="Guides.NotFound" xml:space="preserve">
     <value>No such guide</value>
   </data>
