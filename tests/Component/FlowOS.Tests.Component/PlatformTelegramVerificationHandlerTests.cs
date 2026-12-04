@@ -25,7 +25,7 @@ public sealed class PlatformTelegramVerificationHandlerTests
     private static (PlatformTelegramVerificationHandler Handler,
                     IPlatformTelegramBindingRepository Bindings,
                     IActorPhoneVerification Phones,
-                    IPlatformTelegramBotSender Sender) Build()
+                    IPlatformTelegramBotSender Sender) Build(ITelegramKeyAccounts? keyAccounts = null)
     {
         var bindings = Substitute.For<IPlatformTelegramBindingRepository>();
         var phones = Substitute.For<IActorPhoneVerification>();
@@ -46,7 +46,7 @@ public sealed class PlatformTelegramVerificationHandlerTests
 
         var handler = new PlatformTelegramVerificationHandler(
             bindings, phones, signInRegistration, sender, new FakeTimeProvider(Now),
-            NullLogger<PlatformTelegramVerificationHandler>.Instance);
+            NullLogger<PlatformTelegramVerificationHandler>.Instance, keyAccounts);
 
         return (handler, bindings, phones, sender);
     }
@@ -256,6 +256,70 @@ public sealed class PlatformTelegramVerificationHandlerTests
         Assert.True(fresh.IsActive);
         await bindings.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         await sender.Received(1).SendRequestContactAsync(ChatId, Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    // DEC-432 item 9 — one Telegram is the sign-in of one account. An id that is another account's KEY (tg-<id>) is refused even when that
+    // account's binding is not active, which is the case the guard above cannot see: nothing moves, the operator merges on request.
+    [Fact]
+    public async Task Start_WhenThisTelegramIsAnotherAccountsKey_RefusesAndActivatesNothing()
+    {
+        var keyOwner = Guid.NewGuid();
+        var keyAccounts = Substitute.For<ITelegramKeyAccounts>();
+        keyAccounts.AccountKeyedByAsync(TgUser, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Guid?>(keyOwner));
+        var (handler, bindings, _, sender) = Build(keyAccounts);
+        var pending = PlatformTelegramBinding.Issue(new PlatformActorId(Guid.NewGuid()), "code1", Now);
+        bindings.FindByCodeAsync("code1", Arg.Any<CancellationToken>()).Returns(Task.FromResult<PlatformTelegramBinding?>(pending));
+
+        await handler.HandleAsync(AStart("code1"), CancellationToken.None);
+
+        Assert.False(pending.IsActive);
+        await bindings.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+        await sender.Received(1).SendAsync(ChatId, PlatformTelegramReplies.TelegramIsAnotherAccountsKey, Arg.Any<CancellationToken>());
+        await sender.DidNotReceiveWithAnyArgs().SendRequestContactAsync(default, default!, default);
+    }
+
+    // Its control: the account whose key this id IS connects it as before.
+    [Fact]
+    public async Task Start_WhenThisTelegramIsTheSameAccountsKey_StillActivates()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var keyAccounts = Substitute.For<ITelegramKeyAccounts>();
+        keyAccounts.AccountKeyedByAsync(TgUser, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Guid?>(actorId.Value));
+        var (handler, bindings, _, sender) = Build(keyAccounts);
+        var pending = PlatformTelegramBinding.Issue(actorId, "code1", Now);
+        bindings.FindByCodeAsync("code1", Arg.Any<CancellationToken>()).Returns(Task.FromResult<PlatformTelegramBinding?>(pending));
+
+        await handler.HandleAsync(AStart("code1"), CancellationToken.None);
+
+        Assert.True(pending.IsActive);
+        await sender.DidNotReceive().SendAsync(ChatId, PlatformTelegramReplies.TelegramIsAnotherAccountsKey, Arg.Any<CancellationToken>());
+    }
+
+    // DEC-432 item 3 — a Telegram-keyed account that connects a second Telegram keeps the binding of its KEY: revoking it would leave the
+    // account a key no door reaches. Any other older binding is still superseded, as before.
+    [Fact]
+    public async Task Start_ATelegramKeyedAccount_KeepsItsKeyBinding_AndSupersedesTheOthers()
+    {
+        const long keyId = 333L;
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var keyAccounts = Substitute.For<ITelegramKeyAccounts>();
+        keyAccounts.KeyIdOfAsync(actorId.Value, Arg.Any<CancellationToken>()).Returns(Task.FromResult<long?>(keyId));
+        var (handler, bindings, _, _) = Build(keyAccounts);
+
+        var keyBinding = PlatformTelegramBinding.Issue(actorId, "key", Now.AddDays(-3));
+        keyBinding.Activate(keyId, keyId, Now.AddDays(-3));
+        var other = PlatformTelegramBinding.Issue(actorId, "other", Now.AddDays(-2));
+        other.Activate(444L, 444L, Now.AddDays(-2));
+        var fresh = PlatformTelegramBinding.Issue(actorId, "code1", Now);
+        bindings.FindByCodeAsync("code1", Arg.Any<CancellationToken>()).Returns(Task.FromResult<PlatformTelegramBinding?>(fresh));
+        bindings.ListActiveByActorAsync(actorId, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<PlatformTelegramBinding>>([keyBinding, other, fresh]));
+
+        await handler.HandleAsync(AStart("code1"), CancellationToken.None);
+
+        Assert.True(keyBinding.IsActive);
+        Assert.False(other.IsActive);
+        Assert.True(fresh.IsActive);
     }
 
     [Fact]

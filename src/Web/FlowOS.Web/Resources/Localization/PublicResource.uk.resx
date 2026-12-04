@@ -10016,4 +10016,8 @@
     <value>Новий учасник</value>
     <comment>DEC-432 — the name a new Google or Facebook account holds until the name gate asks for the real one, when the provider sent none</comment>
   </data>
+  <data name="SignIn.Error.FacebookNoEmail" xml:space="preserve">
+    <value>Facebook не передав пошту — увійдіть через Google, Telegram чи телефон</value>
+    <comment>DEC-432 item 9 — a new person whose Facebook sent no address; the door below offers the other ways</comment>
+  </data>
 </root>

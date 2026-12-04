@@ -25,7 +25,7 @@ public sealed class AccountErrorKeysTests : FlowOSTestContext
     private static readonly Dictionary<string, int> RecordedRowCounts = new(StringComparer.Ordinal)
     {
         ["CompletePhoneSignup"] = 13,
-        ["SignIn"] = 52,
+        ["SignIn"] = 53,
         ["SecurityOk"] = 4,
         ["SecuritySuccess"] = 4,
         ["SecurityError"] = 33,
@@ -65,6 +65,7 @@ public sealed class AccountErrorKeysTests : FlowOSTestContext
         { "SignIn", "facebook_disabled", "SignIn.Error.FacebookDisabled" },
         { "SignIn", "facebook_link_failed", "SignIn.Error.FacebookLinkFailed" },
         { "SignIn", "facebook_create_failed", "SignIn.Error.FacebookCreateFailed" },
+        { "SignIn", "facebook_no_email", "SignIn.Error.FacebookNoEmail" },
         { "SignIn", "facebook_session_expired", "SignIn.Error.FacebookSessionExpired" },
         { "SignIn", "phone_session_expired", "SignIn.Error.PhoneSessionExpired" },
         { "SignIn", "phone_no_email", "SignIn.Error.PhoneNoEmail" },

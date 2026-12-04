@@ -30,6 +30,7 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
     private readonly IPlatformTelegramBotSender _sender;
     private readonly TimeProvider _clock;
     private readonly ILogger<PlatformTelegramVerificationHandler> _logger;
+    private readonly ITelegramKeyAccounts? _keyAccounts;
 
     public PlatformTelegramVerificationHandler(
         IPlatformTelegramBindingRepository bindings,
@@ -37,8 +38,10 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
         ITelegramSignInRegistration signInRegistration,
         IPlatformTelegramBotSender sender,
         TimeProvider clock,
-        ILogger<PlatformTelegramVerificationHandler> logger)
+        ILogger<PlatformTelegramVerificationHandler> logger,
+        ITelegramKeyAccounts? keyAccounts = null)
     {
+        _keyAccounts = keyAccounts;
         _bindings = bindings;
         _phoneVerification = phoneVerification;
         _signInRegistration = signInRegistration;
@@ -233,6 +236,21 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
             return;
         }
 
+        // DEC-432 item 9 — one Telegram is the sign-in of one account: an id that is ANOTHER account's key (tg-<id>) is not connected here,
+        // whether or not that account's own binding is still active. Nothing moves; the operator merges on request.
+        if (_keyAccounts is not null
+            && await _keyAccounts.AccountKeyedByAsync(update.FromUserId!.Value, cancellationToken).ConfigureAwait(false) is { } keyOwner
+            && keyOwner != binding.ActorId.Value)
+        {
+            _logger.LogWarning(
+                "Platform Telegram deep link activation refused: telegram user {TelegramUserId} is the key of account {KeyOwnerId} "
+                + "(attempted actor {AttemptedActorId}, DEC-432 item 9)",
+                update.FromUserId!.Value, keyOwner, binding.ActorId);
+            await _sender.SendAsync(chatId, PlatformTelegramReplies.TelegramIsAnotherAccountsKey, cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
         try
         {
             binding.Activate(update.FromUserId!.Value, chatId, _clock.GetUtcNow());
@@ -251,9 +269,11 @@ public sealed class PlatformTelegramVerificationHandler : IPlatformTelegramUpdat
         // keeps indefinite power over the account: a contact share resolves by Telegram account, and
         // confirming REPLACES the stored number, so an account they stopped using could silently change
         // their verified phone months later (found in review).
+        // DEC-432 item 3 — except the binding of a Telegram-keyed account's OWN key: revoking it would leave the account a key no door reaches.
+        var keyId = _keyAccounts is null ? null : await _keyAccounts.KeyIdOfAsync(binding.ActorId.Value, cancellationToken).ConfigureAwait(false);
         foreach (var previous in await _bindings.ListActiveByActorAsync(binding.ActorId, cancellationToken).ConfigureAwait(false))
         {
-            if (previous.Id != binding.Id)
+            if (previous.Id != binding.Id && previous.TelegramUserId != keyId)
                 previous.Revoke(_clock.GetUtcNow());
         }
 

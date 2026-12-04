@@ -2252,7 +2252,13 @@ public static class AccountEndpoints
         if (!createResult.Succeeded)
             return Results.Redirect(BuildSignInUrl(returnUrl, failureCode));
 
-        await userManager.AddLoginAsync(newUser, info);
+        // An account whose provider login did not attach could never be signed into by that provider again: undo the birth instead of
+        // leaving a key nobody reaches (review of #12172).
+        if (!(await userManager.AddLoginAsync(newUser, info)).Succeeded)
+        {
+            await userManager.DeleteAsync(newUser);
+            return Results.Redirect(BuildSignInUrl(returnUrl, failureCode));
+        }
 
         var providerName = info.Principal.FindFirstValue(ClaimTypes.Name)?.Trim();
         var named = !string.IsNullOrWhiteSpace(providerName)
@@ -2521,6 +2527,10 @@ public static class AccountEndpoints
         // reached at (#4761).
         if (!Email.TryCreate(info.Principal.FindFirstValue(ClaimTypes.Email), out var facebookEmail))
         {
+            // DEC-432 item 9 — with the flag on there is no flow to ask for an address: the door says Facebook sent none and offers its other ways.
+            if (KeyWithoutPhone(ctx))
+                return Results.Redirect(BuildSignInUrl(returnUrl, "facebook_no_email"));
+
             var encodedReturn = Uri.EscapeDataString(SanitizeReturnUrl(returnUrl));
             return Results.Redirect($"/account/complete-facebook-signup?returnUrl={encodedReturn}");
         }

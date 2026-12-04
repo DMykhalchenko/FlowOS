@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Telegram.Domain.Entities;
@@ -34,19 +35,26 @@ public sealed class TelegramSignInHandler : IPlatformTelegramUpdateHandler
     private readonly IPlatformTelegramBotSender _sender;
     private readonly TimeProvider _clock;
     private readonly ILogger<TelegramSignInHandler> _logger;
+    private readonly ITelegramSignInRegistration? _registration;
+    private readonly IReleaseFlagGate? _releaseFlags;
 
+    // The registration and the gate are optional so a host that builds its own handler (a test) keeps today's behaviour: the contact is asked.
     public TelegramSignInHandler(
         ITelegramSignInCodeRepository codes,
         IPlatformTelegramBindingRepository bindings,
         IPlatformTelegramBotSender sender,
         TimeProvider clock,
-        ILogger<TelegramSignInHandler> logger)
+        ILogger<TelegramSignInHandler> logger,
+        ITelegramSignInRegistration? registration = null,
+        IReleaseFlagGate? releaseFlags = null)
     {
         _codes = codes;
         _bindings = bindings;
         _sender = sender;
         _clock = clock;
         _logger = logger;
+        _registration = registration;
+        _releaseFlags = releaseFlags;
     }
 
     public bool CanHandle(TelegramUpdate update)
@@ -156,6 +164,21 @@ public sealed class TelegramSignInHandler : IPlatformTelegramUpdateHandler
             // REGISTERING. Still not resolved — there is no account yet, and the number that will become
             // its key arrives in the shared contact, handled where the class header says it must be.
             await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+            // DEC-432 items 2 and 8 — with the flag on, the confirmed number is enough: the account is keyed by this Telegram id and no contact is
+            // asked. A phone is added later in «Профіль → Безпека», or left for the space at booking.
+            if (_registration is not null && _releaseFlags?.IsEnabled(ReleaseFlags.AccountKeyWithoutPhone) == true)
+            {
+                var outcome = await _registration.BirthByIdAsync(telegramUserId, chatId, cancellationToken).ConfigureAwait(false);
+                var reply = outcome switch
+                {
+                    TelegramSignInOutcome.Completed => PlatformTelegramReplies.SignedIn,
+                    TelegramSignInOutcome.Refused => PlatformTelegramReplies.TelegramIsAnotherAccountsKey,
+                    _ => PlatformTelegramReplies.LinkNotUsable,
+                };
+                await _sender.SendAsync(chatId, reply, cancellationToken).ConfigureAwait(false);
+                return;
+            }
 
             // The number is asked for, never typed: Telegram vouches for what it sends back, and a typed
             // one is a claim (DEC-116 (ruling 3 is DEC-117's)).
