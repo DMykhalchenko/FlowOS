@@ -702,6 +702,12 @@ public static class DomainErrorCodes
         public const string InterestNoteTooLong = "relationships.interest_note_too_long";
         // D52-X29 (#11658) — the optional «Що» of a request names no catalogue discipline.
         public const string InterestDisciplineUnknown = "relationships.interest_discipline_unknown";
+        // #12147 layer 2a — «Коли», «Де» and «Подовжити» of the one «Шукаю» shape (D52-X63a).
+        public const string SeekWhenRequired = "relationships.seek_when_required";
+        public const string SeekWhenAmbiguous = "relationships.seek_when_ambiguous";
+        public const string SeekCityUnknown = "relationships.seek_city_unknown";
+        public const string SeekDistrictNotInCity = "relationships.seek_district_not_in_city";
+        public const string InterestRequestNotRenewable = "relationships.interest_request_not_renewable";
 
         // #6794 — linking the session that answers an Acknowledged request.
         public const string InterestRequestNotAcknowledged = "relationships.interest_request_not_acknowledged";

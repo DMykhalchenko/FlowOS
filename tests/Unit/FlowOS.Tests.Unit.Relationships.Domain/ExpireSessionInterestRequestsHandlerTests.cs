@@ -26,7 +26,7 @@ public sealed class ExpireSessionInterestRequestsHandlerTests
     {
         var sentAt = Now + dueFromNow - SessionInterestRequest.ExpiresAfter;
         var request = SessionInterestRequest.Request(
-            _student, _practitioner, new RequestedWindow(sentAt.AddDays(1)), SessionInterestRequest.DefaultFormat, null, null, sentAt);
+            _student, _practitioner, new RequestedWindow(sentAt.AddDays(1)), new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, null, null, sentAt);
         _requests.Seed(request);
         return request;
     }
@@ -63,7 +63,7 @@ public sealed class ExpireSessionInterestRequestsHandlerTests
     {
         var sentAt = Now.AddDays(-3);
         var request = SessionInterestRequest.Request(
-            _student, _practitioner, new RequestedWindow(sentAt.AddDays(1)), SessionInterestRequest.DefaultFormat, null, null, sentAt);
+            _student, _practitioner, new RequestedWindow(sentAt.AddDays(1)), new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, null, null, sentAt);
         _requests.Seed(request);
 
         var expired = await Handler().HandleAsync(new ExpireSessionInterestRequestsCommand(Now), default);

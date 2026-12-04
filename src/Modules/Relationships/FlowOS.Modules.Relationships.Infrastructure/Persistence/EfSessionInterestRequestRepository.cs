@@ -54,15 +54,14 @@ public sealed class EfSessionInterestRequestRepository : ISessionInterestRequest
         return Task.CompletedTask;
     }
 
-    // The (status, requested_at) read is one ix_session_interest_requests_practitioner_status does not serve — a
-    // small Open-only set, so a scan of it is the right cost.
+    // The (status, expires_at) read is one ix_session_interest_requests_practitioner_status does not serve — a
+    // small Open-only set, so a scan of it is the right cost. expires_at, not requested_at: a renewed request is not due.
     public async Task<IReadOnlyList<SessionInterestRequest>> GetOpenDueAsync(
         DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
     {
-        var sentBy = now - SessionInterestRequest.ExpiresAfter;
         return await _db.SessionInterestRequests
-            .Where(r => r.Status == RequestStatus.Open && r.RequestedAtUtc <= sentBy)
-            .OrderBy(r => r.RequestedAtUtc)
+            .Where(r => r.Status == RequestStatus.Open && r.ExpiresAtUtc <= now)
+            .OrderBy(r => r.ExpiresAtUtc)
             .ThenBy(r => r.Id)
             .Take(batchSize)
             .ToListAsync(cancellationToken)

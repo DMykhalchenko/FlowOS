@@ -50,7 +50,7 @@ public sealed class SessionInterestRequestPersistenceTests : IClassFixture<Outbo
         await using var prac = Practitioner();
         var handler = new RequestSessionInterestHandler(
             new EfSessionInterestRequestRepository(rel), new EfEdgeRepository(rel), new PractitionerExistenceProbe(prac), new OneDisciplineTaxonomy());
-        return await handler.HandleAsync(new RequestSessionInterestCommand(student, practitioner, startsAt, SessionInterestRequest.DefaultFormat, null, null), default);
+        return await handler.HandleAsync(new RequestSessionInterestCommand(student, practitioner, startsAt, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, null, null), default);
     }
 
     // D52-X29 (#11658) — the optional discipline round-trips, and a row written before it existed reads as none.
@@ -63,7 +63,7 @@ public sealed class SessionInterestRequestPersistenceTests : IClassFixture<Outbo
         var handler = new RequestSessionInterestHandler(
             new EfSessionInterestRequestRepository(rel), new EfEdgeRepository(rel), new PractitionerExistenceProbe(prac), new OneDisciplineTaxonomy());
         var id = await handler.HandleAsync(
-            new RequestSessionInterestCommand(PlatformActorId.New(), practitioner, InDays(2), SessionFormat.Group, null, null, "yin"), default);
+            new RequestSessionInterestCommand(PlatformActorId.New(), practitioner, InDays(2), new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionFormat.Group, null, null, "yin"), default);
         var without = await RequestAsync(PlatformActorId.New(), practitioner, InDays(2));
 
         await using var db = Relationships();
@@ -109,7 +109,7 @@ public sealed class SessionInterestRequestPersistenceTests : IClassFixture<Outbo
         var handler = new RequestSessionInterestHandler(
             new EfSessionInterestRequestRepository(rel), new EfEdgeRepository(rel), new PractitionerExistenceProbe(prac), new OneDisciplineTaxonomy());
         var id = await handler.HandleAsync(
-            new RequestSessionInterestCommand(PlatformActorId.New(), practitioner, InDays(2), SessionFormat.Group, null, null), default);
+            new RequestSessionInterestCommand(PlatformActorId.New(), practitioner, InDays(2), new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionFormat.Group, null, null), default);
 
         await using var db = Relationships();
         Assert.Equal(SessionFormat.Group, (await db.SessionInterestRequests.SingleAsync(r => r.Id == id)).Format);
@@ -152,13 +152,13 @@ public sealed class SessionInterestRequestPersistenceTests : IClassFixture<Outbo
         await using (var first = Relationships())
         {
             var repo = new EfSessionInterestRequestRepository(first);
-            await repo.AddAsync(SessionInterestRequest.Request(student, practitioner, window, SessionInterestRequest.DefaultFormat, null, null, now), default);
+            await repo.AddAsync(SessionInterestRequest.Request(student, practitioner, window, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, null, null, now), default);
             await repo.SaveChangesAsync(default);
         }
 
         await using var second = Relationships();
         var racing = new EfSessionInterestRequestRepository(second);
-        await racing.AddAsync(SessionInterestRequest.Request(student, practitioner, window, SessionInterestRequest.DefaultFormat, null, null, now), default);
+        await racing.AddAsync(SessionInterestRequest.Request(student, practitioner, window, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, null, null, now), default);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => racing.SaveChangesAsync(default));
 

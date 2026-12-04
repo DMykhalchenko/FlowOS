@@ -27,7 +27,7 @@ public sealed class SessionInterestRequestHandlerTests
 
     private Task<SessionInterestRequestId> RequestAsync(DateTimeOffset startsAt, PlatformActorId? student = null)
         => RequestHandler().HandleAsync(
-            new RequestSessionInterestCommand(student ?? _student, _practitioner, startsAt, SessionInterestRequest.DefaultFormat, "Ранок?", StudioHint: null), default);
+            new RequestSessionInterestCommand(student ?? _student, _practitioner, startsAt, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, "Ранок?", StudioHint: null), default);
 
     [Fact]
     public async Task Request_CreatesAnOpenRequest_AndSaves()
@@ -45,7 +45,7 @@ public sealed class SessionInterestRequestHandlerTests
     public async Task Request_StoresTheFormatTheCommandCarries()
     {
         await RequestHandler().HandleAsync(
-            new RequestSessionInterestCommand(_student, _practitioner, Now.AddDays(2), SessionFormat.Group, Note: null, StudioHint: null), default);
+            new RequestSessionInterestCommand(_student, _practitioner, Now.AddDays(2), new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionFormat.Group, Note: null, StudioHint: null), default);
 
         Assert.Equal(SessionFormat.Group, Assert.Single(_requests.Requests).Format);
     }
@@ -55,7 +55,7 @@ public sealed class SessionInterestRequestHandlerTests
     public async Task Request_StoresTheDisciplineUnderTheCataloguesSpellingOfItsKey()
     {
         await RequestHandler().HandleAsync(
-            new RequestSessionInterestCommand(_student, _practitioner, Now.AddDays(2), SessionFormat.Group, Note: null, StudioHint: null, Discipline: " yin "), default);
+            new RequestSessionInterestCommand(_student, _practitioner, Now.AddDays(2), new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionFormat.Group, Note: null, StudioHint: null, Discipline: " yin "), default);
 
         Assert.Equal("Yin", Assert.Single(_requests.Requests).Discipline);
     }
@@ -72,7 +72,7 @@ public sealed class SessionInterestRequestHandlerTests
     public async Task Request_WithADisciplineTheCatalogueDoesNotHave_IsRefused_AndNothingIsSaved()
     {
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RequestHandler().HandleAsync(
-            new RequestSessionInterestCommand(_student, _practitioner, Now.AddDays(2), SessionFormat.Group, Note: null, StudioHint: null, Discipline: "Underwater basket weaving"), default));
+            new RequestSessionInterestCommand(_student, _practitioner, Now.AddDays(2), new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionFormat.Group, Note: null, StudioHint: null, Discipline: "Underwater basket weaving"), default));
 
         Assert.Equal(DomainErrorCodes.Relationships.InterestDisciplineUnknown, ex.Message);
         Assert.Empty(_requests.Requests);
@@ -336,7 +336,7 @@ public sealed class SessionInterestRequestHandlerTests
         var sooner = await RequestAsync(Now.AddDays(1));
         var answered = await RequestAsync(Now.AddDays(2));
         await RunPractitionerAction("decline", _practitioner, answered);
-        _requests.Seed(SessionInterestRequest.Request(_student, PlatformActorId.New(), new RequestedWindow(Now.AddDays(1)), SessionInterestRequest.DefaultFormat, null, null, Now));
+        _requests.Seed(SessionInterestRequest.Request(_student, PlatformActorId.New(), new RequestedWindow(Now.AddDays(1)), new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, null, null, Now));
 
         var rows = await new GetPractitionerOpenInterestRequestsHandler(_requests)
             .HandleAsync(new GetPractitionerOpenInterestRequestsQuery(_practitioner), default);

@@ -292,8 +292,16 @@ This is a source of truth for:
 - Notes: Related in-aggregate refusals on the same type: `relationships.self_request_forbidden` (a student
   cannot request themselves — same shape as `relationships.self_edge_forbidden`),
   `relationships.interest_request_not_open` (Acknowledge/Decline/Withdraw/Expire are legal only from Open),
-  `relationships.interest_request_not_yet_expirable` (Expire before `ExpiresAfter` = 30 days have passed since the
-  request was sent — D52-X63a; until 04.12 it was the window's start),
+  `relationships.interest_request_not_yet_expirable` (Expire before the stored `ExpiresAtUtc`: 30 days after the
+  request was sent, moved by «Подовжити» — D52-X63a; until 04.12 it was the window's start),
+  `relationships.interest_request_not_renewable` (`Renew` is legal only from Open — an expired request is sent again,
+  not revived; #12147 layer 2a),
+  `relationships.seek_when_required` / `relationships.seek_when_ambiguous` («Коли» names at least one day, and either
+  parts of the day or one time, never both or neither — D52-X63a), `relationships.seek_city_unknown` («Де» has a city
+  slug when it is given; whether the city and district exist in `cities.json` is checked by the command that accepts a
+  place). Parts of the day are read from a class's start time in the space's local time: ранок before 12:00, день from
+  12:00, вечір from 17:00, a boundary belonging to the later part (`PartOfDayBands`, owner 04.12) — one rule for requests,
+  «Попит» and matching, not the hall's «Вечір з» (D52-X42),
   `relationships.interest_note_too_long` (the trimmed note exceeds `MaxNoteLength` = 500, #6232: it is free text
   sent to another person and copied into the outbox payload, so it is bounded).
   TRC-INTEREST-001.

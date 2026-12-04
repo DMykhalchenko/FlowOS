@@ -5,6 +5,7 @@ using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -57,7 +58,7 @@ internal sealed class DemoTeacherStudentsScenario : ISeedScenario
             var student = await DemoPeople.CreateStudentAsync(services, email, faker.Name.FullName(), avatarFile: null, cancellationToken)
                 .ConfigureAwait(false);
             var id = await request
-                .HandleAsync(new RequestSessionInterestCommand(student, teacherId, window, format, note, StudioHint: null), cancellationToken)
+                .HandleAsync(new RequestSessionInterestCommand(student, teacherId, window, SeekWhen.At(window, services.GetRequiredService<StudioTime>().Zone), format, note, StudioHint: null), cancellationToken)
                 .ConfigureAwait(false);
             return (student, id);
         }

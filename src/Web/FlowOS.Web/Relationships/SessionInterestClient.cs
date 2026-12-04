@@ -6,6 +6,7 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Relationships;
@@ -81,8 +82,11 @@ public sealed class SessionInterestClient : ISessionInterestClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RequestSessionInterestHandler>();
+        // «Коли» of the one «Шукаю» shape (#12147 layer 2a): the day and time the sheet's instant falls on, read in the zone the
+        // request is shown in.
+        var when = SeekWhen.At(windowStartsAt, scope.ServiceProvider.GetRequiredService<StudioTime>().Zone);
         return await handler.HandleAsync(
-            new RequestSessionInterestCommand(studentId, practitionerId, windowStartsAt, format, note, studioHint, discipline),
+            new RequestSessionInterestCommand(studentId, practitionerId, windowStartsAt, when, format, note, studioHint, discipline),
             cancellationToken).ConfigureAwait(false);
     }
 

@@ -481,7 +481,7 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
             foreach (var student in crowd)
             {
                 await request
-                    .HandleAsync(new RequestSessionInterestCommand(student, teacher, window, SessionFormat.Group, Note: null, StudioHint: context.TenantId), cancellationToken)
+                    .HandleAsync(new RequestSessionInterestCommand(student, teacher, window, SeekWhen.At(window, context.StudioTime.Zone), SessionFormat.Group, Note: null, StudioHint: context.TenantId), cancellationToken)
                     .ConfigureAwait(false);
             }
         }
