@@ -12602,8 +12602,10 @@ broken one (#4788).
   8. **The owner's answers to the open points (D52-X63i, 2026-12-04, 17:07):**
      - **No e-mail + password registration.** E-mail with a password signs in to an EXISTING account only, through «Вже є акаунт? Увійти». If e-mail-only sign-in for new people is ever needed, it will be a one-time code to the address, without a password. So the «Шукаю» sheet's «Інші способи» row reads «Facebook, ключ доступу» (board `SeekFormGuestSheet` corrected); the e-mail row leaves that sheet.
      - **Telegram does not offer to share the contact** at sign-in. A person adds a phone later in «Профіль → Безпека», or leaves it for the space at booking, as today.
+  9. **The owner's answers for layer 4 (2026-12-04, 18:18, relayed by Danylo):**
+     - **One Telegram is the sign-in of one account only.** A Telegram id that is already an account's key (`tg-<id>`) cannot be connected to another account. The refusal reads «Цей Telegram уже є входом до іншого облікового запису. Увійдіть через нього й додайте інші способи там». Where such a pair already exists, nothing moves silently: the operator merges the accounts.
+     - **Facebook without an address: no new flow.** The person sees «Facebook не передав пошту — увійдіть через Google, Telegram чи телефон», and those ways are offered.
 - Not decided here, for the owner:
-  - **Facebook without an address**: ask for an e-mail (the confirmed-e-mail key) or refuse with a note to use another way.
   - A self-service merge.
 - Consequences: a stack of layers under #12166, decided up front:
   1. this entry;
