@@ -14,5 +14,5 @@ internal interface ISeekFormClient
     Task<Guid> SendAsync(PlatformActorId student, SeekFormTarget target, SeekFormState state, CancellationToken cancellationToken);
 
     /// <summary>The student's own request, or null — another person's id reads exactly like one that does not exist.</summary>
-    Task<SeekFormSent?> GetSentAsync(PlatformActorId student, Guid requestId, CancellationToken cancellationToken);
+    Task<SeekFormSent?> GetSentAsync(PlatformActorId student, Guid requestId, SeekFormTarget target, CancellationToken cancellationToken);
 }

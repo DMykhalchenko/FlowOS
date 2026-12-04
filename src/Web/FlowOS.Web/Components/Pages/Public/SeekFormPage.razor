@@ -312,8 +312,8 @@ else if (_target is { } target)
             _signIn = string.IsNullOrEmpty(QueryGuestName);
         }
 
-        _sent = QuerySent is { } sentId && _viewer is { } viewer
-            ? await Seek.GetSentAsync(viewer, sentId, CancellationToken.None)
+        _sent = QuerySent is { } sentId && _viewer is { } viewer && _target is { } sentTarget
+            ? await Seek.GetSentAsync(viewer, sentId, sentTarget, CancellationToken.None)
             : null;
     }
 
