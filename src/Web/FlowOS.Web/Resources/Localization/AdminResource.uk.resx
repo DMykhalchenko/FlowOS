@@ -11357,4 +11357,7 @@
   <data name="Plans.Extend" xml:space="preserve">
     <value>Продовжити</value>
   </data>
+  <data name="SessionInterest.Format.Online" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
 </root>

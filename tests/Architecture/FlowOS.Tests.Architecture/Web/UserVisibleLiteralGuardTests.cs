@@ -72,6 +72,10 @@ public sealed class UserVisibleLiteralGuardTests
                 if (trimmed.StartsWith("//", StringComparison.Ordinal) || trimmed.StartsWith('*'))
                     continue;
 
+                // A route is an address, not copy: `/s/{Slug}/шукаю` is the owner's ruling (D52-X63), read in the address bar as itself.
+                if (trimmed.StartsWith("@page ", StringComparison.Ordinal))
+                    continue;
+
                 foreach (Match m in CyrillicLiteral.Matches(line))
                     offenders.Add($"{rel}:{i + 1}  {m.Value}");
 

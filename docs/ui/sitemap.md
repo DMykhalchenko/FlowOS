@@ -49,6 +49,7 @@ with no generator is a second source of truth that only ever gets less true.
 | `/classes/{City}/{Group}` | `Public/ClassCataloguePage.razor` | `page` | LandingLayout | anon — one discipline group in a city, or `online` for `{City}`; the class list by day; filters are query strings, never in the sitemap |
 | `/classes/{City}/{Group}/{District}` | `Public/ClassCataloguePage.razor` | `page` | LandingLayout | anon — one discipline group in one district of a city (#10317, boards `ClassCatalogueDistrict`, `DeskClassCatalogueDistrict`); a district of the city's list only, never `online`; same thresholds as the group page |
 | `/p/{Slug}` | `Public/PractitionerPublicProfilePage.razor` | `page` | LandingLayout | anon |
+| `/p/{Slug}/шукаю` | `Public/SeekFormPage.razor` | `page` | LandingLayout | anon — «Шукаю» from a teacher's link, the teacher is the addressee (D52-X63, #12147); dark behind `Release.Relationships.Seek`; not in `/sitemap.xml` |
 | `/p/{ActorSlug}/pages/{PageSlug}` | `Public/PlatformContentPublicPage.razor` | `drill-in` | LandingLayout | anon |
 | `/pages/{TenantSlug}/{Slug}` | `Public/PublicContentPage.razor` | `drill-in` | LandingLayout | anon |
 | `/s/{Slug}` | `Public/StudioPublicHomePage.razor` | `page` | LandingLayout | anon |
@@ -66,6 +67,7 @@ with no generator is a second source of truth that only ever gets less true.
 | `/data-deletion` | `Public/DataDeletionPage.razor` | `page` | LandingLayout | anon |
 | `/s/{Slug}/shop` | `Public/StudioShopPage.razor` | `page` | LandingLayout | anon |
 | `/s/{Slug}/buy/{PlanId:guid}` | `Public/MembershipPurchasePage.razor` | `drill-in` | LandingLayout | anon — deliberately not in `/sitemap.xml` (page-canon §6) |
+| `/s/{Slug}/шукаю` | `Public/SeekFormPage.razor` | `page` | LandingLayout | anon — «Шукаю» from a space's link (D52-X63, #12147): the chips, then the phone only at «Надіслати запит»; dark behind `Release.Relationships.Seek`; not in `/sitemap.xml` |
 | `/embed/s/{Slug}` | `Embed/BookingWidgetPage.razor` | `drill-in` | EmbedLayout | anon — the booking widget's framed page, shown inside a studio's own site (ADR-0024, #7250); dark behind `Release.Booking.EmbedWidget`; not in `/sitemap.xml` |
 | `/b/{Token}` | `Public/BookingLinkPage.razor` | `drill-in` | LandingLayout | anon — a guest's personal booking link (BookingLink board, #9046): shows the booking, the calendar and a one-tap cancel; the token is a bearer secret, noindex, `robots.txt` disallows `/b/` |
 | `/gift/{Code}` | `Public/GiftRedeemPage.razor` | `drill-in` | ReadingLayout | anon — the activation of a gift membership (boards GiftRedeem*, #11551); the code is a bearer secret, noindex, no analytics, `robots.txt` disallows `/gift/`. Spec: `docs/ui/pages/gift/[Code]/spec.md` |

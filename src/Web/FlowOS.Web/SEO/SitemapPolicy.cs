@@ -84,6 +84,13 @@ internal static class SitemapPolicy
             // never be advertised, and the page is noindex.
             ["/b/{Token}"] =
                 "A personal bearer link to one booking. It cancels the booking, so it is never advertised.",
+            // #12147 layer 3 — the «Шукаю» form of a space and of a teacher.
+            ["/s/{Slug}/шукаю"] =
+                "A form for one request, published by link and QR (D52-X63). It is a conversion point behind the "
+                + "space's or teacher's own page, which the sitemap already advertises; dark behind Release.Relationships.Seek.",
+            ["/p/{Slug}/шукаю"] =
+                "A form for one request, published by link and QR (D52-X63). It is a conversion point behind the "
+                + "space's or teacher's own page, which the sitemap already advertises; dark behind Release.Relationships.Seek.",
             ["/events/{SlotId:guid}/book"] =
                 "A conversion point for one venue-less slot. The address is ephemeral (the slot "
                 + "passes), and confirming needs an account.",

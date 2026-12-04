@@ -12,4 +12,8 @@ public enum SessionFormat
 {
     Individual = 1,
     Group = 2,
+
+    // «Онлайн» of the «Шукаю» form (D52-X63): online is a format, not a place (board SeekFormGeneral), so a request of this format
+    // carries no SeekPlace. Appended; the addressed sheet (D52-X29) does not offer it.
+    Online = 3,
 }

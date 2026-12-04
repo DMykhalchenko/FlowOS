@@ -9841,4 +9841,136 @@
   <data name="Propose.Send" xml:space="preserve">
     <value>Надіслати запит</value>
   </data>
+  <data name="Seek.PageTitle" xml:space="preserve">
+    <value>Шукаю — {0}</value>
+  </data>
+  <data name="Seek.PageTitleDefault" xml:space="preserve">
+    <value>Шукаю</value>
+  </data>
+  <data name="Seek.NotFound" xml:space="preserve">
+    <value>Такої сторінки немає.</value>
+  </data>
+  <data name="Seek.Title" xml:space="preserve">
+    <value>Які заняття ви хочете?</value>
+  </data>
+  <data name="Seek.Lede" xml:space="preserve">
+    <value>Скажіть нам — складемо розклад разом. Коли зʼявиться заняття, яке вам підходить, ми напишемо.</value>
+  </data>
+  <data name="Seek.LedeTeacher" xml:space="preserve">
+    <value>Скажіть викладачу, які заняття вам підходять. Коли зʼявиться таке заняття, ми напишемо.</value>
+  </data>
+  <data name="Seek.What" xml:space="preserve">
+    <value>Що</value>
+  </data>
+  <data name="Seek.Optional" xml:space="preserve">
+    <value>необовʼязково</value>
+  </data>
+  <data name="Seek.Other" xml:space="preserve">
+    <value>Інше</value>
+  </data>
+  <data name="Seek.Format" xml:space="preserve">
+    <value>Формат</value>
+  </data>
+  <data name="Seek.Format.Group" xml:space="preserve">
+    <value>Групове</value>
+  </data>
+  <data name="Seek.Format.Individual" xml:space="preserve">
+    <value>Індивідуальне</value>
+  </data>
+  <data name="Seek.Format.Online" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="Seek.When" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="Seek.Days" xml:space="preserve">
+    <value>Дні</value>
+  </data>
+  <data name="Seek.Parts" xml:space="preserve">
+    <value>Частина дня</value>
+  </data>
+  <data name="Seek.Day.Monday" xml:space="preserve">
+    <value>пн</value>
+  </data>
+  <data name="Seek.Day.Tuesday" xml:space="preserve">
+    <value>вт</value>
+  </data>
+  <data name="Seek.Day.Wednesday" xml:space="preserve">
+    <value>ср</value>
+  </data>
+  <data name="Seek.Day.Thursday" xml:space="preserve">
+    <value>чт</value>
+  </data>
+  <data name="Seek.Day.Friday" xml:space="preserve">
+    <value>пт</value>
+  </data>
+  <data name="Seek.Day.Saturday" xml:space="preserve">
+    <value>сб</value>
+  </data>
+  <data name="Seek.Day.Sunday" xml:space="preserve">
+    <value>нд</value>
+  </data>
+  <data name="Seek.Part.Morning" xml:space="preserve">
+    <value>ранок</value>
+  </data>
+  <data name="Seek.Part.Day" xml:space="preserve">
+    <value>день</value>
+  </data>
+  <data name="Seek.Part.Evening" xml:space="preserve">
+    <value>вечір</value>
+  </data>
+  <data name="Seek.Level" xml:space="preserve">
+    <value>Рівень</value>
+  </data>
+  <data name="Seek.Level.Beginner" xml:space="preserve">
+    <value>Початківець</value>
+  </data>
+  <data name="Seek.Level.Experienced" xml:space="preserve">
+    <value>Є досвід</value>
+  </data>
+  <data name="Seek.Where" xml:space="preserve">
+    <value>Де</value>
+  </data>
+  <data name="Seek.Name" xml:space="preserve">
+    <value>Імʼя</value>
+  </data>
+  <data name="Seek.Phone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="Seek.Consent" xml:space="preserve">
+    <value>Надсилаючи, ви погоджуєтесь з &lt;a href="{0}"&gt;умовами FlowOS&lt;/a&gt; і &lt;a href="{1}"&gt;політикою приватності&lt;/a&gt;.</value>
+  </data>
+  <data name="Seek.Privacy" xml:space="preserve">
+    <value>Простір і викладачі бачать лише, скільки людей хочуть такого заняття, — не ваше імʼя й телефон. Запит діє 30 днів.</value>
+  </data>
+  <data name="Seek.PrivacyTeacher" xml:space="preserve">
+    <value>Викладач побачить ваш запит і ваше імʼя, але не телефон. Запит діє 30 днів.</value>
+  </data>
+  <data name="Seek.Send" xml:space="preserve">
+    <value>Надіслати запит</value>
+  </data>
+  <data name="Seek.SpaceSchedule" xml:space="preserve">
+    <value>Розклад простору</value>
+  </data>
+  <data name="Seek.TeacherSchedule" xml:space="preserve">
+    <value>Профіль викладача</value>
+  </data>
+  <data name="Seek.Sent.Title" xml:space="preserve">
+    <value>Запит надіслано</value>
+  </data>
+  <data name="Seek.Sent.Lede" xml:space="preserve">
+    <value>Коли зʼявиться заняття, яке вам підходить, ми напишемо. Запит діє до {0}.</value>
+  </data>
+  <data name="Seek.Sent.More" xml:space="preserve">
+    <value>Що більше людей попросять те саме, то швидше зʼявиться заняття.</value>
+  </data>
+  <data name="Seek.Sent.Share" xml:space="preserve">
+    <value>Поділитися з друзями</value>
+  </data>
+  <data name="Seek.Sent.Copied" xml:space="preserve">
+    <value>Посилання скопійовано.</value>
+  </data>
+  <data name="Seek.Sent.Manage" xml:space="preserve">
+    <value>Змінити чи скасувати запит — у застосунку: Меню → Навчання</value>
+  </data>
 </root>

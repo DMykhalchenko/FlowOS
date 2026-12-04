@@ -34,8 +34,9 @@ internal static class SessionInterestFormatter
     // states it back, so the two never drift.
     public static string FormatLabel(SessionFormat format) => AdminText.Get($"SessionInterest.Format.{format}");
 
+    // The two the addressed sheet (D52-X29) offers; «Онлайн» belongs to the «Шукаю» form only (D52-X63).
     public static IReadOnlyList<PickerOption<SessionFormat>> FormatOptions() =>
-        [.. Enum.GetValues<SessionFormat>().Select(f => new PickerOption<SessionFormat>(f, FormatLabel(f)))];
+        [.. new[] { SessionFormat.Individual, SessionFormat.Group }.Select(f => new PickerOption<SessionFormat>(f, FormatLabel(f)))];
 
     // A single INSTANT (RequestedWindow carries no end), on the STUDIO's clock — never ToLocalTime(), which
     // answers in the server's zone (UTC in the container, #3058). Day and time together, as EventDetail
