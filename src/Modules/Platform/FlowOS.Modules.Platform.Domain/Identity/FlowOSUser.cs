@@ -81,6 +81,11 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     // On the account, like PasskeyOfferDismissedUntil, so it follows the person across devices.
     public DateTimeOffset? WhatsNewViewedAt { get; private set; }
 
+    // DEC-432 / D52-X63k (#12166) — the way this account was created with when the key does not say it: an e-mail key is born from Google OR
+    // Facebook, and only this records which. That way is «основний» in «Безпека» and is never removed (SignInWays.Primary). Written once at
+    // birth; null for every account born before it, whose primary way is read from what it holds (SignInWaysReader.PrimaryOf).
+    public SignInWay? SignedUpWith { get; private set; }
+
     // #5423 — THIS ACCOUNT IS NOT A PERSON. Null for everyone real, which is almost every row; a
     // non-empty reason means the platform itself operates this account (the E2E harness, an operator
     // login, the mailbox behind a public address).
@@ -199,13 +204,13 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     // DEC-432 (#12166, D52-X63h) — an account born WITHOUT a phone, keyed by the address Google (or Facebook) has already proved. The address is
     // the key and the contact at once, and it is confirmed at birth: the provider's proof is the confirmation, so `EmailConfirmed` is not a promise
     // still to keep. The caller asks the conflict question first (an account that already holds this address signs in instead, #5191).
-    public static FlowOSUser CreateEmailKeyedUser(string confirmedEmail, AttributionInfo? attribution = null)
+    public static FlowOSUser CreateEmailKeyedUser(string confirmedEmail, AttributionInfo? attribution = null, SignInWay? signedUpWith = null)
     {
         if (string.IsNullOrWhiteSpace(confirmedEmail) || !confirmedEmail.Contains('@', StringComparison.Ordinal))
             throw new InvalidOperationException("user.email_key_invalid");
 
         var email = confirmedEmail.Trim();
-        return new() { Id = Guid.NewGuid(), Email = email, EmailConfirmed = true, UserName = email, Attribution = attribution };
+        return new() { Id = Guid.NewGuid(), Email = email, EmailConfirmed = true, UserName = email, Attribution = attribution, SignedUpWith = signedUpWith };
     }
 
     // DEC-432 — an account born from the platform bot's sign-in, keyed by the Telegram user id Telegram vouched for. No phone and no e-mail: the

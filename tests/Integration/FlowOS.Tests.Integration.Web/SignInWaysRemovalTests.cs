@@ -125,6 +125,42 @@ public sealed class SignInWaysRemovalTests(SignInWaysWebFactory factory) : IClas
         Assert.False(await HasLoginAsync(userId, "Google"));
     }
 
+    // D52-X63k (#12166) — an account created with Google keeps Google: refused at the door even beside Facebook, which can go.
+    [Fact]
+    public async Task Google_OnAnAccountCreatedWithIt_IsNotUnlinked_ButFacebookBesideItIs()
+    {
+        var userId = await SeedEmailKeyedUserAsync(SignInWay.Google, google: true, facebook: true);
+
+        Assert.Contains("error=primary_way", await UnlinkAsync("/account/unlink-google", userId));
+        Assert.True(await HasLoginAsync(userId, "Google"));
+
+        Assert.Contains("success=facebook_unlinked", await UnlinkAsync("/account/unlink-facebook", userId));
+    }
+
+    // An e-mail-keyed account born before the way was recorded: one provider login and no password is that provider.
+    [Fact]
+    public async Task Facebook_OnAnUnrecordedAccountItAloneOpens_IsThePrimaryWay()
+    {
+        var userId = await SeedEmailKeyedUserAsync(signedUpWith: null, facebook: true);
+        _factory.TelegramBoundFor(userId);
+
+        Assert.Contains("error=primary_way", await UnlinkAsync("/account/unlink-facebook", userId));
+        Assert.True(await HasLoginAsync(userId, "Facebook"));
+    }
+
+    private async Task<Guid> SeedEmailKeyedUserAsync(SignInWay? signedUpWith, bool google = false, bool facebook = false)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = FlowOSUser.CreateEmailKeyedUser($"born-{Guid.NewGuid():N}@flowos.local", signedUpWith: signedUpWith);
+        Assert.True((await userManager.CreateAsync(user)).Succeeded);
+        if (google)
+            Assert.True((await userManager.AddLoginAsync(user, new UserLoginInfo("Google", "g-" + user.Id, "Google"))).Succeeded);
+        if (facebook)
+            Assert.True((await userManager.AddLoginAsync(user, new UserLoginInfo("Facebook", "f-" + user.Id, "Facebook"))).Succeeded);
+        return user.Id;
+    }
+
     private static long _telegramKeys = 7_120_300_000;
 
     private async Task<Guid> SeedTelegramKeyedUserAsync(bool phoneConfirmed, bool google = false)
