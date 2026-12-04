@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Runtime.CompilerServices;
 using FlowOS.BuildingBlocks.Domain.Media;
 using Microsoft.Extensions.Options;
 
@@ -56,6 +57,26 @@ public sealed class FilesystemMediaStore : IMediaStore
             Directory.Delete(assetDirectory, recursive: true);
 
         return Task.CompletedTask;
+    }
+
+    public async IAsyncEnumerable<StoredMediaAsset> ListAsync(
+        string keyPrefix, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        if (!Directory.Exists(_rootPath))
+            yield break;
+
+        foreach (var assetDirectory in Directory.EnumerateDirectories(_rootPath, keyPrefix + "*"))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var files = Directory.GetFiles(assetDirectory);
+            var lastWrite = files.Length == 0
+                ? Directory.GetLastWriteTimeUtc(assetDirectory)
+                : files.Max(File.GetLastWriteTimeUtc);
+            yield return new StoredMediaAsset(
+                MediaRef.From(Path.GetFileName(assetDirectory)), new DateTimeOffset(lastWrite, TimeSpan.Zero));
+        }
+
+        await Task.CompletedTask.ConfigureAwait(false);
     }
 
     private string ResolveAssetDirectory(MediaRef reference)

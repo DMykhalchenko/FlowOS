@@ -338,6 +338,11 @@ left.
 - The host's «Подарунки» lists name a gift's buyer from the **space's CRM client record**, not from the account. That record is erased by CRM's
   own step of the deletion (`ErasePersonClientsHandler`, `Client.Erase()`); an erased record has no name to give, and the row reads as an
   unknown client.
-- **Avatar files replaced before #12132** stay in media storage: no record names them, and the media store has no listing by owner, so neither
-  the deletion nor the replace path can find them. Only faces replaced or removed after #12132 are deleted as the pointer moves.
+- **Avatar files replaced before #12132** are not reached by the deletion or by the replace path: no record names them. They are removed by an
+  operator's one-off sweep (#12136), `POST /admin/media/platform-orphans` (platform admin; no screen). It lists every person-scoped (`p.`) file
+  in media storage, reads every text, JSON and text-array column of every configured database for a key written anywhere (raw, inside a
+  `/media/` URL, in JSON), and treats a file as an orphan only when no row names it and it is older than 15 minutes (an upload writes the file
+  before its pointer). The request with no body is a dry run that returns the count and the keys; `{"delete": true, "reason": "…"}` deletes
+  them, one operator-audit entry (`platform.media.orphans_delete`) per file with its person as the subject. A database that cannot be read
+  fails the sweep before anything is deleted. On production it runs only on the owner's word, after a dry run.
 - The erased recipient word is Ukrainian in every interface language, like `StudentProfile.ErasedDisplayName`.

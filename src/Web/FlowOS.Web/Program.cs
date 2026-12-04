@@ -846,6 +846,8 @@ builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformOutboxAdminClient, FlowO
 // interceptor to EVERY DbContext — including ones that do not exist yet — so an aggregate's events
 // are written in the aggregate's own transaction and can no longer be silently discarded.
 builder.Services.TryAddSingleton(TimeProvider.System);
+builder.Services.AddScoped<FlowOS.Web.Media.IMediaReferenceScanner, FlowOS.Web.Media.PostgresMediaReferenceScanner>();
+builder.Services.AddScoped<FlowOS.Web.Media.PlatformMediaOrphanSweep>();
 builder.Services.AddSingleton<DomainEventOutboxInterceptor>();
 
 // #6980 — release-flag read path: default-off toggles that keep unfinished user-visible behaviour dark.
@@ -2219,6 +2221,7 @@ app.MapDataExportDownloadEndpoints();
 app.MapPractitionerEndpoints();
 app.MapPractitionerDiscoveryEndpoints();
 app.MapPractitionerModerationEndpoints();
+app.MapPlatformMediaOrphanEndpoints();
 app.MapTrustLedgerEndpoints();
 app.MapExportSignatureVerificationEndpoints();
 app.MapCollaborationEndpoints();

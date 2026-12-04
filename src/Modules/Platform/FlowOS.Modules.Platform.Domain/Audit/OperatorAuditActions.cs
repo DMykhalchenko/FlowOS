@@ -38,6 +38,9 @@ public static class OperatorAuditActions
 
     public const string PractitionersSearch = "platform.practitioners.search";
     public const string PractitionersSuspend = "platform.practitioners.suspend";
+
+    // #12136 — an operator deleted a person-scoped media file no stored row named; one entry per file, the person as subject.
+    public const string MediaOrphansDelete = "platform.media.orphans_delete";
     public const string PractitionersCatalogueHide = "platform.practitioners.catalogue_hide";
     public const string PractitionersCatalogueClear = "platform.practitioners.catalogue_clear";
     public const string PractitionersOwnDisciplineTakedown = "platform.practitioners.own_discipline_takedown";

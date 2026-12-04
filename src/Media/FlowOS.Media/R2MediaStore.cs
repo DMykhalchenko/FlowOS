@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Net;
+using System.Runtime.CompilerServices;
 using Amazon.S3;
 using Amazon.S3.Model;
 using FlowOS.BuildingBlocks.Domain.Media;
@@ -76,6 +77,47 @@ public sealed class R2MediaStore : IMediaStore
             .ToList();
 
         await _client.DeleteObjectsAsync(new DeleteObjectsRequest { BucketName = _bucket, Objects = objects }, cancellationToken);
+    }
+
+    public async IAsyncEnumerable<StoredMediaAsset> ListAsync(
+        string keyPrefix, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        // Objects are {key}/{variant}, and a listing is in key order, so the renditions of one asset arrive together;
+        // the asset is complete when the next key starts (or the listing ends).
+        string? current = null;
+        var lastModified = DateTimeOffset.MinValue;
+        string? continuation = null;
+        do
+        {
+            var page = await _client.ListObjectsV2Async(
+                new ListObjectsV2Request { BucketName = _bucket, Prefix = keyPrefix, ContinuationToken = continuation },
+                cancellationToken);
+            foreach (var item in page.S3Objects ?? [])
+            {
+                var slash = item.Key.IndexOf('/', StringComparison.Ordinal);
+                var key = slash < 0 ? item.Key : item.Key[..slash];
+                var written = item.LastModified is { } at
+                    ? new DateTimeOffset(DateTime.SpecifyKind(at.ToUniversalTime(), DateTimeKind.Utc))
+                    : DateTimeOffset.MaxValue;
+                if (key != current)
+                {
+                    if (current is not null)
+                        yield return new StoredMediaAsset(MediaRef.From(current), lastModified);
+                    current = key;
+                    lastModified = written;
+                }
+                else if (written > lastModified)
+                {
+                    lastModified = written;
+                }
+            }
+
+            continuation = page.IsTruncated == true ? page.NextContinuationToken : null;
+        }
+        while (continuation is not null);
+
+        if (current is not null)
+            yield return new StoredMediaAsset(MediaRef.From(current), lastModified);
     }
 
     private static string ObjectKey(MediaRef reference, MediaVariant variant) => $"{reference.Key}/{variant}";

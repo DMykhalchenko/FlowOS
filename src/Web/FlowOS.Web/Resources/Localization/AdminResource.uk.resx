@@ -6479,6 +6479,9 @@
   <data name="Audit.Action.platform.practitioners.suspend" xml:space="preserve">
     <value>Призупинено практика</value>
   </data>
+  <data name="Audit.Action.platform.media.orphans_delete" xml:space="preserve">
+    <value>Видалено медіафайл людини, на який не вказував жоден запис</value>
+  </data>
   <data name="Audit.Action.platform.privacy.complete" xml:space="preserve">
     <value>Виконано запит щодо приватності</value>
   </data>

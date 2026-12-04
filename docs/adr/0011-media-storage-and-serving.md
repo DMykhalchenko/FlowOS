@@ -22,6 +22,10 @@ decision must be **cheap and safe** and must not lock the domain to a storage ch
 - Adapters in infrastructure: `R2MediaStore` (target) and `FilesystemMediaStore`
   (dev/interim only, until R2 is provisioned). Swapping adapters is a one-line infra
   change, zero domain churn (same pattern as `IPresenceProof`).
+- *Addendum (#12136):* the port also lists assets by key prefix (`ListAsync`, one entry per asset with its last
+  write; a directory walk for the filesystem adapter, `ListObjectsV2` for R2). It exists only for the operator's
+  sweep of person-scoped files no row names (`data-retention.md`); no product path may depend on listing the store,
+  so the no-`MediaAsset`-index decision below is unchanged.
 
 **2. Storage target — Cloudflare R2, private bucket, free-tier (cheap + safe).**
 - Durable, off-site, free-tier; **private** (not public, no CDN exposure) because
