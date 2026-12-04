@@ -106,7 +106,7 @@ public sealed class SessionInterestAcknowledgedNotificationTests
     private static SessionInterestRequest AnAcknowledgedRequest()
     {
         var request = SessionInterestRequest.Request(
-            Student, Practitioner, new RequestedWindow(DateTimeOffset.UtcNow.AddDays(2)), SessionInterestRequest.DefaultFormat, null, null, DateTimeOffset.UtcNow);
+            Student, Practitioner, new RequestedWindow(DateTimeOffset.UtcNow.AddDays(2)), new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, null, null, DateTimeOffset.UtcNow);
         request.Acknowledge(DateTimeOffset.UtcNow);
         return request;
     }

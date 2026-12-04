@@ -13,4 +13,9 @@ public sealed record SessionInterestRequested(
     string? Note,
     Guid? StudioHintId,
     DateTimeOffset OccurredAtUtc,
-    string? Discipline = null);
+    string? Discipline = null,
+    // #12147 layer 2a — nullable, so an outbox row written before them still reads.
+    SeekWhen? When = null,
+    SeekPlace? Place = null,
+    SeekLevel? Level = null,
+    DateTimeOffset? ExpiresAtUtc = null);

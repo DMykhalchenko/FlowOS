@@ -15,7 +15,7 @@ public sealed class SessionInterestRequestTests
     private static PlatformActorId AnActor() => PlatformActorId.New();
 
     private static SessionInterestRequest AnOpenRequest() =>
-        SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, SessionInterestRequest.DefaultFormat, note: null, studioHint: null, Now);
+        SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, note: null, studioHint: null, Now);
 
     [Fact]
     public void Request_OpensRequestAndRaisesRequested()
@@ -24,7 +24,7 @@ public sealed class SessionInterestRequestTests
         var practitioner = AnActor();
         var studio = new TenantId(Guid.NewGuid());
 
-        var request = SessionInterestRequest.Request(student, practitioner, Tomorrow, SessionInterestRequest.DefaultFormat, "  evenings  ", studio, Now);
+        var request = SessionInterestRequest.Request(student, practitioner, Tomorrow, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, "  evenings  ", studio, Now);
 
         Assert.Equal(RequestStatus.Open, request.Status);
         Assert.Equal(student, request.ActorId);
@@ -45,7 +45,7 @@ public sealed class SessionInterestRequestTests
     [InlineData(SessionFormat.Group)]
     public void Request_CarriesTheChosenFormat_OnTheAggregateAndTheEvent(SessionFormat format)
     {
-        var request = SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, format, note: null, studioHint: null, Now);
+        var request = SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), format, note: null, studioHint: null, Now);
 
         Assert.Equal(format, request.Format);
         Assert.Equal(format, Assert.Single(request.DomainEvents.OfType<SessionInterestRequested>()).Format);
@@ -59,7 +59,7 @@ public sealed class SessionInterestRequestTests
     [Fact]
     public void Request_WhitespaceNote_IsStoredAsNoNote()
     {
-        var request = SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, SessionInterestRequest.DefaultFormat, "   ", studioHint: null, Now);
+        var request = SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, "   ", studioHint: null, Now);
 
         Assert.Null(request.Note);
     }
@@ -72,7 +72,7 @@ public sealed class SessionInterestRequestTests
         var window = new RequestedWindow(Now.AddMinutes(offsetMinutes));
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => SessionInterestRequest.Request(AnActor(), AnActor(), window, SessionInterestRequest.DefaultFormat, note: null, studioHint: null, Now));
+            () => SessionInterestRequest.Request(AnActor(), AnActor(), window, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, note: null, studioHint: null, Now));
         Assert.Equal("relationships.window_already_past", ex.Message);
     }
 
@@ -82,7 +82,7 @@ public sealed class SessionInterestRequestTests
     {
         var note = "  " + new string('a', SessionInterestRequest.MaxNoteLength) + "  ";
 
-        var request = SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, SessionInterestRequest.DefaultFormat, note, studioHint: null, Now);
+        var request = SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, note, studioHint: null, Now);
 
         Assert.Equal(SessionInterestRequest.MaxNoteLength, request.Note!.Length);
     }
@@ -93,7 +93,7 @@ public sealed class SessionInterestRequestTests
         var note = new string('a', SessionInterestRequest.MaxNoteLength + 1);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, SessionInterestRequest.DefaultFormat, note, studioHint: null, Now));
+            SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, note, studioHint: null, Now));
 
         Assert.Equal("relationships.interest_note_too_long", ex.Message);
     }
@@ -101,7 +101,7 @@ public sealed class SessionInterestRequestTests
     [Fact]
     public void Request_CarriesTheDisciplineTrimmed_IntoTheAggregateAndItsEvent()
     {
-        var request = SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, SessionInterestRequest.DefaultFormat, note: null, studioHint: null, Now, discipline: "  Yin ");
+        var request = SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, note: null, studioHint: null, Now, discipline: "  Yin ");
 
         Assert.Equal("Yin", request.Discipline);
         Assert.Equal("Yin", Assert.IsType<SessionInterestRequested>(Assert.Single(request.DomainEvents)).Discipline);
@@ -112,7 +112,7 @@ public sealed class SessionInterestRequestTests
     [InlineData("   ")]
     public void Request_WithABlankDiscipline_HoldsNone(string? discipline)
     {
-        var request = SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, SessionInterestRequest.DefaultFormat, note: null, studioHint: null, Now, discipline);
+        var request = SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, note: null, studioHint: null, Now, discipline);
 
         Assert.Null(request.Discipline);
     }
@@ -123,7 +123,7 @@ public sealed class SessionInterestRequestTests
         var discipline = new string('a', SessionInterestRequest.MaxDisciplineLength + 1);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, SessionInterestRequest.DefaultFormat, note: null, studioHint: null, Now, discipline));
+            SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, note: null, studioHint: null, Now, discipline));
 
         Assert.Equal("relationships.interest_discipline_unknown", ex.Message);
     }
@@ -134,7 +134,7 @@ public sealed class SessionInterestRequestTests
         var actor = AnActor();
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => SessionInterestRequest.Request(actor, actor, Tomorrow, SessionInterestRequest.DefaultFormat, note: null, studioHint: null, Now));
+            () => SessionInterestRequest.Request(actor, actor, Tomorrow, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, note: null, studioHint: null, Now));
         Assert.Equal("relationships.self_request_forbidden", ex.Message);
     }
 

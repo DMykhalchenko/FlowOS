@@ -56,7 +56,7 @@ public sealed class SpaceDemandReaderTests(SharedPostgresContainer postgres) : I
         for (var i = 0; i < students; i++)
         {
             var request = SessionInterestRequest.Request(
-                PlatformActorId.New(), Teacher, new RequestedWindow(TuesdayEvening(i * 10)), format, null, space ?? Space, now);
+                PlatformActorId.New(), Teacher, new RequestedWindow(TuesdayEvening(i * 10)), new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), format, null, space ?? Space, now);
             if (withdraw)
                 request.Withdraw(now);
             db.SessionInterestRequests.Add(request);

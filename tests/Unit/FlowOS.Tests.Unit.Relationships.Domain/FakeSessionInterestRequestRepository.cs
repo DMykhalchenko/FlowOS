@@ -43,7 +43,7 @@ internal sealed class FakeSessionInterestRequestRepository : ISessionInterestReq
     public Task<IReadOnlyList<SessionInterestRequest>> GetOpenDueAsync(
         DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<SessionInterestRequest>>(
-            [.. _requests.Where(r => r.IsDue(now)).OrderBy(r => r.RequestedAtUtc).Take(batchSize)]);
+            [.. _requests.Where(r => r.IsDue(now)).OrderBy(r => r.ExpiresAtUtc).Take(batchSize)]);
 
     // Set by a test to simulate another writer having resolved the row first.
     public HashSet<SessionInterestRequestId> LoseTheRaceFor { get; } = [];

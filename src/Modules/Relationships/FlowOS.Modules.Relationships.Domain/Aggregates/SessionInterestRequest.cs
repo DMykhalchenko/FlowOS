@@ -42,6 +42,19 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
     public SessionFormat Format { get; private set; }
     public string? Discipline { get; private set; }
 
+    // «Коли», «Де» and «Рівень» of the one «Шукаю» shape (D52-X63a, #12147 layer 2a). Held as plain columns, not EF complex
+    // properties, so a later unique index can reach into them (EF cannot index a complex property's member, Booking.cs:51).
+    public SeekDays WhenDays { get; private set; }
+    public PartsOfDay WhenParts { get; private set; }
+    public TimeOnly? WhenTime { get; private set; }
+    public SeekWhen When => new(WhenDays, WhenParts, WhenTime);
+
+    public string? PlaceCitySlug { get; private set; }
+    public string? PlaceDistrictSlug { get; private set; }
+    public SeekPlace? Place => PlaceCitySlug is null ? null : new SeekPlace(PlaceCitySlug, PlaceDistrictSlug);
+
+    public SeekLevel? Level { get; private set; }
+
     // The studio the student named, if any — a REFERENCE, not ownership (ADR-0016's FollowedRef precedent).
     // Held as a Guid rather than a TenantId because a platform-owned aggregate carrying a TenantId-typed member
     // is exactly what PlatformScopeInvariantTests forbids, whatever the member is called.
@@ -54,6 +67,9 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
 
     public RequestStatus Status { get; private set; }
     public DateTimeOffset RequestedAtUtc { get; private set; }
+
+    // Stored, not derived from RequestedAtUtc: «Подовжити на 30 днів» moves it (MySeekRequestSheet).
+    public DateTimeOffset ExpiresAtUtc { get; private set; }
     public DateTimeOffset? ResolvedAtUtc { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
@@ -67,33 +83,46 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         PlatformActorId student,
         PlatformActorId practitioner,
         RequestedWindow window,
+        SeekWhen when,
         SessionFormat format,
         string? note,
         Guid? studioHintId,
         string? discipline,
+        SeekPlace? place,
+        SeekLevel? level,
         DateTimeOffset now)
     {
         Id = id;
         StudentId = student;
         PractitionerId = practitioner;
         Window = window;
+        WhenDays = when.Days;
+        WhenParts = when.Parts;
+        WhenTime = when.Time;
+        PlaceCitySlug = place?.CitySlug;
+        PlaceDistrictSlug = place?.DistrictSlug;
+        Level = level;
         Format = format;
         Note = note;
         StudioHintId = studioHintId;
         Discipline = discipline;
         Status = RequestStatus.Open;
         RequestedAtUtc = now;
+        ExpiresAtUtc = now + ExpiresAfter;
     }
 
     public static SessionInterestRequest Request(
         PlatformActorId student,
         PlatformActorId practitioner,
         RequestedWindow window,
+        SeekWhen when,
         SessionFormat format,
         string? note,
         TenantId? studioHint,
         DateTimeOffset now,
-        string? discipline = null)
+        string? discipline = null,
+        SeekPlace? place = null,
+        SeekLevel? level = null)
     {
         if (student == practitioner)
             throw new InvalidOperationException("relationships.self_request_forbidden");
@@ -101,6 +130,10 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         // INV-REL-009
         if (window.StartsAt <= now)
             throw new InvalidOperationException("relationships.window_already_past");
+
+        when.Validate();
+        if (place is { } p && (string.IsNullOrWhiteSpace(p.CitySlug) || (p.DistrictSlug is not null && string.IsNullOrWhiteSpace(p.DistrictSlug))))
+            throw new InvalidOperationException("relationships.seek_city_unknown");
 
         var trimmedNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         if (trimmedNote?.Length > MaxNoteLength)
@@ -115,14 +148,18 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
             student,
             practitioner,
             window,
+            when,
             format,
             trimmedNote,
             studioHint?.Value,
             trimmedDiscipline,
+            place,
+            level,
             now);
 
         request._domainEvents.Add(new SessionInterestRequested(
-            request.Id, student, practitioner, window, format, request.Note, request.StudioHintId, now, request.Discipline));
+            request.Id, student, practitioner, window, format, request.Note, request.StudioHintId, now, request.Discipline,
+            when, place, level, request.ExpiresAtUtc));
         return request;
     }
 
@@ -160,15 +197,26 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         _domainEvents.Add(new SessionInterestWithdrawn(Id, StudentId, PractitionerId, now));
     }
 
-    // The sweep asks this; the aggregate does not expire itself.
-    public bool IsDue(DateTimeOffset now) => Status == RequestStatus.Open && now >= RequestedAtUtc + ExpiresAfter;
+    // «Подовжити на 30 днів» (MySeekRequestSheet): another ExpiresAfter from now. Only an open request — an expired one is
+    // under «Завершені» and is sent again, not revived (MySeekRequests).
+    public void Renew(DateTimeOffset now)
+    {
+        if (Status != RequestStatus.Open)
+            throw new InvalidOperationException("relationships.interest_request_not_renewable");
 
-    // Only a request ExpiresAfter old can expire — a sweep running early must not close a request the practitioner
+        ExpiresAtUtc = now + ExpiresAfter;
+        _domainEvents.Add(new SessionInterestRenewed(Id, StudentId, ExpiresAtUtc, now));
+    }
+
+    // The sweep asks this; the aggregate does not expire itself.
+    public bool IsDue(DateTimeOffset now) => Status == RequestStatus.Open && now >= ExpiresAtUtc;
+
+    // Only a request past its ExpiresAtUtc can expire — a sweep running early must not close a request the practitioner
     // can still answer.
     public void Expire(DateTimeOffset now)
     {
         EnsureOpen();
-        if (now < RequestedAtUtc + ExpiresAfter)
+        if (now < ExpiresAtUtc)
             throw new InvalidOperationException("relationships.interest_request_not_yet_expirable");
 
         Resolve(RequestStatus.Expired, now);

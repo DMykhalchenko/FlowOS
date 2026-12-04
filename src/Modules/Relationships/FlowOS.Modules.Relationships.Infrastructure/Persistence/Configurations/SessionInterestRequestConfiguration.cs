@@ -45,6 +45,16 @@ internal sealed class SessionInterestRequestConfiguration : IEntityTypeConfigura
         b.Property(e => e.Discipline).HasMaxLength(SessionInterestRequest.MaxDisciplineLength).HasColumnName("discipline");
         b.Property(e => e.LinkedSessionId).HasColumnName("linked_session_id");
 
+        // «Коли» / «Де» / «Рівень» of the one «Шукаю» shape (#12147 layer 2a). The day and part sets are stored as their
+        // NUMBERS (flag enums with explicit bits); the level as a STRING, like Format.
+        b.Property(e => e.WhenDays).HasConversion<int>().HasColumnName("when_days");
+        b.Property(e => e.WhenParts).HasConversion<int>().HasColumnName("when_parts");
+        b.Property(e => e.WhenTime).HasColumnName("when_time");
+        b.Property(e => e.PlaceCitySlug).HasMaxLength(64).HasColumnName("place_city");
+        b.Property(e => e.PlaceDistrictSlug).HasMaxLength(64).HasColumnName("place_district");
+        b.Property(e => e.Level).HasConversion<string>().HasMaxLength(16).HasColumnName("level");
+        b.Property(e => e.ExpiresAtUtc).HasColumnName("expires_at");
+
         // A STRING, stated here so nobody has to infer it: the enum's numbers carry no storage meaning, and
         // the partial index below filters on the literal.
         b.Property(e => e.Status)
@@ -74,6 +84,8 @@ internal sealed class SessionInterestRequestConfiguration : IEntityTypeConfigura
         b.HasIndex(nameof(SessionInterestRequest.PractitionerId), nameof(SessionInterestRequest.Status))
          .HasDatabaseName("ix_session_interest_requests_practitioner_status");
 
+        b.Ignore(e => e.When);
+        b.Ignore(e => e.Place);
         b.Ignore(e => e.ActorId);
         b.Ignore(e => e.DomainEvents);
     }

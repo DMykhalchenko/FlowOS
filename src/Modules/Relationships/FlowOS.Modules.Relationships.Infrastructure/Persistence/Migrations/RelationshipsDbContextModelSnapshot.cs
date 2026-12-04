@@ -412,6 +412,10 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("discipline");
 
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
                     b.Property<string>("Format")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -419,6 +423,11 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(16)")
                         .HasDefaultValue("Individual")
                         .HasColumnName("format");
+
+                    b.Property<string>("Level")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("level");
 
                     b.Property<Guid?>("LinkedSessionId")
                         .HasColumnType("uuid")
@@ -428,6 +437,16 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("note");
+
+                    b.Property<string>("PlaceCitySlug")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("place_city");
+
+                    b.Property<string>("PlaceDistrictSlug")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("place_district");
 
                     b.Property<Guid>("PractitionerId")
                         .HasColumnType("uuid")
@@ -460,6 +479,18 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
+
+                    b.Property<int>("WhenDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("when_days");
+
+                    b.Property<int>("WhenParts")
+                        .HasColumnType("integer")
+                        .HasColumnName("when_parts");
+
+                    b.Property<TimeOnly?>("WhenTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("when_time");
 
                     b.Property<DateTimeOffset>("Window")
                         .HasColumnType("timestamp with time zone")

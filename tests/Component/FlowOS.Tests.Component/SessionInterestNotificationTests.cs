@@ -206,7 +206,7 @@ public sealed class SessionInterestNotificationTests
 
     private static SessionInterestRequest AnOpenRequest(DateTimeOffset? starts = null, string? note = null) =>
         SessionInterestRequest.Request(
-            Student, Practitioner, new RequestedWindow(starts ?? DateTimeOffset.UtcNow.AddDays(2)), SessionInterestRequest.DefaultFormat, note, null, DateTimeOffset.UtcNow);
+            Student, Practitioner, new RequestedWindow(starts ?? DateTimeOffset.UtcNow.AddDays(2)), new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, note, null, DateTimeOffset.UtcNow);
 
     private static OutboxMessage AMessage(SessionInterestRequest request) =>
         OutboxMessage.For(

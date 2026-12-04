@@ -228,7 +228,7 @@ public sealed class FeedSourceOrderTests : IClassFixture<OutboxFixture>
         var now = new DateTimeOffset(2026, 11, 20, 9, 0, 0, TimeSpan.Zero);
         var window = new RequestedWindow(now.AddDays(5));
         var requests = Enumerable.Range(0, 4)
-            .Select(_ => SessionInterestRequest.Request(PlatformActorId.New(), practitioner, window, SessionFormat.Individual, null, null, now))
+            .Select(_ => SessionInterestRequest.Request(PlatformActorId.New(), practitioner, window, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionFormat.Individual, null, null, now))
             .ToList();
         await SaveEachAsync(requests, r => r.Id.Value, async r =>
         {
@@ -251,7 +251,7 @@ public sealed class FeedSourceOrderTests : IClassFixture<OutboxFixture>
         var now = new DateTimeOffset(2026, 11, 20, 9, 0, 0, TimeSpan.Zero);
         var window = new RequestedWindow(now.AddDays(5));
         var requests = Enumerable.Range(0, 4)
-            .Select(_ => SessionInterestRequest.Request(student, PlatformActorId.New(), window, SessionFormat.Individual, null, null, now))
+            .Select(_ => SessionInterestRequest.Request(student, PlatformActorId.New(), window, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionFormat.Individual, null, null, now))
             .ToList();
         await SaveEachAsync(requests, r => r.Id.Value, async r =>
         {
