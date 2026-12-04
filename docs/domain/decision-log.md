@@ -12565,10 +12565,10 @@ broken one (#4788).
 
 ## DEC-432
 - Title: An account's key may be its phone, a confirmed e-mail or a Telegram id — no sign-in way requires a phone to create an account (#12166, D52-X63h)
-- Status: **PROPOSED** — the owner's ruling of 2026-12-04 (relayed by Danylo, 16:52, after the code check on #12166); ratified by the owner's approving review of the PR that adds this entry.
+- Status: **RATIFIED BY THE OWNER 2026-12-04** — the owner's ruling (relayed by Danylo, 16:52, after the code check on #12166), approved in #12169; the owner's answers to its open points (D52-X63i, 17:07) are item 8.
 - Priority: P1
 - Owner: Danylo
-- Related: #12166, #12147, D52-X63g, D52-X63h, DEC-116, DEC-126, DEC-401, #4821, #5191, D52-V2b
+- Related: #12166, #12147, D52-X63g, D52-X63h, D52-X63i, DEC-116, DEC-126, DEC-401, #4821, #5191, D52-V2b
 - Supersedes: DEC-116 rulings 1, 4 and 5 for account **creation** (the key is no longer always the phone; e-mail, Google and Meta are no longer only reserve doors into an existing account). The rest of DEC-116 stands, including its invariant: a reserve sign-in never changes the account's phone.
 - Context: D52-X63g lets a «Шукаю» guest sign in by any way, and its sheet says «Номер телефону не обовʼязковий». The code check on #12166 (comment 7414731299) found that this is false for a NEW account:
   - Every account is born keyed by its phone (`FlowOSUser.CreatePlatformUser(AccountPhoneKey)`, `UserName = phone`).
@@ -12579,7 +12579,7 @@ broken one (#4788).
 - Decision:
   1. **Three kinds of account key.** An account is born keyed by ONE of:
      - its phone, as today;
-     - a confirmed e-mail: from Google, or from Facebook when it gives an address;
+     - a confirmed e-mail: from Google, or from Facebook when it gives an address (there is no e-mail + password registration, item 8);
      - its Telegram id: from the platform bot's sign-in.
 
      The key is fixed at birth and changes only by the existing phone-change path (DEC-116). It is still unique (`NormalizedUserName`), and a key of one kind can never be read as another: an e-mail key is the address, a Telegram key carries a `tg:` prefix, and a phone key is the E.164 number.
@@ -12599,10 +12599,11 @@ broken one (#4788).
   5. **Booking does not change** (D52-X63h item 2). The phone at booking stays an optional, unconfirmed contact for the space, as today. Nothing in booking starts requiring a phone because an account has none.
   6. **Notifications need no phone.** In-app is always reachable, e-mail when confirmed, Telegram when bound (`AccountChannels`), so a phone-less account is reachable through the way it signed in by. There is no SMS notification channel to lose.
   7. **Behind the default-off release flag `Release.Account.KeyWithoutPhone`.** While it is off, every path behaves as today.
+  8. **The owner's answers to the open points (D52-X63i, 2026-12-04, 17:07):**
+     - **No e-mail + password registration.** E-mail with a password signs in to an EXISTING account only, through «Вже є акаунт? Увійти». If e-mail-only sign-in for new people is ever needed, it will be a one-time code to the address, without a password. So the «Шукаю» sheet's «Інші способи» row reads «Facebook, ключ доступу» (board `SeekFormGuestSheet` corrected); the e-mail row leaves that sheet.
+     - **Telegram does not offer to share the contact** at sign-in. A person adds a phone later in «Профіль → Безпека», or leaves it for the space at booking, as today.
 - Not decided here, for the owner:
-  - **E-mail and the passkey on the «Шукаю» sheet.** Both rows are offered under «Інші способи», but neither creates an account today. There is no e-mail + password registration (`/account/register` redirects to sign-in), and a passkey only signs in to an existing account. So for a NEW person those two rows lead to a sign-in they cannot complete. Either e-mail registration is built (a confirmed-address key, item 1), or for a guest the sheet keeps the two rows for people who already have an account and says so.
   - **Facebook without an address**: ask for an e-mail (the confirmed-e-mail key) or refuse with a note to use another way.
-  - Whether Telegram may still OFFER to share the contact.
   - A self-service merge.
 - Consequences: a stack of layers under #12166, decided up front:
   1. this entry;
