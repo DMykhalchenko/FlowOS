@@ -146,6 +146,33 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
         Assert.Equal(before, await SnapshotAsync(actor, spaceA, spaceB, clientA, clientB, orderId, paymentId, ownCard));
     }
 
+    // #12132 (Tesseract's review) — an avatar upload that loaded the live account before the deletion executed writes nothing back: the tombstone
+    // moved the concurrency token, so the stale row's update fails instead of undeleting the account.
+    [Fact]
+    public async Task AnUpdateOfTheLiveRowLoadedBeforeTheExecution_DoesNotUndeleteTheAccount()
+    {
+        var actor = await SeedAccountAsync("deletion-race");
+        var requestId = await RequestDeletionAsync(actor);
+        await AdvanceAsync(requestId, PrivacyRequestStepKind.Confirmed);
+        await AdvanceAsync(requestId, PrivacyRequestStepKind.Found);
+        await AdvanceAsync(requestId, PrivacyRequestStepKind.SpacesNotified, notified: 0, total: 0);
+
+        using var stale = _app.Services.CreateScope();
+        var users = stale.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var live = (await users.FindByIdAsync(actor.Value.ToString()))!;
+
+        await AdvanceAsync(requestId, PrivacyRequestStepKind.Executed);
+        await DeliverTheExecutionAsync(actor);
+
+        live.SetAvatar($"a.{Guid.NewGuid():N}");
+        Assert.False((await users.UpdateAsync(live)).Succeeded);
+
+        var account = await LoadAccountAsync(actor);
+        Assert.True(account.IsDeleted);
+        Assert.Null(account.Email);
+        Assert.Null(account.AvatarRef);
+    }
+
     private async Task<PlatformActorId> SeedAccountAsync(string name)
     {
         using var scope = _app.Services.CreateScope();
