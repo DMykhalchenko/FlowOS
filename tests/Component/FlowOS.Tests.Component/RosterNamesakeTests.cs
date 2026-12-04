@@ -7,6 +7,8 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Compliance.Application.Commands;
+using FlowOS.Modules.Compliance.Application.Queries;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Relationships.Application.Queries;
@@ -250,6 +252,67 @@ public sealed class RosterNamesakeTests : FlowOSTestContext
         Assert.Null(view.Rows.Single(r => r.ClientId == anna.Value).Namesake);
     }
 
+    // #12188 (board EventStudentActions, EventStudentActionsPhoneHidden) — an opened «Записані» row reads one person's contact, for the space's host only, by the same rule as the full number.
+    [Fact]
+    public async Task AnOpenedRow_GivesTheHostTheRecordsNumber_AndTheAccountToWriteTo_AndAuditsTheDisclosure()
+    {
+        var f = Setup();
+
+        var contact = await f.Client.GetContactAsync(Studio.Value, f.Slot.Id.Value, f.BookingOf[f.SofiaWithPhone.Id.Value], f.Host, CancellationToken.None);
+
+        Assert.NotNull(contact);
+        Assert.Equal("+380501234567", contact.Phone);
+        Assert.False(contact.PhoneHidden);
+        Assert.Equal(f.SofiaWithPhone.LinkedActorId!.Value.Value, contact.ActorId);
+        await f.Disclosures.ReceivedWithAnyArgs(1).AddAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task AnOpenedRow_WhoseNumberTheStudentWithheld_IsHidden_AndAuditsNothing()
+    {
+        var f = Setup(spaceSharing: true, sofiaSharesWithSpaces: false, sofiasPhoneFromAccount: true);
+
+        var contact = await f.Client.GetContactAsync(Studio.Value, f.Slot.Id.Value, f.BookingOf[f.SofiaWithPhone.Id.Value], f.Host, CancellationToken.None);
+
+        Assert.NotNull(contact);
+        Assert.Null(contact.Phone);
+        Assert.True(contact.PhoneHidden);
+        await f.Disclosures.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task AnOpenedRow_WithNoNumberAtAll_IsNotCalledHidden()
+    {
+        var f = Setup();
+
+        var contact = await f.Client.GetContactAsync(Studio.Value, f.Slot.Id.Value, f.BookingOf[f.SofiaWithoutPhone.Id.Value], f.Host, CancellationToken.None);
+
+        Assert.NotNull(contact);
+        Assert.Null(contact.Phone);
+        Assert.False(contact.PhoneHidden);
+    }
+
+    // The row actions are the space's: a leader who is not its host (board EventTeacher) is answered nothing, and nothing is audited.
+    [Fact]
+    public async Task TheLeaderWhoIsNotTheHost_GetsNoContact()
+    {
+        var f = Setup(teacherHasEdgeToSofia: true);
+
+        var contact = await f.Client.GetContactAsync(Studio.Value, f.Slot.Id.Value, f.BookingOf[f.SofiaWithPhone.Id.Value], f.Teacher, CancellationToken.None);
+
+        Assert.Null(contact);
+        await f.Disclosures.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task ABookingThatIsNotOnThisClass_GetsNoContact()
+    {
+        var f = Setup();
+
+        Assert.Null(await f.Client.GetContactAsync(Studio.Value, f.Slot.Id.Value, Guid.NewGuid(), f.Host, CancellationToken.None));
+        Assert.Null(await f.Client.GetContactAsync(TenantId.New().Value, f.Slot.Id.Value, f.BookingOf[f.Anna.Id.Value], f.Host, CancellationToken.None));
+    }
+
     private static ClassRosterRow Row(ClassRosterView view, Client client) => view.Rows.Single(r => r.ClientId == client.Id.Value);
 
     private sealed class Fixture
@@ -262,6 +325,8 @@ public sealed class RosterNamesakeTests : FlowOSTestContext
         public required Client SofiaWithPhone { get; init; }
         public required Client SofiaWithoutPhone { get; init; }
         public required Client Anna { get; init; }
+        public required IContactDisclosureRepository Disclosures { get; init; }
+        public required IReadOnlyDictionary<Guid, Guid> BookingOf { get; init; }
     }
 
     private static Fixture Setup(
@@ -290,9 +355,10 @@ public sealed class RosterNamesakeTests : FlowOSTestContext
             return b;
         }
 
+        IReadOnlyList<BookingAggregate> booked = [.. clients.Select(Book)];
         var bookings = Substitute.For<IBookingRepository>();
         bookings.GetBySlotAsync(Arg.Any<TenantId>(), slotId, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<BookingAggregate>>([.. clients.Select(Book)]));
+            .Returns(Task.FromResult<IReadOnlyList<BookingAggregate>>(booked));
         bookings.GetActiveSlotIdsByClientsAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<BookingClientId>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyDictionary<BookingClientId, IReadOnlyList<BookingSlotId>>>(new Dictionary<BookingClientId, IReadOnlyList<BookingSlotId>>()));
         var waitlist = Substitute.For<IWaitlistRepository>();
@@ -342,6 +408,9 @@ public sealed class RosterNamesakeTests : FlowOSTestContext
         services.AddScoped<GetStudentContactForTeacherHandler>();
         services.AddScoped<GetStudentContactForSpaceHandler>();
         services.AddSingleton<IReleaseFlagGate>(spaceSharing ? new OnlyReleaseFlagGate(ReleaseFlags.AccountSpaceContactSharing) : new OffReleaseFlagGate());
+        var disclosures = Substitute.For<IContactDisclosureRepository>();
+        services.AddSingleton(disclosures);
+        services.AddScoped<RecordContactDisclosureHandler>();
 
         return new Fixture
         {
@@ -353,6 +422,8 @@ public sealed class RosterNamesakeTests : FlowOSTestContext
             SofiaWithPhone = sofiaWithPhone,
             SofiaWithoutPhone = sofiaWithoutPhone,
             Anna = anna,
+            Disclosures = disclosures,
+            BookingOf = booked.ToDictionary(b => b.ClientId.Value, b => b.Id.Value),
         };
     }
 

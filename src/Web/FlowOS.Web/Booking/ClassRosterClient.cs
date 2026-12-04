@@ -4,6 +4,8 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Compliance.Application.Commands;
+using FlowOS.Modules.Compliance.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -61,6 +63,11 @@ public sealed record ClassRosterRow(
     // D52-X59/X59a — set only on a row whose name another row of this roster repeats: the phone tail by the viewer's phone rule, or «номер приховано».
     NamesakeMark? Namesake = null);
 
+// #12188 / #12097 (board EventStudentActions, D52-V2, D52-X59a) — what an expanded «Записані» row needs to reach the person, read only when the row is opened.
+// Phone follows HostPhoneRule; PhoneHidden is true only when the record holds a number the rule withholds from this viewer («номер приховано»), never when there is none.
+// ActorId is the linked account the in-app conversation is opened with; null for a client the space typed in, who cannot be written to in FlowOS (D24-K3).
+public sealed record ClassRosterContact(string? Phone, bool PhoneHidden, Guid? ActorId);
+
 public sealed record ClassRosterQueueRow(int Position, Guid ClientId, string Name, string? FaceRef = null);
 
 public sealed record ClassRosterView(
@@ -86,6 +93,10 @@ public interface IClassRosterClient
     /// <summary>The roster of a class for its leader or its space's host; null for anyone else — and for a class
     /// that is not in this studio — so the answer never confirms the class has people.</summary>
     Task<ClassRosterView?> GetAsync(Guid tenantId, Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken);
+
+    /// <summary>The contact of one booked person of this class, for the host of its space only; null for anyone else, for a booking that is not on
+    /// this class, and for a confidential class (whose rows the space never sees).</summary>
+    Task<ClassRosterContact?> GetContactAsync(Guid tenantId, Guid slotId, Guid bookingId, PlatformActorId viewer, CancellationToken cancellationToken);
 }
 
 public sealed class ClassRosterClient : IClassRosterClient
@@ -228,6 +239,48 @@ public sealed class ClassRosterClient : IClassRosterClient
             rows.Count(r => r.Payment == BookingPaymentMark.Membership),
             rows.Count(r => r.Payment == BookingPaymentMark.AwaitingPayment),
             paidKopecks, rows, queue);
+    }
+
+    public async Task<ClassRosterContact?> GetContactAsync(
+        Guid tenantId, Guid slotId, Guid bookingId, PlatformActorId viewer, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var tenant = new TenantId(tenantId);
+
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
+            .FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
+        if (slot is null || slot.TenantId != tenant || slot.IsConfidential)
+            return null;
+
+        // The row actions are the space's (board EventTeacher draws none for a leader, D52-X43 / DEC-416), so only its host is answered.
+        if (!await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(tenant, viewer, cancellationToken).ConfigureAwait(false))
+            return null;
+
+        var roster = await sp.GetRequiredService<GetClassRosterHandler>()
+            .HandleAsync(new GetClassRosterQuery(tenant, new BookingSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        if (roster.Entries.FirstOrDefault(e => e.BookingId.Value == bookingId) is not { } entry)
+            return null;
+
+        var client = (await sp.GetRequiredService<IClientRepository>()
+                .GetByIdsAsync(tenant, [new CrmClientId(entry.ClientId.Value)], cancellationToken).ConfigureAwait(false))
+            .FirstOrDefault(c => c.Id.Value == entry.ClientId.Value);
+        if (client is null || client.IsErased)
+            return null;
+
+        var dto = ClientDto.From(client);
+        var release = sp.GetRequiredService<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
+        var phone = await FlowOS.Web.CRM.HostPhoneRule.ForViewerAsync(sp, release, tenant, dto, viewer, cancellationToken).ConfigureAwait(false);
+
+        // #3128/#6142 (DEC-153 item 3) — the read that RETURNS a contact is audited, as the sign-up list's is; a row whose number is withheld discloses nothing.
+        if (phone is not null)
+        {
+            await sp.GetRequiredService<RecordContactDisclosureHandler>().HandleAsync(
+                new RecordContactDisclosureCommand(tenant, viewer, DisclosedSubjectRef.ForScheduleSlot(slotId)),
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        return new ClassRosterContact(phone, phone is null && !string.IsNullOrWhiteSpace(dto.Phone), client.LinkedActorId?.Value);
     }
 
     // D52-X59/X59a — two rows with one name are told apart by the phone tail, and only by it: the rows nobody repeats are untouched, and no phone is read for them. The tail follows the SAME
