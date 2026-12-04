@@ -10012,4 +10012,8 @@
   <data name="Seek.Sent.Manage" xml:space="preserve">
     <value>Змінити чи скасувати запит — у застосунку: Меню → Навчання</value>
   </data>
+  <data name="Account.NewAccountPlaceholderName" xml:space="preserve">
+    <value>Новий учасник</value>
+    <comment>DEC-432 — the name a new Google or Facebook account holds until the name gate asks for the real one, when the provider sent none</comment>
+  </data>
 </root>

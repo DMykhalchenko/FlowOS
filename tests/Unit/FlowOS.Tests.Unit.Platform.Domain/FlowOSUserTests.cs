@@ -717,4 +717,123 @@ public sealed class FlowOSUserTests
 
         Assert.Equal("user.review_account_password_required", ex.Message);
     }
+
+    // DEC-432 — the two new key kinds, fixed at birth.
+    [Fact]
+    public void CreateEmailKeyedUser_IsKeyedByItsConfirmedAddress_WithNoPhone()
+    {
+        var user = FlowOSUser.CreateEmailKeyedUser("  anna@example.com ");
+
+        Assert.Equal("anna@example.com", user.UserName);
+        Assert.Equal("anna@example.com", user.Email);
+        Assert.True(user.EmailConfirmed);
+        Assert.Null(user.PhoneNumber);
+        Assert.False(user.PhoneNumberConfirmed);
+        Assert.Equal(AccountKeyKind.Email, user.KeyKind);
+        Assert.True(user.HoldsConfirmedKey);
+    }
+
+    [Fact]
+    public void CreateTelegramKeyedUser_IsKeyedByItsTelegramId_WithNoPhoneOrAddress()
+    {
+        var user = FlowOSUser.CreateTelegramKeyedUser(4242);
+
+        Assert.Equal("tg-4242", user.UserName);
+        Assert.Null(user.Email);
+        Assert.Null(user.PhoneNumber);
+        Assert.Equal(AccountKeyKind.Telegram, user.KeyKind);
+        Assert.True(user.HoldsConfirmedKey);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("not-an-address")]
+    public void CreateEmailKeyedUser_WithoutAnAddress_Throws(string email)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => FlowOSUser.CreateEmailKeyedUser(email));
+
+        Assert.Equal("user.email_key_invalid", ex.Message);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    public void CreateTelegramKeyedUser_WithoutAPositiveId_Throws(long id)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => FlowOSUser.CreateTelegramKeyedUser(id));
+
+        Assert.Equal("user.telegram_key_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void APhoneKeyedAccount_HoldsAConfirmedKey_OnlyOnceItsPhoneIsConfirmed()
+    {
+        var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380501234567"));
+
+        Assert.Equal(AccountKeyKind.Phone, user.KeyKind);
+        Assert.False(user.HoldsConfirmedKey);
+
+        user.PhoneNumberConfirmed = true;
+
+        Assert.True(user.HoldsConfirmedKey);
+    }
+
+    [Fact]
+    public void AnEmailKey_IsNotConfirmed_WhenTheAddressIsUnconfirmedOrDiffersFromTheKey()
+    {
+        var unconfirmed = FlowOSUser.CreateEmailKeyedUser("anna@example.com");
+        unconfirmed.EmailConfirmed = false;
+        var moved = FlowOSUser.CreateEmailKeyedUser("anna@example.com");
+        moved.Email = "other@example.com";
+
+        Assert.False(unconfirmed.HoldsConfirmedKey);
+        Assert.False(moved.HoldsConfirmedKey);
+    }
+
+    [Fact]
+    public void AReviewAccount_NeverHoldsAConfirmedKey()
+    {
+        var user = FlowOSUser.CreateReviewAccount("reviewer@example.com");
+        user.EmailConfirmed = true;
+        user.PasswordHash = "hashed-password";
+        user.MarkAsReviewAccount(new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero));
+
+        Assert.Equal(AccountKeyKind.Email, user.KeyKind);
+        Assert.False(user.HoldsConfirmedKey);
+    }
+
+    // Review of #12171 — an address that starts with the Telegram prefix is still an e-mail key: before the fix it read as Telegram and held its
+    // key unconfirmed (and past a review account's window).
+    [Theory]
+    [InlineData("tg-anna@company.com")]
+    [InlineData("tg-123@company.com")]
+    public void AnAddressStartingWithTheTelegramPrefix_IsAnEmailKey_AndDoesNotHoldItUnconfirmed(string address)
+    {
+        var user = FlowOSUser.CreateEmailKeyedUser(address);
+        user.EmailConfirmed = false;
+
+        Assert.Equal(AccountKeyKind.Email, user.KeyKind);
+        Assert.Null(user.TelegramKeyId);
+        Assert.False(user.HoldsConfirmedKey);
+    }
+
+    [Fact]
+    public void AReviewAccountWhoseAddressStartsWithTheTelegramPrefix_NeverHoldsAConfirmedKey()
+    {
+        var user = FlowOSUser.CreateReviewAccount("tg-reviewer@example.com");
+        user.EmailConfirmed = true;
+        user.PasswordHash = "hashed-password";
+        user.MarkAsReviewAccount(new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero));
+
+        Assert.Equal(AccountKeyKind.Email, user.KeyKind);
+        Assert.False(user.HoldsConfirmedKey);
+    }
+
+    [Fact]
+    public void ATelegramKey_NamesItsTelegramId()
+    {
+        Assert.Equal(4242, FlowOSUser.CreateTelegramKeyedUser(4242).TelegramKeyId);
+        Assert.Null(FlowOSUser.CreateEmailKeyedUser("anna@example.com").TelegramKeyId);
+    }
 }

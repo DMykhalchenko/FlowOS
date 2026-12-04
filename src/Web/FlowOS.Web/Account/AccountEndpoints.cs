@@ -21,6 +21,7 @@ using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Web.Components;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Relationships;
 using FlowOS.Web.Studios;
@@ -2222,6 +2223,71 @@ public static class AccountEndpoints
         => ChallengeExternalProviderAsync(
             signInManager, schemes, SocialAuthSchemes.Google, "/account/google-callback", returnUrl, "google_unavailable");
 
+    private static bool KeyWithoutPhone(HttpContext ctx) =>
+        ctx.RequestServices.GetService<IReleaseFlagGate>()?.IsEnabled(ReleaseFlags.AccountKeyWithoutPhone) == true;
+
+    /// <summary>
+    /// DEC-432 — a new Google or Facebook account is born from the callback itself, keyed by the address the provider
+    /// vouched for, with no phone step (#4821's interstitial leaves the new-account path while the flag is on).
+    /// </summary>
+    /// <remarks>
+    /// Reached only after the caller's <c>FindByEmailAsync</c> found nobody, so one address never becomes a second
+    /// account; a key another account already holds fails <c>CreateAsync</c> on <c>NormalizedUserName</c> and is
+    /// refused, never adopted. The name is the one the provider sends when it is a usable name; otherwise the account
+    /// takes a placeholder and goes to the new-account name gate (DEC-121), as the phone door's account does, and the
+    /// page it came for is remembered for after the gate.
+    /// </remarks>
+    private static async Task<IResult> BirthEmailKeyedAccountAsync(
+        HttpContext ctx,
+        ExternalLoginInfo info,
+        string email,
+        string? returnUrl,
+        string failureCode,
+        UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager,
+        CancellationToken ct)
+    {
+        var newUser = FlowOSUser.CreateEmailKeyedUser(email, AttributionCookie.Resolve(ctx));
+        var createResult = await userManager.CreateAsync(newUser);
+        if (!createResult.Succeeded)
+            return Results.Redirect(BuildSignInUrl(returnUrl, failureCode));
+
+        await userManager.AddLoginAsync(newUser, info);
+
+        var providerName = info.Principal.FindFirstValue(ClaimTypes.Name)?.Trim();
+        var named = !string.IsNullOrWhiteSpace(providerName)
+            && providerName.Length <= DisplayNameMaxLength
+            && !DisplayNameLooksLikeEmailPattern.IsMatch(providerName);
+        var displayName = named
+            ? providerName!
+            : ctx.RequestServices.GetRequiredService<IStringLocalizer<PublicResource>>()["Account.NewAccountPlaceholderName"].Value;
+
+        await ProvisionStudentForNewUserAsync(
+            newUser,
+            displayName,
+            userManager,
+            ctx.RequestServices.GetRequiredService<RoleManager<FlowOSRole>>(),
+            ctx.RequestServices.GetRequiredService<ActivateStudentFacetHandler>(),
+            ct);
+        ctx.RequestServices.GetRequiredService<FlowOS.Web.Conversations.FounderWelcome>().QueueStudent(PlatformActorId.From(newUser.Id), personsOwnRequest: true);
+
+        RegistrationIntentCookie.MarkNewAccount(ctx);
+        await signInManager.SignInAsync(newUser, isPersistent: false);
+
+        var target = SanitizeReturnUrl(returnUrl);
+        if (!named)
+        {
+            RegistrationReturnCookie.Remember(ctx, target);
+            return Results.Redirect(SignupCompleteEvent.ForNewAccount(ctx, "/settings?active=profile&gate=new-account", RegistrationIntentCookie.Read(ctx)));
+        }
+
+        // The same order as the phone-step birth: a real errand outranks the intent's first screen.
+        var intent = RegistrationIntentCookie.Take(ctx);
+        var intentScreen = intent is { } known ? RegistrationIntentCookie.FirstScreen(known) : null;
+        var firstScreen = target == AuthenticatedHome && intentScreen is not null ? intentScreen : target;
+        return Results.Redirect(SignupCompleteEvent.ForNewAccount(ctx, firstScreen, intent));
+    }
+
     private static async Task<IResult> HandleGoogleCallback(
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
@@ -2289,6 +2355,11 @@ public static class AccountEndpoints
             await signInManager.SignInAsync(userByEmail, isPersistent: false);
             return Results.Redirect(SanitizeReturnUrl(returnUrl));
         }
+
+        // DEC-432 — with Release.Account.KeyWithoutPhone on, the confirmed address is the new account's key and
+        // no phone is asked.
+        if (KeyWithoutPhone(ctx))
+            return await BirthEmailKeyedAccountAsync(ctx, info, email, returnUrl, "google_create_failed", userManager, signInManager, cancellationToken);
 
         // New account via Google — an OAuth callback has no form to ask the phone number on, so #4821
         // routes here to the same post-OAuth interstitial HandleCompleteFacebookSignup already uses for
@@ -2471,6 +2542,10 @@ public static class AccountEndpoints
             await signInManager.SignInAsync(userByEmail, isPersistent: false);
             return Results.Redirect(SanitizeReturnUrl(returnUrl));
         }
+
+        // DEC-432 — as for Google: the address Facebook vouches for is the key, and no phone is asked.
+        if (KeyWithoutPhone(ctx))
+            return await BirthEmailKeyedAccountAsync(ctx, info, email, returnUrl, "facebook_create_failed", userManager, signInManager, cancellationToken);
 
         // New account, email known from the claim — same #4821 interstitial as Google. Account creation
         // moves to HandleCompletePhoneSignup, once the phone is collected.

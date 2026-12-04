@@ -410,6 +410,11 @@
         if (user.HasClaim(FlowClaimTypes.ReviewExemption, "true"))
             return;
 
+        // DEC-432 / #12166 — an account keyed by a confirmed e-mail or a Telegram id has no phone to prove; the claim exists only while
+        // Release.Account.KeyWithoutPhone is on, so its absence is still the gated state.
+        if (user.HasClaim(FlowClaimTypes.AccountKeyConfirmed, "true"))
+            return;
+
         ShellGate.SetHardGate(true, "security");
 
         // Remembered for the circuit, because OnInitializedAsync runs ONCE and in-app navigation never

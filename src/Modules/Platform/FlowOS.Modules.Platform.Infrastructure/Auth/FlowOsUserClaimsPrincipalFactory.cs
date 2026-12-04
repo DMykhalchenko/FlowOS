@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
@@ -21,8 +22,12 @@ internal sealed class FlowOsUserClaimsPrincipalFactory
     // #10222 / DEC-401 — mirrors FlowOS.Web.Components.FlowClaimTypes.ReviewExemption.
     private const string ReviewExemptionClaimType = "review_exemption";
 
+    // DEC-432 / #12166 — mirrors FlowOS.Web.Components.FlowClaimTypes.AccountKeyConfirmed.
+    private const string AccountKeyConfirmedClaimType = "account_key_confirmed";
+
     private readonly IReleaseFlagGate? _releaseFlags;
     private readonly TimeProvider _clock;
+    private readonly ITelegramKeyBinding? _telegramKeyBinding;
 
     // The gate and the clock are optional so a host that builds its own service collection (a test fixture) keeps
     // working: no gate means the flag is off, which is today's behaviour.
@@ -31,11 +36,13 @@ internal sealed class FlowOsUserClaimsPrincipalFactory
         RoleManager<FlowOSRole> roleManager,
         IOptions<IdentityOptions> options,
         IReleaseFlagGate? releaseFlags = null,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        ITelegramKeyBinding? telegramKeyBinding = null)
         : base(userManager, roleManager, options)
     {
         _releaseFlags = releaseFlags;
         _clock = clock ?? TimeProvider.System;
+        _telegramKeyBinding = telegramKeyBinding;
     }
 
     protected override async Task<ClaimsIdentity> GenerateClaimsAsync(FlowOSUser user)
@@ -70,6 +77,17 @@ internal sealed class FlowOsUserClaimsPrincipalFactory
         // exemption is in force now, so a lapse, a revoke or the flag going off all err toward holding.
         if (_releaseFlags?.IsEnabled(ReleaseFlags.AccountReviewAccount) == true && user.HoldsReviewExemption(_clock.GetUtcNow()))
             identity.AddClaim(new Claim(ReviewExemptionClaimType, "true"));
+
+        // DEC-432 / #12166 — a DISTINCT claim again, never phone_confirmed: an e-mail- or Telegram-keyed account has no number to have proved. Only for a
+        // key that is not a phone (a phone key keeps the claim above as its only pass), only while the flag is on, and only when the key is confirmed —
+        // absent-means-gated, as for the other two.
+        // A Telegram key passes only while its id is actively bound to this account (DEC-432 item 3); no binding probe means it does not pass.
+        if (_releaseFlags?.IsEnabled(ReleaseFlags.AccountKeyWithoutPhone) == true
+            && user.KeyKind is not AccountKeyKind.Phone
+            && user.HoldsConfirmedKey
+            && (user.TelegramKeyId is not { } telegramUserId
+                || (_telegramKeyBinding is not null && await _telegramKeyBinding.IsBoundAsync(telegramUserId, user.Id, CancellationToken.None))))
+            identity.AddClaim(new Claim(AccountKeyConfirmedClaimType, "true"));
 
         return identity;
     }

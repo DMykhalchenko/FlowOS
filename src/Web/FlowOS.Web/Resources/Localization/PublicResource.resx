@@ -10009,4 +10009,8 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Seek.Sent.Manage" xml:space="preserve">
     <value>To change or cancel the request — in the app: Menu → Learning</value>
   </data>
+  <data name="Account.NewAccountPlaceholderName" xml:space="preserve">
+    <value>New member</value>
+    <comment>DEC-432 — the name a new Google or Facebook account holds until the name gate asks for the real one, when the provider sent none</comment>
+  </data>
 </root>

@@ -16,4 +16,8 @@ internal static class FlowClaimTypes
 
     // #10222 / DEC-401 — a review account inside its window: lets it past the account-key gate with no phone. Mirrors FlowOsUserClaimsPrincipalFactory.
     internal const string ReviewExemption = "review_exemption";
+
+    // DEC-432 (#12166) — an account whose key is an e-mail or a Telegram id, and confirmed: lets it past the account-key gate with no phone. Present only while
+    // Release.Account.KeyWithoutPhone is on, so its absence is the gated state, as for the two above. Mirrors FlowOsUserClaimsPrincipalFactory.
+    internal const string AccountKeyConfirmed = "account_key_confirmed";
 }

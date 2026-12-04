@@ -196,6 +196,67 @@ public sealed class FlowOSUser : IdentityUser<Guid>
         return new() { Id = Guid.NewGuid(), Email = trimmed, UserName = trimmed };
     }
 
+    // DEC-432 (#12166, D52-X63h) — an account born WITHOUT a phone, keyed by the address Google (or Facebook) has already proved. The address is
+    // the key and the contact at once, and it is confirmed at birth: the provider's proof is the confirmation, so `EmailConfirmed` is not a promise
+    // still to keep. The caller asks the conflict question first (an account that already holds this address signs in instead, #5191).
+    public static FlowOSUser CreateEmailKeyedUser(string confirmedEmail, AttributionInfo? attribution = null)
+    {
+        if (string.IsNullOrWhiteSpace(confirmedEmail) || !confirmedEmail.Contains('@', StringComparison.Ordinal))
+            throw new InvalidOperationException("user.email_key_invalid");
+
+        var email = confirmedEmail.Trim();
+        return new() { Id = Guid.NewGuid(), Email = email, EmailConfirmed = true, UserName = email, Attribution = attribution };
+    }
+
+    // DEC-432 — an account born from the platform bot's sign-in, keyed by the Telegram user id Telegram vouched for. No phone and no e-mail: the
+    // person adds them later in «Профіль → Безпека» (D52-X63i: Telegram does not ask for the contact).
+    public static FlowOSUser CreateTelegramKeyedUser(long telegramUserId, AttributionInfo? attribution = null)
+    {
+        if (telegramUserId <= 0)
+            throw new InvalidOperationException("user.telegram_key_invalid");
+
+        return new() { Id = Guid.NewGuid(), UserName = TelegramKey(telegramUserId), Attribution = attribution };
+    }
+
+    // `tg-` and not `tg:` — Identity's default user-name alphabet has no colon. A phone key starts with `+` and an e-mail key carries `@`, so the
+    // three never overlap.
+    public const string TelegramKeyPrefix = "tg-";
+
+    public static string TelegramKey(long telegramUserId) =>
+        TelegramKeyPrefix + telegramUserId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    public AccountKeyKind KeyKind => UserName switch
+    {
+        { } key when TelegramUserIdOf(key) is not null => AccountKeyKind.Telegram,
+        { } key when key.Contains('@', StringComparison.Ordinal) => AccountKeyKind.Email,
+        _ => AccountKeyKind.Phone,
+    };
+
+    // DEC-432 item 3 — the shell's hard gate holds an account with NO confirmed key, not an account with no phone. A phone key is confirmed when its
+    // number is; an e-mail key when its address is, and never for a review account (DEC-401 keeps its own, time-limited exemption claim); a Telegram
+    // key is confirmed by its birth, since only Telegram's own sign-in can produce it, and the claims factory also asks that its
+    // id is still actively bound to this account (the binding lives in the Telegram module, out of the domain's sight).
+    public bool HoldsConfirmedKey => KeyKind switch
+    {
+        AccountKeyKind.Email => EmailConfirmed && !IsReviewAccount && string.Equals(Email, UserName, StringComparison.OrdinalIgnoreCase),
+        AccountKeyKind.Telegram => true,
+        _ => PhoneNumberConfirmed,
+    };
+
+    /// <summary>The Telegram id of a Telegram key, or null for any other key. Only the prefix followed by digits alone is a
+    /// Telegram key: an address like <c>tg-anna@company.com</c> is an e-mail key (found in review of #12171).</summary>
+    public long? TelegramKeyId => TelegramUserIdOf(UserName);
+
+    private static long? TelegramUserIdOf(string? key) =>
+        key is not null
+        && key.StartsWith(TelegramKeyPrefix, StringComparison.Ordinal)
+        && key.Length > TelegramKeyPrefix.Length
+        && key.AsSpan(TelegramKeyPrefix.Length).IndexOfAnyExceptInRange('0', '9') < 0
+        && long.TryParse(key.AsSpan(TelegramKeyPrefix.Length), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var id)
+        && id > 0
+            ? id
+            : null;
+
     public static FlowOSUser CreateTenantUser(
         AccountPhoneKey phone, TenantId tenantId, string? email = null, AttributionInfo? attribution = null) =>
         new()

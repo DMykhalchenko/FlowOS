@@ -56,6 +56,14 @@ public sealed class AccountKeyImmutableOutsideCreationGuardTests
         ("src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs",
             "return new() { Id = Guid.NewGuid(), Email = trimmed, UserName = trimmed };", 1),
 
+        // FlowOSUser.CreateEmailKeyedUser / CreateTelegramKeyedUser — DEC-432/#12166. Births, like the ones above, of an account WITHOUT a phone:
+        // keyed by the address Google or Facebook proved, or by the Telegram id Telegram vouched for. Reviewed against DEC-126's question: neither
+        // changes an existing key, so no reserve authenticator gains the power to move one; the key is set once, here, at creation.
+        ("src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs",
+            "return new() { Id = Guid.NewGuid(), Email = email, EmailConfirmed = true, UserName = email, Attribution = attribution };", 1),
+        ("src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs",
+            "return new() { Id = Guid.NewGuid(), UserName = TelegramKey(telegramUserId), Attribution = attribution };", 1),
+
         // FlowOSUser.DisableAndFreeKeys — #7005/DEC-137 §4a. The key is RELEASED, never re-pointed: the retired side
         // of a merge or of an empty-duplicate release swaps its number for a per-row tombstone so the
         // number can be taken by change-phone. It gives a key up; it cannot assign anyone a new one.
