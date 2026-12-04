@@ -12582,7 +12582,7 @@ broken one (#4788).
      - a confirmed e-mail: from Google, or from Facebook when it gives an address (there is no e-mail + password registration, item 8);
      - its Telegram id: from the platform bot's sign-in.
 
-     The key is fixed at birth and changes only by the existing phone-change path (DEC-116). It is still unique (`NormalizedUserName`), and a key of one kind can never be read as another: an e-mail key is the address, a Telegram key carries a `tg:` prefix, and a phone key is the E.164 number.
+     The key is fixed at birth and changes only by the existing phone-change path (DEC-116). It is still unique (`NormalizedUserName`), and a key of one kind can never be read as another: an e-mail key is the address, a Telegram key carries a `tg-` prefix (Identity allows no `:` in a user name), and a phone key is the E.164 number.
   2. **No sign-in way requires a phone to create an account.**
      - Google creates the account straight from its callback, keyed by the address Google sends, with `EmailConfirmed = true`.
      - Facebook does the same when it gives an address. What Facebook does without one is open (see *Not decided here*); it never asks for a phone.
