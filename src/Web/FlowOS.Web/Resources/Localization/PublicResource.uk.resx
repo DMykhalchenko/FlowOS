@@ -9814,8 +9814,11 @@
   <data name="Propose.Retry" xml:space="preserve">
     <value>Спробувати ще</value>
   </data>
-  <data name="Propose.Back" xml:space="preserve">
-    <value>Назад</value>
+  <data name="Propose.SpaceLede" xml:space="preserve">
+    <value>Викладачі цього простору. Простір буде підказкою в запиті.</value>
+  </data>
+  <data name="Propose.SpaceTeachers" xml:space="preserve">
+    <value>Викладачі · {0}</value>
   </data>
   <data name="Propose.What" xml:space="preserve">
     <value>Що · необовʼязково</value>
