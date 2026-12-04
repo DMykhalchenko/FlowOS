@@ -186,6 +186,7 @@ public sealed class SeekFormPageTests : FlowOSTestContext
         Assert.Equal("Where should we write when a class appears?", cut.Find(".ws-title").TextContent);
         var rows = cut.FindAll(".ws-row-name").Select(r => r.TextContent.Trim()).ToList();
         Assert.Equal(["Google", "Phone", "Other ways"], rows);
+        Assert.Equal("Facebook, passkey", cut.FindAll("button.ws-row").Single(b => b.TextContent.Contains("Other ways", StringComparison.Ordinal)).QuerySelector(".ws-row-hint")!.TextContent.Trim());
         var phone = cut.FindAll("a.ws-row").Single(a => a.TextContent.Contains("Phone", StringComparison.Ordinal)).GetAttribute("href");
         Assert.StartsWith("/account/sign-in?step=phone&returnUrl=", phone);
         var back = Uri.UnescapeDataString(phone!["/account/sign-in?step=phone&returnUrl=".Length..]);
@@ -193,9 +194,10 @@ public sealed class SeekFormPageTests : FlowOSTestContext
         Assert.Empty(_client.Sent);
     }
 
-    // «Інші способи» opens Facebook, e-mail and the passkey in place; the passkey returns to the same address.
+    // «Інші способи» opens Facebook and the passkey in place, and no e-mail row (D52-X63i: e-mail with a password only signs in
+    // to an existing account); the passkey returns to the same address.
     [Fact]
-    public void Guest_OtherWays_UnfoldFacebookEmailAndThePasskey()
+    public void Guest_OtherWays_UnfoldFacebookAndThePasskey_AndNoEmail()
     {
         FlagOn();
         SignInWays("Google", "Facebook");
@@ -206,7 +208,8 @@ public sealed class SeekFormPageTests : FlowOSTestContext
         cut.FindAll("button.ws-row").Single(b => b.TextContent.Contains("Other ways", StringComparison.Ordinal)).Click();
 
         var rows = cut.FindAll(".ws-row-name").Select(r => r.TextContent.Trim()).ToList();
-        Assert.Equal(["Google", "Phone", "Facebook", "E-mail", "Passkey"], rows);
+        Assert.Equal(["Google", "Phone", "Facebook", "Passkey"], rows);
+        Assert.Empty(cut.FindAll("a.ws-row[href^='/account/sign-in?method=email']"));
         Assert.EndsWith("&send=1", cut.Find(".ws-row[data-passkey=sign-in]").GetAttribute("data-return-url"));
     }
 

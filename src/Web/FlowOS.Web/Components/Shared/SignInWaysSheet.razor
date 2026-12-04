@@ -12,7 +12,7 @@
    данных — скрыть, не подставлять»: a row that leads to `telegram_unavailable` is a promise without its keeping. Closing is FlowSheet's — swipe,
    Esc, the scrim — and there is no «Назад» (D52-E2).
    The «Шукаю» form's guest sheet (board SeekFormGuestSheet, D52-X63g) asks how to be reached and draws Telegram · Google · Телефон ·
-   «Інші способи», the last one folding Facebook, e-mail and the passkey (OthersFolded), with hints that say where we will write
+   «Інші способи», the last one folding Facebook and the passkey (OthersFolded; no e-mail row, D52-X63i), with hints that say where we will write
    (ReachHints); «Телефон» is the door's own phone step (ShowPhone). *@
 @using Microsoft.AspNetCore.Authentication
 @using FlowOS.Web.Account
@@ -117,6 +117,10 @@
 
         @* #11167 — on the sign-in page itself this row is a handler, not a navigation: a link to the page the person is on keeps the component, and the second tap after the e-mail sheet was closed is the very same URL, which
            changes nothing. Everywhere else (a public page's sheet) it stays the link. *@
+        @* D52-X63i — e-mail with a password only signs in to an account that exists, so the folded «Інші способи» of a guest's sheet
+           (where a new person picks a way) has no e-mail row: «Вже є акаунт? Увійти» is where an existing account signs in. *@
+        @if (!OthersFolded)
+        {
         <a class="ws-row" href="/account/sign-in?method=email&returnUrl=@Uri.EscapeDataString(ReturnUrl)" @onclick="OnEmail" @onclick:preventDefault="@OnEmail.HasDelegate">
             <span class="ws-row-ic"><FlowIcon Name="mail" Size="20" Decorative="true" /></span>
             <span class="ws-row-tx">
@@ -125,6 +129,7 @@
             </span>
             <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
         </a>
+        }
 
         @if (ShowPasskey && OthersFolded)
         {
