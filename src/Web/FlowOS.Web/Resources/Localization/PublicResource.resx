@@ -9928,12 +9928,6 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Seek.Where" xml:space="preserve">
     <value>Where</value>
   </data>
-  <data name="Seek.Name" xml:space="preserve">
-    <value>Name</value>
-  </data>
-  <data name="Seek.Phone" xml:space="preserve">
-    <value>Phone</value>
-  </data>
   <data name="Seek.Consent" xml:space="preserve">
     <value>By sending, you agree to the &lt;a href="{0}"&gt;FlowOS terms&lt;/a&gt; and the &lt;a href="{1}"&gt;privacy policy&lt;/a&gt;.</value>
   </data>
@@ -9984,6 +9978,33 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Seek.Sent.ManageTeacher" xml:space="preserve">
     <value>To change or cancel the request — in the app: Menu → Learning → My requests</value>
+  </data>
+  <data name="Seek.Ways.Title" xml:space="preserve">
+    <value>Where should we write when a class appears?</value>
+  </data>
+  <data name="Seek.Ways.Sub" xml:space="preserve">
+    <value>Pick the way that suits you — it is also how you sign in to FlowOS to change or cancel the request. A phone number is not required.</value>
+  </data>
+  <data name="Seek.Ways.Foot" xml:space="preserve">
+    <value>We'll take your name from the account — you can change it in your profile. Your choices in the form are kept.</value>
+  </data>
+  <data name="SignInWays.Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="SignInWays.Reach.TelegramHint" xml:space="preserve">
+    <value>we'll write in the FlowOS bot</value>
+  </data>
+  <data name="SignInWays.Reach.GoogleHint" xml:space="preserve">
+    <value>we'll write to your Google mail</value>
+  </data>
+  <data name="SignInWays.Reach.PhoneHint" xml:space="preserve">
+    <value>a code by SMS, we'll write by SMS</value>
+  </data>
+  <data name="SignInWays.Others" xml:space="preserve">
+    <value>Other ways</value>
+  </data>
+  <data name="SignInWays.OthersHint" xml:space="preserve">
+    <value>Facebook, e-mail, passkey</value>
   </data>
   <data name="Seek.Sent.Manage" xml:space="preserve">
     <value>To change or cancel the request — in the app: Menu → Learning</value>

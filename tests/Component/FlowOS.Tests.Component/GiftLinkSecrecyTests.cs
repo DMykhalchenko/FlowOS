@@ -84,8 +84,17 @@ public sealed class GiftLinkSecrecyTests
     [InlineData("/s/breath/buy/0f8fad5b-d9cb-469f-a165-70867728950e?purchase=1", false)]
     [InlineData("/s//buy/0f8fad5b-d9cb-469f-a165-70867728950e", false)]
     [InlineData("/s/a%2F..%2Fadmin/buy/0f8fad5b-d9cb-469f-a165-70867728950e", false)]
+    [InlineData("/s/breath/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?format=Group&days=2&parts=4&send=1", true)]
+    [InlineData("/p/maria-bondar/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?what=Yin%20Yoga&format=Online&days=10&parts=1&level=Experienced&send=1", true)]
+    [InlineData("/s/breath/%D1%88%D1%83%D0%BA%D0%B0%D1%8E", true)]
+    [InlineData("/s/breath/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?next=/me&send=1", false)]
+    [InlineData("/s/breath/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?send=//evil.example", false)]
+    [InlineData("/s/breath/шукаю?send=1", false)]
+    [InlineData("/x/breath/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?send=1", false)]
+    [InlineData("//s/breath/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?send=1", false)]
+    [InlineData("/s/a%2F..%2Fadmin/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?send=1", false)]
     [InlineData(null, false)]
-    public void OnlyAGiftAndItsPurchaseStep_AreKeptAcrossTheNameGate(string? returnUrl, bool kept)
+    public void OnlyAGiftItsPurchaseStepAndASeekForm_AreKeptAcrossTheNameGate(string? returnUrl, bool kept)
         => Assert.Equal(kept, RegistrationReturnCookie.IsCarried(returnUrl));
 
     [Theory]

@@ -5,22 +5,18 @@ using Bunit.TestDoubles;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
-using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
-using FlowOS.Web.Booking;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Relationships;
 using Microsoft.AspNetCore.Components;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
 
 // #12147 layer 3 — the public «Шукаю» form (boards SeekForm, SeekFormSent, DeskSeekForm; D52-X63). Dark behind Release.Relationships.Seek; the chips
-// are the request; a signed-in student sends at once and lands on «Запит надіслано»; a guest is asked for the phone only at «Надіслати запит» (D19-R4),
-// and a refused code comes back to the code step with every chip still in the form the door is posted to.
+// are the request; a signed-in student sends at once and lands on «Запит надіслано»; a guest gives no name and no phone (D52-X63g, board
+// SeekFormGuestSheet): «Надіслати запит» opens the sheet of ways to sign in, and the request is sent on the way back, only after a tap.
 public sealed class SeekFormPageTests : FlowOSTestContext
 {
     private static readonly PlatformActorId Viewer = new(Guid.NewGuid());
@@ -31,9 +27,6 @@ public sealed class SeekFormPageTests : FlowOSTestContext
     public SeekFormPageTests()
     {
         Services.AddSingleton<ISeekFormClient>(_client);
-        Services.AddScoped(_ => new SendPhoneVerificationCodeHandler(Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<ISmsSender>()));
-        Services.AddSingleton(new PublicBookingPhoneStandingRateLimiter(new ConfigurationBuilder().Build()));
-        Services.AddScoped(_ => new PublicBookingCircuitClientIp());
     }
 
     private void FlagOn() => Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.RelationshipsSeek));
@@ -156,45 +149,98 @@ public sealed class SeekFormPageTests : FlowOSTestContext
         Assert.Equal("Which classes would you like?", cut.Find(".skf-title").TextContent);
     }
 
+    // The sign of the tap (seek-intent.js): «Надіслати запит» leaves a short-lived mark for this form, the return reads it once.
+    // `taken` is what the page finds when it looks — true only for a browser where THIS visitor pressed the key.
+    private BunitJSModuleInterop SetupIntent(bool taken)
+    {
+        var module = JSInterop.SetupModule($"./js/seek-intent.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.SetupVoid("mark", _ => true).SetVoidResult();
+        module.Setup<bool>("take", _ => true).SetResult(taken);
+        return module;
+    }
+
+    private void SignInWays(params string[] schemes)
+    {
+        Services.AddSingleton<Microsoft.AspNetCore.Authentication.IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider(schemes));
+        Services.AddSingleton<Microsoft.Extensions.Options.IOptions<FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions>>(
+            Microsoft.Extensions.Options.Options.Create(new FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions()));
+    }
+
+    // D52-X63g (board SeekFormGuestSheet) — the form asks a guest for no name and no phone; «Надіслати запит» marks the tap and opens the
+    // sheet of ways, and every way comes back to the form with its chips and `send=1`. Nothing is sent and nothing of the sheet is drawn before.
     [Fact]
-    public void Guest_AnInvalidNumber_IsRefusedBeforeAnyCode()
+    public void Guest_HasNoNameOrPhone_AndSendOpensTheWaysSheet_ThatReturnsWithTheChips()
     {
         FlagOn();
+        SignInWays("Google", "Facebook");
+        var intent = SetupIntent(taken: false);
         var cut = RenderAt("/s/dykhannia/шукаю?format=Group&days=2&parts=4");
 
-        cut.Find("input[name='phone']").Change("12");
+        Assert.Empty(cut.FindAll("input[name='phone']"));
+        Assert.Empty(cut.FindAll("input[name='name']"));
+        Assert.Empty(cut.FindAll(".ws-rows"));
+
         cut.Find(".skf-key").Click();
 
-        Assert.NotEmpty(cut.Find("[role='alert']").TextContent);
-        Assert.Empty(cut.FindAll("form.skf-code"));
+        Assert.Equal("/s/dykhannia/%D1%88%D1%83%D0%BA%D0%B0%D1%8E", Assert.Single(intent.Invocations["mark"]).Arguments[0]);
+        Assert.Equal("Where should we write when a class appears?", cut.Find(".ws-title").TextContent);
+        var rows = cut.FindAll(".ws-row-name").Select(r => r.TextContent.Trim()).ToList();
+        Assert.Equal(["Google", "Phone", "Other ways"], rows);
+        var phone = cut.FindAll("a.ws-row").Single(a => a.TextContent.Contains("Phone", StringComparison.Ordinal)).GetAttribute("href");
+        Assert.StartsWith("/account/sign-in?step=phone&returnUrl=", phone);
+        var back = Uri.UnescapeDataString(phone!["/account/sign-in?step=phone&returnUrl=".Length..]);
+        Assert.Equal("/s/dykhannia/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?format=Group&days=2&parts=4&send=1", back);
         Assert.Empty(_client.Sent);
     }
 
+    // «Інші способи» opens Facebook, e-mail and the passkey in place; the passkey returns to the same address.
     [Fact]
-    public void Guest_ARefusedCode_ComesBackToTheCodeStep_WithEveryChipInTheDoorsForm()
+    public void Guest_OtherWays_UnfoldFacebookEmailAndThePasskey()
     {
         FlagOn();
-        var cut = RenderAt(SeekFormState.AppendTo("/s/dykhannia/шукаю",
-        [
-            new("what", "Yin Yoga"), new("format", "Online"), new("days", "10"), new("parts", "1"), new("level", "Experienced"),
-            new("guestPhone", "+380501112233"), new("guestName", "Олена Коваль"), new("guestError", PhoneCodeCopy.IncorrectKey), new("guestAttemptsLeft", "2"),
-        ]));
+        SignInWays("Google", "Facebook");
+        SetupIntent(taken: false);
+        var cut = RenderAt("/s/dykhannia/шукаю?format=Group&days=2&parts=4");
+        cut.Find(".skf-key").Click();
 
-        var form = cut.Find("form.skf-code");
-        Assert.Equal(PublicSeekGuestRegisterEndpoints.Path, form.GetAttribute("action"));
-        string Field(string name) => cut.Find($"form.skf-code input[name='{name}']").GetAttribute("value") ?? string.Empty;
-        Assert.Equal("Space", Field("Kind"));
-        Assert.Equal("dykhannia", Field("Slug"));
-        Assert.Equal("Yin Yoga", Field("What"));
-        Assert.Equal("Online", Field("Format"));
-        Assert.Equal("10", Field("Days"));
-        Assert.Equal("1", Field("Parts"));
-        Assert.Equal("Experienced", Field("Level"));
-        Assert.Equal("+380501112233", Field("PhoneNumber"));
-        Assert.Equal("Олена Коваль", Field("FullName"));
-        Assert.NotEmpty(cut.Find("[role='alert']").TextContent);
+        cut.FindAll("button.ws-row").Single(b => b.TextContent.Contains("Other ways", StringComparison.Ordinal)).Click();
+
+        var rows = cut.FindAll(".ws-row-name").Select(r => r.TextContent.Trim()).ToList();
+        Assert.Equal(["Google", "Phone", "Facebook", "E-mail", "Passkey"], rows);
+        Assert.EndsWith("&send=1", cut.Find(".ws-row[data-passkey=sign-in]").GetAttribute("data-return-url"));
     }
 
+    // The return: signed in now, `send=1` and the browser still holding the mark of the tap — the request goes with the chips it carried.
+    [Fact]
+    public void ReturningSignedIn_WithTheMarkOfTheTap_SendsTheRequest()
+    {
+        FlagOn();
+        SignedIn();
+        SetupIntent(taken: true);
+        var cut = RenderAt("/s/dykhannia/шукаю?format=Group&days=2&parts=4&send=1");
+
+        cut.WaitForAssertion(() => Assert.Single(_client.Sent));
+        var (student, _, state) = _client.Sent[0];
+        Assert.Equal(Viewer, student);
+        Assert.Equal(new SeekFormState(null, SessionFormat.Group, SeekDays.Tuesday, PartsOfDay.Evening, null), state);
+        Assert.EndsWith($"?sent={_client.NextId}", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // A link alone never sends: `send=1` without the mark (an address passed on in a chat) leaves the form as it was and drops the marker.
+    [Fact]
+    public void ReturningSignedIn_WithoutTheMark_SendsNothing_AndDropsTheMarker()
+    {
+        FlagOn();
+        SignedIn();
+        var intent = SetupIntent(taken: false);
+        var cut = RenderAt("/s/dykhannia/шукаю?format=Group&days=2&parts=4&send=1");
+
+        cut.WaitForAssertion(() => Assert.Single(intent.Invocations["take"]));
+        Assert.Empty(_client.Sent);
+        var uri = Services.GetRequiredService<NavigationManager>().Uri;
+        Assert.DoesNotContain("send=1", uri);
+        Assert.Contains("format=Group", uri);
+    }
     [Fact]
     public void TeacherLink_FollowsSeekFormTeacher_TheHeadSaysWhatTheyTeach_AndTheCopyNamesThem()
     {
