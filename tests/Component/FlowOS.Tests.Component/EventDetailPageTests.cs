@@ -5047,6 +5047,19 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     // #10655 (board EventTeacher, DEC-377) — the leader of a class in a space she does not host is shown the owner view in its leader's form, not the old body.
+    // #12188 (R2) — the host of the space who leads the class with her Host facet OFF is answered LeaderAndSpace by the roster; she sees her own class in the owner view's
+    // leader form (the facet decides the dock), not the fallback body.
+    [Fact]
+    public void TheHostWhoLeads_WithTheHostFacetOff_GetsTheLeadersOwnerView_NotTheFallbackBody()
+    {
+        var (_, _, _, _, cut) = RenderCannotCome(roster: OwnerLeadsRoster(FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Contains("Your class", cut.Find(".eov").TextContent);
+        Assert.Empty(cut.FindAll(".ev-hero, .ev-where"));
+        Assert.Empty(cut.FindAll(".ev-signup-row"));
+    }
+
     [Fact]
     public void TheLeaderOfAnotherSpacesClass_SeesTheLeadersOwnerView_WithNotesAndNoSum_AndTheReplacementRow()
     {
@@ -9712,10 +9725,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(0, roster.Calls);
     }
 
+    // #12188 (owner 04.12) — an editor gets the owner view whatever the stored relation says: «leads AND booked» (R1) and a relation the outbox has not caught up with (R3) used to fall
+    // through to the fallback body. The roster is asked once, and its live answer — not the relation — decides.
     [Theory]
     [InlineData(PersonOccurrenceRoles.Teaching)]
     [InlineData(PersonOccurrenceRoles.Teaching | PersonOccurrenceRoles.OwnSpace | PersonOccurrenceRoles.Attending)]
-    public void ARelationThatIsNotLeadsAndOwnsTheSpaceAlone_KeepsTheOldBody(PersonOccurrenceRoles roles)
+    public void AnyRelationOfAnEditor_GetsTheOwnerView_NotTheFallbackBody(PersonOccurrenceRoles roles)
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -9726,20 +9741,37 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsHost(id, tenantId);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
-        Assert.Empty(cut.FindAll(".eov"));
-        Assert.Equal(0, roster.Calls);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".ev-hero"));
+        Assert.Empty(cut.FindAll(".ev-signup-row"));
+        Assert.Equal(1, roster.Calls);
+        Assert.Equal(1, access.Calls);
     }
 
-    [Theory]
-    [InlineData(FlowOS.Web.Booking.ClassRosterRole.Leader)]
-    [InlineData(FlowOS.Web.Booking.ClassRosterRole.Space)]
-    public void ARosterThatIsNotTheUnion_LeavesTheOldBody(FlowOS.Web.Booking.ClassRosterRole role)
+    // #12188 — the roster's live answer decides: Space (the instructor link says she does not lead after all) is still the owner view, without «you lead»; a roster
+    // with no space in it is not an editor's view, and the old body stays.
+    [Fact]
+    public void AnEditorWhoseRosterIsTheSpaces_GetsTheOwnerView_EvenWhenTheRelationSaysSheLeads()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
-        var (_, roster) = UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster(role));
+        var (_, roster) = UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster(FlowOS.Web.Booking.ClassRosterRole.Space));
+
+        var cut = RenderAsHost(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".ev-hero"));
+        Assert.Equal(1, roster.Calls);
+    }
+
+    [Fact]
+    public void AnEditorWhoseRosterHasNoSpace_LeavesTheOldBody()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        var (_, roster) = UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster(FlowOS.Web.Booking.ClassRosterRole.Leader));
 
         var cut = RenderAsHost(id, tenantId);
 

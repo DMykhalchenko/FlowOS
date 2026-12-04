@@ -2934,8 +2934,6 @@ else if (payOptions.Length == 1)
 
             var followerView = false;
             var followedIsTeacher = false;
-            var leadsOwnClass = false;
-            var ownsSpaceNotLeading = false;
             FlowOS.Web.Scheduling.EventAccessResult? accessResult = null;
             if (model is not null && _actor is { } viewerForAccess)
             {
@@ -2943,8 +2941,6 @@ else if (payOptions.Length == 1)
                 accessResult = access;
                 _bookedCountVisible = access.View.Fields.HasFlag(FlowOS.Web.Scheduling.EventField.BookedCount) || !access.View.Visible;
                 followerView = access.FollowsOnly;
-                leadsOwnClass = access.LeadsOwnClass;
-                ownsSpaceNotLeading = access.OwnsSpaceNotLeading;
                 if (followerView)
                     followedIsTeacher = model.InstructorActorId is { } leader && await Follows.IsFollowingActorAsync(viewerForAccess, new PlatformActorId(leader), CancellationToken.None);
             }
@@ -3031,13 +3027,14 @@ else if (payOptions.Length == 1)
             // space it is held in and holds a booking on it. The roster client answers LeaderAndSpace / Space for exactly that viewer and null for anyone else, so a refusal leaves the old body.
             // #10651 (DEC-377 gap): the owner of the space who neither leads the class nor is booked on it is shown the same space view (board EventOwner, YouLead off, no own booking on top) —
             // the old body is no longer what a host of the space gets for ANY relation to a class held in it.
-            if ((leadsOwnClass || ownsSpaceNotLeading) && _canEdit && model!.TenantId is { } rosterTenant)
+            // #12188 (owner 04.12) — EVERY editor gets it: the stored relation is no longer asked, because «leads AND booked» and a relation the outbox has not caught up with fell through to the
+            // fallback body. Whether she leads is the roster client's live answer (the instructor link), so the view and the roster cannot disagree.
+            if (_canEdit && model!.TenantId is { } rosterTenant)
             {
                 var roster = await RosterClient.GetAsync(rosterTenant, SlotId, _actor!.Value, CancellationToken.None);
                 if (gen != _gen) return; // a newer load superseded this one
-                var wanted = leadsOwnClass ? FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace : FlowOS.Web.Booking.ClassRosterRole.Space;
-                _ownerRoster = roster is not null && roster.Role == wanted ? roster : null;
-                _ownerYouLead = leadsOwnClass;
+                _ownerRoster = roster is not null && roster.Role.OwnsSpace() ? roster : null;
+                _ownerYouLead = _ownerRoster?.Role == FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace;
             }
 
             // #10655 (board EventTeacher, DEC-377) — the leader of a class in a space she does NOT host gets the owner view in its leader's form: the roster client answers role Leader for exactly her
@@ -3047,7 +3044,8 @@ else if (payOptions.Length == 1)
             {
                 var leaderRoster = await RosterClient.GetAsync(leaderModel.TenantId.Value, SlotId, leaderRosterViewer, CancellationToken.None);
                 if (gen != _gen) return; // a newer load superseded this one
-                if (leaderRoster is { Role: FlowOS.Web.Booking.ClassRosterRole.Leader })
+                // #12188 — the host of the space who leads it with her Host facet off is answered LeaderAndSpace: she sees her own class in the leader's form, and the facet decides the dock.
+                if (leaderRoster is { Role: FlowOS.Web.Booking.ClassRosterRole.Leader or FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace })
                 {
                     _ownerRoster = leaderRoster;
                     _ownerYouLead = true;
