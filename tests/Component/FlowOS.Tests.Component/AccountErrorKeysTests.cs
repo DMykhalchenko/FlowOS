@@ -28,7 +28,7 @@ public sealed class AccountErrorKeysTests : FlowOSTestContext
         ["SignIn"] = 53,
         ["SecurityOk"] = 4,
         ["SecuritySuccess"] = 4,
-        ["SecurityError"] = 34,
+        ["SecurityError"] = 35,
         ["SecurityInfo"] = 5,
     };
 
@@ -110,6 +110,7 @@ public sealed class AccountErrorKeysTests : FlowOSTestContext
         { "SecuritySuccess", "facebook_linked", "SecuritySettings.Status.FacebookLinked" },
         { "SecurityError", "last_credential", "SecuritySettings.Status.LastCredential" },
         { "SecurityError", "primary_way", "SecuritySettings.Status.PrimaryWay" },
+        { "SecurityError", "email_is_key", "SecuritySettings.Status.EmailIsKey" },
         { "SecurityError", "link_failed", "SecuritySettings.Status.LinkFailed" },
         { "SecurityError", "facebook_link_failed", "SecuritySettings.Status.FacebookLinkFailed" },
         { "SecurityError", "link_unavailable", "SecuritySettings.Status.LinkUnavailable" },
