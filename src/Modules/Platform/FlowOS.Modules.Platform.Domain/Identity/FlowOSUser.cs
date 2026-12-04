@@ -227,20 +227,35 @@ public sealed class FlowOSUser : IdentityUser<Guid>
 
     public AccountKeyKind KeyKind => UserName switch
     {
-        { } key when key.StartsWith(TelegramKeyPrefix, StringComparison.Ordinal) => AccountKeyKind.Telegram,
+        { } key when TelegramUserIdOf(key) is not null => AccountKeyKind.Telegram,
         { } key when key.Contains('@', StringComparison.Ordinal) => AccountKeyKind.Email,
         _ => AccountKeyKind.Phone,
     };
 
     // DEC-432 item 3 — the shell's hard gate holds an account with NO confirmed key, not an account with no phone. A phone key is confirmed when its
     // number is; an e-mail key when its address is, and never for a review account (DEC-401 keeps its own, time-limited exemption claim); a Telegram
-    // key is confirmed by its birth, since only Telegram's own sign-in can produce it.
+    // key is confirmed by its birth, since only Telegram's own sign-in can produce it, and the claims factory also asks that its
+    // id is still actively bound to this account (the binding lives in the Telegram module, out of the domain's sight).
     public bool HoldsConfirmedKey => KeyKind switch
     {
         AccountKeyKind.Email => EmailConfirmed && !IsReviewAccount && string.Equals(Email, UserName, StringComparison.OrdinalIgnoreCase),
         AccountKeyKind.Telegram => true,
         _ => PhoneNumberConfirmed,
     };
+
+    /// <summary>The Telegram id of a Telegram key, or null for any other key. Only the prefix followed by digits alone is a
+    /// Telegram key: an address like <c>tg-anna@company.com</c> is an e-mail key (found in review of #12171).</summary>
+    public long? TelegramKeyId => TelegramUserIdOf(UserName);
+
+    private static long? TelegramUserIdOf(string? key) =>
+        key is not null
+        && key.StartsWith(TelegramKeyPrefix, StringComparison.Ordinal)
+        && key.Length > TelegramKeyPrefix.Length
+        && key.AsSpan(TelegramKeyPrefix.Length).IndexOfAnyExceptInRange('0', '9') < 0
+        && long.TryParse(key.AsSpan(TelegramKeyPrefix.Length), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var id)
+        && id > 0
+            ? id
+            : null;
 
     public static FlowOSUser CreateTenantUser(
         AccountPhoneKey phone, TenantId tenantId, string? email = null, AttributionInfo? attribution = null) =>
