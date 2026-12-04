@@ -210,6 +210,10 @@
 
     private void Reset()
     {
+        // A search still in flight from before the sheet closed must not write its results into the fresh sheet.
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = null;
         _step = Step.Pick;
         _choices = null;
         _loadFailed = false;

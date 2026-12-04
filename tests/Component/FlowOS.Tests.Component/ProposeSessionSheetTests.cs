@@ -113,6 +113,28 @@ public sealed class ProposeSessionSheetTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task ASearchStillInFlight_IsCancelledWhenTheSheetIsReopened()
+    {
+        var slow = new TaskCompletionSource<IReadOnlyList<ProposeTeacher>>();
+        var token = CancellationToken.None;
+        _choices.SearchAsync(_student, "Олег", Arg.Do<CancellationToken>(t => token = t)).Returns(slow.Task);
+        var cut = await OpenAsync(new ProposeChoices([Maria], [BreathSpace]));
+        // Not awaited: the handler waits on the search held open above.
+        var typing = cut.Find("[data-testid='propose-search']").InputAsync(new ChangeEventArgs { Value = "Олег" });
+        await _choices.Received(1).SearchAsync(_student, "Олег", Arg.Any<CancellationToken>());
+        Assert.False(token.IsCancellationRequested);
+
+        await cut.InvokeAsync(_state.Close);
+        await cut.InvokeAsync(_state.Open);
+        cut.WaitForState(() => cut.FindAll(".pss-group").Count > 0);
+
+        Assert.True(token.IsCancellationRequested);
+        await cut.InvokeAsync(() => slow.SetResult([Oleh]));
+        await typing;
+        Assert.DoesNotContain("Олег Бондар", cut.Markup);
+    }
+
+    [Fact]
     public async Task ASearchWithNoMatch_SaysSo()
     {
         _choices.SearchAsync(_student, "Ніхто", Arg.Any<CancellationToken>()).Returns([]);
