@@ -120,7 +120,8 @@
                         <div class="pss-when" role="group" aria-labelledby="pss-when-label">
                             <span id="pss-when-label" class="pss-fact-label">@Localizer["SessionRequest.When"]</span>
                             <div class="pss-when-pair">
-                                <OptionPicker TValue="DayOfWeek" Name="propose-day" Label="@Localizer["Propose.Day"]" Options="_dayOptions" Clearable="false" @bind-Value="_day" />
+                                @* Seven days as chips clamp to two rows and hide the chosen one behind «Показати всі» (measured at 390 and 1440): the day is a trigger that names it, beside the time. *@
+                                <OptionPicker TValue="DayOfWeek" Name="propose-day" Label="@Localizer["Propose.Day"]" Options="_dayOptions" Mode="PickerMode.Sheet" Clearable="false" @bind-Value="_day" />
                                 <FlowDateTimeField Name="propose-time" Label="@Localizer["Propose.Time"]" TimeOnlyMode="true" @bind-Value="_time" />
                             </div>
                         </div>
