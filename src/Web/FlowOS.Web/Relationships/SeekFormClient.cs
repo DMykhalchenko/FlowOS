@@ -63,7 +63,7 @@ internal sealed class SeekFormClient : ISeekFormClient
             return null;
 
         return new SeekFormTarget(
-            SeekTargetKind.Teacher, profile.Slug, profile.DisplayName, profile.City, LogoRef: null, Space: null,
+            SeekTargetKind.Teacher, profile.Slug, profile.DisplayName, AreaLine: null, LogoRef: null, Space: null,
             new PlatformActorId(profile.ActorId), Place: null, Chips(profile.Disciplines.Select(d => d.Name)));
     }
 

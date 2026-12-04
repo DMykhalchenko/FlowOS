@@ -53,6 +53,16 @@
     color: var(--sumi-2);
 }
 
+/* Board SeekFormTeacher: «Профіль викладача ›» sits at the right of the teacher's name. */
+.skf-head-link {
+    flex: none;
+    margin-left: auto;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
 .skf-title {
     margin: 22px 0 0;
     font-family: var(--display);
@@ -115,6 +125,7 @@
 .skf-chip:focus-visible,
 .skf-key:focus-visible,
 .skf-link:focus-visible,
+.skf-head-link:focus-visible,
 .skf-signin:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);

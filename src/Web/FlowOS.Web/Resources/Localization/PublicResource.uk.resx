@@ -9857,7 +9857,7 @@
     <value>Скажіть нам — складемо розклад разом. Коли зʼявиться заняття, яке вам підходить, ми напишемо.</value>
   </data>
   <data name="Seek.LedeTeacher" xml:space="preserve">
-    <value>Скажіть викладачу, які заняття вам підходять. Коли зʼявиться таке заняття, ми напишемо.</value>
+    <value>{0} побачить ваш запит і вирішить, чи й коли провести таке заняття. Якщо зʼявиться — ми напишемо.</value>
   </data>
   <data name="Seek.What" xml:space="preserve">
     <value>Що</value>
@@ -9944,7 +9944,7 @@
     <value>Простір і викладачі бачать лише, скільки людей хочуть такого заняття, — не ваше імʼя й телефон. Запит діє 30 днів.</value>
   </data>
   <data name="Seek.PrivacyTeacher" xml:space="preserve">
-    <value>Викладач побачить ваш запит і ваше імʼя, але не телефон. Запит діє 30 днів.</value>
+    <value>{0} побачить ваш запит і ваше імʼя. Запит діє 30 днів.</value>
   </data>
   <data name="Seek.Send" xml:space="preserve">
     <value>Надіслати запит</value>
@@ -9953,7 +9953,7 @@
     <value>Розклад простору</value>
   </data>
   <data name="Seek.TeacherSchedule" xml:space="preserve">
-    <value>Профіль викладача</value>
+    <value>Розклад викладача</value>
   </data>
   <data name="Seek.Sent.Title" xml:space="preserve">
     <value>Запит надіслано</value>
@@ -9969,6 +9969,24 @@
   </data>
   <data name="Seek.Sent.Copied" xml:space="preserve">
     <value>Посилання скопійовано.</value>
+  </data>
+  <data name="Seek.TitleTeacher" xml:space="preserve">
+    <value>Яке заняття ви хочете?</value>
+  </data>
+  <data name="Seek.TeacherProfile" xml:space="preserve">
+    <value>Профіль викладача</value>
+  </data>
+  <data name="Seek.To" xml:space="preserve">
+    <value>Кому</value>
+  </data>
+  <data name="Seek.Where.Online" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
+  <data name="Seek.Sent.LedeTeacher" xml:space="preserve">
+    <value>{0} побачить його. Якщо зʼявиться таке заняття, ми напишемо. Запит діє до {1}.</value>
+  </data>
+  <data name="Seek.Sent.ManageTeacher" xml:space="preserve">
+    <value>Змінити чи скасувати запит — у застосунку: Меню → Навчання → Мої запити</value>
   </data>
   <data name="Seek.Sent.Manage" xml:space="preserve">
     <value>Змінити чи скасувати запит — у застосунку: Меню → Навчання</value>

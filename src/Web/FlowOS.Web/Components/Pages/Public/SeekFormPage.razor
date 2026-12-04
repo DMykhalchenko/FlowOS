@@ -62,6 +62,10 @@ else if (_target is { } target)
                         <span class="skf-who-area">@line</span>
                     }
                 </span>
+                @if (target.Kind == SeekTargetKind.Teacher)
+                {
+                    <a class="skf-head-link" href="@ScheduleHref(target)">@Localizer["Seek.TeacherProfile"] ›</a>
+                }
             </div>
 
             @if (_sent is { } sent)
@@ -70,8 +74,12 @@ else if (_target is { } target)
                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12l5 5 9-10" /></svg>
                 </div>
                 <h1 class="skf-title">@Localizer["Seek.Sent.Title"]</h1>
-                <p class="skf-lede">@Localizer["Seek.Sent.Lede", sent.ExpiresAtUtc.ToString("d MMMM", CultureInfo.CurrentCulture)]</p>
+                <p class="skf-lede">@SentLede(target, sent)</p>
                 <dl class="skf-facts">
+                    @if (target.Kind == SeekTargetKind.Teacher)
+                    {
+                        <div class="skf-fact"><dt>@Localizer["Seek.To"]</dt><dd>@target.Name</dd></div>
+                    }
                     @if (DisciplineLabel(sent.State.Discipline) is { } what)
                     {
                         <div class="skf-fact"><dt>@Localizer["Seek.What"]</dt><dd>@what</dd></div>
@@ -85,24 +93,33 @@ else if (_target is { } target)
                     {
                         <div class="skf-fact"><dt>@Localizer["Seek.Level"]</dt><dd>@LevelLabel(level)</dd></div>
                     }
-                    @if (target.Kind == SeekTargetKind.Space)
+                    @if (WhereLabel(target, sent.State) is { } where)
                     {
-                        <div class="skf-fact"><dt>@Localizer["Seek.Where"]</dt><dd>@target.Name</dd></div>
+                        <div class="skf-fact"><dt>@Localizer["Seek.Where"]</dt><dd>@where</dd></div>
                     }
                 </dl>
-                <p class="skf-note">@Localizer["Seek.Sent.More"]</p>
-                <button type="button" class="skf-key" @onclick="ShareAsync">@Localizer["Seek.Sent.Share"]</button>
-                @if (_shareResult is { } shared)
+                @if (target.Kind == SeekTargetKind.Teacher)
                 {
-                    <p class="skf-status" role="status">@shared</p>
+                    @* Board SeekFormTeacherSent: the request goes to one person, so nothing is shared and no «more people» note; one key. *@
+                    <a class="skf-key" href="@ScheduleHref(target)">@ScheduleLabel(target)</a>
+                    <p class="skf-foot">@Localizer["Seek.Sent.ManageTeacher"]</p>
                 }
-                <a class="skf-key skf-key--quiet" href="@ScheduleHref(target)">@ScheduleLabel(target)</a>
-                <p class="skf-foot">@Localizer["Seek.Sent.Manage"]</p>
+                else
+                {
+                    <p class="skf-note">@Localizer["Seek.Sent.More"]</p>
+                    <button type="button" class="skf-key" @onclick="ShareAsync">@Localizer["Seek.Sent.Share"]</button>
+                    @if (_shareResult is { } shared)
+                    {
+                        <p class="skf-status" role="status">@shared</p>
+                    }
+                    <a class="skf-key skf-key--quiet" href="@ScheduleHref(target)">@ScheduleLabel(target)</a>
+                    <p class="skf-foot">@Localizer["Seek.Sent.Manage"]</p>
+                }
             }
             else
             {
-                <h1 class="skf-title">@Localizer["Seek.Title"]</h1>
-                <p class="skf-lede">@Localizer[target.Kind == SeekTargetKind.Teacher ? "Seek.LedeTeacher" : "Seek.Lede"]</p>
+                <h1 class="skf-title">@Localizer[target.Kind == SeekTargetKind.Teacher ? "Seek.TitleTeacher" : "Seek.Title"]</h1>
+                <p class="skf-lede">@(target.Kind == SeekTargetKind.Teacher ? Localizer["Seek.LedeTeacher", target.Name] : Localizer["Seek.Lede"])</p>
 
                 @if (_step == GuestStep.Code)
                 {
@@ -199,7 +216,7 @@ else if (_target is { } target)
                             @((MarkupString)Localizer["Seek.Consent", "/terms", "/privacy"].Value)
                             @(" ")
                         }
-                        @Localizer[target.Kind == SeekTargetKind.Teacher ? "Seek.PrivacyTeacher" : "Seek.Privacy"]
+                        @(target.Kind == SeekTargetKind.Teacher ? Localizer["Seek.PrivacyTeacher", target.Name] : Localizer["Seek.Privacy"])
                     </p>
 
                     @if (ErrorMessage is { } error)
@@ -455,9 +472,27 @@ else if (_target is { } target)
         ? new MarkupString("<svg class=\"skf-tick\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 12l5 5 9-10\"/></svg>")
         : default;
 
-    private string? HeadLine(SeekFormTarget target) => target.Kind == SeekTargetKind.Teacher
-        ? target.AreaLine
+    // Board SeekFormTeacher: «Викладач · інь-йога, хатха» — what the teacher teaches, not where (the teacher decides the place).
+    private string HeadLine(SeekFormTarget target) => target.Kind == SeekTargetKind.Teacher
+        ? target.Disciplines.Count == 0
+            ? Localizer["Directory.Card.Teacher"]
+            : $"{Localizer["Directory.Card.Teacher"]} · {string.Join(", ", target.Disciplines.Select(d => d.Label.ToLower(CultureInfo.CurrentCulture)))}"
         : target.AreaLine is { } area ? $"{Localizer["Directory.Card.Studio"]} · {area}" : Localizer["Directory.Card.Studio"];
+
+    private string SentLede(SeekFormTarget target, SeekFormSent sent)
+    {
+        var until = sent.ExpiresAtUtc.ToString("d MMMM", CultureInfo.CurrentCulture);
+        return target.Kind == SeekTargetKind.Teacher ? Localizer["Seek.Sent.LedeTeacher", target.Name, until] : Localizer["Seek.Sent.Lede", until];
+    }
+
+    // D52-X63f: an online request names no place, so «Де» is «онлайн»; from a space's link it is the space; a teacher's
+    // request in person has no place yet (the teacher decides it), so the row is not drawn.
+    private string? WhereLabel(SeekFormTarget target, SeekFormState state) => state.Format switch
+    {
+        SessionFormat.Online => Localizer["Seek.Where.Online"],
+        _ when target.Kind == SeekTargetKind.Space => target.Name,
+        _ => null,
+    };
 
     private string? DisciplineLabel(string? key) =>
         key is null ? null : _target?.Disciplines.FirstOrDefault(d => d.Key == key)?.Label ?? key;
