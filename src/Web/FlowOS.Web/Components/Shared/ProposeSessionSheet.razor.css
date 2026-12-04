@@ -134,6 +134,13 @@
     color: var(--sumi-3);
 }
 
+.pss-lede {
+    margin: 6px 0 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
 .pss-note {
     margin: 14px 0 0;
     font-size: 14px;

@@ -98,8 +98,11 @@
                     break;
 
                 case Step.Space when _space is { } chosenSpace:
-                    <button type="button" class="pss-back" data-testid="propose-back" @onclick="BackToPick"><FlowIcon Name="chevron-left" Size="18" Decorative="true" />@Localizer["Propose.Back"]</button>
+                    @* D52-X64 (boards ProposePickSpace / DeskProposePickSpace): the back key names the step it returns to. *@
+                    <button type="button" class="pss-back" data-testid="propose-back" @onclick="BackToPick"><FlowIcon Name="chevron-left" Size="18" Decorative="true" />@Localizer["Propose.Title"]</button>
                     <h2 class="pss-title">@chosenSpace.Name</h2>
+                    <p class="pss-lede">@Localizer["Propose.SpaceLede"]</p>
+                    <div class="pss-group" data-testid="propose-space-teachers">@Localizer["Propose.SpaceTeachers", chosenSpace.Teachers.Count]</div>
                     @foreach (var teacher in chosenSpace.Teachers)
                     {
                         @TeacherRow(teacher, chosenSpace)

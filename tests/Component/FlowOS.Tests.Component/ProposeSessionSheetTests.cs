@@ -154,6 +154,11 @@ public sealed class ProposeSessionSheetTests : FlowOSTestContext
 
         Assert.Equal("Простір Дихання", cut.Find(".pss-title").TextContent);
         Assert.Equal(2, cut.FindAll("[data-testid='propose-teacher']").Count);
+        // D52-X64 (ProposePickSpace): the back key names the step it returns to, a line says what the space is for, and the
+        // rows sit under «Викладачі · N».
+        Assert.Equal("Propose a session", cut.Find("[data-testid='propose-back']").TextContent.Trim());
+        Assert.Equal("Teachers of this space. The space will be a hint in your request.", cut.Find(".pss-lede").TextContent);
+        Assert.Equal("Teachers · 2", cut.Find("[data-testid='propose-space-teachers']").TextContent);
 
         await cut.Find("[data-testid='propose-back']").ClickAsync(new());
 
