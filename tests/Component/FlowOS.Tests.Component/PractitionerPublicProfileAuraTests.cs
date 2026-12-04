@@ -1349,7 +1349,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
             => Task.FromResult<IReadOnlyDictionary<Guid, string>>(
                 actorIds.Where(a => Faces.ContainsKey(a.Value)).ToDictionary(a => a.Value, a => Faces[a.Value]));
 
-        public Task<string> SetAsync(PlatformActorId actorId, string contentType, Stream stream, CancellationToken ct)
+        public Task<string?> SetAsync(PlatformActorId actorId, string contentType, Stream stream, CancellationToken ct)
             => throw new NotSupportedException();
 
         public Task ClearAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();

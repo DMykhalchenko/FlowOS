@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Media;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Privacy;
@@ -11,7 +13,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace FlowOS.Web.Privacy;
 
-// DEC-303 (#7556) — the person's own account goes with an executed deletion request: the passkeys and the OpenIddict tokens first, then
+// DEC-303 (#7556) — the person's own account goes with an executed deletion request: the passkeys, the OpenIddict tokens and the avatar file (#12132) first, then
 // the person's clients in every space and their payer records (ErasePersonClientsHandler), then the account row itself becomes a tombstone (EraseDeletedAccountHandler). The same signal the module-local erasures read
 // (PrivacyRequestCompleted, AccountDeletion).
 //
@@ -47,6 +49,11 @@ public sealed class PlatformAccountErasureHandler : IOutboxEventHandler
 
             await scope.ServiceProvider.GetRequiredService<IOtherSessionsRevoker>()
                 .RevokeAsync(user.Id, cancellationToken).ConfigureAwait(false);
+
+            // #12132 (owner, 04.12: «стираємо й файли, не лише посилання») — the face's FILE goes from storage, not only the reference. Deleted while the account still points at it: the tombstone
+            // (EraseDeletedAccountHandler, below) clears the reference, so a failure here leaves it in place for the redelivery, and deleting a file that is already gone is not an error.
+            if (!string.IsNullOrWhiteSpace(user.AvatarRef))
+                await scope.ServiceProvider.GetRequiredService<IMediaStore>().DeleteAsync(MediaRef.From(user.AvatarRef), cancellationToken).ConfigureAwait(false);
         }
 
         // The history of the spaces first (it needs the links the account still carries), the account tombstone last.

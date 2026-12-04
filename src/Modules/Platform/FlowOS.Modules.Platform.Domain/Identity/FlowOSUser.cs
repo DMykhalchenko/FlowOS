@@ -424,6 +424,10 @@ public sealed class FlowOSUser : IdentityUser<Guid>
             return;
 
         DeletedAtUtc = now;
+        // #12132 (Tesseract's review) — the tombstone is saved through the store, not UserManager, so nothing else moves the concurrency token:
+        // a UserManager.UpdateAsync of the live row loaded before the erasure (an avatar upload mid-deletion) would pass the token check and
+        // write that row back over the tombstone, undeleting the account. A new token makes that write fail instead.
+        ConcurrencyStamp = Guid.NewGuid().ToString();
         DisableAndFreeKeys();
         AvatarRef = null;
         SocialMediaLink = null;

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Media;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -60,7 +62,12 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
         }
     }
 
-    public async Task DisposeAsync() => await _app.DisposeAsync();
+    public async Task DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        if (Directory.Exists(_app.MediaRoot))
+            Directory.Delete(_app.MediaRoot, recursive: true);
+    }
 
     [Fact]
     public async Task AnExecutedDeletion_ErasesTheClientsInBothSpaces_AnonymisesTheLedger_TombstonesTheAccount_AndARedeliveryChangesNothing()
@@ -68,6 +75,7 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
         var spaceA = TenantId.New();
         var spaceB = TenantId.New();
         var actor = await SeedAccountAsync("deletion-live");
+        var avatar = await SeedAvatarAsync(actor);
         var payer = PaymentClientId.ForPlatformActor(actor);
         var (clientA, clientB) = await SeedClientsAsync(actor, spaceA, spaceB);
         var (orderId, paymentId) = await SeedLedgerAsync(spaceA, payer);
@@ -82,6 +90,7 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
         Assert.False((await LoadClientAsync(spaceA, clientA)).IsErased);
         Assert.False((await LoadAccountAsync(actor)).IsDeleted);
         Assert.Equal(BillingPaymentMethodStatus.Active, (await LoadCardAsync(ownCard)).Status);
+        Assert.NotNull(await LoadAvatarFileAsync(avatar));
 
         await AdvanceAsync(requestId, PrivacyRequestStepKind.Executed);
         var delivered = await DeliverTheExecutionAsync(actor);
@@ -111,6 +120,10 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
         Assert.Null(account.PhoneNumber);
         Assert.StartsWith("released-", account.UserName);
 
+        // #12132 (owner, 04.12: «стираємо й файли, не лише посилання») — the avatar FILE is gone from the media store, not only the account's reference to it.
+        Assert.Null(account.AvatarRef);
+        Assert.Null(await LoadAvatarFileAsync(avatar));
+
         var request = await LoadRequestAsync(requestId);
         Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
 
@@ -133,6 +146,33 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
         Assert.Equal(before, await SnapshotAsync(actor, spaceA, spaceB, clientA, clientB, orderId, paymentId, ownCard));
     }
 
+    // #12132 (Tesseract's review) — an avatar upload that loaded the live account before the deletion executed writes nothing back: the tombstone
+    // moved the concurrency token, so the stale row's update fails instead of undeleting the account.
+    [Fact]
+    public async Task AnUpdateOfTheLiveRowLoadedBeforeTheExecution_DoesNotUndeleteTheAccount()
+    {
+        var actor = await SeedAccountAsync("deletion-race");
+        var requestId = await RequestDeletionAsync(actor);
+        await AdvanceAsync(requestId, PrivacyRequestStepKind.Confirmed);
+        await AdvanceAsync(requestId, PrivacyRequestStepKind.Found);
+        await AdvanceAsync(requestId, PrivacyRequestStepKind.SpacesNotified, notified: 0, total: 0);
+
+        using var stale = _app.Services.CreateScope();
+        var users = stale.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var live = (await users.FindByIdAsync(actor.Value.ToString()))!;
+
+        await AdvanceAsync(requestId, PrivacyRequestStepKind.Executed);
+        await DeliverTheExecutionAsync(actor);
+
+        live.SetAvatar($"a.{Guid.NewGuid():N}");
+        Assert.False((await users.UpdateAsync(live)).Succeeded);
+
+        var account = await LoadAccountAsync(actor);
+        Assert.True(account.IsDeleted);
+        Assert.Null(account.Email);
+        Assert.Null(account.AvatarRef);
+    }
+
     private async Task<PlatformActorId> SeedAccountAsync(string name)
     {
         using var scope = _app.Services.CreateScope();
@@ -143,6 +183,25 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
         var created = await users.CreateAsync(user);
         Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
         return new PlatformActorId(user.Id);
+    }
+
+    // A face uploaded the way the product stores one: the file under an opaque key in the registered media store, the account pointing at it.
+    private async Task<MediaRef> SeedAvatarAsync(PlatformActorId actor)
+    {
+        using var scope = _app.Services.CreateScope();
+        var avatar = MediaRef.From($"a.{Guid.NewGuid():N}");
+        await scope.ServiceProvider.GetRequiredService<IMediaStore>().PutAsync(avatar, MediaVariant.Original, new MediaContent([1, 2, 3], "image/png"));
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = (await users.FindByIdAsync(actor.Value.ToString()))!;
+        user.SetAvatar(avatar.Key);
+        Assert.True((await users.UpdateAsync(user)).Succeeded);
+        return avatar;
+    }
+
+    private async Task<MediaContent?> LoadAvatarFileAsync(MediaRef avatar)
+    {
+        using var scope = _app.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<IMediaStore>().GetAsync(avatar, MediaVariant.Original);
     }
 
     private async Task<(CrmClientId A, CrmClientId B)> SeedClientsAsync(PlatformActorId actor, TenantId spaceA, TenantId spaceB)
@@ -280,7 +339,7 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
             a.IsErased, a.Email, a.FirstName, b.IsErased, b.Email, b.FirstName,
             order.ClientId.Value, order.Description, order.ClientDisplayName,
             payment.ClientId.Value, payment.Description, payment.ClientDisplayName, payment.AmountKopecks,
-            account.DeletedAtUtc, account.UserName, account.Email, account.SecurityStamp,
+            account.DeletedAtUtc, account.UserName, account.Email, account.SecurityStamp, account.AvatarRef,
             proCard.Status, proCard.RevokedAt, proCard.Token.Value, proCard.TokenHash);
     }
 }
@@ -288,6 +347,8 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
 internal sealed class DeletionWebFactory(string connectionString, TimeProvider clock) : FlowOSWebFactory(connectionString)
 {
     public IReadOnlyList<Type> ContextTypes { get; private set; } = [];
+
+    public string MediaRoot { get; } = Path.Combine(Path.GetTempPath(), "flowos-deletion-media", Guid.NewGuid().ToString("N"));
 
     protected override void ConfigureContexts(IServiceCollection services)
     {
@@ -302,5 +363,8 @@ internal sealed class DeletionWebFactory(string connectionString, TimeProvider c
 
         services.RemoveAll<TimeProvider>();
         services.AddSingleton(clock);
+
+        // #12132 — the avatar is a real file in the registered store, under a temporary root rather than the host default the test cannot write.
+        services.PostConfigure<FilesystemMediaStoreOptions>(o => o.RootPath = MediaRoot);
     }
 }

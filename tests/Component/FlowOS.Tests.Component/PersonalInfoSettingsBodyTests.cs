@@ -757,14 +757,14 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         public Exception? NextSetThrows { get; set; }
         public string? LastBytesAsText { get; private set; }
 
-        public Task<string> SetAsync(PlatformActorId actorId, string contentType, Stream stream, CancellationToken ct)
+        public Task<string?> SetAsync(PlatformActorId actorId, string contentType, Stream stream, CancellationToken ct)
         {
             SetCalls++;
             using var reader = new StreamReader(stream);
             LastBytesAsText = reader.ReadToEnd();
             if (NextSetThrows is { } ex) { NextSetThrows = null; throw ex; }
             _face = "p.actor.image";
-            return Task.FromResult(_face);
+            return Task.FromResult<string?>(_face);
         }
 
         public Task<string?> GetAsync(PlatformActorId actorId, CancellationToken ct) => Task.FromResult(_face);

@@ -30,6 +30,7 @@ public sealed class EraseDeletedAccountHandlerTests
     public async Task Erase_ClearsTheIdentity_KeepsTheRow_DropsTheLogins_AndSavesOnce()
     {
         var user = Person();
+        var stamp = user.ConcurrencyStamp;
         var store = Substitute.For<IAccountMergeStore>();
         store.FindAsync(user.Id, Arg.Any<CancellationToken>()).Returns(user);
 
@@ -43,6 +44,8 @@ public sealed class EraseDeletedAccountHandlerTests
         Assert.Null(user.PasswordHash);
         Assert.Null(user.AvatarRef);
         Assert.Equal($"released-{user.Id:N}", user.UserName);
+        // #12132 — a stale UserManager update of the live row must fail rather than write over the tombstone.
+        Assert.NotEqual(stamp, user.ConcurrencyStamp);
         await store.Received(1).DeleteExternalLoginsAsync(user.Id, Arg.Any<CancellationToken>());
         await store.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
