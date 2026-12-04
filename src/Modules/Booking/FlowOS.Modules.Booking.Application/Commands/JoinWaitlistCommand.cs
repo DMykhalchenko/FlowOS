@@ -24,18 +24,16 @@ public sealed record JoinWaitlistCommand(
     bool BookerIsSlotInstructor,
     // #3745 — see WaitlistEntry.Join's tenantBookingClosed for why this trails and defaults false.
     bool TenantBookingClosed = false,
-    bool BookerPhoneNotConfirmed = false,
     // #6767 — see WaitlistEntry.Join's slotIsIndividual.
     bool SlotIsIndividual = false)
 {
     public JoinWaitlistCommand(
         TenantId TenantId, ClientId ClientId, SlotId SlotId, int SlotCapacity, DateTimeOffset SlotStartUtc,
         bool SlotStatusIsBookingOpen, bool BookerIsSlotInstructor, bool TenantBookingClosed = false,
-        bool BookerPhoneNotConfirmed = false, bool SlotIsIndividual = false)
+        bool SlotIsIndividual = false)
         : this(
             TenantId, BookingSubject.OfClient(ClientId), SlotId, SlotCapacity, SlotStartUtc, SlotStatusIsBookingOpen,
-            BookerIsSlotInstructor, TenantBookingClosed, BookerPhoneNotConfirmed,
-            SlotIsIndividual)
+            BookerIsSlotInstructor, TenantBookingClosed, SlotIsIndividual)
     {
     }
 }
@@ -89,7 +87,7 @@ public sealed class JoinWaitlistHandler
         var entry = WaitlistEntry.Join(
             command.TenantId, command.Subject, command.SlotId, command.BookerIsSlotInstructor,
             slotAtCapacity, duplicate is not null, command.SlotStatusIsBookingOpen, nextPosition,
-            command.SlotStartUtc, _clock.GetUtcNow(), hasActiveBooking, command.TenantBookingClosed, command.BookerPhoneNotConfirmed,
+            command.SlotStartUtc, _clock.GetUtcNow(), hasActiveBooking, command.TenantBookingClosed,
             command.SlotIsIndividual);
 
         await _waitlist.AddAsync(entry, cancellationToken).ConfigureAwait(false);

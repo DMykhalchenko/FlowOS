@@ -1202,12 +1202,11 @@ public sealed class BookingPageTests : FlowOSTestContext
     }
 
     [Theory]
-    [InlineData(false, false, false, true)]
-    [InlineData(true, false, false, false)]
-    [InlineData(false, true, false, false)]
-    [InlineData(false, false, true, false)]
-    public void TheWayWithoutACode_IsOfferedOnlyWhereNothingRequiresProof(bool practitioner, bool card, bool gate, bool expected) =>
-        Assert.Equal(expected, FlowOS.Web.Booking.PublicBookingWithoutCode.IsOffered(practitioner, card, gate));
+    [InlineData(false, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void TheWayWithoutACode_IsOfferedOnlyWhereNothingRequiresProof(bool practitioner, bool card, bool expected) =>
+        Assert.Equal(expected, FlowOS.Web.Booking.PublicBookingWithoutCode.IsOffered(practitioner, card));
 
     private static async Task SubmitPhoneAsync(IRenderedComponent<BookingPage> cut, string phone, string? name = null)
     {
@@ -1719,7 +1718,6 @@ public sealed class BookingPageTests : FlowOSTestContext
     [Theory]
     [InlineData("booking.slot_not_open_for_booking")]
     [InlineData("booking.class_already_started")]
-    [InlineData("booking.phone_not_confirmed")]
     // #7012 — the fifth sibling: the tenant launch gate, reachable at submit since this issue.
     [InlineData("tenant.booking_not_open")]
     // #2452 — the sixth: a duplicate payment order id (prod, 2026-10-16: payment.order_id_exists).

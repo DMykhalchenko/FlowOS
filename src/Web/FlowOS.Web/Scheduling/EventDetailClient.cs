@@ -163,7 +163,7 @@ public enum AttendanceChangeOutcome { Changed, HallFull, ClassStarted, Failed }
 // зараз» — or the studio's Required policy — is still owed a checkout, so the caller must open the pay
 // step rather than land on «успішно записано». Before it, `timing` reached RegisterAsync and was never
 // read: both answers to the body's pay question did exactly the same thing.
-public enum RegisterOutcome { Booked, Waitlisted, NotFound, Failed, BookingNotOpen, PhoneNotConfirmed, BookedPaymentDue }
+public enum RegisterOutcome { Booked, Waitlisted, NotFound, Failed, BookingNotOpen, BookedPaymentDue }
 
 // DEC-274 item 2 (#7474): after the window a cancellation succeeds WITHOUT a refund; ClassStarted is the one
 // refusal left on time (a started class has no seat to release).
@@ -836,13 +836,6 @@ public sealed class EventDetailClient : IEventDetailClient
         if (!bookingOpen)
             return RegisterOutcome.BookingNotOpen;
 
-        // #4788 — the lookup answers false whenever the gate is switched off, which it is by default, so
-        // this costs one read and refuses nobody until the owner turns it on.
-        var phoneUnverifiedAndGated = await sp.GetRequiredService<FlowOS.Web.Booking.ActorPhoneConfirmationLookup>()
-            .IsUnverifiedAndGatedAsync(actor.Value, cancellationToken).ConfigureAwait(false);
-        if (phoneUnverifiedAndGated)
-            return RegisterOutcome.PhoneNotConfirmed;
-
         // DEC-032: booking the slot resolves/creates the CRM client linked to this actor (consent).
         if (await TryResolveClientAsync(sp, tenantId, actor, cancellationToken).ConfigureAwait(false) is not { } crmClientId)
             return RegisterOutcome.Failed;
@@ -888,9 +881,6 @@ public sealed class EventDetailClient : IEventDetailClient
                     SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(detail.EventType),
                     HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
                     TrialIsDiscounted: trial.IsDiscounted,
-                    // #4788 — re-passed because the early return is a belt the caller could forget; the
-                    // aggregate guard is the lock it cannot.
-                    BookerPhoneNotConfirmed: phoneUnverifiedAndGated,
                     SlotFormat: AttendanceModeDefaults.Parse(detail.Format),
                     // A hybrid class asks; a class that does not offer a choice takes none (the domain fixes it), and a door that sent nothing books the hall.
                     AttendanceMode: AttendanceModeDefaults.Parse(detail.Format) == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Hybrid
@@ -1099,13 +1089,6 @@ public sealed class EventDetailClient : IEventDetailClient
         if (!bookingOpen)
             return RegisterOutcome.BookingNotOpen;
 
-        // #4788 — the lookup answers false whenever the gate is switched off, which it is by default, so
-        // this costs one read and refuses nobody until the owner turns it on.
-        var phoneUnverifiedAndGated = await sp.GetRequiredService<FlowOS.Web.Booking.ActorPhoneConfirmationLookup>()
-            .IsUnverifiedAndGatedAsync(actor.Value, cancellationToken).ConfigureAwait(false);
-        if (phoneUnverifiedAndGated)
-            return RegisterOutcome.PhoneNotConfirmed;
-
         BookingSubject subject;
         if (actorRoute)
             subject = BookingSubject.OfActor(actor);
@@ -1125,7 +1108,6 @@ public sealed class EventDetailClient : IEventDetailClient
                     // this path resolved and passed nothing, so a class's own instructor could queue for (and
                     // be promoted into) their own full class with no domain-level refusal at all.
                     BookerIsSlotInstructor: detail.InstructorActorId == actor.Value,
-                    BookerPhoneNotConfirmed: phoneUnverifiedAndGated,
                     // #6767 — an individual session has one seat and no queue. Resolved from the aggregate's own
                     // event type via the detail already loaded, never from the caller.
                     SlotIsIndividual: detail.EventType == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Individual)),

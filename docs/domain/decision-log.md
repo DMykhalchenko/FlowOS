@@ -12621,3 +12621,4 @@ broken one (#4788).
      - the same account books a class with no phone.
 
   The 25 places that look an account up by `FindByNameAsync(phone)` keep their meaning: they find phone-keyed accounts, and layer 5 adds the confirmed-phone lookup where a phone must find a phone-less-keyed account. Admin lists already sort keys into e-mail, phone and other.
+- Amended: **2026-12-04, the owner's ruling E (relayed by Danylo, 22:57):** the verified-phone gate for booking (#4788) is deleted, not left switched off. `Registration:RequireVerifiedPhoneForBooking`, `ActorPhoneConfirmationLookup`, `booking.phone_not_confirmed` and `RegisterOutcome.PhoneNotConfirmed` are gone, and the «Записатися без облікового запису» path no longer depends on the switch. Item 5 then holds by construction: no setting can make booking require a phone.
