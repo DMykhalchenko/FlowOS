@@ -1,0 +1,274 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #12147 layer 3 — boards SeekForm, SeekFormSent (390) and DeskSeekForm (1440: one centred card, 560 px, a page of its own). */
+
+.skf {
+    display: flex;
+    justify-content: center;
+    padding: 8px 20px 40px;
+    font-family: var(--sans);
+    color: var(--sumi);
+}
+
+.skf-card {
+    width: 100%;
+    max-width: 560px;
+}
+
+.skf-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.skf-mark {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border: 1px solid var(--line-soft);
+    border-radius: 14px;
+    background: var(--paper-1);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.skf-mark img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.skf-who-name {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.skf-who-area {
+    display: block;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.skf-title {
+    margin: 22px 0 0;
+    font-family: var(--display);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.05;
+}
+
+.skf-lede {
+    margin: 8px 0 0;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.skf-label {
+    margin-top: 22px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.skf-optional {
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.skf-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.skf-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--line-soft);
+    border-radius: 19px;
+    background: var(--paper-1);
+    font-family: var(--sans);
+    font-size: 15px;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.skf-chip.is-on {
+    border: 1.5px solid var(--take);
+    background: var(--take-lo);
+    font-weight: 600;
+    color: var(--take-ink);
+}
+
+.skf-chip:focus-visible,
+.skf-key:focus-visible,
+.skf-link:focus-visible,
+.skf-signin:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.skf-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+    margin-top: 24px;
+}
+
+.skf-signin {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--sumi-2);
+    text-decoration: none;
+}
+
+.skf-signin-cta {
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.skf-consent {
+    margin: 16px 0 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.skf-consent ::deep a {
+    color: inherit;
+}
+
+.skf-error {
+    margin: 12px 0 0;
+    font-size: 14px;
+    color: var(--rose-ink);
+}
+
+.skf-status {
+    margin: 8px 0 0;
+    font-size: 13px;
+    text-align: center;
+    color: var(--sumi-2);
+}
+
+.skf-key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 56px;
+    margin-top: 18px;
+    border: 0;
+    border-radius: 28px;
+    background: var(--cta-fill);
+    font-family: var(--sans);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--cta-ink);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.skf-key:disabled {
+    cursor: default;
+    filter: saturate(0.4);
+}
+
+.skf-key--quiet {
+    height: 52px;
+    margin-top: 10px;
+    border: 1px solid var(--line-soft);
+    border-radius: 26px;
+    background: transparent;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.skf-link {
+    display: block;
+    width: 100%;
+    margin-top: 14px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: var(--sans);
+    font-size: 13px;
+    text-align: center;
+    color: var(--sumi-2);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.skf-code {
+    margin-top: 16px;
+}
+
+.skf-done {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin-top: 40px;
+    border-radius: 28px;
+    background: var(--take-lo);
+    color: var(--take-ink);
+}
+
+.skf-facts {
+    margin: 22px 0 0;
+    border-top: 1px solid var(--line-soft);
+}
+
+.skf-fact {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 15px;
+}
+
+.skf-fact dt {
+    color: var(--sumi-2);
+}
+
+.skf-fact dd {
+    margin: 0;
+    text-align: right;
+}
+
+.skf-note {
+    margin: 16px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.skf-foot {
+    margin: 14px 0 0;
+    font-size: 13px;
+    text-align: center;
+    color: var(--sumi-2);
+}
+
+@media (min-width: 768px) {
+    .skf {
+        padding-top: 32px;
+    }
+}

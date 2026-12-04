@@ -537,6 +537,8 @@ builder.Services.AddScoped<FlowOS.Web.Student.IStudentClient, FlowOS.Web.Student
 builder.Services.AddScoped<FlowOS.Web.Student.IAccountContactClient, FlowOS.Web.Student.AccountContactClient>();
 builder.Services.AddScoped<FlowOS.Web.Student.ITrustReflectionClient, FlowOS.Web.Student.TrustReflectionClient>();
 builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
+// #12147 layer 3 — the «Шукаю» form (D52-X63): its reads and the one write, each in a scope of its own (ADR-0014).
+builder.Services.AddScoped<FlowOS.Web.Relationships.ISeekFormClient, FlowOS.Web.Relationships.SeekFormClient>();
 // D52-V2a (#9982) — the teacher's own visibility checklist and their new bookings by first source.
 builder.Services.AddScoped<FlowOS.Web.Practitioner.ITeacherVisibilityClient, FlowOS.Web.Practitioner.TeacherVisibilityClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IStudentProfileChecklistClient, FlowOS.Web.Profile.StudentProfileChecklistClient>();
@@ -2205,6 +2207,7 @@ app.MapPublicBookingPhoneOtpEndpoints();
 app.MapPublicBookingGuestRegisterEndpoints();
 app.MapMarketingConsentWithdrawalEndpoints();
 app.MapPublicVenuelessGuestRegisterEndpoints();
+FlowOS.Web.Relationships.PublicSeekGuestRegisterEndpoints.MapPublicSeekGuestRegisterEndpoints(app);
 app.MapVenuelessBookingEndpoints();
 app.MapClientEndpoints();
 // #5787 — GET /attendance/{bookingId} (AttendanceEndpoints.cs) removed: AttendanceRecord.Create lost

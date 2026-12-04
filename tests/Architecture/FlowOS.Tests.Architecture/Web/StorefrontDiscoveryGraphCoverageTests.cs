@@ -52,6 +52,8 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         // BookingPageTests (BookingPageTests.cs), which already carries this page's full harness, the
         // same precedent as PractitionerDirectoryPage's front-door edge below.
         ["BookingPage.razor"] = "→ /s/{slug}/classes (back to classes, rendered in every state)",
+        // #12147 layer 3 — the «Шукаю» form hands on to the schedule it was opened beside, in the form and on «Запит надіслано» (SeekFormPageTests).
+        ["SeekFormPage.razor"] = "→ /s/{slug}/classes (space) or /p/{slug} (teacher), in the form and after sending",
         ["MembershipPurchasePage.razor"] = "→ /s/{slug} (the studio's name, rendered in every state), /s/{slug}/classes (the next move after a settled purchase)",
     };
 

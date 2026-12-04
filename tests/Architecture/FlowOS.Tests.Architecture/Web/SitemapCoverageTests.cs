@@ -87,6 +87,9 @@ public sealed class SitemapCoverageTests
         // #7528 — the page behind an invitation link. The token is a credential sent to one person, and a
         // search result for it would expose an invitation; every state of it is meant to be reached only by link.
         ["/invite/{Token}"] = "a personal invitation link, reachable only by the person it was sent to",
+        // #12147 layer 3 — a request form behind the space's and the teacher's own pages (both indexed), shared by link and QR.
+        ["/s/{Slug}/шукаю"] = "a request form published by link and QR; its space page is the indexed one",
+        ["/p/{Slug}/шукаю"] = "a request form published by link and QR; its teacher page is the indexed one",
 
         ["/bring-flowos"] = "public status unresolved pending #3727; not advertised until it is",
 

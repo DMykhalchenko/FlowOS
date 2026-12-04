@@ -1,0 +1,485 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/s/{Slug}/шукаю"
+@page "/p/{Slug}/шукаю"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Platform.Application.Identity
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Modules.Platform.Infrastructure.Identity
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Modules.Telegram.Application.Ports
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Relationships
+@using FlowOS.Web.Telegram
+@using Microsoft.AspNetCore.Identity
+@inject IReleaseFlagGate ReleaseGate
+@inject ISeekFormClient Seek
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject SendPhoneVerificationCodeHandler SendGuestOtp
+@inject FlowOS.Web.Booking.PublicBookingPhoneStandingRateLimiter StandingRateLimiter
+@inject FlowOS.Web.Booking.PublicBookingCircuitClientIp CircuitClientIp
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+@inject IServiceScopeFactory ScopeFactory
+@inject IJSRuntime JS
+@inject TimeProvider Time
+@inject ILogger<SeekFormPage> Logger
+@implements IAsyncDisposable
+
+@* #12147 layer 3 — the public «Шукаю» form (D52-X63, D52-X63a; boards SeekForm, SeekFormSent, DeskSeekForm). A space's link carries the space
+   as the hint and its place; a teacher's link names the teacher. A guest fills the chips first and is asked for the phone only at «Надіслати
+   запит» (D19-R4); the code and the account go through the scriptless door PublicSeekGuestRegisterEndpoints. Dark behind Release.Relationships.Seek. *@
+
+<PageTitle>@(_target is { } t ? Localizer["Seek.PageTitle", t.Name].Value : Localizer["Seek.PageTitleDefault"].Value)</PageTitle>
+
+@if (_missing)
+{
+    <section class="skf"><div class="skf-card"><p class="skf-lede">@Localizer["Seek.NotFound"]</p></div></section>
+}
+else if (_target is { } target)
+{
+    <section class="skf">
+        <div class="skf-card">
+            <div class="skf-head">
+                <span class="skf-mark" aria-hidden="true">
+                    @if (target.LogoRef is { } logo)
+                    {
+                        <img src="/media/@logo" alt="" />
+                    }
+                    else
+                    {
+                        @target.Initials
+                    }
+                </span>
+                <span class="skf-who">
+                    <span class="skf-who-name">@target.Name</span>
+                    @if (HeadLine(target) is { } line)
+                    {
+                        <span class="skf-who-area">@line</span>
+                    }
+                </span>
+            </div>
+
+            @if (_sent is { } sent)
+            {
+                <div class="skf-done" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12l5 5 9-10" /></svg>
+                </div>
+                <h1 class="skf-title">@Localizer["Seek.Sent.Title"]</h1>
+                <p class="skf-lede">@Localizer["Seek.Sent.Lede", sent.ExpiresAtUtc.ToString("d MMMM", CultureInfo.CurrentCulture)]</p>
+                <dl class="skf-facts">
+                    @if (DisciplineLabel(sent.State.Discipline) is { } what)
+                    {
+                        <div class="skf-fact"><dt>@Localizer["Seek.What"]</dt><dd>@what</dd></div>
+                    }
+                    @if (sent.State.Format is { } format)
+                    {
+                        <div class="skf-fact"><dt>@Localizer["Seek.Format"]</dt><dd>@FormatLabel(format)</dd></div>
+                    }
+                    <div class="skf-fact"><dt>@Localizer["Seek.When"]</dt><dd>@WhenLabel(sent.State)</dd></div>
+                    @if (sent.State.Level is { } level)
+                    {
+                        <div class="skf-fact"><dt>@Localizer["Seek.Level"]</dt><dd>@LevelLabel(level)</dd></div>
+                    }
+                    @if (target.Kind == SeekTargetKind.Space)
+                    {
+                        <div class="skf-fact"><dt>@Localizer["Seek.Where"]</dt><dd>@target.Name</dd></div>
+                    }
+                </dl>
+                <p class="skf-note">@Localizer["Seek.Sent.More"]</p>
+                <button type="button" class="skf-key" @onclick="ShareAsync">@Localizer["Seek.Sent.Share"]</button>
+                @if (_shareResult is { } shared)
+                {
+                    <p class="skf-status" role="status">@shared</p>
+                }
+                <a class="skf-key skf-key--quiet" href="@ScheduleHref(target)">@ScheduleLabel(target)</a>
+                <p class="skf-foot">@Localizer["Seek.Sent.Manage"]</p>
+            }
+            else
+            {
+                <h1 class="skf-title">@Localizer["Seek.Title"]</h1>
+                <p class="skf-lede">@Localizer[target.Kind == SeekTargetKind.Teacher ? "Seek.LedeTeacher" : "Seek.Lede"]</p>
+
+                @if (_step == GuestStep.Code)
+                {
+                    <form method="post" action="@PublicSeekGuestRegisterEndpoints.Path" class="skf-code">
+                        <input type="hidden" name="Kind" value="@target.Kind" />
+                        <input type="hidden" name="Slug" value="@target.Slug" />
+                        <input type="hidden" name="What" value="@_state.Discipline" />
+                        <input type="hidden" name="Format" value="@_state.Format" />
+                        <input type="hidden" name="Days" value="@(((int)_state.Days).ToString(CultureInfo.InvariantCulture))" />
+                        <input type="hidden" name="Parts" value="@(((int)_state.Parts).ToString(CultureInfo.InvariantCulture))" />
+                        <input type="hidden" name="Level" value="@_state.Level" />
+                        <input type="hidden" name="PhoneNumber" value="@_guestPhone" />
+                        @* A sign-in posts no name: the door asks for one only for a number with no account. Posted empty, never omitted (the binder 400s). *@
+                        <input type="hidden" name="FullName" value="@(_signIn ? string.Empty : _guestName)" />
+
+                        <p class="skf-lede">@(_signIn ? Localizer["Booking.Guest.SignInCodeSentTo", _guestPhone ?? string.Empty] : Localizer["Booking.Guest.CodeSentTo", _guestPhone ?? string.Empty])</p>
+                        <FlowLineField Label="@Localizer["Booking.Guest.Code"]" Name="Code" Type="text" Autocomplete="one-time-code"
+                                       inputmode="numeric" MaxLength="6" Required="true" @bind-Value="_guestCode" />
+                        @if (ErrorMessage is { } codeError)
+                        {
+                            <p class="skf-error" role="alert">@codeError</p>
+                        }
+                        <button type="submit" class="skf-key" disabled="@CodeLocked">@Localizer["Seek.Send"]</button>
+                        <FlowOS.Web.Components.Shared.PhoneCodeResend AvailableAt="@_resendAvailableAt" Disabled="@_busy" OnResend="ResendAsync" />
+                        <button type="button" class="skf-link" @onclick="BackToPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
+                    </form>
+                }
+                else
+                {
+                    @if (target.Disciplines.Count > 0)
+                    {
+                        <div class="skf-label">@Localizer["Seek.What"] <span class="skf-optional">· @Localizer["Seek.Optional"]</span></div>
+                        <div class="skf-chips" role="group" aria-label="@Localizer["Seek.What"]">
+                            @foreach (var chip in target.Disciplines)
+                            {
+                                var on = string.Equals(_state.Discipline, chip.Key, StringComparison.Ordinal);
+                                <button type="button" class="skf-chip @(on ? "is-on" : null)" aria-pressed="@(on ? "true" : "false")"
+                                        @onclick="@(() => _state = _state.PickDiscipline(chip.Key))">@Tick(on)@chip.Label</button>
+                            }
+                            <button type="button" class="skf-chip" aria-pressed="false" @onclick="@(() => _state = _state with { Discipline = null })">@Localizer["Seek.Other"]</button>
+                        </div>
+                    }
+
+                    <div class="skf-label">@Localizer["Seek.Format"]</div>
+                    <div class="skf-chips" role="radiogroup" aria-label="@Localizer["Seek.Format"]">
+                        @foreach (var format in SeekFormState.Formats)
+                        {
+                            var on = _state.Format == format;
+                            <button type="button" role="radio" class="skf-chip @(on ? "is-on" : null)" aria-checked="@(on ? "true" : "false")"
+                                    @onclick="@(() => _state = _state with { Format = format })">@Tick(on)@FormatLabel(format)</button>
+                        }
+                    </div>
+
+                    <div class="skf-label">@Localizer["Seek.When"]</div>
+                    <div class="skf-chips" role="group" aria-label="@Localizer["Seek.Days"]">
+                        @foreach (var day in SeekFormState.Week)
+                        {
+                            var on = _state.Days.HasFlag(day);
+                            <button type="button" class="skf-chip @(on ? "is-on" : null)" aria-pressed="@(on ? "true" : "false")"
+                                    @onclick="@(() => _state = _state.ToggleDay(day))">@Tick(on)@DayLabel(day)</button>
+                        }
+                    </div>
+                    <div class="skf-chips" role="group" aria-label="@Localizer["Seek.Parts"]">
+                        @foreach (var part in SeekFormState.DayParts)
+                        {
+                            var on = _state.Parts.HasFlag(part);
+                            <button type="button" class="skf-chip @(on ? "is-on" : null)" aria-pressed="@(on ? "true" : "false")"
+                                    @onclick="@(() => _state = _state.TogglePart(part))">@Tick(on)@PartLabel(part)</button>
+                        }
+                    </div>
+
+                    <div class="skf-label">@Localizer["Seek.Level"] <span class="skf-optional">· @Localizer["Seek.Optional"]</span></div>
+                    <div class="skf-chips" role="group" aria-label="@Localizer["Seek.Level"]">
+                        @foreach (var level in SeekFormState.Levels)
+                        {
+                            var on = _state.Level == level;
+                            <button type="button" class="skf-chip @(on ? "is-on" : null)" aria-pressed="@(on ? "true" : "false")"
+                                    @onclick="@(() => _state = _state.PickLevel(level))">@Tick(on)@LevelLabel(level)</button>
+                        }
+                    </div>
+
+                    @if (_viewer is null)
+                    {
+                        <div class="skf-pair">
+                            <FlowLineField LabelUp="true" Label="@Localizer["Seek.Name"]" Name="fullname" Type="text" Autocomplete="name" MaxLength="200" @bind-Value="_guestName" />
+                            <FlowLineField LabelUp="true" Label="@Localizer["Seek.Phone"]" Name="phone" Type="tel" Autocomplete="tel" Required="true" @bind-Value="_guestPhone" />
+                        </div>
+                        <a class="skf-signin" href="@SignInHref">@Localizer["Booking.Guest.HaveAccount"] <span class="skf-signin-cta">@Localizer["Booking.Guest.SignInShort"] ›</span></a>
+                    }
+
+                    <p class="skf-consent">
+                        @if (_viewer is null)
+                        {
+                            @((MarkupString)Localizer["Seek.Consent", "/terms", "/privacy"].Value)
+                            @(" ")
+                        }
+                        @Localizer[target.Kind == SeekTargetKind.Teacher ? "Seek.PrivacyTeacher" : "Seek.Privacy"]
+                    </p>
+
+                    @if (ErrorMessage is { } error)
+                    {
+                        <p class="skf-error" role="alert">@error</p>
+                    }
+                    <button type="button" class="skf-key" disabled="@(_busy || !_state.IsComplete)" @onclick="SubmitAsync">@Localizer["Seek.Send"]</button>
+                    <a class="skf-link" href="@ScheduleHref(target)">@ScheduleLabel(target) ›</a>
+                }
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = string.Empty;
+
+    [SupplyParameterFromQuery(Name = "what")] public string? QueryWhat { get; set; }
+    [SupplyParameterFromQuery(Name = "format")] public string? QueryFormat { get; set; }
+    [SupplyParameterFromQuery(Name = "days")] public string? QueryDays { get; set; }
+    [SupplyParameterFromQuery(Name = "parts")] public string? QueryParts { get; set; }
+    [SupplyParameterFromQuery(Name = "level")] public string? QueryLevel { get; set; }
+    [SupplyParameterFromQuery(Name = "sent")] public Guid? QuerySent { get; set; }
+    [SupplyParameterFromQuery(Name = "guestPhone")] public string? QueryGuestPhone { get; set; }
+    [SupplyParameterFromQuery(Name = "guestName")] public string? QueryGuestName { get; set; }
+    [SupplyParameterFromQuery(Name = "guestError")] public string? QueryGuestError { get; set; }
+    [SupplyParameterFromQuery(Name = "guestAttemptsLeft")] public string? QueryAttemptsLeft { get; set; }
+    [SupplyParameterFromQuery(Name = "guestClaimTo")] public string? QueryClaimTo { get; set; }
+    [SupplyParameterFromQuery(Name = "seekError")] public string? QuerySeekError { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private enum GuestStep { Phone, Code }
+
+    private SeekFormTarget? _target;
+    private bool _missing;
+    private PlatformActorId? _viewer;
+    private SeekFormState _state = SeekFormState.Empty;
+    private SeekFormSent? _sent;
+    private GuestStep _step = GuestStep.Phone;
+    private bool _signIn;
+    private string? _guestName;
+    private string? _guestPhone;
+    private string? _guestCode;
+    private string? _errorKey;
+    private int? _attemptsLeft;
+    private string? _claimTo;
+    private DateTimeOffset? _resendAvailableAt;
+    private bool _busy;
+    private string? _shareResult;
+    private IJSObjectReference? _shareModule;
+
+    private bool IsTeacherRoute => Nav.ToBaseRelativePath(Nav.Uri).StartsWith("p/", StringComparison.Ordinal);
+
+    private bool CodeLocked => _attemptsLeft == 0 || _errorKey == FlowOS.Web.Booking.PhoneCodeCopy.AttemptsExceededKey;
+
+    private string CurrentPath => _target is null ? "/" : SeekFormState.AppendTo(_target.Path, _state.ToQuery());
+
+    private string SignInHref => $"/account/sign-in?returnUrl={Uri.EscapeDataString(CurrentPath)}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Dark means absent: with the flag off the address answers exactly as an unknown one does.
+        if (!ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeek))
+        {
+            _missing = true;
+            return;
+        }
+
+        _target = IsTeacherRoute
+            ? await Seek.FindTeacherAsync(Slug, CancellationToken.None)
+            : await Seek.FindSpaceAsync(Slug, CancellationToken.None);
+        _missing = _target is null;
+        if (_target is null)
+            return;
+
+        _viewer = AuthState is null ? null : FlowOS.Web.Leasing.FindHallSearcher.ActorOf((await AuthState).User);
+
+        _state = SeekFormState.FromQuery(QueryWhat, QueryFormat, QueryDays, QueryParts, QueryLevel);
+        if (_state.Discipline is { } what && _target.Disciplines.All(d => d.Key != what))
+            _state = _state with { Discipline = null };
+
+        _guestPhone ??= QueryGuestPhone;
+        _guestName ??= QueryGuestName;
+        _errorKey = QuerySeekError ?? QueryGuestError;
+        _attemptsLeft = FlowOS.Web.Booking.PhoneCodeCopy.ParseAttemptsLeft(QueryAttemptsLeft);
+        _claimTo = QueryClaimTo;
+
+        // A refused code comes back to the code step (the number is kept); every other refusal of the door comes back to the form.
+        if (QueryGuestError is FlowOS.Web.Booking.PhoneCodeCopy.IncorrectKey or "otp_code_required")
+        {
+            _step = GuestStep.Code;
+            _signIn = string.IsNullOrEmpty(QueryGuestName);
+        }
+
+        _sent = QuerySent is { } sentId && _viewer is { } viewer
+            ? await Seek.GetSentAsync(viewer, sentId, CancellationToken.None)
+            : null;
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_busy || _target is null || !_state.IsComplete)
+            return;
+
+        _errorKey = null;
+        _busy = true;
+        try
+        {
+            if (_viewer is { } viewer)
+            {
+                var id = await Seek.SendAsync(viewer, _target, _state, CancellationToken.None);
+                Nav.NavigateTo($"{_target.Path}?sent={id}");
+                return;
+            }
+
+            await StartGuestCodeAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _errorKey = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // D19-R4: the phone only now. A number with no account needs the name before a code is spent; one that has an account is a sign-in.
+    private async Task StartGuestCodeAsync()
+    {
+        if (!AccountPhoneKey.TryCreate(_guestPhone ?? string.Empty, out var phoneKey))
+        {
+            _errorKey = "account.phone_key_invalid";
+            return;
+        }
+
+        _guestPhone = phoneKey.Value;
+        if (!StandingRateLimiter.TryAcquire(CircuitClientIp.Value ?? "unknown"))
+        {
+            _errorKey = "guest_rate_limited";
+            return;
+        }
+
+        FlowOS.Web.Booking.PublicBookingPhoneStanding standing;
+        await using (var scope = ScopeFactory.CreateAsyncScope())
+        {
+            standing = await FlowOS.Web.Booking.PublicBookingPhoneStandingLookup.ResolveAsync(
+                scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>(), phoneKey, CancellationToken.None);
+        }
+
+        _signIn = standing != FlowOS.Web.Booking.PublicBookingPhoneStanding.NoAccount;
+        if (!_signIn && !FlowOS.Web.Booking.PublicBookingGuestName.TrySplit(_guestName, out _, out _))
+        {
+            _errorKey = "booking.guest_name_required";
+            return;
+        }
+
+        await SendCodeAsync(phoneKey);
+    }
+
+    private async Task SendCodeAsync(AccountPhoneKey phoneKey)
+    {
+        try
+        {
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var sp = scope.ServiceProvider;
+            await FlowOS.Web.Booking.PublicBookingPhoneOtpChannel.SendAsync(
+                phoneKey,
+                SendGuestOtp,
+                sp.GetRequiredService<UserManager<FlowOSUser>>(),
+                sp.GetRequiredService<IPlatformTelegramBindingRepository>(),
+                sp.GetRequiredService<IPlatformTelegramBotSender>(),
+                CancellationToken.None);
+            _step = GuestStep.Code;
+            _guestCode = null;
+            _errorKey = null;
+            _attemptsLeft = null;
+            _resendAvailableAt = FlowOS.Web.Booking.PhoneCodeCopy.AvailableAfter(Time);
+        }
+        catch (PhoneOtpRefusedException ex) when (ex.Message == PhoneOtpRefusedException.ResendTooSoonKey)
+        {
+            _step = GuestStep.Code;
+            _resendAvailableAt = FlowOS.Web.Booking.PhoneCodeCopy.AvailableAfter(Time, ex.RetryAfterSeconds);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _errorKey = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            // Nothing below the channel is domain code: a provider timeout must stay on the page as the generic line, never drop the circuit.
+            _errorKey = "guest_unexpected_error";
+            Logger.LogError(ex, "Seek form: the guest code send failed for {Kind} {Slug}", _target?.Kind, Slug);
+        }
+    }
+
+    private async Task ResendAsync()
+    {
+        if (_busy || !AccountPhoneKey.TryCreate(_guestPhone ?? string.Empty, out var phoneKey))
+            return;
+
+        _busy = true;
+        try
+        {
+            await SendCodeAsync(phoneKey);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void BackToPhone()
+    {
+        _step = GuestStep.Phone;
+        _guestCode = null;
+        _errorKey = null;
+        _attemptsLeft = null;
+    }
+
+    // The same module and fallback as the space's own «Поділитися» (StudioClassesPage): the system sheet where there is one, the address copied where there is not.
+    private async Task ShareAsync()
+    {
+        if (_target is null)
+            return;
+
+        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        var result = await OptionalJsModule.InvokeAsync<string>(
+            _shareModule, Logger, "shareOrCopy", PublicSite.Origin(Nav.BaseUri) + _target.Path, Localizer["Seek.PageTitle", _target.Name].Value);
+        _shareResult = result == "copied" ? Localizer["Seek.Sent.Copied"].Value : null;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_shareModule is null)
+            return;
+        await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
+    }
+
+    private string? ErrorMessage => _errorKey switch
+    {
+        null => null,
+        FlowOS.Web.Booking.PhoneCodeCopy.IncorrectKey when _attemptsLeft == 0 => Localizer["Booking.Guest.Error.OtpAttemptsExceeded"],
+        FlowOS.Web.Booking.PhoneCodeCopy.IncorrectKey when _attemptsLeft is > 0 and var left => FlowOS.Web.Booking.PhoneCodeCopy.AttemptsLeftText(Localizer, left),
+        "phone_claim_sent" when _claimTo is { } claimTo => Localizer["Booking.Guest.ClaimSent", claimTo],
+        var code when FlowOS.Web.Booking.BookingErrorKeys.KeyFor(FlowOS.Web.Booking.BookingErrorKeys.BookingGuest, code) is { } key => Localizer[key],
+        var code when code.StartsWith("relationships.", StringComparison.Ordinal) => DomainErrorLocalizer.Localize(code, CultureInfo.CurrentUICulture.Name),
+        _ => Localizer["Booking.Error.Generic"],
+    };
+
+    private static MarkupString Tick(bool on) => on
+        ? new MarkupString("<svg class=\"skf-tick\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 12l5 5 9-10\"/></svg>")
+        : default;
+
+    private string? HeadLine(SeekFormTarget target) => target.Kind == SeekTargetKind.Teacher
+        ? target.AreaLine
+        : target.AreaLine is { } area ? $"{Localizer["Directory.Card.Studio"]} · {area}" : Localizer["Directory.Card.Studio"];
+
+    private string? DisciplineLabel(string? key) =>
+        key is null ? null : _target?.Disciplines.FirstOrDefault(d => d.Key == key)?.Label ?? key;
+
+    private string FormatLabel(SessionFormat format) => Localizer[$"Seek.Format.{format}"];
+
+    private string LevelLabel(SeekLevel level) => Localizer[$"Seek.Level.{level}"];
+
+    private string DayLabel(SeekDays day) => Localizer[$"Seek.Day.{day}"];
+
+    private string PartLabel(PartsOfDay part) => Localizer[$"Seek.Part.{part}"];
+
+    // «вт, чт · вечір» (board SeekFormSent): the days in week order, then the parts.
+    private string WhenLabel(SeekFormState state) =>
+        string.Join(", ", SeekFormState.Week.Where(d => state.Days.HasFlag(d)).Select(DayLabel))
+        + " · "
+        + string.Join(", ", SeekFormState.DayParts.Where(p => state.Parts.HasFlag(p)).Select(PartLabel));
+
+    private static string ScheduleHref(SeekFormTarget target) => target.Kind == SeekTargetKind.Teacher
+        ? $"/p/{Uri.EscapeDataString(target.Slug)}"
+        : $"/s/{Uri.EscapeDataString(target.Slug)}/classes";
+
+    private string ScheduleLabel(SeekFormTarget target) =>
+        Localizer[target.Kind == SeekTargetKind.Teacher ? "Seek.TeacherSchedule" : "Seek.SpaceSchedule"];
+}
