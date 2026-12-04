@@ -12,14 +12,17 @@ public sealed class SignInWaysErrorCodeTests
     public void TheDomainKey_IsTheSharedCode()
     {
         Assert.Equal(DomainErrorCodes.SignIn.LastWay, SignInWays.LastWayKey);
+        Assert.Equal(DomainErrorCodes.SignIn.PrimaryWay, SignInWays.PrimaryWayKey);
     }
 
     [Theory]
-    [InlineData("uk")]
-    [InlineData("en")]
-    public void TheLastWayRefusal_HasASentence_InBothLanguages(string culture)
+    [InlineData("uk", SignInWays.LastWayKey)]
+    [InlineData("en", SignInWays.LastWayKey)]
+    [InlineData("uk", SignInWays.PrimaryWayKey)]
+    [InlineData("en", SignInWays.PrimaryWayKey)]
+    public void TheRefusal_HasASentence_InBothLanguages(string culture, string key)
     {
-        Assert.True(DomainErrorLocalizer.TryLocalize(SignInWays.LastWayKey, out var message, culture));
+        Assert.True(DomainErrorLocalizer.TryLocalize(key, out var message, culture));
         Assert.False(string.IsNullOrWhiteSpace(message));
     }
 }

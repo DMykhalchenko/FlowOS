@@ -42,6 +42,7 @@ internal static class SignInWaysReader
             Telegram: telegram,
             Google: logins.Any(l => l.LoginProvider == SocialAuthSchemes.Google),
             Facebook: logins.Any(l => l.LoginProvider == SocialAuthSchemes.Facebook),
-            EmailAndPassword: emailAndPassword);
+            EmailAndPassword: emailAndPassword,
+            Primary: user.KeyKind == AccountKeyKind.Telegram ? SignInWay.Telegram : null);
     }
 }

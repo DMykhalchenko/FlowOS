@@ -752,8 +752,9 @@ public sealed class FakePlatformTelegramBindingRepository : IPlatformTelegramBin
     public Task<PlatformTelegramBinding?> FindByCodeAsync(string code, CancellationToken cancellationToken) =>
         throw new NotSupportedException("Not exercised by this door; add a real implementation if a test needs it.");
 
+    // DEC-432 — the claims factory asks it for a Telegram-keyed account signing in.
     public Task<PlatformTelegramBinding?> FindActiveByTelegramUserIdAsync(long telegramUserId, CancellationToken cancellationToken) =>
-        throw new NotSupportedException("Not exercised by this door; add a real implementation if a test needs it.");
+        Task.FromResult(Bindings.FirstOrDefault(b => b.TelegramUserId == telegramUserId && b.IsActive));
 }
 
 /// #5249 — holds what a door deferred instead of running it. The real queue runs each item in its own

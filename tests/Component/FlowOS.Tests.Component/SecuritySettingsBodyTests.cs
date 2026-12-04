@@ -265,6 +265,28 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // DEC-432 / D52-X63j, board SecurityTelegramKey — an account born by its Telegram id: that row is «основний» with no action, and the rule
+    // under the list says why. The twin above (a phone-keyed account) keeps «Відключити».
+    [Fact]
+    public void TelegramRow_OnAnAccountKeyedByTelegram_IsThePrimaryWay_WithNoDisconnect()
+    {
+        var user = FlowOSUser.CreateTelegramKeyedUser(7_120_400_001);
+        user.PhoneNumber = "+380501112233";
+        user.PhoneNumberConfirmed = true;
+        WireUp(user, [], userStore: new PhoneCapableUserStore());
+        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
+            _ => new AvailablePhoneVerificationClient(hasActiveBinding: true));
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("primary", cut.Find(".sec-primary-way").TextContent.Trim());
+            Assert.Empty(cut.FindAll(".sec-telegram-disconnect"));
+            Assert.StartsWith("The primary way is the one the account was created with", cut.Find(".sec-rule").TextContent.Trim(), StringComparison.Ordinal);
+        });
+    }
+
     [Fact]
     public void TelegramRow_WithoutABinding_OffersConnect()
     {

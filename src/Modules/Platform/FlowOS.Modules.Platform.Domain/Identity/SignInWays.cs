@@ -21,9 +21,14 @@ public enum SignInWay
 /// <param name="Passkeys">How many keys are held; each one is a way in.</param>
 /// <param name="Telegram">An active platform Telegram binding stands.</param>
 /// <param name="EmailAndPassword">An address AND a password: the password door needs both.</param>
-public readonly record struct SignInWays(bool PhoneConfirmed, int Passkeys, bool Telegram, bool Google, bool Facebook, bool EmailAndPassword)
+/// <param name="Primary">DEC-432 / D52-X63j (#12166) — the way the account was born with when it is not the phone (a Telegram key): it is the
+/// account's key, so it is never removed here, whatever else the person holds.</param>
+public readonly record struct SignInWays(
+    bool PhoneConfirmed, int Passkeys, bool Telegram, bool Google, bool Facebook, bool EmailAndPassword, SignInWay? Primary = null)
 {
     public const string LastWayKey = "sign_in.last_way";
+
+    public const string PrimaryWayKey = "sign_in.primary_way";
 
     public int Count =>
         (PhoneConfirmed ? 1 : 0) + Math.Max(0, Passkeys) + (Telegram ? 1 : 0) + (Google ? 1 : 0) + (Facebook ? 1 : 0) + (EmailAndPassword ? 1 : 0);
@@ -39,11 +44,13 @@ public readonly record struct SignInWays(bool PhoneConfirmed, int Passkeys, bool
         _ => false,
     };
 
-    /// <summary>Removing a way the person does not have is not this guard's business; the phone is never removed here.</summary>
-    public bool CanRemove(SignInWay way) => way != SignInWay.Phone && (!Has(way) || Count > 1);
+    /// <summary>Removing a way the person does not have is not this guard's business; the phone and the primary way are never removed here.</summary>
+    public bool CanRemove(SignInWay way) => way != SignInWay.Phone && way != Primary && (!Has(way) || Count > 1);
 
     public void EnsureCanRemove(SignInWay way)
     {
+        if (way == Primary)
+            throw new InvalidOperationException(PrimaryWayKey);
         if (!CanRemove(way))
             throw new InvalidOperationException(LastWayKey);
     }

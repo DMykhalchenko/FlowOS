@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -13,8 +14,13 @@ namespace FlowOS.Modules.Platform.Infrastructure.Identity;
 public sealed class AccountKeyPhoneChangeService : IAccountKeyPhoneChange
 {
     private readonly UserManager<FlowOSUser> _userManager;
+    private readonly IReleaseFlagGate? _releaseFlags;
 
-    public AccountKeyPhoneChangeService(UserManager<FlowOSUser> userManager) => _userManager = userManager;
+    public AccountKeyPhoneChangeService(UserManager<FlowOSUser> userManager, IReleaseFlagGate? releaseFlags = null)
+    {
+        _userManager = userManager;
+        _releaseFlags = releaseFlags;
+    }
 
     public async Task<AccountKeyPhoneChangeResult> ChangeAsync(
         Guid actorId, AccountPhoneKey newPhone, CancellationToken cancellationToken)
@@ -41,6 +47,11 @@ public sealed class AccountKeyPhoneChangeService : IAccountKeyPhoneChange
             if (confirmedElsewhere is { Confirmed: true })
                 return AccountKeyPhoneChangeResult.PhoneConfirmedElsewhere;
         }
+
+        // DEC-432 item 4 — an account keyed by its e-mail or Telegram id ADDS a phone: confirmed and stored, while the key stays what it was born
+        // as, and the phone door finds the account by it. Another account's KEY is refused here too, since no SetUserNameAsync will see it.
+        if (user.KeyKind != AccountKeyKind.Phone && _releaseFlags?.IsEnabled(ReleaseFlags.AccountKeyWithoutPhone) == true)
+            return await AddPhoneKeepingTheKeyAsync(user, newPhone, cancellationToken).ConfigureAwait(false);
 
         // Set on the tracked entity BEFORE SetUserNameAsync so its one persisting UpdateAsync call
         // writes both in a single SaveChanges — the same pairing ActorPhoneVerification uses for its
@@ -71,5 +82,28 @@ public sealed class AccountKeyPhoneChangeService : IAccountKeyPhoneChange
             // request's favor, not a caller error.
             return AccountKeyPhoneChangeResult.PhoneAlreadyTaken;
         }
+    }
+
+    private async Task<AccountKeyPhoneChangeResult> AddPhoneKeepingTheKeyAsync(
+        FlowOSUser user, AccountPhoneKey newPhone, CancellationToken cancellationToken)
+    {
+        if (await _userManager.FindByNameAsync(newPhone.Value).ConfigureAwait(false) is not null)
+            return AccountKeyPhoneChangeResult.PhoneAlreadyTaken;
+
+        // Asked again right before THIS write (PhoneIdentityWritesAskTheConflictLookupTests): the key stays, so no unique index on
+        // UserName will refuse a number another account confirmed in the meantime.
+        var holder = await AccountPhoneConflictLookup.FindAsync(_userManager, newPhone, excluding: user.Id, cancellationToken).ConfigureAwait(false);
+        if (holder is { Confirmed: true })
+            return AccountKeyPhoneChangeResult.PhoneConfirmedElsewhere;
+
+        user.PhoneNumber = newPhone.Value;
+        user.PhoneNumberConfirmed = true;
+        var result = await _userManager.UpdateAsync(user).ConfigureAwait(false);
+        if (!result.Succeeded)
+            return AccountKeyPhoneChangeResult.Failed;
+
+        // The phone is now a way in, so sessions signed in before it are re-issued with it, as a key change does.
+        await _userManager.UpdateSecurityStampAsync(user).ConfigureAwait(false);
+        return AccountKeyPhoneChangeResult.Succeeded;
     }
 }

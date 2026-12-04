@@ -6439,6 +6439,12 @@
   <data name="SecuritySettings.MethodsTitle" xml:space="preserve">
     <value>Способи входу</value>
   </data>
+  <data name="SecuritySettings.MethodsRulePrimary" xml:space="preserve">
+    <value>Основний спосіб — той, з яким створено обліковий запис; його не можна прибрати. Інші — можна, крім останнього.</value>
+  </data>
+  <data name="SecuritySettings.PrimaryBadge" xml:space="preserve">
+    <value>основний</value>
+  </data>
   <data name="SecuritySettings.MethodsRule" xml:space="preserve">
     <value>Телефон — ключ облікового запису: його можна змінити, але не прибрати. Інші способи можна прибрати.</value>
   </data>
