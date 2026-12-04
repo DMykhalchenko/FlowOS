@@ -854,6 +854,26 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         ClassCancelOutcome = outcome;
     }
 
+    // #12188 / D52-X65 item 2 — the space cancels this one booking («Скасувати її запис»). Window-free like CancelBecauseClassCancelled, because she did not choose to
+    // leave; refused once the class has begun, as every cancellation is. The event never says WithoutRefund: the consumers return the money and the visit. Idempotent.
+    public void CancelBySpace(DateTimeOffset nowUtc, DateTimeOffset classStartUtc)
+    {
+        if (Status == BookingStatus.Cancelled)
+        {
+            return;
+        }
+
+        if (nowUtc >= classStartUtc)
+        {
+            throw new InvalidOperationException("booking.class_already_started");
+        }
+
+        Status = BookingStatus.Cancelled;
+        CancelledAtUtc = nowUtc;
+        CancellationReasonCode = BookingCancellationReasons.CancelledBySpace;
+        AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, BookingCancellationReasons.CancelledBySpace));
+    }
+
     public void CancelBecauseClassCancelled(DateTimeOffset nowUtc)
     {
         if (Status == BookingStatus.Cancelled)

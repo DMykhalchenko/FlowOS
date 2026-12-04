@@ -187,7 +187,8 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
         // refund the provider (or a cash row with no provider) cannot make stays RefundOwed — the host's
         // «Потребує дії» item then leads to the manual action — so a failure here is logged, never thrown: the
         // obligation is already recorded above, and a redelivery would find nothing left to mark.
-        if (payload.ReasonCode == BookingCancellationReasons.ClassCancelled)
+        // #12188 / D52-X65 item 2 — the space cancelling ONE booking is the same «nobody on her side chose it», so it returns by itself too.
+        if (payload.ReasonCode is BookingCancellationReasons.ClassCancelled or BookingCancellationReasons.CancelledBySpace)
         {
             foreach (var payment in recorded)
             {

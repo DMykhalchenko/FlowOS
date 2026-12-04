@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Privacy;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Compliance.Application.Commands;
@@ -96,7 +97,11 @@ public interface IClassRosterClient
 
     /// <summary>The contact of one booked person of this class, for the host of its space only; null for anyone else, for a booking that is not on
     /// this class, and for a confidential class (whose rows the space never sees).</summary>
-    Task<ClassRosterContact?> GetContactAsync(Guid tenantId, Guid slotId, Guid bookingId, PlatformActorId viewer, CancellationToken cancellationToken);
+    Task<ClassRosterContact?> GetContactAsync(Guid tenantId, Guid slotId, Guid bookingId, PlatformActorId viewer, bool asTeacher, CancellationToken cancellationToken);
+
+    /// <summary>«Скасувати її запис» (D52-X65 item 2): the space cancels one booking of this class, window-free, with a full refund. False for anyone but the space's host,
+    /// a booking not on this class, a confidential class, and a class that has begun.</summary>
+    Task<bool> CancelBySpaceAsync(Guid tenantId, Guid slotId, Guid bookingId, PlatformActorId viewer, CancellationToken cancellationToken);
 }
 
 public sealed class ClassRosterClient : IClassRosterClient
@@ -242,7 +247,7 @@ public sealed class ClassRosterClient : IClassRosterClient
     }
 
     public async Task<ClassRosterContact?> GetContactAsync(
-        Guid tenantId, Guid slotId, Guid bookingId, PlatformActorId viewer, CancellationToken cancellationToken)
+        Guid tenantId, Guid slotId, Guid bookingId, PlatformActorId viewer, bool asTeacher, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -270,7 +275,11 @@ public sealed class ClassRosterClient : IClassRosterClient
 
         var dto = ClientDto.From(client);
         var release = sp.GetRequiredService<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
-        var phone = await FlowOS.Web.CRM.HostPhoneRule.ForViewerAsync(sp, release, tenant, dto, viewer, cancellationToken).ConfigureAwait(false);
+        // D52-X65 item 3 — the host who leads this class with her Host facet off reads it as its teacher: the teacher ↔ student rule (DEC-153), never the space's. Only ever
+        // NARROWER than the host's own rule, so the client's word for it cannot widen what she sees.
+        var phone = asTeacher
+            ? await FlowOS.Web.CRM.HostPhoneRule.ForViewerAsync(sp, release, dto, viewer, host: false, cancellationToken).ConfigureAwait(false)
+            : await FlowOS.Web.CRM.HostPhoneRule.ForViewerAsync(sp, release, tenant, dto, viewer, cancellationToken).ConfigureAwait(false);
 
         // #3128/#6142 (DEC-153 item 3) — the read that RETURNS a contact is audited, as the sign-up list's is; a row whose number is withheld discloses nothing.
         if (phone is not null)
@@ -281,6 +290,34 @@ public sealed class ClassRosterClient : IClassRosterClient
         }
 
         return new ClassRosterContact(phone, phone is null && !string.IsNullOrWhiteSpace(dto.Phone), client.LinkedActorId?.Value);
+    }
+
+    public async Task<bool> CancelBySpaceAsync(Guid tenantId, Guid slotId, Guid bookingId, PlatformActorId viewer, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var tenant = new TenantId(tenantId);
+
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
+            .FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
+        if (slot is null || slot.TenantId != tenant || slot.IsConfidential || slot.ScheduledRange.StartUtc <= _clock.GetUtcNow())
+            return false;
+        if (!await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(tenant, viewer, cancellationToken).ConfigureAwait(false))
+            return false;
+
+        try
+        {
+            await sp.GetRequiredService<CancelBookingBySpaceHandler>().HandleAsync(
+                new CancelBookingBySpaceCommand(tenant, new FlowOS.Modules.Booking.Domain.ValueObjects.BookingId(bookingId), new BookingSlotId(slotId), slot.ScheduledRange.StartUtc),
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "booking.not_found")
+        {
+            // A booking id that is not on this class (or not in this space) is refused like any other stranger: nothing is cancelled.
+            return false;
+        }
+
+        return true;
     }
 
     // D52-X59/X59a — two rows with one name are told apart by the phone tail, and only by it: the rows nobody repeats are untouched, and no phone is read for them. The tail follows the SAME

@@ -18,9 +18,20 @@ internal sealed class FakeClassRosterClient(ClassRosterView? answer = null, Clas
         return Task.FromResult(answer);
     }
 
-    public Task<ClassRosterContact?> GetContactAsync(Guid tenantId, Guid slotId, Guid bookingId, PlatformActorId viewer, CancellationToken cancellationToken)
+    public List<bool> ContactAsTeacher { get; } = [];
+
+    public List<Guid> Cancelled { get; } = [];
+
+    public Task<ClassRosterContact?> GetContactAsync(Guid tenantId, Guid slotId, Guid bookingId, PlatformActorId viewer, bool asTeacher, CancellationToken cancellationToken)
     {
         ContactAsks.Add(bookingId);
+        ContactAsTeacher.Add(asTeacher);
         return Task.FromResult(contact);
+    }
+
+    public Task<bool> CancelBySpaceAsync(Guid tenantId, Guid slotId, Guid bookingId, PlatformActorId viewer, CancellationToken cancellationToken)
+    {
+        Cancelled.Add(bookingId);
+        return Task.FromResult(true);
     }
 }

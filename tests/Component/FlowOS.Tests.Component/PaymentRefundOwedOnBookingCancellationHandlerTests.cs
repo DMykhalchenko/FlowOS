@@ -365,6 +365,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
     // DEC-405 / D50-S2 — a class the host cancelled is refunded by itself; a person's own cancellation is not.
     [Theory]
     [InlineData("class_cancelled", true)]
+    [InlineData("cancelled_by_space", true)] // #12188 / D52-X65 item 2 — the space cancelled one booking: «повернемо», by itself
     [InlineData("client.cancel", false)]
     public async Task OnlyAHostCancelledClass_AsksTheProviderToRefundAtOnce(string reasonCode, bool asked)
     {
