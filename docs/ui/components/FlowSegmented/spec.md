@@ -31,6 +31,7 @@ Toggle / segmented control (TRC-UI-CONTROLS-001). State is a **line that slides 
 - No fill, no pill. `Divided` adds a centred `--line-1` hairline; when the divider is on the semantic axis (page centre) use `grid:1fr auto 1fr`.
 - **Locked** (`LockedIndex`): the option renders at reduced opacity with a `not-allowed` cursor and a rounded `LockedHint` badge; clicks are ignored (`disabled`) so selection never moves to it. Used for a deferred option (e.g. CreateClient «Запросити як учня», gated on #2168).
 - `prefers-reduced-motion` → the bar jumps (no slide).
+- **Script missing or failing (#12177):** placing the pill (`flowSegmentedPlace`) and moving focus (`flowSegmentedFocus`) are cosmetic. If either JS call fails, the pill stays on its CSS place (the equal slot of the chosen index) and the control keeps working. The failure never ends the circuit; it did once on prod, on 2026-12-04, in a browser without `flowSegmentedPlace`.
 
 - **Touch target (§1, #7000):** every item is at least **44px high** in every variant. The default variant used to
   set only `padding: 6px 14px` and rendered ~30px, with the 44px floor on `.seg-filled .seg-item` alone; the floor
