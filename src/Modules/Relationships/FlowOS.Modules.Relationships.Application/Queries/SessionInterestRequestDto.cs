@@ -19,11 +19,13 @@ public sealed record SessionInterestRequestDto(
     Guid? LinkedSessionId = null,
     string? Discipline = null)
 {
+    // The inbox and the student's list read only addressed requests from the sheet (#12147 layer 2b): an open one has neither an
+    // addressee nor a date, and its own list is «Мої запити» (layer 4).
     public static SessionInterestRequestDto From(SessionInterestRequest request) => new(
         request.Id.Value,
         request.StudentId,
-        request.PractitionerId,
-        request.Window.StartsAt,
+        request.PractitionerId ?? throw new InvalidOperationException("relationships.interest_request_not_addressed"),
+        (request.Window ?? throw new InvalidOperationException("relationships.interest_request_not_addressed")).StartsAt,
         request.Format,
         request.Note,
         request.StudioHintId,

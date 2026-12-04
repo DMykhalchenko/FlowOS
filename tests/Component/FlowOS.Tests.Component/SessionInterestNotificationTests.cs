@@ -61,6 +61,20 @@ public sealed class SessionInterestNotificationTests
     }
 
     // #6639 — opening the card lands on the list the request is answered in, not on the default destination.
+    // #12147 layer 2b, D52-X63e (1): a request to «Усім викладачам» has no addressee — nobody is told of it alone, and the drain
+    // must not retry it either, so it is handled with nothing written.
+    [Fact]
+    public async Task Handler_ARequestToAllTeachers_WritesNothing()
+    {
+        var h = Build();
+        var toAll = SessionInterestRequest.Seek(
+            Student, null, new SeekWhen(SeekDays.Monday, PartsOfDay.Evening, null), SessionFormat.Group, null, null, new DateTimeOffset(2031, 3, 3, 9, 0, 0, TimeSpan.Zero));
+
+        await h.Handler.HandleAsync(AMessage(toAll), CancellationToken.None);
+
+        Assert.Empty(h.Written);
+    }
+
     [Fact]
     public async Task Handler_LinksToTheInboxSubView()
     {
@@ -188,7 +202,7 @@ public sealed class SessionInterestNotificationTests
         var request = AnOpenRequest(DateTimeOffset.UtcNow.AddHours(1));
         var inApp = await h.InAppAsync(request);
 
-        await h.Sweeper.SweepAsync(request.Window.StartsAt.AddMinutes(1), CancellationToken.None);
+        await h.Sweeper.SweepAsync(request.Window!.Value.StartsAt.AddMinutes(1), CancellationToken.None);
 
         Assert.DoesNotContain(h.Written, r => r.Channel == NotificationChannel.Email);
     }

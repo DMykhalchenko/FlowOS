@@ -143,7 +143,7 @@ public sealed class SessionInterestRequestHandlerTests
 
         await RequestAsync(local);
 
-        var stored = Assert.Single(_requests.Requests).Window.StartsAt;
+        var stored = Assert.Single(_requests.Requests).Window!.Value.StartsAt;
         Assert.Equal(TimeSpan.Zero, stored.Offset);
         Assert.Equal(0, stored.Ticks % 10);
         Assert.Equal(local.UtcTicks - 7, stored.UtcTicks);

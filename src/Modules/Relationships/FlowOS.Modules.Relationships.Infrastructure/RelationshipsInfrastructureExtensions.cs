@@ -74,6 +74,8 @@ public static class RelationshipsInfrastructureExtensions
         // #6232 — session-interest requests. RequestSessionInterestHandler also needs IPractitionerExistenceProbe,
         // which the Practitioner module registers; the Web host composes the two.
         services.AddScoped<RequestSessionInterestHandler>();
+        // #12147 layer 2b — «Шукаю». Also needs ICityReference, which the Platform module registers.
+        services.AddScoped<SeekSessionHandler>();
         services.AddScoped<AcknowledgeSessionInterestHandler>();
         services.AddScoped<LinkSessionInterestToSessionHandler>();
         services.AddScoped<DeclineSessionInterestHandler>();

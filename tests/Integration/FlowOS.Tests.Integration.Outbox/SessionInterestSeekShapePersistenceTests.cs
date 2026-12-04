@@ -77,4 +77,36 @@ public sealed class SessionInterestSeekShapePersistenceTests : IClassFixture<Out
         Assert.DoesNotContain(atOldExpiry, r => r.Id == request.Id);
         Assert.Contains(atNewExpiry, r => r.Id == request.Id);
     }
+
+    // #12147 layer 2b — an open request («Усім викладачам») stores no addressee and no date, two of them for one student live side
+    // by side (the open-window index compares NULLs as distinct), and the student's addressed list and the dedup check ignore them.
+    [Fact]
+    public async Task AnOpenRequest_StoresNoAddresseeOrDate_AndTwoOfThemCoexist()
+    {
+        var student = PlatformActorId.New();
+        var monday = SessionInterestRequest.Seek(
+            student, null, new SeekWhen(SeekDays.Monday, PartsOfDay.Evening, null), SessionFormat.Group, null, null, SentAt,
+            "Yin", new SeekPlace("kyiv", "podil"));
+        var friday = SessionInterestRequest.Seek(
+            student, null, new SeekWhen(SeekDays.Friday, PartsOfDay.Morning, null), SessionFormat.Group, null, null, SentAt);
+        await using (var db = Relationships())
+        {
+            db.SessionInterestRequests.AddRange(monday, friday);
+            await db.SaveChangesAsync();
+        }
+
+        await using var read = Relationships();
+        var repository = new EfSessionInterestRequestRepository(read);
+        var stored = await read.SessionInterestRequests.AsNoTracking().SingleAsync(r => r.Id == monday.Id);
+        var open = await repository.GetOpenOfStudentAsync(student, default);
+
+        Assert.Null(stored.PractitionerId);
+        Assert.Null(stored.Window);
+        Assert.Equal(monday.When, stored.When);
+        Assert.Equal(monday.Place, stored.Place);
+        Assert.Equal(2, open.Count);
+        Assert.Contains(open, r => r.Id == monday.Id);
+        Assert.Contains(open, r => r.Id == friday.Id);
+        Assert.Empty(await repository.GetForStudentAsync(student, default));
+    }
 }

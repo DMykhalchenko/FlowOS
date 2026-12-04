@@ -708,6 +708,8 @@ public static class DomainErrorCodes
         public const string SeekCityUnknown = "relationships.seek_city_unknown";
         public const string SeekDistrictNotInCity = "relationships.seek_district_not_in_city";
         public const string InterestRequestNotRenewable = "relationships.interest_request_not_renewable";
+        public const string InterestRequestNotAddressed = "relationships.interest_request_not_addressed";
+        public const string SeekRequestLimit = "relationships.seek_request_limit";
 
         // #6794 — linking the session that answers an Acknowledged request.
         public const string InterestRequestNotAcknowledged = "relationships.interest_request_not_acknowledged";

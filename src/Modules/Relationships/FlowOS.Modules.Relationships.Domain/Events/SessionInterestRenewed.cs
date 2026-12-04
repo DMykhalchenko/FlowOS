@@ -9,4 +9,6 @@ public sealed record SessionInterestRenewed(
     SessionInterestRequestId RequestId,
     PlatformActorId StudentId,
     DateTimeOffset ExpiresAtUtc,
-    DateTimeOffset OccurredAtUtc);
+    DateTimeOffset OccurredAtUtc,
+    // The days after a duplicate was merged into the request (D52-X63e); null for a plain «Подовжити».
+    SeekDays? Days = null);

@@ -74,14 +74,14 @@ public sealed class SeekShapeTests
     }
 
     [Theory]
-    [InlineData(" ", null)]
-    [InlineData("kyiv", "")]
-    [InlineData("kyiv", "  ")]
-    public void Request_WithABlankCityOrDistrict_Throws(string city, string? district)
+    [InlineData(" ", null, "relationships.seek_city_unknown")]
+    [InlineData("kyiv", "", "relationships.seek_district_not_in_city")]
+    [InlineData("kyiv", "  ", "relationships.seek_district_not_in_city")]
+    public void Request_WithABlankCityOrDistrict_Throws(string city, string? district, string code)
     {
         var ex = Assert.Throws<InvalidOperationException>(() => Request(TueThuEvening, new SeekPlace(city, district)));
 
-        Assert.Equal("relationships.seek_city_unknown", ex.Message);
+        Assert.Equal(code, ex.Message);
     }
 
     [Fact]

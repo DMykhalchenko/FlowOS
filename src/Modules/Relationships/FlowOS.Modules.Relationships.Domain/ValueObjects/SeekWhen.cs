@@ -30,6 +30,11 @@ public readonly record struct SeekWhen(SeekDays Days, PartsOfDay Parts, TimeOnly
         _ => SeekDays.Sunday,
     };
 
+    // D52-X63e (2): two wishes overlap when they share a day AND a part of the day; a time stands for the part it falls in.
+    public bool Overlaps(SeekWhen other) => (Days & other.Days) != 0 && (PartsCovered & other.PartsCovered) != 0;
+
+    private PartsOfDay PartsCovered => Time is { } time ? PartOfDayBands.Of(time) : Parts;
+
     public void Validate()
     {
         if (Days == SeekDays.None || (Days & ~AllDays) != 0)

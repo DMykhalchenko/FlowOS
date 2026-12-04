@@ -12,7 +12,11 @@ namespace FlowOS.Modules.Relationships.Domain.Aggregates;
 // studios (DEC-031), so there is no tenant to anchor to. The student is the source actor and owns the request.
 //
 // INV-REL-008 (dedup) and INV-REL-010 (spam cap) span several requests, so no single instance can hold them —
-// they are enforced by the application layer and a database index (#6232), not here.
+// they are enforced by the application layer and a database index (#6232), not here. The same holds for the «Шукаю»
+// duplicate merge and the limit of live requests (D52-X63e): the aggregate answers Duplicates, the command decides.
+//
+// An OPEN request («Усім викладачам», D52-X63, #12147 layer 2b) has no addressee and no Window — only «Коли». Nobody answers
+// it: Acknowledge and Decline need an addressee, and it is never shown alone, only in a group of 3 (D52-X63e, DEC-243).
 public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
 {
     // Free text sent from one person to another, copied into the outbox payload and shown in the practitioner's
@@ -36,8 +40,15 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
     public SessionInterestRequestId Id { get; private set; }
     public PlatformActorId ActorId => StudentId;
     public PlatformActorId StudentId { get; private set; }
-    public PlatformActorId PractitionerId { get; private set; }
-    public RequestedWindow Window { get; private set; }
+    public PlatformActorId? PractitionerId { get; private set; }
+
+    // The single date and time the addressed sheet still sends (D52-X29). Null for a «Шукаю» request, which carries only When.
+    public RequestedWindow? Window { get; private set; }
+
+    public bool IsAddressed => PractitionerId is not null;
+
+    // How many live «Шукаю» requests one student may hold (D52-X63e): the sixth is refused.
+    public const int MaxLivePerStudent = 5;
     public string? Note { get; private set; }
     public SessionFormat Format { get; private set; }
     public string? Discipline { get; private set; }
@@ -81,8 +92,8 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
     private SessionInterestRequest(
         SessionInterestRequestId id,
         PlatformActorId student,
-        PlatformActorId practitioner,
-        RequestedWindow window,
+        PlatformActorId? practitioner,
+        RequestedWindow? window,
         SeekWhen when,
         SessionFormat format,
         string? note,
@@ -124,16 +135,52 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         SeekPlace? place = null,
         SeekLevel? level = null)
     {
-        if (student == practitioner)
-            throw new InvalidOperationException("relationships.self_request_forbidden");
-
         // INV-REL-009
         if (window.StartsAt <= now)
             throw new InvalidOperationException("relationships.window_already_past");
 
+        return Create(student, practitioner, window, when, format, note, studioHint, now, discipline, place, level);
+    }
+
+    // A «Шукаю» request (D52-X63, #12147 layer 2b): to one teacher, or with no addressee to «Усім викладачам»; no date, only
+    // «Коли». Whether the city and district exist in the catalogue is the command's question; their shape is held here.
+    public static SessionInterestRequest Seek(
+        PlatformActorId student,
+        PlatformActorId? practitioner,
+        SeekWhen when,
+        SessionFormat format,
+        string? note,
+        TenantId? studioHint,
+        DateTimeOffset now,
+        string? discipline = null,
+        SeekPlace? place = null,
+        SeekLevel? level = null) =>
+        Create(student, practitioner, window: null, when, format, note, studioHint, now, discipline, place, level);
+
+    private static SessionInterestRequest Create(
+        PlatformActorId student,
+        PlatformActorId? practitioner,
+        RequestedWindow? window,
+        SeekWhen when,
+        SessionFormat format,
+        string? note,
+        TenantId? studioHint,
+        DateTimeOffset now,
+        string? discipline,
+        SeekPlace? place,
+        SeekLevel? level)
+    {
+        if (student == practitioner)
+            throw new InvalidOperationException("relationships.self_request_forbidden");
+
         when.Validate();
-        if (place is { } p && (string.IsNullOrWhiteSpace(p.CitySlug) || (p.DistrictSlug is not null && string.IsNullOrWhiteSpace(p.DistrictSlug))))
-            throw new InvalidOperationException("relationships.seek_city_unknown");
+        if (place is { } p)
+        {
+            if (string.IsNullOrWhiteSpace(p.CitySlug))
+                throw new InvalidOperationException("relationships.seek_city_unknown");
+            if (p.DistrictSlug is not null && string.IsNullOrWhiteSpace(p.DistrictSlug))
+                throw new InvalidOperationException("relationships.seek_district_not_in_city");
+        }
 
         var trimmedNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         if (trimmedNote?.Length > MaxNoteLength)
@@ -163,10 +210,34 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         return request;
     }
 
+    // D52-X63e (2): the same student, addressee (or «усім»), discipline, format and place, with days AND parts of the day that
+    // overlap. A request already due is not a duplicate — the sweep is about to close it, so the new one stands on its own. Nor is
+    // a dated request from the sheet (Tesseract on #12160): its days are not what the teacher's inbox shows, the date is.
+    public bool Duplicates(
+        PlatformActorId? practitioner, string? discipline, SessionFormat format, SeekPlace? place, SeekWhen when, DateTimeOffset now) =>
+        Status == RequestStatus.Open
+        && !IsDue(now)
+        && Window is null
+        && PractitionerId == practitioner
+        && string.Equals(Discipline, discipline, StringComparison.Ordinal)
+        && Format == format
+        && Place == place
+        && When.Overlaps(when);
+
+    // A duplicate is not a second request (D52-X63e): the days are joined and the request runs another ExpiresAfter.
+    public void MergeDuplicate(SeekWhen when, DateTimeOffset now)
+    {
+        EnsureOpen();
+        WhenDays |= when.Days;
+        ExpiresAtUtc = now + ExpiresAfter;
+        _domainEvents.Add(new SessionInterestRenewed(Id, StudentId, ExpiresAtUtc, now, WhenDays));
+    }
+
     public void Acknowledge(DateTimeOffset now)
     {
+        var practitioner = EnsureAddressed();
         Resolve(RequestStatus.Acknowledged, now);
-        _domainEvents.Add(new SessionInterestAcknowledged(Id, StudentId, PractitionerId, now));
+        _domainEvents.Add(new SessionInterestAcknowledged(Id, StudentId, practitioner, now));
     }
 
     // The practitioner's «Підтвердити» keeps its meaning (decision 2) — it creates nothing — so the session is
@@ -182,13 +253,14 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
             throw new InvalidOperationException("relationships.linked_session_required");
 
         LinkedSessionId = sessionId;
-        _domainEvents.Add(new SessionInterestLinked(Id, StudentId, PractitionerId, sessionId, now));
+        _domainEvents.Add(new SessionInterestLinked(Id, StudentId, EnsureAddressed(), sessionId, now));
     }
 
     public void Decline(DateTimeOffset now)
     {
+        var practitioner = EnsureAddressed();
         Resolve(RequestStatus.Declined, now);
-        _domainEvents.Add(new SessionInterestDeclined(Id, StudentId, PractitionerId, now));
+        _domainEvents.Add(new SessionInterestDeclined(Id, StudentId, practitioner, now));
     }
 
     public void Withdraw(DateTimeOffset now)
@@ -201,7 +273,8 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
     // under «Завершені» and is sent again, not revived (MySeekRequests).
     public void Renew(DateTimeOffset now)
     {
-        if (Status != RequestStatus.Open)
+        // A request past its ExpiresAtUtc that the sweep has not reached yet is as good as expired (Tesseract on #12158).
+        if (Status != RequestStatus.Open || IsDue(now))
             throw new InvalidOperationException("relationships.interest_request_not_renewable");
 
         ExpiresAtUtc = now + ExpiresAfter;
@@ -229,6 +302,10 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         Status = target;
         ResolvedAtUtc = now;
     }
+
+    // Only an addressed request is answered (D52-X63e): an open one is a group of 3 on «Попит», never a single row to answer.
+    private PlatformActorId EnsureAddressed() =>
+        PractitionerId ?? throw new InvalidOperationException("relationships.interest_request_not_addressed");
 
     private void EnsureOpen()
     {

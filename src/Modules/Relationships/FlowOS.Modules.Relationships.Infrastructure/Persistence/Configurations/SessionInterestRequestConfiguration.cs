@@ -4,6 +4,7 @@ using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Configurations;
 
@@ -25,12 +26,14 @@ internal sealed class SessionInterestRequestConfiguration : IEntityTypeConfigura
          .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
          .HasColumnName("student_actor_id");
 
+        // Both nullable since #12147 layer 2b: an open request («Усім викладачам») has no addressee and no date. EF applies a
+        // converter of T to a T? property and leaves null as NULL.
         b.Property(e => e.PractitionerId)
-         .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+         .HasConversion(new ValueConverter<PlatformActorId, Guid>(id => id.Value, raw => new PlatformActorId(raw)))
          .HasColumnName("practitioner_actor_id");
 
         b.Property(e => e.Window)
-         .HasConversion(w => w.StartsAt, raw => new RequestedWindow(raw))
+         .HasConversion(new ValueConverter<RequestedWindow, DateTimeOffset>(w => w.StartsAt, raw => new RequestedWindow(raw)))
          .HasColumnName("window_starts_at");
 
         // A STRING, like Status below — and the default is what a row written before #6768 reads as.

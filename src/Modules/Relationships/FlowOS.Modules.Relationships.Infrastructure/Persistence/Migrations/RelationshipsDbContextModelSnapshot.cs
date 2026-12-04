@@ -448,7 +448,7 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("place_district");
 
-                    b.Property<Guid>("PractitionerId")
+                    b.Property<Guid?>("PractitionerId")
                         .HasColumnType("uuid")
                         .HasColumnName("practitioner_actor_id");
 
@@ -492,7 +492,7 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasColumnType("time without time zone")
                         .HasColumnName("when_time");
 
-                    b.Property<DateTimeOffset>("Window")
+                    b.Property<DateTimeOffset?>("Window")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("window_starts_at");
 

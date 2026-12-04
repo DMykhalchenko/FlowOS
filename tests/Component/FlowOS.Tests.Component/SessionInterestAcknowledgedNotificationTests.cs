@@ -116,7 +116,7 @@ public sealed class SessionInterestAcknowledgedNotificationTests
             TenantId.Platform,
             typeof(SessionInterestAcknowledged).FullName!,
             JsonSerializer.Serialize(new SessionInterestAcknowledged(
-                request.Id, request.StudentId, request.PractitionerId, DateTimeOffset.UtcNow)),
+                request.Id, request.StudentId, request.PractitionerId!.Value, DateTimeOffset.UtcNow)),
             DateTimeOffset.UtcNow);
 
     private sealed class Harness

@@ -71,10 +71,15 @@ public sealed class SessionInterestRequestedNotificationHandler : IOutboxEventHa
         var payload = JsonSerializer.Deserialize<SessionInterestRequestedPayload>(message.Payload)
             ?? throw new InvalidOperationException("outbox.session_interest_requested_unreadable");
 
+        // An open request («Усім викладачам», #12147 layer 2b) has no addressee and no date: nobody is told of it alone — it
+        // shows only as a group of 3 on «Попит» (D52-X63e (1)). Handled, not refused, so the drain does not retry it.
+        if (payload is not { PractitionerId: { } practitioner, Window: { } window })
+            return;
+
         var student = await _students
             .FindByActorAsync(new PlatformActorId(payload.StudentId.Value), cancellationToken).ConfigureAwait(false);
 
-        var parameters = BuildParameters(student?.DisplayName, payload);
+        var parameters = BuildParameters(student?.DisplayName, payload, window);
 
         try
         {
@@ -83,7 +88,7 @@ public sealed class SessionInterestRequestedNotificationHandler : IOutboxEventHa
                     TenantId.Platform,
                     NotificationChannel.InApp,
                     TemplateKey,
-                    RecipientRef.ForActor(payload.PractitionerId.Value).ToString(),
+                    RecipientRef.ForActor(practitioner.Value).ToString(),
                     payload.RequestId.Value.ToString(),
                     parameters,
                     IsRequeue: message.WasRequeued),
@@ -109,13 +114,13 @@ public sealed class SessionInterestRequestedNotificationHandler : IOutboxEventHa
     // Formatted at REQUEST time, in the product default culture and the STUDIO's clock — this runs in the
     // outbox drain worker, which has no request culture and whose "local" zone is UTC on every container
     // (#4681, #4646). Name and Note are absent rather than blank when unknown.
-    private IReadOnlyDictionary<string, string> BuildParameters(string? studentName, SessionInterestRequestedPayload payload)
+    private IReadOnlyDictionary<string, string> BuildParameters(string? studentName, SessionInterestRequestedPayload payload, WindowValue window)
     {
         using var _ = NotificationCulture.Render();
 
         var parameters = new Dictionary<string, string>
         {
-            ["Window"] = $"{_studioTime.ToDisplay(payload.Window.StartsAt):dd.MM.yyyy HH:mm}",
+            ["Window"] = $"{_studioTime.ToDisplay(window.StartsAt):dd.MM.yyyy HH:mm}",
 
             // Where the answer is given — the cell, recorded on the notification where it is known (#4139's
             // mechanism, the same one lease.proposed uses) rather than hardcoded in NotificationTarget's switch.
@@ -136,8 +141,8 @@ public sealed class SessionInterestRequestedNotificationHandler : IOutboxEventHa
     private sealed record SessionInterestRequestedPayload(
         GuidValue RequestId,
         GuidValue StudentId,
-        GuidValue PractitionerId,
-        WindowValue Window,
+        GuidValue? PractitionerId,
+        WindowValue? Window,
         string? Note,
         Guid? StudioHintId,
         DateTimeOffset OccurredAtUtc);
