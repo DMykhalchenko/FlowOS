@@ -87,4 +87,24 @@ public sealed class SignInWaysTests
     {
         (None with { Telegram = true, Google = true }).EnsureCanRemove(SignInWay.Telegram);
     }
+
+    // DEC-432 / D52-X63j (#12166) — the way the account was born with is its key: never removed, whatever else stands beside it.
+    [Fact]
+    public void ThePrimaryWay_CannotBeRemoved_EvenBesideEveryOther()
+    {
+        var all = new SignInWays(PhoneConfirmed: true, Passkeys: 2, Telegram: true, Google: true, Facebook: true, EmailAndPassword: true, Primary: SignInWay.Telegram);
+
+        Assert.False(all.CanRemove(SignInWay.Telegram));
+        var ex = Assert.Throws<InvalidOperationException>(() => all.EnsureCanRemove(SignInWay.Telegram));
+        Assert.Equal(SignInWays.PrimaryWayKey, ex.Message);
+    }
+
+    [Fact]
+    public void AnotherWay_BesideThePrimary_CanBeRemoved()
+    {
+        var ways = None with { Telegram = true, Google = true, Primary = SignInWay.Telegram };
+
+        Assert.True(ways.CanRemove(SignInWay.Google));
+        ways.EnsureCanRemove(SignInWay.Google);
+    }
 }

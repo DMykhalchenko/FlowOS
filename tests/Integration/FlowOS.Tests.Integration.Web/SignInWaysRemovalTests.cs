@@ -95,6 +95,57 @@ public sealed class SignInWaysRemovalTests(SignInWaysWebFactory factory) : IClas
         Assert.NotNull(binding.RevokedAtUtc);
     }
 
+    // DEC-432 / D52-X63j (#12166) — an account born by its Telegram id keeps that way: a confirmed phone beside it does not make it removable,
+    // and the refusal is the server's, not a hidden button.
+    [Fact]
+    public async Task Telegram_AsTheKeyOfTheAccount_IsNotDisconnected_EvenBesideAConfirmedPhone()
+    {
+        var userId = await SeedTelegramKeyedUserAsync(phoneConfirmed: true);
+        var binding = _factory.TelegramBoundFor(userId);
+
+        using var scope = _factory.Services.CreateScope();
+        var client = scope.ServiceProvider.GetRequiredService<IPlatformTelegramVerificationClient>();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => client.DisconnectAsync(PlatformActorId.From(userId), CancellationToken.None));
+
+        Assert.Equal(SignInWays.PrimaryWayKey, ex.Message);
+        Assert.Null(binding.RevokedAtUtc);
+    }
+
+    [Fact]
+    public async Task Google_OnATelegramKeyedAccount_IsUnlinked()
+    {
+        var userId = await SeedTelegramKeyedUserAsync(phoneConfirmed: false, google: true);
+        _factory.TelegramBoundFor(userId);
+
+        var location = await UnlinkAsync("/account/unlink-google", userId);
+
+        Assert.Contains("success=unlinked", location);
+        Assert.False(await HasLoginAsync(userId, "Google"));
+    }
+
+    private static long _telegramKeys = 7_120_300_000;
+
+    private async Task<Guid> SeedTelegramKeyedUserAsync(bool phoneConfirmed, bool google = false)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = FlowOSUser.CreateTelegramKeyedUser(Interlocked.Increment(ref _telegramKeys));
+        if (phoneConfirmed)
+        {
+            user.PhoneNumber = SeedPhones.For(user.UserName!).Value;
+            user.PhoneNumberConfirmed = true;
+        }
+
+        var created = await userManager.CreateAsync(user);
+        Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
+        if (google)
+            Assert.True((await userManager.AddLoginAsync(user, new UserLoginInfo("Google", "g-" + user.Id, "Google"))).Succeeded);
+
+        return user.Id;
+    }
+
     private async Task<string> UnlinkAsync(string path, Guid userId)
     {
         using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });

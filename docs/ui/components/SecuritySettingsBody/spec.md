@@ -27,6 +27,8 @@ then the пароль accordion, then the row «Приватність ›».
 | 5 | Facebook | same | same |
 | 6 | E-mail і пароль | the address · badge `не підтверджено` · `не додано` | **Змінити** / **Додати** → the e-mail sheet |
 
+**The primary way** (DEC-432, D52-X63j, board `SecurityTelegramKey`, #12166 layer 5): on an account born by its Telegram id, row 3 carries the badge «основний» in place of **Відвʼязати**, and the rule under the list reads «Основний спосіб — той, з яким створено обліковий запис; його не можна прибрати. Інші — можна, крім останнього.» The server refuses the removal too (`SignInWays.Primary`, `sign_in.primary_way`), so a forged POST changes nothing. A phone-keyed account keeps row 1 as its key and the rule above. *(An e-mail-keyed account has no board yet; which row is «основний» there is the owner's question.)*
+
 **Sheets** (`SecurityPhoneChangeSheet`, `SecurityEmailChangeSheet`): a `FlowSheet` over the list; the actions are the **dock** («Скасувати · Надіслати код / Підтвердити / Зберегти»),
 and the dock key submits the sheet's **native POST form** with `flowosSubmitForm` — the endpoints are unchanged and still bump the security stamp, which a circuit cannot
 write a cookie for (see «Email vs Password»). The number sheet opens by itself on the redirect back carrying `phase=code` or a phone/OTP error; the code step names the number from the sealed cookie of the send (`CodeStepPhoneCookie`, #11917) — the address carries no phone number. The e-mail sheet shows the

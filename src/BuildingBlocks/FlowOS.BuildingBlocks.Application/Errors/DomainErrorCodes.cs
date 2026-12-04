@@ -266,6 +266,9 @@ public static class DomainErrorCodes
     public static class SignIn
     {
         public const string LastWay = "sign_in.last_way";
+
+        // DEC-432 / D52-X63j (#12166) — the way the account was born with (its key) is not removed. The same literal as SignInWays.PrimaryWayKey.
+        public const string PrimaryWay = "sign_in.primary_way";
     }
 
     // D52-E10 (#9904) — the leader of a class in a space they do not host adds a person to it. Each is a reason shown to the leader, never nothing.

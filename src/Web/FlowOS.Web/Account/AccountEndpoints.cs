@@ -674,6 +674,31 @@ public static class AccountEndpoints
         {
             var phoneDoorLogger = ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.Account.PhoneDoor");
 
+            // DEC-432 item 4 — an account keyed by its e-mail or Telegram id that CONFIRMED this number (added in «Безпека» by code, or vouched by
+            // Telegram) is found by it: the code just spent proves the same number that account proved, so this is its sign-in, not a second
+            // account. A claimed number keeps the letter below. Two accounts that both confirmed it are the split #5520 refuses.
+            if (conflicting.Confirmed && KeyWithoutPhone(ctx))
+            {
+                var second = await AccountPhoneConflictLookup
+                    .FindAsync(userManager, phoneKey, excluding: conflicting.AccountId, ct)
+                    .ConfigureAwait(false);
+                if (second is { Confirmed: true })
+                {
+                    phoneDoorLogger.LogWarning(
+                        "The phone door proved a number CONFIRMED on two accounts, {AccountId} and {OtherAccountId}, neither keyed by it; "
+                        + "refusing rather than signing into one of them (#5520, DEC-432)",
+                        conflicting.AccountId,
+                        second.AccountId);
+                    return Results.Redirect(PhoneDoorUrl(error: "phone_split_across_accounts", returnUrl: pending.ReturnUrl));
+                }
+
+                if (await userManager.FindByIdAsync(conflicting.AccountId.ToString()) is { } holder)
+                {
+                    await signInManager.SignInAsync(holder, isPersistent: false);
+                    return Results.Redirect(string.IsNullOrWhiteSpace(pending.ReturnUrl) ? "/me/feed" : pending.ReturnUrl);
+                }
+            }
+
             // DEC-365 (#7378) — the number is proved, and an email-keyed account holds it. That account's OWNER is the one who can say whether it is theirs:
             // a letter goes to its email, and this door says only that one was sent (and to which masked address). No email on the account, or a letter that
             // could not be sent, is the old refusal — the person is never told a letter is on its way when it is not.
