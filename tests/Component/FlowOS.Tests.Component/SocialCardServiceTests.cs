@@ -27,6 +27,9 @@ public sealed class SocialCardServiceTests
             Task.FromResult(Files.GetValueOrDefault((reference.Key, variant)));
 
         public Task DeleteAsync(MediaRef reference, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public IAsyncEnumerable<StoredMediaAsset> ListAsync(string keyPrefix, CancellationToken cancellationToken = default) =>
+            AsyncEnumerable.Empty<StoredMediaAsset>();
     }
 
     private sealed class FakeSource(SocialCardKind kind) : ISocialCardSource

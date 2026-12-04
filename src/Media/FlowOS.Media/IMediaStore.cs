@@ -20,4 +20,10 @@ public interface IMediaStore
 
     /// <summary>Delete every rendition of an asset. Idempotent — a missing asset is a no-op.</summary>
     Task DeleteAsync(MediaRef reference, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Every asset whose key starts with <paramref name="keyPrefix"/>, one entry per asset (not per rendition). Only for
+    /// an operator's sweep of files no record points at (#12136): no product path may depend on listing the store.
+    /// </summary>
+    IAsyncEnumerable<StoredMediaAsset> ListAsync(string keyPrefix, CancellationToken cancellationToken = default);
 }

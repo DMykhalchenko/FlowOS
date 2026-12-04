@@ -26,6 +26,9 @@ public sealed class MediaVariantResolverTests
             Items.Clear();
             return Task.CompletedTask;
         }
+
+        public IAsyncEnumerable<StoredMediaAsset> ListAsync(string keyPrefix, CancellationToken cancellationToken = default) =>
+            AsyncEnumerable.Empty<StoredMediaAsset>();
     }
 
     [Fact]

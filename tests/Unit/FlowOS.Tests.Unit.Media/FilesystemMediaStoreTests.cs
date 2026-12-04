@@ -68,6 +68,31 @@ public sealed class FilesystemMediaStoreTests : IDisposable
         Assert.Equal("media.filesystem_root_required", ex.Message);
     }
 
+    // #12136 — the orphan sweep lists the store by scope prefix: one entry per asset folder, with when it was written.
+    [Fact]
+    public async Task List_ReturnsEachAssetUnderThePrefix_OncePerAsset_WithItsLastWrite()
+    {
+        var store = Store();
+        await store.PutAsync(MediaRef.From("p.aaa"), MediaVariant.Original, Png());
+        await store.PutAsync(MediaRef.From("p.aaa"), MediaVariant.Thumbnail, Png());
+        await store.PutAsync(MediaRef.From("p.bbb"), MediaVariant.Original, Png());
+        await store.PutAsync(MediaRef.From("t.ccc"), MediaVariant.Original, Png());
+        var written = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        foreach (var file in Directory.GetFiles(Path.Combine(_root, "p.bbb")))
+            File.SetLastWriteTimeUtc(file, written);
+
+        var listed = await store.ListAsync("p.").ToListAsync();
+
+        Assert.Equal(["p.aaa", "p.bbb"], listed.Select(a => a.Reference.Key).Order());
+        Assert.Equal(new DateTimeOffset(written), listed.Single(a => a.Reference.Key == "p.bbb").LastModified);
+    }
+
+    [Fact]
+    public async Task List_OfAStoreWithNoRootYet_IsEmpty()
+    {
+        Assert.Empty(await Store().ListAsync("p.").ToListAsync());
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_root))
