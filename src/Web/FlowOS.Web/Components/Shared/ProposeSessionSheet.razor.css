@@ -1,0 +1,228 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* D52-X29 (#11658) — boards ProposePick / ProposeSheet and their Desk twins: the serif title 26 px, the lead 14 px, the search a 42 px pill, group heads 11 px caps, rows 60 px with
+   a 40 px initial (a disc for a person, a 12 px-rounded square for a space), the request's rows 56 px (label 12, value 16), the format two underlined cells 46 px. «Надіслати запит» is the sheet's dock key
+   (D52-K20), not a body button. Tokens only: the boards' #2a2620 is --sumi, #544b3f is --sumi-2, #5a5144 is --sumi-3. */
+
+.pss-body {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 8px;
+}
+
+.pss-title {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+
+.pss-lead {
+    margin: 6px 0 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+.pss-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 21px;
+    background: var(--paper-2);
+    color: var(--sumi-3);
+}
+
+.pss-search-ico {
+    display: inline-flex;
+}
+
+.pss-search-in {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 16px;
+    color: var(--sumi);
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.pss-search-in::placeholder {
+    color: var(--sumi-3);
+}
+
+.pss-search-in:focus-visible {
+    outline: 2px solid var(--sumi);
+    outline-offset: 2px;
+}
+
+.pss-group {
+    margin: 18px 0 2px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.pss-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 60px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-soft);
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .pss-row:hover .pss-row-name {
+        text-decoration: underline;
+    }
+}
+
+.pss-row:active {
+    background: var(--paper-2);
+}
+
+.pss-mark {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--take-pill-bg);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+.pss-mark--space {
+    border-radius: 12px;
+    background: var(--paper-1);
+    border: 1px solid var(--line-soft);
+}
+
+.pss-row-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.pss-row-name {
+    font-size: 16px;
+}
+
+.pss-row-meta {
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.pss-note {
+    margin: 14px 0 0;
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.pss-back,
+.pss-text-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    align-self: flex-start;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.pss-rows {
+    margin-top: 12px;
+    border-top: 1px solid var(--line-soft);
+}
+
+.pss-fact,
+.pss-when {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.pss-fact-label,
+.pss-format-label {
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.pss-fact-value {
+    margin-top: 2px;
+    font-size: 16px;
+    color: var(--sumi);
+}
+
+.pss-when {
+    padding-top: 8px;
+}
+
+.pss-when-pair {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 12px;
+}
+
+.pss-format-label {
+    margin-top: 14px;
+}
+
+.pss-format {
+    display: flex;
+}
+
+.pss-format-opt {
+    flex: 1 1 0;
+    height: 46px;
+    border: 0;
+    border-bottom: 1px solid var(--line-soft);
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.pss-format-opt[aria-checked="true"] {
+    border-bottom: 2px solid var(--take-ink);
+    color: var(--take-ink);
+}
+
+.pss-row:focus-visible,
+.pss-back:focus-visible,
+.pss-text-key:focus-visible,
+.pss-format-opt:focus-visible {
+    outline: 2px solid var(--sumi);
+    outline-offset: 2px;
+}
