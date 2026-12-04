@@ -31,6 +31,7 @@ public sealed class TelegramBirthByIdTests : IClassFixture<TelegramBirthByIdTest
         _fixture = fixture;
         _fixture.Inner.Bot.Sent.Clear();
         _fixture.Inner.Bot.ContactRequests.Clear();
+        _fixture.Inner.Bindings.FailSaves = false;
     }
 
     public sealed class Factory : IDisposable
@@ -119,6 +120,21 @@ public sealed class TelegramBirthByIdTests : IClassFixture<TelegramBirthByIdTest
         using var after = _fixture.FlagOn.Services.CreateScope();
         var key = FlowOSUser.TelegramKey(telegramUserId);
         Assert.Single(after.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>().Users, u => u.UserName == key);
+    }
+
+    // Review of #12176 — a birth that fails after the account exists is undone: an account keyed by the id with no binding would refuse this
+    // Telegram forever. The person is told the link did not work and can start again.
+    [Fact]
+    public async Task ABirthWhoseBindingIsNotSaved_IsUndone_AndLeavesNoKeyedAccount()
+    {
+        const long telegramUserId = 880_005;
+        using var client = NewClient(_fixture.FlagOn);
+        _fixture.Inner.Bindings.FailSaves = true;
+
+        await SignInThroughTheBotAsync(client, telegramUserId);
+
+        Assert.Contains(_fixture.Inner.Bot.Sent, m => m.ChatId == telegramUserId && m.Text == PlatformTelegramReplies.LinkNotUsable);
+        Assert.Null(await FindByKeyAsync(_fixture.FlagOn, telegramUserId));
     }
 
     // The control: the flag off, the identical walk — the bot asks for the contact and no tg- account appears.
