@@ -6439,6 +6439,9 @@
   <data name="SecuritySettings.MethodsTitle" xml:space="preserve">
     <value>Способи входу</value>
   </data>
+  <data name="SecuritySettings.Status.EmailIsKey" xml:space="preserve">
+    <value>Ця пошта — основний спосіб входу, її не можна змінити.</value>
+  </data>
   <data name="SecuritySettings.Status.PrimaryWay" xml:space="preserve">
     <value>Основний спосіб — той, з яким створено обліковий запис; його не можна прибрати.</value>
   </data>

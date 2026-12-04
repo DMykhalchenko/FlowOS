@@ -53,6 +53,26 @@ public sealed class PhoneKeyedAccountBookingTests
         Assert.Null(command.Phone);
     }
 
+    // DEC-432 (#12166) — a Telegram-keyed account has no e-mail and no phone. The booking path hands the CRM its profile's name and no contact,
+    // and the CRM makes the card: on staging this booking failed with crm.client_email_required (04.12).
+    [Fact]
+    public async Task TelegramKeyedAccount_WithNoEmailAndNoPhone_GetsANamedCard()
+    {
+        var students = Substitute.For<IStudentClient>();
+        students.GetOwnProfileAsync(Actor, Arg.Any<CancellationToken>())
+            .Returns(new FlowOS.Modules.Relationships.Application.Queries.StudentProfileDto(
+                Guid.NewGuid(), Actor.Value, "Тарас Шевчук", "Active", [], false, null, DateTimeOffset.UnixEpoch));
+
+        var command = await NewLookup(FlowOSUser.CreateTelegramKeyedUser(7_120_400_002), students)
+            .ForAsync(Tenant, Actor, ClientOrigin.Booking, CancellationToken.None);
+        var client = Client.CreateLinked(command.TenantId, command.ActorId, command.Email, command.DisplayName, command.Phone);
+
+        Assert.Null(command.Email);
+        Assert.Null(command.Phone);
+        Assert.Equal(("Тарас", "Шевчук"), (client.FirstName, client.LastName));
+        Assert.Equal(Actor, client.LinkedActorId);
+    }
+
     // #11606 — the same account, the address not yet confirmed: it names no one, so it must not find a space's record.
     [Fact]
     public async Task Lookup_AccountWithAnUnconfirmedEmail_GivesNoEmail()
@@ -107,10 +127,10 @@ public sealed class PhoneKeyedAccountBookingTests
         return users;
     }
 
-    private static LinkedClientCommandLookup NewLookup(FlowOSUser user) =>
+    private static LinkedClientCommandLookup NewLookup(FlowOSUser user, IStudentClient? students = null) =>
         new(new ServiceCollection()
             .AddScoped(_ => Users(user))
-            .AddScoped(_ => Substitute.For<IStudentClient>())
+            .AddScoped(_ => students ?? Substitute.For<IStudentClient>())
             .AddScoped(_ => Substitute.For<IPractitionerClient>())
             .BuildServiceProvider()
             .GetRequiredService<IServiceScopeFactory>());

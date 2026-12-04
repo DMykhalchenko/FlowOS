@@ -1639,6 +1639,11 @@ public static class AccountEndpoints
         if (string.Equals(email, user.Email, StringComparison.OrdinalIgnoreCase))
             return Results.Redirect($"{Back}&error=email_unchanged");
 
+        // DEC-432 / owner ruling 2026-12-04 (C, #12166) — an e-mail that IS the account key is its primary way and is fixed at birth:
+        // writing a new address would leave the key on the old one and fail the confirmed-key gate. Refused before any code is sent.
+        if (user.KeyKind == AccountKeyKind.Email)
+            return Results.Redirect($"{Back}&error=email_is_key");
+
         // RE-AUTHENTICATION: the password, or — for an account with NO password — a code in SMS to the account's own confirmed
         // number (#8379, DEC-378). An account with neither cannot change its address here at all (owner ruling 2026-10-23, #8377 — it
         // REVERSES the #5154 waiver, which let such an account through unchallenged so that a social-signup or Telegram-only account
@@ -1698,6 +1703,10 @@ public static class AccountEndpoints
         // longer raises `DuplicateEmail` at all. Without this the write would reach the filtered unique
         // index in the database and surface as a DbUpdateException — a 500 where the person should read
         // «Ця пошта вже зайнята».
+        // The write both doors end in holds the same rule as the door (C, #12166): a key is never rewritten here.
+        if (user.KeyKind == AccountKeyKind.Email)
+            return Results.Redirect($"{Back}&error=email_is_key");
+
         var existing = await userManager.FindByEmailAsync(email);
         if (existing is not null && existing.Id != user.Id)
             return Results.Redirect($"{Back}&error=email_taken");

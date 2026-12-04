@@ -177,9 +177,17 @@ public sealed class FirstClassOnEveryDoorTests : IDisposable
     public async Task ThePublicBookDoor_BooksANewcomerAtTheFirstClassPrice()
     {
         var studio = await SeedAsync();
+        // #12166 — the door reads the booker's ACCOUNT (ILinkedClientCommandLookup), not the claims, so the booker is a real account.
+        var booker = FlowOSUser.CreateEmailKeyedUser($"visitor-{Guid.NewGuid():N}@example.com");
+        using (var seed = _factory.Services.CreateScope())
+        {
+            var created = await seed.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<FlowOSUser>>().CreateAsync(booker);
+            Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
+        }
+
         using var app = WithScheme<BookerAuthHandler>(BookerAuthHandler.SchemeName);
         using var http = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        http.DefaultRequestHeaders.Add(BookerAuthHandler.ActorHeader, Guid.NewGuid().ToString());
+        http.DefaultRequestHeaders.Add(BookerAuthHandler.ActorHeader, booker.Id.ToString());
         http.DefaultRequestHeaders.Add("CF-Connecting-IP", "198.51.100.73");
 
         var response = await http.PostAsync($"/public/{studio.Slug}/book/{studio.SlotId}", content: null);

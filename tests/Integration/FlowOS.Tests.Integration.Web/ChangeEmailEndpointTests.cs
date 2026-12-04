@@ -82,6 +82,30 @@ public sealed class ChangeEmailEndpointTests(ChangeEmailWebFactory factory) : IC
         Assert.Null(await userManager.FindByEmailAsync("old@flowos.local"));
     }
 
+    // DEC-432 / owner ruling C (#12166) — an e-mail that IS the account key is fixed at birth: writing a new one would leave the key on the
+    // old address and fail the confirmed-key gate. Refused, nothing written, no letter sent. The phone-keyed test above is the control.
+    [Fact]
+    public async Task ChangingTheEmail_ThatIsTheAccountKey_IsRefused_AndNothingMoves()
+    {
+        Guid userId;
+        using (var seed = _factory.Services.CreateScope())
+        {
+            var users = seed.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            var user = FlowOSUser.CreateEmailKeyedUser("key@flowos.local", signedUpWith: SignInWay.Google);
+            var created = await users.CreateAsync(user, Pw);
+            Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
+            userId = user.Id;
+        }
+
+        var response = await PostAsync(userId, "/account/change-email", ("Email", "other@flowos.local"), ("CurrentPassword", Pw));
+
+        Assert.Contains("error=email_is_key", response.Headers.Location?.OriginalString);
+        using var scope = _factory.Services.CreateScope();
+        var after = await scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>().FindByIdAsync(userId.ToString());
+        Assert.Equal(("key@flowos.local", true), (after!.Email, after.EmailConfirmed));
+        Assert.Null(_factory.Mailer.LastRecipient);
+    }
+
     // Mirrors the phone row's clear-on-edit (#4788): an address the person merely typed has not been
     // proven, and must not inherit the verified standing of the one it replaced. Per #4787 this puts them
     // back behind the booking gate until the new letter is opened — deliberately.
