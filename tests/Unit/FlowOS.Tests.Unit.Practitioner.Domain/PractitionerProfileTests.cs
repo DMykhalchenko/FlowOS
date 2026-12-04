@@ -166,6 +166,50 @@ public sealed class PractitionerProfileTests
         Assert.Equal("practitioner.profile_cannot_be_suspended", ex.Message);
     }
 
+    // #12075 — Suspended had no exit but Delete. Reinstate returns the profile to Draft (the prior state was overwritten, DEC-139), with its own event.
+    [Fact]
+    public void Reinstate_SuspendedProfile_ReturnsToDraft_AndRaisesItsEvent()
+    {
+        var profile = CreateActiveProfile();
+        var operatorId = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+        var at = new DateTimeOffset(2026, 12, 4, 18, 0, 0, TimeSpan.Zero);
+        profile.Suspend("platform.policy_violation");
+
+        profile.Reinstate(at, operatorId);
+
+        Assert.Equal(PractitionerStatus.Draft, profile.Status);
+        var reinstated = Assert.Single(profile.DomainEvents.OfType<PractitionerProfileReinstated>());
+        Assert.Equal(profile.ActorId, reinstated.ActorId);
+        Assert.Equal(operatorId, reinstated.OperatorId);
+        Assert.Equal(at, reinstated.OccurredAt);
+    }
+
+    [Fact]
+    public void Reinstate_ThenActivate_PublishesTheProfileAgain()
+    {
+        var profile = CreateActiveProfile();
+        profile.Suspend("platform.policy_violation");
+        profile.Reinstate(new DateTimeOffset(2026, 12, 4, 18, 0, 0, TimeSpan.Zero));
+
+        profile.Activate();
+
+        Assert.Equal(PractitionerStatus.Active, profile.Status);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Reinstate_AProfileThatIsNotSuspended_Throws(bool deleted)
+    {
+        var profile = CreateActiveProfile();
+        if (deleted)
+            profile.Delete();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.Reinstate(new DateTimeOffset(2026, 12, 4, 18, 0, 0, TimeSpan.Zero)));
+
+        Assert.Equal("practitioner.profile_not_suspended", ex.Message);
+    }
+
     [Fact]
     public void Delete_ActiveProfile_TransitionsToDeleted()
     {

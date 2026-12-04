@@ -284,6 +284,37 @@ public sealed class PractitionerProfileHandlerTests
         Assert.Equal("practitioner.profile_cannot_be_suspended", ex.Message);
     }
 
+    // #12075 — the operator's way out of a suspension: the handler loads, reinstates and saves; the profile is back in Draft.
+    [Fact]
+    public async Task ReinstatePractitionerProfile_SuspendedProfile_ReturnsDraft()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var created = await new CreatePractitionerProfileHandler(repo)
+            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
+        var id = PractitionerProfileId.From(created.Id);
+        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
+            .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
+        await new ActivatePractitionerProfileHandler(repo)
+            .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
+        await new SuspendPractitionerProfileHandler(repo)
+            .HandleAsync(new SuspendPractitionerProfileCommand(id, "policy.violation", Operator), CancellationToken.None);
+
+        var result = await new ReinstatePractitionerProfileHandler(repo)
+            .HandleAsync(new ReinstatePractitionerProfileCommand(id, Operator), CancellationToken.None);
+
+        Assert.Equal("Draft", result.Status);
+    }
+
+    [Fact]
+    public async Task ReinstatePractitionerProfile_UnknownProfile_ThrowsNotFound()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ReinstatePractitionerProfileHandler(new FakePractitionerProfileRepository())
+                .HandleAsync(new ReinstatePractitionerProfileCommand(PractitionerProfileId.From(Guid.NewGuid()), Operator), CancellationToken.None));
+
+        Assert.Equal("practitioner.profile_not_found", ex.Message);
+    }
+
     // #4888 — the catalog (SearchAsync) and the sitemap (ListPublicProfilesAsync) are documented to share
     // one listability predicate (Status == Active, #3726), and Suspend() is the operator's only lever to
     // pull a wrongly-public profile — a platform service account that went through onboarding — out of

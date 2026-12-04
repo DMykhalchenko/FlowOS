@@ -6479,6 +6479,9 @@
   <data name="Audit.Action.platform.practitioners.suspend" xml:space="preserve">
     <value>Suspended a practitioner</value>
   </data>
+  <data name="Audit.Action.platform.practitioners.reinstate" xml:space="preserve">
+    <value>Reinstated a practitioner</value>
+  </data>
   <data name="Audit.Action.platform.media.orphans_delete" xml:space="preserve">
     <value>Deleted a person's media file no record named</value>
   </data>

@@ -77,6 +77,51 @@ internal static class PractitionerModerationEndpoints
             }
         });
 
+        // #12075 — the exit from a suspension: Suspended → Draft, by id or by the slug the operator has. Same gate and error mapping as
+        // /suspend above; a profile that is not suspended is a 400 naming why.
+        group.MapPost("/{id:guid}/reinstate", async (
+            Guid id,
+            HttpContext http,
+            ReinstatePractitionerProfileHandler handler,
+            CancellationToken ct) =>
+        {
+            try
+            {
+                var result = await handler.HandleAsync(
+                    new ReinstatePractitionerProfileCommand(PractitionerProfileId.From(id), OperatorContextFactory.From(http)), ct);
+                return Results.Ok(result);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return ex.Message == "practitioner.profile_not_found"
+                    ? Results.NotFound(new { error = ex.Message })
+                    : Results.BadRequest(new { error = ex.Message });
+            }
+        });
+
+        group.MapPost("/by-slug/{slug}/reinstate", async (
+            string slug,
+            HttpContext http,
+            IPractitionerProfileRepository repository,
+            ReinstatePractitionerProfileHandler handler,
+            CancellationToken ct) =>
+        {
+            var profile = await repository.FindBySlugAsync(PractitionerSlug.FromStored(slug), ct);
+            if (profile is null)
+                return Results.NotFound(new { error = "practitioner.profile_not_found" });
+
+            try
+            {
+                var result = await handler.HandleAsync(
+                    new ReinstatePractitionerProfileCommand(profile.Id, OperatorContextFactory.From(http)), ct);
+                return Results.Ok(result);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message });
+            }
+        });
+
         return app;
     }
 }

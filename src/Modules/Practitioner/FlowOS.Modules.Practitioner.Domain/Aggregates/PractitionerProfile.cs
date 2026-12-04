@@ -191,6 +191,19 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
         AddDomainEvent(new PractitionerProfileSuspended(ActorId, Id, reasonCode, DateTimeOffset.UtcNow, operatorId));
     }
 
+    // #12075 — Suspend had no way out but Delete. DEC-139 retired it from the operator flow (operator hiding goes through the reversible
+    // SubjectHiding layer), but a profile suspended before that, or by the old /admin/practitioners/…/suspend route, still needs an exit.
+    // It returns to DRAFT, not to what it was: Suspend overwrote the prior Draft/Active (DEC-139 context), so there is nothing honest to
+    // restore, and Draft is the state from which the practitioner publishes again (Activate re-checks the discipline invariant).
+    public void Reinstate(DateTimeOffset now, PlatformActorId? operatorId = null)
+    {
+        if (Status != PractitionerStatus.Suspended)
+            throw new InvalidOperationException("practitioner.profile_not_suspended");
+
+        Status = PractitionerStatus.Draft;
+        AddDomainEvent(new PractitionerProfileReinstated(ActorId, Id, now, operatorId));
+    }
+
     public void Delete()
     {
         if (Status == PractitionerStatus.Deleted)

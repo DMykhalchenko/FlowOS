@@ -478,6 +478,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Practitioner.ProfileNotInDraft] = Names.General,
         [DomainErrorCodes.Practitioner.ProfileNotActive] = Names.General,
         [DomainErrorCodes.Practitioner.ProfileCannotBeSuspended] = Names.General,
+        [DomainErrorCodes.Practitioner.ProfileNotSuspended] = Names.General,
         [DomainErrorCodes.Practitioner.ProfileAlreadyDeleted] = Names.General,
         [DomainErrorCodes.Practitioner.ProfileDeleted] = Names.General,
         [DomainErrorCodes.Practitioner.ReasonCodeRequired] = Names.Reason,
