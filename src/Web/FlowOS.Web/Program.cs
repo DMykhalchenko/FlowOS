@@ -797,6 +797,7 @@ builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformIntegrationsAdminClient,
 // (SMTP, the platform Telegram bot); the handler that needs it is registered beside it so a host that never
 // wires one cannot resolve the handler at all.
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IAccountLockNotifier, FlowOS.Web.Platform.AccountLockNotifier>();
+builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.ITelegramKeyBinding, FlowOS.Web.Platform.TelegramKeyBinding>();
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.AccountControlHandler>();
 builder.Services.AddScoped<FlowOS.Modules.Platform.Application.Identity.ReviewAccountHandler>();
 // #5975, action A / DEC-137 — the account merge.

@@ -802,4 +802,38 @@ public sealed class FlowOSUserTests
         Assert.Equal(AccountKeyKind.Email, user.KeyKind);
         Assert.False(user.HoldsConfirmedKey);
     }
+
+    // Review of #12171 — an address that starts with the Telegram prefix is still an e-mail key: before the fix it read as Telegram and held its
+    // key unconfirmed (and past a review account's window).
+    [Theory]
+    [InlineData("tg-anna@company.com")]
+    [InlineData("tg-123@company.com")]
+    public void AnAddressStartingWithTheTelegramPrefix_IsAnEmailKey_AndDoesNotHoldItUnconfirmed(string address)
+    {
+        var user = FlowOSUser.CreateEmailKeyedUser(address);
+        user.EmailConfirmed = false;
+
+        Assert.Equal(AccountKeyKind.Email, user.KeyKind);
+        Assert.Null(user.TelegramKeyId);
+        Assert.False(user.HoldsConfirmedKey);
+    }
+
+    [Fact]
+    public void AReviewAccountWhoseAddressStartsWithTheTelegramPrefix_NeverHoldsAConfirmedKey()
+    {
+        var user = FlowOSUser.CreateReviewAccount("tg-reviewer@example.com");
+        user.EmailConfirmed = true;
+        user.PasswordHash = "hashed-password";
+        user.MarkAsReviewAccount(new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero));
+
+        Assert.Equal(AccountKeyKind.Email, user.KeyKind);
+        Assert.False(user.HoldsConfirmedKey);
+    }
+
+    [Fact]
+    public void ATelegramKey_NamesItsTelegramId()
+    {
+        Assert.Equal(4242, FlowOSUser.CreateTelegramKeyedUser(4242).TelegramKeyId);
+        Assert.Null(FlowOSUser.CreateEmailKeyedUser("anna@example.com").TelegramKeyId);
+    }
 }
