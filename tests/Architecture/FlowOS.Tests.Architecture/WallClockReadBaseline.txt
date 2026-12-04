@@ -726,8 +726,8 @@ tests/Unit/FlowOS.Tests.Unit.Booking.Domain/BookingEventsPersonalDataTests.cs	4
 tests/Unit/FlowOS.Tests.Unit.Booking.Domain/BookingMovedOnlineTests.cs	1
 tests/Unit/FlowOS.Tests.Unit.Booking.Domain/BookingOnlineJoinTests.cs	7
 tests/Unit/FlowOS.Tests.Unit.Booking.Domain/BookingStudentNoteTests.cs	14
-tests/Unit/FlowOS.Tests.Unit.Booking.Domain/BookingTests.cs	89
-tests/Unit/FlowOS.Tests.Unit.Booking.Domain/WaitlistEntryTests.cs	46
+tests/Unit/FlowOS.Tests.Unit.Booking.Domain/BookingTests.cs	83
+tests/Unit/FlowOS.Tests.Unit.Booking.Domain/WaitlistEntryTests.cs	42
 tests/Unit/FlowOS.Tests.Unit.Booking.Domain/WaitlistPromotionExpiryTests.cs	5
 tests/Unit/FlowOS.Tests.Unit.BuildingBlocks.Application/ReleaseFlagRegistryTests.cs	1
 tests/Unit/FlowOS.Tests.Unit.CRM.Application/TenantWriteBasisTests.cs	1
