@@ -6,7 +6,7 @@ namespace FlowOS.Web.Account;
 // #11551 — the errand a NEW account came to the door with, kept across the name gate. The phone door replaces the return address with the gate (as it does the intent, see RegistrationIntentCookie), so a
 // recipient who registered to activate a gift ended on the disciplines gate with the link gone. Only three addresses are kept — a gift's link, a membership's purchase step (D52-X39c: «після входу — та
 // сама вкладка») and a «Шукаю» form with its chips (D52-X63g: the request is sent on return); everything else goes on from the gate as before. Not data-protected, deliberately: what is read back is judged by the same rule as what was written, so a forged value can only name one of
-// those two local pages. HttpOnly and short-lived: a gift's link is its credential.
+// those three kinds of local page. HttpOnly and short-lived: a gift's link is its credential.
 internal static class RegistrationReturnCookie
 {
     internal const string Name = "flowos_reg_return";
