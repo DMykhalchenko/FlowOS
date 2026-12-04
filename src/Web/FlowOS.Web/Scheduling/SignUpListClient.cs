@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -104,6 +106,13 @@ public sealed class SignUpListClient : ISignUpListClient
         var tenantId = new TenantId(slotTenantId);
         var crm = sp.GetRequiredService<ICrmAdminClient>();
 
+        // #12097 (D52-V2, D52-X59a) — the number on a row follows the client card's rule (HostPhoneRule), never the CRM record as such: the space's owner or administrator reads the space's rule
+        // (with Release.Account.SpaceContactSharing on, a number that came from the account shows only while the student shares it with spaces; a number the space typed itself always shows,
+        // DEC-032), the class's teacher reads the teacher's rule (DEC-391). MayView above has already proved the viewer's actor id parses.
+        var viewerActor = new PlatformActorId(Guid.Parse(viewer.FindFirst(FlowClaimTypes.PlatformActorId)!.Value));
+        var host = await sp.GetRequiredService<ISpaceAuthority>().IsOwnerOrAdminAsync(viewerActor, tenantId, cancellationToken).ConfigureAwait(false);
+        var phones = new PhoneReader(sp, sp.GetRequiredService<IReleaseFlagGate>(), viewerActor, host);
+
         var bookings = await sp.GetRequiredService<IBookingAdminClient>()
             .GetSlotBookingsAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
 
@@ -119,7 +128,7 @@ public sealed class SignUpListClient : ISignUpListClient
             if (!string.Equals(booking.Status, nameof(BookingStatus.Confirmed), StringComparison.Ordinal))
                 continue;
 
-            if (await ResolveEntryAsync(crm, tenantId, booking.ClientId, actorByClient, cancellationToken).ConfigureAwait(false) is { } entry)
+            if (await ResolveEntryAsync(crm, phones, tenantId, booking.ClientId, actorByClient, cancellationToken).ConfigureAwait(false) is { } entry)
                 signedUp.Add(entry with { BookingId = booking.Id, Source = BookingSource.Describe(booking.Attribution) });
         }
 
@@ -136,7 +145,7 @@ public sealed class SignUpListClient : ISignUpListClient
         var waitlisted = new List<SignUpEntry>();
         foreach (var entry in queued)
         {
-            if (await ResolveEntryAsync(crm, tenantId, entry.ClientId, actorByClient, cancellationToken).ConfigureAwait(false) is { } resolved)
+            if (await ResolveEntryAsync(crm, phones, tenantId, entry.ClientId, actorByClient, cancellationToken).ConfigureAwait(false) is { } resolved)
                 waitlisted.Add(resolved);
         }
 
@@ -153,19 +162,16 @@ public sealed class SignUpListClient : ISignUpListClient
 
         // #3128/#6142 — the disclosure-audit control, discharged: written by the read that returns the
         // data (Deferred Controls rule #2), once per view of THIS class's contact list that actually
-        // discloses a row — never per row, never on the refusal paths above (which all return null before
-        // here), and never on an EMPTY view either: a class nobody booked and nobody queued for discloses
-        // no one, so rule #4 ("the write goes only where data is actually returned") means no write here.
-        if (signedUp.Count > 0 || waitlisted.Count > 0)
+        // discloses a contact — never per row, never on the refusal paths above (which all return null before
+        // here), and never on a view that returns no contact either: a class nobody booked, or one whose
+        // rows all had their phone withheld and carry no e-mail (#12097), discloses no one, so rule #4
+        // ("the write goes only where data is actually returned") means no write here.
+        if (signedUp.Concat(waitlisted).Any(e => e.Phone is not null || e.Email is not null))
         {
-            var viewerActorRaw = viewer.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
-            if (Guid.TryParse(viewerActorRaw, out var viewerActorId))
-            {
-                var disclosures = sp.GetRequiredService<RecordContactDisclosureHandler>();
-                await disclosures.HandleAsync(
-                    new RecordContactDisclosureCommand(tenantId, new PlatformActorId(viewerActorId), DisclosedSubjectRef.ForScheduleSlot(slotId)),
-                    cancellationToken).ConfigureAwait(false);
-            }
+            var disclosures = sp.GetRequiredService<RecordContactDisclosureHandler>();
+            await disclosures.HandleAsync(
+                new RecordContactDisclosureCommand(tenantId, viewerActor, DisclosedSubjectRef.ForScheduleSlot(slotId)),
+                cancellationToken).ConfigureAwait(false);
         }
 
         return new SignUpListView(signedUp, waitlisted);
@@ -175,7 +181,7 @@ public sealed class SignUpListClient : ISignUpListClient
     // shape, same HasPlatformAccount rule that drives «без акаунта», same erasure exclusion. An erased
     // or missing client is skipped in both — a person who cannot be named and cannot be phoned is not a row.
     private static async Task<SignUpEntry?> ResolveEntryAsync(
-        ICrmAdminClient crm, TenantId tenantId, Guid clientId, Dictionary<Guid, Guid> actorByClient, CancellationToken cancellationToken)
+        ICrmAdminClient crm, PhoneReader phones, TenantId tenantId, Guid clientId, Dictionary<Guid, Guid> actorByClient, CancellationToken cancellationToken)
     {
         var client = await crm.GetClientAsync(tenantId, clientId, cancellationToken).ConfigureAwait(false);
         if (client is null || client.IsErased) return null;
@@ -184,9 +190,14 @@ public sealed class SignUpListClient : ISignUpListClient
         return new SignUpEntry(
             client.Id,
             $"{client.FirstName} {client.LastName}".Trim(),
-            string.IsNullOrWhiteSpace(client.Phone) ? null : client.Phone,
+            await phones.ReadAsync(client, cancellationToken).ConfigureAwait(false),
             string.IsNullOrWhiteSpace(client.Email) ? null : client.Email,
             client.LinkedActorId is not null);
+    }
+
+    private sealed record PhoneReader(IServiceProvider Sp, IReleaseFlagGate Release, PlatformActorId Viewer, bool Host)
+    {
+        public Task<string?> ReadAsync(ClientDto client, CancellationToken ct) => HostPhoneRule.ForViewerAsync(Sp, Release, client, Viewer, Host, ct);
     }
 }
 

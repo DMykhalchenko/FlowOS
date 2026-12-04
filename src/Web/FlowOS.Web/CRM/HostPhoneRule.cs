@@ -22,6 +22,13 @@ internal static class HostPhoneRule
         IServiceProvider sp, IReleaseFlagGate release, TenantId tenantId, ClientDto client, PlatformActorId viewer, CancellationToken ct)
     {
         var host = await sp.GetRequiredService<ISpaceAuthority>().IsOwnerOrAdminAsync(viewer, tenantId, ct).ConfigureAwait(false);
+        return await ForViewerAsync(sp, release, client, viewer, host, ct).ConfigureAwait(false);
+    }
+
+    // The same rule for a caller that asked «is the viewer the space's owner or administrator» once for a whole list (#12097: «Хто записався»), rather than once per row.
+    public static async Task<string?> ForViewerAsync(
+        IServiceProvider sp, IReleaseFlagGate release, ClientDto client, PlatformActorId viewer, bool host, CancellationToken ct)
+    {
         if (client.LinkedActorId is not { } linked)
             return host ? Present(client.Phone) : null;
 
