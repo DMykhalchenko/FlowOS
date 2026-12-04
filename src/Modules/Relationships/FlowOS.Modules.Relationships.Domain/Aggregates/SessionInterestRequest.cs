@@ -27,6 +27,10 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
     // the taxonomy by the command. Bounded here so a key never outgrows its column.
     public const int MaxDisciplineLength = 64;
 
+    // How long an unanswered request stays open (D52-X63a, owner 04.12): counted from when it was sent, not from its
+    // window — a request for «вівторок, вечір» is a wish the teacher may still answer after that Tuesday.
+    public static readonly TimeSpan ExpiresAfter = TimeSpan.FromDays(30);
+
     private readonly List<object> _domainEvents = [];
 
     public SessionInterestRequestId Id { get; private set; }
@@ -156,12 +160,15 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         _domainEvents.Add(new SessionInterestWithdrawn(Id, StudentId, PractitionerId, now));
     }
 
-    // Only a request whose window has actually arrived can expire — a sweep running early must not close a
-    // request the practitioner can still answer.
+    // The sweep asks this; the aggregate does not expire itself.
+    public bool IsDue(DateTimeOffset now) => Status == RequestStatus.Open && now >= RequestedAtUtc + ExpiresAfter;
+
+    // Only a request ExpiresAfter old can expire — a sweep running early must not close a request the practitioner
+    // can still answer.
     public void Expire(DateTimeOffset now)
     {
         EnsureOpen();
-        if (now < Window.StartsAt)
+        if (now < RequestedAtUtc + ExpiresAfter)
             throw new InvalidOperationException("relationships.interest_request_not_yet_expirable");
 
         Resolve(RequestStatus.Expired, now);

@@ -174,26 +174,38 @@ public sealed class SessionInterestRequestTests
     }
 
     [Fact]
-    public void Expire_FromOpenOnceWindowHasArrived_ResolvesAndRaisesEvent()
+    public void Expire_FromOpenOnceThirtyDaysHavePassed_ResolvesAndRaisesEvent()
     {
         var request = AnOpenRequest();
 
-        request.Expire(Tomorrow.StartsAt);
+        request.Expire(Now + SessionInterestRequest.ExpiresAfter);
 
         Assert.Equal(RequestStatus.Expired, request.Status);
         Assert.Single(request.DomainEvents.OfType<SessionInterestExpired>());
     }
 
     [Fact]
-    public void Expire_BeforeWindowArrives_ThrowsAndStaysOpen()
+    public void Expire_AfterTheWindowButBeforeThirtyDays_ThrowsAndStaysOpen()
     {
         var request = AnOpenRequest();
 
-        var ex = Assert.Throws<InvalidOperationException>(() => request.Expire(Tomorrow.StartsAt.AddTicks(-1)));
+        var ex = Assert.Throws<InvalidOperationException>(() => request.Expire(Now + SessionInterestRequest.ExpiresAfter - TimeSpan.FromTicks(1)));
 
         Assert.Equal("relationships.interest_request_not_yet_expirable", ex.Message);
         Assert.Equal(RequestStatus.Open, request.Status);
         Assert.Empty(request.DomainEvents.OfType<SessionInterestExpired>());
+    }
+
+    [Fact]
+    public void IsDue_OnlyForAnOpenRequestThirtyDaysOld()
+    {
+        var request = AnOpenRequest();
+
+        Assert.False(request.IsDue(Tomorrow.StartsAt.AddDays(1)));
+        Assert.True(request.IsDue(Now + SessionInterestRequest.ExpiresAfter));
+
+        request.Withdraw(Now.AddHours(1));
+        Assert.False(request.IsDue(Now + SessionInterestRequest.ExpiresAfter));
     }
 
     private static SessionInterestRequest AnAcknowledgedRequest()
@@ -288,7 +300,7 @@ public sealed class SessionInterestRequestTests
             case Transition.Acknowledge: request.Acknowledge(Now.AddHours(1)); break;
             case Transition.Decline: request.Decline(Now.AddHours(1)); break;
             case Transition.Withdraw: request.Withdraw(Now.AddHours(1)); break;
-            case Transition.Expire: request.Expire(Tomorrow.StartsAt); break;
+            case Transition.Expire: request.Expire(Now + SessionInterestRequest.ExpiresAfter); break;
         }
     }
 

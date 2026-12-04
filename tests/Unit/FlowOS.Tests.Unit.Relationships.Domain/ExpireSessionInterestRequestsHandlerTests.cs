@@ -20,17 +20,19 @@ public sealed class ExpireSessionInterestRequestsHandlerTests
 
     private ExpireSessionInterestRequestsHandler Handler() => new(_requests, NullLogger<ExpireSessionInterestRequestsHandler>.Instance);
 
-    private SessionInterestRequest Seed(TimeSpan windowFromNow)
+    // dueFromNow: when the request reaches SessionInterestRequest.ExpiresAfter, relative to Now (negative = already due).
+    // Its window is a day after it was sent, so a due request's window is long past too.
+    private SessionInterestRequest Seed(TimeSpan dueFromNow)
     {
-        var window = Now + windowFromNow;
+        var sentAt = Now + dueFromNow - SessionInterestRequest.ExpiresAfter;
         var request = SessionInterestRequest.Request(
-            _student, _practitioner, new RequestedWindow(window), SessionInterestRequest.DefaultFormat, null, null, window.AddDays(-3));
+            _student, _practitioner, new RequestedWindow(sentAt.AddDays(1)), SessionInterestRequest.DefaultFormat, null, null, sentAt);
         _requests.Seed(request);
         return request;
     }
 
     [Fact]
-    public async Task ExpiresAnOpenRequest_WhoseWindowHasPassed_AndRaisesTheEventOnce()
+    public async Task ExpiresAnOpenRequest_SentThirtyDaysAgo_AndRaisesTheEventOnce()
     {
         var past = Seed(TimeSpan.FromHours(-1));
 
@@ -43,7 +45,7 @@ public sealed class ExpireSessionInterestRequestsHandlerTests
     }
 
     [Fact]
-    public async Task LeavesAnOpenRequest_WhoseWindowIsStillAhead()
+    public async Task LeavesAnOpenRequest_NotYetThirtyDaysOld()
     {
         var future = Seed(TimeSpan.FromHours(1));
 
@@ -52,6 +54,22 @@ public sealed class ExpireSessionInterestRequestsHandlerTests
         Assert.Equal(0, expired);
         Assert.Equal(RequestStatus.Open, future.Status);
         Assert.DoesNotContain(future.DomainEvents, e => e is SessionInterestExpired);
+    }
+
+    // D52-X63a: the window is a wish, not a deadline — a request whose «вівторок, вечір» has passed is still
+    // open for the teacher to answer until it is thirty days old.
+    [Fact]
+    public async Task LeavesAnOpenRequest_WhoseWindowHasPassed_ButIsNotThirtyDaysOld()
+    {
+        var sentAt = Now.AddDays(-3);
+        var request = SessionInterestRequest.Request(
+            _student, _practitioner, new RequestedWindow(sentAt.AddDays(1)), SessionInterestRequest.DefaultFormat, null, null, sentAt);
+        _requests.Seed(request);
+
+        var expired = await Handler().HandleAsync(new ExpireSessionInterestRequestsCommand(Now), default);
+
+        Assert.Equal(0, expired);
+        Assert.Equal(RequestStatus.Open, request.Status);
     }
 
     [Fact]

@@ -54,23 +54,20 @@ public sealed class EfSessionInterestRequestRepository : ISessionInterestRequest
         return Task.CompletedTask;
     }
 
-    // Raw SQL, because RequestedWindow is stored through a value converter and defines no comparison operator
-    // EF could translate (`r.Window <= x` does not compile, `r.Window.StartsAt` does not translate). The columns
-    // are the ones SessionInterestRequestConfiguration maps; the result is still a tracked entity query, and
-    // the (status, window) read is the one ix_session_interest_requests_practitioner_status does not serve — a
+    // The (status, requested_at) read is one ix_session_interest_requests_practitioner_status does not serve — a
     // small Open-only set, so a scan of it is the right cost.
-    public async Task<IReadOnlyList<SessionInterestRequest>> GetOpenWithWindowReachedAsync(
+    public async Task<IReadOnlyList<SessionInterestRequest>> GetOpenDueAsync(
         DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
-        => await _db.SessionInterestRequests
-            .FromSqlInterpolated(
-                $"""
-                SELECT r.*, r.xmin FROM relationships.session_interest_requests AS r
-                WHERE r.status = {nameof(RequestStatus.Open)} AND r.window_starts_at <= {now}
-                ORDER BY r.window_starts_at
-                LIMIT {batchSize}
-                """)
+    {
+        var sentBy = now - SessionInterestRequest.ExpiresAfter;
+        return await _db.SessionInterestRequests
+            .Where(r => r.Status == RequestStatus.Open && r.RequestedAtUtc <= sentBy)
+            .OrderBy(r => r.RequestedAtUtc)
+            .ThenBy(r => r.Id)
+            .Take(batchSize)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+    }
 
     public async Task<bool> TrySaveConcurrentlyAsync(SessionInterestRequest request, CancellationToken cancellationToken)
     {
