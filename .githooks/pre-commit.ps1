@@ -382,7 +382,14 @@ $hasCompilable = $allStagedFiles | Where-Object { $compilableExts -contains [IO.
 # Note: `flowos diagram check` resolves the repo from the CLI config's RepoRoot, not from the
 # tree being committed — the same coupling `flowos context rebuild` below already relies on. On
 # a host whose RepoRoot points at a different checkout, this gate inspects that one.
-$stagedDomainFiles = $allStagedFiles | Where-Object { $_ -like "src/Modules/*/FlowOS.Modules.*.Domain/*.cs" }
+#
+# Since flowos-ops#3278 layer 2 a module diagram also lists its command handlers, so a staged file
+# of the module's Application project re-checks it too. A diagram also lists subscribers and callers
+# in src/Web and in other modules; those edits are not mapped to a module here, since any module
+# could be affected and a repo-global check is what the scoping above avoids.
+$stagedDomainFiles = $allStagedFiles | Where-Object {
+    $_ -like "src/Modules/*/FlowOS.Modules.*.Domain/*.cs" -or $_ -like "src/Modules/*/FlowOS.Modules.*.Application/*.cs"
+}
 # @(...) forces an array: a single staged module collapses to a scalar string, and splatting a
 # string (`@touchedModules`) would pass it character-by-character — `check C R M`, not `check CRM`.
 $touchedModules = @($stagedDomainFiles | ForEach-Object { ($_ -split '/')[2] } | Sort-Object -Unique)
