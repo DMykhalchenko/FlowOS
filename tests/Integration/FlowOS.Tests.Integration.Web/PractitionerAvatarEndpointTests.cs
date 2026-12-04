@@ -1,4 +1,6 @@
+using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Media;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -71,6 +73,36 @@ public sealed class PractitionerAvatarEndpointTests(PractitionerAvatarWebFactory
         Assert.Null(await ReadPersonAvatarAsync(actorId));
     }
 
+    // #12132 — a replaced face and a cleared one leave storage with their pointer: an unreferenced file is one no account deletion can find.
+    [Fact]
+    public async Task ReplacingThenClearingTheAvatar_DeletesEachFileItNoLongerPointsAt()
+    {
+        var actorId = await SeedPersonWithPractitionerProfileAsync();
+        using var client = _factory.CreateClient();
+
+        var first = await UploadAsync(client, actorId, [1, 1]);
+        Assert.NotNull(await ReadFileAsync(first));
+
+        var second = await UploadAsync(client, actorId, [2, 2]);
+        Assert.NotEqual(first, second);
+        Assert.Null(await ReadFileAsync(first));
+        Assert.Equal(new byte[] { 2, 2 }, (await ReadFileAsync(second))!.Bytes);
+
+        var cleared = await client.SendAsync(Send(HttpMethod.Delete, "/api/practitioner/profile/avatar", actorId));
+        Assert.Equal(HttpStatusCode.OK, cleared.StatusCode);
+        Assert.Null(await ReadFileAsync(second));
+    }
+
+    private async Task<string> UploadAsync(HttpClient client, Guid actorId, byte[] bytes)
+    {
+        var upload = await client.SendAsync(UploadAvatar(actorId, bytes));
+        Assert.Equal(HttpStatusCode.OK, upload.StatusCode);
+        return (await upload.Content.ReadFromJsonAsync<AvatarResponse>())!.AvatarRef!;
+    }
+
+    private async Task<MediaContent?> ReadFileAsync(string avatarRef) =>
+        await _factory.Services.GetRequiredService<IMediaStore>().GetAsync(MediaRef.From(avatarRef), MediaVariant.Original);
+
     // The actor is a real person now (the avatar hangs off FlowOSUser), so the identity row has to exist —
     // the practitioner profile alone is no longer enough to hold a face.
     private async Task<Guid> SeedPersonWithPractitionerProfileAsync()
@@ -78,7 +110,8 @@ public sealed class PractitionerAvatarEndpointTests(PractitionerAvatarWebFactory
         using var scope = _factory.Services.CreateScope();
 
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
-        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("teacher@flowos.local"), "teacher@flowos.local");
+        var email = $"teacher-{Guid.NewGuid():N}@flowos.local";
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
         user.EmailConfirmed = true;
         var created = await userManager.CreateAsync(user);
         Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));

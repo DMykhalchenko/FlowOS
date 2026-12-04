@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Media;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -25,8 +26,9 @@ public interface IPersonAvatarClient
     Task<IReadOnlyDictionary<Guid, string>> GetManyAsync(
         IReadOnlyCollection<PlatformActorId> actorIds, CancellationToken cancellationToken);
 
-    /// Uploads the image and points the person at it. Returns the new media ref.
-    Task<string> SetAsync(
+    /// Uploads the image and points the person at it. Returns the ref the person now has: the new one, or the stored one when a concurrent
+    /// change of the account kept the pointer from moving.
+    Task<string?> SetAsync(
         PlatformActorId actorId, string contentType, Stream stream, CancellationToken cancellationToken);
 
     Task ClearAsync(PlatformActorId actorId, CancellationToken cancellationToken);
@@ -68,15 +70,17 @@ public sealed class PersonAvatarClient : IPersonAvatarClient
             .ConfigureAwait(false);
     }
 
-    public async Task<string> SetAsync(
+    public async Task<string?> SetAsync(
         PlatformActorId actorId, string contentType, Stream stream, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 
         var users = sp.GetRequiredService<UserManager<FlowOSUser>>();
-        var user = await users.FindByIdAsync(actorId.Value.ToString()).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("user.not_found");
+        // #12132 — a tombstoned account takes no new face: the erasure skips a deleted account, so a file attached here would never leave storage.
+        var user = await users.FindByIdAsync(actorId.Value.ToString()).ConfigureAwait(false) is { IsDeleted: false } found
+            ? found
+            : throw new InvalidOperationException("user.not_found");
 
         using var buffer = new MemoryStream();
         await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
@@ -90,9 +94,17 @@ public sealed class PersonAvatarClient : IPersonAvatarClient
                 cancellationToken)
             .ConfigureAwait(false);
 
+        var previous = user.AvatarRef;
         user.SetAvatar(mediaRef.Key);
-        await users.UpdateAsync(user).ConfigureAwait(false);
+        if (!(await users.UpdateAsync(user).ConfigureAwait(false)).Succeeded)
+        {
+            // #12132 — the pointer did not move (a concurrent change of the same account): the new file is nobody's, and the face that stays is the
+            // stored one, so that is what the caller shows.
+            await DeleteReplacedAsync(sp, mediaRef.Key, cancellationToken).ConfigureAwait(false);
+            return previous;
+        }
 
+        await DeleteReplacedAsync(sp, previous, cancellationToken).ConfigureAwait(false);
         return mediaRef.Key;
     }
 
@@ -105,8 +117,29 @@ public sealed class PersonAvatarClient : IPersonAvatarClient
         var user = await users.FindByIdAsync(actorId.Value.ToString()).ConfigureAwait(false);
         if (user is null) return;
 
+        var previous = user.AvatarRef;
         user.ClearAvatar();
-        await users.UpdateAsync(user).ConfigureAwait(false);
+        if ((await users.UpdateAsync(user).ConfigureAwait(false)).Succeeded)
+            await DeleteReplacedAsync(sp, previous, cancellationToken).ConfigureAwait(false);
+    }
+
+    // #12132 — a replaced or cleared face is deleted from storage once nothing points at it any more. Before this every earlier avatar stayed
+    // in the store unreferenced, and the account deletion (PlatformAccountErasureHandler) could not reach a file no record names. Deleted after
+    // the pointer moved, and only when the update succeeded. Best-effort: the change is already saved, so a storage failure is logged and
+    // leaves an orphan rather than failing a change the person can see took effect.
+    private static async Task DeleteReplacedAsync(IServiceProvider sp, string? previous, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(previous))
+            return;
+
+        try
+        {
+            await sp.GetRequiredService<IMediaStore>().DeleteAsync(MediaRef.From(previous), cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            sp.GetRequiredService<ILogger<PersonAvatarClient>>().LogWarning(ex, "Replaced avatar file {MediaRef} was not deleted", previous);
+        }
     }
 
     private static async Task<FlowOSUser?> FindAsync(IServiceProvider sp, PlatformActorId actorId)

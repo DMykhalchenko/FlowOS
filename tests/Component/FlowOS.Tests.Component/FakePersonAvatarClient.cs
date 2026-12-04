@@ -21,10 +21,10 @@ internal sealed class FakePersonAvatarClient(IReadOnlyDictionary<Guid, string>? 
     public string? LastSetContentType { get; private set; }
     public int ClearCalls { get; private set; }
 
-    public Task<string> SetAsync(PlatformActorId actorId, string contentType, Stream stream, CancellationToken cancellationToken)
+    public Task<string?> SetAsync(PlatformActorId actorId, string contentType, Stream stream, CancellationToken cancellationToken)
     {
         LastSetContentType = contentType;
-        return Task.FromResult("avatar-new");
+        return Task.FromResult<string?>("avatar-new");
     }
 
     public Task ClearAsync(PlatformActorId actorId, CancellationToken cancellationToken)
