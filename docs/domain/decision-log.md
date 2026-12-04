@@ -12585,7 +12585,7 @@ broken one (#4788).
      The key is fixed at birth and changes only by the existing phone-change path (DEC-116). It is still unique (`NormalizedUserName`), and a key of one kind can never be read as another: an e-mail key is the address, a Telegram key carries a `tg:` prefix, and a phone key is the E.164 number.
   2. **No sign-in way requires a phone to create an account.**
      - Google creates the account straight from its callback, keyed by the address Google sends, with `EmailConfirmed = true`.
-     - Facebook does the same when it gives an address. Without one, it still asks for an e-mail, never a phone.
+     - Facebook does the same when it gives an address. What Facebook does without one is open (see *Not decided here*); it never asks for a phone.
      - Telegram creates the account keyed by the Telegram id, without asking for the contact.
      - The phone door is unchanged and still creates a phone-keyed account.
 
@@ -12595,11 +12595,15 @@ broken one (#4788).
      - an account already confirmed for that address signs in instead, as Google does for an existing address today (#5191 still refuses an unproven one);
      - an account already bound to that Telegram id signs in instead.
 
-     A person adds more ways of signing in to the same account themselves, in «Профіль → Безпека» (as the `SignInMore` board promises). A phone added there is confirmed and stored on the account, and the phone door finds the account by it, so a later phone sign-in does not make a second account. Rare duplicates (two births before the person linked them) are merged by the operator (`MergeAccountsHandler`). There is no «увійти й обʼєднати» step.
+     A person adds more ways of signing in to the same account themselves, in «Профіль → Безпека» (as the `SignInMore` board promises). A phone added there is confirmed by code and stored on the account, and the phone door finds the account by it, so a later phone sign-in does not make a second account. A phone that is already another account's key, or already confirmed on another account, is refused there with «Цей номер належить іншому акаунту.» (the copy booking uses today); nothing is moved between the accounts, and the operator merges them if the person asks. Rare duplicates (two births before the person linked them) are merged by the operator (`MergeAccountsHandler`). There is no «увійти й обʼєднати» step.
   5. **Booking does not change** (D52-X63h item 2). The phone at booking stays an optional, unconfirmed contact for the space, as today. Nothing in booking starts requiring a phone because an account has none.
   6. **Notifications need no phone.** In-app is always reachable, e-mail when confirmed, Telegram when bound (`AccountChannels`), so a phone-less account is reachable through the way it signed in by. There is no SMS notification channel to lose.
   7. **Behind the default-off release flag `Release.Account.KeyWithoutPhone`.** While it is off, every path behaves as today.
-- Not decided here: e-mail + password registration (it does not exist today, `/account/register` redirects to sign-in); whether Telegram may still OFFER to share the contact; a self-service merge.
+- Not decided here, for the owner:
+  - **E-mail and the passkey on the «Шукаю» sheet.** Both rows are offered under «Інші способи», but neither creates an account today. There is no e-mail + password registration (`/account/register` redirects to sign-in), and a passkey only signs in to an existing account. So for a NEW person those two rows lead to a sign-in they cannot complete. Either e-mail registration is built (a confirmed-address key, item 1), or for a guest the sheet keeps the two rows for people who already have an account and says so.
+  - **Facebook without an address**: ask for an e-mail (the confirmed-e-mail key) or refuse with a note to use another way.
+  - Whether Telegram may still OFFER to share the contact.
+  - A self-service merge.
 - Consequences: a stack of layers under #12166, decided up front:
   1. this entry;
   2. the domain births:
