@@ -10007,7 +10007,7 @@
     <value>Інші способи</value>
   </data>
   <data name="SignInWays.OthersHint" xml:space="preserve">
-    <value>Facebook, e-mail, ключ доступу</value>
+    <value>Facebook, ключ доступу</value>
   </data>
   <data name="Seek.Sent.Manage" xml:space="preserve">
     <value>Змінити чи скасувати запит — у застосунку: Меню → Навчання</value>

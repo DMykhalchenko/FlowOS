@@ -10004,7 +10004,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Other ways</value>
   </data>
   <data name="SignInWays.OthersHint" xml:space="preserve">
-    <value>Facebook, e-mail, passkey</value>
+    <value>Facebook, passkey</value>
   </data>
   <data name="Seek.Sent.Manage" xml:space="preserve">
     <value>To change or cancel the request — in the app: Menu → Learning</value>
