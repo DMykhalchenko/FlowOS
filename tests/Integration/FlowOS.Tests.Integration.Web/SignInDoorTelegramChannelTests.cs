@@ -532,7 +532,11 @@ public sealed class InMemoryPlatformTelegramBindingRepository : IPlatformTelegra
     public Task<bool> HasActiveBindingAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
         Task.FromResult(_bindings.Any(b => b.ActorId == actorId && b.IsActive));
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    /// Review of #12176 — a store that fails to save, so a test can reach the half-made birth the registration must undo.
+    public bool FailSaves { get; set; }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) =>
+        FailSaves ? throw new InvalidOperationException("test.binding_save_failed") : Task.CompletedTask;
 }
 
 /// Like <c>CapturingSmsSender</c>, but able to say it is NOT configured — the state every stand is
