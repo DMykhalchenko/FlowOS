@@ -9854,7 +9854,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Tell us — we'll build the schedule together. When a class that suits you appears, we'll let you know.</value>
   </data>
   <data name="Seek.LedeTeacher" xml:space="preserve">
-    <value>Tell the teacher which classes suit you. When such a class appears, we'll let you know.</value>
+    <value>{0} will see your request and decide whether and when to hold such a class. If one appears, we'll let you know.</value>
   </data>
   <data name="Seek.What" xml:space="preserve">
     <value>What</value>
@@ -9941,7 +9941,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>The space and teachers see only how many people want such a class — not your name or phone. The request is valid for 30 days.</value>
   </data>
   <data name="Seek.PrivacyTeacher" xml:space="preserve">
-    <value>The teacher will see your request and your name, but not your phone. The request is valid for 30 days.</value>
+    <value>{0} will see your request and your name. The request is valid for 30 days.</value>
   </data>
   <data name="Seek.Send" xml:space="preserve">
     <value>Send request</value>
@@ -9950,7 +9950,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Space schedule</value>
   </data>
   <data name="Seek.TeacherSchedule" xml:space="preserve">
-    <value>Teacher's profile</value>
+    <value>Teacher's schedule</value>
   </data>
   <data name="Seek.Sent.Title" xml:space="preserve">
     <value>Request sent</value>
@@ -9966,6 +9966,24 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Seek.Sent.Copied" xml:space="preserve">
     <value>Link copied.</value>
+  </data>
+  <data name="Seek.TitleTeacher" xml:space="preserve">
+    <value>Which class would you like?</value>
+  </data>
+  <data name="Seek.TeacherProfile" xml:space="preserve">
+    <value>Teacher's profile</value>
+  </data>
+  <data name="Seek.To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Seek.Where.Online" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="Seek.Sent.LedeTeacher" xml:space="preserve">
+    <value>{0} will see it. If such a class appears, we'll let you know. The request is valid until {1}.</value>
+  </data>
+  <data name="Seek.Sent.ManageTeacher" xml:space="preserve">
+    <value>To change or cancel the request — in the app: Menu → Learning → My requests</value>
   </data>
   <data name="Seek.Sent.Manage" xml:space="preserve">
     <value>To change or cancel the request — in the app: Menu → Learning</value>

@@ -196,15 +196,78 @@ public sealed class SeekFormPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TeacherLink_NamesTheTeacher_AndSaysTheTeacherSeesTheName()
+    public void TeacherLink_FollowsSeekFormTeacher_TheHeadSaysWhatTheyTeach_AndTheCopyNamesThem()
     {
         FlagOn();
         var cut = RenderAt("/p/maria/шукаю");
 
         Assert.Equal("Марія Бондар", cut.Find(".skf-who-name").TextContent);
-        Assert.Contains("The teacher will see your request and your name", cut.Find(".skf-consent").TextContent);
+        Assert.Equal("Instructor · інь-йога, хатха", cut.Find(".skf-who-area").TextContent);
+        Assert.Equal("Teacher's profile ›", cut.Find(".skf-head-link").TextContent);
+        Assert.Equal("/p/dykhannia", cut.Find(".skf-head-link").GetAttribute("href"));
+        Assert.Equal("Which class would you like?", cut.Find(".skf-title").TextContent);
+        Assert.StartsWith("Марія Бондар will see your request and decide", cut.Find(".skf-lede").TextContent);
+        Assert.Contains("Марія Бондар will see your request and your name.", cut.Find(".skf-consent").TextContent);
+        Assert.Equal("Teacher's schedule ›", cut.Find(".skf-link").TextContent);
         Assert.Equal(1, _client.TeacherLookups);
-        Assert.Contains(cut.FindAll("a"), a => a.GetAttribute("href") == "/p/dykhannia");
+    }
+
+    [Fact]
+    public void SpaceLink_HasNoTeacherProfileLinkInTheHead()
+    {
+        FlagOn();
+
+        Assert.Empty(RenderAt("/s/dykhannia/шукаю").FindAll(".skf-head-link"));
+    }
+
+    [Fact]
+    public void TeacherSent_OnlineRequest_SaysToWhom_AndWhereIsOnline_WithOneKeyAndNoShare()
+    {
+        FlagOn();
+        SignedIn();
+        _client.SentView = new SeekFormSent(new SeekFormState("Yin Yoga", SessionFormat.Online, SeekDays.Saturday, PartsOfDay.Morning, null),
+            new DateTimeOffset(2099, 1, 3, 12, 0, 0, TimeSpan.Zero));
+        var cut = RenderAt($"/p/maria/шукаю?sent={Guid.NewGuid()}");
+
+        var facts = cut.FindAll(".skf-fact").Select(f => f.TextContent).ToList();
+        Assert.Equal("ToМарія Бондар", facts[0]);
+        Assert.Contains("Whereonline", facts);
+        Assert.StartsWith("Марія Бондар will see it.", cut.Find(".skf-lede").TextContent);
+        var key = Assert.Single(cut.FindAll(".skf-key"));
+        Assert.Equal("Teacher's schedule", key.TextContent);
+        Assert.Equal("/p/dykhannia", key.GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".skf-note"));
+        Assert.EndsWith("My requests", cut.Find(".skf-foot").TextContent);
+    }
+
+    [Fact]
+    public void TeacherSent_InPerson_HasNoWhereRow_TheTeacherDecidesThePlace()
+    {
+        FlagOn();
+        SignedIn();
+        _client.SentView = new SeekFormSent(new SeekFormState(null, SessionFormat.Group, SeekDays.Monday, PartsOfDay.Evening, null),
+            new DateTimeOffset(2099, 1, 3, 12, 0, 0, TimeSpan.Zero));
+        var cut = RenderAt($"/p/maria/шукаю?sent={Guid.NewGuid()}");
+
+        var facts = cut.FindAll(".skf-fact").Select(f => f.TextContent).ToList();
+        Assert.Contains("ToМарія Бондар", facts);
+        Assert.DoesNotContain(facts, f => f.StartsWith("Where", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void SpaceSent_OnlineRequest_SaysOnline_NotTheSpacesName()
+    {
+        FlagOn();
+        SignedIn();
+        _client.SentView = new SeekFormSent(new SeekFormState(null, SessionFormat.Online, SeekDays.Monday, PartsOfDay.Evening, null),
+            new DateTimeOffset(2099, 1, 3, 12, 0, 0, TimeSpan.Zero));
+        var cut = RenderAt($"/s/dykhannia/шукаю?sent={Guid.NewGuid()}");
+
+        var facts = cut.FindAll(".skf-fact").Select(f => f.TextContent).ToList();
+        Assert.Contains("Whereonline", facts);
+        Assert.DoesNotContain("WhereПростір Дихання", facts);
+        Assert.DoesNotContain(facts, f => f.StartsWith("To", StringComparison.Ordinal));
+        Assert.NotEmpty(cut.FindAll(".skf-note"));
     }
 
     private sealed class FakeSeekClient : ISeekFormClient
@@ -231,7 +294,7 @@ public sealed class SeekFormPageTests : FlowOSTestContext
             TeacherLookups++;
             return Task.FromResult<SeekFormTarget?>(new SeekFormTarget(
                 SeekTargetKind.Teacher, slug, "Марія Бондар", "Київ", null, null, new PlatformActorId(Guid.NewGuid()), null,
-                [new SeekDisciplineChip("Yin Yoga", "Інь-йога")]));
+                [new SeekDisciplineChip("Yin Yoga", "Інь-йога"), new SeekDisciplineChip("Hatha", "Хатха")]));
         }
 
         public Task<Guid> SendAsync(PlatformActorId student, SeekFormTarget target, SeekFormState state, CancellationToken cancellationToken)

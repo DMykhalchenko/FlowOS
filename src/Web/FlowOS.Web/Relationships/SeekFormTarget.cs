@@ -8,7 +8,7 @@ namespace FlowOS.Web.Relationships;
 /// <summary>
 /// The space or teacher a «Шукаю» form belongs to (board SeekForm): the head of the page, the chips of «Що», and what the request
 /// carries — a space's link gives the space as the hint and its city and district as the place (the form has no «Де», the space is
-/// it); a teacher's link gives the teacher as the addressee.
+/// it); a teacher's link gives the teacher as the addressee, and no area line (board SeekFormTeacher heads it with what they teach).
 /// </summary>
 internal sealed record SeekFormTarget(
     SeekTargetKind Kind,
