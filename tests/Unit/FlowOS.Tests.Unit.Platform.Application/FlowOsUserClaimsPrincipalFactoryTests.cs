@@ -17,6 +17,7 @@ public sealed class FlowOsUserClaimsPrincipalFactoryTests
 {
     private const string ReviewExemption = "review_exemption";
     private const string PhoneConfirmed = "phone_confirmed";
+    private const string KeyConfirmed = "account_key_confirmed";
 
     private static readonly DateTimeOffset Now = new(2026, 11, 12, 12, 0, 0, TimeSpan.Zero);
 
@@ -46,6 +47,7 @@ public sealed class FlowOsUserClaimsPrincipalFactoryTests
         {
             gate = Substitute.For<IReleaseFlagGate>();
             gate.IsEnabled(ReleaseFlags.AccountReviewAccount).Returns(on);
+            gate.IsEnabled(ReleaseFlags.AccountKeyWithoutPhone).Returns(on);
         }
 
         var factory = new FlowOsUserClaimsPrincipalFactory(users, roles, Options.Create(new IdentityOptions()), gate, new FixedClock(now));
@@ -112,5 +114,72 @@ public sealed class FlowOsUserClaimsPrincipalFactoryTests
         var principal = await Principal(user, flagOn: true, Now);
 
         Assert.False(principal.HasClaim(c => c.Type == ReviewExemption));
+    }
+
+    // DEC-432 — an account keyed by its confirmed e-mail or its Telegram id passes the hard gate by its own claim,
+    // and only while Release.Account.KeyWithoutPhone is on; the claim is never lent as phone_confirmed.
+    [Fact]
+    public async Task AnEmailKeyedAccount_WithTheFlagOn_GetsTheKeyConfirmedClaim_AndNoPhoneConfirmed()
+    {
+        var principal = await Principal(FlowOSUser.CreateEmailKeyedUser("anna@example.com"), flagOn: true, Now);
+
+        Assert.True(principal.HasClaim(KeyConfirmed, "true"));
+        Assert.False(principal.HasClaim(c => c.Type == PhoneConfirmed));
+    }
+
+    [Fact]
+    public async Task ATelegramKeyedAccount_WithTheFlagOn_GetsTheKeyConfirmedClaim()
+    {
+        var principal = await Principal(FlowOSUser.CreateTelegramKeyedUser(4242), flagOn: true, Now);
+
+        Assert.True(principal.HasClaim(KeyConfirmed, "true"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task WithTheFlagOffOrNoGate_ANewKeyGetsNoKeyConfirmedClaim(bool? flagOn)
+    {
+        var email = await Principal(FlowOSUser.CreateEmailKeyedUser("anna@example.com"), flagOn, Now);
+        var telegram = await Principal(FlowOSUser.CreateTelegramKeyedUser(4242), flagOn, Now);
+
+        Assert.False(email.HasClaim(c => c.Type == KeyConfirmed));
+        Assert.False(telegram.HasClaim(c => c.Type == KeyConfirmed));
+    }
+
+    [Fact]
+    public async Task APhoneKeyedAccount_NeverGetsTheKeyConfirmedClaim()
+    {
+        var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380501234567"));
+        user.PhoneNumberConfirmed = true;
+
+        var principal = await Principal(user, flagOn: true, Now);
+
+        Assert.False(principal.HasClaim(c => c.Type == KeyConfirmed));
+        Assert.True(principal.HasClaim(PhoneConfirmed, "true"));
+    }
+
+    [Fact]
+    public async Task AnEmailKeyWhoseAddressIsNotConfirmed_GetsNoKeyConfirmedClaim()
+    {
+        var user = FlowOSUser.CreateEmailKeyedUser("anna@example.com");
+        user.EmailConfirmed = false;
+
+        var principal = await Principal(user, flagOn: true, Now);
+
+        Assert.False(principal.HasClaim(c => c.Type == KeyConfirmed));
+    }
+
+    [Fact]
+    public async Task AReviewAccount_IsNeverReleasedByTheKeyConfirmedClaim()
+    {
+        var user = FlowOSUser.CreateReviewAccount("reviewer@example.com");
+        user.EmailConfirmed = true;
+        user.PasswordHash = "hashed-password";
+        user.MarkAsReviewAccount(Now.AddDays(-1), Now.AddDays(10));
+
+        var principal = await Principal(user, flagOn: true, Now);
+
+        Assert.False(principal.HasClaim(c => c.Type == KeyConfirmed));
     }
 }

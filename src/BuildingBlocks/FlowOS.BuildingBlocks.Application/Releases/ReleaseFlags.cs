@@ -373,5 +373,13 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "«Шукаю» kind 1 (#12147, D52-X63): the public form, «Мої запити», the public «Попит» and the match notice. Dark in production until the whole path is walked on staging; then the flag goes.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek];
+    /// <summary>DEC-432 (#12166, D52-X63h/X63i): an account may be born keyed by a confirmed e-mail (Google, Facebook) or a Telegram id, with no phone, and the shell's hard gate
+    /// holds only an account with no confirmed key. Built as a stack of layers; with the flag off every door creates a phone-keyed account and the gate asks for a phone, as before.</summary>
+    public static readonly ReleaseFlag AccountKeyWithoutPhone = new(
+        name: "Release.Account.KeyWithoutPhone",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "Accounts without a phone (#12166, DEC-432): e-mail and Telegram keys, and the hard gate on any confirmed key. Dark in production until the new births are walked on staging; then the flag goes.");
+
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, AccountKeyWithoutPhone];
 }

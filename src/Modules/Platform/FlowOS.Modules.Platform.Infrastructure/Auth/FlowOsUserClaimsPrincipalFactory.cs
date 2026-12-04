@@ -21,6 +21,9 @@ internal sealed class FlowOsUserClaimsPrincipalFactory
     // #10222 / DEC-401 — mirrors FlowOS.Web.Components.FlowClaimTypes.ReviewExemption.
     private const string ReviewExemptionClaimType = "review_exemption";
 
+    // DEC-432 / #12166 — mirrors FlowOS.Web.Components.FlowClaimTypes.AccountKeyConfirmed.
+    private const string AccountKeyConfirmedClaimType = "account_key_confirmed";
+
     private readonly IReleaseFlagGate? _releaseFlags;
     private readonly TimeProvider _clock;
 
@@ -70,6 +73,12 @@ internal sealed class FlowOsUserClaimsPrincipalFactory
         // exemption is in force now, so a lapse, a revoke or the flag going off all err toward holding.
         if (_releaseFlags?.IsEnabled(ReleaseFlags.AccountReviewAccount) == true && user.HoldsReviewExemption(_clock.GetUtcNow()))
             identity.AddClaim(new Claim(ReviewExemptionClaimType, "true"));
+
+        // DEC-432 / #12166 — a DISTINCT claim again, never phone_confirmed: an e-mail- or Telegram-keyed account has no number to have proved. Only for a
+        // key that is not a phone (a phone key keeps the claim above as its only pass), only while the flag is on, and only when the key is confirmed —
+        // absent-means-gated, as for the other two.
+        if (_releaseFlags?.IsEnabled(ReleaseFlags.AccountKeyWithoutPhone) == true && user.KeyKind is not AccountKeyKind.Phone && user.HoldsConfirmedKey)
+            identity.AddClaim(new Claim(AccountKeyConfirmedClaimType, "true"));
 
         return identity;
     }
