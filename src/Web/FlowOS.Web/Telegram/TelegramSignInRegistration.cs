@@ -257,25 +257,34 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
             return TelegramSignInOutcome.NotARegistration;
         }
 
-        // No name comes with the update (TelegramUpdate carries none, and Telegram's name is theirs to give): a placeholder until the new-account
-        // name gate, which the browser's completion sends a Telegram-keyed newcomer to.
-        await AccountEndpoints.ProvisionStudentForNewUserAsync(
-            user, _placeholderName, _userManager, _roleManager, _activateStudent, cancellationToken)
-            .ConfigureAwait(false);
-
         var actorId = PlatformActorId.From(user.Id);
         var now = _clock.GetUtcNow();
+        try
+        {
+            // No name comes with the update (TelegramUpdate carries none, and Telegram's name is theirs to give): a placeholder until the
+            // new-account name gate, which the browser's completion sends a Telegram-keyed newcomer to.
+            await AccountEndpoints.ProvisionStudentForNewUserAsync(
+                user, _placeholderName, _userManager, _roleManager, _activateStudent, cancellationToken)
+                .ConfigureAwait(false);
+
+            // Activated at once: the person has just typed, in this Telegram chat, the number shown on the screen that asked for the sign-in.
+            var binding = PlatformTelegramBinding.Issue(actorId, PlatformTelegramBinding.NewCode(), now);
+            binding.Activate(telegramUserId, chatId, now);
+            await _bindings.AddAsync(binding, cancellationToken).ConfigureAwait(false);
+            await _bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            // Review of #12176 — an account keyed by this id with no binding is one nobody can reach (a second attempt is refused as a key with
+            // no binding), so a half-made birth is undone, as the e-mail birth undoes one whose provider login does not attach.
+            _logger.LogError(ex, "A Telegram-keyed birth for {TelegramUserId} failed after the account was created; undoing it", telegramUserId);
+            await _userManager.DeleteAsync(user).ConfigureAwait(false);
+            return TelegramSignInOutcome.NotARegistration;
+        }
+
         _welcome.QueueStudent(actorId, personsOwnRequest: false);
-
-        // Activated at once: the person has just typed, in this Telegram chat, the number shown on the screen that asked for the sign-in.
-        var binding = PlatformTelegramBinding.Issue(actorId, PlatformTelegramBinding.NewCode(), now);
-        binding.Activate(telegramUserId, chatId, now);
-        await _bindings.AddAsync(binding, cancellationToken).ConfigureAwait(false);
-
         code.Resolve(now);
         code.MarkAsNewAccountRegistration();
-
-        await _bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return TelegramSignInOutcome.Completed;
     }
