@@ -4,10 +4,13 @@ using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Relationships;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
@@ -26,6 +29,8 @@ public sealed class SeekFormClientTests
 
     private readonly ISessionInterestRequestRepository _requests = Substitute.For<ISessionInterestRequestRepository>();
     private readonly List<SessionInterestRequest> _added = [];
+    private readonly ITenantRepository _tenants = Substitute.For<ITenantRepository>();
+    private readonly IWithheldTenants _withheld = Substitute.For<IWithheldTenants>();
 
     public SeekFormClientTests()
     {
@@ -50,6 +55,9 @@ public sealed class SeekFormClientTests
             .AddSingleton(Substitute.For<IPractitionerExistenceProbe>())
             .AddSingleton(taxonomy)
             .AddSingleton(cities)
+            .AddSingleton(_tenants)
+            .AddSingleton(_withheld)
+            .AddSingleton(Substitute.For<ITenantTaughtDisciplinesReader>())
             .AddSingleton<TimeProvider>(new FixedClock(Now))
             .AddScoped<SeekSessionHandler>()
             .BuildServiceProvider();
@@ -101,6 +109,39 @@ public sealed class SeekFormClientTests
         Assert.Equal(SeekDays.Monday, own.State.Days);
         Assert.Equal(request.ExpiresAtUtc, own.ExpiresAtUtc);
         Assert.Null(other);
+    }
+
+    private Tenant SpaceAt(string slug)
+    {
+        var tenant = Tenant.Create(new TenantId(Guid.NewGuid()), "Простір Дихання", slug);
+        _tenants.FindBySlugAsync(slug, Arg.Any<CancellationToken>()).Returns(tenant);
+        return tenant;
+    }
+
+    // Review of #12161: the form of a space exists only where its other deeper addresses do (PublicSurfaceExistenceMiddleware); the door reads through here too.
+    [Fact]
+    public async Task FindSpace_AnActiveSpace_HasAForm()
+    {
+        SpaceAt("dykhannia");
+
+        Assert.NotNull(await Client().FindSpaceAsync("dykhannia", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task FindSpace_ASuspendedSpace_HasNoForm()
+    {
+        SpaceAt("dykhannia").Suspend("operator", "unpaid platform invoice", Now);
+
+        Assert.Null(await Client().FindSpaceAsync("dykhannia", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task FindSpace_AWithheldReviewSpace_HasNoForm()
+    {
+        var tenant = SpaceAt("review");
+        _withheld.IsWithheldAsync(tenant.Id, Arg.Any<CancellationToken>()).Returns(true);
+
+        Assert.Null(await Client().FindSpaceAsync("review", CancellationToken.None));
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

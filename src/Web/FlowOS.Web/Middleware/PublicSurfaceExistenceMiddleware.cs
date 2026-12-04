@@ -64,6 +64,14 @@ internal sealed class PublicSurfaceExistenceMiddleware
     private static readonly Regex StudioShopRoute =
         new(@"^/s/(?<slug>[^/]+)/shop/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    // #12147 layer 3 — the «Шукаю» form of a space and of a teacher (D52-X63). Dark behind its release flag, and otherwise there only where the
+    // space's deeper addresses are (Active, not withheld) or the teacher's page is (Active, not hidden everywhere).
+    private static readonly Regex StudioSeekRoute =
+        new($@"^/s/(?<slug>[^/]+)/{Regex.Escape(FlowOS.Web.Relationships.SeekRoutes.Segment)}/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex PractitionerSeekRoute =
+        new($@"^/p/(?<slug>[^/]+)/{Regex.Escape(FlowOS.Web.Relationships.SeekRoutes.Segment)}/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     private static readonly Regex StudioHomeRoute =
         new(@"^/s/(?<slug>[^/]+)/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -188,6 +196,18 @@ internal sealed class PublicSurfaceExistenceMiddleware
             return;
         }
 
+        // The flag is read from the request's services: a test that builds this middleware without one reads it as off.
+        if (StudioSeekRoute.IsMatch(path) || PractitionerSeekRoute.IsMatch(path))
+        {
+            var flags = context.RequestServices?.GetService(typeof(FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate))
+                as FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate;
+            if (flags?.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek) != true)
+            {
+                await PublicNotFoundResponse.WriteAsync(context, localizer).ConfigureAwait(false);
+                return;
+            }
+        }
+
         var (exists, subject) = await ResolveAsync(path, tenants, withheldTenants, practitioners, contentPages, platformContentPages, help, hiddenActors, () => ViewerActorAsync(context), context.RequestAborted)
             .ConfigureAwait(false);
 
@@ -291,6 +311,7 @@ internal sealed class PublicSurfaceExistenceMiddleware
 
         var studioMatch = StudioClassesRoute.Match(path) is { Success: true } classes ? classes
             : StudioShopRoute.Match(path) is { Success: true } shop ? shop
+            : StudioSeekRoute.Match(path) is { Success: true } seek ? seek
             : StudioHomeRoute.Match(path);
         if (studioMatch.Success)
         {
@@ -304,7 +325,8 @@ internal sealed class PublicSurfaceExistenceMiddleware
             if (tenant is not { Status: TenantStatus.Active })
                 return (false, null);
 
-            var studioSubject = new IndexSubject(tenant.Id.Value, null, null);
+            // The form is not a page a search result shows: it carries no index subject.
+            var studioSubject = StudioSeekRoute.IsMatch(path) ? null : new IndexSubject(tenant.Id.Value, null, null);
 
             // DEC-401 / #10222 — a review account's studio does not exist for anybody but that account itself: the
             // reviewer signs in and reaches it, an anonymous visitor or a crawler gets the same 404 as for a slug
@@ -338,6 +360,16 @@ internal sealed class PublicSurfaceExistenceMiddleware
             var page = await platformContentPages.GetPublishedPageAsync(
                 profile.ActorId, practitionerPageMatch.Groups["page"].Value, cancellationToken).ConfigureAwait(false);
             return (page is not null, null);
+        }
+
+        if (PractitionerSeekRoute.Match(path) is { Success: true } seekMatch)
+        {
+            if (!PractitionerSlug.TryFrom(seekMatch.Groups["slug"].Value, out var seekSlug))
+                return (false, null);
+
+            var teacher = await practitioners.FindBySlugAsync(seekSlug, cancellationToken).ConfigureAwait(false);
+            return (teacher is { Status: PractitionerStatus.Active }
+                && !await HiddenEverywhereAsync(hiddenActors, teacher.ActorId, cancellationToken).ConfigureAwait(false), null);
         }
 
         var practitionerMatch = PractitionerProfileRoute.Match(path);

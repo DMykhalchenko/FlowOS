@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
@@ -30,7 +31,10 @@ internal sealed class SeekFormClient : ISeekFormClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var tenant = await scope.ServiceProvider.GetRequiredService<ITenantRepository>().FindBySlugAsync(slug, cancellationToken).ConfigureAwait(false);
-        if (tenant is null)
+        // Review of #12161: only an Active space that is not a withheld review account (DEC-401) has a form, as with its other deeper addresses
+        // (PublicSurfaceExistenceMiddleware). The guest door re-reads through here, so it refuses the same spaces.
+        if (tenant is not { Status: TenantStatus.Active }
+            || await scope.ServiceProvider.GetRequiredService<IWithheldTenants>().IsWithheldAsync(tenant.Id, cancellationToken).ConfigureAwait(false))
             return null;
 
         var taught = await scope.ServiceProvider.GetRequiredService<ITenantTaughtDisciplinesReader>().GetAsync(tenant.Id, cancellationToken).ConfigureAwait(false);
