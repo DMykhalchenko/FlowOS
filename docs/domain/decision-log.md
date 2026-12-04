@@ -12562,3 +12562,54 @@ broken one (#4788).
   - **Telegram.** `PlatformTelegramBinding` and `TelegramIdentityBinding` are deleted at once, ids and display name included.
   - **Practitioner profile.** The profile is Deleted at once. Everything the person wrote about themselves is erased with the name, and the photo files are deleted from storage. An own discipline name used by another teacher's class stays on that class without an author or credentials. The address is freed through the reserved tombstone `deleted-<id>`, and the public page answers «not found».
 - Consequences: delivered as a stack of four layers of #12080 (Telegram, gifts, profile, this record); the table is in `docs/architecture/data-retention.md` → *Account deletion — gifts, Telegram, the practitioner profile*. The account avatar file is a separate bug (#12132). The erased recipient word is Ukrainian in every interface language, as `StudentProfile.ErasedDisplayName` is.
+
+## DEC-432
+- Title: An account's key may be its phone, a confirmed e-mail or a Telegram id — no sign-in way requires a phone to create an account (#12166, D52-X63h)
+- Status: **PROPOSED** — the owner's ruling of 2026-12-04 (relayed by Danylo, 16:52, after the code check on #12166); ratified by the owner's approving review of the PR that adds this entry.
+- Priority: P1
+- Owner: Danylo
+- Related: #12166, #12147, D52-X63g, D52-X63h, DEC-116, DEC-126, DEC-401, #4821, #5191, D52-V2b
+- Supersedes: DEC-116 rulings 1, 4 and 5 for account **creation** (the key is no longer always the phone; e-mail, Google and Meta are no longer only reserve doors into an existing account). The rest of DEC-116 stands, including its invariant: a reserve sign-in never changes the account's phone.
+- Context: D52-X63g lets a «Шукаю» guest sign in by any way, and its sheet says «Номер телефону не обовʼязковий». The code check on #12166 (comment 7414731299) found that this is false for a NEW account:
+  - Every account is born keyed by its phone (`FlowOSUser.CreatePlatformUser(AccountPhoneKey)`, `UserName = phone`).
+  - Google and Facebook route a new person to `/account/complete-phone-signup` (#4821), which creates the account only after an SMS code.
+  - Telegram creates the account from the contact the person shares.
+  - Once the platform bot is configured, the shell's hard gate (`MainLayout`, the `phone_confirmed` claim) holds every signed-in user without a confirmed phone on Settings → Security.
+  - The only account without a phone today is DEC-401's review account, keyed by e-mail.
+- Decision:
+  1. **Three kinds of account key.** An account is born keyed by ONE of:
+     - its phone, as today;
+     - a confirmed e-mail: from Google, or from Facebook when it gives an address;
+     - its Telegram id: from the platform bot's sign-in.
+
+     The key is fixed at birth and changes only by the existing phone-change path (DEC-116). It is still unique (`NormalizedUserName`), and a key of one kind can never be read as another: an e-mail key is the address, a Telegram key carries a `tg:` prefix, and a phone key is the E.164 number.
+  2. **No sign-in way requires a phone to create an account.**
+     - Google creates the account straight from its callback, keyed by the address Google sends, with `EmailConfirmed = true`.
+     - Facebook does the same when it gives an address. Without one, it still asks for an e-mail, never a phone.
+     - Telegram creates the account keyed by the Telegram id, without asking for the contact.
+     - The phone door is unchanged and still creates a phone-keyed account.
+
+     `/account/complete-phone-signup` leaves the new-account path; this cancels the account-creation half of #4821.
+  3. **The hard gate holds an account without ANY confirmed key**, not an account without a phone. A confirmed phone, a confirmed e-mail key, or a Telegram key with its active binding passes. The review account's exemption (DEC-401) is unchanged.
+  4. **One person, one account, kept without a merge step.** Before an e-mail-keyed or Telegram-keyed birth, the same conflict question as today is asked:
+     - an account already confirmed for that address signs in instead, as Google does for an existing address today (#5191 still refuses an unproven one);
+     - an account already bound to that Telegram id signs in instead.
+
+     A person adds more ways of signing in to the same account themselves, in «Профіль → Безпека» (as the `SignInMore` board promises). A phone added there is confirmed and stored on the account, and the phone door finds the account by it, so a later phone sign-in does not make a second account. Rare duplicates (two births before the person linked them) are merged by the operator (`MergeAccountsHandler`). There is no «увійти й обʼєднати» step.
+  5. **Booking does not change** (D52-X63h item 2). The phone at booking stays an optional, unconfirmed contact for the space, as today. Nothing in booking starts requiring a phone because an account has none.
+  6. **Notifications need no phone.** In-app is always reachable, e-mail when confirmed, Telegram when bound (`AccountChannels`), so a phone-less account is reachable through the way it signed in by. There is no SMS notification channel to lose.
+  7. **Behind the default-off release flag `Release.Account.KeyWithoutPhone`.** While it is off, every path behaves as today.
+- Not decided here: e-mail + password registration (it does not exist today, `/account/register` redirects to sign-in); whether Telegram may still OFFER to share the contact; a self-service merge.
+- Consequences: a stack of layers under #12166, decided up front:
+  1. this entry;
+  2. the domain births:
+     - `FlowOSUser.CreateEmailKeyedUser` and `CreateTelegramKeyedUser`, declared in `AccountKeyImmutableOutsideCreationGuardTests` and asking `AccountPhoneConflictLookup`'s counterpart for e-mail and Telegram;
+     - the `account_key_confirmed` claim and the gate reading it;
+  3. Google and Facebook births from the callback;
+  4. the Telegram birth by id;
+  5. the phone door finding an account by its confirmed phone, not only by the key; a phone added in «Профіль → Безпека» confirmed by code;
+  6. the live checks the owner named:
+     - a new Google account from the «Шукаю» sheet reaches «Запит надіслано»;
+     - the same account books a class with no phone.
+
+  The 25 places that look an account up by `FindByNameAsync(phone)` keep their meaning: they find phone-keyed accounts, and layer 5 adds the confirmed-phone lookup where a phone must find a phone-less-keyed account. Admin lists already sort keys into e-mail, phone and other.
