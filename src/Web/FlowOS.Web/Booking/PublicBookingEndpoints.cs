@@ -112,7 +112,6 @@ internal static class PublicBookingEndpoints
             IsActorSlotInstructorHandler isSlotInstructor,
             UsableMembershipLookup usableMembership,
             TrialEligibilityLookup trials,
-            ActorPhoneConfirmationLookup phoneConfirmation,
             ILinkedClientCommandLookup linkedClients,
             ActorSlotBooker actorBooker,
             CancellationToken ct) =>
@@ -199,9 +198,6 @@ internal static class PublicBookingEndpoints
                         // 404s on GET /slots/{id} above: this POST is a door of its own, and the aggregate
                         // guard is the one lock a caller cannot forget to check.
                         TenantBookingClosed: !tenant.IsBookingOpen(DateTimeOffset.UtcNow),
-                        // #4788 — the lookup folds in the switch, so this is false for everyone until the
-                        // owner turns the gate on.
-                        BookerPhoneNotConfirmed: await phoneConfirmation.IsUnverifiedAndGatedAsync(actorGuid, ct).ConfigureAwait(false),
                         SlotFormat: slot.Format,
                         AttendanceMode: AttendanceModeDefaults.For(slot.Format)),
                     ct).ConfigureAwait(false);

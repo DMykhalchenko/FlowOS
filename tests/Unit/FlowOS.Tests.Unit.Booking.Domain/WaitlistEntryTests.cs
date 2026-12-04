@@ -109,29 +109,6 @@ public sealed class WaitlistEntryTests
         Assert.Equal(WaitlistStatus.Queued, entry.Status);
     }
 
-    // #4788 — the phone gate, mirroring the email one directly above.
-    [Fact]
-    public void Join_WhenBookerPhoneNotConfirmed_ThrowsPhoneNotConfirmed()
-    {
-        var (tenantId, clientId, slotId) = Ids();
-
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false, bookerPhoneNotConfirmed: true));
-
-        Assert.Equal("booking.phone_not_confirmed", ex.Message);
-    }
-
-    // Control — the phone gate ships off, so the omitted case is what every caller does today.
-    [Fact]
-    public void Join_WhenBookerPhoneNotConfirmedOmitted_CreatesQueuedEntry()
-    {
-        var (tenantId, clientId, slotId) = Ids();
-
-        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
-
-        Assert.Equal(WaitlistStatus.Queued, entry.Status);
-    }
-
     // #6379 — the class's own instructor cannot queue for it either, mirroring Booking.Create's #3006
     // guard one aggregate over. Until this test, `Join` took no such fact at all: an instructor who
     // reached this method directly — the raw HTTP endpoint, or a facet-resolution race — could queue for

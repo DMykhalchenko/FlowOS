@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using Microsoft.Extensions.Configuration;
-
 namespace FlowOS.Web.Booking;
 
 /// <summary>
@@ -13,17 +11,10 @@ internal static class PublicBookingWithoutCode
     /// <summary>The refusal key of a path that is not offered; the page falls back to its generic message for it.</summary>
     public const string UnavailableKey = "booking.guest_without_code_unavailable";
 
-    /// <summary>The host's switch (#4788) that refuses a booking for an unverified phone; shipped OFF, one setting per stand.</summary>
-    public const string PhoneGateConfigKey = "Registration:RequireVerifiedPhoneForBooking";
-
     /// <summary>
     /// Offered unless: a practitioner owns the class (DEC-276/DEC-281 — an account is required there, and a code goes with the phone);
-    /// the space takes only a card (DEC-396 — the card is paid after the code); or the host switched on the verified-phone gate, which a
-    /// phone nobody proved cannot pass.
+    /// or the space takes only a card (DEC-396 — the card is paid after the code).
     /// </summary>
-    public static bool IsOffered(bool ownedByPractitioner, bool paysByCard, bool phoneGateEnabled)
-        => !ownedByPractitioner && !paysByCard && !phoneGateEnabled;
-
-    public static bool PhoneGateEnabled(IConfiguration configuration)
-        => configuration.GetValue(PhoneGateConfigKey, false);
+    public static bool IsOffered(bool ownedByPractitioner, bool paysByCard)
+        => !ownedByPractitioner && !paysByCard;
 }

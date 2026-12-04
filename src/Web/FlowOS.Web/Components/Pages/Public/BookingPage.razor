@@ -68,7 +68,6 @@
 @inject FlowOS.Web.Booking.PublicBookingCircuitClientIp CircuitClientIp
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject FlowOS.Web.Booking.IBookingPersonalLinkClient PersonalLink
-@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @* #11962 — optional: the circuit's own provider holds the visitor captured at circuit open; a host without it simply records none. *@
 @inject IServiceProvider CircuitServices
 
@@ -1532,7 +1531,6 @@ else
         // #11751 — the actor route's door says the same fact in its own two codes: the class stopped taking bookings, or is no longer there to be booked.
         "booking.slot_not_open_for_booking" or "schedule.slot_not_bookable" or DomainErrorCodes.Booking.SlotNotFound => Localizer["Booking.Error.SlotNotOpen"],
         "booking.class_already_started" => Localizer["Booking.Error.ClassAlreadyStarted"],
-        "booking.phone_not_confirmed" => Localizer["Booking.Error.PhoneNotConfirmed"],
         // #11379 — the booker's email or phone matches a studio client already linked to ANOTHER account
         // (ResolveOrCreateLinkedClientHandler → Client.Link). Unmapped, it read as a system fault and the
         // person could not book at all with nothing saying why; SignInPage says the same for an invitation.
@@ -2550,9 +2548,9 @@ else
     }
 
     // Not offered on a class a practitioner owns (DEC-276/DEC-281: an account is required there), where the space takes only a card
-    // (DEC-396: the card is paid after the code) or where the host switched on the verified-phone gate for bookings (#4788).
+    // (DEC-396: the card is paid after the code).
     private bool CanBookWithoutCode => Slot is not null && FlowOS.Web.Booking.PublicBookingWithoutCode.IsOffered(
-        OwnedByPractitioner, GuestPaysByCard, FlowOS.Web.Booking.PublicBookingWithoutCode.PhoneGateEnabled(Configuration));
+        OwnedByPractitioner, GuestPaysByCard);
 
     // The booking itself, after the phone is either proven (a code) or deliberately not.
     private async Task BookGuestAsync(string phone, bool phoneConfirmed)

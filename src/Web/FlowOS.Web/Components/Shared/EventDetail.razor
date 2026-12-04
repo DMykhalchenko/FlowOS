@@ -5469,9 +5469,6 @@ else if (payOptions.Length == 1)
             RegisterOutcome.BookingNotOpen => _model?.BookingOpensAtUtc is { } opensAt
                 ? Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAt).ToString("d MMMM")]
                 : Localizer["Detail.BookingFailed"],
-            // #4788 — PhoneNotConfirmed is its own outcome: without this case it falls to the `_` arm and the
-            // person is told the EVENT DOES NOT EXIST, which is both untrue and unactionable.
-            RegisterOutcome.PhoneNotConfirmed => Localizer["Detail.PhoneNotConfirmed"],
             _ => Localizer["Detail.EventNotFound"],
         };
         await LoadAsync();
@@ -6138,7 +6135,6 @@ else if (payOptions.Length == 1)
             RegisterOutcome.BookingNotOpen => _model?.BookingOpensAtUtc is { } opensAt
                 ? Localizer["Schedule.SpaceAndBookingOpenAt", StudioTime.ToDisplay(opensAt).ToString("d MMMM")]
                 : Localizer["Detail.ActionFailed"],
-            RegisterOutcome.PhoneNotConfirmed => Localizer["Detail.PhoneNotConfirmed"],
             _ => Localizer["Detail.ActionFailed"],
         };
         await LoadAsync();
