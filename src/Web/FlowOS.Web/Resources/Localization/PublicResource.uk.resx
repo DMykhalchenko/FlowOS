@@ -9931,12 +9931,6 @@
   <data name="Seek.Where" xml:space="preserve">
     <value>Де</value>
   </data>
-  <data name="Seek.Name" xml:space="preserve">
-    <value>Імʼя</value>
-  </data>
-  <data name="Seek.Phone" xml:space="preserve">
-    <value>Телефон</value>
-  </data>
   <data name="Seek.Consent" xml:space="preserve">
     <value>Надсилаючи, ви погоджуєтесь з &lt;a href="{0}"&gt;умовами FlowOS&lt;/a&gt; і &lt;a href="{1}"&gt;політикою приватності&lt;/a&gt;.</value>
   </data>
@@ -9987,6 +9981,33 @@
   </data>
   <data name="Seek.Sent.ManageTeacher" xml:space="preserve">
     <value>Змінити чи скасувати запит — у застосунку: Меню → Навчання → Мої запити</value>
+  </data>
+  <data name="Seek.Ways.Title" xml:space="preserve">
+    <value>Куди написати, коли зʼявиться заняття?</value>
+  </data>
+  <data name="Seek.Ways.Sub" xml:space="preserve">
+    <value>Оберіть зручний спосіб — це й вхід у FlowOS, щоб змінити чи скасувати запит. Номер телефону не обовʼязковий.</value>
+  </data>
+  <data name="Seek.Ways.Foot" xml:space="preserve">
+    <value>Імʼя візьмемо з облікового запису — його можна змінити в профілі. Вибір у формі збережеться.</value>
+  </data>
+  <data name="SignInWays.Phone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="SignInWays.Reach.TelegramHint" xml:space="preserve">
+    <value>напишемо в боті FlowOS</value>
+  </data>
+  <data name="SignInWays.Reach.GoogleHint" xml:space="preserve">
+    <value>напишемо на пошту Google</value>
+  </data>
+  <data name="SignInWays.Reach.PhoneHint" xml:space="preserve">
+    <value>код у SMS, напишемо в SMS</value>
+  </data>
+  <data name="SignInWays.Others" xml:space="preserve">
+    <value>Інші способи</value>
+  </data>
+  <data name="SignInWays.OthersHint" xml:space="preserve">
+    <value>Facebook, e-mail, ключ доступу</value>
   </data>
   <data name="Seek.Sent.Manage" xml:space="preserve">
     <value>Змінити чи скасувати запит — у застосунку: Меню → Навчання</value>

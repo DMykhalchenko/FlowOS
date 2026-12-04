@@ -4,8 +4,8 @@ using FlowOS.Modules.Memberships.Domain.ValueObjects;
 namespace FlowOS.Web.Account;
 
 // #11551 — the errand a NEW account came to the door with, kept across the name gate. The phone door replaces the return address with the gate (as it does the intent, see RegistrationIntentCookie), so a
-// recipient who registered to activate a gift ended on the disciplines gate with the link gone. Only two addresses are kept — a gift's link and a membership's purchase step (D52-X39c: «після входу — та сама
-// вкладка»); everything else goes on from the gate as before. Not data-protected, deliberately: what is read back is judged by the same rule as what was written, so a forged value can only name one of
+// recipient who registered to activate a gift ended on the disciplines gate with the link gone. Only three addresses are kept — a gift's link, a membership's purchase step (D52-X39c: «після входу — та
+// сама вкладка») and a «Шукаю» form with its chips (D52-X63g: the request is sent on return); everything else goes on from the gate as before. Not data-protected, deliberately: what is read back is judged by the same rule as what was written, so a forged value can only name one of
 // those two local pages. HttpOnly and short-lived: a gift's link is its credential.
 internal static class RegistrationReturnCookie
 {
@@ -13,6 +13,7 @@ internal static class RegistrationReturnCookie
     private const string CookiePath = "/account";
     private const string GiftPrefix = "/gift/";
     private static readonly TimeSpan Lifetime = TimeSpan.FromHours(1);
+    private static readonly string[] SeekKeys = ["what", "format", "days", "parts", "level", "send"];
 
     internal static bool IsCarried(string? returnUrl)
     {
@@ -21,6 +22,9 @@ internal static class RegistrationReturnCookie
 
         if (returnUrl.StartsWith(GiftPrefix, StringComparison.Ordinal))
             return GiftCode.TryParse(returnUrl[GiftPrefix.Length..], out var code) && returnUrl.Length == GiftPrefix.Length + code.Value.Length;
+
+        if (IsSeekForm(returnUrl))
+            return true;
 
         // /s/{slug}/buy/{planId}, with ?gift=1 or nothing after it.
         var query = returnUrl.IndexOf('?', StringComparison.Ordinal);
@@ -33,7 +37,27 @@ internal static class RegistrationReturnCookie
                && Guid.TryParseExact(plan, "D", out _);
     }
 
-    /// <summary>Keeps <paramref name="returnUrl"/> when it is one of the two carried addresses.</summary>
+    // /s/{slug}/шукаю or /p/{slug}/шукаю, the segment escaped as SeekRoutes writes it, with only the form's own keys after it and
+    // every value already escaped — so what is read back can only open that form with some chips chosen.
+    private static bool IsSeekForm(string returnUrl)
+    {
+        var query = returnUrl.IndexOf('?', StringComparison.Ordinal);
+        var segments = (query >= 0 ? returnUrl[..query] : returnUrl).Split('/');
+        if (segments is not ["", "s" or "p", { Length: > 0 } slug, var form]
+            || form != FlowOS.Web.Relationships.SeekRoutes.EscapedSegment
+            || !slug.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))
+            return false;
+
+        if (query < 0)
+            return true;
+
+        return returnUrl[(query + 1)..].Split('&').All(pair =>
+            pair.Split('=') is [var key, { Length: > 0 } value]
+            && SeekKeys.Contains(key, StringComparer.Ordinal)
+            && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '%' or '-' or '.' or '_' or '~'));
+    }
+
+    /// <summary>Keeps <paramref name="returnUrl"/> when it is one of the three carried addresses.</summary>
     internal static void Remember(HttpContext http, string? returnUrl)
     {
         if (!IsCarried(returnUrl))
