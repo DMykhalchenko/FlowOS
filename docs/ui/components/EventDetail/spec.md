@@ -303,21 +303,7 @@ The fix follows two precedents already in this file rather than inventing a thir
 
 **An unconfirmed email no longer refuses «Записатися» / «Долучитись»** *(#4787 added the refusal, D52-X51 / #10525 lifted it, owner 2026-12-01)* — signing in by any way is enough to book or join a queue; `RegisterOutcome.EmailNotConfirmed`, `Detail.EmailNotConfirmed` and `ActorEmailConfirmationLookup` are gone.
 
-**«Записатися» / «Долучитись» can also refuse an unverified phone** *(#4788)* — a fifth condition,
-built to the same notice law, and the one that ships **switched off**. `RegisterAsync`/`JoinWaitlistAsync`
-ask `ActorPhoneConfirmationLookup`, which folds the switch
-(`Registration:RequireVerifiedPhoneForBooking`, default `false`) into its own answer, so with the gate off
-it refuses nobody and this surface behaves exactly as it did. With it on,
-`RegisterOutcome.PhoneNotConfirmed` carries `Detail.PhoneNotConfirmed` («Підтвердьте номер телефону перед
-записом — поділіться контактом у Telegram-боті студії») into `_notice`.
-
-**Its own outcome**, and the first draft of the phone gate proved why that matters by omission: the enum value existed and neither `switch` in this component handled it, so it fell to the `_` arm and the person was told **the event does not exist**. A distinct outcome buys nothing until the surface spends it; the notice law above is only satisfied when the last `switch` is.
-
-The message names an action the person can actually take, which is what separates it from the tenant-gate
-and email cases only in *what* it asks: verification is free but happens **inside a studio**, because every
-Telegram bot and identity binding in FlowOS is tenant-owned and there is no platform-wide bot to verify
-against at registration. A studio with no bot configured therefore leaves its clients no way past this
-gate — the reason it is off by default rather than merely new.
+**An unverified phone no longer refuses «Записатися» / «Долучитись» either** *(#4788 added the gate switched off, DEC-432 ruling E / #12166 deleted it, owner 2026-12-04)* — `RegisterOutcome.PhoneNotConfirmed`, `Detail.PhoneNotConfirmed`, `ActorPhoneConfirmationLookup` and the `Registration:RequireVerifiedPhoneForBooking` switch are gone, so no setting can make booking require a phone.
 
 **Host «Провести заняття»** *(#2278, reshaped by #2488; **the audience changes under #6362** — the class's conductor, not the Host facet: see *Adding a person by phone* above and DEC-147)* — one additional dock key, host-of-this-tenant only (same `_canEdit` **ownership** condition as the «Редагувати» dock key, but the **opposite time gate**: edit is offered only *before* `StartUtc`, conduct only *from* `StartUtc` onward — #3297), hidden on a **cancelled** class **and on a class that has not begun**. It opens the roster as a **step in this component's own body** — never a sheet (see *Conduct is a step, not a sheet* below).
 

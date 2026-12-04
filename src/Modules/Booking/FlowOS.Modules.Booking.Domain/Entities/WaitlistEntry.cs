@@ -126,7 +126,7 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         TenantId tenantId, ClientId clientId, SlotId slotId, bool bookerIsSlotInstructor,
         bool slotAtCapacity, bool duplicateWaitlistEntry, bool slotStatusIsBookingOpen, int nextPosition,
         DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, bool bookerHasActiveBooking, bool tenantBookingClosed = false,
-        bool bookerPhoneNotConfirmed = false, bool slotIsIndividual = false)
+        bool slotIsIndividual = false)
     {
         // The delegate below asks again; this call is here because InstructorSelfParticipationGuardTests holds EVERY public slot-participation factory to
         // the guard itself — a guard that exempted «thin overloads» would be the hole the next overload falls through (#6379).
@@ -135,7 +135,7 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         return Join(
             tenantId, BookingSubject.OfClient(clientId), slotId, bookerIsSlotInstructor, slotAtCapacity, duplicateWaitlistEntry,
             slotStatusIsBookingOpen, nextPosition, slotStartUtc, nowUtc, bookerHasActiveBooking, tenantBookingClosed,
-            bookerPhoneNotConfirmed, slotIsIndividual);
+            slotIsIndividual);
     }
 
     // DEC-282 (#8781) — the same guards for either subject. A PlatformActor joins a queue of the hall's tenant (DEC-276): the tenant is the
@@ -144,14 +144,10 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         TenantId tenantId, BookingSubject subject, SlotId slotId, bool bookerIsSlotInstructor,
         bool slotAtCapacity, bool duplicateWaitlistEntry, bool slotStatusIsBookingOpen, int nextPosition,
         DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, bool bookerHasActiveBooking, bool tenantBookingClosed = false,
-        bool bookerPhoneNotConfirmed = false, bool slotIsIndividual = false)
+        bool slotIsIndividual = false)
     {
         if (tenantBookingClosed)
             throw new InvalidOperationException("tenant.booking_not_open");
-
-        // #4788 — mirrors Booking.Create's phone gate: the caller only passes true when the gate is switched on.
-        if (bookerPhoneNotConfirmed)
-            throw new InvalidOperationException("booking.phone_not_confirmed");
 
         // #6379 — same guard, same error key, as Booking.Create's own instructor-self-check (#3006):
         // queueing for a seat is the same act as taking one, one aggregate over, so the class's own

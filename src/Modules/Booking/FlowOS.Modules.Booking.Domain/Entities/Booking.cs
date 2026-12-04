@@ -287,7 +287,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // one, so a Subject built from a brand-new, still-unlinked CRM Client (#6213) is exactly as valid a
     // caller here as one built from a Client already linked to a signed-in PlatformActor. Whether the Client
     // is linked is a CRM-module fact this aggregate has no way to observe.
-    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, bool bookerPhoneNotConfirmed = false, ClassFormat slotFormat = ClassFormat.InPerson, AttendanceMode? attendanceMode = null, bool slotIsRegularClass = false, BookedThrough? bookedThrough = null, Guid? rescheduledFromBookingId = null)
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, ClassFormat slotFormat = ClassFormat.InPerson, AttendanceMode? attendanceMode = null, bool slotIsRegularClass = false, BookedThrough? bookedThrough = null, Guid? rescheduledFromBookingId = null)
     {
         if (tenantSuspended)
         {
@@ -297,16 +297,6 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         if (tenantBookingClosed)
         {
             throw new InvalidOperationException("tenant.booking_not_open");
-        }
-
-        // #4788 — the caller passes `true` here only when the host has switched the phone gate on
-        // (Registration:RequireVerifiedPhoneForBooking). Verifying a phone is free only through a
-        // STUDIO's Telegram bot — every bot and binding in this product is tenant-owned — so a studio
-        // that has not configured one offers its clients no way to satisfy this rule. Shipping it
-        // enforced by default would lock those people out of booking with no door to walk through.
-        if (bookerPhoneNotConfirmed)
-        {
-            throw new InvalidOperationException("booking.phone_not_confirmed");
         }
 
         SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(bookerIsSlotInstructor);
