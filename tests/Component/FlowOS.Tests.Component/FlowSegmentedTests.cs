@@ -1,6 +1,7 @@
 using Bunit;
 using FlowOS.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -176,5 +177,25 @@ public sealed class FlowSegmentedTests : FlowOSTestContext
 
         var filled = Render<FlowSegmented>(p => p.Add(c => c.Items, new[] { "A", "B" }).Add(c => c.ActiveIndex, 0).Add(c => c.Filled, true));
         Assert.Single(JSInterop.Invocations["flowSegmentedPlace"]); // still the first one only
+    }
+
+    // #12177 — prod 2026-12-04: a browser without window.flowSegmentedPlace ended the visitor's circuit. The placement and the focus are cosmetic,
+    // so their failure leaves the control working: it renders, the arrows still choose, and the focus is still asked for after the place failed.
+    [Fact]
+    public async Task AFailedPlacementOrFocus_LeavesTheControlWorking()
+    {
+        JSInterop.SetupVoid("flowSegmentedPlace", _ => true).SetException(new JSException("The value 'flowSegmentedPlace' is not a function."));
+        JSInterop.SetupVoid("flowSegmentedFocus", _ => true).SetException(new JSException("The value 'flowSegmentedFocus' is not a function."));
+        var chosen = -1;
+        var cut = Render<FlowSegmented>(p => p
+            .Add(c => c.Items, ["Список", "Тиждень", "Місяць"])
+            .Add(c => c.ActiveIndex, 1)
+            .Add(c => c.ActiveIndexChanged, EventCallback.Factory.Create<int>(this, i => chosen = i)));
+
+        await cut.Find(".seg").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "ArrowRight" });
+
+        Assert.Equal(2, chosen);
+        Assert.Contains("seg-on", cut.FindAll(".seg-item")[2].ClassList);
+        Assert.NotEmpty(JSInterop.Invocations["flowSegmentedFocus"]);
     }
 }

@@ -143,13 +143,25 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!Filled && !Tabs && HasActive)
-            await JS.InvokeVoidAsync("flowSegmentedPlace", _group);
+            await InvokeCosmeticAsync("flowSegmentedPlace", _group);
 
         if (_focusAfterRender is { } i)
         {
             _focusAfterRender = null;
-            await JS.InvokeVoidAsync("flowSegmentedFocus", _group, i);
+            await InvokeCosmeticAsync("flowSegmentedFocus", _group, i);
         }
+    }
+
+    // #12177 — placing the pill and moving focus are cosmetic. A browser without the function (prod 2026-12-04: no window.flowSegmentedPlace) or a
+    // circuit already closing leaves the pill on its CSS place (the equal slot of the chosen index) instead of ending the person's whole circuit.
+    private async Task InvokeCosmeticAsync(string identifier, params object?[] args)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(identifier, args);
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
     }
 
     private async Task SetActive(int idx)
