@@ -280,7 +280,11 @@ This is a source of truth for:
   checks first. The partial unique index `ux_session_interest_requests_open_window`
   (`WHERE status = 'Open'`) refuses the loser of a race, and the repository translates that index's
   violation into the same code. Because the index is partial, a resolved request does not block the same
-  window again. TRC-INTEREST-001.
+  window again. A «Шукаю» request (`SeekSessionHandler`, #12147 layer 2b) has no window and is not deduplicated by
+  it: by D52-X63e (2) a request with the same student, addressee (or none, «Усім викладачам»), discipline, format and
+  place, whose days AND parts of the day overlap (a time counts as the part it falls in), is not refused but MERGED into
+  the open one — days joined, another 30 days (`SessionInterestRequest.Duplicates` / `MergeDuplicate`). A request already
+  past its expiry is neither merged into nor counted. TRC-INTEREST-001.
 
 ### INV-REL-009
 - Context: Relationships
@@ -299,7 +303,10 @@ This is a source of truth for:
   `relationships.seek_when_required` / `relationships.seek_when_ambiguous` («Коли» names at least one day, and either
   parts of the day or one time, never both or neither — D52-X63a), `relationships.seek_city_unknown` («Де» has a city
   slug when it is given; whether the city and district exist in `cities.json` is checked by the command that accepts a
-  place). Parts of the day are read from a class's start time in the space's local time: ранок before 12:00, день from
+  place) and `relationships.seek_district_not_in_city` (a blank district; the command also refuses a district the city
+  does not have), `relationships.interest_request_not_addressed` (Acknowledge, Decline and LinkSession need an
+  addressee: a request to «Усім викладачам» is answered by nobody and shown only as a group of 3, D52-X63e (1); #12147
+  layer 2b; `Renew` also refuses a request already past its `ExpiresAtUtc` that the sweep has not closed). Parts of the day are read from a class's start time in the space's local time: ранок before 12:00, день from
   12:00, вечір from 17:00, a boundary belonging to the later part (`PartOfDayBands`, owner 04.12) — one rule for requests,
   «Попит» and matching, not the hall's «Вечір з» (D52-X42),
   `relationships.interest_note_too_long` (the trimmed note exceeds `MaxNoteLength` = 500, #6232: it is free text
@@ -316,7 +323,10 @@ This is a source of truth for:
 - Notes: **Application-enforced** (#6232) — it counts sibling requests, which a single aggregate instance
   cannot do. It is a count, not an index, so two concurrent requests can both pass it and leave the student one
   over the cap. That is accepted for a spam guard: the dedup index still refuses a second request for the same
-  window. TRC-INTEREST-001.
+  window. A second cap holds for «Шукаю» (D52-X63e (2), #12147 layer 2b): at most **5** live requests per student,
+  addressed or not (`SessionInterestRequest.MaxLivePerStudent`); the sixth is refused with
+  `relationships.seek_request_limit`, a duplicate is merged instead and adds none. Same accepted race. Until the sheet moves
+  to `SeekSessionHandler` (layer 4) only that command applies it. TRC-INTEREST-001.
 
 ### INV-REL-014
 - Context: Relationships

@@ -532,6 +532,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.Relationships.SeekCityUnknown] = Names.General,
         [DomainErrorCodes.Relationships.SeekDistrictNotInCity] = Names.General,
         [DomainErrorCodes.Relationships.InterestRequestNotRenewable] = Names.General,
+        [DomainErrorCodes.Relationships.InterestRequestNotAddressed] = Names.General,
+        [DomainErrorCodes.Relationships.SeekRequestLimit] = Names.General,
         [DomainErrorCodes.Relationships.InterestRequestNotAcknowledged] = Names.General,
         [DomainErrorCodes.Relationships.InterestRequestAlreadyLinked] = Names.General,
         [DomainErrorCodes.Relationships.LinkedSessionRequired] = Names.General,

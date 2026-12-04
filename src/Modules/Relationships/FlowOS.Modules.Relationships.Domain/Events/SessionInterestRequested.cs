@@ -7,8 +7,9 @@ namespace FlowOS.Modules.Relationships.Domain.Events;
 public sealed record SessionInterestRequested(
     SessionInterestRequestId RequestId,
     PlatformActorId StudentId,
-    PlatformActorId PractitionerId,
-    RequestedWindow Window,
+    // Null for an open request («Усім викладачам», #12147 layer 2b): no addressee, and only When.
+    PlatformActorId? PractitionerId,
+    RequestedWindow? Window,
     SessionFormat Format,
     string? Note,
     Guid? StudioHintId,

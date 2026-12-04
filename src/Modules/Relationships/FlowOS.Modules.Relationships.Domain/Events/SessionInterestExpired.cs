@@ -7,5 +7,5 @@ namespace FlowOS.Modules.Relationships.Domain.Events;
 public sealed record SessionInterestExpired(
     SessionInterestRequestId RequestId,
     PlatformActorId StudentId,
-    PlatformActorId PractitionerId,
+    PlatformActorId? PractitionerId,
     DateTimeOffset OccurredAtUtc);

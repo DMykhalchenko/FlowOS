@@ -19,7 +19,12 @@ public interface ISessionInterestRequestRepository
     Task<int> CountOpenAsync(PlatformActorId student, PlatformActorId practitioner, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<SessionInterestRequest>> GetOpenForPractitionerAsync(PlatformActorId practitioner, CancellationToken cancellationToken);
+    // Addressed requests with a date only (#12147 layer 2b) — the lists that read this show one; «Мої запити» is layer 4.
     Task<IReadOnlyList<SessionInterestRequest>> GetForStudentAsync(PlatformActorId student, CancellationToken cancellationToken);
+
+    // Every Open request of the student, addressed or not, tracked — the «Шукаю» command finds a duplicate among them and counts
+    // the live ones (D52-X63e). At most MaxLivePerStudent plus the due ones not yet swept, so a small read.
+    Task<IReadOnlyList<SessionInterestRequest>> GetOpenOfStudentAsync(PlatformActorId student, CancellationToken cancellationToken);
 
     Task AddAsync(SessionInterestRequest request, CancellationToken cancellationToken);
 

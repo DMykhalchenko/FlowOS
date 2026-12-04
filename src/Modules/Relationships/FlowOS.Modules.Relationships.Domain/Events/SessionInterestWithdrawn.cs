@@ -7,5 +7,5 @@ namespace FlowOS.Modules.Relationships.Domain.Events;
 public sealed record SessionInterestWithdrawn(
     SessionInterestRequestId RequestId,
     PlatformActorId StudentId,
-    PlatformActorId PractitionerId,
+    PlatformActorId? PractitionerId,
     DateTimeOffset OccurredAtUtc);

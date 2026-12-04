@@ -42,9 +42,17 @@ public sealed class EfSessionInterestRequestRepository : ISessionInterestRequest
 
     public async Task<IReadOnlyList<SessionInterestRequest>> GetForStudentAsync(PlatformActorId student, CancellationToken cancellationToken)
         => await _db.SessionInterestRequests.AsNoTracking()
-            .Where(r => r.StudentId == student)
+            .Where(r => r.StudentId == student && r.PractitionerId != null && r.Window != null)
             .OrderByDescending(r => r.RequestedAtUtc)
             .ThenBy(r => r.Id) // #11449
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<SessionInterestRequest>> GetOpenOfStudentAsync(PlatformActorId student, CancellationToken cancellationToken)
+        => await _db.SessionInterestRequests
+            .Where(r => r.StudentId == student && r.Status == RequestStatus.Open)
+            .OrderBy(r => r.RequestedAtUtc)
+            .ThenBy(r => r.Id)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

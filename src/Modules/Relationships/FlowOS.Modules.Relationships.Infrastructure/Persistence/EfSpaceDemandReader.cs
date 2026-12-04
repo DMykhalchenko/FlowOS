@@ -24,6 +24,7 @@ public sealed class EfSpaceDemandReader : ISpaceDemandReader
         _taxonomy = taxonomy;
     }
 
+    // Requests with a date only: a «Шукаю» request carries «Коли», and «Попит» groups those from layer 5 on (#12147).
     public async Task<IReadOnlyList<SessionRequestDemandRow>> GetSessionRequestGroupsAsync(
         TenantId space, string timeZoneId, CancellationToken cancellationToken)
     {
@@ -37,6 +38,7 @@ public sealed class EfSpaceDemandReader : ISpaceDemandReader
                        COUNT(DISTINCT r.student_actor_id)::int AS "People"
                 FROM relationships.session_interest_requests AS r
                 WHERE r.status = {nameof(RequestStatus.Open)} AND r.studio_hint_id = {spaceId}
+                  AND r.window_starts_at IS NOT NULL
                 GROUP BY 1, 2, 3
                 HAVING COUNT(DISTINCT r.student_actor_id) >= {AggregateDisclosure.MinimumGroupSize}
                 ORDER BY "People" DESC, "IsoDay", "Hour"

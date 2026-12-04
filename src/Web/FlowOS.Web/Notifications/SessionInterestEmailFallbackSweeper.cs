@@ -94,10 +94,11 @@ public sealed class SessionInterestEmailFallbackSweeper
             return false;
 
         var request = await _requests.FindAsync(SessionInterestRequestId.From(requestGuid), cancellationToken).ConfigureAwait(false);
-        if (request is null || request.Status != RequestStatus.Open || request.Window.StartsAt <= now)
+        // Only an addressed request with a date was ever notified (#12147 layer 2b): an open one has neither.
+        if (request is not { Status: RequestStatus.Open, Window: { } window } || window.StartsAt <= now)
             return false;
 
-        if (now < DueAt(inApp.RequestedAtUtc, request.Window.StartsAt))
+        if (now < DueAt(inApp.RequestedAtUtc, window.StartsAt))
             return false;
 
         if (await _notifications.ExistsAnyStatusForCorrelationAsync(

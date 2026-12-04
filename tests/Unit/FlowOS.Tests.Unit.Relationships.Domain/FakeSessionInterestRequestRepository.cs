@@ -28,11 +28,15 @@ internal sealed class FakeSessionInterestRequestRepository : ISessionInterestReq
 
     public Task<IReadOnlyList<SessionInterestRequest>> GetOpenForPractitionerAsync(PlatformActorId practitioner, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<SessionInterestRequest>>(
-            [.. _requests.Where(r => r.PractitionerId == practitioner && r.Status == RequestStatus.Open).OrderBy(r => r.Window.StartsAt)]);
+            [.. _requests.Where(r => r.PractitionerId == practitioner && r.Status == RequestStatus.Open).OrderBy(r => r.Window?.StartsAt)]);
 
     public Task<IReadOnlyList<SessionInterestRequest>> GetForStudentAsync(PlatformActorId student, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<SessionInterestRequest>>(
-            [.. _requests.Where(r => r.StudentId == student).OrderByDescending(r => r.RequestedAtUtc)]);
+            [.. _requests.Where(r => r.StudentId == student && r.PractitionerId is not null && r.Window is not null).OrderByDescending(r => r.RequestedAtUtc)]);
+
+    public Task<IReadOnlyList<SessionInterestRequest>> GetOpenOfStudentAsync(PlatformActorId student, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<SessionInterestRequest>>(
+            [.. _requests.Where(r => r.StudentId == student && r.Status == RequestStatus.Open).OrderBy(r => r.RequestedAtUtc)]);
 
     public Task AddAsync(SessionInterestRequest request, CancellationToken cancellationToken)
     {
