@@ -6746,6 +6746,7 @@ broken one (#4788).
   asked once to add an email
 - Status: Decided
 - Supplemented: **Supplemented by DEC-282 (D28-C3, K9):** an unconfirmed phone is never a dedup key; a new record is created and the host merges.
+- Narrowed: **by DEC-432 item 5 (#12166, 2026-12-04):** «email or phone» now holds only for a client with NO account. A LINKED client (`CreateLinked`, `UpdateProfile` of a linked card) may hold neither: its account reaches it (in-app, a confirmed e-mail, a bound Telegram), and a Telegram-keyed account has no e-mail and no phone — on staging its first booking failed with `crm.client_email_required`. A linked card with no name, no e-mail and no phone is refused with `crm.client_name_required`.
 - Priority: P1
 - Owner: Danylo (owner ruling, 2026-09-18, in session on #5894: «лучше записывать на телефон и присылать
   уведомление о необходимости заполнить емейл с ссылкой на страницу редактирования»)

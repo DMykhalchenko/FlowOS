@@ -113,19 +113,13 @@ internal static class PublicBookingEndpoints
             UsableMembershipLookup usableMembership,
             TrialEligibilityLookup trials,
             ActorPhoneConfirmationLookup phoneConfirmation,
-            IStudentClient studentClient,
-            IPractitionerClient practitionerClient,
-            UserManager<FlowOSUser> userManager,
+            ILinkedClientCommandLookup linkedClients,
             ActorSlotBooker actorBooker,
             CancellationToken ct) =>
         {
             var actorIdRaw = user.FindFirstValue("platform_actor_id");
             if (actorIdRaw is null || !Guid.TryParse(actorIdRaw, out var actorGuid))
                 return Results.Unauthorized();
-
-            var email = user.FindFirstValue(ClaimTypes.Email)
-                ?? user.FindFirstValue(ClaimTypes.Name);
-            if (email is null) return Results.Unauthorized();
 
             var tenant = await tenantRepo.FindBySlugAsync(tenantSlug, ct).ConfigureAwait(false);
             if (tenant is null) return Results.NotFound(new { error = "tenant.slug_not_found" });
@@ -162,21 +156,11 @@ internal static class PublicBookingEndpoints
             {
                 // DEC-032: resolve or create a CRM Client linked to this platform actor.
                 // The booking action itself constitutes consent to the tenant link.
-                // #5017 — a brand-new client is named from the actor's own profile, not the email, when
-                // one is on file (see LinkedClientIdentityResolver).
+                // DEC-133 / DEC-432 (#12166) — read from the account, not the claims: `ClaimTypes.Name` is the account key, which is a
+                // phone or `tg-<id>` and was handed to the CRM as the e-mail (refused as crm.client_email_invalid). Same lookup as every UI door.
                 var actorId = new PlatformActorId(actorGuid);
-                var actorUser = await userManager.FindByIdAsync(actorGuid.ToString()).ConfigureAwait(false);
-                var (displayName, phone) = await LinkedClientIdentityResolver.ResolveAsync(
-                    studentClient, practitionerClient, actorUser, actorId, ct).ConfigureAwait(false);
-
                 var crmClientId = await resolveClient.HandleAsync(
-                    new ResolveOrCreateLinkedClientCommand(
-                        tenant.Id,
-                        actorId,
-                        email,
-                        displayName,
-                        phone,
-                        ClientOrigin.Booking),
+                    await linkedClients.ForAsync(tenant.Id, actorId, ClientOrigin.Booking, ct).ConfigureAwait(false),
                     ct).ConfigureAwait(false);
 
                 // #3096 — null means pay-per-class, not a failure. Whether the booking then owes an online

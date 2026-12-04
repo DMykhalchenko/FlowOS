@@ -236,8 +236,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
 
         var normalizedPhone = NormalizePhone(phone);
         // DEC-133 — a client booked by phone alone has no email, and the studio must still be able to
-        // correct their name without inventing one.
-        var parsedEmail = ParseOptionalEmail(email, normalizedPhone);
+        // correct their name without inventing one. DEC-432 — a linked client is reached through its account, so it may hold neither.
+        var parsedEmail = LinkedActorId is null ? ParseOptionalEmail(email, normalizedPhone) : ParseOptionalEmail(email);
 
         FirstName = firstName.Trim();
         LastName = lastName.Trim();
@@ -274,9 +274,9 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         return parsedEmail.Value;
     }
 
-    // Email or phone, at least one — for the paths (UpdateProfile/CreateLinked) that edit or link an
-    // already-reachable person and must not leave them unreachable (DEC-133). Create() does not use this
-    // overload: a host-added participant may carry neither (INV-CRM-003).
+    // Email or phone, at least one — for UpdateProfile of a client with no account, which must not leave them unreachable (DEC-133).
+    // Create() does not use this overload: a host-added participant may carry neither (INV-CRM-003); nor does a linked client, whom
+    // its account reaches (DEC-432).
     private static string? ParseOptionalEmail(string? email, string? normalizedPhone)
     {
         var parsedEmail = ParseOptionalEmail(email);
@@ -352,8 +352,11 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     // none, and booking must not demand one. A present-but-malformed email is still refused.
     public static Client CreateLinked(TenantId tenantId, PlatformActorId actorId, string? email, string? displayName = null, string? phone = null, ClientOrigin? origin = null)
     {
+        // DEC-432 (#12166) — a person who books from an account is reached through that account (in-app, a confirmed e-mail, a bound
+        // Telegram), so a Telegram-keyed account with neither an e-mail nor a phone still gets a card; DEC-133's «one of the two» is for
+        // a person the space has no other way to reach.
         var normalizedPhone = NormalizePhone(phone);
-        var parsedEmail = ParseOptionalEmail(email, normalizedPhone);
+        var parsedEmail = ParseOptionalEmail(email);
 
         string firstName;
         string lastName;
@@ -366,7 +369,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         }
         else
         {
-            firstName = parsedEmail?.Split('@')[0] ?? normalizedPhone!;
+            // With no name, no e-mail and no phone there is nothing to call the card by; the caller passes the account's name.
+            firstName = parsedEmail?.Split('@')[0] ?? normalizedPhone ?? throw new InvalidOperationException("crm.client_name_required");
             lastName = string.Empty;
         }
 
