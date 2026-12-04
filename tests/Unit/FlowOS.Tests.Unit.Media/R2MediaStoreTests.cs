@@ -96,4 +96,32 @@ public sealed class R2MediaStoreTests
                 && r.Objects.Any(o => o.Key == $"{Reference.Key}/Thumbnail")),
             Arg.Any<CancellationToken>());
     }
+
+    // #12136 — objects are {key}/{variant}; the listing pages through the bucket and folds the renditions of one asset
+    // into one entry, carrying the newest write, also when an asset's renditions straddle two pages.
+    [Fact]
+    public async Task ListAsync_FoldsRenditionsIntoOneAssetEach_AcrossPages()
+    {
+        var client = Substitute.For<IAmazonS3>();
+        var early = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var late = early.AddHours(5);
+        client.ListObjectsV2Async(Arg.Is<ListObjectsV2Request>(r => r.ContinuationToken == null), Arg.Any<CancellationToken>())
+            .Returns(new ListObjectsV2Response
+            {
+                S3Objects = [Object("p.aaa/Original", early), Object("p.bbb/Original", early)],
+                IsTruncated = true,
+                NextContinuationToken = "next",
+            });
+        client.ListObjectsV2Async(Arg.Is<ListObjectsV2Request>(r => r.ContinuationToken == "next"), Arg.Any<CancellationToken>())
+            .Returns(new ListObjectsV2Response { S3Objects = [Object("p.bbb/Thumbnail", late)], IsTruncated = false });
+
+        var listed = await Store(client).ListAsync("p.").ToListAsync();
+
+        Assert.Equal(["p.aaa", "p.bbb"], listed.Select(a => a.Reference.Key));
+        Assert.Equal(new DateTimeOffset(late), listed[1].LastModified);
+        await client.Received(2).ListObjectsV2Async(
+            Arg.Is<ListObjectsV2Request>(r => r.BucketName == Bucket && r.Prefix == "p."), Arg.Any<CancellationToken>());
+    }
+
+    private static S3Object Object(string key, DateTime lastModified) => new() { Key = key, LastModified = lastModified };
 }

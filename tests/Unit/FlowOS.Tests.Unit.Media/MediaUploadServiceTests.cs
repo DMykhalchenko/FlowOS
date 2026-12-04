@@ -27,6 +27,9 @@ public sealed class MediaUploadServiceTests
                 Items.TryRemove(key, out _);
             return Task.CompletedTask;
         }
+
+        public IAsyncEnumerable<StoredMediaAsset> ListAsync(string keyPrefix, CancellationToken cancellationToken = default) =>
+            AsyncEnumerable.Empty<StoredMediaAsset>();
     }
 
     private static MediaUploadService Service(IMediaStore store) =>
