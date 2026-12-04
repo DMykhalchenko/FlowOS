@@ -5988,4 +5988,7 @@ After a class, everyone who was there privately answers whether it affected trus
 
 If you like, we'll set up your schedule and page together with you. And if you want not only to use FlowOS but to help build it, write here. We're preparing the core to be opened and looking for our first co-authors.</value>
   </data>
+  <data name="Menu.D.Propose" xml:space="preserve">
+    <value>Propose</value>
+  </data>
 </root>

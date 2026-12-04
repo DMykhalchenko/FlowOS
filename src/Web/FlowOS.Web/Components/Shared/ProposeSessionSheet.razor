@@ -1,0 +1,437 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Запропонувати заняття» (D52-X29, D52-X29b; boards ProposePick / DeskProposePick, ProposeSheet / DeskProposeSheet; #11658) — the student's route from «Меню → Навчання» to a
+   session request. One sheet, two steps: the PICK (a teacher search, «Мої викладачі», «Через простір» → that space's teachers) and the REQUEST (Кому · Що · Коли зручно · Де ·
+   Формат, «Надіслати запит»). The addressee is always a teacher; the space is only the hint (D19-F3). It is the same RequestSessionInterestCommand as the practitioner card's and
+   the calendar's (#6667). Mounted once in the shell root and opened by ProposeSessionState, because the launcher that holds the pill closes when it is pressed. *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Relationships.Domain.Aggregates
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Relationships
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject ProposeSessionState State
+@inject IProposeSessionClient Choices
+@inject ISessionInterestClient SessionInterest
+@inject IDisciplineTaxonomyReader Taxonomy
+@inject StudioTime StudioTime
+@inject ShellNotices Notices
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<ProposeSessionSheet> Logger
+
+@if (State.IsOpen)
+{
+    <FlowSheet Label="@SheetTitle" OnClose="CloseAsync" CssClass="pss">
+        <div class="pss-body" data-step="@_step.ToString().ToLowerInvariant()">
+            @switch (_step)
+            {
+                case Step.Pick:
+                    <h2 class="pss-title">@Localizer["Propose.Title"]</h2>
+                    <p class="pss-lead">@Localizer["Propose.Lead"]</p>
+                    <div class="pss-search" role="search">
+                        <span class="pss-search-ico" aria-hidden="true"><FlowIcon Name="search" Size="18" /></span>
+                        @* The DOM owns the value while typing (MenuSearch, #1886): a re-rendered value races the keystrokes in flight. *@
+                        <input class="pss-search-in" type="search" placeholder="@Localizer["Propose.Search"]" aria-label="@Localizer["Propose.Search"]"
+                               autocomplete="off" enterkeyhint="search" data-testid="propose-search" @oninput="OnSearchInput" />
+                    </div>
+
+                    @if (_query.Length > 0)
+                    {
+                        @if (_results is null)
+                        {
+                            <p class="pss-note" role="status">@Shared["Common.Loading"]</p>
+                        }
+                        else if (_results.Count == 0)
+                        {
+                            <p class="pss-note" role="status">@Localizer["Propose.NoResults"]</p>
+                        }
+                        else
+                        {
+                            @foreach (var teacher in _results)
+                            {
+                                @TeacherRow(teacher, null)
+                            }
+                        }
+                    }
+                    else if (_loadFailed)
+                    {
+                        <p class="pss-note" role="alert">@Localizer["Propose.LoadFailed"]</p>
+                        <button type="button" class="pss-text-key" @onclick="LoadAsync">@Localizer["Propose.Retry"]</button>
+                    }
+                    else if (_choices is null)
+                    {
+                        <p class="pss-note" role="status">@Shared["Common.Loading"]</p>
+                    }
+                    else
+                    {
+                        @* «Без своїх викладачів — одразу пошук» (D52-X29): with none of one's own, the group is not drawn and the search is what the sheet opens on. *@
+                        @if (_choices.MyTeachers.Count > 0)
+                        {
+                            <div class="pss-group">@Localizer["Propose.MyTeachers"]</div>
+                            @foreach (var teacher in _choices.MyTeachers)
+                            {
+                                @TeacherRow(teacher, null)
+                            }
+                        }
+                        @if (_choices.Spaces.Count > 0)
+                        {
+                            <div class="pss-group">@Localizer["Propose.ViaSpace"]</div>
+                            @foreach (var space in _choices.Spaces)
+                            {
+                                <button type="button" class="pss-row" data-testid="propose-space" @onclick="() => OpenSpace(space)">
+                                    <span class="pss-mark pss-mark--space" aria-hidden="true">@Initials(space.Name)</span>
+                                    <span class="pss-row-text">
+                                        <span class="pss-row-name">@space.Name</span>
+                                        <span class="pss-row-meta">@ProfileMetaFormatter.Plural(Localizer, "Propose.TeacherCount", space.Teachers.Count)</span>
+                                    </span>
+                                </button>
+                            }
+                        }
+                    }
+                    break;
+
+                case Step.Space when _space is { } chosenSpace:
+                    <button type="button" class="pss-back" data-testid="propose-back" @onclick="BackToPick"><FlowIcon Name="chevron-left" Size="18" Decorative="true" />@Localizer["Propose.Back"]</button>
+                    <h2 class="pss-title">@chosenSpace.Name</h2>
+                    @foreach (var teacher in chosenSpace.Teachers)
+                    {
+                        @TeacherRow(teacher, chosenSpace)
+                    }
+                    break;
+
+                case Step.Request when _teacher is { } teacher:
+                    <h2 class="pss-title">@Localizer["SessionRequest.Title"]</h2>
+                    <div class="pss-rows">
+                        <div class="pss-fact">
+                            <span class="pss-fact-label">@Localizer["SessionRequest.Whom"]</span>
+                            <span class="pss-fact-value">@teacher.Name</span>
+                        </div>
+                        @if (_disciplineOptions.Count > 0)
+                        {
+                            <OptionPicker TValue="string" Name="propose-what" Label="@Localizer["Propose.What"]" Options="_disciplineOptions" Mode="OptionalMode(_disciplineOptions.Count)" Clearable="true" @bind-Value="_discipline" />
+                        }
+                        <div class="pss-when" role="group" aria-labelledby="pss-when-label">
+                            <span id="pss-when-label" class="pss-fact-label">@Localizer["SessionRequest.When"]</span>
+                            <div class="pss-when-pair">
+                                @* Seven days as chips clamp to two rows and hide the chosen one behind «Показати всі» (measured at 390 and 1440): the day is a trigger that names it, beside the time. *@
+                                <OptionPicker TValue="DayOfWeek" Name="propose-day" Label="@Localizer["Propose.Day"]" Options="_dayOptions" Mode="PickerMode.Sheet" Clearable="false" @bind-Value="_day" />
+                                <FlowDateTimeField Name="propose-time" Label="@Localizer["Propose.Time"]" TimeOnlyMode="true" @bind-Value="_time" />
+                            </div>
+                        </div>
+                        @if (_whereOptions.Count > 0)
+                        {
+                            <OptionPicker TValue="Guid" Name="propose-where" Label="@Localizer["Propose.Where"]" Options="_whereOptions" Mode="OptionalMode(_whereOptions.Count)" Clearable="true" @bind-Value="_where" />
+                        }
+                    </div>
+
+                    <div class="pss-format-label" id="pss-format-label">@Localizer["SessionRequest.Format"]</div>
+                    <div class="pss-format" role="radiogroup" aria-labelledby="pss-format-label">
+                        @foreach (var format in Formats)
+                        {
+                            <button type="button" role="radio" class="pss-format-opt" aria-checked="@(_format == format ? "true" : "false")"
+                                    @onclick="() => _format = format">@Localizer[$"Propose.Format.{format}"]</button>
+                        }
+                    </div>
+
+                    @if (_error is not null)
+                    {
+                        <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+                    }
+                    break;
+            }
+        </div>
+        @* D52-K20: the send is the sheet's dock key; from 768 px the dock is not drawn and the keys are the panel's foot (an EnterOver sheet brings its own, #9482). *@
+        <FlowPanelActions />
+    </FlowSheet>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    // The board's order: «Групове» first. A request starts as the aggregate's own default (Individual) until the student picks.
+    private static readonly SessionFormat[] Formats = [SessionFormat.Group, SessionFormat.Individual];
+    private static readonly DayOfWeek[] Week = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+
+    // The calendar's proposal starts at the same hour (CalendarSessionProposal.DefaultTime).
+    private static readonly TimeOnly DefaultTime = new(18, 0);
+
+    private enum Step { Pick, Space, Request }
+
+    private Step _step = Step.Pick;
+    private PlatformActorId? _actor;
+    private ProposeChoices? _choices;
+    private bool _loadFailed;
+    private string _query = string.Empty;
+    private IReadOnlyList<ProposeTeacher>? _results;
+    private CancellationTokenSource? _searchCts;
+    private ProposeSpace? _space;
+    private ProposeTeacher? _teacher;
+    private IReadOnlyList<PickerOption<string>> _disciplineOptions = [];
+    private IReadOnlyList<PickerOption<DayOfWeek>> _dayOptions = [];
+    private IReadOnlyList<PickerOption<Guid>> _whereOptions = [];
+    private string? _discipline;
+    private DayOfWeek _day;
+    private string? _time;
+    private Guid _where;
+    private SessionFormat _format = SessionInterestRequest.DefaultFormat;
+    private bool _busy;
+    private string? _error;
+    private int _dockToken;
+    private bool? _dockSendEnabled;
+
+    private string SheetTitle => _step == Step.Request ? Localizer["SessionRequest.Title"] : Localizer["Propose.Title"];
+
+    private bool CanSend => _actor is not null && _teacher is not null && TryReadTime(out _);
+
+    protected override async Task OnInitializedAsync()
+    {
+        State.Changed += OnStateChanged;
+        if (State.IsOpen)
+            await LoadAsync();
+    }
+
+    private void OnStateChanged() => InvokeAsync(async () =>
+    {
+        if (State.IsOpen)
+        {
+            Reset();
+            StateHasChanged();
+            await LoadAsync();
+        }
+        StateHasChanged();
+    });
+
+    private void Reset()
+    {
+        // A search still in flight from before the sheet closed must not write its results into the fresh sheet.
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = null;
+        _step = Step.Pick;
+        _choices = null;
+        _loadFailed = false;
+        _query = string.Empty;
+        _results = null;
+        _space = null;
+        _teacher = null;
+        _error = null;
+        _busy = false;
+    }
+
+    private async Task LoadAsync()
+    {
+        _loadFailed = false;
+        _choices = null;
+        try
+        {
+            _actor ??= await ReadActorAsync();
+            _choices = _actor is { } actor ? await Choices.GetChoicesAsync(actor, CancellationToken.None) : ProposeChoices.None;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading the teachers to propose a session to failed");
+            _loadFailed = true;
+        }
+    }
+
+    private async Task<PlatformActorId?> ReadActorAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return null;
+        var user = (await AuthenticationStateTask).User;
+        return Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var id) ? new PlatformActorId(id) : null;
+    }
+
+    private async Task OnSearchInput(ChangeEventArgs e)
+    {
+        _query = (e.Value as string ?? string.Empty).Trim();
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = null;
+        // A name typed while the sheet is still loading reads the actor itself, so the search is not left showing «loading» with nothing in flight.
+        _actor ??= await ReadActorAsync();
+        if (_query.Length == 0 || _actor is not { } actor)
+        {
+            _results = _query.Length == 0 ? null : [];
+            return;
+        }
+
+        var cts = _searchCts = new CancellationTokenSource();
+        _results = null;
+        try
+        {
+            var found = await Choices.SearchAsync(actor, _query, cts.Token);
+            if (!cts.IsCancellationRequested)
+                _results = found;
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Searching teachers to propose a session to failed");
+            _results = [];
+        }
+    }
+
+    private void OpenSpace(ProposeSpace space)
+    {
+        _space = space;
+        _step = Step.Space;
+    }
+
+    private void BackToPick()
+    {
+        _space = null;
+        _step = Step.Pick;
+    }
+
+    private void Choose(ProposeTeacher teacher, ProposeSpace? via)
+    {
+        _teacher = teacher;
+        _discipline = null;
+        _format = SessionInterestRequest.DefaultFormat;
+        _error = null;
+        _day = StudioTime.Today.AddDays(1).DayOfWeek;
+        _time = StudioTime.Today.Add(DefaultTime.ToTimeSpan()).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        _dayOptions = [.. Week.Select(d => new PickerOption<DayOfWeek>(d, CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(d)))];
+
+        var catalogue = Taxonomy.GetAll();
+        _disciplineOptions = [.. teacher.Disciplines
+            .Select(key => catalogue.FirstOrDefault(c => string.Equals(c.Name, key, StringComparison.OrdinalIgnoreCase)))
+            .OfType<DisciplineTaxonomyEntry>()
+            .DistinctBy(c => c.Name)
+            .Select(c => new PickerOption<string>(c.Name, DisciplineName(c)))];
+
+        // «Де · підказка»: a space this teacher is reached through — the one the student came by first, then any other followed space that lists them.
+        var spaces = (_choices?.Spaces ?? []).Where(s => s.Teachers.Any(t => t.ActorId == teacher.ActorId)).ToList();
+        _whereOptions = [.. spaces.Select(s => new PickerOption<Guid>(s.TenantId, s.Name))];
+        _where = via?.TenantId ?? teacher.SpaceId ?? Guid.Empty;
+        if (_whereOptions.All(o => o.Value != _where))
+            _where = Guid.Empty;
+
+        _step = Step.Request;
+    }
+
+    // An optional pick with ONE option is still a choice («Хатха» or nothing): Auto would draw it as a static fact with a «Змінити» link.
+    private static PickerMode OptionalMode(int count) => count == 1 ? PickerMode.Inline : PickerMode.Auto;
+
+    private static string DisciplineName(DisciplineTaxonomyEntry entry) =>
+        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk" && !string.IsNullOrWhiteSpace(entry.NameUk) ? entry.NameUk : entry.Name;
+
+    private bool TryReadTime(out TimeOnly at)
+    {
+        at = default;
+        if (!DateTime.TryParseExact(_time, "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+            return false;
+        at = TimeOnly.FromDateTime(parsed);
+        return true;
+    }
+
+    private async Task SendAsync()
+    {
+        if (_busy || !CanSend || _actor is not { } actor || _teacher is not { } teacher || !TryReadTime(out var at))
+            return;
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var window = ProposeSessionState.NextWindow(StudioTime, _day, at);
+            TenantId? hint = _where == Guid.Empty ? null : new TenantId(_where);
+            await SessionInterest.RequestAsync(actor, teacher.ActorId, window, _format, null, hint, _discipline, CancellationToken.None);
+            Notices.ShowToast(Localizer["Feed.Practitioner.RequestSent"]);
+            State.Close();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _error = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Sending a proposed session request failed");
+            _error = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private Task CloseAsync()
+    {
+        State.Close();
+        return Task.CompletedTask;
+    }
+
+    private static string Initials(string name) =>
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpper(w[0], CultureInfo.CurrentCulture)));
+
+    // The board's row: the initial in a disc, the name, then «disciplines · space» in the reader's language.
+    private RenderFragment TeacherRow(ProposeTeacher teacher, ProposeSpace? via) => @<button type="button" class="pss-row" data-testid="propose-teacher" @onclick="() => Choose(teacher, via)">
+        <span class="pss-mark" aria-hidden="true">@(Initials(teacher.Name)[..1])</span>
+        <span class="pss-row-text">
+            <span class="pss-row-name">@teacher.Name</span>
+            @if (TeacherMeta(teacher) is { Length: > 0 } meta)
+            {
+                <span class="pss-row-meta">@meta</span>
+            }
+        </span>
+    </button>;
+
+    private string TeacherMeta(ProposeTeacher teacher)
+    {
+        var catalogue = Taxonomy.GetAll();
+        var names = teacher.Disciplines
+            .Select(key => catalogue.FirstOrDefault(c => string.Equals(c.Name, key, StringComparison.OrdinalIgnoreCase)) is { } entry ? DisciplineName(entry) : key)
+            .Select(n => n.ToLower(CultureInfo.CurrentCulture))
+            .Distinct();
+        var parts = new[] { string.Join(", ", names), teacher.SpaceName }.Where(p => !string.IsNullOrWhiteSpace(p));
+        return string.Join(" · ", parts);
+    }
+
+    // The send key is on the dock only while the request step is up; the dock is entered over the page's own and left when the step goes. Kept in step after every
+    // render, because what enables it (the time field, the busy flag) changes inside the body.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        bool? wanted = State.IsOpen && _step == Step.Request ? !_busy && CanSend : null;
+        if (wanted == _dockSendEnabled)
+            return;
+        _dockSendEnabled = wanted;
+        if (wanted is not { } enabled)
+        {
+            LeaveDock();
+            return;
+        }
+
+        var keys = new List<DockKey> { new(Localizer["Propose.Send"].Value, string.Empty, EventCallback.Factory.Create(this, SendAsync), DockKeyKind.Primary, Enabled: enabled) };
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
+    private void LeaveDock()
+    {
+        if (_dockToken == 0)
+            return;
+        Dock.Exit(_dockToken);
+        _dockToken = 0;
+    }
+
+    public void Dispose()
+    {
+        LeaveDock();
+        State.Changed -= OnStateChanged;
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+    }
+}

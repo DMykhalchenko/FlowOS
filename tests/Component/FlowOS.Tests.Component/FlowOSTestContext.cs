@@ -655,6 +655,9 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddSingleton<FlowOS.Web.Help.IHelpCatalogue>(new FlowOS.Web.Help.EmbeddedHelpCatalogue(typeof(FlowOS.Web.Help.HelpArticle).Assembly));
         Services.AddSingleton<FlowOS.Web.Help.IHelpShotCatalogue>(new FlowOS.Web.Help.WebRootHelpShotCatalogue(new Microsoft.Extensions.FileProviders.NullFileProvider()));
         Services.AddScoped<FlowOS.Web.Help.HelpSheetState>();
+        Services.AddScoped<FlowOS.Web.Relationships.ProposeSessionState>();
+        // MainLayout mounts the «Запропонувати» sheet (#11658); it asks for the teachers only when opened.
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Relationships.IProposeSessionClient>());
         Services.AddScoped<FlowOS.Web.Components.LauncherMenuCache>();
         // #7752 — MainLayout mounts FlowNotices (the shell's polite region and its one toast).
         Services.AddScoped(sp => new FlowOS.Web.Components.ShellNotices(sp.GetService<TimeProvider>() ?? TimeProvider.System));

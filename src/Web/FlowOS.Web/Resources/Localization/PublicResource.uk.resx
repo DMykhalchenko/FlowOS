@@ -9781,4 +9781,61 @@
   <data name="Learning.RewardUse" xml:space="preserve">
     <value>Використати</value>
   </data>
+  <data name="Propose.Title" xml:space="preserve">
+    <value>Запропонувати заняття</value>
+  </data>
+  <data name="Propose.Lead" xml:space="preserve">
+    <value>Запит іде викладачу: він вирішить, чи й коли провести.</value>
+  </data>
+  <data name="Propose.Search" xml:space="preserve">
+    <value>Шукати викладача</value>
+  </data>
+  <data name="Propose.MyTeachers" xml:space="preserve">
+    <value>Мої викладачі</value>
+  </data>
+  <data name="Propose.ViaSpace" xml:space="preserve">
+    <value>Через простір</value>
+  </data>
+  <data name="Propose.TeacherCount.One" xml:space="preserve">
+    <value>{0} викладач</value>
+  </data>
+  <data name="Propose.TeacherCount.Few" xml:space="preserve">
+    <value>{0} викладачі</value>
+  </data>
+  <data name="Propose.TeacherCount.Many" xml:space="preserve">
+    <value>{0} викладачів</value>
+  </data>
+  <data name="Propose.NoResults" xml:space="preserve">
+    <value>Нікого не знайдено.</value>
+  </data>
+  <data name="Propose.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити викладачів.</value>
+  </data>
+  <data name="Propose.Retry" xml:space="preserve">
+    <value>Спробувати ще</value>
+  </data>
+  <data name="Propose.Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Propose.What" xml:space="preserve">
+    <value>Що · необовʼязково</value>
+  </data>
+  <data name="Propose.Where" xml:space="preserve">
+    <value>Де · підказка</value>
+  </data>
+  <data name="Propose.Day" xml:space="preserve">
+    <value>День</value>
+  </data>
+  <data name="Propose.Time" xml:space="preserve">
+    <value>Час</value>
+  </data>
+  <data name="Propose.Format.Group" xml:space="preserve">
+    <value>Групове</value>
+  </data>
+  <data name="Propose.Format.Individual" xml:space="preserve">
+    <value>Індивідуальне</value>
+  </data>
+  <data name="Propose.Send" xml:space="preserve">
+    <value>Надіслати запит</value>
+  </data>
 </root>

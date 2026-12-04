@@ -721,7 +721,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-row .dp-pl")));
         cut.FindAll(".dp-row .dp-pl").First().Click();
-        cut.Find("section[aria-labelledby='dp-h-learning'] button.dp-pill").Click();
+        cut.Find("section[aria-labelledby='dp-h-learning'] button[data-testid='menu-all-about']").Click();
 
         Assert.Equal("/me/teachers", cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").First().GetAttribute("href"));
     }
@@ -834,7 +834,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.FindAll(".dp-row .dp-pl").First().Click();
         Assert.Contains("/practitioners", cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile").Select(a => a.GetAttribute("href")));
         Assert.Empty(cut.FindAll(".dp-ar"));
-        cut.Find("section[aria-labelledby='dp-h-learning'] button.dp-pill").Click();
+        cut.Find("section[aria-labelledby='dp-h-learning'] button[data-testid='menu-all-about']").Click();
         Assert.Equal("/settings?active=student-people", cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").First().GetAttribute("href"));
         var rows = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)");
         Assert.Equal("/me/payments", rows.Last().GetAttribute("href"));   // D52-X3: «Мої оплати» is the last row, beside «Довіра», and not a tile
@@ -966,7 +966,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile"));   // the positive half
         Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-t-n"));
-        cut.Find("section[aria-labelledby='dp-h-learning'] button.dp-pill").Click();
+        cut.Find("section[aria-labelledby='dp-h-learning'] button[data-testid='menu-all-about']").Click();
         Assert.NotEmpty(cut.FindAll(".dp-all .dp-ar"));
         Assert.Empty(cut.FindAll(".dp-all .dp-ar-n"));
     }
@@ -1190,7 +1190,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var learnHrefs = cut.FindAll(".dp-places .dp-tile").Select(a => a.GetAttribute("href")!).ToArray();
         Assert.Equal(["/me/feed?group=favorites", "/practitioners"], learnHrefs.Take(2));                  // the priority list: «Обране», «Знайти заняття», then what the person holds
         Assert.InRange(learnHrefs.Length, 2, MenuTileRules.TilesPerPlace);
-        cut.Find(".dp-places button.dp-pill").Click();
+        cut.Find(".dp-places button[data-testid='menu-all-about']").Click();
         Assert.Equal("/settings?active=student-people", cut.FindAll(".dp-places .dp-all .dp-ar").First().GetAttribute("href"));
         Assert.Empty(cut.FindAll("a.dp-start"));                                  // the doors are under «+»
         cut.FindAll(".dp-row .dp-pl").Last().Click();
@@ -1447,6 +1447,44 @@ public sealed class LauncherSheetTests : FlowOSTestContext
             var pills = cut.FindAll(".dp-pills .dp-pill").Select(p => p.GetAttribute("data-testid")).ToList();
             Assert.Equal("menu-my-memberships", pills.First());
         });
+    }
+
+    // D52-X29 / D52-X29b (#11658, board MenuPlacesLearnPropose): «Навчання» reads «Мої абонементи · Запропонувати · Усе про навчання», and «Налаштування»
+    // stays as a desk-only last pill (a phone reaches the settings through the row in «Усе про навчання»).
+    [Fact]
+    public void TheLearningPlace_HasThePillPropose_BetweenMembershipsAndAllAbout_AndSettingsIsDeskOnly()
+    {
+        MenuBoardOn();
+        GivenFacts(new(null, null, [], 0, false));
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() =>
+        {
+            var pills = cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-pills .dp-pill").ToList();
+            Assert.Equal(["menu-my-memberships", "menu-propose", "menu-all-about", "menu-learn-settings"], pills.Select(p => p.GetAttribute("data-testid")));
+            Assert.Equal("Propose", pills[1].TextContent.Trim());
+            Assert.Contains("dp-pill--desk", pills[3].ClassList);
+            Assert.DoesNotContain(pills.Take(3), p => p.ClassList.Contains("dp-pill--desk"));
+        });
+    }
+
+    [Fact]
+    public async Task PressingPropose_OpensTheProposeSheet_AndClosesTheMenu()
+    {
+        MenuBoardOn();
+        GivenFacts(new(null, null, [], 0, false));
+        var closed = 0;
+        Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore());
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(p => p
+            .Add(x => x.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<LauncherSheet>(s => s.Add(x => x.OnClose, EventCallback.Factory.Create(this, () => closed++))));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='menu-propose']")));
+
+        await cut.Find("[data-testid='menu-propose']").ClickAsync(new());
+
+        Assert.True(Services.GetRequiredService<FlowOS.Web.Relationships.ProposeSessionState>().IsOpen);
+        Assert.Equal(1, closed);
     }
 
     // Author of the boards, 02.11: a tap on a plan opens THAT plan's card; «Ще N ›» the cell with all of them.

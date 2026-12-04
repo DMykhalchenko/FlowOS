@@ -29,6 +29,17 @@ public sealed class LauncherSheetPhonePillsCssGuardTests
         Assert.Matches(@"\.dp-tiles > \.dp-tile:last-child:nth-child\(odd of \.dp-tile:not\(\.dp-tile--wide\)\)\s*\{[^}]*grid-column:\s*span 2", phone);
     }
 
+    // D52-X29b (#11658): «Налаштування» of a place is a desk-only pill — on a phone the place's settings are a row in «Усе про …», so the pill is not drawn,
+    // and the pill before it, when odd, is the last one standing and takes the whole row.
+    [Fact]
+    public void OnAPhone_TheDeskOnlyPillIsNotDrawn_AndTheOddPillBeforeItTakesTheWholeRow()
+    {
+        var phone = PhoneBlock();
+
+        Assert.Matches(@"\.dp-pill--desk\s*\{[^}]*display:\s*none", phone);
+        Assert.Matches(@"\.dp-pill:has\(\+ \.dp-pill--desk:last-child\):nth-child\(odd\)\s*\{[^}]*grid-column:\s*span 2;[^}]*justify-content:\s*center", phone);
+    }
+
     [Fact]
     public void ThePhoneRules_ComeAfterTheBaseRulesTheyOverride()
     {

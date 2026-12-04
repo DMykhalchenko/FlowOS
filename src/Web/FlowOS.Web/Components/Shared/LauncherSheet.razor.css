@@ -1065,6 +1065,17 @@
         justify-content: center;
     }
 
+    /* D52-X29b (#11658) — «Налаштування» of «Навчання» is a pill only from 768 px; on a phone it is the row of «Усе про навчання». The pill before it is then the last
+       one drawn, and an odd one takes the whole row like any other. */
+    .dp-pill--desk {
+        display: none;
+    }
+
+    .dp-pill:has(+ .dp-pill--desk:last-child):nth-child(odd) {
+        grid-column: span 2;
+        justify-content: center;
+    }
+
     .dp-tiles > .dp-tile:last-child:nth-child(odd of .dp-tile:not(.dp-tile--wide)) {
         grid-column: span 2;
     }
