@@ -154,6 +154,20 @@ public sealed class SeekSessionHandlerTests
         Assert.Equal(SessionInterestRequest.MaxLivePerStudent, _requests.Requests.Count);
     }
 
+    // Tesseract on #12160: a dated request from the sheet is answered by its date, so a «Шукаю» request is never merged into it.
+    [Fact]
+    public async Task Seek_NeverMergesIntoADatedRequestFromTheSheet()
+    {
+        var sheet = SessionInterestRequest.Request(
+            _student, _practitioner, new RequestedWindow(Now.AddDays(3)), MonEvening, SessionFormat.Group, null, null, Now, "Yin", Podil);
+        _requests.Seed(sheet);
+
+        await SeekAsync(new SeekWhen(SeekDays.Monday | SeekDays.Friday, PartsOfDay.Evening, null), _practitioner);
+
+        Assert.Equal(2, _requests.Requests.Count);
+        Assert.Equal(SeekDays.Monday, sheet.WhenDays);
+    }
+
     // INV-REL-010: at most three open requests to one teacher, whatever the total.
     [Fact]
     public async Task Seek_TheFourthToOneTeacher_IsRefused()

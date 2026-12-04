@@ -211,11 +211,13 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
     }
 
     // D52-X63e (2): the same student, addressee (or «усім»), discipline, format and place, with days AND parts of the day that
-    // overlap. A request already due is not a duplicate — the sweep is about to close it, so the new one stands on its own.
+    // overlap. A request already due is not a duplicate — the sweep is about to close it, so the new one stands on its own. Nor is
+    // a dated request from the sheet (Tesseract on #12160): its days are not what the teacher's inbox shows, the date is.
     public bool Duplicates(
         PlatformActorId? practitioner, string? discipline, SessionFormat format, SeekPlace? place, SeekWhen when, DateTimeOffset now) =>
         Status == RequestStatus.Open
         && !IsDue(now)
+        && Window is null
         && PractitionerId == practitioner
         && string.Equals(Discipline, discipline, StringComparison.Ordinal)
         && Format == format
