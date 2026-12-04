@@ -1341,7 +1341,7 @@
                                 // under it; a row with none is plain text, not a button that opens an empty panel.
                                 // Absent, never disabled: an action that cannot be taken is not offered.
                                 var canTransfer = _canEdit && ctx.Person.BookingId is not null && _model is { } m && m.StartUtc > DateTimeOffset.UtcNow;
-                                var hasActions = ctx.Person.Phone is not null || ctx.Person.Email is not null || canTransfer;
+                                var hasActions = ctx.Person.Phone is not null || ctx.Person.PhoneHidden || ctx.Person.Email is not null || canTransfer;
                                 var open = hasActions && _openActionsClientId == ctx.Person.ClientId;
                                 var panelId = $"ev-signup-act-{ctx.Person.ClientId:N}";
                             }
@@ -1360,6 +1360,18 @@
                                             <a class="ev-reach" href="@($"tel:{phone}")" aria-label="@Localizer["Detail.SignUpCall", Named(ctx.Person.DisplayName)]">
                                                 <FlowIcon Name="phone" Size="18" /><span>@Localizer["Detail.SignUpCallAction"]</span>
                                             </a>
+                                        }
+                                        else if (ctx.Person.PhoneHidden)
+                                        {
+                                            @* #12097, board EventStudentActionsPhoneHidden (D52-X59a) — the record holds a number the phone rule
+                                               withholds from this viewer: «Подзвонити» stays where it was, with no action, and says why. *@
+                                            <span class="ev-reach ev-reach--hidden" aria-disabled="true">
+                                                <FlowIcon Name="phone" Size="18" />
+                                                <span class="ev-reach-text">
+                                                    <span>@Localizer["Detail.SignUpCallAction"]</span>
+                                                    <span class="ev-reach-why">@Localizer["Detail.SignUpPhoneHidden"]</span>
+                                                </span>
+                                            </span>
                                         }
                                         @if (ctx.Person.Email is { } email)
                                         {

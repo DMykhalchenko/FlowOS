@@ -4765,6 +4765,23 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal("true", cut.Find(".ev-signup-row--toggle").GetAttribute("aria-expanded"));
     }
 
+    // #12097, board EventStudentActionsPhoneHidden — a number the phone rule withholds from this viewer: the row still opens, «Call» stays with no
+    // action and says «number hidden»; there is no tel: link. A row with no number at all says nothing of the kind.
+    [Fact]
+    public void AWithheldPhone_ShowsCallWithNoAction_AndSaysTheNumberIsHidden()
+    {
+        var cut = RenderTransferHost(Start, Person("Олена Коваль", bookingId: Guid.NewGuid()) with { PhoneHidden = true });
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-signup-row--toggle")));
+        cut.Find(".ev-signup-row--toggle").Click();
+
+        var hidden = cut.Find(".ev-signup-actions .ev-reach--hidden");
+        Assert.Equal("true", hidden.GetAttribute("aria-disabled"));
+        Assert.Equal("number hidden", hidden.QuerySelector(".ev-reach-why")!.TextContent.Trim());
+        Assert.Contains("Call", hidden.TextContent);
+        Assert.Empty(cut.FindAll("a[href^='tel:']"));
+    }
+
     [Fact]
     public void Transfer_NoDockKey_ExistsAnyMore()
     {

@@ -43,6 +43,11 @@ namespace FlowOS.Web.Scheduling;
 /// account that has one; null otherwise, and the row draws the initial. A face is shown only to this list's
 /// audience (host / teaching instructor), exactly like the name beside it.
 /// </param>
+/// <param name="PhoneHidden">
+/// #12097 (D52-X59a, board EventStudentActionsPhoneHidden) — the space's record holds a number, but the phone rule withheld it from THIS viewer
+/// (the student did not open it, or the viewer is a teacher the rule does not reach), so <see cref="Phone"/> is null and the row says «номер
+/// приховано» rather than offering nothing. False when there is no number at all: a row never claims to hide what does not exist.
+/// </param>
 public sealed record SignUpEntry(
     Guid ClientId,
     string DisplayName,
@@ -51,7 +56,8 @@ public sealed record SignUpEntry(
     bool HasPlatformAccount,
     Guid? BookingId = null,
     string? AvatarRef = null,
-    string? Source = null);
+    string? Source = null,
+    bool PhoneHidden = false);
 
 /// <summary>
 /// A class's sign-up list, in two sections that share one row grammar and one authorization gate (#3121).
@@ -187,12 +193,14 @@ public sealed class SignUpListClient : ISignUpListClient
         if (client is null || client.IsErased) return null;
         if (client.LinkedActorId is { } linkedActor) actorByClient[client.Id] = linkedActor;
 
+        var phone = await phones.ReadAsync(client, cancellationToken).ConfigureAwait(false);
         return new SignUpEntry(
             client.Id,
             $"{client.FirstName} {client.LastName}".Trim(),
-            await phones.ReadAsync(client, cancellationToken).ConfigureAwait(false),
+            phone,
             string.IsNullOrWhiteSpace(client.Email) ? null : client.Email,
-            client.LinkedActorId is not null);
+            client.LinkedActorId is not null,
+            PhoneHidden: phone is null && !string.IsNullOrWhiteSpace(client.Phone));
     }
 
     private sealed record PhoneReader(IServiceProvider Sp, IReleaseFlagGate Release, PlatformActorId Viewer, bool Host)

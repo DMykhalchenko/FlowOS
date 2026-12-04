@@ -3171,7 +3171,10 @@
     <value>Зателефонувати: {0}</value>
   </data>
   <data name="Detail.SignUpCallAction" xml:space="preserve">
-    <value>Зателефонувати</value>
+    <value>Подзвонити</value>
+  </data>
+  <data name="Detail.SignUpPhoneHidden" xml:space="preserve">
+    <value>номер приховано</value>
   </data>
   <data name="Detail.SignUpMailAction" xml:space="preserve">
     <value>Написати</value>

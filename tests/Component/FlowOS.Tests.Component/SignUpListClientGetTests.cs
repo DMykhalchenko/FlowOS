@@ -311,6 +311,21 @@ public sealed class SignUpListClientGetTests
         var row = Assert.Single((await Sut().GetAsync(slot.Id.Value, Host(), CancellationToken.None))!.SignedUp);
 
         Assert.Equal(shown ? "+380671112233" : null, row.Phone);
+        Assert.Equal(!shown, row.PhoneHidden);
+    }
+
+    // #12097 layer 2 — «номер приховано» is said only of a number that exists: a record with no phone is not «hidden», whoever looks.
+    [Fact]
+    public async Task ARecordWithNoPhone_IsNotHidden_EvenWhenTheRuleWouldWithholdOne()
+    {
+        _release = new OnlyReleaseFlagGate(ReleaseFlags.AccountSpaceContactSharing);
+        var slot = StudioClass();
+        Booked(Person("Софія", "Безномера", phone: null, actor: Student(sharesWithSpaces: false), phoneFromAccount: false));
+
+        var row = Assert.Single((await Sut().GetAsync(slot.Id.Value, Host(), CancellationToken.None))!.SignedUp);
+
+        Assert.Null(row.Phone);
+        Assert.False(row.PhoneHidden);
     }
 
     [Fact]
@@ -360,6 +375,7 @@ public sealed class SignUpListClientGetTests
         Assert.NotNull(view);
         Assert.Equal(2, view.SignedUp.Count);
         Assert.All(view.SignedUp, e => Assert.Null(e.Phone));
+        Assert.All(view.SignedUp, e => Assert.True(e.PhoneHidden));
     }
 
     private Guid Student(bool sharesWithSpaces)

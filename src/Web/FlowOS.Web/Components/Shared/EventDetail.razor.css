@@ -707,6 +707,11 @@ a.ev-hero-studio:focus-visible,
     background: none; border: 0; font: inherit; font-size: 14px; cursor: pointer;
 }
 .ev-signup-actions .ev-reach:disabled { cursor: default; color: var(--sumi-3); }
+/* #12097, board EventStudentActionsPhoneHidden — «Подзвонити» with no action: the phone rule withholds the number from this viewer.
+   Muted text and the reason under the word (D41: no opacity); not focusable, since there is nothing to do. */
+.ev-signup-actions .ev-reach--hidden { cursor: default; color: var(--sumi-3); }
+.ev-reach-text { display: flex; flex-direction: column; line-height: 1.25; }
+.ev-reach-why { font-size: 12px; }
 
 /* #6223 — the per-participant transfer result list. Same hairline-row shape as .ev-signup-row above (one
    list, one grammar); the status pill reuses .ev-roster-badge's own shape (filled pill, take for the

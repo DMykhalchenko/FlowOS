@@ -3170,6 +3170,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.SignUpCallAction" xml:space="preserve">
     <value>Call</value>
   </data>
+  <data name="Detail.SignUpPhoneHidden" xml:space="preserve">
+    <value>number hidden</value>
+  </data>
   <data name="Detail.SignUpMailAction" xml:space="preserve">
     <value>Email</value>
   </data>
