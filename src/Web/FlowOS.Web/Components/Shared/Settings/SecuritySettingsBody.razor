@@ -151,9 +151,9 @@
                     <Trailing>
                         @* DEC-432 / D52-X63j, board SecurityTelegramKey — the account born by its Telegram id keeps that way: «основний», no
                            action (the server refuses it too, sign_in.primary_way). *@
-                        @if (_telegramIsKey)
+                        @if (_primary == FlowOS.Modules.Platform.Domain.Identity.SignInWay.Telegram)
                         {
-                            <span class="ctxbadge sec-provider-state sec-badge--muted sec-primary-way">@Localizer["SecuritySettings.PrimaryBadge"]</span>
+                            @PrimaryBadge
                         }
                         else
                         {
@@ -181,7 +181,12 @@
             @* ── Google · Facebook: a provider with no scheme registered shows «недоступно зараз» and no action (#3842) ── *@
             <AssistRow Variant="Settings" Icon="link" Title="Google" Detail="@ProviderDetail(googleLinked, _googleConfigured)">
                 <Trailing>
-                    @if (googleLinked)
+                    @* D52-X63k — an account created with Google: that row is «основний», as the Telegram key's (board SecurityTelegramKey). *@
+                    @if (googleLinked && _primary == FlowOS.Modules.Platform.Domain.Identity.SignInWay.Google)
+                    {
+                        @PrimaryBadge
+                    }
+                    else if (googleLinked)
                     {
                         <form method="post" action="/account/unlink-google">
                             <button type="submit" class="sec-act sec-act--danger">@Localizer["SecuritySettings.Remove"]</button>
@@ -202,7 +207,11 @@
 
             <AssistRow Variant="Settings" Icon="facebook" Title="Facebook" Detail="@ProviderDetail(facebookLinked, _facebookConfigured)">
                 <Trailing>
-                    @if (facebookLinked)
+                    @if (facebookLinked && _primary == FlowOS.Modules.Platform.Domain.Identity.SignInWay.Facebook)
+                    {
+                        @PrimaryBadge
+                    }
+                    else if (facebookLinked)
                     {
                         <form method="post" action="/account/unlink-facebook">
                             <button type="submit" class="sec-act sec-act--danger">@Localizer["SecuritySettings.Remove"]</button>
@@ -226,6 +235,12 @@
                        Title="@Localizer["SecuritySettings.EmailAndPassword"]"
                        Detail="@(string.IsNullOrWhiteSpace(_email) ? Localizer["SecuritySettings.NotAdded"].Value : _email)">
                 <TitleAddon>
+                    @* D52-X63k — an old account created with an e-mail and a password: «основний» beside the title, because this row's action
+                       is «Змінити» (the door to the password too), never a removal — nothing here removes the way. *@
+                    @if (_primary == FlowOS.Modules.Platform.Domain.Identity.SignInWay.EmailAndPassword)
+                    {
+                        @PrimaryBadge
+                    }
                     @if (!string.IsNullOrWhiteSpace(_email) && !_emailConfirmed)
                     {
                         <span class="ctxbadge sec-provider-state sec-badge--muted sec-email-unconfirmed" role="status"
@@ -242,7 +257,7 @@
         </div>
     }
 
-    <p class="sec-rule">@Localizer[_telegramIsKey ? "SecuritySettings.MethodsRulePrimary" : "SecuritySettings.MethodsRule"]</p>
+    <p class="sec-rule">@Localizer[_primary is not null ? "SecuritySettings.MethodsRulePrimary" : "SecuritySettings.MethodsRule"]</p>
 </section>
 
 @* Not before the account's data is in: the sheets read HasPassword, and a sheet drawn without it asks for no password. *@
@@ -311,8 +326,11 @@
     private bool _hasActivePlatformTelegramBinding;
     private bool _disconnectTelegramBusy;
 
-    // DEC-432 — the account was born by its Telegram id, so that row is the primary way (board SecurityTelegramKey).
-    private bool _telegramIsKey;
+    // DEC-432 / D52-X63j-k — the way the account was created with, when it is not the phone: that row is «основний» (board SecurityTelegramKey).
+    private FlowOS.Modules.Platform.Domain.Identity.SignInWay? _primary;
+
+    private RenderFragment PrimaryBadge =>
+        @<span class="ctxbadge sec-provider-state sec-badge--muted sec-primary-way">@Localizer["SecuritySettings.PrimaryBadge"]</span>;
 
     // #8354 — the two sheets over this screen. The phone sheet is forced open (OnInitializedAsync) when the redirect back
     // from HandleChangePhoneNumberStart carries phase=code or a phone/otp error, or a person who just sent themselves a code
@@ -488,7 +506,6 @@
             _hasPassword = await UserManager.HasPasswordAsync(user);
             _phoneNumber = user.PhoneNumber;
             _phoneConfirmed = user.PhoneNumberConfirmed;
-            _telegramIsKey = user.KeyKind == FlowOS.Modules.Platform.Domain.Identity.AccountKeyKind.Telegram;
             _hasActivePlatformTelegramBinding = await PhoneVerification
                 .HasActiveBindingAsync(PlatformActorId.From(user.Id), CancellationToken.None);
 
@@ -512,6 +529,7 @@
             }
             _email = user.Email;
             _emailConfirmed = user.EmailConfirmed;
+            _primary = SignInWaysReader.PrimaryOf(user, _logins, !string.IsNullOrWhiteSpace(_email) && _hasPassword);
             _actorId = PlatformActorId.From(user.Id);
             _sharing = await ContactSharing.GetAsync(_actorId.Value, CancellationToken.None);
         }

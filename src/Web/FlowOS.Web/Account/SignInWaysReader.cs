@@ -43,6 +43,42 @@ internal static class SignInWaysReader
             Google: logins.Any(l => l.LoginProvider == SocialAuthSchemes.Google),
             Facebook: logins.Any(l => l.LoginProvider == SocialAuthSchemes.Facebook),
             EmailAndPassword: emailAndPassword,
-            Primary: user.KeyKind == AccountKeyKind.Telegram ? SignInWay.Telegram : null);
+            Primary: PrimaryOf(user, logins, emailAndPassword));
+    }
+
+    /// <summary>A provider's login name as a way in, or null for one that is not a way this rule counts.</summary>
+    public static SignInWay? WayOf(string loginProvider) => loginProvider switch
+    {
+        SocialAuthSchemes.Google => SignInWay.Google,
+        SocialAuthSchemes.Facebook => SignInWay.Facebook,
+        _ => null,
+    };
+
+    /// <summary>
+    /// DEC-432 / D52-X63k (#12166) — «основний» is the way the account was created with. The phone key is already never removed, so a
+    /// phone-keyed account has none here. A Telegram key says it itself; an e-mail key reads <see cref="FlowOSUser.SignedUpWith"/>, and an
+    /// account born before that was recorded is read from what it holds: one provider login and no password is that provider, a password
+    /// and no provider login is «E-mail і пароль». Anything else (both providers, or a provider beside a password) is not guessed: the
+    /// last-way rule still holds for it.
+    /// </summary>
+    public static SignInWay? PrimaryOf(FlowOSUser user, IEnumerable<UserLoginInfo> logins, bool emailAndPassword)
+    {
+        switch (user.KeyKind)
+        {
+            case AccountKeyKind.Telegram:
+                return SignInWay.Telegram;
+            case AccountKeyKind.Email when user.SignedUpWith is { } recorded:
+                return recorded;
+            case AccountKeyKind.Email:
+                var providers = logins.Select(l => WayOf(l.LoginProvider)).OfType<SignInWay>().Distinct().ToList();
+                return (providers.Count, emailAndPassword) switch
+                {
+                    (1, false) => providers[0],
+                    (0, true) => SignInWay.EmailAndPassword,
+                    _ => null,
+                };
+            default:
+                return null;
+        }
     }
 }

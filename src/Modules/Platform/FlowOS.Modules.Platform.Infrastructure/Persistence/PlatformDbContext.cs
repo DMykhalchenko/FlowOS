@@ -202,6 +202,12 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // #8764 — when «Що нового» was last opened; the account screen counts the changelog entries after it.
             b.Property(u => u.WhatsNewViewedAt)
              .HasColumnName("whats_new_viewed_at");
+            // DEC-432 / D52-X63k — the way the account was created with (Google / Facebook for an e-mail key). Stored as the NAME, so the
+            // enum's order never relabels a row.
+            b.Property(u => u.SignedUpWith)
+             .HasConversion<string>()
+             .HasMaxLength(32)
+             .HasColumnName("signed_up_with");
             // #5975, action A / DEC-137 §4 — presence means this row was the RETIRED side of a merge.
             b.Property(u => u.RetiredByMergeId)
              .HasColumnName("retired_by_merge_id");

@@ -60,7 +60,7 @@ public sealed class AccountKeyImmutableOutsideCreationGuardTests
         // keyed by the address Google or Facebook proved, or by the Telegram id Telegram vouched for. Reviewed against DEC-126's question: neither
         // changes an existing key, so no reserve authenticator gains the power to move one; the key is set once, here, at creation.
         ("src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs",
-            "return new() { Id = Guid.NewGuid(), Email = email, EmailConfirmed = true, UserName = email, Attribution = attribution };", 1),
+            "return new() { Id = Guid.NewGuid(), Email = email, EmailConfirmed = true, UserName = email, Attribution = attribution, SignedUpWith = signedUpWith };", 1),
         ("src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs",
             "return new() { Id = Guid.NewGuid(), UserName = TelegramKey(telegramUserId), Attribution = attribution };", 1),
 

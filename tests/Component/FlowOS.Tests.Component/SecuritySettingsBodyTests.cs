@@ -287,6 +287,44 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // D52-X63k — an account created with Google: the Google row is «основний» and offers no «Прибрати»; Facebook beside it still does.
+    [Fact]
+    public void GoogleRow_OnAnAccountCreatedWithGoogle_IsThePrimaryWay_WithNoRemove()
+    {
+        var user = FlowOSUser.CreateEmailKeyedUser("born@flowos.test", signedUpWith: FlowOS.Modules.Platform.Domain.Identity.SignInWay.Google);
+        WireUp(user, [new UserLoginInfo("Google", "g-1", "Google"), new UserLoginInfo("Facebook", "f-1", "Facebook")], "Google", "Facebook");
+        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
+            _ => new AvailablePhoneVerificationClient(hasActiveBinding: false));
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".sec-primary-way"));
+            Assert.Empty(cut.FindAll("form[action='/account/unlink-google']"));
+            Assert.Single(cut.FindAll("form[action='/account/unlink-facebook']"));
+            Assert.StartsWith("The primary way is the one the account was created with", cut.Find(".sec-rule").TextContent.Trim(), StringComparison.Ordinal);
+        });
+    }
+
+    // D52-X63k — an old account with an e-mail and a password: «основний» on «E-mail і пароль», whose «Змінити» stays (the door to the password).
+    [Fact]
+    public void EmailRow_OnAnOldAccountWithEmailAndPassword_IsThePrimaryWay_AndKeepsItsChange()
+    {
+        var user = FlowOSUser.CreateEmailKeyedUser("old@flowos.test");
+        WireUp(user, [], userStore: new PhoneCapableUserStore());
+        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(
+            _ => new AvailablePhoneVerificationClient(hasActiveBinding: false));
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var badge = Assert.Single(cut.FindAll(".sec-primary-way"));
+            Assert.NotNull(badge.Closest(".asr")!.QuerySelector(".sec-email-toggle"));
+        });
+    }
+
     [Fact]
     public void TelegramRow_WithoutABinding_OffersConnect()
     {
