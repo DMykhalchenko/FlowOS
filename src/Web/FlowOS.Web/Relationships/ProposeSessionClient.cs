@@ -59,14 +59,15 @@ public sealed class ProposeSessionClient : IProposeSessionClient
             return profile;
         }
 
+        // #9975, DEC-139 — a person hidden everywhere is on no list of teachers, here as on the space's own page; fail closed while the projection is not ready.
+        var hidden = await sp.GetRequiredService<ISchedulingHiddenActors>().GetAsync(HidingLevels.Everywhere, cancellationToken).ConfigureAwait(false);
+
         var spaces = new List<ProposeSpace>();
         var studios = await sp.GetRequiredService<IEdgeRepository>().GetFollowedStudiosAsync(student, cancellationToken).ConfigureAwait(false);
         if (studios.Count > 0)
         {
             var tenants = sp.GetRequiredService<ITenantRepository>();
             var instructors = sp.GetRequiredService<GetStudioInstructorsHandler>();
-            // #9975, DEC-139 — a person hidden everywhere is on no list of teachers, here as on the space's own page.
-            var hidden = await sp.GetRequiredService<ISchedulingHiddenActors>().GetAsync(HidingLevels.Everywhere, cancellationToken).ConfigureAwait(false);
 
             foreach (var studio in studios)
             {
@@ -94,7 +95,7 @@ public sealed class ProposeSessionClient : IProposeSessionClient
         var followed = await sp.GetRequiredService<GetFollowedActorsHandler>()
             .HandleAsync(new GetFollowedActorsQuery(student), cancellationToken).ConfigureAwait(false);
         var mine = new List<ProposeTeacher>();
-        foreach (var actor in followed.Where(a => a != student))
+        foreach (var actor in followed.Where(a => a != student && !hidden.Hides(a)))
         {
             if (await ProfileAsync(actor.Value).ConfigureAwait(false) is not { } profile || string.IsNullOrWhiteSpace(profile.DisplayName))
                 continue;

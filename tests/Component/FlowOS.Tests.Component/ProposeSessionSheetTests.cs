@@ -206,6 +206,20 @@ public sealed class ProposeSessionSheetTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task ANonDomainFailure_ShowsTheGenericError_NotTheExceptionText()
+    {
+        _interest.RequestAsync(default!, default!, default, default, default, default, default, default)
+            .ThrowsAsyncForAnyArgs(new InvalidOperationException("A second operation was started on this context instance"));
+        var cut = await OpenAsync(new ProposeChoices([Oleh], []));
+        await cut.Find("[data-testid='propose-teacher']").ClickAsync(new());
+
+        await PressSendAsync(cut);
+
+        Assert.True(_state.IsOpen);
+        Assert.DoesNotContain("second operation", cut.Find("[role='alert']").TextContent);
+    }
+
+    [Fact]
     public async Task AFailedLoad_OffersARetry_ThatLoadsAgain()
     {
         _choices.GetChoicesAsync(_student, Arg.Any<CancellationToken>()).Returns(

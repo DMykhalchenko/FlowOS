@@ -148,6 +148,19 @@ public sealed class ProposeSessionClientTests
     }
 
     [Fact]
+    public async Task AFollowedTeacherHiddenEverywhere_IsNotAmongMyTeachers()
+    {
+        var locked = Teacher("Закритий");
+        var oleh = Teacher("Олег");
+        _followedActors.AddRange([locked, oleh]);
+        _hiddenSet = new HiddenActorSet(true, [locked]);
+
+        var choices = await Sut().GetChoicesAsync(Student, CancellationToken.None);
+
+        Assert.Equal(["Олег"], choices.MyTeachers.Select(t => t.Name));
+    }
+
+    [Fact]
     public async Task Search_ReturnsCatalogueMatches_WithoutTheStudent_AndAnEmptyTextAsksNothing()
     {
         var other = Guid.NewGuid();
