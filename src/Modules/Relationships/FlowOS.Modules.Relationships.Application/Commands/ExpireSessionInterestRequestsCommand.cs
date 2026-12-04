@@ -30,7 +30,7 @@ public sealed class ExpireSessionInterestRequestsHandler
     public async Task<int> HandleAsync(ExpireSessionInterestRequestsCommand command, CancellationToken cancellationToken)
     {
         var due = await _requests
-            .GetOpenWithWindowReachedAsync(command.Now, command.BatchSize, cancellationToken)
+            .GetOpenDueAsync(command.Now, command.BatchSize, cancellationToken)
             .ConfigureAwait(false);
 
         var expired = 0;

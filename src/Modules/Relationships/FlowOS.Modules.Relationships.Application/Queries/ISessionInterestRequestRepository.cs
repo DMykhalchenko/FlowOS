@@ -23,9 +23,9 @@ public interface ISessionInterestRequestRepository
 
     Task AddAsync(SessionInterestRequest request, CancellationToken cancellationToken);
 
-    // The expiry sweep (#6234): Open requests whose window has arrived, oldest first, bounded. Tracked — the
-    // sweep mutates them.
-    Task<IReadOnlyList<SessionInterestRequest>> GetOpenWithWindowReachedAsync(
+    // The expiry sweep (#6234, D52-X63a): Open requests sent at least SessionInterestRequest.ExpiresAfter ago, oldest
+    // first, bounded. Tracked — the sweep mutates them.
+    Task<IReadOnlyList<SessionInterestRequest>> GetOpenDueAsync(
         DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
 
     // Commits ONE request's transition and answers false — instead of throwing — when another writer

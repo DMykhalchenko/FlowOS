@@ -4,16 +4,16 @@ using FlowOS.Modules.Relationships.Application.Commands;
 
 namespace FlowOS.Web.Relationships;
 
-// #6234 — the clock around ExpireSessionInterestRequestsHandler. A request whose window has passed and that
-// nobody answered would otherwise stay Open forever: it keeps counting against the spam cap (INV-REL-010)
+// #6234 — the clock around ExpireSessionInterestRequestsHandler. A request sent ExpiresAfter (30 days, D52-X63a) ago
+// that nobody answered would otherwise stay Open forever: it keeps counting against the spam cap (INV-REL-010)
 // and keeps showing as pending. A background job, not "lazily when someone next looks" — the same reason
 // WaitlistPromotionExpiryWorker gives, since a request nobody opens would never close.
 //
 // No notification on expiry: whether the student is told is left to the inbox/status surface (#6227).
 internal sealed class SessionInterestExpiryWorker : PeriodicWorker
 {
-    // A window is a moment, not a deadline anyone acts on to the minute; the sweep only has to close what is
-    // already in the past, and is one bounded read that returns nothing almost every time.
+    // Thirty days is not a deadline anyone acts on to the minute; the sweep only has to close what is already
+    // due, and is one bounded read that returns nothing almost every time.
     internal static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(15);
 
     private readonly IServiceScopeFactory _scopeFactory;

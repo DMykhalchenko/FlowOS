@@ -292,7 +292,8 @@ This is a source of truth for:
 - Notes: Related in-aggregate refusals on the same type: `relationships.self_request_forbidden` (a student
   cannot request themselves — same shape as `relationships.self_edge_forbidden`),
   `relationships.interest_request_not_open` (Acknowledge/Decline/Withdraw/Expire are legal only from Open),
-  `relationships.interest_request_not_yet_expirable` (Expire before the window has arrived),
+  `relationships.interest_request_not_yet_expirable` (Expire before `ExpiresAfter` = 30 days have passed since the
+  request was sent — D52-X63a; until 04.12 it was the window's start),
   `relationships.interest_note_too_long` (the trimmed note exceeds `MaxNoteLength` = 500, #6232: it is free text
   sent to another person and copied into the outbox payload, so it is bounded).
   TRC-INTEREST-001.

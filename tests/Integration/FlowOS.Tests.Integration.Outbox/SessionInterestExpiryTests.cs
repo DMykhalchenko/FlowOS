@@ -32,13 +32,13 @@ public sealed class SessionInterestExpiryTests : IClassFixture<OutboxFixture>
     private ExpireSessionInterestRequestsHandler ExpiryOn(RelationshipsDbContext db) =>
         new(new EfSessionInterestRequestRepository(db), NullLogger<ExpireSessionInterestRequestsHandler>.Instance);
 
-    // Created "in the past" through the aggregate's own factory: it refuses a window that is already gone at
-    // the moment it is asked, so the request is asked for at a time when the window was still ahead.
-    private async Task<SessionInterestRequest> OpenAsync(PlatformActorId student, PlatformActorId practitioner, TimeSpan windowFromNow)
+    // Created "in the past" through the aggregate's own factory, sent so that it reaches ExpiresAfter at
+    // dueFromNow (negative = already due); its window is a day after it was sent, when it was still ahead.
+    private async Task<SessionInterestRequest> OpenAsync(PlatformActorId student, PlatformActorId practitioner, TimeSpan dueFromNow)
     {
-        var window = DateTimeOffset.UtcNow + windowFromNow;
+        var sentAt = DateTimeOffset.UtcNow + dueFromNow - SessionInterestRequest.ExpiresAfter;
         var request = SessionInterestRequest.Request(
-            student, practitioner, new RequestedWindow(window), SessionInterestRequest.DefaultFormat, null, null, window.AddDays(-3));
+            student, practitioner, new RequestedWindow(sentAt.AddDays(1)), SessionInterestRequest.DefaultFormat, null, null, sentAt);
         await using var db = Relationships();
         db.SessionInterestRequests.Add(request);
         await db.SaveChangesAsync();
@@ -60,7 +60,7 @@ public sealed class SessionInterestExpiryTests : IClassFixture<OutboxFixture>
     }
 
     [Fact]
-    public async Task ExpiresOnlyOpenRequestsWhoseWindowHasPassed_AndWritesTheEventOnce()
+    public async Task ExpiresOnlyOpenRequestsSentThirtyDaysAgo_AndWritesTheEventOnce()
     {
         var practitioner = PlatformActorId.New();
         var student = PlatformActorId.New();
