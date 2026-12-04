@@ -470,12 +470,24 @@ public sealed class ClientTests
         Assert.Equal("+380501234567", client.FirstName);
     }
 
+    // DEC-432 (#12166) — a Telegram-keyed account has neither an e-mail nor a phone; its account reaches it, so it still gets a card.
     [Fact]
-    public void CreateLinked_NeitherEmailNorPhone_Throws()
+    public void CreateLinked_NeitherEmailNorPhone_ButANamedAccount_CreatesTheCard()
+    {
+        var client = Client.CreateLinked(Tenant, PlatformActorId.New(), email: null, "Олена Коваль");
+
+        Assert.Null(client.Email);
+        Assert.Null(client.Phone);
+        Assert.Equal("Олена", client.FirstName);
+        Assert.Equal("Коваль", client.LastName);
+    }
+
+    [Fact]
+    public void CreateLinked_NoNameNoEmailNoPhone_IsRefusedForTheName()
     {
         var ex = Assert.Throws<InvalidOperationException>(
-            () => Client.CreateLinked(Tenant, PlatformActorId.New(), email: null, "Олена"));
-        Assert.Equal("crm.client_email_required", ex.Message);
+            () => Client.CreateLinked(Tenant, PlatformActorId.New(), email: null));
+        Assert.Equal("crm.client_name_required", ex.Message);
     }
 
     // The exact prod shape: the phone number passed AS the email is still refused — the fix is at the
@@ -499,14 +511,27 @@ public sealed class ClientTests
         Assert.Null(client.Email);
     }
 
+    // DEC-133 still holds for a card with no account: removing both would leave the space no way to reach the person.
     [Fact]
-    public void UpdateProfile_RemovingBothEmailAndPhone_Throws()
+    public void UpdateProfile_OfAClientWithNoAccount_RemovingBothEmailAndPhone_Throws()
     {
-        var client = Client.CreateLinked(Tenant, PlatformActorId.New(), "student@example.com");
+        var client = Client.Create(Tenant, "Olena", "Koval", "student@example.com", phone: null, gdprConsentGiven: true);
 
         var ex = Assert.Throws<InvalidOperationException>(
             () => client.UpdateProfile("Olena", "Koval", email: null, phone: null));
         Assert.Equal("crm.client_email_required", ex.Message);
+    }
+
+    // DEC-432 — a linked client is reached through its account, so the space can correct its name without inventing a contact.
+    [Fact]
+    public void UpdateProfile_OfALinkedClient_WithNeitherEmailNorPhone_IsAccepted()
+    {
+        var client = Client.CreateLinked(Tenant, PlatformActorId.New(), email: null, "Олена");
+
+        client.UpdateProfile("Olena", "Koval", email: null, phone: null);
+
+        Assert.Equal("Koval", client.LastName);
+        Assert.Null(client.Email);
     }
 
     // #5017 — a display name on file must win over the email-derived fallback, not just be accepted.
