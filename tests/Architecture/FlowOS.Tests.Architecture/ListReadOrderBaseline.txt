@@ -73,7 +73,6 @@ src/Modules/Practitioner/FlowOS.Modules.Practitioner.Infrastructure/PlatformAdmi
 src/Modules/Relationships/FlowOS.Modules.Relationships.Infrastructure/Persistence/EfCollaborationRecommendationRepository.cs	2
 src/Modules/Relationships/FlowOS.Modules.Relationships.Infrastructure/Persistence/EfContactRequestRepository.cs	1
 src/Modules/Relationships/FlowOS.Modules.Relationships.Infrastructure/Persistence/EfEdgeRepository.cs	7
-src/Modules/Relationships/FlowOS.Modules.Relationships.Infrastructure/Persistence/EfSessionInterestRequestRepository.cs	1
 src/Modules/Relationships/FlowOS.Modules.Relationships.Infrastructure/Persistence/EfSpaceDemandReader.cs	2
 src/Modules/Relationships/FlowOS.Modules.Relationships.Infrastructure/Persistence/EfTeacherClientRepository.cs	2
 src/Modules/Scheduling/FlowOS.Modules.Scheduling.Infrastructure/Persistence/EfHiddenActorProjection.cs	1
