@@ -234,8 +234,8 @@ public abstract class FlowOSTestContext : BunitContext
         // above is — a shared component's interop is not each caller's problem to declare. A class that
         // wants to ASSERT on the gesture wiring sets up its own module handle (last registration wins).
         var flowRing = JSInterop.SetupModule($"./js/flow-ring.js?v={FlowOS.Web.AssetVersion.Current}");
-        flowRing.SetupVoid("attach", _ => true);
-        flowRing.SetupVoid("detach", _ => true);
+        flowRing.SetupVoid("attach", _ => true).SetVoidResult();
+        flowRing.SetupVoid("detach", _ => true).SetVoidResult();
 
         // #8762 — FlowSwipeRow imports js/flow-swipe-row.js for the drag of a row's keys; a page that carries swipe rows (the inbox) renders in this suite without asserting on it.
         var swipeRow = JSInterop.SetupModule($"./js/flow-swipe-row.js?v={FlowOS.Web.AssetVersion.Current}");
@@ -675,12 +675,15 @@ public abstract class FlowOSTestContext : BunitContext
         // chrome and renders across much of this suite, so its sheet's interop is declared once here (same reasoning
         // as flow-ring.js above); a class that asserts on it registers its own.
         var launcherSheet = JSInterop.SetupModule($"./js/sheet-swipe.js?v={FlowOS.Web.AssetVersion.Current}");
-        launcherSheet.SetupVoid("attach", _ => true);
-        launcherSheet.SetupVoid("detach", _ => true);
+        launcherSheet.SetupVoid("attach", _ => true).SetVoidResult();
+        launcherSheet.SetupVoid("detach", _ => true).SetVoidResult();
+        launcherSheet.SetupVoid("focusSearch", _ => true).SetVoidResult();
+        // #12119 — every void call here carries a result: a handler declared without one leaves the awaited call pending,
+        // and a component whose OnAfterRenderAsync reaches it (FlowMasterDetail's sheet attach) hangs the test under load.
         // D41-F3 (#7613) — every sheet panel also imports js/sheet-focus.js (focus to the title, Tab trap, return to the opener).
         var sheetFocus = JSInterop.SetupModule($"./js/sheet-focus.js?v={FlowOS.Web.AssetVersion.Current}");
-        sheetFocus.SetupVoid("attach", _ => true);
-        sheetFocus.SetupVoid("detach", _ => true);
+        sheetFocus.SetupVoid("attach", _ => true).SetVoidResult();
+        sheetFocus.SetupVoid("detach", _ => true).SetVoidResult();
         // D41-F4 (#7613) — FlowMasterDetail moves the focus into its panel on open and back to the row on close.
         var panelFocus = JSInterop.SetupModule($"./js/panel-focus.js?v={FlowOS.Web.AssetVersion.Current}");
         panelFocus.SetupVoid("open", _ => true).SetVoidResult();
