@@ -1097,7 +1097,7 @@
             StudioTime.TryParseWallClock(_requestWindow, out var windowUtc);
             await SessionInterest.RequestAsync(
                 _actor.Value, new PlatformActorId(Practitioner.ActorId), windowUtc,
-                _requestFormat, _requestNote, null, CancellationToken.None);
+                _requestFormat, _requestNote, null, null, CancellationToken.None);
 
             _askingRequest = false;
             _requestWindow = null;

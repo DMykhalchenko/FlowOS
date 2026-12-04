@@ -23,7 +23,7 @@ public sealed class SessionInterestRequestHandlerTests
 
     public SessionInterestRequestHandlerTests() => _practitioners.Practitioners.Add(_practitioner);
 
-    private RequestSessionInterestHandler RequestHandler() => new(_requests, _edges, _practitioners, new FixedClock(Now));
+    private RequestSessionInterestHandler RequestHandler() => new(_requests, _edges, _practitioners, new FakeDisciplineTaxonomyReader(), new FixedClock(Now));
 
     private Task<SessionInterestRequestId> RequestAsync(DateTimeOffset startsAt, PlatformActorId? student = null)
         => RequestHandler().HandleAsync(
@@ -48,6 +48,35 @@ public sealed class SessionInterestRequestHandlerTests
             new RequestSessionInterestCommand(_student, _practitioner, Now.AddDays(2), SessionFormat.Group, Note: null, StudioHint: null), default);
 
         Assert.Equal(SessionFormat.Group, Assert.Single(_requests.Requests).Format);
+    }
+
+    // D52-X29 (#11658) — «Що» is optional; given, it is stored under the catalogue's own spelling of the key.
+    [Fact]
+    public async Task Request_StoresTheDisciplineUnderTheCataloguesSpellingOfItsKey()
+    {
+        await RequestHandler().HandleAsync(
+            new RequestSessionInterestCommand(_student, _practitioner, Now.AddDays(2), SessionFormat.Group, Note: null, StudioHint: null, Discipline: " yin "), default);
+
+        Assert.Equal("Yin", Assert.Single(_requests.Requests).Discipline);
+    }
+
+    [Fact]
+    public async Task Request_WithoutADiscipline_StoresNone()
+    {
+        await RequestAsync(Now.AddDays(2));
+
+        Assert.Null(Assert.Single(_requests.Requests).Discipline);
+    }
+
+    [Fact]
+    public async Task Request_WithADisciplineTheCatalogueDoesNotHave_IsRefused_AndNothingIsSaved()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RequestHandler().HandleAsync(
+            new RequestSessionInterestCommand(_student, _practitioner, Now.AddDays(2), SessionFormat.Group, Note: null, StudioHint: null, Discipline: "Underwater basket weaving"), default));
+
+        Assert.Equal(DomainErrorCodes.Relationships.InterestDisciplineUnknown, ex.Message);
+        Assert.Empty(_requests.Requests);
+        Assert.Equal(0, _requests.SaveChangesCallCount);
     }
 
     [Fact]

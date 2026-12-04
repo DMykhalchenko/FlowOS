@@ -526,6 +526,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Relationships.InterestRequestNotOpen] = Names.General,
         [DomainErrorCodes.Relationships.InterestRequestNotYetExpirable] = Names.General,
         [DomainErrorCodes.Relationships.InterestNoteTooLong] = Names.Note,
+        [DomainErrorCodes.Relationships.InterestDisciplineUnknown] = Names.General,
         [DomainErrorCodes.Relationships.InterestRequestNotAcknowledged] = Names.General,
         [DomainErrorCodes.Relationships.InterestRequestAlreadyLinked] = Names.General,
         [DomainErrorCodes.Relationships.LinkedSessionRequired] = Names.General,

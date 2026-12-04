@@ -99,6 +99,36 @@ public sealed class SessionInterestRequestTests
     }
 
     [Fact]
+    public void Request_CarriesTheDisciplineTrimmed_IntoTheAggregateAndItsEvent()
+    {
+        var request = SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, SessionInterestRequest.DefaultFormat, note: null, studioHint: null, Now, discipline: "  Yin ");
+
+        Assert.Equal("Yin", request.Discipline);
+        Assert.Equal("Yin", Assert.IsType<SessionInterestRequested>(Assert.Single(request.DomainEvents)).Discipline);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public void Request_WithABlankDiscipline_HoldsNone(string? discipline)
+    {
+        var request = SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, SessionInterestRequest.DefaultFormat, note: null, studioHint: null, Now, discipline);
+
+        Assert.Null(request.Discipline);
+    }
+
+    [Fact]
+    public void Request_DisciplineOverItsColumn_Throws()
+    {
+        var discipline = new string('a', SessionInterestRequest.MaxDisciplineLength + 1);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, SessionInterestRequest.DefaultFormat, note: null, studioHint: null, Now, discipline));
+
+        Assert.Equal("relationships.interest_discipline_unknown", ex.Message);
+    }
+
+    [Fact]
     public void Request_ToSelf_Throws()
     {
         var actor = AnActor();

@@ -140,7 +140,7 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
         // 09:30 on the studio clock in September is 06:30Z (Kyiv +3).
         await _interest.Received(1).RequestAsync(
             _student, _practitioner, new DateTimeOffset(2026, 9, 20, 6, 30, 0, TimeSpan.Zero), SessionInterestRequest.DefaultFormat,
-            "після роботи", null, Arg.Any<CancellationToken>());
+            "після роботи", null, null, Arg.Any<CancellationToken>());
     }
 
     // #6768 — the student chooses the format; the request carries what was chosen, not the preselected default.
@@ -157,7 +157,7 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
 
         await _interest.Received(1).RequestAsync(
             _student, _practitioner, Arg.Any<DateTimeOffset>(), SessionFormat.Group,
-            Arg.Any<string?>(), null, Arg.Any<CancellationToken>());
+            Arg.Any<string?>(), null, Arg.Is<string?>(d => d == null), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -180,7 +180,7 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
         await cut.InvokeAsync(() => CancelKey().OnClick.InvokeAsync());
 
         Assert.False(sent);
-        await _interest.DidNotReceiveWithAnyArgs().RequestAsync(default, default, default, default, default, default, default);
+        await _interest.DidNotReceiveWithAnyArgs().RequestAsync(default, default, default, default, default, default, default, default);
     }
 
     [Fact]
@@ -202,7 +202,7 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
     [InlineData(DomainErrorCodes.Relationships.InterestRequestUnavailable)]
     public async Task Step_EveryRefusal_RendersALocalizedMessage_AndKeepsTheStepOpen(string code)
     {
-        _interest.RequestAsync(default, default, default, default, default, default, default)
+        _interest.RequestAsync(default, default, default, default, default, default, default, default)
             .ReturnsForAnyArgs<Task<SessionInterestRequestId>>(_ => throw new InvalidOperationException(code));
         bool? sent = null;
         var cut = await RenderStepAsync(Today, done: s => sent = s);

@@ -23,6 +23,10 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
     // AddSessionInterestRequestFormat states the same value.
     public const SessionFormat DefaultFormat = SessionFormat.Individual;
 
+    // The discipline the student asks for, if any (D52-X29, #11658): a catalogue key (ADR-0027), checked against
+    // the taxonomy by the command. Bounded here so a key never outgrows its column.
+    public const int MaxDisciplineLength = 64;
+
     private readonly List<object> _domainEvents = [];
 
     public SessionInterestRequestId Id { get; private set; }
@@ -32,6 +36,7 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
     public RequestedWindow Window { get; private set; }
     public string? Note { get; private set; }
     public SessionFormat Format { get; private set; }
+    public string? Discipline { get; private set; }
 
     // The studio the student named, if any — a REFERENCE, not ownership (ADR-0016's FollowedRef precedent).
     // Held as a Guid rather than a TenantId because a platform-owned aggregate carrying a TenantId-typed member
@@ -61,6 +66,7 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         SessionFormat format,
         string? note,
         Guid? studioHintId,
+        string? discipline,
         DateTimeOffset now)
     {
         Id = id;
@@ -70,6 +76,7 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         Format = format;
         Note = note;
         StudioHintId = studioHintId;
+        Discipline = discipline;
         Status = RequestStatus.Open;
         RequestedAtUtc = now;
     }
@@ -81,7 +88,8 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         SessionFormat format,
         string? note,
         TenantId? studioHint,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        string? discipline = null)
     {
         if (student == practitioner)
             throw new InvalidOperationException("relationships.self_request_forbidden");
@@ -94,6 +102,10 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         if (trimmedNote?.Length > MaxNoteLength)
             throw new InvalidOperationException("relationships.interest_note_too_long");
 
+        var trimmedDiscipline = string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim();
+        if (trimmedDiscipline?.Length > MaxDisciplineLength)
+            throw new InvalidOperationException("relationships.interest_discipline_unknown");
+
         var request = new SessionInterestRequest(
             SessionInterestRequestId.New(),
             student,
@@ -102,10 +114,11 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
             format,
             trimmedNote,
             studioHint?.Value,
+            trimmedDiscipline,
             now);
 
         request._domainEvents.Add(new SessionInterestRequested(
-            request.Id, student, practitioner, window, format, request.Note, request.StudioHintId, now));
+            request.Id, student, practitioner, window, format, request.Note, request.StudioHintId, now, request.Discipline));
         return request;
     }
 

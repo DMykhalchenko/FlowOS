@@ -127,7 +127,7 @@ public sealed class StudioRequestSheetTests : FlowOSTestContext
 
         public Task<SessionInterestRequestId> RequestAsync(
             PlatformActorId studentId, PlatformActorId practitionerId, DateTimeOffset windowStartsAt, SessionFormat format,
-            string? note, TenantId? studioHint, CancellationToken cancellationToken)
+            string? note, TenantId? studioHint, string? discipline, CancellationToken cancellationToken)
         {
             if (Refuse is not null)
                 throw new InvalidOperationException(Refuse);

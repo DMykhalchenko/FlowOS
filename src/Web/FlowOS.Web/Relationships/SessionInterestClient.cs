@@ -21,6 +21,7 @@ public interface ISessionInterestClient
         SessionFormat format,
         string? note,
         TenantId? studioHint,
+        string? discipline,
         CancellationToken cancellationToken);
 
     // The acting practitioner's own Open requests, soonest window first, each already carrying the
@@ -75,12 +76,13 @@ public sealed class SessionInterestClient : ISessionInterestClient
         SessionFormat format,
         string? note,
         TenantId? studioHint,
+        string? discipline,
         CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RequestSessionInterestHandler>();
         return await handler.HandleAsync(
-            new RequestSessionInterestCommand(studentId, practitionerId, windowStartsAt, format, note, studioHint),
+            new RequestSessionInterestCommand(studentId, practitionerId, windowStartsAt, format, note, studioHint, discipline),
             cancellationToken).ConfigureAwait(false);
     }
 

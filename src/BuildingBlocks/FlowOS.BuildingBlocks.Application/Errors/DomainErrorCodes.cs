@@ -700,6 +700,8 @@ public static class DomainErrorCodes
         public const string InterestRequestNotOpen = "relationships.interest_request_not_open";
         public const string InterestRequestNotYetExpirable = "relationships.interest_request_not_yet_expirable";
         public const string InterestNoteTooLong = "relationships.interest_note_too_long";
+        // D52-X29 (#11658) — the optional «Що» of a request names no catalogue discipline.
+        public const string InterestDisciplineUnknown = "relationships.interest_discipline_unknown";
 
         // #6794 — linking the session that answers an Acknowledged request.
         public const string InterestRequestNotAcknowledged = "relationships.interest_request_not_acknowledged";

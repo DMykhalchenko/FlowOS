@@ -104,7 +104,7 @@
             var window = SessionRequestComposer.Window(StudioTime);
             var note = SessionRequestComposer.Note(_what, _when, Localizer[$"SessionRequest.Format.{_format}"].Value);
             TenantId? hint = Home.TenantId is { } tenant ? new TenantId(tenant) : null;
-            await SessionInterest.RequestAsync(viewer, new PlatformActorId(_whom), window, SessionFormat.Individual, note, hint, CancellationToken.None);
+            await SessionInterest.RequestAsync(viewer, new PlatformActorId(_whom), window, SessionFormat.Individual, note, hint, null, CancellationToken.None);
             _sent = true;
         }
         catch (InvalidOperationException ex)

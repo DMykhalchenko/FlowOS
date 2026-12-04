@@ -437,7 +437,7 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
 
         public Task<SessionInterestRequestId> RequestAsync(
             PlatformActorId studentId, PlatformActorId practitionerId, DateTimeOffset windowStartsAt, SessionFormat format, string? note,
-            TenantId? studioHint, CancellationToken cancellationToken)
+            TenantId? studioHint, string? discipline, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         public Task LinkSessionAsync(PlatformActorId practitionerId, SessionInterestRequestId requestId, Guid sessionId, CancellationToken cancellationToken)
