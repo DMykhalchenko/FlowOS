@@ -8,6 +8,8 @@ using FlowOS.Modules.Platform.Infrastructure.Identity;
 using FlowOS.Web.Account;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using FlowOS.Web.Localization;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Telegram;
@@ -26,6 +28,11 @@ public interface ITelegramSignInRegistration
     /// outcomes, because there are three: carry on, done, and stop.
     /// </remarks>
     Task<TelegramSignInOutcome> TryCompleteAsync(long telegramUserId, long chatId, string vouchedPhone, CancellationToken cancellationToken);
+
+    /// <summary>DEC-432 — with <c>Release.Account.KeyWithoutPhone</c> on, a new person who confirmed the sign-in number is given an account keyed by
+    /// their Telegram id (<c>tg-&lt;id&gt;</c>), with no contact asked (item 8). <see cref="TelegramSignInOutcome.Refused"/> when that key is already an
+    /// account's (item 9: one Telegram is the sign-in of one account; the operator merges).</summary>
+    Task<TelegramSignInOutcome> BirthByIdAsync(long telegramUserId, long chatId, CancellationToken cancellationToken);
 }
 
 public enum TelegramSignInOutcome
@@ -51,6 +58,7 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
     private readonly TimeProvider _clock;
     private readonly ILogger<TelegramSignInRegistration> _logger;
     private readonly FlowOS.Web.Conversations.FounderWelcome _welcome;
+    private readonly string _placeholderName;
 
     public TelegramSignInRegistration(
         ITelegramSignInCodeRepository codes,
@@ -60,8 +68,11 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         ActivateStudentFacetHandler activateStudent,
         TimeProvider clock,
         ILogger<TelegramSignInRegistration> logger,
-        FlowOS.Web.Conversations.FounderWelcome welcome)
+        FlowOS.Web.Conversations.FounderWelcome welcome,
+        IStringLocalizerFactory localizers)
     {
+        // The webhook carries no person's language; the request culture is the platform's default. A factory, because PublicResource is internal.
+        _placeholderName = localizers.Create(typeof(PublicResource))["Account.NewAccountPlaceholderName"].Value;
         _codes = codes;
         _bindings = bindings;
         _userManager = userManager;
@@ -212,6 +223,56 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         // #5138 — this resolution CREATED the account, unlike every other caller of Resolve. The
         // browser's completion endpoint reads this to route a fresh, backup-less account into the
         // "secure your account" nudge instead of straight into the feed.
+        code.MarkAsNewAccountRegistration();
+
+        await _bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return TelegramSignInOutcome.Completed;
+    }
+
+    public async Task<TelegramSignInOutcome> BirthByIdAsync(long telegramUserId, long chatId, CancellationToken cancellationToken)
+    {
+        var code = await _codes.FindClaimedUnresolvedAsync(telegramUserId, cancellationToken).ConfigureAwait(false);
+        if (code is null)
+            return TelegramSignInOutcome.NotARegistration;
+
+        // The caller reaches here only when this id has no active binding, so an account already keyed by it has lost its binding — revoked by an
+        // operator, or never written. Signing in would hand it over on a binding nobody re-proved; a second account cannot exist (the key is unique).
+        if (await _userManager.FindByNameAsync(FlowOSUser.TelegramKey(telegramUserId)).ConfigureAwait(false) is { } keyed)
+        {
+            _logger.LogWarning(
+                "A Telegram sign-in by id {TelegramUserId} found account {AccountId} keyed by it with no active binding; refusing (DEC-432 item 9)",
+                telegramUserId,
+                keyed.Id);
+            return TelegramSignInOutcome.Refused;
+        }
+
+        var user = FlowOSUser.CreateTelegramKeyedUser(telegramUserId);
+        var created = await _userManager.CreateAsync(user).ConfigureAwait(false);
+        if (!created.Succeeded)
+        {
+            _logger.LogWarning(
+                "Creating a Telegram-keyed account failed: {Errors}",
+                string.Join("; ", created.Errors.Select(e => e.Description)));
+            return TelegramSignInOutcome.NotARegistration;
+        }
+
+        // No name comes with the update (TelegramUpdate carries none, and Telegram's name is theirs to give): a placeholder until the new-account
+        // name gate, which the browser's completion sends a Telegram-keyed newcomer to.
+        await AccountEndpoints.ProvisionStudentForNewUserAsync(
+            user, _placeholderName, _userManager, _roleManager, _activateStudent, cancellationToken)
+            .ConfigureAwait(false);
+
+        var actorId = PlatformActorId.From(user.Id);
+        var now = _clock.GetUtcNow();
+        _welcome.QueueStudent(actorId, personsOwnRequest: false);
+
+        // Activated at once: the person has just typed, in this Telegram chat, the number shown on the screen that asked for the sign-in.
+        var binding = PlatformTelegramBinding.Issue(actorId, PlatformTelegramBinding.NewCode(), now);
+        binding.Activate(telegramUserId, chatId, now);
+        await _bindings.AddAsync(binding, cancellationToken).ConfigureAwait(false);
+
+        code.Resolve(now);
         code.MarkAsNewAccountRegistration();
 
         await _bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

@@ -2527,6 +2527,10 @@ public static class AccountEndpoints
         // reached at (#4761).
         if (!Email.TryCreate(info.Principal.FindFirstValue(ClaimTypes.Email), out var facebookEmail))
         {
+            // DEC-432 item 9 — with the flag on there is no flow to ask for an address: the door says Facebook sent none and offers its other ways.
+            if (KeyWithoutPhone(ctx))
+                return Results.Redirect(BuildSignInUrl(returnUrl, "facebook_no_email"));
+
             var encodedReturn = Uri.EscapeDataString(SanitizeReturnUrl(returnUrl));
             return Results.Redirect($"/account/complete-facebook-signup?returnUrl={encodedReturn}");
         }

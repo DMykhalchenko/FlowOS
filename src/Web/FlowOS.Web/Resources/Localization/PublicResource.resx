@@ -10013,4 +10013,8 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>New member</value>
     <comment>DEC-432 — the name a new Google or Facebook account holds until the name gate asks for the real one, when the provider sent none</comment>
   </data>
+  <data name="SignIn.Error.FacebookNoEmail" xml:space="preserve">
+    <value>Facebook did not share your e-mail — sign in with Google, Telegram or your phone</value>
+    <comment>DEC-432 item 9 — a new person whose Facebook sent no address; the door below offers the other ways</comment>
+  </data>
 </root>

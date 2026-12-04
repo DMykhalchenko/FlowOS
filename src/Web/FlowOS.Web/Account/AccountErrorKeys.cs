@@ -74,6 +74,7 @@ internal static class AccountErrorKeys
         ["facebook_disabled"] = "SignIn.Error.FacebookDisabled",
         ["facebook_link_failed"] = "SignIn.Error.FacebookLinkFailed",
         ["facebook_create_failed"] = "SignIn.Error.FacebookCreateFailed",
+        ["facebook_no_email"] = "SignIn.Error.FacebookNoEmail",
         ["facebook_session_expired"] = "SignIn.Error.FacebookSessionExpired",
         ["phone_session_expired"] = "SignIn.Error.PhoneSessionExpired",
         ["phone_no_email"] = "SignIn.Error.PhoneNoEmail",

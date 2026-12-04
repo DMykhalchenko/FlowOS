@@ -299,6 +299,14 @@ internal static class TelegramSignInEndpoints
             RegistrationIntentCookie.MarkNewAccount(ctx);
         await signInManager.SignInAsync(user, isPersistent: true).ConfigureAwait(false);
 
+        // DEC-432 — an account born by its Telegram id holds a placeholder name, so it goes to the new-account name gate (DEC-121) first, and the page
+        // it came for is remembered for after the gate.
+        if (row.IsNewAccountRegistration && user.KeyKind == AccountKeyKind.Telegram)
+        {
+            RegistrationReturnCookie.Remember(ctx, back);
+            return Results.Redirect(SignupCompleteEvent.ForNewAccount(ctx, "/settings?active=profile&gate=new-account", RegistrationIntentCookie.Read(ctx)));
+        }
+
         // #7319 — the person chose Telegram from a sheet that has a page to go back to: back they go, new account or not.
         // #11954 — a new account carries the signup_complete marker on whichever screen it lands (the phone door's rule).
         if (back is not null)

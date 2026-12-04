@@ -483,11 +483,15 @@ public sealed class CapturingPlatformTelegramBotSender : IPlatformTelegramBotSen
         return Task.FromResult(true);
     }
 
+    /// DEC-432 — the contact requests alone, so a test can assert the bot never asked for a phone.
+    public List<long> ContactRequests { get; } = [];
+
     public Task<bool> SendRequestContactAsync(long chatId, string text, CancellationToken cancellationToken)
     {
         if (FailSends)
             return Task.FromResult(false);
 
+        ContactRequests.Add(chatId);
         Sent.Add((chatId, text));
         return Task.FromResult(true);
     }

@@ -80,6 +80,10 @@ internal static class PlatformTelegramReplies
     // a number this update never had. Mirrors SplitAcrossAccounts's structure, not just its meaning: it
     // names BOTH accounts up front ("з яким із двох"), so nothing later needs a plural pronoun with
     // nothing plural stated to point back to.
+    // DEC-432 item 9 (owner 04.12) — one Telegram is the sign-in of one account.
+    internal const string TelegramIsAnotherAccountsKey =
+        "Цей Telegram уже є входом до іншого облікового запису. Увійдіть через нього й додайте інші способи там.";
+
     internal const string TelegramAccountAlreadyBound =
         "Цей Telegram-акаунт уже використовується для підтвердження іншого акаунта FlowOS, "
         + "тож ми не можемо самі вирішити, з яким із двох йому лишитися — це вирішує людина, а не бот. "

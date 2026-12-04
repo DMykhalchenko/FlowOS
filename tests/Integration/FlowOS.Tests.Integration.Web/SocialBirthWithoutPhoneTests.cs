@@ -115,15 +115,40 @@ public sealed class SocialBirthWithoutPhoneTests : IClassFixture<SocialBirthWith
         Assert.Single(all);
     }
 
+    // DEC-432 item 9 — Facebook that sends no address builds no new flow: the door says so and offers its other ways, and no account is made.
+    // The flag-off twin (the old completion page) stays pinned by the existing Facebook sign-up tests.
+    [Fact]
+    public async Task FacebookWithNoAddress_IsSentBackToTheDoorWithItsNote_AndCreatesNoAccount()
+    {
+        using var client = NewClient();
+        var before = CountAccounts();
+
+        var response = await client.SendAsync(Callback("/account/facebook-callback", "Facebook", "facebook-key-no-email", email: null, "Ганна"));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var location = response.Headers.Location!.OriginalString;
+        Assert.StartsWith("/account/sign-in", location, StringComparison.Ordinal);
+        Assert.Contains("facebook_no_email", location, StringComparison.Ordinal);
+        Assert.DoesNotContain("complete-facebook-signup", location, StringComparison.Ordinal);
+        Assert.Equal(before, CountAccounts());
+    }
+
+    private int CountAccounts()
+    {
+        using var scope = _factory.Services.CreateScope();
+        return scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>().Users.Count();
+    }
+
     private HttpClient NewClient() =>
         _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-    private static HttpRequestMessage Callback(string path, string provider, string providerKey, string email, string? name)
+    private static HttpRequestMessage Callback(string path, string provider, string providerKey, string? email, string? name)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, path + "?returnUrl=%2Ffeed");
         request.Headers.Add(FakeExternalAuthHandler.ProviderHeader, provider);
         request.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, providerKey);
-        request.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
+        if (email is not null)
+            request.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
         if (name is not null)
             request.Headers.Add(FakeExternalAuthHandler.NameHeader, name);
         return request;
