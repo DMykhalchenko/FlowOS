@@ -46,11 +46,13 @@ public sealed class PlatformMediaOrphanSweep(
         {
             foreach (var orphan in plan.Orphans)
             {
-                await store.DeleteAsync(MediaRef.From(orphan.Key), cancellationToken).ConfigureAwait(false);
+                // The entry is saved FIRST: a delete cannot be undone, so the failure it may leave is an entry for a file whose
+                // delete then failed (the next run finds it again), never a file gone with no entry.
                 audit.StageChange(
                     @operator, OperatorAuditActions.MediaOrphansDelete, OperatorAuditSubjectKind.User, orphan.OwnerId, null,
                     $"{reason!.Trim()} · {orphan.Key}");
                 await auditRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                await store.DeleteAsync(MediaRef.From(orphan.Key), cancellationToken).ConfigureAwait(false);
                 deleted++;
             }
 

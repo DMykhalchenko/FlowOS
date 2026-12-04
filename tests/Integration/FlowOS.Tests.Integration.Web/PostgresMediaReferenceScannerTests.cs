@@ -85,6 +85,44 @@ public sealed class PostgresMediaReferenceScannerTests : IAsyncLifetime
                 .FindReferencedKeysAsync("p.", CancellationToken.None));
     }
 
+    // Review of #12139: information_schema lists only what the connecting role may read, so a table it may not read would
+    // be skipped in silence and its files deleted. Listed from pg_catalog, such a table stops the scan instead.
+    [Fact]
+    public async Task ATableTheRoleMayNotRead_StopsTheScan_RatherThanHidingItsReferences()
+    {
+        var database = "flowos_media_scan_c_" + Guid.NewGuid().ToString("N");
+        var role = "media_scan_" + Guid.NewGuid().ToString("N")[..12];
+        await _postgres.EnsureDatabaseAsync(database);
+        await ExecuteAsync(database, $$"""
+            create role {{role}} login password 'scan';
+            grant connect on database "{{database}}" to {{role}};
+            create table public.open_rows (ref text);
+            grant usage on schema public to {{role}};
+            grant select on public.open_rows to {{role}};
+            create schema locked;
+            create table locked.held (ref text);
+            insert into locked.held values ('{{RawKey}}');
+            """);
+        try
+        {
+            var asRole = new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString(database)) { Username = role, Password = "scan" };
+            var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Platform"] = asRole.ConnectionString,
+            }).Build();
+
+            var ex = await Assert.ThrowsAsync<PostgresException>(() =>
+                new PostgresMediaReferenceScanner(configuration, NullLogger<PostgresMediaReferenceScanner>.Instance)
+                    .FindReferencedKeysAsync("p.", CancellationToken.None));
+            Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, ex.SqlState);
+        }
+        finally
+        {
+            NpgsqlConnection.ClearAllPools();
+            await ExecuteAsync(database, $"drop owned by {role}; drop role {role};");
+        }
+    }
+
     private PostgresMediaReferenceScanner Scanner() =>
         new(Configuration(), NullLogger<PostgresMediaReferenceScanner>.Instance);
 

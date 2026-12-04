@@ -15,22 +15,27 @@ internal sealed partial class PostgresMediaReferenceScanner(IConfiguration confi
 {
     private const int CommandTimeoutSeconds = 1800;
 
-    // One read-only statement per database. Every text, JSON and text-array column of every table is searched; the
-    // per-column query is built ON THE SERVER with format('%I') quoting and run through query_to_xml, so no SQL text
-    // is assembled here from catalogue data.
+    // One read-only statement per database. Every text, JSON and text-array column (a domain over one counts) of every
+    // table is searched; the per-column query is built ON THE SERVER with format('%I') quoting and run through
+    // query_to_xml, so no SQL text is assembled here from catalogue data. The columns come from pg_catalog, NOT
+    // information_schema: the latter lists only what the connecting role may read, so a table it may not read would be
+    // skipped in silence and its files reported as orphans. From pg_catalog every table is listed, and one the role
+    // cannot read fails the whole scan (permission denied) before anything is deleted.
     private const string ScanSql = """
-        select c.table_schema || '.' || c.table_name || '.' || c.column_name as place, lower(k.key::text) as key
-        from information_schema.columns c
-        join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name
+        select n.nspname || '.' || c.relname || '.' || a.attname as place, lower(k.key::text) as key
+        from pg_catalog.pg_class c
+        join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+        join pg_catalog.pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+        join pg_catalog.pg_type t on t.oid = a.atttypid
+        join pg_catalog.pg_type b on b.oid = case when t.typtype = 'd' then t.typbasetype else t.oid end
         cross join lateral unnest(xpath('/table/row/k/text()', query_to_xml(
             format('select distinct m[1] as k from %I.%I x cross join lateral regexp_matches(x.%I::text, %L, ''gi'') m',
-                   c.table_schema, c.table_name, c.column_name, @pattern),
+                   n.nspname, c.relname, a.attname, @pattern),
             false, false, ''))) as k(key)
-        where t.table_type = 'BASE TABLE'
-          and c.table_schema not in ('pg_catalog', 'information_schema')
-          and c.table_schema not like 'pg\_%'
-          and (c.data_type in ('text', 'character varying', 'character', 'json', 'jsonb')
-               or (c.data_type = 'ARRAY' and c.udt_name in ('_text', '_varchar', '_bpchar', '_json', '_jsonb')))
+        where c.relkind in ('r', 'p')
+          and n.nspname not in ('pg_catalog', 'information_schema')
+          and n.nspname not like 'pg\_%'
+          and b.typname in ('text', 'varchar', 'bpchar', 'json', 'jsonb', '_text', '_varchar', '_bpchar', '_json', '_jsonb')
         order by 1, 2
         """;
 
@@ -78,8 +83,6 @@ internal sealed partial class PostgresMediaReferenceScanner(IConfiguration confi
 
         return [.. databases.Values];
     }
-
-    private static string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
 
     [GeneratedRegex(@"^[a-z]\.$")]
     private static partial Regex ScopePrefix();

@@ -344,5 +344,8 @@ left.
   `/media/` URL, in JSON), and treats a file as an orphan only when no row names it and it is older than 15 minutes (an upload writes the file
   before its pointer). The request with no body is a dry run that returns the count and the keys; `{"delete": true, "reason": "…"}` deletes
   them, one operator-audit entry (`platform.media.orphans_delete`) per file with its person as the subject. A database that cannot be read
-  fails the sweep before anything is deleted. On production it runs only on the owner's word, after a dry run.
+  fails the sweep before anything is deleted — the columns are listed from `pg_catalog`, so a table the app's role may not read fails the scan
+  rather than being skipped. Each audit entry is saved before its file is deleted. The scan runs inside the request and may outlast
+  Cloudflare's ~100 s limit, so the call is made from the host against the container's port, not through the public URL. On production it
+  runs only on the owner's word, after a dry run.
 - The erased recipient word is Ukrainian in every interface language, like `StudentProfile.ErasedDisplayName`.

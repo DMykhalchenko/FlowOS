@@ -130,6 +130,19 @@ public sealed class PlatformMediaOrphanSweepTests
         Assert.Empty(_entries);
     }
 
+    // Review of #12139: the entry is saved before the file goes, so a failed save leaves the file, never a file gone unaudited.
+    [Fact]
+    public async Task AFailedAuditSave_LeavesTheFile()
+    {
+        _store.Add(Key(Owner), Old);
+        _auditRepository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(_ => throw new InvalidOperationException("db down"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Sweep(new Dictionary<string, string>()).RunAsync(Operator, delete: true, reason: "r", CancellationToken.None));
+
+        Assert.Empty(_store.Deleted);
+    }
+
     private PlatformMediaOrphanSweep Sweep(IReadOnlyDictionary<string, string> referenced)
     {
         var scanner = Substitute.For<IMediaReferenceScanner>();
