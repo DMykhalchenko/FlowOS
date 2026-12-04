@@ -95,6 +95,12 @@ public sealed class SeekFormClientTests
         Assert.Null(request.Place);
     }
 
+    private static SeekFormTarget SpaceTarget(TenantId space) =>
+        new(SeekTargetKind.Space, "dykhannia", "Простір Дихання", null, null, space, null, Podil, []);
+
+    private static SeekFormTarget TeacherTarget(PlatformActorId teacher) =>
+        new(SeekTargetKind.Teacher, "maria", "Марія Бондар", null, null, null, teacher, null, []);
+
     [Fact]
     public async Task GetSent_StatesTheRequestOnlyToItsSender()
     {
@@ -102,13 +108,33 @@ public sealed class SeekFormClientTests
             Student, null, new SeekWhen(SeekDays.Monday, PartsOfDay.Morning, null), SessionFormat.Group, null, Space, Now, "Yin Yoga", Podil);
         _requests.FindAsync(request.Id, Arg.Any<CancellationToken>()).Returns(request);
 
-        var own = await Client().GetSentAsync(Student, request.Id.Value, CancellationToken.None);
-        var other = await Client().GetSentAsync(new PlatformActorId(Guid.NewGuid()), request.Id.Value, CancellationToken.None);
+        var own = await Client().GetSentAsync(Student, request.Id.Value, SpaceTarget(Space), CancellationToken.None);
+        var other = await Client().GetSentAsync(new PlatformActorId(Guid.NewGuid()), request.Id.Value, SpaceTarget(Space), CancellationToken.None);
 
         Assert.NotNull(own);
         Assert.Equal(SeekDays.Monday, own.State.Days);
         Assert.Equal(request.ExpiresAtUtc, own.ExpiresAtUtc);
         Assert.Null(other);
+    }
+
+    // Review of #12163: under another link «Запит надіслано» would name an addressee or a place the request never had.
+    [Fact]
+    public async Task GetSent_StatesTheRequestOnlyUnderTheLinkItWasSentThrough()
+    {
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        var throughSpace = SessionInterestRequest.Seek(
+            Student, null, new SeekWhen(SeekDays.Monday, PartsOfDay.Morning, null), SessionFormat.Group, null, Space, Now, "Yin Yoga", Podil);
+        var toTeacher = SessionInterestRequest.Seek(
+            Student, teacher, new SeekWhen(SeekDays.Saturday, PartsOfDay.Morning, null), SessionFormat.Online, null, null, Now, "Yin Yoga", null);
+        _requests.FindAsync(throughSpace.Id, Arg.Any<CancellationToken>()).Returns(throughSpace);
+        _requests.FindAsync(toTeacher.Id, Arg.Any<CancellationToken>()).Returns(toTeacher);
+
+        Assert.Null(await Client().GetSentAsync(Student, throughSpace.Id.Value, TeacherTarget(teacher), CancellationToken.None));
+        Assert.Null(await Client().GetSentAsync(Student, throughSpace.Id.Value, SpaceTarget(new TenantId(Guid.NewGuid())), CancellationToken.None));
+        Assert.Null(await Client().GetSentAsync(Student, toTeacher.Id.Value, TeacherTarget(new PlatformActorId(Guid.NewGuid())), CancellationToken.None));
+        Assert.Null(await Client().GetSentAsync(Student, toTeacher.Id.Value, SpaceTarget(Space), CancellationToken.None));
+        Assert.NotNull(await Client().GetSentAsync(Student, toTeacher.Id.Value, TeacherTarget(teacher), CancellationToken.None));
+        Assert.NotNull(await Client().GetSentAsync(Student, throughSpace.Id.Value, SpaceTarget(Space), CancellationToken.None));
     }
 
     private Tenant SpaceAt(string slug)

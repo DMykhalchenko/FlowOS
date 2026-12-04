@@ -305,7 +305,7 @@ public sealed class SeekFormPageTests : FlowOSTestContext
             return Task.FromResult(NextId);
         }
 
-        public Task<SeekFormSent?> GetSentAsync(PlatformActorId student, Guid requestId, CancellationToken cancellationToken)
+        public Task<SeekFormSent?> GetSentAsync(PlatformActorId student, Guid requestId, SeekFormTarget target, CancellationToken cancellationToken)
         {
             SentAsked = requestId;
             return Task.FromResult(student == Viewer ? SentView : null);

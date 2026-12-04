@@ -8,6 +8,7 @@ using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using Microsoft.Extensions.DependencyInjection;
@@ -89,17 +90,25 @@ internal sealed class SeekFormClient : ISeekFormClient
         return id.Value;
     }
 
-    public async Task<SeekFormSent?> GetSentAsync(PlatformActorId student, Guid requestId, CancellationToken cancellationToken)
+    public async Task<SeekFormSent?> GetSentAsync(PlatformActorId student, Guid requestId, SeekFormTarget target, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var request = await scope.ServiceProvider.GetRequiredService<ISessionInterestRequestRepository>()
             .FindAsync(new SessionInterestRequestId(requestId), cancellationToken).ConfigureAwait(false);
-        if (request is null || request.StudentId != student)
+        if (request is null || request.StudentId != student || !SentThrough(request, target))
             return null;
 
         return new SeekFormSent(
             new SeekFormState(request.Discipline, request.Format, request.WhenDays, request.WhenParts, request.Level), request.ExpiresAtUtc);
     }
+
+    // «Запит надіслано» states the request back only under the link it was sent through: under another one the page would name
+    // an addressee («Кому») or a place («Де») the request never had (review of #12163).
+    private static bool SentThrough(SessionInterestRequest request, SeekFormTarget target) => target.Kind switch
+    {
+        SeekTargetKind.Teacher => request.PractitionerId == target.Teacher,
+        _ => request.PractitionerId is null && target.Space is { } space && request.StudioHintId == space.Value,
+    };
 
     // In the catalogue's order of the names given, each once; a name the catalogue no longer has is not offered (the handler would refuse it).
     private IReadOnlyList<SeekDisciplineChip> Chips(IEnumerable<string> names)
