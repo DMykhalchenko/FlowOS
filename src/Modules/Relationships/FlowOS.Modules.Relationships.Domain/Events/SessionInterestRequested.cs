@@ -12,4 +12,5 @@ public sealed record SessionInterestRequested(
     SessionFormat Format,
     string? Note,
     Guid? StudioHintId,
-    DateTimeOffset OccurredAtUtc);
+    DateTimeOffset OccurredAtUtc,
+    string? Discipline = null);

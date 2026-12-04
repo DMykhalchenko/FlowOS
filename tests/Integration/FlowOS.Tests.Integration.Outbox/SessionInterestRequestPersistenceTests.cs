@@ -49,8 +49,37 @@ public sealed class SessionInterestRequestPersistenceTests : IClassFixture<Outbo
         await using var rel = Relationships();
         await using var prac = Practitioner();
         var handler = new RequestSessionInterestHandler(
-            new EfSessionInterestRequestRepository(rel), new EfEdgeRepository(rel), new PractitionerExistenceProbe(prac));
+            new EfSessionInterestRequestRepository(rel), new EfEdgeRepository(rel), new PractitionerExistenceProbe(prac), new OneDisciplineTaxonomy());
         return await handler.HandleAsync(new RequestSessionInterestCommand(student, practitioner, startsAt, SessionInterestRequest.DefaultFormat, null, null), default);
+    }
+
+    // D52-X29 (#11658) — the optional discipline round-trips, and a row written before it existed reads as none.
+    [Fact]
+    public async Task Discipline_RoundTrips_AndARowWithoutOneReadsAsNone()
+    {
+        var practitioner = await APractitionerAsync();
+        await using var rel = Relationships();
+        await using var prac = Practitioner();
+        var handler = new RequestSessionInterestHandler(
+            new EfSessionInterestRequestRepository(rel), new EfEdgeRepository(rel), new PractitionerExistenceProbe(prac), new OneDisciplineTaxonomy());
+        var id = await handler.HandleAsync(
+            new RequestSessionInterestCommand(PlatformActorId.New(), practitioner, InDays(2), SessionFormat.Group, null, null, "yin"), default);
+        var without = await RequestAsync(PlatformActorId.New(), practitioner, InDays(2));
+
+        await using var db = Relationships();
+        Assert.Equal("Yin", (await db.SessionInterestRequests.SingleAsync(r => r.Id == id)).Discipline);
+        Assert.Null((await db.SessionInterestRequests.SingleAsync(r => r.Id == without)).Discipline);
+    }
+
+    private sealed class OneDisciplineTaxonomy : FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader
+    {
+        public bool TryGetElement(string disciplineName, out string element)
+        {
+            element = "Metal";
+            return string.Equals(disciplineName, "Yin", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public IReadOnlyList<FlowOS.BuildingBlocks.Domain.Taxonomy.DisciplineTaxonomyEntry> GetAll() => [new("Yin", "Metal")];
     }
 
     [Fact]
@@ -78,7 +107,7 @@ public sealed class SessionInterestRequestPersistenceTests : IClassFixture<Outbo
         await using var rel = Relationships();
         await using var prac = Practitioner();
         var handler = new RequestSessionInterestHandler(
-            new EfSessionInterestRequestRepository(rel), new EfEdgeRepository(rel), new PractitionerExistenceProbe(prac));
+            new EfSessionInterestRequestRepository(rel), new EfEdgeRepository(rel), new PractitionerExistenceProbe(prac), new OneDisciplineTaxonomy());
         var id = await handler.HandleAsync(
             new RequestSessionInterestCommand(PlatformActorId.New(), practitioner, InDays(2), SessionFormat.Group, null, null), default);
 

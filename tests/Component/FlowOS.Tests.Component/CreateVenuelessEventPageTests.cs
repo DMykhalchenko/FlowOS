@@ -1035,7 +1035,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
 
         public Task<SessionInterestRequestId> RequestAsync(
             PlatformActorId studentId, PlatformActorId practitionerId, DateTimeOffset windowStartsAt, SessionFormat format, string? note,
-            TenantId? studioHint, CancellationToken cancellationToken) => throw new NotSupportedException();
+            TenantId? studioHint, string? discipline, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<IReadOnlyList<SessionInterestInboxRow>> GetInboxAsync(PlatformActorId practitionerId, CancellationToken cancellationToken)
             => throw new NotSupportedException();

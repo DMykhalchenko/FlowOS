@@ -165,7 +165,7 @@ public sealed class SessionInterestFeedSourceTests
 
         public Task<SessionInterestRequestId> RequestAsync(
             PlatformActorId studentId, PlatformActorId practitionerId, DateTimeOffset windowStartsAt, SessionFormat format, string? note,
-            TenantId? studioHint, CancellationToken cancellationToken)
+            TenantId? studioHint, string? discipline, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         public Task<IReadOnlyList<SessionInterestInboxRow>> GetOwnAsync(PlatformActorId studentId, CancellationToken cancellationToken)

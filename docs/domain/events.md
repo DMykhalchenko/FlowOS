@@ -724,7 +724,7 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Description: A student asked a practitioner for a session at a specific future day/time, in a chosen format (individual or group, #6768); no slot needs to exist.
 - Producer Context: Relationships
 - Consumer Contexts: Notifications — `SessionInterestRequestedNotificationHandler` (Web, #6233) writes an InApp notification to the practitioner (`actor:<PlatformActorId>`, filed under `TenantId.Platform`); `SessionInterestEmailFallbackSweeper` adds one Email only if that notification is still unread and the request still `Open`
-- Required Data: SessionInterestRequestId, StudentId, PractitionerId, Window, Format (`SessionFormat`: `Individual` \| `Group`), Note (optional), StudioHintId (optional), OccurredAtUtc
+- Required Data: SessionInterestRequestId, StudentId, PractitionerId, Window, Format (`SessionFormat`: `Individual` \| `Group`), Note (optional), StudioHintId (optional), OccurredAtUtc, Discipline (optional catalogue key, D52-X29, #11658)
 - Tenant Requirements: none — platform-scoped
 - Idempotency Considerations: dedupe by SessionInterestRequestId
 

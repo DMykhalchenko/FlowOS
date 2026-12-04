@@ -792,7 +792,7 @@ session at this time», and no slot needs to exist. Every command and query is s
 `PlatformActorId`, which is the platform-scoped equivalent of tenant isolation.
 
 ### Commands
-- RequestSessionInterestCommand — the student asks a practitioner for one day/time, in a chosen format (individual or group).
+- RequestSessionInterestCommand — the student asks a practitioner for one day/time, in a chosen format (individual or group), optionally naming a discipline (D52-X29, #11658).
 - AcknowledgeSessionInterestCommand — the addressed practitioner acknowledges an Open request.
 - DeclineSessionInterestCommand — the addressed practitioner declines an Open request.
 - WithdrawSessionInterestCommand — the requesting student withdraws an Open request.
@@ -807,19 +807,20 @@ session at this time», and no slot needs to exist. Every command and query is s
 
 - **Owning Bounded Context:** Relationships.
 - **Aggregate Root:** `SessionInterestRequest` (factory `Request`).
-- **Input Contract:** `studentId: PlatformActorId`, `practitionerId: PlatformActorId`, `windowStartsAt: DateTimeOffset`, `format: SessionFormat` (`Individual` \| `Group`, #6768 — a plain value about the session, stored as a string; it says nothing about the addressee, so a later "propose a teacher to a studio" can add one without reshaping it; a request stored before the field existed reads as `SessionInterestRequest.DefaultFormat`), `note: string?`, `studioHint: TenantId?` (a reference, not ownership).
+- **Input Contract:** `studentId: PlatformActorId`, `practitionerId: PlatformActorId`, `windowStartsAt: DateTimeOffset`, `format: SessionFormat` (`Individual` \| `Group`, #6768 — a plain value about the session, stored as a string; it says nothing about the addressee, so a later "propose a teacher to a studio" can add one without reshaping it; a request stored before the field existed reads as `SessionInterestRequest.DefaultFormat`), `note: string?`, `studioHint: TenantId?` (a reference, not ownership), `discipline: string?` (D52-X29, #11658 — the «Що» of the request: a discipline catalogue key, ADR-0027; optional, and a request stored before the field existed has none).
 - **Preconditions, checked in this order:**
   1. The target holds a practitioner profile that is not deleted. Draft and Suspended still count; a soft-deleted profile does not. This is asked through `IPractitionerExistenceProbe` (BuildingBlocks), which the Practitioner module implements, so Relationships takes no module reference.
   2. The practitioner has not blocked the student (`FollowBlock`, practitioner → student).
   3. No Open request exists for the same (student, practitioner, window) (INV-REL-008).
   4. The student has fewer than `MaxOpenRequestsPerPractitioner` = **3** Open requests to this practitioner (INV-REL-010).
   5. The aggregate's own rules: the window is strictly in the future (INV-REL-009), the student is not the practitioner, and the trimmed note is at most 500 characters.
+  6. A given discipline is an entry of the discipline taxonomy (`IDisciplineTaxonomyReader`, matched without case) and is stored under the catalogue's own spelling of its key, so a later grouping by it (#7464) never splits one discipline in two. It runs after checks 1–2 (so it reveals nothing about a block) and before checks 3–4.
 - **Refusal parity (owner decision, 2026-09-25):** checks 1 and 2 raise the **same** code, so a blocked student cannot tell a block from "not a practitioner".
 - **Window normalisation:** the window is converted to UTC and truncated to microseconds, the precision `timestamptz` stores. Without this, the dedup check could never match a stored duplicate.
 - **Idempotency Rule:** none. A repeat is refused as a duplicate while the first request is Open.
 - **Race:** the dedup check is check-then-act. A partial unique index `ux_session_interest_requests_open_window` on (student, practitioner, window) `WHERE status = 'Open'` refuses the loser of a race. The repository translates that one index's violation into the same `relationships.duplicate_interest_request`.
 - **Events Produced:** `SessionInterestRequested`.
-- **Error Codes:** `relationships.interest_request_unavailable`, `relationships.duplicate_interest_request`, `relationships.too_many_open_requests`, `relationships.window_already_past`, `relationships.self_request_forbidden`, `relationships.interest_note_too_long`.
+- **Error Codes:** `relationships.interest_request_unavailable`, `relationships.duplicate_interest_request`, `relationships.too_many_open_requests`, `relationships.window_already_past`, `relationships.self_request_forbidden`, `relationships.interest_note_too_long`, `relationships.interest_discipline_unknown`.
 
 ### Acknowledge / Decline / Withdraw
 

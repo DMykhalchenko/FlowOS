@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
@@ -15,7 +16,8 @@ public sealed record RequestSessionInterestCommand(
     DateTimeOffset WindowStartsAt,
     SessionFormat Format,
     string? Note,
-    TenantId? StudioHint);
+    TenantId? StudioHint,
+    string? Discipline = null);
 
 // TRC-INTEREST-001 (#6232). The checks that span more than one request, or more than one aggregate, live here
 // because no single SessionInterestRequest can see them.
@@ -28,17 +30,20 @@ public sealed class RequestSessionInterestHandler
     private readonly ISessionInterestRequestRepository _requests;
     private readonly IEdgeRepository _edges;
     private readonly IPractitionerExistenceProbe _practitioners;
+    private readonly IDisciplineTaxonomyReader _taxonomy;
     private readonly TimeProvider _clock;
 
     public RequestSessionInterestHandler(
         ISessionInterestRequestRepository requests,
         IEdgeRepository edges,
         IPractitionerExistenceProbe practitioners,
+        IDisciplineTaxonomyReader taxonomy,
         TimeProvider? clock = null)
     {
         _requests = requests;
         _edges = edges;
         _practitioners = practitioners;
+        _taxonomy = taxonomy;
         _clock = clock ?? TimeProvider.System;
     }
 
@@ -54,6 +59,7 @@ public sealed class RequestSessionInterestHandler
         if (!isPractitioner || block is not null)
             throw new InvalidOperationException(DomainErrorCodes.Relationships.InterestRequestUnavailable);
 
+        var discipline = CanonicalDiscipline(command.Discipline);
         var window = new RequestedWindow(ToStoredPrecision(command.WindowStartsAt));
 
         if (await _requests.HasOpenForWindowAsync(command.StudentId, command.PractitionerId, window, cancellationToken).ConfigureAwait(false))
@@ -64,11 +70,23 @@ public sealed class RequestSessionInterestHandler
             throw new InvalidOperationException(DomainErrorCodes.Relationships.TooManyOpenRequests);
 
         var request = SessionInterestRequest.Request(
-            command.StudentId, command.PractitionerId, window, command.Format, command.Note, command.StudioHint, _clock.GetUtcNow());
+            command.StudentId, command.PractitionerId, window, command.Format, command.Note, command.StudioHint, _clock.GetUtcNow(), discipline);
 
         await _requests.AddAsync(request, cancellationToken).ConfigureAwait(false);
         await _requests.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return request.Id;
+    }
+
+    // D52-X29 (#11658): the discipline is optional, and when given it is a catalogue entry, stored under the catalogue's own
+    // spelling of its key — «Що» groups requests by it later (#7464), so «vinyasa» and «Vinyasa» must not become two.
+    private string? CanonicalDiscipline(string? requested)
+    {
+        if (string.IsNullOrWhiteSpace(requested))
+            return null;
+
+        var key = requested.Trim();
+        var entry = _taxonomy.GetAll().FirstOrDefault(e => string.Equals(e.Name, key, StringComparison.OrdinalIgnoreCase));
+        return entry?.Name ?? throw new InvalidOperationException(DomainErrorCodes.Relationships.InterestDisciplineUnknown);
     }
 
     // The dedup check and the unique index must compare the SAME value. timestamptz accepts only UTC and keeps
