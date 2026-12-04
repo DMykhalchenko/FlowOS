@@ -152,6 +152,8 @@ internal static class AccountErrorKeys
     internal static readonly IReadOnlyDictionary<string, string> SecurityError = With(Otp, new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["last_credential"] = "SecuritySettings.Status.LastCredential",
+        // DEC-432 / D52-X63k — the way the account was created with is not removed (a forged unlink POST; the row shows no button).
+        ["primary_way"] = "SecuritySettings.Status.PrimaryWay",
         ["link_failed"] = "SecuritySettings.Status.LinkFailed",
         ["facebook_link_failed"] = "SecuritySettings.Status.FacebookLinkFailed",
         // #3842 — reachable by URL even when the row hides its button.

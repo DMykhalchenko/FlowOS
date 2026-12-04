@@ -60,6 +60,8 @@ public sealed class SocialBirthWithoutPhoneTests : IClassFixture<SocialBirthWith
         Assert.NotNull(user);
         Assert.Equal(email, user!.UserName);
         Assert.Equal(AccountKeyKind.Email, user.KeyKind);
+        Assert.Equal(FlowOS.Web.Account.SignInWaysReader.WayOf(provider), user.SignedUpWith);
+        Assert.NotNull(user.SignedUpWith);
         Assert.True(user.EmailConfirmed);
         Assert.Null(user.PhoneNumber);
         Assert.False(user.PhoneNumberConfirmed);

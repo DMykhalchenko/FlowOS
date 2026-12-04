@@ -6436,6 +6436,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="SecuritySettings.MethodsTitle" xml:space="preserve">
     <value>Ways to sign in</value>
   </data>
+  <data name="SecuritySettings.Status.PrimaryWay" xml:space="preserve">
+    <value>The primary way is the one the account was created with; it cannot be removed.</value>
+  </data>
   <data name="SecuritySettings.MethodsRulePrimary" xml:space="preserve">
     <value>The primary way is the one the account was created with; it cannot be removed. The others can, except the last one.</value>
   </data>

@@ -2272,7 +2272,7 @@ public static class AccountEndpoints
         SignInManager<FlowOSUser> signInManager,
         CancellationToken ct)
     {
-        var newUser = FlowOSUser.CreateEmailKeyedUser(email, AttributionCookie.Resolve(ctx));
+        var newUser = FlowOSUser.CreateEmailKeyedUser(email, AttributionCookie.Resolve(ctx), SignInWaysReader.WayOf(info.LoginProvider));
         var createResult = await userManager.CreateAsync(newUser);
         if (!createResult.Succeeded)
             return Results.Redirect(BuildSignInUrl(returnUrl, failureCode));
@@ -2445,6 +2445,8 @@ public static class AccountEndpoints
 
         // DEC-295 item 1 — any way but the last can go; the count is every way, not the external logins alone.
         var ways = await SignInWaysReader.ReadAsync(userManager, user, telegramBindings, ctx.RequestAborted);
+        if (ways.Primary == SignInWay.Google)
+            return Results.Redirect("/account/settings/security?error=primary_way");
         if (!ways.CanRemove(SignInWay.Google))
             return Results.Redirect("/account/settings/security?error=last_credential");
 
@@ -3105,6 +3107,8 @@ public static class AccountEndpoints
             return Results.Redirect("/account/settings/security?info=facebook_not_linked");
 
         var ways = await SignInWaysReader.ReadAsync(userManager, user, telegramBindings, ctx.RequestAborted);
+        if (ways.Primary == SignInWay.Facebook)
+            return Results.Redirect("/account/settings/security?error=primary_way");
         if (!ways.CanRemove(SignInWay.Facebook))
             return Results.Redirect("/account/settings/security?error=last_credential");
 
