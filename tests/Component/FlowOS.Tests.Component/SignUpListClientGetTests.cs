@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -9,6 +11,9 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Compliance.Application.Commands;
 using FlowOS.Modules.Compliance.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -16,6 +21,7 @@ using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Profile;
 using FlowOS.Web.Scheduling;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
@@ -44,6 +50,10 @@ public sealed class SignUpListClientGetTests
     private readonly List<BookingDto> _bookings = [];
     private readonly List<WaitlistEntry> _queue = [];
     private readonly Dictionary<Guid, string> _faceRefs = [];
+    private readonly IStudentProfileRepository _profiles = Substitute.For<IStudentProfileRepository>();
+    private readonly IEdgeRepository _edges = Substitute.For<IEdgeRepository>();
+    private readonly UserManager<FlowOSUser> _users = Substitute.For<UserManager<FlowOSUser>>(Substitute.For<IUserStore<FlowOSUser>>(), null, null, null, null, null, null, null, null);
+    private IReleaseFlagGate _release = new OffReleaseFlagGate();
 
     private ScheduleSlot _slot = null!;
 
@@ -59,6 +69,12 @@ public sealed class SignUpListClientGetTests
         services.AddScoped<GetEventDetailHandler>();
         services.AddScoped<GetSlotWaitlistQueryHandler>();
         services.AddScoped<RecordContactDisclosureHandler>();
+        var authority = Substitute.For<ISpaceAuthority>();
+        authority.IsOwnerOrAdminAsync(Arg.Any<PlatformActorId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(call => call.ArgAt<PlatformActorId>(0).Value == ViewerActor && call.ArgAt<TenantId>(1) == Studio);
+        services.AddSingleton(authority).AddSingleton(_profiles).AddSingleton(_edges).AddSingleton(_users).AddSingleton(_release);
+        services.AddScoped<GetStudentContactForSpaceHandler>();
+        services.AddScoped<GetStudentContactForTeacherHandler>();
         return new SignUpListClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
 
@@ -79,12 +95,13 @@ public sealed class SignUpListClientGetTests
     private static ClaimsPrincipal Stranger() => new(new ClaimsIdentity(
         [new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
 
-    private Guid Person(string first, string last, string? phone = "+380671112233", string? email = "x@example.com", bool erased = false, Guid? actor = null, bool known = true)
+    private Guid Person(
+        string first, string last, string? phone = "+380671112233", string? email = "x@example.com", bool erased = false, Guid? actor = null, bool known = true, bool phoneFromAccount = false)
     {
         var id = Guid.NewGuid();
         if (known)
             _crm.GetClientAsync(Studio, id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<ClientDto?>(
-                new ClientDto(id, first, last, email, phone, "Active", true, erased, LinkedActorId: actor)));
+                new ClientDto(id, first, last, email, phone, "Active", true, erased, LinkedActorId: actor, PhoneFromAccount: phoneFromAccount)));
         else
             _crm.GetClientAsync(Studio, id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<ClientDto?>(null));
         return id;
@@ -271,5 +288,89 @@ public sealed class SignUpListClientGetTests
 
         await _disclosures.ReceivedWithAnyArgs(1).AddAsync(default!, default);
         await _disclosures.ReceivedWithAnyArgs(1).SaveChangesAsync(default);
+    }
+
+    // #12097 (D52-V2, D52-X59a) — «Хто записався» follows the client card's rule, not the CRM record as such. With Release.Account.SpaceContactSharing on, a number that came from the
+    // student's account shows to the space only while the student shares it with spaces; a number the space typed itself always shows (DEC-032); with the flag off nothing changes.
+    [Theory]
+    [InlineData(true, false, true, false)]
+    [InlineData(true, false, false, true)]
+    [InlineData(true, true, true, true)]
+    [InlineData(true, true, false, true)]
+    [InlineData(false, false, true, true)]
+    [InlineData(false, false, false, true)]
+    [InlineData(false, true, true, true)]
+    public async Task TheHost_SeesTheLinkedStudentsPhone_ByTheStudentsSwitch_WhenTheFlagIsOn(bool flagOn, bool sharesWithSpaces, bool phoneFromAccount, bool shown)
+    {
+        if (flagOn)
+            _release = new OnlyReleaseFlagGate(ReleaseFlags.AccountSpaceContactSharing);
+        var slot = StudioClass();
+        var student = Student(sharesWithSpaces);
+        Booked(Person("Софія", "Лінк", phone: "+380671112233", actor: student, phoneFromAccount: phoneFromAccount));
+
+        var row = Assert.Single((await Sut().GetAsync(slot.Id.Value, Host(), CancellationToken.None))!.SignedUp);
+
+        Assert.Equal(shown ? "+380671112233" : null, row.Phone);
+    }
+
+    [Fact]
+    public async Task AWithheldPhone_IsWithheldInTheQueueToo()
+    {
+        _release = new OnlyReleaseFlagGate(ReleaseFlags.AccountSpaceContactSharing);
+        var slot = StudioClass();
+        Queued(Person("Софія", "Черга", actor: Student(sharesWithSpaces: false), phoneFromAccount: true), 1);
+
+        var row = Assert.Single((await Sut().GetAsync(slot.Id.Value, Host(), CancellationToken.None))!.Waitlisted);
+
+        Assert.Null(row.Phone);
+    }
+
+    // DEC-153 rule #4 — a view whose every phone was withheld and which carries no e-mail returns no contact, so nothing is recorded as disclosed.
+    [Fact]
+    public async Task AViewWhoseOnlyPhoneIsWithheld_AndNoEmail_RecordsNoDisclosure()
+    {
+        _release = new OnlyReleaseFlagGate(ReleaseFlags.AccountSpaceContactSharing);
+        var slot = StudioClass();
+        Booked(Person("Софія", "Лінк", email: null, actor: Student(sharesWithSpaces: false), phoneFromAccount: true));
+
+        var row = Assert.Single((await Sut().GetAsync(slot.Id.Value, Host(), CancellationToken.None))!.SignedUp);
+
+        Assert.Null(row.Phone);
+        await _disclosures.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
+    // DEC-391 / DEC-032 — the class's teacher who does not run the space reads the teacher's rule, as on the client card and the roster's namesake tail: the space's own record of a person
+    // with no account is not hers, and a linked student's number reaches her only over an open edge the student shares it on.
+    [Fact]
+    public async Task TheClassTeacher_WhoIsNotTheHost_SeesNoSpaceRecordedPhone_AndNoUnsharedOne()
+    {
+        var teacher = Guid.NewGuid();
+        var slot = StudioClass();
+        var instructor = StudioInstructor.Create(Studio, "Олена Викладачка");
+        instructor.LinkActor(new PlatformActorId(teacher));
+        slot.AssignInstructor(instructor.Id);
+        _instructors.GetByIdsAsync(Arg.Any<IReadOnlyList<StudioInstructorId>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<StudioInstructor>>([instructor]));
+        Booked(Person("Ніна", "Безакаунта", phone: "+380671112233", actor: null));
+        Booked(Person("Софія", "Лінк", phone: "+380509998877", actor: Student(sharesWithSpaces: true)));
+        var teacherViewer = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, teacher.ToString())], "test"));
+
+        var view = await Sut().GetAsync(slot.Id.Value, teacherViewer, CancellationToken.None);
+
+        Assert.NotNull(view);
+        Assert.Equal(2, view.SignedUp.Count);
+        Assert.All(view.SignedUp, e => Assert.Null(e.Phone));
+    }
+
+    private Guid Student(bool sharesWithSpaces)
+    {
+        var actor = PlatformActorId.New();
+        var profile = StudentProfile.Provision(actor, "Софія");
+        if (!sharesWithSpaces)
+            profile.SetContactShared(TeacherContactDisclosureKind.Phone, false, Joined, withSpaces: true);
+        _profiles.FindByActorAsync(actor, Arg.Any<CancellationToken>()).Returns(profile);
+        Assert.True(AccountPhoneKey.TryCreate("+380671112233", out var key));
+        _users.FindByIdAsync(actor.Value.ToString()).Returns(FlowOSUser.CreatePlatformUser(key));
+        return actor.Value;
     }
 }
