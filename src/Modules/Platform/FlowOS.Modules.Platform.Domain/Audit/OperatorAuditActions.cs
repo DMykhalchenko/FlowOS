@@ -38,6 +38,8 @@ public static class OperatorAuditActions
 
     public const string PractitionersSearch = "platform.practitioners.search";
     public const string PractitionersSuspend = "platform.practitioners.suspend";
+    // #12075 — the exit from a suspension (Suspended → Draft).
+    public const string PractitionersReinstate = "platform.practitioners.reinstate";
 
     // #12136 — an operator deleted a person-scoped media file no stored row named; one entry per file, the person as subject.
     public const string MediaOrphansDelete = "platform.media.orphans_delete";

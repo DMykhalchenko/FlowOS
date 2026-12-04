@@ -34,6 +34,8 @@ public sealed class OperatorAuditBridgeHandlerTests
 
     private PractitionerProfileSuspendedAuditHandler PractitionerHandler() => new(new OperatorAuditTrail(_repository));
 
+    private PractitionerProfileReinstatedAuditHandler ReinstateHandler() => new(new OperatorAuditTrail(_repository));
+
     private OwnDisciplineTakenDownAuditHandler OwnDisciplineHandler() => new(new OperatorAuditTrail(_repository));
 
     private PlatformTelegramBindingRevokedAuditHandler TelegramRevokeHandler() => new(new OperatorAuditTrail(_repository));
@@ -109,6 +111,23 @@ public sealed class OperatorAuditBridgeHandlerTests
         Assert.Equal(OperatorAuditSubjectKind.Practitioner, entry.SubjectKind);
         Assert.Equal(practitioner.Value, entry.SubjectId);
         Assert.Equal("fraud", entry.Reason);
+    }
+
+    // #12075 — the exit from a suspension is recorded against the person, by the operator who took it, and listens to its own event only.
+    [Fact]
+    public async Task APractitionerReinstatement_IsRecordedAgainstThePerson()
+    {
+        var practitioner = PlatformActorId.New();
+        var message = Message(new PractitionerProfileReinstated(practitioner, PractitionerProfileId.From(Guid.NewGuid()), Now, Operator));
+
+        await ReinstateHandler().HandleAsync(message, default);
+
+        var entry = Assert.Single(_repository.Entries);
+        Assert.Equal(Operator, entry.ActorId);
+        Assert.Equal(OperatorAuditActions.PractitionersReinstate, entry.Action);
+        Assert.Equal(OperatorAuditSubjectKind.Practitioner, entry.SubjectKind);
+        Assert.Equal(practitioner.Value, entry.SubjectId);
+        Assert.Equal(typeof(PractitionerProfileReinstated).FullName, ReinstateHandler().EventType);
     }
 
     [Fact]

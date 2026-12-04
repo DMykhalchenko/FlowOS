@@ -99,6 +99,7 @@ ResumeCollaborationHandler	person-addressed
 SetPractitionerDisciplinesHandler	person-addressed
 SetSlugHandler	person-addressed
 SuspendPractitionerProfileHandler	person-addressed
+ReinstatePractitionerProfileHandler	person-addressed
 WithdrawCollaborationHandler	person-addressed
 CountActorFollowersHandler	id-addressed
 PreviewTeacherStudentInvitationHandler	id-addressed
