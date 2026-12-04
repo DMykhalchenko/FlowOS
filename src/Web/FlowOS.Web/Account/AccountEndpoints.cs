@@ -2252,7 +2252,13 @@ public static class AccountEndpoints
         if (!createResult.Succeeded)
             return Results.Redirect(BuildSignInUrl(returnUrl, failureCode));
 
-        await userManager.AddLoginAsync(newUser, info);
+        // An account whose provider login did not attach could never be signed into by that provider again: undo the birth instead of
+        // leaving a key nobody reaches (review of #12172).
+        if (!(await userManager.AddLoginAsync(newUser, info)).Succeeded)
+        {
+            await userManager.DeleteAsync(newUser);
+            return Results.Redirect(BuildSignInUrl(returnUrl, failureCode));
+        }
 
         var providerName = info.Principal.FindFirstValue(ClaimTypes.Name)?.Trim();
         var named = !string.IsNullOrWhiteSpace(providerName)
