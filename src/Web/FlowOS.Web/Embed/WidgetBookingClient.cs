@@ -376,8 +376,9 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
         var payments = services.GetRequiredService<IPaymentProviderConnectionsClient>();
         var policy = await payments.GetEffectivePaymentTimingPolicyAsync(slot.TenantId.Value, slot.Owner.PractitionerActorId(), cancellationToken).ConfigureAwait(false);
         var connections = await payments.GetConnectionsAsync(slot.Owner.ToSubject(), cancellationToken).ConfigureAwait(false);
+        var onlineLimitReached = await payments.IsOnlineLimitReachedAsync(slot.Owner.ToSubject(), cancellationToken).ConfigureAwait(false);
         var flow = BookingPaymentFlowResolver.Resolve(
-            policy, slot.PriceKopecks is > 0, BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections));
+            policy, slot.PriceKopecks is > 0, BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections), onlineLimitReached);
 
         var path = flow == BookingPayFlow.OnlineRequired ? WidgetBookingPath.HandOff : WidgetBookingPath.InFrame;
         return (new WidgetSlotTerms(path, slot.PriceKopecks, OffersOnlinePayment: flow == BookingPayFlow.Choice), slot);

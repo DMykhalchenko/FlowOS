@@ -1270,6 +1270,76 @@ public sealed class EventDetailClientTests
         Assert.Equal(RegisterOutcome.BookedPaymentDue, outcome);
     }
 
+    // D52-X66b (#12216) — the owner's online-payment limit is used up. Under `Optional` the student may pay on site, so «зараз» no longer owes
+    // a checkout; under `Required` there is no on-site way, so the prepayment is still owed and goes through past the limit.
+    [Theory]
+    [InlineData(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Optional, RegisterOutcome.Booked)]
+    [InlineData(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Required, RegisterOutcome.BookedPaymentDue)]
+    public async Task RegisterAsync_PayNow_AtTheOnlineLimit_OnlyAPrepayOnlyClassStillOwesACheckout(
+        FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy policy, RegisterOutcome expected)
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+
+        var client = BuildClient(
+            new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId, priceKopecks: 30_000)),
+            new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            payTimingPolicy: policy, onlineProviderConnected: true, onlineLimitReached: true);
+
+        Assert.Equal(expected, await client.RegisterAsync(slotId.Value, actorId, BookingPayTiming.PayNow, CancellationToken.None));
+    }
+
+    // D52-X66b (#12216) — at the limit an `Optional` class drops its online key, but a checkout already started on the booking is not a new
+    // online payment (the quota lets its resume through), so a booking with one keeps «Оплатити»; one with none does not.
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task GetBookingPaymentStateAsync_AtTheOnlineLimit_OnOptional_OnlyAStartedCheckoutKeepsItsKey(bool started, bool needsPayment)
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var bookingId = Guid.NewGuid();
+        var subjectRef = FlowOS.Web.Payments.BookingPaymentOrderId.For(bookingId);
+        var payer = FlowOS.Modules.Payments.Domain.ValueObjects.PaymentClientId.ForCrmClient(Guid.NewGuid());
+        var order = FlowOS.Modules.Payments.Domain.Aggregates.Order.Create(
+            tenantId, FlowOS.Modules.Payments.Domain.ValueObjects.ConnectionOwner.Studio(tenantId), payer, subjectRef, 30_000, "Yoga",
+            new DateTimeOffset(2099, 1, 1, 9, 0, 0, TimeSpan.Zero));
+        FlowOS.Modules.Payments.Domain.Aggregates.Payment[] settlements = started
+            ? [FlowOS.Modules.Payments.Domain.Aggregates.Payment.Create(tenantId, order.Id, payer, subjectRef, 30_000, "Yoga",
+                provider: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay)]
+            : [];
+
+        var orders = Substitute.For<FlowOS.Modules.Payments.Application.Queries.IOrderRepository>();
+        orders.FindBySubjectRefAsync(tenantId, subjectRef, Arg.Any<CancellationToken>()).Returns(order);
+        var payments = Substitute.For<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>();
+        payments.GetByOrderAsync(order.Id, tenantId, Arg.Any<CancellationToken>()).Returns(settlements);
+        var policies = Substitute.For<FlowOS.Modules.Payments.Application.Queries.ITenantPaymentPolicyRepository>();
+        policies.FindByTenantAsync(tenantId, Arg.Any<CancellationToken>()).Returns((FlowOS.Modules.Payments.Domain.Aggregates.TenantPaymentPolicy?)null);
+        var connections = Substitute.For<FlowOS.Modules.Payments.Application.Queries.IPaymentProviderConnectionRepository>();
+        connections.GetByOwnerAsync(Arg.Any<FlowOS.Modules.Payments.Domain.ValueObjects.ConnectionOwner>(), Arg.Any<CancellationToken>())
+            .Returns(Array.Empty<FlowOS.Modules.Payments.Domain.Aggregates.PaymentProviderConnection>());
+        var bookings = Substitute.For<IBookingRepository>();
+
+        var client = BuildClient(
+            new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId, priceKopecks: 30_000)),
+            new FakeClientRepository(), bookings, new FakeNotificationRepository(),
+            payTimingPolicy: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Optional,
+            onlineProviderConnected: true, onlineLimitReached: true,
+            extraServices: services =>
+            {
+                services.AddScoped(_ => new FlowOS.Modules.Payments.Application.Queries.GetPaymentStatusByOrderIdQueryHandler(payments, orders));
+                services.AddScoped(_ => new FlowOS.Modules.Payments.Application.Queries.GetTenantPaymentSettingsQueryHandler(policies));
+                services.AddScoped(_ => connections);
+                services.AddScoped(_ => new FlowOS.Modules.Payments.Application.Commands.GenerateOnlineCheckoutHandler(connections, null!, null!));
+            });
+
+        var state = await client.GetBookingPaymentStateAsync(slotId.Value, bookingId, CancellationToken.None);
+
+        Assert.NotNull(state);
+        Assert.Equal(needsPayment, state.NeedsPayment);
+    }
+
     // Under `Optional` the picker is a real question, so the two answers must diverge — which is the thing
     // that was not true before this fix, on any policy.
     [Fact]
@@ -1453,6 +1523,7 @@ public sealed class EventDetailClientTests
             = FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Off,
         bool onlineProviderConnected = false,
         ITenantRepository? tenantRepository = null,
+        bool onlineLimitReached = false,
         IStudioInstructorRepository? instructorRepository = null,
         IPractitionerProfileRepository? practitionerProfileRepository = null,
         FlowOS.Web.Profile.IPersonAvatarClient? personAvatar = null)
@@ -1483,7 +1554,7 @@ public sealed class EventDetailClientTests
         // The defaults (policy Off, nothing connected) are the arrangement every test written before this
         // issue assumed — no online route at all — so they keep answering Booked.
         services.AddScoped<FlowOS.Web.Payments.IPaymentProviderConnectionsClient>(
-            _ => new FakePaymentConnections(payTimingPolicy, onlineProviderConnected));
+            _ => new FakePaymentConnections(payTimingPolicy, onlineProviderConnected, onlineLimitReached));
         // DEC-432 ruling E (#12166) — booking reads no confirmation of the account: any read through UserManager throws.
         services.AddScoped<UserManager<FlowOSUser>>(_ => new ThrowingUserManager());
         // #3675 — deliberately NOT registered by default: OutboxDrainer is unavailable in most of these
@@ -1536,9 +1607,15 @@ public sealed class EventDetailClientTests
     // a fixture that quietly answers a question this client is not supposed to ask is how a door acquires a
     // dependency nobody meant it to have.
     private sealed class FakePaymentConnections(
-        FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy policy, bool onlineConnected)
+        FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy policy, bool onlineConnected, bool onlineLimitReached = false)
         : FlowOS.Web.Payments.IPaymentProviderConnectionsClient
     {
+        // D52-X66b — the owner's online-payment month: 20 of 20 when the limit is reached, otherwise no reading (the flag off).
+        public Task<FlowOS.Modules.Payments.Application.Quotas.OnlinePaymentQuotaReading?> GetOnlinePaymentQuotaAsync(
+            FlowOS.Web.Payments.PaymentsSubject subject, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Modules.Payments.Application.Quotas.OnlinePaymentQuotaReading?>(
+                onlineLimitReached ? new(20, 20, new DateTimeOffset(2099, 1, 1, 0, 0, 0, TimeSpan.Zero)) : null);
+
         public Task<FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy> GetPaymentTimingPolicyAsync(
             Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(policy);
 

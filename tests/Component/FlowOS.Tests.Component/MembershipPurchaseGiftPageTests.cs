@@ -104,6 +104,24 @@ public sealed partial class MembershipPurchasePageTests
         Assert.True(cut.Find("input[name=gift-recipient]").HasAttribute("readonly"));
     }
 
+    // D52-X66b (#12216) — a gift is paid only by card, so its payer has no on-site way: at the space's online-payment limit the card stays,
+    // and the checkout says it is a gift, which is what lets it through the limit (MembershipPurchaseClient → OnSiteAlternative false).
+    [Fact]
+    public void AtTheOnlineLimit_AGiftStillPaysByCard_AndItsCheckoutSaysItIsAGift()
+    {
+        GiftSaleSetUp();
+        var client = new FakePurchaseClient { Plan = GiftPlan(), AcceptsOnSite = true, OnlineLimitReached = true };
+        var (cut, _) = RenderGiftPage(client, SignedInClient());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=gift-recipient]")));
+        TypeGift(cut, "Марія", "Більше руху");
+
+        cut.Find(".mp-foot .mp-buy").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-pay-form")));
+        Assert.NotNull(client.StartedOrderId);
+        Assert.True(client.StartedAsGift);
+    }
+
     [Theory]
     [InlineData("", 0, "Say who the gift is for")]
     [InlineData("Марія", 201, "Up to 200 characters · now 201")]

@@ -27,6 +27,33 @@ public sealed class BookingPaymentFlowResolverTests
         PaymentTimingPolicy policy, bool priced, bool providerConnected, BookingPayFlow expected)
         => Assert.Equal(expected, BookingPaymentFlowResolver.Resolve(policy, priced, providerConnected));
 
+    // D52-X66b (#12216) — the owner's online-payment limit for the month is used up. A choice becomes pay on site, with its own reason, which is not
+    // told on each class (the owner sees it in «Оплата»); a prepay-only class stays prepay, because its payer has no on-site way.
+    [Fact]
+    public void Describe_AtTheOnlineLimit_TurnsAChoiceIntoPayOnSite_WithItsOwnReason()
+    {
+        var result = BookingPaymentFlowResolver.Describe(PaymentTimingPolicy.Optional, priced: true, providerConnected: true, onlineLimitReached: true);
+
+        Assert.Equal(BookingPayFlow.StudioOnly, result.Flow);
+        Assert.Equal(BookingPayUnavailableReason.OnlineLimitReached, result.Reason);
+        Assert.False(result.OwnerShouldBeTold);
+    }
+
+    [Fact]
+    public void Describe_AtTheOnlineLimit_KeepsARequiredPrepayment()
+        => Assert.Equal(
+            BookingPayFlow.OnlineRequired,
+            BookingPaymentFlowResolver.Describe(PaymentTimingPolicy.Required, priced: true, providerConnected: true, onlineLimitReached: true).Flow);
+
+    [Fact]
+    public void Describe_AtTheOnlineLimit_LeavesAFreeClassAndPolicyOffAsTheyWere()
+    {
+        Assert.Equal(BookingPayUnavailableReason.ClassNotPriced,
+            BookingPaymentFlowResolver.Describe(PaymentTimingPolicy.Optional, priced: false, providerConnected: true, onlineLimitReached: true).Reason);
+        Assert.Equal(BookingPayUnavailableReason.PolicyOff,
+            BookingPaymentFlowResolver.Describe(PaymentTimingPolicy.Off, priced: true, providerConnected: true, onlineLimitReached: true).Reason);
+    }
+
     // #2981 — StudioOnly was one answer to three different questions, so an owner could not tell "I chose
     // this" from "what I configured is not working". These pin the reason, and above all pin WHICH single
     // combination is worth telling the owner about.
