@@ -20,6 +20,7 @@ public sealed class RelationshipsDbContext : DbContext
     public DbSet<TeacherClientAct> TeacherClientActs => Set<TeacherClientAct>();
     public DbSet<TeacherClientProfile> TeacherClientProfiles => Set<TeacherClientProfile>();
     public DbSet<SessionInterestRequest> SessionInterestRequests => Set<SessionInterestRequest>();
+    public DbSet<SeekMatchNotice> SeekMatchNotices => Set<SeekMatchNotice>();
     public DbSet<TeacherStudentInvitation> TeacherStudentInvitations => Set<TeacherStudentInvitation>();
     public DbSet<CollaborationRecommendation> CollaborationRecommendations => Set<CollaborationRecommendation>();
     public DbSet<ContactRequest> ContactRequests => Set<ContactRequest>();
@@ -36,6 +37,7 @@ public sealed class RelationshipsDbContext : DbContext
         builder.ApplyConfiguration(new TeacherClientActConfiguration());
         builder.ApplyConfiguration(new TeacherClientProfileConfiguration());
         builder.ApplyConfiguration(new SessionInterestRequestConfiguration());
+        builder.ApplyConfiguration(new SeekMatchNoticeConfiguration());
         builder.ApplyConfiguration(new TeacherStudentInvitationConfiguration());
         builder.ApplyConfiguration(new CollaborationRecommendationConfiguration());
         builder.ApplyConfiguration(new ContactRequestConfiguration());

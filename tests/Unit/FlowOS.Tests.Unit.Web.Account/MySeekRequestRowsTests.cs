@@ -34,6 +34,15 @@ public sealed class MySeekRequestRowsTests
     }
 
     [Fact]
+    public void ARequestClosedByABooking_CountsAsAClassHavingAppeared()
+    {
+        var request = Seek();
+        request.CloseByBooking(Guid.NewGuid(), Sent.AddDays(2));
+
+        Assert.Equal(MySeekRequestState.SessionAppeared, MySeekRequestRows.Classify(request, Sent.AddDays(3))!.Value.State);
+    }
+
+    [Fact]
     public void AnExpiredRequest_HasFadedWhenTheSweepClosedIt()
     {
         var request = Seek();

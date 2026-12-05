@@ -4605,6 +4605,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Actions.Verb.Show" xml:space="preserve">
     <value>Show</value>
   </data>
+  <data name="Actual.Actions.Verb.Book" xml:space="preserve">
+    <value>Book</value>
+  </data>
   <data name="MyNotifications.Action.DoneContactOpened" xml:space="preserve">
     <value>contacts opened</value>
   </data>
@@ -5156,6 +5159,9 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="MyNotifications.Action.DoneLeaderChanged" xml:space="preserve">
     <value>reviewed</value>
+  </data>
+  <data name="MyNotifications.Action.DoneSeekMatch" xml:space="preserve">
+    <value>booked</value>
   </data>
   <data name="MyNotifications.Action.AlarmFrom" xml:space="preserve">
     <value>alarm from {0}</value>

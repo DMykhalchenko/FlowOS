@@ -91,4 +91,8 @@ public enum ActionItemType
     // «Ірина Мороз · запит · Відповісти» (D52-X63l, #12147, board ActualSeekRequest): a request for a session addressed to this teacher. Addressed to the person, no tenant; the subject is the
     // SESSION INTEREST REQUEST. No deadline: the request expires by itself after 30 days and that closes the item. Appended — the type is persisted.
     SessionRequest,
+
+    // «ср 19:00 · Інь-йога · Записатися» (D52-X63q, #12147 layer 15, board ActualSeekMatch): a class that matches the person's «Шукаю» request. Addressed to the person, no tenant;
+    // the subject is the CLASS. The deadline is the class start; a booking closes it. Appended — the type is persisted.
+    SeekMatch,
 }

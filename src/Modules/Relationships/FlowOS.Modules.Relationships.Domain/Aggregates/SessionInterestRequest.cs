@@ -310,6 +310,19 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         _domainEvents.Add(new SessionInterestExpired(Id, StudentId, PractitionerId, now));
     }
 
+    // A «Шукаю» request ends with a booking on a class it was told about (D52-X63q); the class is kept as its answer.
+    public void CloseByBooking(Guid sessionId, DateTimeOffset now)
+    {
+        if (Window is not null)
+            throw new InvalidOperationException("relationships.interest_request_not_open");
+        if (sessionId == Guid.Empty)
+            throw new InvalidOperationException("relationships.linked_session_required");
+
+        Resolve(RequestStatus.ClassBooked, now);
+        LinkedSessionId = sessionId;
+        _domainEvents.Add(new SessionInterestBooked(Id, StudentId, sessionId, now));
+    }
+
     private void Resolve(RequestStatus target, DateTimeOffset now)
     {
         EnsureOpen();

@@ -93,6 +93,8 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<IPublicDemandReader, EfPublicDemandReader>();
         services.AddScoped<GetPublicDemandHandler>();
         services.AddScoped<GetStudentInterestRequestsHandler>();
+        // #12147 layer 15 — the memory of the match notice.
+        services.AddScoped<ISeekMatchNoticeRepository, EfSeekMatchNoticeRepository>();
         // #6652 — teacher's personal student invitation.
         services.AddScoped<InviteStudentAsTeacherHandler>();
         services.AddScoped<AcceptTeacherStudentInvitationHandler>();
@@ -126,6 +128,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<IEmptinessProbe, TeacherClientActEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, TeacherClientProfileEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, SessionInterestRequestEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, SeekMatchNoticeEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, TeacherStudentInvitationEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, CollaborationRecommendationEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, ContactRequestEmptinessProbe>();
