@@ -311,7 +311,7 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
         public Task<FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult> StartCheckoutAsync(
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, PlatformActorId payer, string orderId,
             long amountKopecks, string description, string callbackUrl, string monobankWebHookUrl, string returnUrl,
-            CancellationToken cancellationToken) => throw new NotSupportedException();
+            CancellationToken cancellationToken, bool isGift = false) => throw new NotSupportedException();
     }
 
     // The eyebrow is the carrier of that edge, so a page whose tenant name is missing must not silently

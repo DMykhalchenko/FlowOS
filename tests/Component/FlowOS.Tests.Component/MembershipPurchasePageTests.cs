@@ -635,6 +635,8 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
         Assert.Equal(PlanId, client.RequestedPlanId);
         // The charge is keyed on the PURCHASE, so the callback resolves to exactly this attempt.
         Assert.Equal($"membership-purchase-{client.LastRequestedPurchaseId}", client.StartedOrderId);
+        // D52-X66b (#12216) — an own purchase is not a gift: whether it may pass the online limit is the space's policy's to say.
+        Assert.False(client.StartedAsGift);
     }
 
     // ── «На місці» (#7542) ───────────────────────────────────────────────────
@@ -664,6 +666,29 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
         Assert.Equal("true", ways[0].GetAttribute("aria-checked"));
         Assert.Equal("false", ways[1].GetAttribute("aria-checked"));
         Assert.Contains("On-site", ways[1].TextContent);
+    }
+
+    // D52-X66b (#12216) — the space's online-payment limit is used up and the buyer may pay at the desk: the card way is left out, and the
+    // purchase goes to the desk with no checkout. The card-only space keeps its card (OnSite_IsNotOffered_WhenTheSpaceTakesOnlyACard).
+    [Fact]
+    public void AtTheOnlineLimit_OnlyOnSiteIsOffered_AndBuyingGoesToTheDeskWithNoCheckout()
+    {
+        var client = new FakePurchaseClient { AcceptsOnSite = true, OnlineLimitReached = true };
+        var (cut, _) = RenderPage(client, SignedInClient());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+
+        var way = Assert.Single(cut.FindAll("[role=radio]"));
+        Assert.Equal("true", way.GetAttribute("aria-checked"));
+        Assert.Contains("On-site", way.TextContent);
+        Assert.DoesNotContain("Card", cut.Find(".mp-ways").TextContent);
+
+        cut.Find(".mp-buy").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-note")));
+        Assert.Equal(PlanId, client.RequestedPlanId);
+        Assert.Null(client.StartedOrderId);
+        Assert.Contains("host records", cut.Find(".mp-note").TextContent);
     }
 
     [Fact]
@@ -849,6 +874,8 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
         public DateTimeOffset? BookingOpensAtUtc { get; set; }
         public bool HangOnContext { get; set; }
         public bool AcceptsOnSite { get; set; }
+        public bool OnlineLimitReached { get; set; }
+        public bool? StartedAsGift { get; private set; }
 
         public MembershipDto? UsableMembership { get; set; }
         public bool ThrowOnUsableMembership { get; set; }
@@ -885,7 +912,7 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
                 return Context;
 
             return new StorefrontPurchaseContext(
-                Tenant, "My Studio", PlanBelongsToAnotherTenant ? null : Plan, IsBookingOpen, BookingOpensAtUtc, AcceptsOnSite);
+                Tenant, "My Studio", PlanBelongsToAnotherTenant ? null : Plan, IsBookingOpen, BookingOpensAtUtc, AcceptsOnSite, OnlineLimitReached);
         }
 
         public bool HasExistingClient { get; set; } = true;
@@ -975,11 +1002,12 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
 
         public Task<OnlineCheckoutResult> StartCheckoutAsync(
             TenantId tenantId, PlatformActorId payer, string orderId, long amountKopecks, string description,
-            string callbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken cancellationToken)
+            string callbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken cancellationToken, bool isGift = false)
         {
             if (StartThrows is not null)
                 throw StartThrows;
 
+            StartedAsGift = isGift;
             StartedOrderId = orderId;
             StartedAmountKopecks = amountKopecks;
             StartedDescription = description;

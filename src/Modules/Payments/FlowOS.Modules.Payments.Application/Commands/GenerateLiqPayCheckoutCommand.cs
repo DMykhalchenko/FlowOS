@@ -28,7 +28,10 @@ public sealed record GenerateLiqPayCheckoutCommand(
     bool SaveCard = false,
     string? ClientDisplayName = null,
     // #11962 — the payer's consented analytics visitor, kept on the attempt for the server-side conversion; null without consent.
-    ConversionVisitor? Visitor = null);
+    ConversionVisitor? Visitor = null,
+    // D52-X66b (#12216) — false when the payer cannot pay on site instead (a class whose policy is Required, a membership with no on-site way): such a
+    // payment is never refused at the monthly online limit, it goes through and is counted past it. True for every caller that offers an on-site way.
+    bool OnSiteAlternative = true);
 
 public sealed record LiqPayCheckoutResult(string Data, string Signature, Guid PaymentId);
 
@@ -80,7 +83,7 @@ public sealed class GenerateLiqPayCheckoutHandler
         // construction (there is no LiqPay POS terminal), so no separate online/offline branch is needed
         // here the way ConnectAsync (#4337) needs one for PrivatBank's terminal.
         if (await MustCheckOnlineChargeAsync(existingOrder, command.TenantId, cancellationToken).ConfigureAwait(false))
-            await EnsureNewOnlineOrderAllowedAsync(payee, cancellationToken).ConfigureAwait(false);
+            await EnsureNewOnlineOrderAllowedAsync(payee, command.OnSiteAlternative, cancellationToken).ConfigureAwait(false);
 
         var credential = await _credentialResolver.ResolveAsync(payee, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(credential.PublicKey))
@@ -200,11 +203,11 @@ public sealed class GenerateLiqPayCheckoutHandler
 
     // D52-X66 / DEC-433 (#12216) — the quota answers both ways: with Release.Platform.ProLimits off it is the Pro gate above, on it is the monthly
     // online-payment limit. A handler built without one (the test doubles that predate it) keeps the Pro gate.
-    private async Task EnsureNewOnlineOrderAllowedAsync(ConnectionOwner payee, CancellationToken cancellationToken)
+    private async Task EnsureNewOnlineOrderAllowedAsync(ConnectionOwner payee, bool onSiteAlternative, CancellationToken cancellationToken)
     {
         if (_onlineQuota is not null)
         {
-            await _onlineQuota.EnsureNewOnlineOrderAllowedAsync(payee, cancellationToken).ConfigureAwait(false);
+            await _onlineQuota.EnsureNewOnlineOrderAllowedAsync(payee, onSiteAlternative, cancellationToken).ConfigureAwait(false);
             return;
         }
 

@@ -1399,7 +1399,7 @@ public sealed class EventDetailClient : IEventDetailClient
     // must: the two surfaces answering "can this class be paid online" differently is #3402's whole
     // reason for sharing this read.
     private static async Task<BookingPayFlow> ResolvePayFlowAsync(
-        IServiceProvider sp, EventDetailDto detail, TenantId tenantId, CancellationToken cancellationToken)
+        IServiceProvider sp, EventDetailDto detail, TenantId tenantId, CancellationToken cancellationToken, bool resumesAStartedCheckout = false)
     {
         var paymentsClient = sp.GetRequiredService<IPaymentProviderConnectionsClient>();
         var policy = await paymentsClient.GetEffectivePaymentTimingPolicyAsync(tenantId.Value, detail.Owner.PractitionerActorId(), cancellationToken).ConfigureAwait(false);
@@ -1408,8 +1408,18 @@ public sealed class EventDetailClient : IEventDetailClient
         // BookingPaymentFlowResolver.AnyConnectedRailCanCharge, so this can no longer drift the way it
         // did at #5569 (LiqPay-only, left behind when Monobank was wired in at #5014).
         var onlineProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections);
-        return BookingPaymentFlowResolver.Resolve(policy, detail.PriceKopecks is > 0, onlineProviderConnected);
+        // D52-X66b (#12216) — the owner's online-payment limit for the month, used up: a choice drops online, a required prepayment stays.
+        // A checkout already started on this booking is not a new online payment (the quota lets its resume through), so it keeps its key.
+        var onlineLimitReached = !resumesAStartedCheckout
+            && await paymentsClient.IsOnlineLimitReachedAsync(detail.Owner.ToSubject(), cancellationToken).ConfigureAwait(false);
+        return BookingPaymentFlowResolver.Resolve(policy, detail.PriceKopecks is > 0, onlineProviderConnected, onlineLimitReached);
     }
+
+    // D52-X66b (#12216) — a class whose venue requires prepayment leaves its payer no on-site way, so its online payment is not refused at the limit.
+    private static async Task<bool> PayerMayPayOnSiteAsync(IServiceProvider sp, EventDetailDto detail, TenantId tenantId, CancellationToken cancellationToken) =>
+        await sp.GetRequiredService<IPaymentProviderConnectionsClient>()
+            .GetEffectivePaymentTimingPolicyAsync(tenantId.Value, detail.Owner.PractitionerActorId(), cancellationToken).ConfigureAwait(false)
+        != PaymentTimingPolicy.Required;
 
     public async Task<bool> IsDemoSpaceAsync(Guid slotId, CancellationToken cancellationToken)
     {
@@ -1470,11 +1480,11 @@ public sealed class EventDetailClient : IEventDetailClient
 
         var tenantId = RequireTenantId(detail);
 
-        var flow = await ResolvePayFlowAsync(sp, detail, tenantId, cancellationToken).ConfigureAwait(false);
-
         var status = await sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>()
             .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenantId, BookingPaymentOrderId.For(bookingId)), cancellationToken)
             .ConfigureAwait(false);
+
+        var flow = await ResolvePayFlowAsync(sp, detail, tenantId, cancellationToken, resumesAStartedCheckout: status.CanResumeCheckout).ConfigureAwait(false);
 
         // #5745 — a membership-drawn seat gets the Membership mark without a second, possibly
         // disagreeing opinion from Payments, exactly as BookingPaymentMarkClient.GetManyAsync (the
@@ -1665,6 +1675,7 @@ public sealed class EventDetailClient : IEventDetailClient
             return null;
 
         var (payerClientId, clientDisplayName) = await payer().ConfigureAwait(false);
+        var onSiteAlternative = await PayerMayPayOnSiteAsync(sp, detail, tenantId, cancellationToken).ConfigureAwait(false);
 
         // #5047 — against whichever online provider the class's owner actually has Connected, not
         // assumed to be LiqPay.
@@ -1673,7 +1684,7 @@ public sealed class EventDetailClient : IEventDetailClient
                 // #4544 — the class's owner takes the money (DEC-094 rule 1), not the venue.
                 tenantId, detail.Owner.ToPayee(), payerClientId, orderId,
                 chargeKopecks, detail.Title, callbackUrl, monobankWebHookUrl, returnUrl,
-                ClientDisplayName: clientDisplayName, Provider: provider, Visitor: _conversionVisitor?.Value),
+                ClientDisplayName: clientDisplayName, Provider: provider, Visitor: _conversionVisitor?.Value, OnSiteAlternative: onSiteAlternative),
             cancellationToken).ConfigureAwait(false);
     }
 

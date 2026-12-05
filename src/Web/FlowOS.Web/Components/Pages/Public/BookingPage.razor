@@ -1309,6 +1309,8 @@ else
     // #2950 — the studio's booking payment policy + whether an online provider (LiqPay) can actually charge.
     private PaymentTimingPolicy _policy = PaymentTimingPolicy.Off;
     private bool _onlineProviderConnected;
+    // D52-X66b (#12216) — the owner's online-payment limit for the month is used up: a choice becomes pay on site, a required prepayment stays.
+    private bool _onlineLimitReached;
     private PayChoice _payChoice = PayChoice.None;
     private OnlineCheckoutResult? _checkout;
 
@@ -1432,7 +1434,7 @@ else
     // the override the other already applies.
     private BookingPaymentFlowResult PayFlowDescription => _hasMembership
         ? new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.None, IsPriced)
-        : BookingPaymentFlowResolver.Describe(_policy, IsPriced, _onlineProviderConnected);
+        : BookingPaymentFlowResolver.Describe(_policy, IsPriced, _onlineProviderConnected, _onlineLimitReached);
 
     private BookingPayFlow PayFlow => PayFlowDescription.Flow;
 
@@ -1732,6 +1734,7 @@ else
         // BookingPaymentFlowResolver.AnyConnectedRailCanCharge, so the three surfaces cannot re-drift
         // the way CreateSlotPage did (LiqPay-only, left behind when Monobank was wired in at #5014).
         _onlineProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections);
+        _onlineLimitReached = await Payments.IsOnlineLimitReachedAsync(Slot.Owner.ToSubject(), CancellationToken.None);
 
         // #2982 — back from the hosted checkout. Read the payment's actual state; do NOT treat the
         // redirect as proof of payment (the student's browser performs it whether they paid, abandoned,
@@ -2039,6 +2042,7 @@ else
         _policy = await Payments.GetEffectivePaymentTimingPolicyAsync(Slot!.TenantId.Value, Slot.Owner.PractitionerActorId(), CancellationToken.None);
         var connections = await Payments.GetConnectionsAsync(Slot.Owner.ToSubject(), CancellationToken.None);
         _onlineProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections);
+        _onlineLimitReached = await Payments.IsOnlineLimitReachedAsync(Slot.Owner.ToSubject(), CancellationToken.None);
     }
 
     // #9365 — what the guest's chosen way costs, from the same read that draws the button (_guestOffer) — never a second figure.
@@ -2084,6 +2088,7 @@ else
         _policy = await Payments.GetEffectivePaymentTimingPolicyAsync(Slot.TenantId.Value, Slot.Owner.PractitionerActorId(), CancellationToken.None);
         var currentConnections = await Payments.GetConnectionsAsync(Slot.Owner.ToSubject(), CancellationToken.None);
         _onlineProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(currentConnections);
+        _onlineLimitReached = await Payments.IsOnlineLimitReachedAsync(Slot.Owner.ToSubject(), CancellationToken.None);
 
         if (!CanConfirm)
         {
@@ -2175,7 +2180,9 @@ else
                 // the payment — silence at the exact moment they needed an answer.
                 ReturnUrl: $"{baseUrl}/s/{Slug}/book/{SlotId}?booked={held.BookingId}",
                 // #11962 — the payer's consented analytics visitor, for the server-side purchase; null without consent.
-                Visitor: CircuitServices.GetService<FlowOS.Web.Analytics.CheckoutConversionVisitor>()?.Value), CancellationToken.None);
+                Visitor: CircuitServices.GetService<FlowOS.Web.Analytics.CheckoutConversionVisitor>()?.Value,
+                // D52-X66b (#12216) — a prepay-only class leaves no on-site way, so its payment is not refused at the online limit.
+                OnSiteAlternative: PayFlow != BookingPayFlow.OnlineRequired), CancellationToken.None);
 
             _checkoutKopecks = amountDueKopecks;
             _state = BookState.PayRedirect;
