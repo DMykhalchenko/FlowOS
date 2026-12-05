@@ -149,6 +149,7 @@ public sealed class ClassMovedOnlineNotificationHandlerTests
             Substitute.For<Microsoft.AspNetCore.Identity.IUserStore<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>>(), null, null, null, null, null, null, null, null);
         var account = FlowOS.Modules.Platform.Domain.Identity.FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380671234567"));
         account.Email = "later@example.test";
+        account.EmailConfirmed = true;
         users.FindByIdAsync(actor.Value.ToString()).Returns(account);
         var (handler, sent, _) = Build(slot, [Booked(slot, phoneOnly, MovedAt.AddDays(-3))], [phoneOnly], users: users);
 

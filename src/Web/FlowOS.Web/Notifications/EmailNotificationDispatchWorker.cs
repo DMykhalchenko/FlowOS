@@ -259,9 +259,7 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
 
         if (recipient.IsActor)
         {
-            var users = sp.GetRequiredService<UserManager<FlowOSUser>>();
-            var user = await users.FindByIdAsync(recipient.Id.ToString()).ConfigureAwait(false);
-            return string.IsNullOrWhiteSpace(user?.Email) ? null : user.Email;
+            return await AccountEmail.ConfirmedAsync(sp.GetRequiredService<UserManager<FlowOSUser>>(), recipient.Id).ConfigureAwait(false);
         }
 
         // DEC-366 — a client ref is a studio's row; a request with no studio is addressed by `actor:` only, so this is unreachable for one.

@@ -16,12 +16,13 @@ public sealed class ClientEmailAddressTests
     private static readonly NotificationChannel[] Channels = [NotificationChannel.InApp, NotificationChannel.Email, NotificationChannel.Telegram];
     private static readonly NotificationChannel[] WithoutEmail = [NotificationChannel.InApp, NotificationChannel.Telegram];
 
-    private static UserManager<FlowOSUser> Users(PlatformActorId actor, string? accountEmail)
+    private static UserManager<FlowOSUser> Users(PlatformActorId actor, string? accountEmail, bool confirmed = true)
     {
         var users = Substitute.For<UserManager<FlowOSUser>>(
             Substitute.For<IUserStore<FlowOSUser>>(), null, null, null, null, null, null, null, null);
         var account = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380671234567"));
         account.Email = accountEmail;
+        account.EmailConfirmed = confirmed;
         users.FindByIdAsync(actor.Value.ToString()).Returns(account);
         return users;
     }
@@ -51,6 +52,16 @@ public sealed class ClientEmailAddressTests
         var client = Client.CreateLinked(TenantId.New(), actor, null, "Ірина", phone: "+380671234567");
 
         Assert.Equal(Channels, await ClientEmailAddress.RequestableAsync(client, Channels, Users(actor, "later@example.test"), default));
+    }
+
+    // #12190 (owner 05.12) — an account is written to only at a CONFIRMED address: one typed and never confirmed makes e-mail unrequestable.
+    [Fact]
+    public async Task ALinkedClientWhoseAccountAddressWasNeverConfirmed_LosesEmail()
+    {
+        var actor = PlatformActorId.New();
+        var client = Client.CreateLinked(TenantId.New(), actor, null, "Ірина", phone: "+380671234567");
+
+        Assert.Equal(WithoutEmail, await ClientEmailAddress.RequestableAsync(client, Channels, Users(actor, "typed@example.test", confirmed: false), default));
     }
 
     [Fact]
