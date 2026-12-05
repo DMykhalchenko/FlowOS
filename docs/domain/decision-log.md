@@ -12623,3 +12623,44 @@ broken one (#4788).
   The 25 places that look an account up by `FindByNameAsync(phone)` keep their meaning: they find phone-keyed accounts, and layer 5 adds the confirmed-phone lookup where a phone must find a phone-less-keyed account. Admin lists already sort keys into e-mail, phone and other.
 - Amended: **2026-12-04, the owner's ruling E (relayed by Danylo, 22:57):** the verified-phone gate for booking (#4788) is deleted, not left switched off. `Registration:RequireVerifiedPhoneForBooking`, `ActorPhoneConfirmationLookup`, `booking.phone_not_confirmed` and `RegisterOutcome.PhoneNotConfirmed` are gone, and the «Записатися без облікового запису» path no longer depends on the switch. Item 5 then holds by construction: no setting can make booking require a phone.
 - Amended: **2026-12-04, the owner's ruling B (relayed by Danylo, 22:57):** an account keyed by Telegram adds an e-mail by a code in a letter to the NEW address — no SMS, no phone and no password first (boards `SecurityTelegramKeyEmailAdd` / `…EmailCode` / `…EmailAdded`, #12196). The code is Identity's e-mail token bound to that address, so it proves the address and the write marks it confirmed with no link. The door serves only an account with no password and no confirmed address: one already confirmed is the reserve way back in (DEC-120), and replacing it stays behind the SMS code (DEC-378) or the password. The added address is a contact, not a way in, until a password is set: e-mail signs in only with a password (item 8).
+
+## DEC-433
+- Title: Pro lifts limits instead of blocking features — every feature is available to a free subject up to a counted limit (D52-X66, #12216)
+- Status: **PROPOSED** — drafted from the owner's ruling D52-X66 (relayed by Danylo, 2026-12-05, 12:58) with the inventory of #12216; the counting rules in item 3 are the defaults of layer 1, for the owner to confirm.
+- Priority: P2
+- Owner: Danylo
+- Related: #12216, D52-X66, DEC-221, DEC-231, DEC-093, D16-M6, D17-Q1, #4901
+- Supersedes: every «only on Pro» gate (`IProEntitlementQuery.IsProAsync` used as a refusal, `ProEntitlementEndpointFilter`, `platform.pro_required`) for the features listed in item 2. DEC-221 item 3 and DEC-231 (the two existing quotas) stand unchanged.
+- Context: Pro today hides or refuses whole features for a free space or teacher: online payments (monobank, LiqPay, connecting a provider), online class defaults, the shop (admin, orders, the public shop, the feed's «Замовлення»), and the booking widget (its settings, the embed itself and its `frame-ancestors`). Only halls for rent and online classes were limited by count. The owner's ruling: without Pro everything is available up to a limit, and Pro lifts the limits.
+- Decision:
+  1. **No feature is Pro-only.** No `IsProAsync` refusal stays. Pro (any paid plan, DEC-093) answers «no limit» through `IPlanQuotaQuery` (null), exactly as for the two existing quotas.
+  2. **The limits of a subject without Pro** (`Platform:PlanQuotas`, configuration, append-only `QuotaKind`):
+     - `OnlinePaymentsPerMonth = 2`: 20 online payments a calendar month;
+     - `OnlineClassesPerWeek = 1`: 1 online class a week (unchanged, DEC-231);
+     - `RentableHalls = 0`: 1 hall for rent (unchanged, D16-M6);
+     - `ShopProducts = 3`: 3 products;
+     - `WidgetSites = 4`: 1 site with the booking widget.
+
+     A limit counts a number, never money: no share of a payment is ever taken (Art. II.3).
+  3. **How each is counted** (layer 1 defaults):
+     - **Online payments:** the payee's (`Order.Payee`: a studio or a teacher) payments taken by an online provider that reached `Completed`, by `CompletedAt`, in the calendar month of the payee's own zone (the zone `OnlineClassQuota` uses for its week). Offline receipts (`Accepted`) never count. The check happens when a NEW order would be paid online; an order already started is always payable, so «a started payment always completes».
+     - **Shop products:** the products the shop offers at once (not archived). The check happens on create and on re-enabling a product.
+     - **Widget sites:** the widget's allowed origins. The check happens on adding an origin.
+  4. **At the limit:**
+     - a payment or an order already started always completes;
+     - until the month ends, online payment is not offered, and «оплата на місці» stays;
+     - the host sees a counter («Онлайн-оплати · 14 з 20 цього місяця») and one warning at 80 %; at the limit, «Ліміт онлайн-оплат цього місяця вичерпано · з Pro — без ліміту»;
+     - the monthly limit resets with the new month;
+     - **nothing is hidden retroactively.** A product, a site or a hall beyond the limit after a downgrade stays as it is; only adding one more is refused.
+  5. **Gates that go with no limit:** connecting a payment provider; an online or hybrid class default and its meeting link; shop orders, the public shop, and the feed's «Замовлення»; the widget's appearance settings and the embed itself.
+  6. **Behind a default-off release flag**, introduced by the first code layer; while it is off, every path behaves as today.
+- Not decided here, for the owner:
+  - When the Pro trial starts (#4901 grants it on connecting a provider, which is no longer a gate).
+  - Whether «20 a month» counts a payment when it is taken (`Completed`, the default above) or when it is started.
+- Consequences: a stack of layers under #12216:
+  1. this entry, the inventory on the issue, and the three `QuotaKind` values with their configured limits;
+  2. online payments: the monthly count, the check at a new online order, hiding online pay at the limit, the counter in «Оплати», and connecting a provider made free;
+  3. the shop and the widget: their counts and checks, and every remaining gate of item 5 removed;
+  4. after the flag goes on in prod: the audit and update of every public page (`/`, `/pricing`, `/practitioners`, `/bring-flowos`, help articles, guides).
+
+  The boards (the counters in «Оплати», «Магазин» and «Віджет», the 80 % notice, «вичерпано», the new «Ціни») are drawn in the design chat from the inventory before the code layers.

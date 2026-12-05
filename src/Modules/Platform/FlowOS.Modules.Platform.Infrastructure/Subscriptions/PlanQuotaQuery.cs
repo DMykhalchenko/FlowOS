@@ -38,6 +38,9 @@ public sealed class PlanQuotaQuery : IPlanQuotaQuery
     {
         QuotaKind.RentableHalls => _options.Value.FreeRentableHalls,
         QuotaKind.OnlineClassesPerWeek => _options.Value.FreeOnlineClassesPerWeek,
+        QuotaKind.OnlinePaymentsPerMonth => _options.Value.FreeOnlinePaymentsPerMonth,
+        QuotaKind.ShopProducts => _options.Value.FreeShopProducts,
+        QuotaKind.WidgetSites => _options.Value.FreeWidgetSites,
         _ => throw new InvalidOperationException("platform.quota_kind_unknown"),
     });
 }
