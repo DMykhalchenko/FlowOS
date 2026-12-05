@@ -286,6 +286,40 @@ public sealed class ProposeSessionSheetTests : FlowOSTestContext
         Assert.False(_state.IsOpen);
     }
 
+    // D52-X63m: a profile opens the request with its teacher; a calendar day adds the weekday. No date is asked (D52-X63l).
+    [Fact]
+    public async Task APrefilledTeacher_OpensTheRequest_AndSendsDaysAndParts_WithNoDate()
+    {
+        FlagOn();
+        var cut = RenderSheet(new ProposeChoices([Maria], [BreathSpace]));
+
+        await cut.InvokeAsync(() => _state.Open(new ProposePrefill(Maria.ActorId, SeekDays.Wednesday)));
+
+        cut.WaitForAssertion(() => Assert.Equal("Марія Коваль", cut.Find(".pss-fact-value").TextContent));
+        Assert.Empty(cut.FindAll("[name='propose-time']"));
+        Assert.Equal([SeekDays.Wednesday], cut.FindComponent<OptionPicker<SeekDays>>().Instance.Values);
+        Assert.False(Dock.Current!.Keys!.Single().Enabled);
+
+        await cut.InvokeAsync(() => cut.FindComponent<OptionPicker<PartsOfDay>>().Instance.ValuesChanged.InvokeAsync([PartsOfDay.Evening]));
+        await PressSendAsync(cut);
+
+        await _choices.Received(1).SendToTeacherAsync(_student, Maria.ActorId, new SeekWhen(SeekDays.Wednesday, PartsOfDay.Evening, null),
+            SessionFormat.Individual, null, new TenantId(Breath), Arg.Any<CancellationToken>());
+        await _interest.DidNotReceiveWithAnyArgs().RequestAsync(default!, default!, default, default, default, default, default, default);
+    }
+
+    [Fact]
+    public async Task APrefilledTeacherWhoIsNotOnesOwn_IsLookedUp()
+    {
+        FlagOn();
+        _choices.FindTeacherAsync(_student, Oleh.ActorId, Arg.Any<CancellationToken>()).Returns(Oleh);
+        var cut = RenderSheet(ProposeChoices.None);
+
+        await cut.InvokeAsync(() => _state.Open(new ProposePrefill(Oleh.ActorId)));
+
+        cut.WaitForAssertion(() => Assert.Equal("Олег Бондар", cut.Find(".pss-fact-value").TextContent));
+    }
+
     [Fact]
     public async Task AFailedLoad_OffersARetry_ThatLoadsAgain()
     {

@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Releases;
 using Bunit;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -158,6 +159,22 @@ public sealed class CalendarSessionProposalTests : FlowOSTestContext
         await _interest.Received(1).RequestAsync(
             _student, _practitioner, Arg.Any<DateTimeOffset>(), SessionFormat.Group,
             Arg.Any<string?>(), null, Arg.Is<string?>(d => d == null), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task WithSeekOn_TheStepOpensTheSheet_WithTheOneFollowedTeacherAndTheDaysWeekday()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.RelationshipsSeek));
+        var sheet = new ProposeSessionState();
+        Services.AddSingleton(sheet);
+        bool? sent = null;
+
+        var cut = await RenderStepAsync(new DateOnly(2026, 9, 20), done: s => sent = s);
+
+        cut.WaitForAssertion(() => Assert.True(sheet.IsOpen));
+        Assert.Equal(new ProposePrefill(_practitioner, SeekDays.Sunday), sheet.Prefill);
+        Assert.False(sent);
+        Assert.Empty(cut.FindAll(".csp"));
     }
 
     [Fact]

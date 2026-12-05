@@ -27,10 +27,13 @@
 @using FlowOS.Web.Relationships
 @using System.Globalization
 @using Microsoft.AspNetCore.Components.Authorization
+@using FlowOS.BuildingBlocks.Application.Releases
 @inject IFollowClient Follow
 @inject ICollaborationClient Collaborations
 @inject ITeacherStudentEdgeClient EdgeClient
 @inject ISessionInterestClient SessionInterest
+@inject ProposeSessionState ProposeSession
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate Releases
 @inject ICollaborationRecommendationClient Recommendations
 @inject NavigationManager Navigation
 @inject ShellDockState Dock
@@ -1072,6 +1075,13 @@
     // context, so the explicit StateHasChanged is what makes the in-body step appear at all.
     private Task AskRequestSession()
     {
+        // D52-X63m: with «Шукаю» on, the request is the «Запропонувати» sheet with this teacher in «Кому».
+        if (Releases.IsEnabled(ReleaseFlags.RelationshipsSeek))
+        {
+            ProposeSession.Open(new ProposePrefill(new PlatformActorId(Practitioner.ActorId)));
+            return Task.CompletedTask;
+        }
+
         _askingRequest = true;
         _requestNotice = null;
         RefreshDock();

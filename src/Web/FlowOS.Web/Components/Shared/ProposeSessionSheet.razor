@@ -2,7 +2,8 @@
 @* «Запропонувати заняття» (D52-X29, D52-X29b; boards ProposePick / DeskProposePick, ProposeSheet / DeskProposeSheet; #11658) — the student's route from «Меню → Навчання» to a
    session request. One sheet, two steps: the PICK (a teacher search, «Мої викладачі», «Через простір» → that space's teachers) and the REQUEST (Кому · Що · Коли зручно · Де ·
    Формат, «Надіслати запит»). To a teacher it is the same RequestSessionInterestCommand as the practitioner card's and the calendar's (#6667), the space only the hint
-   (D19-F3). Behind Release.Relationships.Seek the pick also offers «Усім викладачам» (boards ProposePickAll / ProposeSheetAll, D52-X63): an open SeekSessionCommand with
+   (D19-F3). Behind Release.Relationships.Seek a request to one teacher is a SeekSessionCommand too (days + part of day, no date, D52-X63l), the profile and the
+   calendar open this sheet prefilled (D52-X63m), and the pick also offers «Усім викладачам» (boards ProposePickAll / ProposeSheetAll, D52-X63): an open SeekSessionCommand with
    days + part of day and «Де», seen by nobody alone. Mounted once in the shell root and opened by ProposeSessionState, because the launcher that holds the pill closes when it is pressed. *@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
@@ -130,13 +131,7 @@
                             <span class="pss-fact-value">@Localizer["Propose.ToAll"]</span>
                         </button>
                         <OptionPicker TValue="string" Name="propose-what" Label="@Localizer["Propose.What"]" Options="_disciplineOptions" Mode="PickerMode.Sheet" Clearable="true" @bind-Value="_discipline" />
-                        <div class="pss-when" role="group" aria-labelledby="pss-when-label">
-                            <span id="pss-when-label" class="pss-fact-label">@Localizer["SessionRequest.When"]</span>
-                            <div class="pss-when-pair">
-                                <OptionPicker TValue="SeekDays" Name="propose-days" Label="@Localizer["Seek.Days"]" Options="_seekDayOptions" Mode="PickerMode.Sheet" Multiple="true" Values="_days" ValuesChanged="@(v => _days = v)" />
-                                <OptionPicker TValue="PartsOfDay" Name="propose-parts" Label="@Localizer["Seek.Parts"]" Options="_partOptions" Mode="PickerMode.Sheet" Multiple="true" Values="_parts" ValuesChanged="@(v => _parts = v)" />
-                            </div>
-                        </div>
+                        @DaysAndParts
                         <OptionPicker TValue="string" Name="propose-place" Label="@Localizer["Propose.Place"]" Options="_placeOptions" Mode="PickerMode.Sheet" Clearable="false" @bind-Value="_place" />
                     </div>
 
@@ -159,14 +154,21 @@
                         {
                             <OptionPicker TValue="string" Name="propose-what" Label="@Localizer["Propose.What"]" Options="_disciplineOptions" Mode="OptionalMode(_disciplineOptions.Count)" Clearable="true" @bind-Value="_discipline" />
                         }
-                        <div class="pss-when" role="group" aria-labelledby="pss-when-label">
-                            <span id="pss-when-label" class="pss-fact-label">@Localizer["SessionRequest.When"]</span>
-                            <div class="pss-when-pair">
-                                @* Seven days as chips clamp to two rows and hide the chosen one behind «Показати всі» (measured at 390 and 1440): the day is a trigger that names it, beside the time. *@
-                                <OptionPicker TValue="DayOfWeek" Name="propose-day" Label="@Localizer["Propose.Day"]" Options="_dayOptions" Mode="PickerMode.Sheet" Clearable="false" @bind-Value="_day" />
-                                <FlowDateTimeField Name="propose-time" Label="@Localizer["Propose.Time"]" TimeOnlyMode="true" @bind-Value="_time" />
+                        @if (Dateless)
+                        {
+                            @DaysAndParts
+                        }
+                        else
+                        {
+                            <div class="pss-when" role="group" aria-labelledby="pss-when-label">
+                                <span id="pss-when-label" class="pss-fact-label">@Localizer["SessionRequest.When"]</span>
+                                <div class="pss-when-pair">
+                                    @* Seven days as chips clamp to two rows and hide the chosen one behind «Показати всі» (measured at 390 and 1440): the day is a trigger that names it, beside the time. *@
+                                    <OptionPicker TValue="DayOfWeek" Name="propose-day" Label="@Localizer["Propose.Day"]" Options="_dayOptions" Mode="PickerMode.Sheet" Clearable="false" @bind-Value="_day" />
+                                    <FlowDateTimeField Name="propose-time" Label="@Localizer["Propose.Time"]" TimeOnlyMode="true" @bind-Value="_time" />
+                                </div>
                             </div>
-                        </div>
+                        }
                         @if (_whereOptions.Count > 0)
                         {
                             <OptionPicker TValue="Guid" Name="propose-where" Label="@Localizer["Propose.Where"]" Options="_whereOptions" Mode="OptionalMode(_whereOptions.Count)" Clearable="true" @bind-Value="_where" />
@@ -233,10 +235,21 @@
 
     private bool OffersEveryone => ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeek);
 
+    // Behind the same flag a request to one teacher asks days and part of day, never a date (D52-X63l).
+    private bool Dateless => ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeek);
+
     // A request to everyone needs its days, parts of the day and place (board ProposeSheetAll); one to a teacher needs a time.
     private bool CanSend => _actor is not null && (_toEveryone
         ? _days.Count > 0 && _parts.Count > 0 && _place is not null
-        : _teacher is not null && TryReadTime(out _));
+        : _teacher is not null && (Dateless ? _days.Count > 0 && _parts.Count > 0 : TryReadTime(out _)));
+
+    private RenderFragment DaysAndParts => @<div class="pss-when" role="group" aria-labelledby="pss-when-label">
+        <span id="pss-when-label" class="pss-fact-label">@Localizer["SessionRequest.When"]</span>
+        <div class="pss-when-pair">
+            <OptionPicker TValue="SeekDays" Name="propose-days" Label="@Localizer["Seek.Days"]" Options="_seekDayOptions" Mode="PickerMode.Sheet" Multiple="true" Values="_days" ValuesChanged="@(v => _days = v)" />
+            <OptionPicker TValue="PartsOfDay" Name="propose-parts" Label="@Localizer["Seek.Parts"]" Options="_partOptions" Mode="PickerMode.Sheet" Multiple="true" Values="_parts" ValuesChanged="@(v => _parts = v)" />
+        </div>
+    </div>;
 
     private RenderFragment FormatChoice => @<div>
         <div class="pss-format-label" id="pss-format-label">@Localizer["SessionRequest.Format"]</div>
@@ -293,12 +306,25 @@
         {
             _actor ??= await ReadActorAsync();
             _choices = _actor is { } actor ? await Choices.GetChoicesAsync(actor, CancellationToken.None) : ProposeChoices.None;
+            await ChoosePrefilledAsync();
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Loading the teachers to propose a session to failed");
             _loadFailed = true;
         }
+    }
+
+    // D52-X63m: the profile's teacher goes straight to the request; one of the person's own teachers keeps the space they are reached through.
+    private async Task ChoosePrefilledAsync()
+    {
+        if (_actor is not { } actor || State.Prefill?.Teacher is not { } wanted || _step != Step.Pick)
+            return;
+
+        var teacher = _choices!.MyTeachers.Concat(_choices.Spaces.SelectMany(s => s.Teachers)).FirstOrDefault(t => t.ActorId == wanted)
+            ?? await Choices.FindTeacherAsync(actor, wanted, CancellationToken.None);
+        if (teacher is not null)
+            Choose(teacher, null);
     }
 
     private async Task<PlatformActorId?> ReadActorAsync()
@@ -365,15 +391,23 @@
         _parts = [];
         _place = null;
         _disciplineOptions = [.. Taxonomy.GetAll().Select(c => new PickerOption<string>(c.Name, DisciplineName(c))).OrderBy(o => o.Label, StringComparer.CurrentCultureIgnoreCase)];
-        _seekDayOptions = [.. SeekFormState.Week.Select(d => new PickerOption<SeekDays>(d, Localizer[$"Seek.Day.{d}"]))];
-        _partOptions = [.. SeekFormState.DayParts.Select(p => new PickerOption<PartsOfDay>(p, Localizer[$"Seek.Part.{p}"]))];
+        LoadWhenOptions();
         _places = Choices.GetPlaces();
         _placeOptions = [.. _places.Select(p => new PickerOption<string>(p.Key, p.Label))];
         _step = Step.Request;
     }
 
+    private void LoadWhenOptions()
+    {
+        _seekDayOptions = [.. SeekFormState.Week.Select(d => new PickerOption<SeekDays>(d, Localizer[$"Seek.Day.{d}"]))];
+        _partOptions = [.. SeekFormState.DayParts.Select(p => new PickerOption<PartsOfDay>(p, Localizer[$"Seek.Part.{p}"]))];
+    }
+
     private void Choose(ProposeTeacher teacher, ProposeSpace? via)
     {
+        LoadWhenOptions();
+        _days = [.. SeekFormState.Week.Where(d => State.Prefill?.Days.HasFlag(d) == true)];
+        _parts = [.. SeekFormState.DayParts.Where(p => State.Prefill?.Parts.HasFlag(p) == true)];
         _teacher = teacher;
         _toEveryone = false;
         _discipline = null;
@@ -426,9 +460,13 @@
         {
             if (_toEveryone)
             {
-                var when = new SeekWhen(_days.Aggregate(SeekDays.None, (all, d) => all | d), _parts.Aggregate(PartsOfDay.None, (all, p) => all | p), Time: null);
                 var place = _places.First(p => p.Key == _place).Place;
-                await Choices.SendToEveryoneAsync(actor, when, _format, _discipline, place, CancellationToken.None);
+                await Choices.SendToEveryoneAsync(actor, ChosenWhen(), _format, _discipline, place, CancellationToken.None);
+            }
+            else if (Dateless && _teacher is { } addressee)
+            {
+                TenantId? spaceHint = _where == Guid.Empty ? null : new TenantId(_where);
+                await Choices.SendToTeacherAsync(actor, addressee.ActorId, ChosenWhen(), _format, _discipline, spaceHint, CancellationToken.None);
             }
             else if (_teacher is { } teacher && TryReadTime(out var at))
             {
@@ -453,6 +491,9 @@
             _busy = false;
         }
     }
+
+    private SeekWhen ChosenWhen() =>
+        new(_days.Aggregate(SeekDays.None, (all, d) => all | d), _parts.Aggregate(PartsOfDay.None, (all, p) => all | p), Time: null);
 
     private Task CloseAsync()
     {

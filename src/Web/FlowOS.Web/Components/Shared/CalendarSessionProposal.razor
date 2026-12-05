@@ -1,12 +1,15 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Relationships.Domain.Aggregates
 @using FlowOS.Modules.Relationships.Domain.ValueObjects
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Relationships
 @inject ISessionInterestClient SessionInterest
+@inject ProposeSessionState ProposeSession
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate Releases
 @inject IFollowedPractitionersClient Followed
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IStringLocalizer<PublicResource> Localizer
@@ -22,6 +25,8 @@
    not editable here; the student picks a time, one of the practitioners they follow, the format
    (individual / group, #6768) and an optional note.
    Canon: docs/ui/components/FlowCalendar/spec.md → «Student proposes a session from the day-panel». *@
+@if (!OpensTheSheet)
+{
 <section class="csp" aria-label="@Localizer["Calendar.Propose"]">
     @if (_loading)
     {
@@ -64,6 +69,7 @@
         <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
     }
 </section>
+}
 
 @code {
     // The default start when the step opens. If the selected day is today and 18:00 has gone, the field still
@@ -100,8 +106,36 @@
         && StudioTime.TryParseWallClock(_window, out var utc)
         && utc > Clock.GetUtcNow();
 
+    // D52-X63m: with «Шукаю» on, this step is only the way into the «Запропонувати» sheet — the day's weekday prefilled, no date.
+    private bool OpensTheSheet => Releases.IsEnabled(ReleaseFlags.RelationshipsSeek);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !OpensTheSheet)
+            return;
+
+        PlatformActorId? only = null;
+        try
+        {
+            var followed = await Followed.GetAsync(Actor, CancellationToken.None);
+            only = followed.Count == 1 ? followed[0].ActorId : null;
+        }
+        catch (Exception ex)
+        {
+            // The sheet opens on its own list then; nothing is lost but the prefilled name.
+            Logger.LogError(ex, "Loading followed practitioners for the calendar proposal failed");
+        }
+
+        _closing = true;
+        ProposeSession.Open(new ProposePrefill(only, SeekWhen.DayOf(Day.DayOfWeek)));
+        await OnDone.InvokeAsync(false);
+    }
+
     protected override async Task OnInitializedAsync()
     {
+        if (OpensTheSheet)
+            return;
+
         RefreshDock();
         _window = string.Create(CultureInfo.InvariantCulture, $"{Day:yyyy-MM-dd}T{DefaultTime}");
         try
