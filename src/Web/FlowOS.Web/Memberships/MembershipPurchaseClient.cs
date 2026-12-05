@@ -46,7 +46,8 @@ public sealed record StorefrontPurchaseContext(
     MembershipPlanDto? Plan,
     bool IsBookingOpen,
     DateTimeOffset? BookingOpensAtUtc,
-    bool AcceptsOnSite = false);
+    bool AcceptsOnSite = false,
+    bool OnlineLimitReached = false);
 
 public interface IMembershipPurchaseClient
 {
@@ -156,7 +157,7 @@ public interface IMembershipPurchaseClient
     /// </summary>
     Task<OnlineCheckoutResult> StartCheckoutAsync(
         TenantId tenantId, PlatformActorId payer, string orderId, long amountKopecks, string description,
-        string callbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken cancellationToken);
+        string callbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken cancellationToken, bool isGift = false);
 }
 
 public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
@@ -197,18 +198,24 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
         var plan = await sp.GetRequiredService<IMembershipPlanRepository>()
             .FindAsync(new MembershipPlanId(planId), tenant.Id, cancellationToken).ConfigureAwait(false);
 
+        var payments = sp.GetRequiredService<FlowOS.Web.Payments.IPaymentProviderConnectionsClient>();
+        // #7542 — «На місці» is offered unless the space takes only a card: the same prepay policy that
+        // decides it for a class (BookingPayFlow.OnlineRequired). The payment itself is recorded at the
+        // desk by the host (RecordOfflinePaymentCommand → MembershipOnPaymentAcceptedHandler).
+        var acceptsOnSite = await payments.GetPaymentTimingPolicyAsync(tenant.Id.Value, cancellationToken).ConfigureAwait(false)
+            != FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Required;
+        // D52-X66b (#12216) — where the buyer has the choice, the space's online-payment limit used up this month drops the card way.
+        var onlineLimitReached = acceptsOnSite
+            && await payments.IsOnlineLimitReachedAsync(FlowOS.Web.Payments.PaymentsSubject.Studio(tenant.Id.Value), cancellationToken).ConfigureAwait(false);
+
         return new StorefrontPurchaseContext(
             tenant.Id,
             tenant.Name,
             plan is null ? null : MembershipPlanDto.From(plan),
             tenant.IsBookingOpen(DateTimeOffset.UtcNow),
             tenant.BookingOpensAtUtc,
-            // #7542 — «На місці» is offered unless the space takes only a card: the same prepay policy that
-            // decides it for a class (BookingPayFlow.OnlineRequired). The payment itself is recorded at the
-            // desk by the host (RecordOfflinePaymentCommand → MembershipOnPaymentAcceptedHandler).
-            await sp.GetRequiredService<FlowOS.Web.Payments.IPaymentProviderConnectionsClient>()
-                .GetPaymentTimingPolicyAsync(tenant.Id.Value, cancellationToken).ConfigureAwait(false)
-                != FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Required);
+            acceptsOnSite,
+            onlineLimitReached);
     }
 
     public async Task<Guid?> FindClientIdAsync(
@@ -335,7 +342,7 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
 
     public async Task<OnlineCheckoutResult> StartCheckoutAsync(
         TenantId tenantId, PlatformActorId payer, string orderId, long amountKopecks, string description,
-        string callbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken cancellationToken)
+        string callbackUrl, string monobankWebHookUrl, string returnUrl, CancellationToken cancellationToken, bool isGift = false)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -355,8 +362,8 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
         var clientDisplayName = client is null ? null : $"{client.FirstName} {client.LastName}".Trim();
 
         // D52-X66b (#12216) — the same read as AcceptsOnSite above: a space that takes only a card leaves the buyer no on-site way, so the payment is
-        // not refused at the online limit.
-        var onSiteAlternative = await sp.GetRequiredService<FlowOS.Web.Payments.IPaymentProviderConnectionsClient>()
+        // not refused at the online limit. A gift is paid only by card (board BuyPlanGift), so its payer has no on-site way either.
+        var onSiteAlternative = !isGift && await sp.GetRequiredService<FlowOS.Web.Payments.IPaymentProviderConnectionsClient>()
             .GetPaymentTimingPolicyAsync(tenantId.Value, cancellationToken).ConfigureAwait(false)
             != FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Required;
 

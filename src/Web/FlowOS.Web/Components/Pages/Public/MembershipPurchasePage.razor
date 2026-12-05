@@ -216,7 +216,11 @@
                a space that takes only a card keeps the one row. *@
             <div class="mp-section">@Localizer["Purchase.HowToPay"]</div>
             <div role="radiogroup" aria-label="@Localizer["Purchase.HowToPay"]" class="mp-ways">
-                @if (_context?.AcceptsOnSite == true)
+                @if (OnSiteOnly)
+                {
+                    @OnSiteOnlyWay()
+                }
+                else if (_context?.AcceptsOnSite == true)
                 {
                     <button type="button" role="radio" aria-checked="@(!_payOnSite ? "true" : "false")" class="mp-way" @onclick="() => _payOnSite = false">
                         <span class="flow-radio-mark" aria-hidden="true"></span>
@@ -374,6 +378,18 @@
         var returnUrl = asGift ? $"/s/{Slug}/buy/{PlanId}?gift=1" : $"/s/{Slug}/buy/{PlanId}";
         Nav.NavigateTo($"/account/sign-in?returnUrl={Uri.EscapeDataString(returnUrl)}");
     }
+
+    // D52-X66b (#12216) — the space's online-payment limit is used up this month and the buyer can pay at the desk: the card way is left out,
+    // the one row the board draws for a single way (CardOnlyWay) carries «На місці» instead.
+    private bool OnSiteOnly => _context is { AcceptsOnSite: true, OnlineLimitReached: true };
+
+    private RenderFragment OnSiteOnlyWay() => @<div role="radio" aria-checked="true" class="mp-way">
+        <span class="flow-radio-mark" aria-hidden="true"></span>
+        <span class="mp-way-text">
+            <span class="mp-way-title">@Localizer["Purchase.Way.OnSite"]</span>
+            <span class="mp-way-hint">@Localizer["Purchase.Way.OnSiteHint"]</span>
+        </span>
+    </div>;
 
     private RenderFragment CardOnlyWay() => @<div role="radio" aria-checked="true" class="mp-way">
         <span class="flow-radio-mark" aria-hidden="true"></span>
@@ -980,7 +996,7 @@
             var purchase = await Purchases.RequestPurchaseAsync(
                 _context.TenantId, clientId, PlanId, CancellationToken.None);
 
-            if (_payOnSite && _context.AcceptsOnSite)
+            if ((_payOnSite || OnSiteOnly) && _context.AcceptsOnSite)
             {
                 // The purchase and its order exist; no checkout is generated. The membership appears when the
                 // host records the cash (MembershipOnPaymentAcceptedHandler) — until then this page says only
@@ -1090,7 +1106,8 @@
                 callbackUrl: $"{baseUrl}/payments/callback?tenantId={_context.TenantId.Value}",
                 monobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
                 returnUrl: $"{baseUrl}/s/{Slug}/buy/{PlanId}?purchase={purchase.Id}",
-                CancellationToken.None);
+                CancellationToken.None,
+                isGift: true);
 
             _purchase = purchase;
             _resume = null;
