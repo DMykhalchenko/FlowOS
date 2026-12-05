@@ -80,6 +80,9 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<LinkSessionInterestToSessionHandler>();
         services.AddScoped<DeclineSessionInterestHandler>();
         services.AddScoped<WithdrawSessionInterestHandler>();
+        // #12147 «Мої запити»: «Подовжити на 30 днів» and the student's own «Шукаю» list.
+        services.AddScoped<RenewSessionInterestHandler>();
+        services.AddScoped<GetStudentSeekRequestsHandler>();
         services.AddScoped<ExpireSessionInterestRequestsHandler>();
         services.AddScoped<ScrubLapsedTeacherStudentInvitationsHandler>();
         services.AddScoped<GetPractitionerOpenInterestRequestsHandler>();

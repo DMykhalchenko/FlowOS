@@ -958,6 +958,32 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Contains(cut.FindAll("section[aria-labelledby='dp-h-learning'] a.dp-pill"), a => a.GetAttribute("href") == "/settings?place=learn");
     }
 
+    // «Мої запити» (MenuPlacesStudentAllSeek, #12147): a row of «Усе про навчання» right after «Мої оплати», never a tile, and only with
+    // Release.Relationships.Seek on — the flag off is the control that the row comes from the flag.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MenuBoard_Learning_MySeekRequestsRow_FollowsMyPayments_OnlyWithTheSeekFlag(bool seekOn)
+    {
+        var on = new List<FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag> { FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard };
+        if (seekOn)
+            on.Add(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek);
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate([.. on]));
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile")));
+        cut.Find("section[aria-labelledby='dp-h-learning'] button[data-testid='menu-all-about']").Click();
+
+        var hrefs = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToList();
+        var payments = hrefs.IndexOf("/me/payments");
+        Assert.True(payments >= 0);
+        if (seekOn)
+            Assert.Equal("/me/requests", hrefs[payments + 1]);
+        else
+            Assert.DoesNotContain("/me/requests", hrefs);
+        Assert.DoesNotContain(cut.FindAll("a.dp-tile"), a => a.GetAttribute("href") == "/me/requests");
+    }
+
     [Fact]
     public void MenuBoard_Learning_HasNoCountOnItsTilesOrRows()
     {

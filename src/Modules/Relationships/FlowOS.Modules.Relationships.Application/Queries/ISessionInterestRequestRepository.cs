@@ -26,6 +26,9 @@ public interface ISessionInterestRequestRepository
     // the live ones (D52-X63e). At most MaxLivePerStudent plus the due ones not yet swept, so a small read.
     Task<IReadOnlyList<SessionInterestRequest>> GetOpenOfStudentAsync(PlatformActorId student, CancellationToken cancellationToken);
 
+    // «Мої запити» (#12147): the student's «Шукаю» requests (no Window), every status but Withdrawn, newest first, at most MaxSeekListed.
+    Task<IReadOnlyList<SessionInterestRequest>> GetSeekOfStudentAsync(PlatformActorId student, CancellationToken cancellationToken);
+
     Task AddAsync(SessionInterestRequest request, CancellationToken cancellationToken);
 
     // The expiry sweep (#6234, D52-X63a): Open requests sent at least SessionInterestRequest.ExpiresAfter ago, oldest

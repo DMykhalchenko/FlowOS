@@ -7,6 +7,9 @@ internal static class SeekRoutes
 {
     public const string Segment = "шукаю";
 
+    // «Мої запити» (MySeekRequests, #12147): the student's own requests, entered from «Усе про навчання».
+    public const string MyRequestsPath = "/me/requests";
+
     public static readonly string EscapedSegment = Uri.EscapeDataString(Segment);
 
     public static string SpacePath(string slug) => $"/s/{Uri.EscapeDataString(slug)}/{EscapedSegment}";

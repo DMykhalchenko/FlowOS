@@ -38,6 +38,11 @@ internal sealed class FakeSessionInterestRequestRepository : ISessionInterestReq
         => Task.FromResult<IReadOnlyList<SessionInterestRequest>>(
             [.. _requests.Where(r => r.StudentId == student && r.Status == RequestStatus.Open).OrderBy(r => r.RequestedAtUtc)]);
 
+    public Task<IReadOnlyList<SessionInterestRequest>> GetSeekOfStudentAsync(PlatformActorId student, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<SessionInterestRequest>>(
+            [.. _requests.Where(r => r.StudentId == student && r.Window is null && r.Status != RequestStatus.Withdrawn)
+                .OrderByDescending(r => r.RequestedAtUtc).Take(SessionInterestRequest.MaxSeekListed)]);
+
     public Task AddAsync(SessionInterestRequest request, CancellationToken cancellationToken)
     {
         _requests.Add(request);

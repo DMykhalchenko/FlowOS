@@ -5964,4 +5964,7 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Menu.D.Propose" xml:space="preserve">
     <value>Запропонувати</value>
   </data>
+  <data name="Menu.D.MySeekRequests" xml:space="preserve">
+    <value>Мої запити</value>
+  </data>
 </root>

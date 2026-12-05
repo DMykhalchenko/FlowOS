@@ -1,0 +1,257 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Мої запити» (D52-X63, X63a; #12147): boards MySeekRequests (the list: «Діють», «Завершені», the foot line) and MySeekRequestSheet (a tap on a
+   request: what, to whom and until when, Коли / Де / Рівень, «Подовжити на 30 днів» and «Скасувати запит» with no confirm step — a request costs
+   nothing to send again). Based on «Мої оплати» (MyPaymentsBody): on 1440 the sheet is the panel on the right (FlowSheet from 1024 px). The
+   sheet is a URL place: ?request=<id>. *@
+
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Relationships
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject IMySeekRequestsClient Client
+@inject NavigationManager Nav
+@inject StudioTime Studio
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<PublicResource> Public
+
+<div class="msr">
+    <div class="msr-eyebrow">@Localizer["MySeek.Eyebrow"]</div>
+    <h1 class="msr-title">@Localizer["MySeek.Title"]</h1>
+
+    @if (_loading)
+    {
+        <p class="msr-muted" aria-busy="true">@Localizer["MySeek.Loading"]</p>
+    }
+    else if (_failed)
+    {
+        <p class="msr-muted" role="alert">@Localizer["MySeek.LoadFailed"]</p>
+        <button type="button" class="msr-text-key" data-action="retry" @onclick="LoadAsync">@Localizer["MySeek.Retry"]</button>
+    }
+    else if (_rows.Count == 0)
+    {
+        <p class="msr-muted" data-state="empty">@Localizer["MySeek.Empty"]</p>
+    }
+    else
+    {
+        var live = _rows.Where(r => r.IsLive).ToList();
+        var done = _rows.Where(r => !r.IsLive).ToList();
+        @if (live.Count > 0)
+        {
+            <div class="msr-head" data-group="live"><span>@Localizer["MySeek.Live"]</span><span>@live.Count</span></div>
+            @foreach (var row in live)
+            {
+                @Row(row)
+            }
+        }
+        @if (done.Count > 0)
+        {
+            <div class="msr-head" data-group="done"><span>@Localizer["MySeek.Done"]</span><span>@done.Count</span></div>
+            @foreach (var row in done)
+            {
+                @Row(row)
+            }
+        }
+        <p class="msr-foot">@Localizer["MySeek.Foot"]</p>
+    }
+</div>
+
+@if (Selected is { } selected)
+{
+    <FlowSheet OnClose="CloseAsync" Label="@Title(selected)">
+        <div class="msr-sheet" data-sheet="request" data-request="@selected.Id">
+            <h2 class="msr-sheet-title">@Title(selected)</h2>
+            <p class="msr-sheet-sub">@SheetSub(selected)</p>
+            <div class="msr-line"><span class="msr-line-label">@Localizer["MySeek.Sheet.When"]</span><span class="msr-line-value">@When(selected)</span></div>
+            @if (Where(selected) is { } where)
+            {
+                <div class="msr-line"><span class="msr-line-label">@Localizer["MySeek.Sheet.Where"]</span><span class="msr-line-value">@where</span></div>
+            }
+            @if (selected.Level is { } level)
+            {
+                <div class="msr-line"><span class="msr-line-label">@Localizer["MySeek.Sheet.Level"]</span><span class="msr-line-value">@Public[$"Seek.Level.{level}"]</span></div>
+            }
+            @if (selected.IsLive)
+            {
+                @if (_actFailed)
+                {
+                    <p class="msr-error" role="alert">@Localizer["MySeek.ActFailed"]</p>
+                }
+                <MySeekRequestKeys Busy="_busy" OnRenew="() => RenewAsync(selected)" OnWithdraw="() => WithdrawAsync(selected)" />
+            }
+        </div>
+        @* From 768 px the dock is not drawn: the keys are the foot of the panel (an EnterOver sheet brings its own, #11653). *@
+        <FlowPanelActions />
+    </FlowSheet>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [SupplyParameterFromQuery(Name = "request")]
+    private Guid? RequestParam { get; set; }
+
+    private PlatformActorId? _person;
+    private IReadOnlyList<MySeekRequestRow> _rows = [];
+    private bool _loading = true;
+    private bool _failed;
+    private bool _busy;
+    private bool _actFailed;
+
+    private MySeekRequestRow? Selected => RequestParam is { } id ? _rows.FirstOrDefault(r => r.Id == id) : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+        _person = await GetActorIdAsync();
+        await LoadAsync();
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+        _ = InvokeAsync(() =>
+        {
+            _actFailed = false;
+            StateHasChanged();
+        });
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _failed = false;
+        try
+        {
+            if (_person is { } person)
+                _rows = await Client.GetAsync(person, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _failed = true;
+        }
+
+        _loading = false;
+    }
+
+    // The sheet stays open on its new date: the person sees the 30 days they just added.
+    private Task RenewAsync(MySeekRequestRow row) => ActAsync(person => Client.RenewAsync(person, row.Id, CancellationToken.None), close: false);
+
+    // No confirm step (MySeekRequestSheet): the request leaves the list and the sheet closes.
+    private Task WithdrawAsync(MySeekRequestRow row) => ActAsync(person => Client.WithdrawAsync(person, row.Id, CancellationToken.None), close: true);
+
+    private async Task ActAsync(Func<PlatformActorId, Task> act, bool close)
+    {
+        if (_person is not { } person || _busy)
+            return;
+
+        _busy = true;
+        _actFailed = false;
+        try
+        {
+            await act(person);
+            _rows = await Client.GetAsync(person, CancellationToken.None);
+            if (close)
+                Nav.NavigateTo(Nav.GetUriWithQueryParameter("request", (Guid?)null));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _actFailed = true;
+        }
+
+        _busy = false;
+    }
+
+    private void Open(MySeekRequestRow row) => Nav.NavigateTo(Nav.GetUriWithQueryParameter("request", row.Id));
+
+    private Task CloseAsync()
+    {
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("request", (Guid?)null));
+        return Task.CompletedTask;
+    }
+
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
+    private RenderFragment Row(MySeekRequestRow row) => @<button type="button" class="@(row.IsLive ? "msr-row" : "msr-row msr-row--done")" data-request="@row.Id" data-state="@row.State" @onclick="() => Open(row)">
+        <span class="msr-main">
+            <span class="msr-what">@Title(row)</span>
+            <span class="msr-sub">@RowSub(row)</span>
+        </span>
+        <span class="msr-side">
+            <span class="msr-side-top">@SideTop(row)</span>
+            <span class="@(row.State == MySeekRequestState.Ending ? "msr-side-sub msr-side-sub--rose" : "msr-side-sub")">@SideSub(row)</span>
+        </span>
+        <FlowIcon Name="chevron-right" Size="16" />
+    </button>;
+
+    // «Хатха · групове»; a request with no discipline is named by its format alone.
+    private string Title(MySeekRequestRow row)
+    {
+        var format = Public[$"Seek.Format.{row.Format}"].Value;
+        return row.Discipline is { } what ? $"{what} · {format.ToLower(Culture)}" : format;
+    }
+
+    // «до 3 січня · вт, чт · вечір · Поділ» while it is live, «згасло 2 листопада · …» once it faded, the bare «ср · вечір · …» once a class appeared.
+    private string RowSub(MySeekRequestRow row)
+    {
+        var lead = row.State switch
+        {
+            MySeekRequestState.Live or MySeekRequestState.Ending => Localizer["MySeek.Until", Day(row.ExpiresAtUtc)].Value,
+            MySeekRequestState.Faded when row.EndedAtUtc is { } ended => Localizer["MySeek.FadedOn", Day(ended)].Value,
+            _ => null,
+        };
+        return string.Join(" · ", new[] { lead, When(row), Where(row) }.OfType<string>());
+    }
+
+    private string SideTop(MySeekRequestRow row) => row.State switch
+    {
+        MySeekRequestState.SessionAppeared => "✓",
+        MySeekRequestState.Faded => "—",
+        _ => row.TeacherName ?? Localizer["MySeek.ToAll"].Value,
+    };
+
+    private string SideSub(MySeekRequestRow row) => row.State switch
+    {
+        MySeekRequestState.SessionAppeared => Localizer["MySeek.Appeared"].Value,
+        MySeekRequestState.Faded => Localizer["MySeek.Faded"].Value,
+        MySeekRequestState.Ending => Localizer["MySeek.Ending"].Value,
+        _ => row.TeacherName is null ? Localizer["MySeek.ToAllSub"].Value : Localizer["MySeek.To"].Value,
+    };
+
+    // «Усім викладачам · діє до 6 грудня» (MySeekRequestSheet); a finished request says how it ended instead.
+    private string SheetSub(MySeekRequestRow row)
+    {
+        var to = row.TeacherName ?? Localizer["MySeek.Sheet.ToAll"].Value;
+        var end = row.State switch
+        {
+            MySeekRequestState.SessionAppeared => Localizer["MySeek.Appeared"].Value,
+            MySeekRequestState.Faded when row.EndedAtUtc is { } ended => Localizer["MySeek.FadedOn", Day(ended)].Value,
+            _ => Localizer["MySeek.Sheet.ValidUntil", Day(row.ExpiresAtUtc)].Value,
+        };
+        return $"{to} · {end}";
+    }
+
+    // «вт, чт · вечір», or «сб · 10:00» for a request with a time.
+    private string When(MySeekRequestRow row)
+    {
+        var days = string.Join(", ", SeekFormState.Week.Where(d => row.Days.HasFlag(d)).Select(d => Public[$"Seek.Day.{d}"].Value));
+        var hours = row.Time is { } time
+            ? time.ToString("HH:mm", CultureInfo.InvariantCulture)
+            : string.Join(", ", SeekFormState.DayParts.Where(p => row.Parts.HasFlag(p)).Select(p => Public[$"Seek.Part.{p}"].Value));
+        return string.Join(" · ", new[] { days, hours }.Where(s => s.Length > 0));
+    }
+
+    // An online request names no place: «онлайн» (D52-X63f).
+    private string? Where(MySeekRequestRow row) => row.Format == SessionFormat.Online ? Public["Seek.Where.Online"].Value : row.Place;
+
+    private string Day(DateTimeOffset at) => Studio.ToDisplay(at).ToString("d MMMM", Culture);
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+}

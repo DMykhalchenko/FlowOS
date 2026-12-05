@@ -1,0 +1,29 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/me/requests"
+@layout MainLayout
+@attribute [Authorize]
+@using FlowOS.BuildingBlocks.Application.Releases
+@inject IReleaseFlagGate ReleaseGate
+@inject NavigationManager Nav
+@inject IStringLocalizer<AdminResource> Localizer
+
+@* «Мої запити» of a student (D52-X63, X63a; #12147; boards MySeekRequests, MySeekRequestSheet): their own «Шукаю» requests, renewed or
+   cancelled with a tap. Entered from «Усе про навчання» (MenuPlacesStudentAllSeek). Dark behind Release.Relationships.Seek: with the flag
+   off the address goes to the feed, as the menu has no row for it. *@
+
+<PageTitle>@Localizer["MySeek.Title"] — FlowOS</PageTitle>
+@if (_on)
+{
+    <MySeekRequestsBody />
+}
+
+@code {
+    private bool _on;
+
+    protected override void OnInitialized()
+    {
+        _on = ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeek);
+        if (!_on)
+            Nav.NavigateTo("/me/feed", replace: true);
+    }
+}

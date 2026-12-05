@@ -56,6 +56,15 @@ public sealed class EfSessionInterestRequestRepository : ISessionInterestRequest
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<SessionInterestRequest>> GetSeekOfStudentAsync(PlatformActorId student, CancellationToken cancellationToken)
+        => await _db.SessionInterestRequests.AsNoTracking()
+            .Where(r => r.StudentId == student && r.Window == null && r.Status != RequestStatus.Withdrawn)
+            .OrderByDescending(r => r.RequestedAtUtc)
+            .ThenBy(r => r.Id)
+            .Take(SessionInterestRequest.MaxSeekListed)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task AddAsync(SessionInterestRequest request, CancellationToken cancellationToken)
     {
         _db.SessionInterestRequests.Add(request);
