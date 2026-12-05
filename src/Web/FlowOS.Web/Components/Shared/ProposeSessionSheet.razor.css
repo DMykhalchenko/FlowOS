@@ -233,3 +233,15 @@
     outline: 2px solid var(--sumi);
     outline-offset: 2px;
 }
+
+/* «Кому · Усім викладачам» goes back to the pick (board ProposeSheetAll): the fact row as a key. */
+.pss-fact--key {
+    width: 100%;
+    padding: 0;
+    border-width: 0 0 1px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}

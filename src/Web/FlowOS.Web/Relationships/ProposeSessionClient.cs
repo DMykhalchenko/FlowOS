@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Hiding;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Practitioner;
@@ -24,8 +27,20 @@ public sealed record ProposeChoices(IReadOnlyList<ProposeTeacher> MyTeachers, IR
     public static readonly ProposeChoices None = new([], []);
 }
 
+// «Де» of a request to everyone (board ProposeSheetAll): «Київ · Поділ», or the whole city.
+public sealed record ProposePlace(SeekPlace Place, string Label)
+{
+    public string Key => Place.DistrictSlug is null ? Place.CitySlug : $"{Place.CitySlug}/{Place.DistrictSlug}";
+}
+
 public interface IProposeSessionClient
 {
+    // The cities and districts of cities.json (D52-X63a): the same list a space and a «Шукаю» form pick from.
+    IReadOnlyList<ProposePlace> GetPlaces();
+
+    // «Усім викладачам» (D52-X63, #12147 layer 6): an open request, no addressee and no date.
+    Task SendToEveryoneAsync(PlatformActorId student, SeekWhen when, SessionFormat format, string? discipline, SeekPlace place, CancellationToken cancellationToken);
+
     // «Мої викладачі»: the practitioners the student follows; «Через простір»: the spaces the student follows, each with the teachers
     // a request can reach there (an account, a practitioner profile, not hidden everywhere). A teacher of one's own carries the first
     // followed space that lists them — the board's «… · Простір Дихання».
@@ -41,8 +56,25 @@ public sealed class ProposeSessionClient : IProposeSessionClient
     public const int SearchLimit = 20;
 
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ICityReference _cities;
 
-    public ProposeSessionClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+    public ProposeSessionClient(IServiceScopeFactory scopeFactory, ICityReference cities)
+    {
+        _scopeFactory = scopeFactory;
+        _cities = cities;
+    }
+
+    public IReadOnlyList<ProposePlace> GetPlaces() =>
+        [.. _cities.All.SelectMany(city => city.Districts
+            .Select(d => new ProposePlace(new SeekPlace(city.Slug, d.Slug), $"{city.NameUk} · {d.NameUk}"))
+            .Prepend(new ProposePlace(new SeekPlace(city.Slug, null), city.NameUk)))];
+
+    public async Task SendToEveryoneAsync(PlatformActorId student, SeekWhen when, SessionFormat format, string? discipline, SeekPlace place, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<SeekSessionHandler>().HandleAsync(
+            new SeekSessionCommand(student, PractitionerId: null, when, format, Note: null, StudioHint: null, discipline, place), cancellationToken).ConfigureAwait(false);
+    }
 
     public async Task<ProposeChoices> GetChoicesAsync(PlatformActorId student, CancellationToken cancellationToken)
     {

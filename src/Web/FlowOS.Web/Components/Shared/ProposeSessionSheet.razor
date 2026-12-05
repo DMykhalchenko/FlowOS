@@ -1,10 +1,12 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* «Запропонувати заняття» (D52-X29, D52-X29b; boards ProposePick / DeskProposePick, ProposeSheet / DeskProposeSheet; #11658) — the student's route from «Меню → Навчання» to a
    session request. One sheet, two steps: the PICK (a teacher search, «Мої викладачі», «Через простір» → that space's teachers) and the REQUEST (Кому · Що · Коли зручно · Де ·
-   Формат, «Надіслати запит»). The addressee is always a teacher; the space is only the hint (D19-F3). It is the same RequestSessionInterestCommand as the practitioner card's and
-   the calendar's (#6667). Mounted once in the shell root and opened by ProposeSessionState, because the launcher that holds the pill closes when it is pressed. *@
+   Формат, «Надіслати запит»). To a teacher it is the same RequestSessionInterestCommand as the practitioner card's and the calendar's (#6667), the space only the hint
+   (D19-F3). Behind Release.Relationships.Seek the pick also offers «Усім викладачам» (boards ProposePickAll / ProposeSheetAll, D52-X63): an open SeekSessionCommand with
+   days + part of day and «Де», seen by nobody alone. Mounted once in the shell root and opened by ProposeSessionState, because the launcher that holds the pill closes when it is pressed. *@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.BuildingBlocks.Domain.Tenancy
@@ -20,6 +22,7 @@
 @inject ISessionInterestClient SessionInterest
 @inject IDisciplineTaxonomyReader Taxonomy
 @inject StudioTime StudioTime
+@inject IReleaseFlagGate ReleaseGate
 @inject ShellNotices Notices
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -34,13 +37,23 @@
             {
                 case Step.Pick:
                     <h2 class="pss-title">@Localizer["Propose.Title"]</h2>
-                    <p class="pss-lead">@Localizer["Propose.Lead"]</p>
+                    <p class="pss-lead">@Localizer[OffersEveryone ? "Propose.LeadAll" : "Propose.Lead"]</p>
                     <div class="pss-search" role="search">
                         <span class="pss-search-ico" aria-hidden="true"><FlowIcon Name="search" Size="18" /></span>
                         @* The DOM owns the value while typing (MenuSearch, #1886): a re-rendered value races the keystrokes in flight. *@
                         <input class="pss-search-in" type="search" placeholder="@Localizer["Propose.Search"]" aria-label="@Localizer["Propose.Search"]"
                                autocomplete="off" enterkeyhint="search" data-testid="propose-search" @oninput="OnSearchInput" />
                     </div>
+
+                    @if (OffersEveryone && _query.Length == 0)
+                    {
+                        <button type="button" class="pss-row" data-testid="propose-everyone" @onclick="ChooseEveryone">
+                            <span class="pss-row-text">
+                                <span class="pss-row-name">@Localizer["Propose.ToAll"]</span>
+                                <span class="pss-row-meta">@Localizer["Propose.ToAllNote"]</span>
+                            </span>
+                        </button>
+                    }
 
                     @if (_query.Length > 0)
                     {
@@ -109,6 +122,32 @@
                     }
                     break;
 
+                case Step.Request when _toEveryone:
+                    <h2 class="pss-title">@Localizer["SessionRequest.Title"]</h2>
+                    <div class="pss-rows">
+                        <button type="button" class="pss-fact pss-fact--key" data-testid="propose-to" @onclick="BackToPick">
+                            <span class="pss-fact-label">@Localizer["SessionRequest.Whom"]</span>
+                            <span class="pss-fact-value">@Localizer["Propose.ToAll"]</span>
+                        </button>
+                        <OptionPicker TValue="string" Name="propose-what" Label="@Localizer["Propose.What"]" Options="_disciplineOptions" Mode="PickerMode.Sheet" Clearable="true" @bind-Value="_discipline" />
+                        <div class="pss-when" role="group" aria-labelledby="pss-when-label">
+                            <span id="pss-when-label" class="pss-fact-label">@Localizer["SessionRequest.When"]</span>
+                            <div class="pss-when-pair">
+                                <OptionPicker TValue="SeekDays" Name="propose-days" Label="@Localizer["Seek.Days"]" Options="_seekDayOptions" Mode="PickerMode.Sheet" Multiple="true" Values="_days" ValuesChanged="@(v => _days = v)" />
+                                <OptionPicker TValue="PartsOfDay" Name="propose-parts" Label="@Localizer["Seek.Parts"]" Options="_partOptions" Mode="PickerMode.Sheet" Multiple="true" Values="_parts" ValuesChanged="@(v => _parts = v)" />
+                            </div>
+                        </div>
+                        <OptionPicker TValue="string" Name="propose-place" Label="@Localizer["Propose.Place"]" Options="_placeOptions" Mode="PickerMode.Sheet" Clearable="false" @bind-Value="_place" />
+                    </div>
+
+                    @FormatChoice
+
+                    @if (_error is not null)
+                    {
+                        <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+                    }
+                    break;
+
                 case Step.Request when _teacher is { } teacher:
                     <h2 class="pss-title">@Localizer["SessionRequest.Title"]</h2>
                     <div class="pss-rows">
@@ -134,14 +173,7 @@
                         }
                     </div>
 
-                    <div class="pss-format-label" id="pss-format-label">@Localizer["SessionRequest.Format"]</div>
-                    <div class="pss-format" role="radiogroup" aria-labelledby="pss-format-label">
-                        @foreach (var format in Formats)
-                        {
-                            <button type="button" role="radio" class="pss-format-opt" aria-checked="@(_format == format ? "true" : "false")"
-                                    @onclick="() => _format = format">@Localizer[$"Propose.Format.{format}"]</button>
-                        }
-                    </div>
+                    @FormatChoice
 
                     @if (_error is not null)
                     {
@@ -168,6 +200,14 @@
     private enum Step { Pick, Space, Request }
 
     private Step _step = Step.Pick;
+    private bool _toEveryone;
+    private IReadOnlyList<ProposePlace> _places = [];
+    private IReadOnlyList<PickerOption<SeekDays>> _seekDayOptions = [];
+    private IReadOnlyList<PickerOption<PartsOfDay>> _partOptions = [];
+    private IReadOnlyList<PickerOption<string>> _placeOptions = [];
+    private IReadOnlyList<SeekDays> _days = [];
+    private IReadOnlyList<PartsOfDay> _parts = [];
+    private string? _place;
     private PlatformActorId? _actor;
     private ProposeChoices? _choices;
     private bool _loadFailed;
@@ -191,7 +231,23 @@
 
     private string SheetTitle => _step == Step.Request ? Localizer["SessionRequest.Title"] : Localizer["Propose.Title"];
 
-    private bool CanSend => _actor is not null && _teacher is not null && TryReadTime(out _);
+    private bool OffersEveryone => ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeek);
+
+    // A request to everyone needs its days, parts of the day and place (board ProposeSheetAll); one to a teacher needs a time.
+    private bool CanSend => _actor is not null && (_toEveryone
+        ? _days.Count > 0 && _parts.Count > 0 && _place is not null
+        : _teacher is not null && TryReadTime(out _));
+
+    private RenderFragment FormatChoice => @<div>
+        <div class="pss-format-label" id="pss-format-label">@Localizer["SessionRequest.Format"]</div>
+        <div class="pss-format" role="radiogroup" aria-labelledby="pss-format-label">
+            @foreach (var format in Formats)
+            {
+                <button type="button" role="radio" class="pss-format-opt" aria-checked="@(_format == format ? "true" : "false")"
+                        @onclick="() => _format = format">@Localizer[$"Propose.Format.{format}"]</button>
+            }
+        </div>
+    </div>;
 
     protected override async Task OnInitializedAsync()
     {
@@ -224,6 +280,7 @@
         _results = null;
         _space = null;
         _teacher = null;
+        _toEveryone = false;
         _error = null;
         _busy = false;
     }
@@ -293,12 +350,32 @@
     private void BackToPick()
     {
         _space = null;
+        _toEveryone = false;
         _step = Step.Pick;
+    }
+
+    private void ChooseEveryone()
+    {
+        _toEveryone = true;
+        _teacher = null;
+        _error = null;
+        _discipline = null;
+        _format = SessionFormat.Group;
+        _days = [];
+        _parts = [];
+        _place = null;
+        _disciplineOptions = [.. Taxonomy.GetAll().Select(c => new PickerOption<string>(c.Name, DisciplineName(c))).OrderBy(o => o.Label, StringComparer.CurrentCultureIgnoreCase)];
+        _seekDayOptions = [.. SeekFormState.Week.Select(d => new PickerOption<SeekDays>(d, Localizer[$"Seek.Day.{d}"]))];
+        _partOptions = [.. SeekFormState.DayParts.Select(p => new PickerOption<PartsOfDay>(p, Localizer[$"Seek.Part.{p}"]))];
+        _places = Choices.GetPlaces();
+        _placeOptions = [.. _places.Select(p => new PickerOption<string>(p.Key, p.Label))];
+        _step = Step.Request;
     }
 
     private void Choose(ProposeTeacher teacher, ProposeSpace? via)
     {
         _teacher = teacher;
+        _toEveryone = false;
         _discipline = null;
         _format = SessionInterestRequest.DefaultFormat;
         _error = null;
@@ -340,16 +417,25 @@
 
     private async Task SendAsync()
     {
-        if (_busy || !CanSend || _actor is not { } actor || _teacher is not { } teacher || !TryReadTime(out var at))
+        if (_busy || !CanSend || _actor is not { } actor)
             return;
 
         _busy = true;
         _error = null;
         try
         {
-            var window = ProposeSessionState.NextWindow(StudioTime, _day, at);
-            TenantId? hint = _where == Guid.Empty ? null : new TenantId(_where);
-            await SessionInterest.RequestAsync(actor, teacher.ActorId, window, _format, null, hint, _discipline, CancellationToken.None);
+            if (_toEveryone)
+            {
+                var when = new SeekWhen(_days.Aggregate(SeekDays.None, (all, d) => all | d), _parts.Aggregate(PartsOfDay.None, (all, p) => all | p), Time: null);
+                var place = _places.First(p => p.Key == _place).Place;
+                await Choices.SendToEveryoneAsync(actor, when, _format, _discipline, place, CancellationToken.None);
+            }
+            else if (_teacher is { } teacher && TryReadTime(out var at))
+            {
+                var window = ProposeSessionState.NextWindow(StudioTime, _day, at);
+                TenantId? hint = _where == Guid.Empty ? null : new TenantId(_where);
+                await SessionInterest.RequestAsync(actor, teacher.ActorId, window, _format, null, hint, _discipline, CancellationToken.None);
+            }
             Notices.ShowToast(Localizer["Feed.Practitioner.RequestSent"]);
             State.Close();
         }
