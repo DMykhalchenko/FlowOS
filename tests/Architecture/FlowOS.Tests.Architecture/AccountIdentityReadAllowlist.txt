@@ -1,0 +1,28 @@
+# Direct reads of the account key or a contact claim per file — a ratchet, see AccountIdentityReadGuardTests (#12190).
+# path<TAB>count<TAB>reason (door | plumbing). Only ever lowered; regenerate with FLOWOS_UPDATE_IDENTITY_ALLOWLIST=1.
+src/Modules/Platform/FlowOS.Modules.Platform.Infrastructure/Identity/AccountPhoneClaimAdoption.cs	1	plumbing
+src/Modules/Platform/FlowOS.Modules.Platform.Infrastructure/Identity/PersonAccountReader.cs	1	plumbing
+src/Modules/Platform/FlowOS.Modules.Platform.Infrastructure/PlatformAdmin/PlatformAdminStudioRepository.cs	1	plumbing
+src/Web/FlowOS.Web/Account/AccountEndpoints.cs	11	door
+src/Web/FlowOS.Web/Account/InvitationEndpoints.cs	1	door
+src/Web/FlowOS.Web/Account/PasskeyEndpoints.cs	1	door
+src/Web/FlowOS.Web/Admin/PlaceCharacteristicsEndpoints.cs	3	door
+src/Web/FlowOS.Web/Components/Layout/MainLayout.razor	1	door
+src/Web/FlowOS.Web/Components/Pages/Account/VerifyEmailPage.razor	1	plumbing
+src/Web/FlowOS.Web/Components/Pages/Feedback/MeFeedbackPage.razor	1	door
+src/Web/FlowOS.Web/Components/Pages/Platform/Billing/SubscriptionDetailPage.razor	1	door
+src/Web/FlowOS.Web/Components/Pages/Platform/Billing/SubscriptionsPage.razor	1	door
+src/Web/FlowOS.Web/Components/Pages/Platform/Privacy/PrivacyRequestsPage.razor	1	door
+src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor	5	door
+src/Web/FlowOS.Web/Components/Pages/Public/MembershipPurchasePage.razor	2	door
+src/Web/FlowOS.Web/Components/Shared/EventDetail.razor	2	door
+src/Web/FlowOS.Web/Components/Shared/LauncherSheet.razor	1	door
+src/Web/FlowOS.Web/Components/Shared/Settings/IntegrationsSettingsBody.razor	1	door
+src/Web/FlowOS.Web/Components/Shared/Settings/SecuritySettingsBody.razor	1	door
+src/Web/FlowOS.Web/Components/Shared/Settings/SpaceAddressSheet.razor	1	door
+src/Web/FlowOS.Web/Components/Shared/Settings/StudentDisciplinesSettingsBody.razor	1	door
+src/Web/FlowOS.Web/Components/Shared/Settings/StudioSettingsBody.razor	1	door
+src/Web/FlowOS.Web/Practitioner/PremisesSpaceCreator.cs	1	door
+src/Web/FlowOS.Web/Privacy/IdentityAccountProfileSource.cs	1	plumbing
+src/Web/FlowOS.Web/Security/SecurityExtensions.cs	2	plumbing
+src/Web/FlowOS.Web/Seeding/StandGenerationPurge.cs	1	plumbing

@@ -4310,6 +4310,10 @@ Email: {Email}
   <data name="MyStudents.NotYet" xml:space="preserve">
     <value>запрошення · ще не був</value>
   </data>
+  <data name="Account.Unnamed" xml:space="preserve">
+    <value>Без імені</value>
+    <comment>#12190: an account with no display name. Never show the sign-in key in its place.</comment>
+  </data>
   <data name="MyStudents.Unnamed" xml:space="preserve">
     <value>Без імені</value>
   </data>

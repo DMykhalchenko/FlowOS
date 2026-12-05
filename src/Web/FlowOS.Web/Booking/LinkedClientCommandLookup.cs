@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Account;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Student;
@@ -43,14 +44,17 @@ public sealed class LinkedClientCommandLookup : ILinkedClientCommandLookup
 
         var user = await sp.GetRequiredService<UserManager<FlowOSUser>>()
             .FindByIdAsync(actorId.Value.ToString()).ConfigureAwait(false);
-        var (displayName, phone) = await LinkedClientIdentityResolver.ResolveAsync(
+        var (displayName, _) = await LinkedClientIdentityResolver.ResolveAsync(
             sp.GetRequiredService<IStudentClient>(), sp.GetRequiredService<IPractitionerClient>(),
             user, actorId, cancellationToken).ConfigureAwait(false);
 
-        var email = user is { EmailConfirmed: true } && !string.IsNullOrWhiteSpace(user.Email) ? user.Email : null;
+        // #12190 — the contact and the name come from the one account-identity source.
+        var identity = user is null ? null : AccountIdentity.Of(user, displayName);
+        var email = identity?.ConfirmedEmail;
+        var phone = identity?.ConfirmedPhone;
         if (email is null)
             phone ??= user?.PhoneNumber;
 
-        return new ResolveOrCreateLinkedClientCommand(tenantId, actorId, email, displayName, phone, origin);
+        return new ResolveOrCreateLinkedClientCommand(tenantId, actorId, email, identity?.DisplayName ?? displayName, phone, origin);
     }
 }
