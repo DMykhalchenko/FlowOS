@@ -541,6 +541,7 @@ builder.Services.AddScoped<FlowOS.Web.Student.ITrustReflectionClient, FlowOS.Web
 builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
 // #12147 layer 3 — the «Шукаю» form (D52-X63): its reads and the one write, each in a scope of its own (ADR-0014).
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISeekFormClient, FlowOS.Web.Relationships.SeekFormClient>();
+builder.Services.AddScoped<FlowOS.Web.Relationships.IPublicDemandClient, FlowOS.Web.Relationships.PublicDemandClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IMySeekRequestsClient, FlowOS.Web.Relationships.MySeekRequestsClient>();
 // D52-V2a (#9982) — the teacher's own visibility checklist and their new bookings by first source.
 builder.Services.AddScoped<FlowOS.Web.Practitioner.ITeacherVisibilityClient, FlowOS.Web.Practitioner.TeacherVisibilityClient>();

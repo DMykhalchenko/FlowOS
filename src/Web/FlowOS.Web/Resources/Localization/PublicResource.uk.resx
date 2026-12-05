@@ -10138,4 +10138,67 @@
   <data name="Propose.Place" xml:space="preserve">
     <value>Де</value>
   </data>
+  <data name="Demand.Title" xml:space="preserve">
+    <value>Що шукають учні</value>
+  </data>
+  <data name="Demand.Lede" xml:space="preserve">
+    <value>Заняття, яких учні хочуть, а поруч їх ніхто не веде. Показуємо лише групи від 3 людей і без імен.</value>
+  </data>
+  <data name="Demand.Cities" xml:space="preserve">
+    <value>Міста</value>
+  </data>
+  <data name="Demand.AllDistricts" xml:space="preserve">
+    <value>усі райони</value>
+  </data>
+  <data name="Demand.People.One" xml:space="preserve">
+    <value>{0} людина</value>
+  </data>
+  <data name="Demand.People.Few" xml:space="preserve">
+    <value>{0} людини</value>
+  </data>
+  <data name="Demand.People.Many" xml:space="preserve">
+    <value>{0} людей</value>
+  </data>
+  <data name="Demand.Format.Group" xml:space="preserve">
+    <value>групове</value>
+  </data>
+  <data name="Demand.Format.Individual" xml:space="preserve">
+    <value>індивідуальне</value>
+  </data>
+  <data name="Demand.Format.Online" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
+  <data name="Demand.Beginners" xml:space="preserve">
+    <value>початківці</value>
+  </data>
+  <data name="Demand.Run" xml:space="preserve">
+    <value>Провести таке заняття</value>
+  </data>
+  <data name="Demand.EmptyAll" xml:space="preserve">
+    <value>Поки що ніде немає групи від 3 людей. Залиште запит: коли таких людей набереться троє, група зʼявиться тут.</value>
+  </data>
+  <data name="Demand.CityEmpty" xml:space="preserve">
+    <value>{0} поки немає групи від 3 людей.</value>
+  </data>
+  <data name="Demand.OnlineEmpty" xml:space="preserve">
+    <value>Серед онлайн-запитів поки немає групи від 3 людей.</value>
+  </data>
+  <data name="Demand.Teach.Title" xml:space="preserve">
+    <value>Ви викладаєте?</value>
+  </data>
+  <data name="Demand.Teach.Text" xml:space="preserve">
+    <value>Створіть заняття з будь-якої картки — люди, які його шукали, отримають повідомлення.</value>
+  </data>
+  <data name="Demand.Teach.Key" xml:space="preserve">
+    <value>Почати викладати</value>
+  </data>
+  <data name="Demand.SeekSelf" xml:space="preserve">
+    <value>Шукаєте заняття самі?</value>
+  </data>
+  <data name="Demand.SeekLink" xml:space="preserve">
+    <value>Залишити запит</value>
+  </data>
+  <data name="Seek.SeeOthers" xml:space="preserve">
+    <value>Що шукають інші</value>
+  </data>
 </root>

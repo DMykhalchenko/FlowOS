@@ -19,6 +19,13 @@ internal static class SeekRoutes
     /// <summary>The general form (board SeekFormGeneral, D52-X63p): no space and no teacher.</summary>
     public static readonly string GeneralPath = "/" + EscapedSegment;
 
+    // The public «Попит» (#12147 layer 14): the list of cities, and a city's page under its Ukrainian name («/попит/київ»).
+    public const string DemandSegment = "попит";
+
+    public static readonly string DemandPath = "/" + Uri.EscapeDataString(DemandSegment);
+
+    public static string DemandCityPath(string citySegment) => $"{DemandPath}/{Uri.EscapeDataString(citySegment)}";
+
     public static string PathOf(SeekTargetKind kind, string slug) => kind switch
     {
         SeekTargetKind.Teacher => TeacherPath(slug),
