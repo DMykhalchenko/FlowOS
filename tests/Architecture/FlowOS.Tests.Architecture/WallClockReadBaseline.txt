@@ -893,6 +893,6 @@ tests/Unit/FlowOS.Tests.Unit.Web.Account/DemoPlaceholderCredentialTests.cs	1
 tests/Unit/FlowOS.Tests.Unit.Web.Account/ReferenceSyntezBookingGateTopUpTests.cs	3
 tests/Unit/FlowOS.Tests.Unit.Web.Account/ReferenceSyntezLegacyTelephoneCtaTopUpTests.cs	3
 tests/Unit/FlowOS.Tests.Unit.Web.Account/ReferenceSyntezStudioSettingsTopUpTests.cs	1
-tests/Unit/FlowOS.Tests.Unit.Web.Account/SessionInterestFeedSourceTests.cs	14
+tests/Unit/FlowOS.Tests.Unit.Web.Account/SessionInterestFeedSourceTests.cs	12
 tests/Unit/FlowOS.Tests.Unit.Web.Middleware/SitemapGeneratorTests.cs	1
 tests/Unit/FlowOS.Tests.Unit.Web.Middleware/StudioTimeTests.cs	1

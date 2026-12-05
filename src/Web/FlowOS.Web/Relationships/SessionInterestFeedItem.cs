@@ -5,9 +5,9 @@ using FlowOS.Web.Scheduling;
 namespace FlowOS.Web.Relationships;
 
 // #6236 — one session-interest request addressed to this practitioner, as a row in «Інтерес» (the third
-// sub-view of «Бронювання»). Unlike the lease/collaboration rows this one HAS a moment: RequestedWindow is
-// the instant the student asks to meet, so HasTime is true and the row sits on the «зараз» axis like a class
-// or a booking, soonest first (canon docs/ui/pages/me/feed/spec.md → «Інтерес»).
+// sub-view of «Бронювання»). A request has no date (D52-X63l, boards FeedInterest / DeskFeedInterest): the practitioner's
+// row carries days and part of day, no clock and no day header, newest sent first. The student's card is older and shows
+// the moment of a dated request.
 //
 // FOCUS is the person asking; the eyebrow is the request's STATE (every row here is unanswered, so the word
 // says what the practitioner owes), which is why the eyebrow must not drive the accent letter.
@@ -18,7 +18,7 @@ public sealed record SessionInterestFeedItem(
 {
     public FlowOS.Modules.Relationships.Application.Queries.SessionInterestRequestDto Request => Row.Request;
 
-    // The student's list orders on when the request was SENT, newest first; the practitioner's on the window.
+    // Both lists order on when the request was SENT, newest first.
     public DateTimeOffset SentAtUtc => Request.RequestedAtUtc;
 
     Guid IFeedItem.Id => Request.Id;
@@ -30,15 +30,14 @@ public sealed record SessionInterestFeedItem(
 
     string? IFeedItem.AccentElement => null;
 
-    // #11665, boards FeedInterest / DeskFeedInterest: the practitioner's row is the shared list row — time · student over «format · space» · «очікує». The student's
+    // #11665, boards FeedInterest / DeskFeedInterest: the practitioner's row is the shared list row — student over «days · part · format · space» · «очікує». The student's
     // own list has no board of this shape and stays on the card. The note is not on the row: the sheet states it.
     ListRowFacts? IEventFeedItem.ListRow => Side == SessionInterestSide.Student
         ? null
         : new ListRowFacts(
             ((IFeedItem)this).Title,
-            ListRowFacts.JoinDetail(SessionInterestFormatter.FormatLabel(Request.Format), Row.StudioName),
+            ListRowFacts.JoinDetail(SessionInterestFormatter.When(Request.When), SessionInterestFormatter.FormatLabel(Request.Format), Row.StudioName),
             Amount: null,
-            At: Request.WindowStartsAt,
             Word: SessionInterestFormatter.RowWaiting(),
             Stacked: true);
 
@@ -46,12 +45,12 @@ public sealed record SessionInterestFeedItem(
     bool IEventFeedItem.HasDiscipline => false;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Other;
 
-    bool IFeedItem.HasTime => true;
-    DateTimeOffset IFeedItem.FeedTime => Request.WindowStartsAt;
-    DateTimeOffset IEventFeedItem.StartUtc => Request.WindowStartsAt;
+    bool IFeedItem.HasTime => Side == SessionInterestSide.Student && Request.WindowStartsAt is not null;
+    DateTimeOffset IFeedItem.FeedTime => Request.WindowStartsAt ?? Request.RequestedAtUtc;
+    DateTimeOffset IEventFeedItem.StartUtc => Request.WindowStartsAt ?? Request.RequestedAtUtc;
 
     // A request names one instant and no end; the row shows the start alone.
-    DateTimeOffset IEventFeedItem.EndUtc => Request.WindowStartsAt;
+    DateTimeOffset IEventFeedItem.EndUtc => Request.WindowStartsAt ?? Request.RequestedAtUtc;
 
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;

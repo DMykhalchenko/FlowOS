@@ -28,12 +28,11 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
     {
         var cut = RenderDetail(new FakeClient(), Item(studentName: "Анна", note: "Зранку зручніше"));
 
-        // #6726 — the state is the sheet's one badge, the requested time a labelled fact.
-        var badge = Assert.Single(cut.FindAll(".sid-badge"));
-        Assert.Equal("Очікує вашої відповіді", badge.TextContent.Trim());
-        Assert.Contains("sid-badge--wait", badge.ClassList);
+        // D52-X63l — the teacher reads the state as a line under the name, the requested time as a labelled fact.
+        Assert.Equal("Очікує вашої відповіді", cut.Find(".sid-state").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".sid-badge"));
         Assert.Equal("Анна", cut.Find(".sid-hero-title").TextContent.Trim());
-        Assert.Equal("Бажаний час", cut.Find(".sid-row-tx").TextContent.Trim());
+        Assert.Equal("Коли", cut.Find(".sid-row-tx").TextContent.Trim());
         Assert.Contains("15:00", cut.Find(".sid-row-rt").TextContent);
         Assert.Equal("Зранку зручніше", cut.Find(".sid-note").TextContent.Trim());
     }
@@ -136,9 +135,8 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
 
         Assert.Equal([(Practitioner, item.Request.Id, "ack")], client.Calls);
         Assert.Null(resolved);
-        var badge = Assert.Single(cut.FindAll(".sid-badge"));
-        Assert.Equal("Підтверджено", badge.TextContent.Trim());
-        Assert.Contains("sid-badge--ok", badge.ClassList);
+        Assert.Equal("Підтверджено", cut.Find(".sid-state").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".sid-badge"));
         Assert.Contains("створіть сесію", cut.Find(".sid-explain").TextContent);
         var keys = dock.Current!.Keys!;
         Assert.Equal(2, keys.Count);
@@ -184,12 +182,43 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
 
-        var year = item.Request.WindowStartsAt.Year;
+        var year = item.Request.WindowStartsAt!.Value.Year;
         var uri = Services.GetRequiredService<NavigationManager>().Uri;
         Assert.EndsWith(
             $"/practitioner/events/new?date={year}-09-15&time=15:00&type=individual&student={item.Request.StudentId.Value}&interest={item.Request.Id}", uri);
         Assert.Equal([(Practitioner, item.Request.Id, "ack")], client.Calls);
     }
+
+    // D52-X63l (board FeedInterestSheet / FeedInterestSheetAck): a request with no date states days and part of day, and the form is not pre-filled.
+    [Fact]
+    [UkCulture]
+    public async Task ADatelessRequest_StatesItsDays_AndOpensTheFormWithNoDateOrTime()
+    {
+        var item = Dateless(Item());
+        var cut = RenderDetail(new FakeClient(), item);
+        Assert.Equal("вт, чт · вечір", cut.Find(".sid-row-rt").TextContent.Trim());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
+        Assert.Equal("Далі — створіть заняття й виберіть день і час.", cut.Find(".sid-explain").TextContent.Trim());
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
+
+        Assert.EndsWith(
+            $"/practitioner/events/new?type=individual&student={item.Request.StudentId.Value}&interest={item.Request.Id}",
+            Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    private static SessionInterestFeedItem Dateless(SessionInterestFeedItem item) => item with
+    {
+        Row = item.Row with
+        {
+            Request = item.Request with
+            {
+                WindowStartsAt = null,
+                When = new SeekWhen(SeekDays.Tuesday | SeekDays.Thursday, PartsOfDay.Evening, null),
+            },
+        },
+    };
 
     // A group request opens «Заняття» and names no one: `type=class` is explicit because a bare `student`
     // would imply an individual session.
@@ -403,7 +432,8 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
                 new SessionInterestRequestDto(
                     Guid.NewGuid(), PlatformActorId.New(), Practitioner,
                     new DateTimeOffset(DateTimeOffset.UtcNow.Year + 1, 9, 15, 12, 0, 0, TimeSpan.Zero), format, note,
-                    StudioHintId: studioName is null ? null : Guid.NewGuid(), status, DateTimeOffset.UtcNow.AddHours(-1), ResolvedAtUtc: null, linkedSessionId),
+                    StudioHintId: studioName is null ? null : Guid.NewGuid(), status, DateTimeOffset.UtcNow.AddHours(-1), ResolvedAtUtc: null, linkedSessionId,
+                    When: new SeekWhen(SeekDays.Wednesday, PartsOfDay.None, new TimeOnly(15, 0))),
                 studentName, studioName, practitionerName),
             Studio);
 

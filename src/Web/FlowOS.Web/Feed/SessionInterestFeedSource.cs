@@ -29,7 +29,7 @@ internal sealed class SessionInterestFeedSource
         var inbox = await _interest.GetInboxAsync(actorId, cancellationToken).ConfigureAwait(false);
 
         return inbox
-            .OrderBy(r => r.Request.WindowStartsAt)
+            .OrderByDescending(r => r.Request.RequestedAtUtc)
             .Select(r => (IEventFeedItem)new SessionInterestFeedItem(r, _studioTime))
             .ToList();
     }

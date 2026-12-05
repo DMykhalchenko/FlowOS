@@ -25,7 +25,7 @@ public interface ISessionInterestClient
         string? discipline,
         CancellationToken cancellationToken);
 
-    // The acting practitioner's own Open requests, soonest window first, each already carrying the
+    // The acting practitioner's own Open requests, newest sent first, each already carrying the
     // requester's public name and the hinted studio's name — the Web layer never shows a raw actor id.
     Task<IReadOnlyList<SessionInterestInboxRow>> GetInboxAsync(PlatformActorId practitionerId, CancellationToken cancellationToken);
 

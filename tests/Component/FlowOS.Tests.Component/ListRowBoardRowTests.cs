@@ -80,21 +80,22 @@ public sealed class ListRowBoardRowTests : FlowOSTestContext
         new SessionInterestInboxRow(
             new SessionInterestRequestDto(
                 Guid.NewGuid(), PlatformActorId.New(), PlatformActorId.New(), Day, SessionFormat.Individual, "Після 18:00, будь ласка",
-                StudioHintId: space is null ? null : Guid.NewGuid(), RequestStatus.Open, Day.AddHours(-1), ResolvedAtUtc: null, LinkedSessionId: null),
+                StudioHintId: space is null ? null : Guid.NewGuid(), RequestStatus.Open, Day.AddHours(-1), ResolvedAtUtc: null, LinkedSessionId: null,
+                When: new SeekWhen(SeekDays.Tuesday, PartsOfDay.Evening, null)),
             "Ірина Мороз", space, "Олена Коваль"),
         new StudioTime(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Scheduling:TimeZoneId"] = "UTC" }).Build()),
         side);
 
     [Fact]
-    public void SessionRequest_LeadsWithTheTime_NamesTheStudent_SaysTheFormatAndTheSpace_AndEndsInWaiting()
+    public void SessionRequest_HasNoClock_NamesTheStudent_SaysWhenFormatAndSpace_AndEndsInWaiting()
     {
         Services.AddSingleton(Interest(null).StudioTime);
 
         var cut = Render<FlowCard>(p => p.Add(c => c.Item, Interest("Простір Дихання")));
 
-        Assert.Equal("09:00", cut.Find(".lr--stacked .lr-time").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".lr-time")); // D52-X63l: no date, no time column
         Assert.Equal("Ірина Мороз", cut.Find(".lr-name").TextContent.Trim());
-        Assert.Equal("Individual · Простір Дихання", cut.Find(".lr-detail").TextContent.Trim());
+        Assert.Equal("Tue · evening · Individual · Простір Дихання", cut.Find(".lr-detail").TextContent.Trim());
         Assert.Equal("waiting", cut.Find(".lr-word.lr-word--waiting").TextContent.Trim());
         Assert.Empty(cut.FindAll(".fc-card"));
         Assert.Empty(cut.FindAll(".lr-disc"));
@@ -106,7 +107,7 @@ public sealed class ListRowBoardRowTests : FlowOSTestContext
     {
         var cut = Render<FlowCard>(p => p.Add(c => c.Item, Interest(null)));
 
-        Assert.Equal("Individual", cut.Find(".lr-detail").TextContent.Trim());
+        Assert.Equal("Tue · evening · Individual", cut.Find(".lr-detail").TextContent.Trim());
     }
 
     [Fact]
