@@ -171,10 +171,10 @@ public sealed class GiftRedemptionClient : IGiftRedemptionClient
         var client = await clients.FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
         if (client is null)
         {
-            // The record the purchase path would bind this account to: the space's own one under the same e-mail.
+            // The record the purchase path would bind this account to: the space's own one under the same CONFIRMED e-mail (#11606, #12190).
             var user = await sp.GetRequiredService<UserManager<FlowOSUser>>().FindByIdAsync(actor.Value.ToString()).ConfigureAwait(false);
-            if (!string.IsNullOrWhiteSpace(user?.Email))
-                client = await clients.FindByEmailAsync(tenantId, user.Email, cancellationToken).ConfigureAwait(false);
+            if (user is not null && FlowOS.Web.Account.AccountIdentity.Of(user, displayName: null).ConfirmedEmail is { } email)
+                client = await clients.FindByEmailAsync(tenantId, email, cancellationToken).ConfigureAwait(false);
         }
 
         return client?.Status == ClientStatus.Blocked;

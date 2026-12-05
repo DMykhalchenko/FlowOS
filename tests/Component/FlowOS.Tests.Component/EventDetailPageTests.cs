@@ -4879,7 +4879,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         public Task<FlowOS.Web.Booking.RescheduleOutcome> RescheduleAsync(
             Guid originalSlotId, Guid originalBookingId, Guid newSlotId,
-            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, string email, CancellationToken cancellationToken)
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, CancellationToken cancellationToken)
             => throw new NotSupportedException("self-service reschedule is not exercised by these tests");
 
         public Task<FlowOS.Web.Booking.RescheduleOutcome> TransferAsync(
@@ -6044,9 +6044,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         private readonly Task<EventDetailViewModel?> _pending;
         public DelayedEventDetailClient(Task<EventDetailViewModel?> pending) { _pending = pending; }
         public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken ct) => _pending;
-        public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken ct)
+        public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, BookingPayTiming timing, CancellationToken ct)
             => Task.FromResult(RegisterOutcome.Booked);
-        public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken ct)
+        public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult(RegisterOutcome.Waitlisted);
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult<Guid?>(null);
@@ -6235,7 +6235,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
                 _model = advance.Model;
             return Task.FromResult(_model);
         }
-        public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken ct)
+        public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, BookingPayTiming timing, CancellationToken ct)
         {
             Registered = true;
             RegisteredTiming = timing;
@@ -6257,10 +6257,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         // #7377 — the student's choice on a hybrid class; null is none was offered.
         public FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode? RegisteredMode { get; private set; }
-        public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode? attendanceMode, CancellationToken ct)
+        public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, BookingPayTiming timing, FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode? attendanceMode, CancellationToken ct)
         {
             RegisteredMode = attendanceMode;
-            return RegisterAsync(slotId, actor, email, timing, ct);
+            return RegisterAsync(slotId, actor, timing, ct);
         }
         public Task<BookingPayFlow> GetBookingPayFlowAsync(Guid slotId, CancellationToken ct)
             => Task.FromResult(PayFlow);
@@ -6268,7 +6268,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // surface say why.
         public bool DemoSpace { get; set; }
         public Task<bool> IsDemoSpaceAsync(Guid slotId, CancellationToken ct) => Task.FromResult(DemoSpace);
-        public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken ct)
+        public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult(RegisterOutcome.Waitlisted);
         // #6523 — GetTrialEligibilityAsync below mirrors the real client's own RequireTenantId guard: a venue-less slot has no
         // trial, and a fake that answered benignly regardless of TenantId could never catch LoadAsync calling it unconditionally.

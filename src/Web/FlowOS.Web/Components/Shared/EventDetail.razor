@@ -2110,7 +2110,6 @@ else if (payOptions.Length == 1)
         : price > 0 && _trialEligible && !_trialIsDiscounted ? 0
         : _trialEligible && _trialIsDiscounted && _trialDiscountedPriceKopecks is { } discounted ? Math.Min(discounted, price)
         : price;
-    private string _email = string.Empty;
 
     // Host/owner edit gate (#2173): the current user is a Host and the resolved tenant matches the slot's
     // own tenant. Resolved once from claims; _canEdit is finalised after the slot loads.
@@ -2821,7 +2820,6 @@ else if (payOptions.Length == 1)
         var user = (await AuthenticationStateTask).User;
         var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         _actor = actor is not null && Guid.TryParse(actor, out var g) ? new PlatformActorId(g) : null;
-        _email = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue(ClaimTypes.Name) ?? string.Empty;
         // D52-N1 / #9332 — no active role: the person is the host of THIS class when they hold Host and the class is of
         // their own tenant. The class sets the context, not a hat: _isHost is only «holds Host» and every use of it
         // below compares the event's tenant with _hostTenantId (_canEdit, the online join).
@@ -4511,7 +4509,7 @@ else if (payOptions.Length == 1)
         _step = Step.None;
         _busy = true;
         RefreshDock(); StateHasChanged();
-        var outcome = await Reschedule.RescheduleAsync(SlotId, _myBookingId.Value, newSlot, _actor.Value, _email, CancellationToken.None);
+        var outcome = await Reschedule.RescheduleAsync(SlotId, _myBookingId.Value, newSlot, _actor.Value, CancellationToken.None);
         _busy = false;
         _notice = outcome switch
         {
@@ -5510,7 +5508,7 @@ else if (payOptions.Length == 1)
         if (_actor is null) { _notice = Localizer["Detail.LoginRequired"]; return; }
         _busy = true;
         RefreshDock(); StateHasChanged(); // disable the dock action key while the request is in flight (#1)
-        var outcome = await Client.RegisterAsync(SlotId, _actor.Value, _email, timing, AttendanceChoiceShown ? ChosenAttendanceMode : null, CancellationToken.None);
+        var outcome = await Client.RegisterAsync(SlotId, _actor.Value, timing, AttendanceChoiceShown ? ChosenAttendanceMode : null, CancellationToken.None);
         _busy = false;
         _notice = outcome switch
         {
@@ -6183,7 +6181,7 @@ else if (payOptions.Length == 1)
         if (_actor is null) { _notice = Localizer["Detail.LoginRequired"]; return; }
         _busy = true;
         RefreshDock(); StateHasChanged();
-        var outcome = await Client.JoinWaitlistAsync(SlotId, _actor.Value, _email, CancellationToken.None);
+        var outcome = await Client.JoinWaitlistAsync(SlotId, _actor.Value, CancellationToken.None);
         _busy = false;
         // #3812 — same belt-to-suspenders as ConfirmBookingAsync: the dock key is withheld once the
         // gate line renders, so BookingNotOpen here only fires on a load/tap race.

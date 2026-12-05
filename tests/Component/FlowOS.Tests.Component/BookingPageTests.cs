@@ -2922,7 +2922,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         _queuedAhead = 2;
         var eventDetail = Substitute.For<IEventDetailClient>();
-        eventDetail.JoinWaitlistAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(RegisterOutcome.Waitlisted);
+        eventDetail.JoinWaitlistAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(RegisterOutcome.Waitlisted);
         var (cut, _) = RenderWithLookup(
             PricedLookup(), StudentUser(), startUri: $"/s/demo-studio/book/{SlotId}?guestError=booking.class_is_full",
             eventDetail: eventDetail, payments: new DisconnectedOptionalPayments());
@@ -2936,7 +2936,7 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("#3", cut.Find(".bk-pay-status").TextContent, StringComparison.Ordinal));
         Assert.Empty(cut.FindAll(".bk-confirm-btn"));
-        await eventDetail.Received(1).JoinWaitlistAsync(SlotId, Arg.Any<PlatformActorId>(), "student@example.com", Arg.Any<CancellationToken>());
+        await eventDetail.Received(1).JoinWaitlistAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>());
     }
 
     // DEC-282 (D28-T1, T2) — the no-account path: the code is spent and the unlinked client made when the last seat goes. The plate, the name and the phone kept (nothing to type again), the queue key with the position;
@@ -3061,7 +3061,7 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken)
             => Task.FromResult<EventDetailViewModel?>(null);
-        public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken cancellationToken)
+        public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, BookingPayTiming timing, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
             => throw new NotSupportedException();
@@ -3069,7 +3069,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         // step and is unreachable from this suite, so it refuses like every other unused member here.
         public Task<BookingPayFlow> GetBookingPayFlowAsync(Guid slotId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
-        public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken)
+        public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
             => Task.FromResult<Guid?>(null);

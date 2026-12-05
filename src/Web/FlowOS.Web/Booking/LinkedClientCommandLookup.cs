@@ -48,7 +48,16 @@ public sealed class LinkedClientCommandLookup : ILinkedClientCommandLookup
             sp.GetRequiredService<IStudentClient>(), sp.GetRequiredService<IPractitionerClient>(),
             user, actorId, cancellationToken).ConfigureAwait(false);
 
-        // #12190 — the contact and the name come from the one account-identity source.
+        return Build(tenantId, actorId, user, displayName, origin);
+    }
+
+    /// <summary>
+    /// #12190 — the command for an account already read, shared with the Telegram booking path so both build it alike: the contact and the
+    /// name come from the one account-identity source, and the sign-in key (a phone, an e-mail or tg-&lt;id&gt;) is never an address or a name.
+    /// </summary>
+    public static ResolveOrCreateLinkedClientCommand Build(
+        TenantId tenantId, PlatformActorId actorId, FlowOSUser? user, string? displayName, ClientOrigin origin)
+    {
         var identity = user is null ? null : AccountIdentity.Of(user, displayName);
         var email = identity?.ConfirmedEmail;
         var phone = identity?.ConfirmedPhone;

@@ -59,7 +59,6 @@ public interface IRescheduleClient
         Guid originalBookingId,
         Guid newSlotId,
         PlatformActorId actor,
-        string email,
         CancellationToken cancellationToken);
 
     // #6223 — the HOST-facing move: a host transfers a PARTICIPANT's booking, not their own. Unlike
@@ -126,7 +125,6 @@ public sealed class RescheduleClient : IRescheduleClient
         Guid originalBookingId,
         Guid newSlotId,
         PlatformActorId actor,
-        string email,
         CancellationToken cancellationToken)
     {
         // 1. New booking first — its own scope. A full new slot leaves the original untouched (waitlist),

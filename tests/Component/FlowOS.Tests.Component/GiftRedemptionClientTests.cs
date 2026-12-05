@@ -254,10 +254,24 @@ public sealed class GiftRedemptionClientTests
         Assert.Equal(GiftState.Issued, gift.State);
         await AssertNothingWasMade();
 
-        // And the page says so before the press, once the account's e-mail is read.
+        // And the page says so before the press, once the account's CONFIRMED e-mail is read.
         var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380501234567"), email: "actor@example.com");
+        user.EmailConfirmed = true;
         _users.FindByIdAsync(_recipient.Value.ToString()).Returns(user);
         Assert.Equal(GiftView.Blocked, (await Client().ReadAsync(gift.Code.Value, _recipient, CancellationToken.None)).View);
+    }
+
+    // #12190 (#11606) — an address typed into the account and never confirmed is nobody's: it does not tie the account to the space's record under it.
+    [Fact]
+    public async Task ABlockedRecordUnderAnUnconfirmedEmail_DoesNotBlockTheRead()
+    {
+        var gift = Sold();
+        _clients.FindByEmailAsync(_space, "actor@example.com", Arg.Any<CancellationToken>()).Returns(BlockedRecord(linked: null));
+        _users.FindByIdAsync(_recipient.Value.ToString())
+            .Returns(FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380501234567"), email: "actor@example.com"));
+
+        Assert.Equal(GiftView.Offer, (await Client().ReadAsync(gift.Code.Value, _recipient, CancellationToken.None)).View);
+        await _clients.DidNotReceive().FindByEmailAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -1730,11 +1730,11 @@ public sealed class FeedPageTests : FlowOSTestContext
                 slotId, "Vinyasa", DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),
                 "Studio", Guid.NewGuid(), "Olena Focus", Guid.NewGuid(), 12, 6, "BookingOpen", null, null));
 
-        public Task<FlowOS.Web.Scheduling.RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, FlowOS.Web.Scheduling.BookingPayTiming timing, CancellationToken cancellationToken)
+        public Task<FlowOS.Web.Scheduling.RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, FlowOS.Web.Scheduling.BookingPayTiming timing, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.Web.Scheduling.RegisterOutcome.Booked);
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
             => Task.FromResult(false);
-        public Task<FlowOS.Web.Scheduling.RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken)
+        public Task<FlowOS.Web.Scheduling.RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.Web.Scheduling.RegisterOutcome.Waitlisted);
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
             => Task.FromResult<Guid?>(null);

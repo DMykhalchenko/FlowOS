@@ -219,12 +219,12 @@ public sealed record MyParticipantView(string DisplayName, string? AvatarRef);
 public interface IEventDetailClient
 {
     Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken);
-    Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken cancellationToken);
+    Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, BookingPayTiming timing, CancellationToken cancellationToken);
 
     // #7377 / DEC-233 — the same booking with the student's choice on a hybrid class («У залі» / «Онлайн»). Null is no choice: a hybrid class
     // then books in the hall (AttendanceModeDefaults). A default member so a double that predates the choice keeps compiling.
-    Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, AttendanceMode? attendanceMode, CancellationToken cancellationToken)
-        => RegisterAsync(slotId, actor, email, timing, cancellationToken);
+    Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, BookingPayTiming timing, AttendanceMode? attendanceMode, CancellationToken cancellationToken)
+        => RegisterAsync(slotId, actor, timing, cancellationToken);
 
     // #5569 — the pay flow for a slot with no booking yet, so the booking step can offer only the timings
     // it can actually honour. The pay-timing question used to be gated on the price alone, which offered
@@ -256,7 +256,7 @@ public interface IEventDetailClient
     // never resolves a membership (a fake, a venue-less stub) answers "no note" without restating it.
     Task<bool> HoldsNonCoveringMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
         => Task.FromResult(false);
-    Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken);
+    Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
     // The actor's active booking for this slot (read-only — does not create a CRM client), or null.
     Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
 
@@ -803,11 +803,11 @@ public sealed class EventDetailClient : IEventDetailClient
     }
 
     public Task<RegisterOutcome> RegisterAsync(
-        Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken cancellationToken)
-        => RegisterAsync(slotId, actor, email, timing, attendanceMode: null, cancellationToken);
+        Guid slotId, PlatformActorId actor, BookingPayTiming timing, CancellationToken cancellationToken)
+        => RegisterAsync(slotId, actor, timing, attendanceMode: null, cancellationToken);
 
     public async Task<RegisterOutcome> RegisterAsync(
-        Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, AttendanceMode? attendanceMode, CancellationToken cancellationToken)
+        Guid slotId, PlatformActorId actor, BookingPayTiming timing, AttendanceMode? attendanceMode, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -1065,7 +1065,7 @@ public sealed class EventDetailClient : IEventDetailClient
     }
 
     public async Task<RegisterOutcome> JoinWaitlistAsync(
-        Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken)
+        Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
