@@ -53,4 +53,26 @@ public sealed class OperatorContextFactoryTests
         Assert.Equal("corr-123", context.CorrelationId);
         Assert.Equal(Account, context.Actor.Value);
     }
+
+    // #12190 (DEC-137 §7) — the actor an audit STRING records (studio settings, a space's address, the Google import, place characteristics):
+    // the account id, never the key nor the e-mail claim, for every kind of key.
+    [Theory]
+    [InlineData("+380671234567")]
+    [InlineData("olena@example.com")]
+    [InlineData("tg-424242")]
+    public void TheAuditActorString_IsTheAccountId_WhateverTheKey(string key)
+    {
+        var actor = OperatorContextFactory.ActorRef(Principal(
+            new Claim(ClaimTypes.NameIdentifier, Account.ToString()),
+            new Claim(ClaimTypes.Name, key),
+            new Claim(ClaimTypes.Email, "olena@example.com")), "admin");
+
+        Assert.Equal(Account.ToString(), actor);
+    }
+
+    [Fact]
+    public void TheAuditActorString_WithNoAccountId_IsTheCallersFallback_NeverTheKey()
+    {
+        Assert.Equal("admin", OperatorContextFactory.ActorRef(Principal(new Claim(ClaimTypes.Name, "tg-424242")), "admin"));
+    }
 }

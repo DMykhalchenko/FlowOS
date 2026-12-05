@@ -31,6 +31,11 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
     {
         Services.AddSingleton<ISubscriptionAdminClient>(_client);
         Services.AddSingleton<IPlatformAdminGate>(new AllowPlatformAdminGate());
+        // #12190 — the operator signs in with a Telegram key; the name shown and sent as ConfirmedBy is the one the account-identity source gives.
+        var identities = NSubstitute.Substitute.For<FlowOS.Web.Account.IAccountIdentityReader>();
+        identities.ReadAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.From(Guid.Parse("0a0a0a0a-0000-4000-8000-00000000c0de")), NSubstitute.Arg.Any<CancellationToken>())
+            .Returns(new FlowOS.Web.Account.AccountIdentity(FlowOS.Modules.Platform.Domain.Identity.AccountKeyKind.Telegram, null, null, "Данило"));
+        Services.AddSingleton(identities);
     }
 
     [Fact]
@@ -625,7 +630,7 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         Assert.Equal(SubscriptionSubjectKind.Studio, confirmed.Kind);
         Assert.Equal(subjectId, confirmed.SubjectId);
         Assert.Equal(invoiceId, confirmed.InvoiceId);
-        Assert.Equal("danylo@example.com", confirmed.ConfirmedBy);
+        Assert.Equal("Данило", confirmed.ConfirmedBy);
         // The invoice line disappearing IS the feedback.
         cut.WaitForAssertion(() => Assert.DoesNotContain("INV-2026-04", cut.Markup));
     }
@@ -852,7 +857,7 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
 
     private static Task<AuthenticationState> AuthState() =>
         Task.FromResult(new AuthenticationState(
-            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "danylo@example.com"), new Claim(ClaimTypes.NameIdentifier, "0a0a0a0a-0000-4000-8000-00000000c0de")], "test"))));
+            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "tg-7700012190"), new Claim(ClaimTypes.NameIdentifier, "0a0a0a0a-0000-4000-8000-00000000c0de")], "test"))));
 
     private static SubscriptionLedgerRow Row(
         string? label, SubscriptionViewState state, int? percentOff = null, string? reason = null,

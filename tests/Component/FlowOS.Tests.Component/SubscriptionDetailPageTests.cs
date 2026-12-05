@@ -1,3 +1,4 @@
+using NSubstitute;
 using System.Security.Claims;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Web.Billing;
@@ -28,6 +29,11 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
         Services.AddSingleton<ISubscriptionAdminClient>(_client);
         Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true));
         Services.AddSingleton<TimeProvider>(new FixedClock(Today));
+        // #12190 — the operator signs in with a Telegram key; the name shown and sent as ConfirmedBy is the one the account-identity source gives.
+        var identities = NSubstitute.Substitute.For<FlowOS.Web.Account.IAccountIdentityReader>();
+        identities.ReadAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.From(Guid.Parse("0a0a0a0a-0000-4000-8000-00000000c0de")), NSubstitute.Arg.Any<CancellationToken>())
+            .Returns(new FlowOS.Web.Account.AccountIdentity(FlowOS.Modules.Platform.Domain.Identity.AccountKeyKind.Telegram, null, null, "Данило"));
+        Services.AddSingleton(identities);
     }
 
     // The page's own clock for «відстрочка до» / «була до»: one fixed instant, every other date an offset from it.
@@ -481,7 +487,7 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
         cut.Find(".sas-primary").Click();
 
         cut.WaitForAssertion(() => Assert.Single(_client.Confirmed));
-        Assert.Equal((SubscriptionSubjectKind.Studio, subjectId, pending.Id, "danylo@example.com"), _client.Confirmed[0]);
+        Assert.Equal((SubscriptionSubjectKind.Studio, subjectId, pending.Id, "Данило"), _client.Confirmed[0]);
         Assert.Equal("Paid per the bank statement", _client.LastConfirmReason);
         Assert.Equal(2, _client.DetailCalls);
     }
@@ -609,7 +615,7 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
     private static Task<AuthenticationState> AuthState() =>
         Task.FromResult(new AuthenticationState(
             new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.Name, "danylo@example.com"), new Claim(ClaimTypes.NameIdentifier, "0a0a0a0a-0000-4000-8000-00000000c0de")], "test"))));
+                [new Claim(ClaimTypes.Name, "tg-7700012190"), new Claim(ClaimTypes.NameIdentifier, "0a0a0a0a-0000-4000-8000-00000000c0de")], "test"))));
 
     private static SubscriptionDetailView Detail(
         IReadOnlyList<SubscriptionDetailInvoice>? invoices = null,

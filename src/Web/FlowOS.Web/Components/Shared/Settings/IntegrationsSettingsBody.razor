@@ -308,7 +308,8 @@ else
         _importError = null;
         try
         {
-            var actor = (await AuthenticationStateTask!).User.Identity?.Name ?? string.Empty;
+            // #12190 (DEC-137 §7) — the audit records the account id, never the key.
+            var actor = FlowOS.Web.Security.OperatorContextFactory.ActorRef((await AuthenticationStateTask!).User, string.Empty);
             await BusinessImport.ApplyAsync(tenant, actor, new GoogleBusinessImportSelection(_takeName, _takeAddress, _takePhone), CancellationToken.None);
             _message = Localizer["IntegrationsSettings.GoogleBusinessTaken"];
             _isError = false;
