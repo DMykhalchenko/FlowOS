@@ -115,6 +115,49 @@
     cursor: pointer;
 }
 
+/* The two ways into a catalogue (board SeekFormGeneral): a step further, not a choice. */
+.skf-chip--more {
+    color: var(--sumi-2);
+}
+
+.skf-sheet-title {
+    margin: 0 0 12px;
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.skf-input {
+    width: 100%;
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid var(--line-soft);
+    border-radius: 14px;
+    background: var(--paper-1);
+    font-family: var(--sans);
+    font-size: 16px;
+    color: var(--sumi);
+}
+
+.skf-cities {
+    margin-top: 8px;
+}
+
+.skf-city {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-soft);
+    background: none;
+    font-family: var(--sans);
+    font-size: 15px;
+    text-align: left;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
 .skf-chip.is-on {
     border: 1.5px solid var(--take);
     background: var(--take-lo);
@@ -123,6 +166,8 @@
 }
 
 .skf-chip:focus-visible,
+.skf-input:focus-visible,
+.skf-city:focus-visible,
 .skf-key:focus-visible,
 .skf-link:focus-visible,
 .skf-head-link:focus-visible,

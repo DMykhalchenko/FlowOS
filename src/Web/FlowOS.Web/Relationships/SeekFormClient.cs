@@ -68,9 +68,16 @@ internal sealed class SeekFormClient : ISeekFormClient
             new PlatformActorId(profile.ActorId), Place: null, Chips(profile.Disciplines.Select(d => d.Name)));
     }
 
+    // D52-X63p: the five chips of board SeekFormGeneral; any other discipline is picked from the catalogue by the page.
+    private static readonly string[] GeneralChips = ["Hatha", "Vinyasa", "Pilates", "Yin", "Stretch"];
+
+    public SeekFormTarget General() => new(
+        SeekTargetKind.General, Slug: string.Empty, Name: string.Empty, AreaLine: null, LogoRef: null, Space: null, Teacher: null, Place: null,
+        Chips(GeneralChips));
+
     public async Task<Guid> SendAsync(PlatformActorId student, SeekFormTarget target, SeekFormState state, CancellationToken cancellationToken)
     {
-        if (!state.IsComplete || state.Format is not { } format)
+        if (!state.IsCompleteFor(target.Kind) || state.Format is not { } format)
             throw new InvalidOperationException("relationships.seek_when_required");
 
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -84,7 +91,9 @@ internal sealed class SeekFormClient : ISeekFormClient
                 target.Space,
                 state.Discipline,
                 // Online is a format, not a place (board SeekFormGeneral): an online request names no city.
-                format == SessionFormat.Online ? null : target.Place,
+                format == SessionFormat.Online ? null
+                    : target.Kind != SeekTargetKind.General ? target.Place
+                    : state.City is { } city ? new SeekPlace(city, state.District) : null,
                 state.Level),
             cancellationToken).ConfigureAwait(false);
         return id.Value;
@@ -99,7 +108,9 @@ internal sealed class SeekFormClient : ISeekFormClient
             return null;
 
         return new SeekFormSent(
-            new SeekFormState(request.Discipline, request.Format, request.WhenDays, request.WhenParts, request.Level), request.ExpiresAtUtc);
+            new SeekFormState(
+                request.Discipline, request.Format, request.WhenDays, request.WhenParts, request.Level, request.PlaceCitySlug, request.PlaceDistrictSlug),
+            request.ExpiresAtUtc);
     }
 
     // «Запит надіслано» states the request back only under the link it was sent through: under another one the page would name
@@ -107,6 +118,7 @@ internal sealed class SeekFormClient : ISeekFormClient
     private static bool SentThrough(SessionInterestRequest request, SeekFormTarget target) => target.Kind switch
     {
         SeekTargetKind.Teacher => request.PractitionerId == target.Teacher,
+        SeekTargetKind.General => request.PractitionerId is null && request.StudioHintId is null,
         _ => request.PractitionerId is null && target.Space is { } space && request.StudioHintId == space.Value,
     };
 

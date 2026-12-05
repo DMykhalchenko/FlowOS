@@ -9932,6 +9932,27 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Seek.NotFound" xml:space="preserve">
     <value>This page does not exist.</value>
   </data>
+  <data name="Seek.TitleGeneral" xml:space="preserve">
+    <value>Which classes are you looking for?</value>
+  </data>
+  <data name="Seek.LedeGeneral" xml:space="preserve">
+    <value>Tell us what is missing near you. When such a class appears on FlowOS, we will write to you.</value>
+  </data>
+  <data name="Seek.OtherDiscipline" xml:space="preserve">
+    <value>Another discipline</value>
+  </data>
+  <data name="Seek.OtherCity" xml:space="preserve">
+    <value>Another city</value>
+  </data>
+  <data name="Seek.District" xml:space="preserve">
+    <value>District</value>
+  </data>
+  <data name="Seek.District.Any" xml:space="preserve">
+    <value>anywhere</value>
+  </data>
+  <data name="Seek.PrivacyGeneral" xml:space="preserve">
+    <value>Teachers and spaces see only how many people want such a class, not your name or phone. The request is valid for 30 days.</value>
+  </data>
   <data name="Seek.Title" xml:space="preserve">
     <value>Which classes would you like?</value>
   </data>

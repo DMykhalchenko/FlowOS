@@ -16,5 +16,13 @@ internal static class SeekRoutes
 
     public static string TeacherPath(string slug) => $"/p/{Uri.EscapeDataString(slug)}/{EscapedSegment}";
 
-    public static string PathOf(SeekTargetKind kind, string slug) => kind == SeekTargetKind.Teacher ? TeacherPath(slug) : SpacePath(slug);
+    /// <summary>The general form (board SeekFormGeneral, D52-X63p): no space and no teacher.</summary>
+    public static readonly string GeneralPath = "/" + EscapedSegment;
+
+    public static string PathOf(SeekTargetKind kind, string slug) => kind switch
+    {
+        SeekTargetKind.Teacher => TeacherPath(slug),
+        SeekTargetKind.General => GeneralPath,
+        _ => SpacePath(slug),
+    };
 }

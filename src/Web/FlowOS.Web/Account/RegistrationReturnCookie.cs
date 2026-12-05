@@ -13,7 +13,7 @@ internal static class RegistrationReturnCookie
     private const string CookiePath = "/account";
     private const string GiftPrefix = "/gift/";
     private static readonly TimeSpan Lifetime = TimeSpan.FromHours(1);
-    private static readonly string[] SeekKeys = ["what", "format", "days", "parts", "level", "send"];
+    private static readonly string[] SeekKeys = ["what", "format", "days", "parts", "level", "city", "district", "send"];
 
     internal static bool IsCarried(string? returnUrl)
     {
@@ -37,15 +37,17 @@ internal static class RegistrationReturnCookie
                && Guid.TryParseExact(plan, "D", out _);
     }
 
-    // /s/{slug}/шукаю or /p/{slug}/шукаю, the segment escaped as SeekRoutes writes it, with only the form's own keys after it and
+    // /шукаю, /s/{slug}/шукаю or /p/{slug}/шукаю, the segment escaped as SeekRoutes writes it, with only the form's own keys after it and
     // every value already escaped — so what is read back can only open that form with some chips chosen.
     private static bool IsSeekForm(string returnUrl)
     {
         var query = returnUrl.IndexOf('?', StringComparison.Ordinal);
         var segments = (query >= 0 ? returnUrl[..query] : returnUrl).Split('/');
-        if (segments is not ["", "s" or "p", { Length: > 0 } slug, var form]
-            || form != FlowOS.Web.Relationships.SeekRoutes.EscapedSegment
-            || !slug.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))
+        var general = segments is ["", var only] && only == FlowOS.Web.Relationships.SeekRoutes.EscapedSegment;
+        var addressed = segments is ["", "s" or "p", { Length: > 0 } slug, var form]
+            && form == FlowOS.Web.Relationships.SeekRoutes.EscapedSegment
+            && slug.All(c => char.IsAsciiLetterOrDigit(c) || c == '-');
+        if (!general && !addressed)
             return false;
 
         if (query < 0)
