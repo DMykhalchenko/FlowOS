@@ -31,6 +31,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Xunit;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
 using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
@@ -174,6 +175,8 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, ID
         Assert.True(booking.IsTrial);
         Assert.False(booking.IsDiscountedTrial);
         Assert.Null(booking.MembershipId);
+        Assert.Contains(_app.Logs.Snapshot(), l => l.Contains($"slot {_slotId}", StringComparison.Ordinal)
+            && l.Contains("payment way FirstFree, trial True (discounted False), membership False", StringComparison.Ordinal));
     }
 
     // #11911 — the same person books the same class a second time from a signed-out browser: the number now keys an account that
@@ -291,6 +294,9 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, ID
         Assert.Equal($"/s/{Slug}/book/{_slotId}?booked={booking.Id.Value}", response.Headers.Location!.OriginalString);
         Assert.False(booking.IsTrial);
         Assert.Null(booking.MembershipId);
+        // #12199 — «why did she pay the full price» is answered from this line.
+        Assert.Contains(_app.Logs.Snapshot(), l => l.Contains($"slot {_slotId}", StringComparison.Ordinal)
+            && l.Contains("payment way Single, trial False (discounted False), membership False", StringComparison.Ordinal));
     }
 
     // The same pick for a member: the membership they already hold covers the class, so they are never charged for what they already paid for.
@@ -536,9 +542,15 @@ internal sealed class FixedClock(DateTimeOffset now) : TimeProvider
 internal sealed class GuestDoorWayWebFactory(
     string connectionString, IPublicScheduleClient schedule, TimeProvider clock, CapturingSmsSender sms) : FlowOSWebFactory(connectionString)
 {
+    // #12199 — the door's log line of the chosen way; ILoggerFactory is replaced whole, as PaymentWebhookEndpointTests explains.
+    internal CapturedLogSink Logs { get; } = new();
+
     protected override void ConfigureContexts(IServiceCollection services)
     {
         RepointEveryRegisteredContext(services);
+
+        services.RemoveAll<ILoggerFactory>();
+        services.AddSingleton<ILoggerFactory>(new LoggerFactory([new CapturingLoggerProvider(Logs)]));
 
         services.RemoveAll<IPublicScheduleClient>();
         services.AddSingleton(schedule);
