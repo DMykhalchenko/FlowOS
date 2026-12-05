@@ -23,4 +23,16 @@ internal static class CodeStepCookieHttp
         request.Request.Headers.Cookie = setCookie[..setCookie.IndexOf(';', StringComparison.Ordinal)];
         return request;
     }
+
+    /// DEC-432 ruling B — the same, for the address a letter code went to (<see cref="CodeStepEmailCookie"/>).
+    public static HttpContext ForLetter(IServiceProvider services, string email, DateTimeOffset sentAt)
+    {
+        var request = new DefaultHttpContext { RequestServices = services };
+        var response = new DefaultHttpContext { RequestServices = services };
+        CodeStepEmailCookie.Store(response, services.GetRequiredService<IDataProtectionProvider>(), email, sentAt);
+
+        var setCookie = response.Response.Headers.SetCookie.ToString();
+        request.Request.Headers.Cookie = setCookie[..setCookie.IndexOf(';', StringComparison.Ordinal)];
+        return request;
+    }
 }

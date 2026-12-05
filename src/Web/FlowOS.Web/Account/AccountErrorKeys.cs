@@ -137,6 +137,8 @@ internal static class AccountErrorKeys
         // the only way back through the #4787 booking gate.
         ["email"] = "SecuritySettings.Status.EmailChanged",
         ["confirmation_sent"] = "SecuritySettings.Status.ConfirmationSent",
+        // DEC-432 ruling B (#12166) — an address added by a code in a letter to it: confirmed at once, no link sent, and not yet a way in.
+        ["email_added"] = "SecuritySettings.Status.EmailAdded",
     };
 
     internal static readonly IReadOnlyDictionary<string, string> SecuritySuccess = new Dictionary<string, string>(StringComparer.Ordinal)

@@ -1626,6 +1626,7 @@ builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerGateState>();
 builder.Services.AddScoped<FlowOS.Web.Admin.AdminDisciplineGateState>();
 builder.Services.AddScoped<IPasswordResetMailer, PasswordResetMailer>();
 builder.Services.AddScoped<IPhoneClaimMailer, PhoneClaimMailer>();
+builder.Services.AddScoped<IEmailAddCodeMailer, EmailAddCodeMailer>();
 builder.Services.AddScoped<IPhoneClaimService, PhoneClaimService>();
 builder.Services.AddScoped<IEmailConfirmationMailer, EmailConfirmationMailer>();
 

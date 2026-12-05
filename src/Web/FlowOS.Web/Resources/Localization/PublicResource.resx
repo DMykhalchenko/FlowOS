@@ -6610,6 +6610,37 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="SecuritySettings.EmailCodeWhy" xml:space="preserve">
     <value>There is no password — a code in SMS goes to the number of the account.</value>
   </data>
+  <data name="SecuritySettings.Status.EmailAdded" xml:space="preserve">
+    <value>Email confirmed. To sign in with it, set a password.</value>
+  </data>
+  <data name="SecuritySettings.EmailAddWhy" xml:space="preserve">
+    <value>Letters will come to this address. To sign in with it, set a password once it is confirmed.</value>
+  </data>
+  <data name="SecuritySettings.EmailField" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="SecuritySettings.EmailAddCodeHint" xml:space="preserve">
+    <value>We will send a confirmation code to this address.</value>
+  </data>
+  <data name="SecuritySettings.EmailLetterCodeTitle" xml:space="preserve">
+    <value>Code from the letter</value>
+  </data>
+  <data name="SecuritySettings.EmailLetterCodeSentTo" xml:space="preserve">
+    <value>sent to {0}</value>
+  </data>
+  <data name="SecuritySettings.EmailPasswordNotSet" xml:space="preserve">
+    <value>{0} · no password set</value>
+  </data>
+  <data name="Email.EmailAddCode.Subject" xml:space="preserve">
+    <value>Your FlowOS email confirmation code</value>
+  </data>
+  <data name="Email.EmailAddCode.Body" xml:space="preserve">
+    <value>Your code: {0}
+
+Enter it in FlowOS, under Settings → Security, to confirm this address. The code works for a few minutes.
+
+If you did not add this address, you can ignore this letter.</value>
+  </data>
   <data name="SecuritySettings.Status.EmailChangeSessionExpired" xml:space="preserve">
     <value>The time to confirm ran out — start the e-mail change again.</value>
   </data>
