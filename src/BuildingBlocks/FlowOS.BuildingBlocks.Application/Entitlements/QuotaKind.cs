@@ -12,4 +12,14 @@ public enum QuotaKind
     // How many online classes a subject may hold in a week, Monday to Sunday in the owner's zone (D17-Q1,
     // DEC-231: a WEEK, not a month). Scheduling counts its Online slots.
     OnlineClassesPerWeek = 1,
+
+    // How many online payments a payee may take in a calendar month in the owner's zone (D52-X66, #12216). Payments
+    // counts its own Completed online payments by the order's payee; a payment already started always completes.
+    OnlinePaymentsPerMonth = 2,
+
+    // How many products a space's shop may offer at once (D52-X66). The Shop counts its available products.
+    ShopProducts = 3,
+
+    // How many sites may embed a space's booking widget (D52-X66). Booking counts the widget's allowed origins.
+    WidgetSites = 4,
 }

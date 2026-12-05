@@ -36,6 +36,43 @@ public sealed class PlanQuotaQueryTests
         Assert.Equal(1, await query.LimitAsync(PlatformActorId.New(), QuotaKind.OnlineClassesPerWeek, CancellationToken.None));
     }
 
+    // D52-X66 (#12216) — Pro lifts limits instead of blocking features: 20 online payments a month, 3 shop products, 1 widget site.
+    [Theory]
+    [InlineData(QuotaKind.OnlinePaymentsPerMonth, 20)]
+    [InlineData(QuotaKind.ShopProducts, 3)]
+    [InlineData(QuotaKind.WidgetSites, 1)]
+    public async Task TheD52X66Kinds_HaveTheirRatifiedBaseLimit_ForAStudioAndAPractitioner(QuotaKind kind, int expected)
+    {
+        var query = Query(null);
+
+        Assert.Equal(expected, await query.LimitAsync(TenantId.New(), kind, CancellationToken.None));
+        Assert.Equal(expected, await query.LimitAsync(PlatformActorId.New(), kind, CancellationToken.None));
+        Assert.Equal(expected, query.NewStudioLimit(kind));
+    }
+
+    [Fact]
+    public async Task TheD52X66Kinds_AreLiftedByPro()
+    {
+        var tenant = TenantId.New();
+        var trial = Subscription.StartTrial(
+            SubscriptionSubject.Studio(tenant), SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-1), TimeSpan.FromDays(14));
+
+        var query = Query(trial);
+
+        Assert.Null(await query.LimitAsync(tenant, QuotaKind.OnlinePaymentsPerMonth, CancellationToken.None));
+        Assert.Null(await query.LimitAsync(tenant, QuotaKind.ShopProducts, CancellationToken.None));
+        Assert.Null(await query.LimitAsync(tenant, QuotaKind.WidgetSites, CancellationToken.None));
+    }
+
+    // QuotaKind is append-only (AGENTS.md): a value inserted before these would renumber them.
+    [Fact]
+    public void TheQuotaKinds_KeepTheirNumbers()
+    {
+        Assert.Equal(
+            [(QuotaKind.RentableHalls, 0), (QuotaKind.OnlineClassesPerWeek, 1), (QuotaKind.OnlinePaymentsPerMonth, 2), (QuotaKind.ShopProducts, 3), (QuotaKind.WidgetSites, 4)],
+            Enum.GetValues<QuotaKind>().Select(k => (k, (int)k)));
+    }
+
     // A subscription that grants Pro lifts the limit entirely: null, not a big number.
     [Fact]
     public async Task AStudioThatHasPro_HasNoLimit()
@@ -138,6 +175,9 @@ public sealed class PlanQuotaQueryTests
         {
             [$"{PlanQuotaOptions.SectionName}:FreeRentableHalls"] = "4",
             [$"{PlanQuotaOptions.SectionName}:FreeOnlineClassesPerWeek"] = "6",
+            [$"{PlanQuotaOptions.SectionName}:FreeOnlinePaymentsPerMonth"] = "25",
+            [$"{PlanQuotaOptions.SectionName}:FreeShopProducts"] = "5",
+            [$"{PlanQuotaOptions.SectionName}:FreeWidgetSites"] = "2",
         }).Build();
 
         using var provider = new ServiceCollection()
@@ -147,6 +187,7 @@ public sealed class PlanQuotaQueryTests
         var bound = provider.GetRequiredService<IOptions<PlanQuotaOptions>>().Value;
         Assert.Equal(4, bound.FreeRentableHalls);
         Assert.Equal(6, bound.FreeOnlineClassesPerWeek);
+        Assert.Equal((25, 5, 2), (bound.FreeOnlinePaymentsPerMonth, bound.FreeShopProducts, bound.FreeWidgetSites));
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

@@ -15,4 +15,14 @@ public sealed class PlanQuotaOptions
 
     // Online classes a subject without Pro may hold in a week (D17-Q1, DEC-231).
     public int FreeOnlineClassesPerWeek { get; set; } = 1;
+
+    // Online payments a payee without Pro may take in a calendar month (D52-X66: «20 на місяць»). The limit counts
+    // payments, never money: no share of a payment is ever taken (Art. II.3).
+    public int FreeOnlinePaymentsPerMonth { get; set; } = 20;
+
+    // Products a shop without Pro may offer at once (D52-X66).
+    public int FreeShopProducts { get; set; } = 3;
+
+    // Sites that may embed the booking widget of a space without Pro (D52-X66).
+    public int FreeWidgetSites { get; set; } = 1;
 }
