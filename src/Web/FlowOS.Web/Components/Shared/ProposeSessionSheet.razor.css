@@ -165,7 +165,7 @@
 }
 
 .pss-rows {
-    margin-top: 12px;
+    margin-top: 2px;
     border-top: 1px solid var(--line-soft);
 }
 
@@ -192,6 +192,55 @@
 
 .pss-when {
     padding-top: 8px;
+}
+
+.pss-when--chips {
+    padding: 14px 0 12px;
+}
+
+/* D52-X63o (4) — «Що» and «Де» are drawn as the «Кому» row: label 12, 2 px, value 16, 56 px, one line under it, no frame. */
+.pss-rows ::deep .op-field {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 56px;
+    margin: 0;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.pss-rows ::deep .op-label {
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+    line-height: 1.3;
+    color: var(--sumi-3);
+}
+
+.pss-rows ::deep .op-sheet-trigger {
+    min-height: 0;
+    height: auto;
+    margin-top: 2px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: 16px;
+}
+
+/* The time beside the day (flag off) keeps the picker's own line. */
+.pss-when-pair ::deep .op-field {
+    min-height: 0;
+    border-bottom: 0;
+}
+
+/* D52-X63o (4) — the title stays while the request's body scrolls under it. */
+.pss-body[data-step="request"] > .pss-title {
+    position: sticky;
+    top: -8px;
+    z-index: 2;
+    margin-top: -8px;
+    padding: 8px 0 10px;
+    background: var(--sticky-face);
 }
 
 .pss-when-pair {

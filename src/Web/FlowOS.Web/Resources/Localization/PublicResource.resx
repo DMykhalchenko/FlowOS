@@ -8987,7 +8987,7 @@ If you did not add this address, you can ignore this letter.</value>
     <value>Either</value>
   </data>
   <data name="SessionRequest.Send" xml:space="preserve">
-    <value>Send</value>
+    <value>Send the request</value>
   </data>
   <data name="SessionRequest.Sent" xml:space="preserve">
     <value>Request sent. Only {0} sees it.</value>
@@ -9900,7 +9900,13 @@ If you did not add this address, you can ignore this letter.</value>
     <value>Where · a hint</value>
   </data>
   <data name="SessionRequest.Note" xml:space="preserve">
-    <value>A few words to the teacher · optional</value>
+    <value>A few words to the teacher</value>
+  </data>
+  <data name="SessionRequest.NoteExample" xml:space="preserve">
+    <value>For example: my back hurts, I want it gentler</value>
+  </data>
+  <data name="SessionRequest.NoteLimit" xml:space="preserve">
+    <value>up to {0} characters</value>
   </data>
   <data name="Propose.Day" xml:space="preserve">
     <value>Day</value>
