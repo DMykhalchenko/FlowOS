@@ -448,15 +448,30 @@ public sealed class BookingPageTests : FlowOSTestContext
         await _sms.Received(1).SendAsync(Arg.Is<SmsMessage>(m => m.To == "+380671237001"), Arg.Any<CancellationToken>());
     }
 
-    // #7408 — a priced slot's guest form offers the payment WAY (DEC-240): three options, the honest full
-    // price («Разово») selected by default so nothing claims a trial the visitor has not asked for.
+    // #7408 — a priced slot's guest form offers the payment WAY (DEC-240): three options. #12199 — a visitor the first class is offered
+    // to has it selected, as every SpaceBook* board draws it: a newcomer who pays without touching the ways gets the first class.
     [Fact]
-    public async Task GuestForm_PricedSlot_OffersTheThreePaymentWays_DefaultingToSingle()
+    public void GuestForm_PricedSlot_OffersTheThreePaymentWays_WithTheFirstClassSelected()
     {
         var (cut, _) = RenderGuestForm();
-        Assert.Equal(3, cut.FindAll(".bk-pay-ways button[role=radio]").Count);
-        var selected = cut.Find(".bk-pay-ways button.is-selected");
-        Assert.Contains("Single", selected.TextContent, StringComparison.Ordinal);
+        var ways = cut.FindAll(".bk-pay-ways button[role=radio]");
+        Assert.Equal(3, ways.Count);
+        Assert.Equal(["true", "false", "false"], ways.Select(w => w.GetAttribute("aria-checked")));
+        Assert.Same(ways[0], ways.Single(w => w.ClassList.Contains("is-selected")));
+    }
+
+    // #12199 — the prod case: a discounted first class at a card-only space. Untouched, the sheet sends the first class and names its price.
+    [Fact]
+    public async Task GuestForm_DiscountedFirstClass_Untouched_SendsTheFirstClass_AtItsPrice()
+    {
+        var (cut, _) = RenderGuestForm(Policy(TrialPricingMode.Discounted, 30_000), payments: new ConnectedOptionalPayments(timing: PaymentTimingPolicy.Required));
+        Assert.Contains(PublicPriceDisplay.Format(30_000), cut.Find(".bk-guest-form .bk-confirm-btn").TextContent, StringComparison.Ordinal);
+
+        await SubmitPhoneAsync(cut, "+380671237104", "Ada");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("form[action='/public/book/register'] input[name=Code]")));
+        Assert.Equal(nameof(PaymentChoice.FirstFree),
+            cut.Find("form[action='/public/book/register'] input[name=PaymentWay]").GetAttribute("value"));
     }
 
     // #9365 — «безкоштовно» is a claim about the studio's policy: a studio that offers no first class has no such
@@ -653,11 +668,11 @@ public sealed class BookingPageTests : FlowOSTestContext
     public async Task GuestForm_ChosenWay_RidesToTheDoorAsAHiddenField_WithTheConsentLine()
     {
         var (cut, _) = RenderGuestForm();
-        await cut.FindAll(".bk-pay-ways button[role=radio]")[0].ClickAsync(new()); // «безкоштовно» = FirstFree, first
+        await cut.FindAll(".bk-pay-ways button[role=radio]")[1].ClickAsync(new()); // «Разово», picked away from the first class
         await SubmitPhoneAsync(cut, "+380671237103", "Ada");
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("form[action='/public/book/register'] input[name=Code]")));
-        Assert.Equal(nameof(PaymentChoice.FirstFree),
+        Assert.Equal(nameof(PaymentChoice.Single),
             cut.Find("form[action='/public/book/register'] input[name=PaymentWay]").GetAttribute("value"));
         Assert.Single(cut.FindAll("form[action='/public/book/register'] .bk-consent-line"));
     }

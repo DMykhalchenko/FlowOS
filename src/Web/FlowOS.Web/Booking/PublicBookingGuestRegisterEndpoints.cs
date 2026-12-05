@@ -304,6 +304,12 @@ public static class PublicBookingGuestRegisterEndpoints
                     }
             }
 
+            // #12199 — what the guest chose and what it resolved to, so «why did she pay the full price» is answered from the log.
+            // No phone, no name: the slot and the account id say whose booking it was.
+            logger.LogInformation(
+                "Guest booking on slot {SlotId} by {ActorId}: payment way {PaymentWay}, trial {TrialRequested} (discounted {TrialDiscounted}), membership {HasMembership}",
+                request.SlotId, actorId.Value, paymentWay?.ToString() ?? "auto", trialRequested, trialDiscounted, membershipId is not null);
+
             var suspended = await tenantStatus.GetStatusAsync(slot.TenantId, cancellationToken) == TenantStatus.Suspended;
             var bookerIsSlotInstructor = await isSlotInstructor.HandleAsync(
                 new IsActorSlotInstructorQuery(new ScheduleSlotId(request.SlotId), actorId), cancellationToken);
