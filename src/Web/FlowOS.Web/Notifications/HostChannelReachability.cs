@@ -5,7 +5,9 @@ using FlowOS.Modules.Messenger.Application;
 using FlowOS.Modules.Messenger.Application.Ports;
 using FlowOS.Modules.Messenger.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Telegram.Application.Queries;
+using FlowOS.Web.Telegram;
 
 namespace FlowOS.Web.Notifications;
 
@@ -45,6 +47,8 @@ public sealed class HostChannelReachability
     private readonly IMessengerPageConnectionRepository _messengerPages;
     private readonly IPlatformMessengerBindingRepository? _platformMessengerBindings;
     private readonly PlatformMessengerOptions? _platformMessengerOptions;
+    private readonly IPlatformTelegramBindingRepository? _platformTelegramBindings;
+    private readonly IPlatformTelegramBotSender? _platformTelegramBot;
 
     // The platform pair is optional so a caller that has no platform Page (a test, a host that never
     // configured one) keeps the studio-only answer it always had. In production DI supplies both.
@@ -53,13 +57,17 @@ public sealed class HostChannelReachability
         IMessengerIdentityBindingRepository messengerBindings,
         IMessengerPageConnectionRepository messengerPages,
         IPlatformMessengerBindingRepository? platformMessengerBindings = null,
-        PlatformMessengerOptions? platformMessengerOptions = null)
+        PlatformMessengerOptions? platformMessengerOptions = null,
+        IPlatformTelegramBindingRepository? platformTelegramBindings = null,
+        IPlatformTelegramBotSender? platformTelegramBot = null)
     {
         _telegramBindings = telegramBindings;
         _messengerBindings = messengerBindings;
         _messengerPages = messengerPages;
         _platformMessengerBindings = platformMessengerBindings;
         _platformMessengerOptions = platformMessengerOptions;
+        _platformTelegramBindings = platformTelegramBindings;
+        _platformTelegramBot = platformTelegramBot;
     }
 
     /// <summary>
@@ -87,9 +95,8 @@ public sealed class HostChannelReachability
         NotificationChannel channel, TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
         => channel switch
         {
-            NotificationChannel.Telegram => await NotificationRecipientReach
-                .DeliverableTelegramBindingAsync(tenantId, actorId, _telegramBindings, cancellationToken)
-                .ConfigureAwait(false) is not null,
+            NotificationChannel.Telegram => await CanReachOnTelegramAsync(tenantId, actorId, cancellationToken)
+                .ConfigureAwait(false),
 
             NotificationChannel.Messenger => await CanReachOnMessengerAsync(tenantId, actorId, cancellationToken)
                 .ConfigureAwait(false),
@@ -99,6 +106,24 @@ public sealed class HostChannelReachability
             // "yes" is a visible failed row, and of a wrong "no" is silence nobody can see.
             _ => true,
         };
+
+    // #12203 — the SAME two routes the dispatch worker tries, in its order: the studio's bot, then the person's own platform-bot chat.
+    private async Task<bool> CanReachOnTelegramAsync(
+        TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        if (await NotificationRecipientReach
+                .DeliverableTelegramBindingAsync(tenantId, actorId, _telegramBindings, cancellationToken)
+                .ConfigureAwait(false) is not null)
+        {
+            return true;
+        }
+
+        return _platformTelegramBindings is not null && _platformTelegramBot is not null
+            && await NotificationRecipientReach
+                .DeliverablePlatformTelegramChatAsync(
+                    actorId, _platformTelegramBindings, _platformTelegramBot.IsConfigured, cancellationToken)
+                .ConfigureAwait(false) is not null;
+    }
 
     private async Task<bool> CanReachOnMessengerAsync(
         TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
