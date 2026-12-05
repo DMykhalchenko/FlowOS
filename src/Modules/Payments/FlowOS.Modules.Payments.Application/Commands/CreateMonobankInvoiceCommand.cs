@@ -6,6 +6,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Quotas;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -40,11 +41,13 @@ public sealed class CreateMonobankInvoiceHandler
     private readonly IPaymentProviderCredentialResolver _credentialResolver;
     private readonly IPaymentProviderConnectionRepository _connections;
     private readonly IProEntitlementQuery _entitlements;
+    private readonly OnlinePaymentQuota? _onlineQuota;
 
     public CreateMonobankInvoiceHandler(
         IPaymentRepository repository, OrderProvisioner orders, IMonobankApiClient api,
         IPaymentProviderCredentialResolver credentialResolver,
-        IPaymentProviderConnectionRepository connections, IProEntitlementQuery entitlements)
+        IPaymentProviderConnectionRepository connections, IProEntitlementQuery entitlements,
+        OnlinePaymentQuota? onlineQuota = null)
     {
         _repository = repository;
         _orders = orders;
@@ -52,6 +55,7 @@ public sealed class CreateMonobankInvoiceHandler
         _credentialResolver = credentialResolver;
         _connections = connections;
         _entitlements = entitlements;
+        _onlineQuota = onlineQuota;
     }
 
     public async Task<MonobankInvoiceResult> HandleAsync(CreateMonobankInvoiceCommand command, CancellationToken cancellationToken)
@@ -62,8 +66,8 @@ public sealed class CreateMonobankInvoiceHandler
         // venue — the fallback EnsureAsync below provisions a first-time order under.
         var existingOrder = await _orders.FindAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
         var payee = existingOrder?.Payee ?? ConnectionOwner.Studio(command.TenantId);
-        if (existingOrder is null && !await IsProAsync(payee, cancellationToken).ConfigureAwait(false))
-            throw new InvalidOperationException(DomainErrorCodes.Platform.ProRequired);
+        if (await MustCheckOnlineChargeAsync(existingOrder, command.TenantId, cancellationToken).ConfigureAwait(false))
+            await EnsureNewOnlineOrderAllowedAsync(payee, cancellationToken).ConfigureAwait(false);
 
         var order = await _orders
             // #4544 — an order that already exists keeps the payee it was created with (the event's owner,
@@ -168,8 +172,34 @@ public sealed class CreateMonobankInvoiceHandler
 
     // The ORDER PAYEE's entitlement (DEC-094 rule 7), not the tenant's — a practitioner-owned connection
     // (DEC-095) has no tenant to read.
-    private Task<bool> IsProAsync(ConnectionOwner payee, CancellationToken cancellationToken) =>
-        payee.Kind == ConnectionOwnerKind.Studio
-            ? _entitlements.IsProAsync(new TenantId(payee.Id), cancellationToken)
-            : _entitlements.IsProAsync(new PlatformActorId(payee.Id), cancellationToken);
+    // D52-X66 / DEC-433 (#12216) — which charges are checked. Flag off: only a brand-new order (the Pro gate, unchanged). Flag on: every order that has
+    // no online attempt yet, so the limit holds for an order the outbox provisioned before anyone paid; an order with one is a started payment.
+    private async Task<bool> MustCheckOnlineChargeAsync(Order? existingOrder, TenantId tenant, CancellationToken cancellationToken)
+    {
+        if (existingOrder is null)
+            return true;
+
+        if (_onlineQuota is not { LimitsOn: true })
+            return false;
+
+        var attempts = await _repository.GetByOrderAsync(existingOrder.Id, tenant, cancellationToken).ConfigureAwait(false);
+        return !attempts.Any(OnlinePaymentQuota.IsOnlineAttempt);
+    }
+
+    // D52-X66 / DEC-433 (#12216) — the quota answers both ways: with Release.Platform.ProLimits off it is the Pro gate above, on it is the monthly
+    // online-payment limit. A handler built without one (the test doubles that predate it) keeps the Pro gate.
+    private async Task EnsureNewOnlineOrderAllowedAsync(ConnectionOwner payee, CancellationToken cancellationToken)
+    {
+        if (_onlineQuota is not null)
+        {
+            await _onlineQuota.EnsureNewOnlineOrderAllowedAsync(payee, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        var isPro = payee.Kind == ConnectionOwnerKind.Studio
+            ? await _entitlements.IsProAsync(new TenantId(payee.Id), cancellationToken).ConfigureAwait(false)
+            : await _entitlements.IsProAsync(new PlatformActorId(payee.Id), cancellationToken).ConfigureAwait(false);
+        if (!isPro)
+            throw new InvalidOperationException(DomainErrorCodes.Platform.ProRequired);
+    }
 }

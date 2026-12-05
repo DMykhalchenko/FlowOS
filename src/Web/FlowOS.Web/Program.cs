@@ -320,6 +320,8 @@ builder.Services.AddSingleton<FlowOS.Web.Scheduling.StudioTime>();
 builder.Services.AddSingleton<FlowOS.Modules.Scheduling.Application.Commands.IScheduleTimeZone>(sp => sp.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>());
 // #7335 / DEC-403 — the weeks of a streak are Monday to Sunday on the same studio clock.
 builder.Services.AddSingleton<FlowOS.Modules.Gamification.Application.Rewards.IStreakTimeZone>(sp => sp.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>());
+// D52-X66 / DEC-433 (#12216) — the months of the online-payment limit, in the same studio zone as the weeks of the online-class quota.
+builder.Services.AddSingleton<FlowOS.Modules.Payments.Application.Quotas.IPaymentsTimeZone>(sp => sp.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>());
 
 // #3537 — address suggestions are fetched by US now, not by the browser, so the geocoder call needs a
 // server-side HttpClient. A named/typed client rather than `new HttpClient()`: connection reuse matters
@@ -539,6 +541,7 @@ builder.Services.AddScoped<FlowOS.Web.Student.ITrustReflectionClient, FlowOS.Web
 builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
 // #12147 layer 3 — the «Шукаю» form (D52-X63): its reads and the one write, each in a scope of its own (ADR-0014).
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISeekFormClient, FlowOS.Web.Relationships.SeekFormClient>();
+builder.Services.AddScoped<FlowOS.Web.Relationships.IPublicDemandClient, FlowOS.Web.Relationships.PublicDemandClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IMySeekRequestsClient, FlowOS.Web.Relationships.MySeekRequestsClient>();
 // D52-V2a (#9982) — the teacher's own visibility checklist and their new bookings by first source.
 builder.Services.AddScoped<FlowOS.Web.Practitioner.ITeacherVisibilityClient, FlowOS.Web.Practitioner.TeacherVisibilityClient>();

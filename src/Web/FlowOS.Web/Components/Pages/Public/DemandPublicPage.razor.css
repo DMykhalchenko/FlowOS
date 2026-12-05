@@ -1,0 +1,227 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #12147 layer 14 — boards DemandPublic* (390) and DeskDemandPublic* (1440: one card of 1040 px, groups in three columns). */
+
+.dmd {
+    display: flex;
+    justify-content: center;
+    padding: 8px 20px 32px;
+    font-family: var(--sans);
+    color: var(--sumi);
+}
+
+.dmd-card {
+    width: 100%;
+    max-width: 560px;
+}
+
+.dmd-title {
+    margin: 6px 0 0;
+    font-family: var(--display);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.05;
+}
+
+.dmd-lede {
+    margin: 8px 0 0;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.dmd-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.dmd-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--line-soft);
+    border-radius: 19px;
+    background: var(--paper-2);
+    font-size: 15px;
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.dmd-chip.is-on {
+    border: 1.5px solid var(--take);
+    background: var(--take-lo);
+    font-weight: 600;
+    color: var(--take-ink);
+}
+
+.dmd-empty {
+    margin-top: 16px;
+    padding: 18px 16px;
+    border: 1px solid var(--line-soft);
+    border-radius: 20px;
+    background: var(--paper-2);
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.dmd-cities,
+.dmd-grid {
+    display: grid;
+    gap: 12px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dmd-city {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--line-soft);
+    border-radius: 20px;
+    background: var(--paper-2);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.dmd-group {
+    display: flex;
+    flex-direction: column;
+    padding: 16px 16px 14px;
+    border: 1px solid var(--line-soft);
+    border-radius: 20px;
+    background: var(--paper-2);
+}
+
+.dmd-group-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.dmd-what {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.dmd-count {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--sumi-2);
+    white-space: nowrap;
+}
+
+.dmd-line {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.dmd-group-foot {
+    display: flex;
+    align-items: center;
+    margin-top: auto;
+    padding-top: 12px;
+}
+
+.dmd-badge {
+    padding: 3px 8px;
+    border-radius: 10px;
+    background: var(--line-soft);
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.dmd-run {
+    margin-left: auto;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.dmd-teach {
+    margin-top: 22px;
+    padding: 18px;
+    border-radius: 20px;
+    background: var(--take-lo);
+}
+
+.dmd-teach-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.dmd-teach-text {
+    margin: 4px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.dmd-key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 50px;
+    margin-top: 12px;
+    border-radius: 25px;
+    background: var(--cta-fill);
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--cta-ink);
+    text-decoration: none;
+}
+
+.dmd-seek {
+    margin: 14px 0 0;
+    font-size: 13px;
+    text-align: center;
+    color: var(--sumi-2);
+}
+
+.dmd-seek a {
+    font-weight: 600;
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.dmd-chip:focus-visible,
+.dmd-city:focus-visible,
+.dmd-run:focus-visible,
+.dmd-key:focus-visible,
+.dmd-seek a:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+@media (min-width: 768px) {
+    .dmd {
+        padding-top: 40px;
+    }
+
+    .dmd-card {
+        max-width: 1040px;
+        padding: 32px 40px 36px;
+        border: 1px solid var(--line-soft);
+        border-radius: 28px;
+        background: var(--paper-1);
+    }
+}
+
+@media (min-width: 1024px) {
+    .dmd-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}

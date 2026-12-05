@@ -54,6 +54,8 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         ["BookingPage.razor"] = "→ /s/{slug}/classes (back to classes, rendered in every state)",
         // #12147 layer 3 — the «Шукаю» form hands on to the schedule it was opened beside, in the form and on «Запит надіслано» (SeekFormPageTests).
         ["SeekFormPage.razor"] = "→ /s/{slug}/classes (space) or /p/{slug} (teacher), in the form and after sending",
+        // #12147 layer 14 — «Попит» hands on to the request form and to «Почати викладати» in every state (PublicDemandWebTests).
+        ["DemandPublicPage.razor"] = "→ /шукаю (leave a request), /activate (start teaching)",
         ["MembershipPurchasePage.razor"] = "→ /s/{slug} (the studio's name, rendered in every state), /s/{slug}/classes (the next move after a settled purchase)",
     };
 

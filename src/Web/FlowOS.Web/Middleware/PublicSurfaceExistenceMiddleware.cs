@@ -72,6 +72,10 @@ internal sealed class PublicSurfaceExistenceMiddleware
     private static readonly Regex GeneralSeekRoute =
         new($@"^/{Regex.Escape(FlowOS.Web.Relationships.SeekRoutes.Segment)}/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    // #12147 layer 14 — the public «Попит» and its city pages, behind the same flag.
+    private static readonly Regex DemandRoute =
+        new($@"^/{Regex.Escape(FlowOS.Web.Relationships.SeekRoutes.DemandSegment)}(/(?<city>[^/]+))?/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     private static readonly Regex PractitionerSeekRoute =
         new($@"^/p/(?<slug>[^/]+)/{Regex.Escape(FlowOS.Web.Relationships.SeekRoutes.Segment)}/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -200,7 +204,8 @@ internal sealed class PublicSurfaceExistenceMiddleware
         }
 
         // The flag is read from the request's services: a test that builds this middleware without one reads it as off.
-        if (StudioSeekRoute.IsMatch(path) || PractitionerSeekRoute.IsMatch(path) || GeneralSeekRoute.IsMatch(path))
+        var demand = DemandRoute.Match(path);
+        if (demand.Success || StudioSeekRoute.IsMatch(path) || PractitionerSeekRoute.IsMatch(path) || GeneralSeekRoute.IsMatch(path))
         {
             var flags = context.RequestServices?.GetService(typeof(FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate))
                 as FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate;
@@ -208,6 +213,26 @@ internal sealed class PublicSurfaceExistenceMiddleware
             {
                 await PublicNotFoundResponse.WriteAsync(context, localizer).ConfigureAwait(false);
                 return;
+            }
+        }
+
+        // «Попит»: an unknown city is no page; a list or a city with no group answers its visitor and says «noindex, follow».
+        if (demand.Success && context.RequestServices?.GetService(typeof(FlowOS.Web.Relationships.IPublicDemandClient)) is FlowOS.Web.Relationships.IPublicDemandClient demandClient
+            && context.RequestServices.GetService(typeof(FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference)) is FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference cityReference)
+        {
+            var segment = demand.Groups["city"];
+            var place = segment.Success ? FlowOS.Web.Relationships.PublicDemandRules.PlaceOfSegment(segment.Value, cityReference) : null;
+            if (segment.Success && place is null)
+            {
+                await PublicNotFoundResponse.WriteAsync(context, localizer).ConfigureAwait(false);
+                return;
+            }
+
+            var groups = await demandClient.GetAsync(context.RequestAborted).ConfigureAwait(false);
+            if (!groups.Any(g => place is null || FlowOS.Web.Relationships.PublicDemandRules.PlaceOf(g) == place))
+            {
+                context.Response.Headers.TryAdd("X-Robots-Tag", FlowOS.Web.SEO.PublicPageIndexing.ThinDirective);
+                context.Items[FlowOS.Web.SEO.PublicPageIndexing.ThinItemKey] = true;
             }
         }
 

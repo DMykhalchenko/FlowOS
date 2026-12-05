@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Quotas;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -38,12 +39,13 @@ public sealed class GenerateLiqPayCheckoutHandler
     private readonly ILiqPaySignatureService _signature;
     private readonly IPaymentProviderCredentialResolver _credentialResolver;
     private readonly IProEntitlementQuery _entitlements;
+    private readonly OnlinePaymentQuota? _onlineQuota;
     private readonly ILogger<GenerateLiqPayCheckoutHandler> _logger;
 
     public GenerateLiqPayCheckoutHandler(
         IPaymentRepository repository, OrderProvisioner orders, ILiqPaySignatureService signature,
         IPaymentProviderCredentialResolver credentialResolver, IProEntitlementQuery entitlements,
-        ILogger<GenerateLiqPayCheckoutHandler> logger)
+        ILogger<GenerateLiqPayCheckoutHandler> logger, OnlinePaymentQuota? onlineQuota = null)
     {
         _repository = repository;
         _orders = orders;
@@ -51,6 +53,7 @@ public sealed class GenerateLiqPayCheckoutHandler
         _credentialResolver = credentialResolver;
         _entitlements = entitlements;
         _logger = logger;
+        _onlineQuota = onlineQuota;
     }
 
     public async Task<LiqPayCheckoutResult> HandleAsync(GenerateLiqPayCheckoutCommand command, CancellationToken cancellationToken)
@@ -76,8 +79,8 @@ public sealed class GenerateLiqPayCheckoutHandler
         // subject who lapsed, which is not what rule 3 asks for. LiqPay is an online-only rail by
         // construction (there is no LiqPay POS terminal), so no separate online/offline branch is needed
         // here the way ConnectAsync (#4337) needs one for PrivatBank's terminal.
-        if (existingOrder is null && !await IsProAsync(payee, cancellationToken).ConfigureAwait(false))
-            throw new InvalidOperationException(DomainErrorCodes.Platform.ProRequired);
+        if (await MustCheckOnlineChargeAsync(existingOrder, command.TenantId, cancellationToken).ConfigureAwait(false))
+            await EnsureNewOnlineOrderAllowedAsync(payee, cancellationToken).ConfigureAwait(false);
 
         var credential = await _credentialResolver.ResolveAsync(payee, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(credential.PublicKey))
@@ -181,8 +184,34 @@ public sealed class GenerateLiqPayCheckoutHandler
 
     // The ORDER PAYEE's entitlement (DEC-094 rule 7), not the tenant's — a practitioner-owned connection
     // (DEC-095) has no tenant to read.
-    private Task<bool> IsProAsync(ConnectionOwner payee, CancellationToken cancellationToken) =>
-        payee.Kind == ConnectionOwnerKind.Studio
-            ? _entitlements.IsProAsync(new TenantId(payee.Id), cancellationToken)
-            : _entitlements.IsProAsync(new PlatformActorId(payee.Id), cancellationToken);
+    // D52-X66 / DEC-433 (#12216) — which charges are checked. Flag off: only a brand-new order (the Pro gate, unchanged). Flag on: every order that has
+    // no online attempt yet, so the limit holds for an order the outbox provisioned before anyone paid; an order with one is a started payment.
+    private async Task<bool> MustCheckOnlineChargeAsync(Order? existingOrder, TenantId tenant, CancellationToken cancellationToken)
+    {
+        if (existingOrder is null)
+            return true;
+
+        if (_onlineQuota is not { LimitsOn: true })
+            return false;
+
+        var attempts = await _repository.GetByOrderAsync(existingOrder.Id, tenant, cancellationToken).ConfigureAwait(false);
+        return !attempts.Any(OnlinePaymentQuota.IsOnlineAttempt);
+    }
+
+    // D52-X66 / DEC-433 (#12216) — the quota answers both ways: with Release.Platform.ProLimits off it is the Pro gate above, on it is the monthly
+    // online-payment limit. A handler built without one (the test doubles that predate it) keeps the Pro gate.
+    private async Task EnsureNewOnlineOrderAllowedAsync(ConnectionOwner payee, CancellationToken cancellationToken)
+    {
+        if (_onlineQuota is not null)
+        {
+            await _onlineQuota.EnsureNewOnlineOrderAllowedAsync(payee, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        var isPro = payee.Kind == ConnectionOwnerKind.Studio
+            ? await _entitlements.IsProAsync(new TenantId(payee.Id), cancellationToken).ConfigureAwait(false)
+            : await _entitlements.IsProAsync(new PlatformActorId(payee.Id), cancellationToken).ConfigureAwait(false);
+        if (!isPro)
+            throw new InvalidOperationException(DomainErrorCodes.Platform.ProRequired);
+    }
 }

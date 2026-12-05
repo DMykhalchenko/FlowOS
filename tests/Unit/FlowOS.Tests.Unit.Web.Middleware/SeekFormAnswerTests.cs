@@ -94,6 +94,9 @@ public sealed class SeekFormAnswerTests
     [Theory]
     [InlineData(Form)]
     [InlineData("/p/maria/шукаю")]
+    [InlineData("/шукаю")]
+    [InlineData("/попит")]
+    [InlineData("/попит/київ")]
     public async Task WithTheFlagOff_TheFormIsA404(string path)
     {
         var (context, reached) = await Run(path, flagOn: false);

@@ -44,7 +44,7 @@ namespace FlowOS.Web.Scheduling;
 /// declined. When that day comes, this class is the seam to change — nothing else calls
 /// <c>ToLocalTime()</c> on a slot any more.</para>
 /// </summary>
-public sealed class StudioTime : IScheduleTimeZone, FlowOS.Modules.Gamification.Application.Rewards.IStreakTimeZone
+public sealed class StudioTime : IScheduleTimeZone, FlowOS.Modules.Gamification.Application.Rewards.IStreakTimeZone, FlowOS.Modules.Payments.Application.Quotas.IPaymentsTimeZone
 {
     /// <summary>
     /// Kyiv, because that is where the studios are. Overridable via <c>Scheduling:TimeZoneId</c>.
@@ -73,7 +73,7 @@ public sealed class StudioTime : IScheduleTimeZone, FlowOS.Modules.Gamification.
     public string Id => _zone.Id;
 
     /// <summary>#7341 — the zone the weeks of the online-class quota are drawn in; the studio's, like everything else on this clock. #7335 —
-    /// and the weeks of a streak (DEC-403).</summary>
+    /// and the weeks of a streak (DEC-403), and the months of the online-payment limit (DEC-433, #12216).</summary>
     public TimeZoneInfo Zone => _zone;
 
     /// <summary>

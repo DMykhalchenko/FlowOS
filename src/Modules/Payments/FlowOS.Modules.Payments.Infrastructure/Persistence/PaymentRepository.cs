@@ -95,6 +95,18 @@ public sealed class PaymentRepository : IPaymentRepository
                   select (long?)payment.AmountKopecks)
             .SumAsync(cancellationToken) ?? 0;
 
+    // D52-X66 — the same join as SumReceivedByPayeeInWindowAsync: a Payment row carries only a tenant, its order carries the payee. Fluent Join for the reason
+    // GetByPayeeInWindowAsync gives (`from` is a parameter here). CompletedAt is kept when a charge is refunded later, so the refunded charge still counts.
+    public Task<int> CountOnlineTakenByPayeeInWindowAsync(
+        ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => _db.Payments
+            .Join(_db.Orders, payment => payment.OrderId, order => order.Id, (payment, order) => new { payment, order })
+            .Where(x => x.order.Payee.Kind == payee.Kind && x.order.Payee.Id == payee.Id
+                     && x.payment.Kind == SettlementKind.Charge
+                     && (x.payment.Provider == PaymentProvider.Monobank || x.payment.Provider == PaymentProvider.LiqPay)
+                     && x.payment.CompletedAt >= from && x.payment.CompletedAt < to)
+            .CountAsync(cancellationToken);
+
     public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken cancellationToken)
     {
         var query = _db.Payments.Where(p => p.TenantId == tenantId);
