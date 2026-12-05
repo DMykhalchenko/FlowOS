@@ -80,6 +80,62 @@ public sealed class AccountIdentityTests
         Assert.Equal("Без імені", identity.NameOr("Без імені"));
     }
 
+    public static TheoryData<string, string?, string, string> Doors => new()
+    {
+        // kind, the profile name, the door name it builds from (empty = the door's own fallback), the studio address it gets
+        { "phone", null, "", "studio" },
+        { "email", null, "olena", "olena" },
+        { "telegram", null, "", "studio" },
+        { "telegram", "Ірина", "Ірина", "iryna" },
+    };
+
+    // #12190 layer 3 — the account doors (create a studio, the host wizard, the student and teacher facets, an invitation) build a default name
+    // and address from DoorName: the person's name, else a confirmed address's local part, else nothing — never «+380…» or «tg-…».
+    [Theory]
+    [MemberData(nameof(Doors))]
+    public void TheAccountDoors_BuildTheDefaultFromTheNameOrAConfirmedAddress_NeverFromTheKey(
+        string kind, string? profileName, string doorName, string slug)
+    {
+        var user = kind switch
+        {
+            "phone" => PhoneKeyed(),
+            "email" => FlowOSUser.CreateEmailKeyedUser(Address),
+            _ => FlowOSUser.CreateTelegramKeyedUser(TelegramId),
+        };
+        var identity = AccountIdentity.Of(user, profileName);
+
+        Assert.Equal(doorName, identity.DoorName ?? string.Empty);
+        Assert.Equal(slug, FlowOS.Web.Account.AccountEndpoints.BuildStudioSlug(identity.DoorName ?? string.Empty, identity.ConfirmedEmail ?? string.Empty));
+        Assert.DoesNotContain(user.UserName!.TrimStart('+'), slug, StringComparison.Ordinal);
+    }
+
+    // The label a passkey is saved under, shown by the OS picker: a confirmed contact, then the name, then «Без імені» — never the key.
+    [Theory]
+    [InlineData("phone", null, Phone)]
+    [InlineData("email", null, Address)]
+    [InlineData("telegram", "Ірина", "Ірина")]
+    [InlineData("telegram", null, "Без імені")]
+    public void APasskey_IsLabelledByAConfirmedContactOrTheName_NeverTheKey(string kind, string? profileName, string label)
+    {
+        var user = kind switch
+        {
+            "phone" => PhoneKeyed(),
+            "email" => FlowOSUser.CreateEmailKeyedUser(Address),
+            _ => FlowOSUser.CreateTelegramKeyedUser(TelegramId),
+        };
+
+        Assert.Equal(label, AccountIdentity.Of(user, profileName).LabelOr("Без імені"));
+    }
+
+    [Fact]
+    public void AnUnconfirmedAddress_GivesNoDoorName()
+    {
+        var user = PhoneKeyed(confirmed: false);
+        user.Email = Address;
+
+        Assert.Null(AccountIdentity.Of(user, null).DoorName);
+    }
+
     [Fact]
     public async Task TheReader_NamesTheAccountByItsStudentProfile_ThenItsPractitionerProfile()
     {

@@ -39,6 +39,7 @@ internal static class InvitationEndpoints
         AcceptClientInvitationHandler accept,
         InvitationLandingResolver landings,
         TeacherInvitationRateLimiter rateLimiter,
+        Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource> shared,
         CancellationToken ct)
     {
         // #6663 — before any token lookup: a refused source learns nothing about whether a token exists.
@@ -61,8 +62,8 @@ internal static class InvitationEndpoints
                     // #6666 — the register path activates the Student facet before accepting (#6652); an account
                     // that reaches this line signed in may hold none (a teacher-only or legacy account), and the
                     // edge would otherwise open for a person with no StudentProfile. Idempotent.
-                    var email = user.Email ?? user.UserName ?? string.Empty;
-                    var displayName = email.Contains('@') ? email[..email.IndexOf('@')] : email;
+                    // #12190 — the person's name or a confirmed address, never the key; with neither, «Без імені».
+                    var displayName = AccountIdentity.Of(user, displayName: null).DoorName ?? shared["Account.Unnamed"];
                     await AccountEndpoints.ProvisionStudentForNewUserAsync(user, displayName, userManager, roleManager, activateStudent, ct);
                     await teacherInvitations.AcceptAsync(token, PlatformActorId.From(user.Id), ct);
                     break;

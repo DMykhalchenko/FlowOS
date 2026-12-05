@@ -407,6 +407,8 @@ public abstract class FlowOSTestContext : BunitContext
         // Same default-unavailable shape as the two rows above: no platform bot is configured in a
         // component test, which is also the state of every stand until an operator sets a token.
         Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient, NullPlatformTelegramVerificationClient>();
+        // #12190 — a reader that knows no account; a test that needs one registers its own.
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Account.IAccountIdentityReader>());
 
         // FeedPage injects IPractitionerScheduleClient for the «Простори» claim action (#2322); register
         // a no-op stub so any test rendering FeedPage doesn't need the full Scheduling client chain.
