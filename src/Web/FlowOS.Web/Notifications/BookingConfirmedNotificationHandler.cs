@@ -225,7 +225,8 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
             return;
         }
 
-        var address = _users is null ? null : (await _users.FindByIdAsync(actorId.Value.ToString()).ConfigureAwait(false))?.Email;
+        // #12190 (owner 05.12) — the account's CONFIRMED address only: an address typed and never confirmed gets no letter.
+        var address = _users is null ? null : await AccountEmail.ConfirmedAsync(_users, actorId.Value).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(address))
         {
             _logger.LogInformation("Booking {BookingId} of a person whose account has no e-mail: nothing to send.", payload.BookingId.Value);
