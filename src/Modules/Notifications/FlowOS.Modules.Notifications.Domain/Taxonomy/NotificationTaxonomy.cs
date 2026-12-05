@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+
 namespace FlowOS.Modules.Notifications.Domain.Taxonomy;
 
 // The single source of truth mapping each notification TemplateKey to its NotificationClassification
@@ -147,6 +149,9 @@ public static class NotificationTaxonomy
         // Operational at Normal urgency — the same classification as the request it answers, directly above.
         ["interest.acknowledged"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // D52-X63q — a class matching your own «Шукаю» request: news you asked for, mutable.
+        ["seek.match"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // #6777 — a student recommends a studio to you (or a practitioner to your studio). A third party's
         // suggestion that grants nothing and asks for nothing by a deadline, so Operational (opt-out-able) at Normal
         // urgency — the same classification as interest.requested directly above, which it follows in shape.
@@ -293,6 +298,14 @@ public static class NotificationTaxonomy
     public static IReadOnlyCollection<string> RegisteredKeys { get; } = Catalog.Keys.ToArray();
 
     public static bool IsRegistered(string templateKey) => Catalog.ContainsKey(templateKey);
+
+    // D52-X63r (owner 05.12) — the one exception to DEC-336: the «Шукаю» match e-mail is on until the person switches the row
+    // «Заняття, які ви шукали» off; the person asked for exactly this letter by leaving the request.
+    public static bool IsEmailOnByDefault(string templateKey) => templateKey is "seek.match";
+
+    /// <summary>Whether a channel is off until the person switches it on: asked by the delivery gate and by the settings screen, so they cannot disagree.</summary>
+    public static bool IsOffByDefault(string templateKey, NotificationChannel channel) =>
+        Classify(templateKey).IsOffByDefaultOn(channel) && !(channel is NotificationChannel.Email && IsEmailOnByDefault(templateKey));
 
     // Every key resolves: a registered key to its explicit classification, any other to the safe
     // Operational/Normal default.

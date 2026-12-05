@@ -1028,7 +1028,7 @@ else
     private bool GetEnabled(string type, NotificationChannel channel) =>
         _enabled.TryGetValue((type, channel), out var value)
             ? value
-            : !NotificationTaxonomy.Classify(type).IsOffByDefaultOn(channel);
+            : !NotificationTaxonomy.IsOffByDefault(type, channel);
 
     private bool IsActive(NotificationTypeOption type, NotificationChannel channel) =>
         IsChannelConnected(channel) && GetEnabled(type.Key, channel);

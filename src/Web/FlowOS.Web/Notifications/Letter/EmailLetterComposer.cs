@@ -179,12 +179,25 @@ internal sealed class EmailLetterComposer : IEmailLetterComposer
         }
 
         var facts = FactRows(templateKey, mood, parameters);
+        var eyebrow = Eyebrow(mood);
+        EmailLetterLink? footerAction = null;
+        if (templateKey == SeekMatchNotificationHandler.TemplateKey)
+        {
+            // Board SeekMatchEmail: what was searched as the eyebrow, the request's term under the button, «Закрити запит» in the footer.
+            eyebrow = parameters?.GetValueOrDefault("Searched") is { } searched
+                ? $"{Localized("Email.seek.match.Eyebrow")} · {searched}"
+                : Localized("Email.seek.match.Eyebrow");
+            postscript = parameters?.GetValueOrDefault("ValidUntil") is { } until
+                ? Localized("Email.seek.match.Postscript").Replace("{ValidUntil}", until, StringComparison.Ordinal)
+                : null;
+            footerAction = new EmailLetterLink(Localized("Email.seek.match.Close"), baseUrl + FlowOS.Web.Relationships.SeekRoutes.MyRequestsPath);
+        }
         var cta = ResolveCallToAction(templateKey, mood, parameters, baseUrl, absoluteLink, callToActionText);
 
         return EmailLetterRenderer.Render(new EmailLetterContent(
             mood,
             Language,
-            Eyebrow(mood),
+            eyebrow,
             // From the CLEANED prose, not the raw body. КЛЮЧ strips the raw-URL line, and computing the
             // preview before that let the reset link bleed into it: Email.ConfirmEmail.Body's first line is
             // 88 characters, so a 90-character window ended "… recover your account: h…" — the inbox
@@ -203,7 +216,8 @@ internal sealed class EmailLetterComposer : IEmailLetterComposer
             FooterReason(templateKey),
             FooterRequisites,
             PrivacyPolicy(baseUrl),
-            OptOut(templateKey, baseUrl)));
+            OptOut(templateKey, baseUrl),
+            footerAction));
     }
 
     public string? ComposeDigest(string subject, string header, IReadOnlyList<EmailLetterDigestItem> items)
