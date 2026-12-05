@@ -88,6 +88,11 @@ public sealed class BookingPaymentMarkClient : IBookingPaymentMarkClient
             : (BookingPaymentMark.Paid, received, 0);
     }
 
+    // #12188 layer 4 (review of #12205) — what a seat with nothing settled still owes, as «Прийняти оплату» will take it: the order's outstanding sum, never the slot's list price (a first-visit price,
+    // a promo or any per-booking price makes the two differ). 0 for a seat that is not awaiting payment; a part-paid seat says its rest through ResolveSeat's OwedKopecks.
+    internal static long SeatDue(PaymentStatusView status)
+        => Resolve(status) == BookingPaymentMark.AwaitingPayment ? Math.Max(0, status.OutstandingKopecks ?? status.OrderAmountDueKopecks ?? 0) : 0;
+
     // #5622 owner ruling — четыре состояния: Оплачено / Очікує оплату / Абонемент (handled above,
     // before this is reached) / Повернено; a free class (no order, nothing ever owed) gets no mark.
     // internal, not private — FlowOS.Tests.Component exercises the mapping directly (InternalsVisibleTo).

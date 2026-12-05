@@ -480,12 +480,13 @@
         _ => Localizer["EventOwner.RowActions.CancelSeat"].Value,
     };
 
-    // Board EventDesk «Відмітити оплату на місці · 300 ₴ · готівка або термінал» — a confirmed seat with nothing paid, or part paid: the rest it owes, else the class price. Null when there is nothing to take.
-    private long? OwesForSeat(ClassRosterRow row) => row switch
+    // Board EventDesk «Відмітити оплату на місці · 300 ₴ · готівка або термінал» — a confirmed seat that owes on its order: the rest of a part-paid seat, else the order's due — the sum «Прийняти оплату»
+    // takes, never the list price (review of #12205: a first-visit price differs). Null when the order names nothing to take.
+    private static long? OwesForSeat(ClassRosterRow row) => row switch
     {
         { Status: not "Confirmed" } => null,
         { OwedKopecks: > 0 } => row.OwedKopecks,
-        { Payment: BookingPaymentMark.AwaitingPayment or BookingPaymentMark.None } when PriceKopecks is > 0 => PriceKopecks.Value,
+        { Payment: BookingPaymentMark.AwaitingPayment, DueKopecks: > 0 } => row.DueKopecks,
         _ => null,
     };
 

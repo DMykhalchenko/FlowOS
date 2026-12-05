@@ -9647,7 +9647,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         role, 12, 2, 1, 1, 0, 0, 30000,
         [
             new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Ірина Шевчук", true, "Confirmed", "після травми коліна", FlowOS.Web.Components.Shared.BookingPaymentMark.Paid, null, 30000),
-            new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Тетяна Гнатюк", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.AwaitingPayment, null),
+            new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Тетяна Гнатюк", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.AwaitingPayment, null, DueKopecks: 30000),
         ],
         [new FlowOS.Web.Booking.ClassRosterQueueRow(1, Guid.NewGuid(), "Ольга Мельник")]);
 

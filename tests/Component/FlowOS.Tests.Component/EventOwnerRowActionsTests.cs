@@ -18,7 +18,11 @@ public sealed class EventOwnerRowActionsTests : FlowOSTestContext
 
     private static readonly ClassRosterRow Typed = new(Guid.NewGuid(), Guid.NewGuid(), "Анна Мороз", false, "Confirmed", null, BookingPaymentMark.Membership, null);
 
-    private static readonly ClassRosterRow Unpaid = new(Guid.NewGuid(), Guid.NewGuid(), "Тетяна Гнатюк", false, "Confirmed", null, BookingPaymentMark.AwaitingPayment, null);
+    // Her order owes 150 ₴ on a 300 ₴ class (a first-visit price): the menu must name the order's sum, the one «Прийняти оплату» takes (review of #12205).
+    private static readonly ClassRosterRow Unpaid = new(Guid.NewGuid(), Guid.NewGuid(), "Тетяна Гнатюк", false, "Confirmed", null, BookingPaymentMark.AwaitingPayment, null, DueKopecks: 15000);
+
+    // An order that names no sum yet (its event not drained): nothing the menu could promise.
+    private static readonly ClassRosterRow NoDue = new(Guid.NewGuid(), Guid.NewGuid(), "Олег П.", false, "Confirmed", null, BookingPaymentMark.AwaitingPayment, null);
 
     private static readonly ClassRosterRow PartPaid = new(Guid.NewGuid(), Guid.NewGuid(), "Леся Коваленко", false, "Confirmed", null, BookingPaymentMark.AwaitingPayment, null, PaidKopecks: 10000, OwedKopecks: 20000);
 
@@ -187,9 +191,10 @@ public sealed class EventOwnerRowActionsTests : FlowOSTestContext
         Assert.Contains("Ірина Шевчук", cut.Find("[data-testid=eov-row-open]").TextContent);
     }
 
-    // #12188 layer 4 (D52-X65 item 6; board EventDesk) — the menu of an unpaid seat holds «Відмітити оплату на місці · 300 ₴ · готівка або термінал» between the call and the cancel; pressing it sends that row and closes the menu.
+    // #12188 layer 4 (D52-X65 item 6; board EventDesk) — the menu of an unpaid seat holds «Відмітити оплату на місці · <the order's sum> · готівка або термінал» between the call and the cancel,
+    // never the class price; pressing it sends that row and closes the menu.
     [Fact]
-    public void TheDeskMenuOfAnUnpaidSeat_MarksItPaidOnTheSpot_WithThePrice()
+    public void TheDeskMenuOfAnUnpaidSeat_MarksItPaidOnTheSpot_WithWhatItsOrderOwes()
     {
         var cut = Draw(new ClassRosterContact("+380671112233", false, null), rows: [Iryna, Unpaid]);
 
@@ -197,7 +202,7 @@ public sealed class EventOwnerRowActionsTests : FlowOSTestContext
 
         var items = cut.FindAll(".eov-acts--menu .eov-act").Select(e => e.GetAttribute("data-testid")).ToList();
         Assert.Equal(["eov-act-call", "eov-act-pay", "eov-act-cancel"], items);
-        Assert.Contains("300 ₴ · cash or terminal", cut.Find("[data-testid=eov-act-pay]").TextContent.Replace(" ", " "));
+        Assert.Contains("150 ₴ · cash or terminal", cut.Find("[data-testid=eov-act-pay]").TextContent.Replace(" ", " "));
 
         cut.Find("[data-testid=eov-act-pay]").Click();
 
@@ -216,22 +221,23 @@ public sealed class EventOwnerRowActionsTests : FlowOSTestContext
         Assert.Contains("200 ₴ · cash or terminal", cut.Find("[data-testid=eov-act-pay]").TextContent.Replace(" ", " "));
     }
 
-    // A paid seat and a membership seat owe nothing; the phone sheet (EventStudentActions) draws no pay row at all.
+    // A paid seat and a membership seat owe nothing, an order that names no sum promises none; the phone sheet (EventStudentActions) draws no pay row at all.
     [Fact]
     public void NothingToTake_OrThePhoneSheet_OffersNoPay()
     {
-        var cut = Draw(null, rows: [Iryna, Typed, Unpaid]);
+        var cut = Draw(null, rows: [Iryna, Typed, NoDue]);
 
-        cut.FindAll("[data-testid=eov-more-key]")[0].Click();
-        Assert.Single(cut.FindAll("[data-testid=eov-acts]"));
-        Assert.Empty(cut.FindAll("[data-testid=eov-act-pay]"));
-        cut.FindAll("[data-testid=eov-more-key]")[1].Click();
-        Assert.Single(cut.FindAll("[data-testid=eov-acts]"));
-        Assert.Empty(cut.FindAll("[data-testid=eov-act-pay]"));
+        for (var i = 0; i < 3; i++)
+        {
+            cut.FindAll("[data-testid=eov-more-key]")[i].Click();
+            Assert.Single(cut.FindAll("[data-testid=eov-acts]"));
+            Assert.Empty(cut.FindAll("[data-testid=eov-act-pay]"));
+        }
 
-        cut.FindAll("[data-testid=eov-row-open]")[2].Click();
+        var phone = Draw(null, rows: [Unpaid]);
+        phone.Find("[data-testid=eov-row-open]").Click();
 
-        Assert.Single(cut.FindAll("[data-testid=eov-acts]"));
-        Assert.Empty(cut.FindAll("[data-testid=eov-act-pay]"));
+        Assert.Single(phone.FindAll("[data-testid=eov-acts]"));
+        Assert.Empty(phone.FindAll("[data-testid=eov-act-pay]"));
     }
 }
