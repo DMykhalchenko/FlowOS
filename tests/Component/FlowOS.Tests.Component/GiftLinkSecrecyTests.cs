@@ -89,6 +89,7 @@ public sealed class GiftLinkSecrecyTests
     [InlineData("/s/breath/%D1%88%D1%83%D0%BA%D0%B0%D1%8E", true)]
     [InlineData("/s/breath/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?next=/me&send=1", false)]
     [InlineData("/s/breath/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?send=//evil.example", false)]
+    [InlineData("/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?city=kyiv&district=podil&send=1", true)]
     [InlineData("/s/breath/шукаю?send=1", false)]
     [InlineData("/x/breath/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?send=1", false)]
     [InlineData("//s/breath/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?send=1", false)]

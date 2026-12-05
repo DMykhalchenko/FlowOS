@@ -99,6 +99,20 @@ untouched — the manual admin path stays open as the fallback whenever assembly
 complete, exactly as it was before #4619 shipped. `DataExportLinkConsumed` is still raised on every
 download and still recorded as the access audit trail; it is simply not the completion trigger.
 
+**The in-app card is the handover every account gets; e-mail is the extra (#12191, DEC-432).** The
+export-ready message goes on two channels: an in-app card to every account, whatever its key (phone,
+Telegram, e-mail), and the letter with the tokenised link only to a **confirmed** address (#12190). An
+in-app card has no transport — its row is created already Sent and raises no `NotificationSent` — so the
+row being written *is* the acceptance, and `BeginDataExportPackageAssemblyHandler` records the package
+delivered as soon as the card is accepted. The ruling above is unchanged: completion still follows a sent
+message, never the person opening it. A letter that is later rejected, or that had no address, then lands
+`Fail` on a Delivered package, which is a no-op; only where the card's delivery could not be recorded do
+the e-mail verdicts still decide. The card opens «Приватність» (`/settings?active=privacy`) and carries
+no token, because it is followed through the Blazor router; the file is taken there signed in, at
+`GET /me/privacy/export/{packageId}/download` — the requesting actor only (anyone else gets the same flat
+404 as a wrong token), inside the link's seven days, with no use budget, since the caller is
+authenticated. That download records a delivery only where none was recorded yet.
+
 **The manual admin path is the exception path, not a parallel one.** The operator queue at
 `/platform/privacy-requests` (`docs/ui/pages/platform/privacy-requests/spec.md`) is unchanged by
 #4619 — it is where a request lands whenever the automated path fails to complete it, and `#4533`'s

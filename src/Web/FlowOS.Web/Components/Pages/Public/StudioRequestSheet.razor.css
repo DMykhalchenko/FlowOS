@@ -26,6 +26,13 @@
     margin-top: 14px;
 }
 
+/* D52-X63o (4) — «Що» keeps the same 56 px row as «Кому». */
+.srs-what ::deep .lf {
+    min-height: 56px;
+    margin: 0;
+    padding-top: 12px;
+}
+
 .srs-format {
     display: flex;
 }

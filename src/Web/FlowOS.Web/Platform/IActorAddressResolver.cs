@@ -16,7 +16,7 @@ namespace FlowOS.Web.Platform;
 /// </remarks>
 public interface IActorAddressResolver
 {
-    /// <summary>Null when no account holds this id, or it has no address.</summary>
+    /// <summary>Null when no account holds this id, or it has no CONFIRMED address (#12190: nothing is written to one typed and never confirmed).</summary>
     Task<string?> ResolveEmailAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 
     /// <summary>
@@ -37,8 +37,7 @@ internal sealed class IdentityActorAddressResolver : IActorAddressResolver
     public async Task<string?> ResolveEmailAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
         // Cross-module rule: only a Web class reads Identity (see IdentityTenantHostResolver, #3142).
-        var user = await _users.FindByIdAsync(actorId.Value.ToString()).ConfigureAwait(false);
-        return string.IsNullOrWhiteSpace(user?.Email) ? null : user.Email;
+        return await FlowOS.Web.Notifications.AccountEmail.ConfirmedAsync(_users, actorId.Value).ConfigureAwait(false);
     }
 
     public async Task<ActorAccount?> FindLiveAccountAsync(PlatformActorId actorId, CancellationToken cancellationToken)

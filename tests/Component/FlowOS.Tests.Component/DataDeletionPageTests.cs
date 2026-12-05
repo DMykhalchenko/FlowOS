@@ -254,6 +254,9 @@ public sealed class DataDeletionPageTests : FlowOSTestContext
         public Task<PrivacyRequestStatusDto?> FindRequestByIdAsync(Guid requestId, CancellationToken ct)
             => Task.FromResult(status);
 
+        public Task<MyDataExportDto?> GetMyDataExportAsync(Guid actorId, CancellationToken ct)
+            => Task.FromResult<MyDataExportDto?>(null);
+
         public IReadOnlyList<PrivacyRequestDto> Mine { get; set; } = [];
         public List<Guid> Cancelled { get; } = [];
         public PrivacyRequestResult CancelResult { get; set; } = PrivacyRequestResult.Ok();

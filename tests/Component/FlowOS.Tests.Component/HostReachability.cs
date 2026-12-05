@@ -4,9 +4,11 @@ using FlowOS.Modules.Messenger.Application.Ports;
 using FlowOS.Modules.Messenger.Application.Queries;
 using FlowOS.Modules.Messenger.Domain.Entities;
 using FlowOS.Modules.Messenger.Domain.ValueObjects;
+using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Modules.Telegram.Domain.Entities;
 using FlowOS.Web.Notifications;
+using FlowOS.Web.Telegram;
 using NSubstitute;
 
 namespace FlowOS.Tests.Component;
@@ -20,7 +22,7 @@ namespace FlowOS.Tests.Component;
 internal static class HostReachability
 {
     public static HostChannelReachability For(
-        PlatformActorId? actorId, bool telegramBound, bool messengerBound = false)
+        PlatformActorId? actorId, bool telegramBound, bool messengerBound = false, PlatformActorId? platformTelegramActor = null)
     {
         var telegram = Substitute.For<ITelegramIdentityBindingRepository>();
         telegram
@@ -51,7 +53,19 @@ internal static class HostReachability
                         TenantId.New(), pageId, MessengerSurface.Facebook, "token", DateTimeOffset.UtcNow)
                     : null));
 
-        return new HostChannelReachability(telegram, messengerBindings, pages);
+        // #12203 — the person's own platform-bot binding, the Telegram they signed in with.
+        var platformTelegram = Substitute.For<IPlatformTelegramBindingRepository>();
+        platformTelegram
+            .ListActiveByActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult<IReadOnlyList<PlatformTelegramBinding>>(
+                platformTelegramActor is { } bound && call.ArgAt<PlatformActorId>(0) == bound
+                    ? [PlatformTelegramBinding.IssueActiveForMerge(bound, telegramUserId: 555, telegramChatId: 777, new DateTimeOffset(2026, 12, 5, 9, 0, 0, TimeSpan.Zero))]
+                    : []));
+        var bot = Substitute.For<IPlatformTelegramBotSender>();
+        bot.IsConfigured.Returns(true);
+
+        return new HostChannelReachability(
+            telegram, messengerBindings, pages, platformTelegramBindings: platformTelegram, platformTelegramBot: bot);
     }
 
     private static MessengerIdentityBinding ABoundMessengerBinding(MetaPageId pageId, PlatformActorId actorId)

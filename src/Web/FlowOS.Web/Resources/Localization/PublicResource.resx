@@ -2738,15 +2738,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Calendar.FindClass" xml:space="preserve">
     <value>Find a class</value>
   </data>
-  <data name="Calendar.Propose" xml:space="preserve">
-    <value>Propose a session</value>
-  </data>
-  <data name="Calendar.ProposePractitioner" xml:space="preserve">
-    <value>Practitioner</value>
-  </data>
-  <data name="Calendar.ProposeNoFollowed" xml:space="preserve">
-    <value>Add a practitioner to your favorites first, then you can propose a time to them.</value>
-  </data>
   <data name="TenantUnavailable.PageTitle" xml:space="preserve">
     <value>Studio Unavailable</value>
   </data>
@@ -8996,7 +8987,7 @@ If you did not add this address, you can ignore this letter.</value>
     <value>Either</value>
   </data>
   <data name="SessionRequest.Send" xml:space="preserve">
-    <value>Send</value>
+    <value>Send the request</value>
   </data>
   <data name="SessionRequest.Sent" xml:space="preserve">
     <value>Request sent. Only {0} sees it.</value>
@@ -9908,6 +9899,15 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Propose.Where" xml:space="preserve">
     <value>Where · a hint</value>
   </data>
+  <data name="SessionRequest.Note" xml:space="preserve">
+    <value>A few words to the teacher</value>
+  </data>
+  <data name="SessionRequest.NoteExample" xml:space="preserve">
+    <value>For example: my back hurts, I want it gentler</value>
+  </data>
+  <data name="SessionRequest.NoteLimit" xml:space="preserve">
+    <value>up to {0} characters</value>
+  </data>
   <data name="Propose.Day" xml:space="preserve">
     <value>Day</value>
   </data>
@@ -9931,6 +9931,27 @@ If you did not add this address, you can ignore this letter.</value>
   </data>
   <data name="Seek.NotFound" xml:space="preserve">
     <value>This page does not exist.</value>
+  </data>
+  <data name="Seek.TitleGeneral" xml:space="preserve">
+    <value>Which classes are you looking for?</value>
+  </data>
+  <data name="Seek.LedeGeneral" xml:space="preserve">
+    <value>Tell us what is missing near you. When such a class appears on FlowOS, we will write to you.</value>
+  </data>
+  <data name="Seek.OtherDiscipline" xml:space="preserve">
+    <value>Another discipline</value>
+  </data>
+  <data name="Seek.OtherCity" xml:space="preserve">
+    <value>Another city</value>
+  </data>
+  <data name="Seek.District" xml:space="preserve">
+    <value>District</value>
+  </data>
+  <data name="Seek.District.Any" xml:space="preserve">
+    <value>anywhere</value>
+  </data>
+  <data name="Seek.PrivacyGeneral" xml:space="preserve">
+    <value>Teachers and spaces see only how many people want such a class, not your name or phone. The request is valid for 30 days.</value>
   </data>
   <data name="Seek.Title" xml:space="preserve">
     <value>Which classes would you like?</value>

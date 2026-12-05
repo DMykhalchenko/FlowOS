@@ -88,6 +88,7 @@ public sealed class SitemapCoverageTests
         // search result for it would expose an invitation; every state of it is meant to be reached only by link.
         ["/invite/{Token}"] = "a personal invitation link, reachable only by the person it was sent to",
         // #12147 layer 3 — a request form behind the space's and the teacher's own pages (both indexed), shared by link and QR.
+        ["/шукаю"] = "a request form, dark behind Release.Relationships.Seek; the public page of demand is «Попит» (D52-X63p)",
         ["/s/{Slug}/шукаю"] = "a request form published by link and QR; its space page is the indexed one",
         ["/p/{Slug}/шукаю"] = "a request form published by link and QR; its teacher page is the indexed one",
 

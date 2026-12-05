@@ -288,6 +288,67 @@ public sealed class DataExportPackageHandlersTests
         Assert.Equal(1, _packages.ReReads);
     }
 
+    // #12191 — a moment inside (or past) the window of a package built with the real clock, read off the package
+    // itself so the test reads no clock.
+    private async Task<DateTimeOffset> ExpiryOfAsync(DataExportPackageId id) =>
+        (await _packages.FindByIdAsync(id, default))!.DeliveryLink!.Value.ExpiresAtUtc;
+
+    [Fact]
+    public async Task TakeOwn_ByTheActor_AnswersWithTheArchive_AndDeliversIt()
+    {
+        var built = await Build().HandleAsync(new BuildDataExportPackageCommand(Actor, ARequest(), "archive"), default);
+        var inside = await ExpiryOfAsync(built!.PackageId) - TimeSpan.FromMinutes(1);
+
+        var reference = await new TakeOwnDataExportHandler(_packages)
+            .HandleAsync(new TakeOwnDataExportCommand(Actor, built.PackageId, inside), default);
+
+        Assert.Equal("archive", reference);
+        Assert.Equal(DataExportPackageStatus.Delivered, (await _packages.FindByIdAsync(built.PackageId, default))!.Status);
+    }
+
+    [Fact]
+    public async Task TakeOwn_BySomebodyElse_RefusesLikeAWrongToken()
+    {
+        var built = await Build().HandleAsync(new BuildDataExportPackageCommand(Actor, ARequest(), "archive"), default);
+        var inside = await ExpiryOfAsync(built!.PackageId) - TimeSpan.FromMinutes(1);
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => new TakeOwnDataExportHandler(_packages)
+            .HandleAsync(new TakeOwnDataExportCommand(new PlatformActorId(Guid.NewGuid()), built.PackageId, inside), default));
+
+        Assert.Equal("privacy.export_link_invalid", refused.Message);
+    }
+
+    [Fact]
+    public async Task TakeOwn_AfterOneLostRace_StillServesTheArchive()
+    {
+        var built = await Build().HandleAsync(new BuildDataExportPackageCommand(Actor, ARequest(), "archive"), default);
+        var inside = await ExpiryOfAsync(built!.PackageId) - TimeSpan.FromMinutes(1);
+        _packages.LoseNextSaves = 1;
+
+        var reference = await new TakeOwnDataExportHandler(_packages)
+            .HandleAsync(new TakeOwnDataExportCommand(Actor, built.PackageId, inside), default);
+
+        Assert.Equal("archive", reference);
+        Assert.Equal(1, _packages.ReReads);
+    }
+
+    [Fact]
+    public async Task MyExport_IsTheOneStillInItsWindow_AndNothingAfterIt()
+    {
+        var built = await Build().HandleAsync(new BuildDataExportPackageCommand(Actor, ARequest(), "archive"), default);
+        var expires = await ExpiryOfAsync(built!.PackageId);
+        var query = new GetMyDataExportQueryHandler(_packages);
+
+        var mine = await query.HandleAsync(new GetMyDataExportQuery(Actor, expires - TimeSpan.FromMinutes(1)), default);
+        var someoneElses = await query.HandleAsync(new GetMyDataExportQuery(new PlatformActorId(Guid.NewGuid()), expires - TimeSpan.FromMinutes(1)), default);
+        var after = await query.HandleAsync(new GetMyDataExportQuery(Actor, expires + TimeSpan.FromMinutes(1)), default);
+
+        Assert.Equal(built.PackageId.Value, mine?.PackageId);
+        Assert.Equal(expires, mine?.AvailableUntilUtc);
+        Assert.Null(someoneElses);
+        Assert.Null(after);
+    }
+
     // The token is minted once and afterwards only ever compared against. A read surface that returned it
     // would be a second way to reach the dossier, so the DTO is asserted field by field for its absence.
     [Fact]

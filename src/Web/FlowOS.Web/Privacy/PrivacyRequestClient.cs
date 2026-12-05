@@ -19,6 +19,9 @@ public interface IPrivacyRequestClient
 
     // #3855 — by request id, not by actor: the caller on /data-deletion?code=… is anonymous.
     Task<PrivacyRequestStatusDto?> FindRequestByIdAsync(Guid requestId, CancellationToken cancellationToken);
+
+    /// <summary>#12191 — the person's assembled export still inside its link's window, or null: what «Приватність» offers to download.</summary>
+    Task<MyDataExportDto?> GetMyDataExportAsync(Guid actorId, CancellationToken cancellationToken);
 }
 
 public sealed record PrivacyRequestResult(bool Success, string? ErrorCode = null)
@@ -65,6 +68,14 @@ public sealed class PrivacyRequestClient : IPrivacyRequestClient
         return await handler
             .HandleAsync(new GetPrivacyRequestByIdQuery(new PrivacyRequestId(requestId)), cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    public async Task<MyDataExportDto?> GetMyDataExportAsync(Guid actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetMyDataExportQueryHandler>();
+        var now = (scope.ServiceProvider.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
+        return await handler.HandleAsync(new GetMyDataExportQuery(new PlatformActorId(actorId), now), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<PrivacyRequestResult> RequestAccountDeletionAsync(Guid actorId, CancellationToken cancellationToken)

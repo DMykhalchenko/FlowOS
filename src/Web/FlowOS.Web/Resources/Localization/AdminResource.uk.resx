@@ -5588,11 +5588,17 @@
   <data name="SessionInterest.RowWaiting" xml:space="preserve">
     <value>очікує</value>
   </data>
+  <data name="SessionInterest.Gone" xml:space="preserve">
+    <value>Цей запит уже не чекає відповіді.</value>
+  </data>
+  <data name="SessionInterest.SheetLabel" xml:space="preserve">
+    <value>Запит на заняття</value>
+  </data>
   <data name="SessionInterest.StateLabel" xml:space="preserve">
     <value>Очікує вашої відповіді</value>
   </data>
   <data name="SessionInterest.Fact.Window" xml:space="preserve">
-    <value>Бажаний час</value>
+    <value>Коли</value>
   </data>
   <data name="SessionInterest.Fact.Studio" xml:space="preserve">
     <value>Простір</value>
@@ -5623,6 +5629,9 @@
   </data>
   <data name="SessionInterest.AcknowledgedNext" xml:space="preserve">
     <value>Підтверджено. Далі — створіть сесію на цей час: форму буде заповнено.</value>
+  </data>
+  <data name="SessionInterest.AcknowledgedNextNoTime" xml:space="preserve">
+    <value>Далі — створіть заняття й виберіть день і час.</value>
   </data>
   <data name="SessionInterest.CreateSession" xml:space="preserve">
     <value>Створити заняття</value>

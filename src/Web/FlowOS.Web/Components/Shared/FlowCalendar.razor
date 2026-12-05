@@ -442,52 +442,31 @@
                 </div>
 
                 <div class="fcal-panel-body">
-                    @* #6834 — while the proposal step is open the panel is an editing surface: the header stays
-                       (which day), the body is ONLY the form; its Save/Cancel live on the dock. *@
-                    @if (CanProposeOnPanelDay && _proposeDay == _panelDay.Date)
+                    @* #6495 — the day-panel lists that day's classes as CalendarDayRow (§6 light
+                       interactive sibling — photo+name/hall+discipline/time, no depth ladder); selecting
+                       one opens its EventDetail via OnItemSelected (#2245 — was a type-menu → typed feed).
+                       Week-mode below keeps FlowCard unchanged. *@
+                    @* #7226 — an empty day renders no note: the header names the day, the assist rows below
+                       are the next step. *@
+                    @foreach (var item in _panelDay.Items)
                     {
-                        @ProposeStep!((_panelDay.Date, EventCallback.Factory.Create<bool>(this, OnProposeDone)))
+                        @DayRowOf(item, HideDayEyebrow, DayMixesStudios)
                     }
-                    else
-                    {
-                        @* #6495 — the day-panel lists that day's classes as CalendarDayRow (§6 light
-                           interactive sibling — photo+name/hall+discipline/time, no depth ladder); selecting
-                           one opens its EventDetail via OnItemSelected (#2245 — was a type-menu → typed feed).
-                           Week-mode below keeps FlowCard unchanged. *@
-                        @* #7226 — an empty day renders no note: the header names the day, the assist rows below
-                           are the next step. *@
-                        @foreach (var item in _panelDay.Items)
-                        {
-                            @DayRowOf(item, HideDayEyebrow, DayMixesStudios)
-                        }
 
-                        @* Role-specific assist on the SHARED AssistRow row-law (#2906, #3304); why each is gated: spec → Assist rows (#6832). *@
-                        @* #6832 — each row is gated by ONE predicate (CanCreateOnPanelDay / CanFindOnPanelDay /
-                           CanProposeOnPanelDay, in @code): a row whose action would be refused is absent. *@
-                        @if (CanCreateOnPanelDay)
-                        {
-                            <AssistRow Icon="plus" Variant="Create"
-                                       Title="@Localizer["Feed.AddEvent"]"
-                                       OnClick="OpenCreate" />
-                        }
-                        @if (CanFindOnPanelDay)
-                        {
-                            <AssistRow Icon="search"
-                                       Title="@Localizer["Calendar.FindClass"]"
-                                       OnClick="OpenFind" />
-                        }
-                        @* #6667 — the student's second assist: the same session-interest signal a practitioner card
-                           sends, pre-dated to this day. *@
-                        @if (CanProposeOnPanelDay)
-                        {
-                            <AssistRow Icon="schedule"
-                                       Title="@Localizer["Calendar.Propose"]"
-                                       OnClick="OpenPropose" />
-                        }
-                        @if (_proposeSentDay == _panelDay.Date && Role != CalendarRole.Creator)
-                        {
-                            <p class="flow-inline-message flow-inline-message-success" role="status">@Localizer["Feed.Practitioner.RequestSent"]</p>
-                        }
+                    @* Role-specific assist on the SHARED AssistRow row-law (#2906, #3304); why each is gated: spec → Assist rows (#6832). *@
+                    @* #6832 — each row is gated by ONE predicate (CanCreateOnPanelDay / CanFindOnPanelDay,
+                       in @code): a row whose action would be refused is absent. *@
+                    @if (CanCreateOnPanelDay)
+                    {
+                        <AssistRow Icon="plus" Variant="Create"
+                                   Title="@Localizer["Feed.AddEvent"]"
+                                   OnClick="OpenCreate" />
+                    }
+                    @if (CanFindOnPanelDay)
+                    {
+                        <AssistRow Icon="search"
+                                   Title="@Localizer["Calendar.FindClass"]"
+                                   OnClick="OpenFind" />
                     }
                 </div>
             </div>
@@ -640,12 +619,6 @@
 
     [Parameter]
     public Guid? HighlightId { get; set; }
-
-    // #6667 — the consumer's «Запропонувати заняття» step, rendered IN the day-panel in place of its row. The
-    // host owns the identity and the command; the calendar owns only when it is offered and where it shows.
-    // Done(true) = sent, Done(false) = cancelled. Null → the row is not offered.
-    [Parameter]
-    public RenderFragment<(DateOnly Day, EventCallback<bool> Done)>? ProposeStep { get; set; }
 
     [Parameter]
     public EventCallback<DateOnly> OnDateClick { get; set; }
@@ -1272,10 +1245,6 @@
     private List<DayCell> _cells = [];
     private DayCell? _panelDay;
 
-    // #6667 — the day whose proposal step is open / whose proposal was just sent. Keyed by DATE, not a flag,
-    // so selecting another cell never carries a half-filled step or a stale confirmation onto that day.
-    private DateOnly? _proposeDay;
-    private DateOnly? _proposeSentDay;
     // Distinguishes the default today-focus (open on wide, hidden sheet on mobile via CSS) from a
     // panel the user opened by tapping a day (sheet shows on mobile too). #1779
     private bool _panelUserOpened;
@@ -1372,10 +1341,6 @@
 
     // Consumer discovery: not day-bound, but offers nothing attendable on a day that is over.
     private bool CanFindOnPanelDay => Role != CalendarRole.Creator && !PanelDayIsPast;
-
-    // Consumer proposal: the aggregate refuses a past window (relationships.window_already_past), and the
-    // host must supply the step (#6667).
-    private bool CanProposeOnPanelDay => Role != CalendarRole.Creator && ProposeStep is not null && !PanelDayIsPast;
 
     // The view switch has two items at every width, «Тиждень · Місяць» (owner, 2026-11-11, #10088): a third item that JS hid after the circuit connected made the phone draw three and then two, and the grid jumped.
     private int _modeIndex => _mode == CalendarMode.Week ? 0 : 1;
@@ -1969,8 +1934,6 @@
 
     private void ClosePanel()
     {
-        _proposeDay = null;
-        _proposeSentDay = null;
         _panelDay = null;
         _panelUserOpened = false;
         _panelRaised = false;
@@ -1993,18 +1956,6 @@
         var date = _panelDay.Date;
         ClosePanel();
         Nav.NavigateTo(CreateUrl($"date={date:yyyy-MM-dd}"));
-    }
-
-    private void OpenPropose()
-    {
-        _proposeSentDay = null;
-        _proposeDay = _panelDay?.Date;
-    }
-
-    private void OnProposeDone(bool sent)
-    {
-        _proposeSentDay = sent ? _proposeDay : null;
-        _proposeDay = null;
     }
 
     // A consumer jumps to discovery (/discover) to find a class to join — unchanged by #2732.

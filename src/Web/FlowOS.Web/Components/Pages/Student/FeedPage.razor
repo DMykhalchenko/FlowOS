@@ -1104,8 +1104,7 @@
                 @* «Інтерес» (#6236, canon docs/ui/components/SessionInterestDetail + pages/me/feed/spec.md → «Інтерес»)
                    — the session-interest signals students have sent THIS practitioner and not yet answered, the
                    one view of the Teacher's cell «Запити» (owner rulings 2026-09-30 and 2026-11-19).
-                   Unlike the lease/request cells the row HAS a moment: the requested window is the instant the
-                   student asks to meet, so it sits on the normal «зараз» axis like a class, soonest first.
+                   A request has no date (D52-X63l, board FeedInterest): no day headers, newest sent first.
                    Tap a row → SessionInterestDetail, whose dock offers «Підтвердити» and «Відхилити» (Danger,
                    confirmed). The cell holds Open requests only, so an answered one leaves it.
                    An empty cell is the NORMAL state and offers nothing to do — no act a practitioner can take
@@ -1114,14 +1113,7 @@
                    aggregate is created by the practitioner. *@
                 <div class="fd-ct">
                     @{ var rows = Visible.OfType<SessionInterestFeedItem>().Cast<IEventFeedItem>().ToList(); }
-                    @if (rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
-                    {
-                        <div class="fd-empty">
-                            <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
-                        </div>
-                    }
-                    else if (_items.Count == 0)
+                    @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
                             <p class="fd-empty-msg">@Localizer["Feed.EmptyInterest"]</p>
@@ -1136,22 +1128,13 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.ViewBookingsInterest"]" @ref="_drum">
-                            @PeriodLineAt(rows, end: false)
-                            @for (var i = 0; i < rows.Count; i++)
+                            @* No day markers: a request has no date (D52-X63l). *@
+                            @foreach (var item in rows.Cast<SessionInterestFeedItem>())
                             {
-                                var item = (SessionInterestFeedItem)rows[i];
-                                @if (DayLabel(rows, i) is { } day)
-                                {
-                                    var (dayWord, dayDate) = DayParts(rows, i);
-                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
-                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
-                                    </div>
-                                }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Request.Id == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenSessionInterest(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                                 </div>
                             }
-                            @PeriodLineAt(rows, end: true)
                         </div>
                     }
                 </div>
@@ -3265,6 +3248,7 @@
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.SpaceInvitation
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.ContactAsk
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.ContactOffer
+                or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.SessionRequest
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.HostingRequest
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.HallRentalRequest
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.SubstitutionRequest
@@ -3475,13 +3459,9 @@
                         ? [.. items.OrderByDescending(i => i is LeasedHallFeedItem { NeedsAttention: true })
                                    .ThenByDescending(i => i is LeasedHallFeedItem { IsLive: true })
                                    .ThenByDescending(i => i is LeasedHallFeedItem l ? l.WindowStartUtc : DateTimeOffset.MinValue)]
-                    // Session-interest requests (#6236): a request HAS a moment — the instant the student asks to
-                    // meet — so unlike the request/lease cells around it it sits on the «зараз» axis, and SOONEST FIRST (canon:
-                    // the query's own order), because the practitioner's question is «what is coming up that I
-                    // have not answered». Ascending, not the descending law Bookings uses: every row here is an
-                    // open ask about a moment still ahead, so the far future must not lead.
+                    // Session-interest requests (#6236, D52-X63l): no date on a request, so the one honest axis is when it was sent.
                     : _active.Role == FeedRole.SessionInterest
-                        ? [.. items.OrderBy(i => i.FeedTime)]
+                        ? [.. items.OrderByDescending(i => i is SessionInterestFeedItem r ? r.SentAtUtc : DateTimeOffset.MinValue)]
                     // The student's own requests (#6237): every status, NEWEST SENT first — the question is «what
                     // did I ask, and has anyone answered», not «what is coming up». Not the window's order.
                     : _active.Role == FeedRole.StudentInterest

@@ -1,0 +1,29 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Relationships
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* D52-X63o (boards ProposeSheet / ProposeSheetAll / SpacePropose) — «Коли зручно» of a request: seven days 40×36 in one row, under them ранок · день · вечір as three equal chips;
+   several of each. *@
+<div class="whc-days" role="group" aria-label="@Localizer["Seek.Days"]">
+    @foreach (var day in SeekFormState.Week)
+    {
+        <button type="button" class="whc-chip whc-day" aria-pressed="@(Days.HasFlag(day) ? "true" : "false")"
+                @onclick="() => DaysChanged.InvokeAsync(Days ^ day)">@Localizer[$"Seek.Day.{day}"]</button>
+    }
+</div>
+<div class="whc-parts" role="group" aria-label="@Localizer["Seek.Parts"]">
+    @foreach (var part in SeekFormState.DayParts)
+    {
+        <button type="button" class="whc-chip whc-part" aria-pressed="@(Parts.HasFlag(part) ? "true" : "false")"
+                @onclick="() => PartsChanged.InvokeAsync(Parts ^ part)">@Localizer[$"Seek.Part.{part}"]</button>
+    }
+</div>
+
+@code {
+    [Parameter] public SeekDays Days { get; set; }
+    [Parameter] public EventCallback<SeekDays> DaysChanged { get; set; }
+    [Parameter] public PartsOfDay Parts { get; set; }
+    [Parameter] public EventCallback<PartsOfDay> PartsChanged { get; set; }
+}

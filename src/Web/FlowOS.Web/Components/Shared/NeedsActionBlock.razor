@@ -142,7 +142,7 @@
             @* An unpaid booking (board ActualHostUnpaid, D52-R16): the time of the CLASS and its name, then who has not paid and until when. The caption wraps; it does not cut the deadline. *@
             <span class="na-what na-what--caption">
                 <span class="na-line">
-                    <span class="na-when">@When(row.Item)</span>
+                    <span class="na-when">@When(row)</span>
                     @if (!string.IsNullOrEmpty(row.Title))
                     {
                         <span class="na-name">@row.Title</span>
@@ -155,7 +155,7 @@
         {
             <span class="na-what">
                 @* #10558 (board ActualAlarmUnended): an item with no time or deadline has no «when» span — an empty one still took its gap, and the title, alone in the row, wraps whole instead of being cut. *@
-                @if (When(row.Item) is { Length: > 0 } when)
+                @if (When(row) is { Length: > 0 } when)
                 {
                     <span class="na-when">@when</span>
                 }
@@ -169,7 +169,7 @@
                 {
                     @if (!string.IsNullOrEmpty(row.Title))
                     {
-                        <span class="@(string.IsNullOrEmpty(When(row.Item)) ? "na-name na-name--whole" : "na-name") @(Note(row) is null ? null : "na-name--lead")">@row.Title</span>
+                        <span class="@(string.IsNullOrEmpty(When(row)) ? "na-name na-name--whole" : "na-name") @(Note(row) is null ? null : "na-name--lead")">@row.Title</span>
                     }
                     @if (Note(row) is { } note)
                     {
@@ -321,8 +321,12 @@
     private string Tone(ActionItemDto item) => item.Type == ActionItemType.RefundOwed ? ActionItemPresentation.ToneUrgent : ActionItemPresentation.Tone(item, Time.GetUtcNow());
 
     // The time of the class when the item has one, otherwise the deadline; today is the bare time, another day carries its weekday.
-    private string When(ActionItemDto item)
+    private string When(ActionItemRow row)
     {
+        if (row.WhenText is { } named)
+            return named;
+
+        var item = row.Item;
         if ((item.ClassStartsAtUtc ?? item.DeadlineUtc) is not { } at)
             return string.Empty;
 

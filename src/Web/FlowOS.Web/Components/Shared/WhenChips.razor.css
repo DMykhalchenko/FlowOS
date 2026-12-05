@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* D52-X63o — board ProposeSheet: chips radius 12, 14 px/600; days 40×36 spread over the row, parts three equal cells; 6 px between. */
+
+.whc-days,
+.whc-parts {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.whc-parts {
+    margin-top: 6px;
+}
+
+.whc-chip {
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+    background: var(--paper-3);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+.whc-day {
+    flex: 0 1 40px;
+    min-width: 0;
+}
+
+.whc-part {
+    flex: 1 1 0;
+}
+
+.whc-chip[aria-pressed="true"] {
+    border: 1.5px solid var(--take);
+    background: var(--take-lo);
+    color: var(--take-ink);
+}
+
+.whc-chip:focus-visible {
+    outline: 2px solid var(--sumi);
+    outline-offset: 2px;
+}

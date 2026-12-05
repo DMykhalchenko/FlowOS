@@ -56,6 +56,9 @@ public enum ActionItemSheetKind
 
     /// <summary>«Викладачі не бачать ваших контактів» (DEC-422 item 7, D52-V4, D52-X7b, board ContactOpenOnce): the one-time offer to show the contact to the person's teachers — «Показати» or «Не зараз».</summary>
     ContactOffer,
+
+    /// <summary>A request for a session (D52-X63l, board FeedInterestSheet): «Підтвердити» or «Відхилити».</summary>
+    SessionRequest,
 }
 
 // Which half of a page a host instance stands in: over the page, or as the detail of its master-detail.
@@ -80,6 +83,7 @@ public static class ActionItemSheets
         { Item.Type: ActionItemType.ClassInvitation } => ActionItemSheetKind.ClassInvitation,
         { Item: { Type: ActionItemType.ContactAsk, SubjectKind: ActionItemSubjectKind.ContactRequest } } => ActionItemSheetKind.ContactAsk,
         { Item: { Type: ActionItemType.ContactOffer, SubjectKind: ActionItemSubjectKind.StudentProfile } } => ActionItemSheetKind.ContactOffer,
+        { Item: { Type: ActionItemType.SessionRequest, SubjectKind: ActionItemSubjectKind.SessionInterestRequest } } => ActionItemSheetKind.SessionRequest,
         { Item: { Type: ActionItemType.SpaceAccessInvitation, TenantId: not null } } => ActionItemSheetKind.SpaceInvitation,
         { RequestId: not null, Item: { Type: ActionItemType.SubstitutionRequest, TenantId: not null } } => ActionItemSheetKind.SubstitutionRequest,
         { SlotId: not null, Item: { Type: ActionItemType.LeaderNeeded, TenantId: not null } } => ActionItemSheetKind.LeaderNeeded,

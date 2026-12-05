@@ -1,0 +1,24 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* D52-X63o — «Кілька слів викладачу» of an ADDRESSED request (boards ProposeSheet / SpacePropose): a framed field with an example, no resize handle, as tall as its words
+   (the hidden copy behind the textarea sizes it, so it needs no script), 200 characters. *@
+<div class="rnf">
+    <label class="rnf-label" for="@_id">@Localizer["SessionRequest.Note"] <span>· @Localizer["Seek.Optional"]</span></label>
+    <div class="rnf-grow" data-copy="@Value">
+        <textarea id="@_id" name="@Name" class="rnf-input" rows="1" maxlength="@MaxLength" placeholder="@Localizer["SessionRequest.NoteExample"]"
+                  value="@Value" @oninput="e => ValueChanged.InvokeAsync(e.Value as string)"></textarea>
+    </div>
+    <div class="rnf-limit">@Localizer["SessionRequest.NoteLimit", MaxLength]</div>
+</div>
+
+@code {
+    public const int MaxLength = 200;
+
+    private readonly string _id = $"rnf-{Guid.NewGuid():N}";
+
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+}

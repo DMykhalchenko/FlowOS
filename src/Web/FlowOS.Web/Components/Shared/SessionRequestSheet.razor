@@ -1,0 +1,71 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Relationships
+@using FlowOS.Web.Scheduling
+@using FlowOS.Web.Localization
+@inject ISessionInterestClient Interest
+@inject FlowOS.Web.Feed.IFeedReadState ReadState
+@inject StudioTime StudioTime
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<SessionRequestSheet> Logger
+
+@* D52-X63l (#12147, boards ActualSeekRequest → FeedInterestSheet) — the sheet a «… · запит» row of «Потребує дії» opens: the teacher's own SessionInterestDetail over the page. The row holds
+   only the request's id, so the sheet reads the open inbox for it. Opening it marks its notification read, so the one e-mail after 48 hours is not sent for a request already looked at. *@
+<FlowSheet Label="@AdminLocalizer["SessionInterest.SheetLabel"].Value" OnClose="OnClose">
+    @if (_loading)
+    {
+        <p role="status">@Shared["Common.Loading"]</p>
+    }
+    else if (_request is null)
+    {
+        <p role="status" data-testid="session-request-gone">@AdminLocalizer["SessionInterest.Gone"]</p>
+    }
+    else
+    {
+        <SessionInterestDetail Request="_request" ActorId="Actor" OverPage="true" OnResolved="@(_ => OnAnswered.InvokeAsync())" OnClose="OnClose" />
+    }
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter, EditorRequired] public Guid RequestId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [Parameter] public EventCallback OnAnswered { get; set; }
+
+    private SessionInterestFeedItem? _request;
+    private bool _loading = true;
+    private Guid _loadedId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (RequestId == _loadedId)
+            return;
+
+        _loadedId = RequestId;
+        _loading = true;
+        try
+        {
+            var row = (await Interest.GetInboxAsync(Actor, CancellationToken.None)).FirstOrDefault(r => r.Request.Id == RequestId);
+            _request = row is null ? null : new SessionInterestFeedItem(row, StudioTime);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Reading the request for a session {Request} failed", RequestId);
+            _request = null;
+        }
+
+        _loading = false;
+        try
+        {
+            await ReadState.MarkRowReadAsync(Actor, RequestId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Marking the notifications of request {Request} read failed", RequestId);
+        }
+    }
+}

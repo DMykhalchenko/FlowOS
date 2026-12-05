@@ -28,7 +28,7 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
             Assert.Single(cut.FindAll("button.prv-item--danger"));
             Assert.Equal(3, cut.FindAll(".prv-chev").Count);
             Assert.Equal("/privacy", cut.Find(".prv-policy a").GetAttribute("href"));
-            Assert.Equal("we will send a link to your e-mail", cut.Find(".prv-item--export .v").TextContent.Trim());
+            Assert.Equal("we'll put a file together, and it will be here", cut.Find(".prv-item--export .v").TextContent.Trim());
             Assert.Equal("classes, bookings and messages will be deleted", cut.Find(".prv-item--danger .v").TextContent.Trim());
         });
     }
@@ -61,7 +61,7 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".prv-confirm")));
         Assert.True(client.ExportRequested);
-        Assert.Contains("pending", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("preparing the file", cut.Markup, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -141,10 +141,55 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("pending", cut.Markup, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("preparing the file", cut.Markup, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("Carried out", cut.Markup, StringComparison.OrdinalIgnoreCase);
         });
     }
+
+    // #12191 (board PrivacyExportReady) — the assembled file is taken here, by every account whatever its key: the whole row is the signed-in download.
+    [Fact]
+    public void AReadyExport_IsTheDownloadRow_UntilTheLastDayOfItsLink()
+    {
+        var package = Guid.NewGuid();
+        var client = new FakePrivacyRequestClient([new PrivacyRequestDto(Guid.NewGuid(), "DataExport", "Completed", ReadyAt, ReadyAt)])
+        {
+            Export = new MyDataExportDto(package, Guid.NewGuid(), new DateTimeOffset(2026, 12, 12, 10, 0, 0, TimeSpan.Zero)),
+        };
+
+        var cut = RenderWith(client);
+
+        cut.WaitForAssertion(() =>
+        {
+            var row = cut.Find("a.prv-item--export[data-testid=privacy-export-download]");
+            Assert.Equal($"/me/privacy/export/{package}/download", row.GetAttribute("href"));
+            Assert.True(row.HasAttribute("download"));
+            Assert.Equal("ready until 12 December", row.QuerySelector(".v")!.TextContent.Trim());
+            Assert.Equal("Download", row.QuerySelector(".prv-act")!.TextContent.Trim());
+            Assert.Null(row.QuerySelector(".prv-chev"));
+            Assert.Empty(cut.FindAll("button.prv-item--export"));
+            Assert.Equal(3, cut.FindAll(".prv-item").Count);
+        });
+    }
+
+    // #12191 (board PrivacyExportPreparing) — asked and being prepared: a fact with nothing to press, even while an older file is still in its window.
+    [Fact]
+    public void AnOpenExportRequest_SaysThePreparing_AndOffersNoOlderFile()
+    {
+        var client = new FakePrivacyRequestClient([new PrivacyRequestDto(Guid.NewGuid(), "DataExport", "Requested", ReadyAt, null)])
+        {
+            Export = new MyDataExportDto(Guid.NewGuid(), Guid.NewGuid(), new DateTimeOffset(2026, 12, 12, 10, 0, 0, TimeSpan.Zero)),
+        };
+
+        var cut = RenderWith(client);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("preparing the file", cut.Find(".prv-item--export.prv-item--static .v").TextContent.Trim());
+            Assert.Empty(cut.FindAll("a.prv-item--export"));
+        });
+    }
+
+    private static readonly DateTimeOffset ReadyAt = new(2026, 12, 5, 10, 0, 0, TimeSpan.Zero);
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(FakePrivacyRequestClient client)
     {
@@ -181,6 +226,11 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
 
         public Task<PrivacyRequestResult> CancelRequestAsync(Guid actorId, Guid requestId, CancellationToken ct)
             => Task.FromResult(PrivacyRequestResult.Ok());
+
+        public MyDataExportDto? Export { get; set; }
+
+        public Task<MyDataExportDto?> GetMyDataExportAsync(Guid actorId, CancellationToken ct)
+            => Task.FromResult(Export);
 
         public Task<PrivacyRequestResult> RequestDataExportAsync(Guid actorId, CancellationToken ct)
         {

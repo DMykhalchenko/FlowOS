@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -41,6 +42,12 @@ public interface IProposeSessionClient
     // «Усім викладачам» (D52-X63, #12147 layer 6): an open request, no addressee and no date.
     Task SendToEveryoneAsync(PlatformActorId student, SeekWhen when, SessionFormat format, string? discipline, SeekPlace place, CancellationToken cancellationToken);
 
+    // A request to one teacher with no date (D52-X63l): days and part of day, the space only a hint (D19-F3).
+    Task SendToTeacherAsync(PlatformActorId student, PlatformActorId teacher, SeekWhen when, SessionFormat format, string? discipline, TenantId? studioHint, string? note, CancellationToken cancellationToken);
+
+    // The teacher a profile or a calendar prefills (D52-X63m); null when no request can be addressed to them.
+    Task<ProposeTeacher?> FindTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken);
+
     // «Мої викладачі»: the practitioners the student follows; «Через простір»: the spaces the student follows, each with the teachers
     // a request can reach there (an account, a practitioner profile, not hidden everywhere). A teacher of one's own carries the first
     // followed space that lists them — the board's «… · Простір Дихання».
@@ -74,6 +81,28 @@ public sealed class ProposeSessionClient : IProposeSessionClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<SeekSessionHandler>().HandleAsync(
             new SeekSessionCommand(student, PractitionerId: null, when, format, Note: null, StudioHint: null, discipline, place), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SendToTeacherAsync(PlatformActorId student, PlatformActorId teacher, SeekWhen when, SessionFormat format, string? discipline, TenantId? studioHint, string? note, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<SeekSessionHandler>().HandleAsync(
+            new SeekSessionCommand(student, teacher, when, format, note, studioHint, discipline), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ProposeTeacher?> FindTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken)
+    {
+        if (teacher == student)
+            return null;
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var hidden = await sp.GetRequiredService<ISchedulingHiddenActors>().GetAsync(HidingLevels.Everywhere, cancellationToken).ConfigureAwait(false);
+        if (hidden.Hides(teacher))
+            return null;
+
+        var profile = await sp.GetRequiredService<IPractitionerClient>().GetOwnProfileAsync(teacher, cancellationToken).ConfigureAwait(false);
+        return profile is null || string.IsNullOrWhiteSpace(profile.DisplayName) ? null : Teacher(profile, spaceId: null, spaceName: null);
     }
 
     public async Task<ProposeChoices> GetChoicesAsync(PlatformActorId student, CancellationToken cancellationToken)

@@ -215,7 +215,8 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
     }
 
     // #11647 — the person's own confirmation: addressed `actor:`, by e-mail (the address of their account, which delivery reads the same way), with the session as the teacher made it — its place (the free text the
-    // teacher gave, since there is no hall) and its price. Telegram is not requested: a binding is looked up per studio here, and the one always-works channel is enough for the fact the student was owed.
+    // teacher gave, since there is no hall) and its price. #12203 — and by Telegram when the person can be reached there (their own platform-bot chat, D52-X63g), so an account
+    // signed in with Telegram and holding no e-mail is still told.
     private async Task NotifyPersonAsync(BookingCreatedPayload payload, PlatformActorId actorId, OutboxMessage message, CancellationToken cancellationToken)
     {
         var slot = await _slots.FindByIdAsync(new ScheduleSlotId(payload.SlotId.Value), cancellationToken).ConfigureAwait(false);
@@ -225,15 +226,18 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
             return;
         }
 
-        var address = _users is null ? null : (await _users.FindByIdAsync(actorId.Value.ToString()).ConfigureAwait(false))?.Email;
-        if (string.IsNullOrWhiteSpace(address))
-        {
-            _logger.LogInformation("Booking {BookingId} of a person whose account has no e-mail: nothing to send.", payload.BookingId.Value);
-            return;
-        }
+        // #12190 (owner 05.12) — the account's CONFIRMED address only: an address typed and never confirmed gets no letter.
+        var address = _users is null ? null : await AccountEmail.ConfirmedAsync(_users, actorId.Value).ConfigureAwait(false);
 
         // The rows of a person who belongs to no studio are written under the platform; a class in a rented hall (DEC-276) names the hall's studio.
         var tenantId = payload.TenantId is { } placeTenant ? new TenantId(placeTenant.Value) : TenantId.Platform;
+
+        var telegram = (await _reachability.FilterAsync([NotificationChannel.Telegram], tenantId, actorId, cancellationToken).ConfigureAwait(false)).Count > 0;
+        if (string.IsNullOrWhiteSpace(address) && !telegram)
+        {
+            _logger.LogInformation("Booking {BookingId} of a person with no e-mail and no Telegram: nothing to send.", payload.BookingId.Value);
+            return;
+        }
 
         using var culture = NotificationCulture.Render();
         var parameters = new Dictionary<string, string>
@@ -243,25 +247,51 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
             ["When"] = _studioTime.ToDisplay(slot.ScheduledRange.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of()),
             ["Where"] = !string.IsNullOrWhiteSpace(slot.Location) ? slot.Location.Trim() : (await _where.ResolveAsync(slot, tenantId, cancellationToken).ConfigureAwait(false)) ?? string.Empty,
             ["Price"] = slot.PriceKopecks is > 0 ? AdminMoneyDisplay.Format(slot.PriceKopecks.Value) : AdminText.Get("State.HostLease.Free"),
-            ["DeliveredTo"] = address,
         };
         if (string.IsNullOrEmpty(parameters["Where"]))
             parameters.Remove("Where");
 
+        if (!string.IsNullOrWhiteSpace(address))
+        {
+            await RequestPersonAsync(
+                NotificationChannel.Email, StudioLessTemplateKey, new Dictionary<string, string>(parameters) { ["DeliveredTo"] = address },
+                tenantId, actorId, payload, message, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (telegram)
+        {
+            // The Telegram text of a booking confirmation is the one a studio's student gets: the class, when and where.
+            await RequestPersonAsync(
+                NotificationChannel.Telegram, "booking.confirmed",
+                new Dictionary<string, string>(parameters) { ["DeliveredTo"] = _localizer["Notifications.Channel.Telegram"].Value },
+                tenantId, actorId, payload, message, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private async Task RequestPersonAsync(
+        NotificationChannel channel,
+        string templateKey,
+        Dictionary<string, string> parameters,
+        TenantId tenantId,
+        PlatformActorId actorId,
+        BookingCreatedPayload payload,
+        OutboxMessage message,
+        CancellationToken cancellationToken)
+    {
         try
         {
             await _requestNotification.HandleAsync(
                 new RequestNotificationCommand(
-                    tenantId, NotificationChannel.Email, StudioLessTemplateKey, $"actor:{actorId.Value}", payload.BookingId.Value.ToString(), parameters, IsRequeue: message.WasRequeued),
+                    tenantId, channel, templateKey, $"actor:{actorId.Value}", payload.BookingId.Value.ToString(), parameters, IsRequeue: message.WasRequeued),
                 cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
         {
-            // At-least-once delivery replaying an event already handled: the person has the letter.
+            // At-least-once delivery replaying an event already handled: the person has the message.
         }
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
-            _logger.LogWarning("Domain refused the {TemplateKey} notification for outbox message {OutboxId}: {Code}. Not retried.", StudioLessTemplateKey, message.Id, ex.Message);
+            _logger.LogWarning("Domain refused the {TemplateKey} notification on {Channel} for outbox message {OutboxId}: {Code}. Not retried.", templateKey, channel, message.Id, ex.Message);
         }
     }
 

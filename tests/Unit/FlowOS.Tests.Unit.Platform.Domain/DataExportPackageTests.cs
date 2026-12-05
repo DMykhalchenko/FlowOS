@@ -20,6 +20,73 @@ public class DataExportPackageTests
         return package;
     }
 
+    // #12191 — the person takes the file in the app, signed in; a fixed anchor, every other instant an offset from it.
+    private static readonly DateTimeOffset At = new(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void TakeInApp_ByTheActor_RecordsTheDelivery_Once()
+    {
+        var package = Built(At);
+
+        package.TakeInApp(package.ActorId, At.AddHours(1));
+        package.TakeInApp(package.ActorId, At.AddHours(2));
+
+        Assert.Equal(DataExportPackageStatus.Delivered, package.Status);
+        Assert.Equal(At.AddHours(1), package.DeliveredAtUtc);
+        Assert.Single(package.DomainEvents.OfType<DataExportPackageDelivered>());
+    }
+
+    [Fact]
+    public void TakeInApp_SpendsNoUseOfTheLink()
+    {
+        var package = Built(At);
+
+        package.TakeInApp(package.ActorId, At.AddHours(1));
+
+        Assert.Equal(0, package.DeliveryLink!.Value.UseCount);
+    }
+
+    [Fact]
+    public void TakeInApp_BySomebodyElse_IsRefusedLikeAWrongToken()
+    {
+        var package = Built(At);
+
+        var refused = Assert.Throws<InvalidOperationException>(() => package.TakeInApp(PlatformActorId.New(), At.AddHours(1)));
+
+        Assert.Equal("privacy.export_link_invalid", refused.Message);
+        Assert.Equal(DataExportPackageStatus.Built, package.Status);
+    }
+
+    [Fact]
+    public void TakeInApp_AfterTheLinkWindow_IsRefused()
+    {
+        var package = Built(At);
+
+        var refused = Assert.Throws<InvalidOperationException>(
+            () => package.TakeInApp(package.ActorId, At + DataExportDeliveryLink.Lifetime + TimeSpan.FromMinutes(1)));
+
+        Assert.Equal("privacy.export_link_invalid", refused.Message);
+    }
+
+    [Fact]
+    public void TakeInApp_WhileStillBuilding_IsRefused()
+    {
+        var package = Building(At);
+
+        Assert.Throws<InvalidOperationException>(() => package.TakeInApp(package.ActorId, At.AddHours(1)));
+    }
+
+    [Fact]
+    public void TakeInApp_OfAFailedPackageWhoseArchiveStands_DeliversIt()
+    {
+        var package = Built(At);
+        package.Fail("privacy.export_notification_undeliverable", At.AddMinutes(5));
+
+        package.TakeInApp(package.ActorId, At.AddHours(1));
+
+        Assert.Equal(DataExportPackageStatus.Delivered, package.Status);
+    }
+
     [Fact]
     public void Begin_StartsBuildingAndRaisesNothing()
     {

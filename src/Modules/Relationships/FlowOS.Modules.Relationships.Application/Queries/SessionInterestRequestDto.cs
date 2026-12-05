@@ -9,7 +9,7 @@ public sealed record SessionInterestRequestDto(
     Guid Id,
     PlatformActorId StudentId,
     PlatformActorId PractitionerId,
-    DateTimeOffset WindowStartsAt,
+    DateTimeOffset? WindowStartsAt,
     SessionFormat Format,
     string? Note,
     Guid? StudioHintId,
@@ -17,15 +17,16 @@ public sealed record SessionInterestRequestDto(
     DateTimeOffset RequestedAtUtc,
     DateTimeOffset? ResolvedAtUtc,
     Guid? LinkedSessionId = null,
-    string? Discipline = null)
+    string? Discipline = null,
+    SeekWhen When = default)
 {
-    // The inbox and the student's list read only addressed requests from the sheet (#12147 layer 2b): an open one has neither an
-    // addressee nor a date, and its own list is «Мої запити» (layer 4).
+    // Addressed requests only: an open one has no addressee, and its own list is «Мої запити». A «Шукаю» request has no date
+    // (D52-X63l), only When.
     public static SessionInterestRequestDto From(SessionInterestRequest request) => new(
         request.Id.Value,
         request.StudentId,
         request.PractitionerId ?? throw new InvalidOperationException("relationships.interest_request_not_addressed"),
-        (request.Window ?? throw new InvalidOperationException("relationships.interest_request_not_addressed")).StartsAt,
+        request.Window?.StartsAt,
         request.Format,
         request.Note,
         request.StudioHintId,
@@ -33,5 +34,6 @@ public sealed record SessionInterestRequestDto(
         request.RequestedAtUtc,
         request.ResolvedAtUtc,
         request.LinkedSessionId,
-        request.Discipline);
+        request.Discipline,
+        request.When);
 }

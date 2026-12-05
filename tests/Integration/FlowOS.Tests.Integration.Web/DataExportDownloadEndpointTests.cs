@@ -1,4 +1,9 @@
 using System.Net;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Domain.Privacy;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -50,11 +55,11 @@ public sealed class DataExportDownloadEndpointTests : IDisposable
     }
 
     // A package as the build handler leaves one: bytes in the store, a link minted at `issuedAt`.
-    private (DataExportPackageId Id, string Token) Seed(DateTimeOffset issuedAt)
+    private (DataExportPackageId Id, string Token) Seed(DateTimeOffset issuedAt, PlatformActorId? actor = null)
     {
         var token = DataExportLinkToken.Generate();
         var reference = PrivacyExportArtifact.NewReference();
-        var package = DataExportPackage.Begin(PlatformActorId.New(), new PrivacyRequestId(Guid.NewGuid()), issuedAt);
+        var package = DataExportPackage.Begin(actor ?? PlatformActorId.New(), new PrivacyRequestId(Guid.NewGuid()), issuedAt);
 
         package.Build(reference, DataExportDeliveryLink.Issue(token, issuedAt), issuedAt);
         _packages.Add(package);
@@ -87,6 +92,66 @@ public sealed class DataExportDownloadEndpointTests : IDisposable
         var response = await _client.GetAsync(path);
         await response.Content.LoadIntoBufferAsync();
         return response;
+    }
+
+    // #12191 — the person's own download in the app: signed in as `actor`, or anonymous when null.
+    private async Task<HttpResponseMessage> GetOwnAsync(DataExportPackageId id, PlatformActorId? actor)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/me/privacy/export/{id.Value}/download");
+        if (actor is { } signedIn)
+            request.Headers.Add(DataExportActorAuthHandler.ActorHeader, signedIn.Value.ToString());
+
+        var response = await _client.SendAsync(request);
+        await response.Content.LoadIntoBufferAsync();
+        return response;
+    }
+
+    [Fact]
+    public async Task ThePersonWhoAsked_TakesTheArchiveInTheApp_WithNoToken_AndThatDeliversIt()
+    {
+        var actor = PlatformActorId.New();
+        var (id, _) = Seed(TimeProvider.System.GetUtcNow(), actor);
+
+        var response = await GetOwnAsync(id, actor);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(Archive, await response.Content.ReadAsByteArrayAsync());
+        var package = (await _packages.FindByIdAsync(id, CancellationToken.None))!;
+        Assert.Equal(DataExportPackageStatus.Delivered, package.Status);
+        Assert.Equal(0, package.DeliveryLink!.Value.UseCount);
+    }
+
+    [Fact]
+    public async Task AnotherSignedInPerson_Gets404_AndDeliversNothing()
+    {
+        var (id, _) = Seed(TimeProvider.System.GetUtcNow(), PlatformActorId.New());
+
+        var response = await GetOwnAsync(id, PlatformActorId.New());
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(DataExportPackageStatus.Built, (await _packages.FindByIdAsync(id, CancellationToken.None))!.Status);
+    }
+
+    [Fact]
+    public async Task NobodySignedIn_GetsNoArchive()
+    {
+        var actor = PlatformActorId.New();
+        var (id, _) = Seed(TimeProvider.System.GetUtcNow(), actor);
+
+        var response = await GetOwnAsync(id, actor: null);
+
+        Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotEqual(Archive, await response.Content.ReadAsByteArrayAsync());
+        Assert.Equal(DataExportPackageStatus.Built, (await _packages.FindByIdAsync(id, CancellationToken.None))!.Status);
+    }
+
+    [Fact]
+    public async Task ThePersonWhoAsked_AfterTheWindow_Gets404()
+    {
+        var actor = PlatformActorId.New();
+        var (id, _) = Seed(TimeProvider.System.GetUtcNow() - DataExportDeliveryLink.Lifetime - TimeSpan.FromMinutes(1), actor);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await GetOwnAsync(id, actor)).StatusCode);
     }
 
     [Fact]
@@ -302,6 +367,15 @@ internal sealed class DataExportDownloadWebFactory : WebApplicationFactory<Progr
 
             services.AddScoped(_ => _packages);
             services.AddScoped(_ => _store);
+
+            // #12191 — a request carrying the actor header is signed in as that actor; every other stays anonymous.
+            services.AddAuthentication(DataExportActorAuthHandler.SchemeName)
+                .AddScheme<AuthenticationSchemeOptions, DataExportActorAuthHandler>(DataExportActorAuthHandler.SchemeName, _ => { });
+            services.PostConfigure<AuthenticationOptions>(options =>
+            {
+                options.DefaultAuthenticateScheme = DataExportActorAuthHandler.SchemeName;
+                options.DefaultScheme = DataExportActorAuthHandler.SchemeName;
+            });
         });
     }
 
@@ -310,5 +384,26 @@ internal sealed class DataExportDownloadWebFactory : WebApplicationFactory<Progr
         base.Dispose(disposing);
         if (disposing && Directory.Exists(_keyRoot))
             Directory.Delete(_keyRoot, recursive: true);
+    }
+}
+
+// #12191 — signs a request in as the actor its header names, with the claim the app reads; no header, no sign-in.
+internal sealed class DataExportActorAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
+{
+    public const string SchemeName = "DataExportActorTest";
+    public const string ActorHeader = "X-Test-Actor";
+
+    public DataExportActorAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+        : base(options, logger, encoder)
+    {
+    }
+
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        if (!Request.Headers.TryGetValue(ActorHeader, out var actor))
+            return Task.FromResult(AuthenticateResult.NoResult());
+
+        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim("platform_actor_id", actor.ToString())], SchemeName));
+        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, SchemeName)));
     }
 }

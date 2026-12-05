@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Domain.Privacy;
 using Microsoft.AspNetCore.Mvc;
@@ -52,6 +55,11 @@ internal static class DataExportDownloadEndpoints
     /// <summary>The app-relative landing link a delivery notification carries.</summary>
     internal static string RouteFor(DataExportPackageId packageId, string token) =>
         $"{Prefix}/{packageId.Value}?token={Uri.EscapeDataString(token)}";
+
+    /// <summary>The signed-in download of the person's own export (#12191); a plain link, never a Blazor route.</summary>
+    internal static string OwnRouteFor(Guid packageId) => OwnRouteFor(packageId.ToString());
+
+    private static string OwnRouteFor(string packageId) => $"/me{Prefix}/{packageId}/download";
 
     // The token is already percent-encoded via Uri.EscapeDataString, so its output contains only
     // unreserved characters (plus '%') — safe to place directly in an href attribute with no further
@@ -121,7 +129,7 @@ internal static class DataExportDownloadEndpoints
                 // enforced at the edge holds exactly until a second caller appears.
                 reference = await consume.HandleAsync(new ConsumeDataExportLinkCommand(new DataExportPackageId(packageId), token), ct);
             }
-            catch (InvalidOperationException ex)
+            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
             {
                 // Every domain refusal, one answer. The code reaches the log, where the distinction is for.
                 logger.LogInformation(
@@ -143,6 +151,48 @@ internal static class DataExportDownloadEndpoints
 
             return Results.File(bytes, PrivacyExportArtifact.ContentType, FileName);
         }).AllowAnonymous();
+
+        // #12191 — the person takes their own export in the app, signed in, with no token: the app reaches every
+        // account whatever its key, the e-mail only one with a confirmed address. Same flat 404 for every refusal.
+        app.MapGet(OwnRouteFor("{packageId:guid}"), async (
+            Guid packageId,
+            ClaimsPrincipal user,
+            TakeOwnDataExportHandler take,
+            IPrivacyExportStore store,
+            TimeProvider time,
+            ILoggerFactory loggerFactory,
+            CancellationToken ct) =>
+        {
+            var logger = loggerFactory.CreateLogger(typeof(DataExportDownloadEndpoints).FullName!);
+
+            if (!Guid.TryParse(user.FindFirst(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId)?.Value, out var actor))
+                return Results.NotFound();
+
+            string reference;
+
+            try
+            {
+                reference = await take.HandleAsync(
+                    new TakeOwnDataExportCommand(new PlatformActorId(actor), new DataExportPackageId(packageId), time.GetUtcNow()), ct);
+            }
+            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+            {
+                logger.LogInformation(
+                    "In-app data-export download refused for package {PackageId}: {Code}.", packageId, ex.Message);
+                return Results.NotFound();
+            }
+
+            var bytes = await store.GetAsync(reference, ct);
+
+            if (bytes is null)
+            {
+                logger.LogWarning(
+                    "The data-export archive for package {PackageId} is missing from the store.", packageId);
+                return Results.NotFound();
+            }
+
+            return Results.File(bytes, PrivacyExportArtifact.ContentType, FileName);
+        }).RequireAuthorization();
 
         return app;
     }

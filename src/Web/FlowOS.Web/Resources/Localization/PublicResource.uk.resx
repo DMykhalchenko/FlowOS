@@ -2741,15 +2741,6 @@
   <data name="Calendar.FindClass" xml:space="preserve">
     <value>Знайти заняття</value>
   </data>
-  <data name="Calendar.Propose" xml:space="preserve">
-    <value>Запропонувати заняття</value>
-  </data>
-  <data name="Calendar.ProposePractitioner" xml:space="preserve">
-    <value>Викладач</value>
-  </data>
-  <data name="Calendar.ProposeNoFollowed" xml:space="preserve">
-    <value>Спершу додайте викладача в обране — тоді зможете запропонувати йому час.</value>
-  </data>
   <data name="TenantUnavailable.PageTitle" xml:space="preserve">
     <value>Сторінка недоступна</value>
   </data>
@@ -8999,7 +8990,7 @@
     <value>Байдуже</value>
   </data>
   <data name="SessionRequest.Send" xml:space="preserve">
-    <value>Надіслати</value>
+    <value>Надіслати запит</value>
   </data>
   <data name="SessionRequest.Sent" xml:space="preserve">
     <value>Запит надіслано. Його бачить лише {0}.</value>
@@ -9911,6 +9902,15 @@
   <data name="Propose.Where" xml:space="preserve">
     <value>Де · підказка</value>
   </data>
+  <data name="SessionRequest.Note" xml:space="preserve">
+    <value>Кілька слів викладачу</value>
+  </data>
+  <data name="SessionRequest.NoteExample" xml:space="preserve">
+    <value>Наприклад: болить спина, хочу мʼякше</value>
+  </data>
+  <data name="SessionRequest.NoteLimit" xml:space="preserve">
+    <value>до {0} знаків</value>
+  </data>
   <data name="Propose.Day" xml:space="preserve">
     <value>День</value>
   </data>
@@ -9934,6 +9934,27 @@
   </data>
   <data name="Seek.NotFound" xml:space="preserve">
     <value>Такої сторінки немає.</value>
+  </data>
+  <data name="Seek.TitleGeneral" xml:space="preserve">
+    <value>Які заняття ви шукаєте?</value>
+  </data>
+  <data name="Seek.LedeGeneral" xml:space="preserve">
+    <value>Скажіть, чого бракує поруч з вами. Коли таке заняття зʼявиться у FlowOS, ми напишемо.</value>
+  </data>
+  <data name="Seek.OtherDiscipline" xml:space="preserve">
+    <value>Інший напрям</value>
+  </data>
+  <data name="Seek.OtherCity" xml:space="preserve">
+    <value>Інше місто</value>
+  </data>
+  <data name="Seek.District" xml:space="preserve">
+    <value>Район</value>
+  </data>
+  <data name="Seek.District.Any" xml:space="preserve">
+    <value>будь-де</value>
+  </data>
+  <data name="Seek.PrivacyGeneral" xml:space="preserve">
+    <value>Викладачі й простори бачать лише, скільки людей хочуть такого заняття, — не ваше імʼя й телефон. Запит діє 30 днів.</value>
   </data>
   <data name="Seek.Title" xml:space="preserve">
     <value>Які заняття ви хочете?</value>

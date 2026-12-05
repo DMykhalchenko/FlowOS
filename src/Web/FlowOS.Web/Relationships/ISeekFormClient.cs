@@ -10,6 +10,9 @@ internal interface ISeekFormClient
 
     Task<SeekFormTarget?> FindTeacherAsync(string slug, CancellationToken cancellationToken);
 
+    /// <summary>The general form: no space, no teacher, the five chips of board SeekFormGeneral.</summary>
+    SeekFormTarget General();
+
     /// <summary>Sends the request through <c>SeekSessionHandler</c> (a duplicate is merged, the sixth live request refused); returns its id.</summary>
     Task<Guid> SendAsync(PlatformActorId student, SeekFormTarget target, SeekFormState state, CancellationToken cancellationToken);
 

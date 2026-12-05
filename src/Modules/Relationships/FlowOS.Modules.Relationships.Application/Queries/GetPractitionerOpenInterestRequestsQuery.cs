@@ -3,7 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 
 namespace FlowOS.Modules.Relationships.Application.Queries;
 
-// #6232 — the practitioner's inbox: Open requests addressed to them, soonest window first.
+// #6232 — the practitioner's inbox: Open requests addressed to them, newest sent first.
 public sealed record GetPractitionerOpenInterestRequestsQuery(PlatformActorId PractitionerId);
 
 public sealed class GetPractitionerOpenInterestRequestsHandler

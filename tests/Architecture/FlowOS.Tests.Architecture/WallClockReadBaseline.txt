@@ -582,7 +582,7 @@ tests/Integration/FlowOS.Tests.Integration.Outbox/ConversationsErasureTests.cs	2
 tests/Integration/FlowOS.Tests.Integration.Outbox/ConversationsPersistenceTests.cs	7
 tests/Integration/FlowOS.Tests.Integration.Outbox/CrmClientPhoneNormalizationTests.cs	1
 tests/Integration/FlowOS.Tests.Integration.Outbox/DataExportPackageAssemblerTests.cs	4
-tests/Integration/FlowOS.Tests.Integration.Outbox/DataExportThroughTheOutboxTests.cs	9
+tests/Integration/FlowOS.Tests.Integration.Outbox/DataExportThroughTheOutboxTests.cs	8
 tests/Integration/FlowOS.Tests.Integration.Outbox/GetClientWaitlistPlacesIntegrationTests.cs	2
 tests/Integration/FlowOS.Tests.Integration.Outbox/GetSlotWaitlistIntegrationTests.cs	2
 tests/Integration/FlowOS.Tests.Integration.Outbox/HallOccupancyReadTests.cs	3
@@ -893,6 +893,6 @@ tests/Unit/FlowOS.Tests.Unit.Web.Account/DemoPlaceholderCredentialTests.cs	1
 tests/Unit/FlowOS.Tests.Unit.Web.Account/ReferenceSyntezBookingGateTopUpTests.cs	3
 tests/Unit/FlowOS.Tests.Unit.Web.Account/ReferenceSyntezLegacyTelephoneCtaTopUpTests.cs	3
 tests/Unit/FlowOS.Tests.Unit.Web.Account/ReferenceSyntezStudioSettingsTopUpTests.cs	1
-tests/Unit/FlowOS.Tests.Unit.Web.Account/SessionInterestFeedSourceTests.cs	14
+tests/Unit/FlowOS.Tests.Unit.Web.Account/SessionInterestFeedSourceTests.cs	12
 tests/Unit/FlowOS.Tests.Unit.Web.Middleware/SitemapGeneratorTests.cs	1
 tests/Unit/FlowOS.Tests.Unit.Web.Middleware/StudioTimeTests.cs	1

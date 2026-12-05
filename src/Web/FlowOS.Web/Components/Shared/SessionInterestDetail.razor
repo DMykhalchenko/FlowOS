@@ -36,16 +36,20 @@
 <div class="sid-shell">
     <header class="sid-hero">
         <h1 class="sid-hero-title">@CounterpartyName</h1>
+        @if (Side == SessionInterestSide.Practitioner)
+        {
+            <p class="sid-state" role="status">@StatusText</p>
+        }
     </header>
 
-    @* #6726 — the sheet grammar: the desired time, the format the student chose (#6768) and the studio hint are labelled facts, and the request's state is the
-       sheet's one outlined badge (it used to be the hero's eyebrow). The studio is a hint left for context, never a
+    @* #6726 — the sheet grammar: the desired days, the format the student chose (#6768) and the studio hint are labelled facts, and the student's sheet says the state as one
+       outlined badge, the practitioner's as a line under the name (D52-X63l). The studio is a hint left for context, never a
        scope: nothing about the request is tenant-owned, so it changes nothing about who can act. Omitted when it does
        not resolve. *@
     <div class="sid-rows">
         <div class="sid-row">
             <span class="sid-row-tx">@AdminLocalizer["SessionInterest.Fact.Window"]</span>
-            <span class="sid-row-rt">@SessionInterestFormatter.Window(Request.Request.WindowStartsAt, StudioTime)</span>
+            <span class="sid-row-rt">@SessionInterestFormatter.When(Request.Request.When)</span>
         </div>
         <div class="sid-row">
             <span class="sid-row-tx">@AdminLocalizer["SessionInterest.Fact.Format"]</span>
@@ -60,9 +64,12 @@
         }
     </div>
 
-    <div class="sid-badges">
-        <span class="sid-badge sid-badge--@StatusTone" role="status">@StatusText</span>
-    </div>
+    @if (Side == SessionInterestSide.Student)
+    {
+        <div class="sid-badges">
+            <span class="sid-badge sid-badge--@StatusTone" role="status">@StatusText</span>
+        </div>
+    }
 
     @if (!string.IsNullOrWhiteSpace(Request.Request.Note))
     {
@@ -74,12 +81,17 @@
        the practitioner's decision, so the student's sheet says neither. *@
     @if (Side == SessionInterestSide.Practitioner && Request.Request.Status == RequestStatus.Open)
     {
-        <p class="sid-explain">@AdminLocalizer[_acknowledged ? "SessionInterest.AcknowledgedNext" : _askingDecline ? "SessionInterest.DeclineAsk" : "SessionInterest.AcknowledgeNote"]</p>
+        <p class="sid-explain">@AdminLocalizer[_acknowledged ? (Request.Request.WindowStartsAt is null ? "SessionInterest.AcknowledgedNextNoTime" : "SessionInterest.AcknowledgedNext") : _askingDecline ? "SessionInterest.DeclineAsk" : "SessionInterest.AcknowledgeNote"]</p>
     }
 
     @if (_notice is not null)
     {
         <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+
+    @if (OverPage)
+    {
+        <FlowPanelActions />
     }
 </div>
 
@@ -121,6 +133,9 @@
 
     [Parameter] public EventCallback OnClose { get; set; }
 
+    // Inside a sheet over a page («Потребує дії», D52-X63l) the keys stand over the page's own dock and, from 768, in the sheet itself.
+    [Parameter] public bool OverPage { get; set; }
+
     // Student side (#6769): raised by «Відкрити сесію» with the linked session's id; the host shows that session's
     // own detail in place of this sheet.
     [Parameter] public EventCallback<Guid> OnOpenSession { get; set; }
@@ -154,7 +169,10 @@
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, _acknowledged ? BackAfterAcknowledgeAsync : CloseAsync)) };
+        // A sheet over a page has no «Назад»: it closes by swipe, scrim, Esc or the system back (board FeedInterestSheet).
+        var keys = new List<DockKey>();
+        if (!OverPage)
+            keys.Add(DockKey.Exit(Localizer, EventCallback.Factory.Create(this, _acknowledged ? BackAfterAcknowledgeAsync : CloseAsync)));
 
         // Asked of the aggregate, not assumed: Acknowledge/Decline are each legal ONLY from Open (every
         // transition calls the same EnsureOpen). A resolved request offers no acting key — there is nothing
@@ -205,9 +223,15 @@
             }
         }
 
-        _dockToken = Dock.Enter(new DockContext(
+        var context = new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (!OverPage)
+            _dockToken = Dock.Enter(context);
+        else if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();

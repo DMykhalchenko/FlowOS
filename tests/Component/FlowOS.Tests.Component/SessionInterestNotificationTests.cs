@@ -1,9 +1,11 @@
 using System.Text.Json;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Application.Queries;
@@ -60,7 +62,25 @@ public sealed class SessionInterestNotificationTests
         Assert.Equal("Mornings suit me", p["Note"]);
     }
 
-    // #6639 — opening the card lands on the list the request is answered in, not on the default destination.
+    // D52-X63l: a request to one teacher with no date still reaches them, saying days and part of day.
+    [Fact]
+    [UkCulture]
+    public async Task Handler_ADatelessRequestToATeacher_IsWritten_WithItsDays()
+    {
+        var h = Build();
+        var request = SessionInterestRequest.Seek(
+            Student, Practitioner, new SeekWhen(SeekDays.Tuesday, PartsOfDay.Evening, null), SessionFormat.Group, null, null, new DateTimeOffset(2031, 3, 3, 9, 0, 0, TimeSpan.Zero));
+
+        await h.Handler.HandleAsync(
+            OutboxMessage.For(
+                TenantId.Platform, typeof(SessionInterestRequested).FullName!,
+                JsonSerializer.Serialize(Assert.Single(request.DomainEvents)), request.RequestedAtUtc),
+            CancellationToken.None);
+
+        Assert.Equal("вт · вечір", Assert.Single(h.Written).Parameters["Window"]);
+    }
+
+    // #12147 layer 2b, D52-X63e (1): the card lands on the list the request is answered in, not on the default destination.
     // #12147 layer 2b, D52-X63e (1): a request to «Усім викладачам» has no addressee — nobody is told of it alone, and the drain
     // must not retry it either, so it is handled with nothing written.
     [Fact]
@@ -73,6 +93,28 @@ public sealed class SessionInterestNotificationTests
         await h.Handler.HandleAsync(AMessage(toAll), CancellationToken.None);
 
         Assert.Empty(h.Written);
+    }
+
+    // D52-X63l: the push goes to the teacher's device at once and carries neither the student's name nor their note.
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task Handler_PushesTheTeacher_OnlyWithSeekOn_NamingNobody(bool seekOn, int pushes)
+    {
+        var h = Build(seekOn: seekOn, hasDevice: true);
+
+        await h.Handler.HandleAsync(AMessage(AnOpenRequest(note: "Anna here, mornings")), CancellationToken.None);
+
+        var pushed = h.Written.Where(r => r.Channel == NotificationChannel.WebPush).ToList();
+        Assert.Equal(pushes, pushed.Count);
+        Assert.All(pushed, r =>
+        {
+            Assert.Equal($"actor:{Practitioner.Value}", r.RecipientRef);
+            Assert.DoesNotContain("Name", r.Parameters.Keys);
+            Assert.DoesNotContain("Note", r.Parameters.Keys);
+            Assert.Contains(NotificationParameterKeys.TargetRoute, r.Parameters.Keys);
+        });
+        Assert.Single(h.Written, r => r.Channel == NotificationChannel.InApp);
     }
 
     [Fact]
@@ -215,12 +257,14 @@ public sealed class SessionInterestNotificationTests
         var at = new DateTimeOffset(2026, 10, 1, 10, 0, 0, TimeSpan.Zero);
 
         Assert.Equal(at.AddHours(1), SessionInterestEmailFallbackSweeper.DueAt(at, at.AddHours(2)));
-        Assert.Equal(at + SessionInterestEmailFallbackSweeper.Delay, SessionInterestEmailFallbackSweeper.DueAt(at, at.AddDays(3)));
+        Assert.Equal(at + SessionInterestEmailFallbackSweeper.Delay, SessionInterestEmailFallbackSweeper.DueAt(at, at.AddDays(7)));
+        // D52-X63l: a request with no date is mailed 48 hours after it was sent.
+        Assert.Equal(TimeSpan.FromHours(48), SessionInterestEmailFallbackSweeper.DueAt(at, null) - at);
     }
 
     private static SessionInterestRequest AnOpenRequest(DateTimeOffset? starts = null, string? note = null) =>
         SessionInterestRequest.Request(
-            Student, Practitioner, new RequestedWindow(starts ?? DateTimeOffset.UtcNow.AddDays(2)), new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, note, null, DateTimeOffset.UtcNow);
+            Student, Practitioner, new RequestedWindow(starts ?? DateTimeOffset.UtcNow.AddDays(10)), new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, note, null, DateTimeOffset.UtcNow);
 
     private static OutboxMessage AMessage(SessionInterestRequest request) =>
         OutboxMessage.For(
@@ -246,8 +290,16 @@ public sealed class SessionInterestNotificationTests
         public required Dictionary<SessionInterestRequestId, SessionInterestRequest> Requests { get; init; }
     }
 
-    private static Harness Build(string? studentName = "Anna")
+    private static Harness Build(string? studentName = "Anna", bool seekOn = true, bool hasDevice = false)
     {
+        var releases = Substitute.For<IReleaseFlagGate>();
+        releases.IsEnabled(ReleaseFlags.RelationshipsSeek).Returns(seekOn);
+        var devices = Substitute.For<IPushSubscriptionRepository>();
+        IReadOnlyList<PushSubscription> registered = hasDevice
+            ? [PushSubscription.Register(Practitioner, "https://push.example/1", "key", "auth", null, DateTimeOffset.UnixEpoch)]
+            : [];
+        devices.GetByActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(registered);
+
         var written = new List<NotificationRequest>();
 
         var notifications = Substitute.For<INotificationRepository>();
@@ -293,6 +345,7 @@ public sealed class SessionInterestNotificationTests
         {
             Handler = new SessionInterestRequestedNotificationHandler(
                 students, request, new StudioTime(new ConfigurationBuilder().Build()),
+                new HostPushRequester(request, devices, TimeProvider.System, NullLogger<HostPushRequester>.Instance), releases,
                 NullLogger<SessionInterestRequestedNotificationHandler>.Instance),
             Sweeper = new SessionInterestEmailFallbackSweeper(
                 notifications, requestRepo, request, NullLogger<SessionInterestEmailFallbackSweeper>.Instance),
