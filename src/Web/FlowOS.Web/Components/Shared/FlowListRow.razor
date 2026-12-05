@@ -63,10 +63,14 @@
                 }
             </span>
         }
-        else if (_facts.At is not null && _facts.Stacked)
+        else if (_facts.Stacked)
         {
             @* #11665, boards FeedInterest / DeskFeedInterest: a session request nobody has answered — the time, the person over «format · space», and the state in words. *@
-            <span class="lr-time">@_time</span>
+            @* D52-X63l: a request has no date, so the row draws no time column. *@
+            @if (_facts.At is not null)
+            {
+                <span class="lr-time">@_time</span>
+            }
             <span class="lr-text">
                 <span class="lr-name lr-name--block">@_facts.Name</span>
                 @if (!string.IsNullOrEmpty(_facts.Detail))
@@ -124,7 +128,7 @@
         _facts = Item.ListRow ?? throw new InvalidOperationException("feed.list_row_without_facts");
         _action = OnAction.HasDelegate ? _facts.Action : null;
         _initial = NameInitials.OfFirst(_facts.Name);
-        _class = _action is not null ? (_facts.AtFormat is not null ? "lr lr--action lr--lead" : "lr lr--action") : _facts.At is not null ? (_facts.Stacked ? "lr lr--timed lr--stacked" : "lr lr--timed") : "lr";
+        _class = _action is not null ? (_facts.AtFormat is not null ? "lr lr--action lr--lead" : "lr lr--action") : _facts.Stacked ? (_facts.At is not null ? "lr lr--timed lr--stacked" : "lr lr--stacked") : _facts.At is not null ? "lr lr--timed" : "lr";
         _time = _facts.At is { } at
             ? (Services.GetService<FlowOS.Web.Scheduling.StudioTime>()?.ToDisplay(at) ?? at).ToString(_facts.AtFormat ?? "HH:mm", System.Globalization.CultureInfo.CurrentCulture)
             : string.Empty;

@@ -29,6 +29,8 @@ internal static class FeedDayMarkerRule
          // #6237 — a student's own requests, every status, ordered by when they were SENT: a mix of past and
          // future windows with no «зараз» to place them against, so no day dividers and no period picker.
          FeedRole.StudentInterest,
+         // D52-X63l — a request for a session has no date: the teacher's list has no day headers and no period picker either.
+         FeedRole.SessionInterest,
          // #6948 — «Довіра» → «Підсумок»: a direction per role, not events on a clock. «Історія актів» (the
          // acts themselves, each with an instant) is deliberately NOT here and keeps both.
          FeedRole.Trust,
@@ -47,11 +49,7 @@ internal static class FeedDayMarkerRule
     // that appears only sometimes is worse than one that is always there — a row after the silent one would
     // read as a continuation of the day above it.
     public static bool ShouldMarkDays(FeedRole role, IReadOnlyList<IFeedItem> rows, StudioTime studioTime)
-        => HasTimelineAxis(role) && (DatesASingleDay(role) ? rows.Any(r => r.HasTime) : SpansTwoDistinctDays(rows, studioTime));
-
-    // #11665, owner 28.11 — the teacher's «Запити» is dated even when every request falls on one day: no period line names that day, and an unanswered request must
-    // say which day it asks for. The one named cell; every other keeps the two-day gate.
-    private static bool DatesASingleDay(FeedRole role) => role == FeedRole.SessionInterest;
+        => HasTimelineAxis(role) && SpansTwoDistinctDays(rows, studioTime);
 
     private static bool SpansTwoDistinctDays(IReadOnlyList<IFeedItem> rows, StudioTime studioTime)
     {

@@ -42,8 +42,8 @@ Actions morph the nav-dock via `ShellDockState`, like every §6b sibling — no 
 
 Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721). The hero is the counterparty alone (the student, or for the student's own sheet the practitioner); it no longer has an eyebrow or a sub-line.
 
-- **The state is ONE badge**: on the practitioner's sheet «Очікує вашої відповіді» (**wait**); on the student's, the request's own status — «Очікує відповіді» (**wait**) · «Підтверджено» (**ok**) · «Відхилено», «Відкликано», «Строк минув» (**term**).
-- **Facts** are labelled rows: **Бажаний час** (the instant, on the studio's clock), **Формат** (#6768 — «Індивідуальне» or «Групове», what the student chose when proposing; always present, on **both** sides, directly under the time) and **Студія** (the hint — only when it resolves; it stays context, never a scope). The studio hint used to be a muted sentence («Бажана студія: …»); that string is retired.
+- **The state is said ONCE**: on the practitioner's sheet as a plain line under the name («Очікує вашої відповіді», then «Підтверджено»), no badge (boards `FeedInterestSheet` / `FeedInterestSheetAck`, D52-X63l); on the student's, one badge with the request's own status — «Очікує відповіді» (**wait**) · «Підтверджено» (**ok**) · «Відхилено», «Відкликано», «Строк минув» (**term**).
+- **Facts** are labelled rows: **Коли** (days and part of day, «вт, чт · вечір»; a request sent with a date shows its day and time), **Формат** (#6768 — «Індивідуальне» or «Групове», what the student chose when proposing; always present, on **both** sides, directly under the time) and **Студія** (the hint — only when it resolves; it stays context, never a scope). The studio hint used to be a muted sentence («Бажана студія: …»); that string is retired.
 - The student's note (a quote) and the decision sentence (acknowledge / decline-ask) are prose, unchanged.
 
 ## Format (#6768)
@@ -57,7 +57,7 @@ The request carries the format the student asked for — `SessionFormat` (`Indiv
 | **Open** | «Назад» + **«Підтвердити»** (primary, `success-check`) + **«Відхилити»** *(Danger, `cancel`)* |
 | **Open, «Відхилити» tapped** | «Назад» + **one** Danger «Підтвердити» (`check`) and a line asking «Відхилити цей запит? Це не можна скасувати.» — **the acknowledge key is not offered while the question is open** |
 | a transition is in flight | the acting key shows "…" and disables; the other stays as-is |
-| **Acknowledged just now, in this sheet (#6769)** | «Назад» + **«Створити сесію»** (primary, `plus`). The badge reads «Підтверджено» (**ok**), the decision sentence is replaced by the next-move sentence, and the sheet **stays open** — see *From an acknowledged request to a session*. «Назад» here drops the row from the inbox (`OnResolved`), exactly as an answer used to |
+| **Acknowledged just now, in this sheet (#6769)** | «Назад» + **«Створити сесію»** (primary, `plus`). The line under the name reads «Підтверджено», the decision sentence is replaced by the next-move sentence, and the sheet **stays open** — see *From an acknowledged request to a session*. «Назад» here drops the row from the inbox (`OnResolved`), exactly as an answer used to |
 | resolved (Declined/Withdrawn/Expired, or Acknowledged on a reopened sheet) | «Назад» only — reachable only if the sheet is reopened after the practitioner's own inbox query has moved on, since that query returns Open rows alone |
 
 | State (Side="Student") | The dock offers |

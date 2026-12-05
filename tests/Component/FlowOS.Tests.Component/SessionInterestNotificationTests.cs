@@ -60,7 +60,25 @@ public sealed class SessionInterestNotificationTests
         Assert.Equal("Mornings suit me", p["Note"]);
     }
 
-    // #6639 — opening the card lands on the list the request is answered in, not on the default destination.
+    // D52-X63l: a request to one teacher with no date still reaches them, saying days and part of day.
+    [Fact]
+    [UkCulture]
+    public async Task Handler_ADatelessRequestToATeacher_IsWritten_WithItsDays()
+    {
+        var h = Build();
+        var request = SessionInterestRequest.Seek(
+            Student, Practitioner, new SeekWhen(SeekDays.Tuesday, PartsOfDay.Evening, null), SessionFormat.Group, null, null, new DateTimeOffset(2031, 3, 3, 9, 0, 0, TimeSpan.Zero));
+
+        await h.Handler.HandleAsync(
+            OutboxMessage.For(
+                TenantId.Platform, typeof(SessionInterestRequested).FullName!,
+                JsonSerializer.Serialize(Assert.Single(request.DomainEvents)), request.RequestedAtUtc),
+            CancellationToken.None);
+
+        Assert.Equal("вт · вечір", Assert.Single(h.Written).Parameters["Window"]);
+    }
+
+    // #12147 layer 2b, D52-X63e (1): the card lands on the list the request is answered in, not on the default destination.
     // #12147 layer 2b, D52-X63e (1): a request to «Усім викладачам» has no addressee — nobody is told of it alone, and the drain
     // must not retry it either, so it is handled with nothing written.
     [Fact]
@@ -215,12 +233,14 @@ public sealed class SessionInterestNotificationTests
         var at = new DateTimeOffset(2026, 10, 1, 10, 0, 0, TimeSpan.Zero);
 
         Assert.Equal(at.AddHours(1), SessionInterestEmailFallbackSweeper.DueAt(at, at.AddHours(2)));
-        Assert.Equal(at + SessionInterestEmailFallbackSweeper.Delay, SessionInterestEmailFallbackSweeper.DueAt(at, at.AddDays(3)));
+        Assert.Equal(at + SessionInterestEmailFallbackSweeper.Delay, SessionInterestEmailFallbackSweeper.DueAt(at, at.AddDays(7)));
+        // D52-X63l: a request with no date is mailed 48 hours after it was sent.
+        Assert.Equal(TimeSpan.FromHours(48), SessionInterestEmailFallbackSweeper.DueAt(at, null) - at);
     }
 
     private static SessionInterestRequest AnOpenRequest(DateTimeOffset? starts = null, string? note = null) =>
         SessionInterestRequest.Request(
-            Student, Practitioner, new RequestedWindow(starts ?? DateTimeOffset.UtcNow.AddDays(2)), new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, note, null, DateTimeOffset.UtcNow);
+            Student, Practitioner, new RequestedWindow(starts ?? DateTimeOffset.UtcNow.AddDays(10)), new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, note, null, DateTimeOffset.UtcNow);
 
     private static OutboxMessage AMessage(SessionInterestRequest request) =>
         OutboxMessage.For(

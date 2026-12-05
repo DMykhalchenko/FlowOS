@@ -20,31 +20,31 @@ public sealed class SessionInterestFeedSourceTests
     private static readonly StudioTime Studio = new(new ConfigurationBuilder().Build());
 
     [Fact]
-    public async Task Orders_SoonestWindowFirst()
+    public async Task Orders_NewestSentFirst_WhateverTheDates()
     {
-        var later = Row(DateTimeOffset.UtcNow.AddDays(5));
-        var sooner = Row(DateTimeOffset.UtcNow.AddDays(1));
+        var sent = new DateTimeOffset(2030, 5, 1, 9, 0, 0, TimeSpan.Zero);
+        var older = Row(sent.AddDays(9), requestedAt: sent);
+        var newer = Row(null, requestedAt: sent.AddDays(2));
 
-        var items = await new SessionInterestFeedSource(new FakeClient([later, sooner]), Studio)
+        var items = await new SessionInterestFeedSource(new FakeClient([older, newer]), Studio)
             .GetAsync(Actor, CancellationToken.None);
 
-        Assert.Equal([sooner.Request.Id, later.Request.Id], items.Select(i => i.Id));
+        Assert.Equal([newer.Request.Id, older.Request.Id], items.Select(i => i.Id));
     }
 
+    // D52-X63l (board FeedInterest): no clock and no date; days and part of day lead the second line.
     [Fact]
-    public async Task Row_HasAClock_AtTheRequestedWindow()
+    [UkCulture]
+    public async Task Row_HasNoClock_AndSaysDaysAndPartOfDay()
     {
-        var window = new DateTimeOffset(2030, 5, 20, 15, 0, 0, TimeSpan.Zero);
-
-        var row = Assert.Single(await new SessionInterestFeedSource(new FakeClient([Row(window)]), Studio)
+        var row = Assert.Single(await new SessionInterestFeedSource(new FakeClient([Row(null, studioName: "Простір")]), Studio)
             .GetAsync(Actor, CancellationToken.None));
 
-        // A request names one instant — the moment the student asks to meet — so the drum renders a clock
-        // and places it on the «зараз» axis like a class (the opposite of «Оренда»/«Запити»).
-        Assert.True(row.HasTime);
-        Assert.Equal(window, row.FeedTime);
-        var evt = Assert.IsAssignableFrom<IEventFeedItem>(row);
-        Assert.Equal(window, evt.StartUtc);
+        Assert.False(row.HasTime);
+        var facts = Assert.IsAssignableFrom<IEventFeedItem>(row).ListRow!;
+        Assert.Null(facts.At);
+        Assert.StartsWith("вт, чт · вечір · ", facts.Detail);
+        Assert.EndsWith(" · Простір", facts.Detail);
     }
 
     [Fact]
@@ -76,8 +76,8 @@ public sealed class SessionInterestFeedSourceTests
     [Fact]
     public async Task Row_DetailLineIsTheNote_AndAbsentWhenTheStudentLeftNone()
     {
-        var withNote = Row(DateTimeOffset.UtcNow.AddDays(1), note: "Зранку зручніше");
-        var without = Row(DateTimeOffset.UtcNow.AddDays(2), note: "   ");
+        var withNote = Row(DateTimeOffset.UtcNow.AddDays(1), note: "Зранку зручніше", requestedAt: new DateTimeOffset(2030, 5, 2, 9, 0, 0, TimeSpan.Zero));
+        var without = Row(DateTimeOffset.UtcNow.AddDays(2), note: "   ", requestedAt: new DateTimeOffset(2030, 5, 1, 9, 0, 0, TimeSpan.Zero));
 
         var items = await new SessionInterestFeedSource(new FakeClient([withNote, without]), Studio)
             .GetAsync(Actor, CancellationToken.None);
@@ -151,11 +151,12 @@ public sealed class SessionInterestFeedSourceTests
     }
 
     private static SessionInterestInboxRow Row(
-        DateTimeOffset window, string? studentName = "Анна", string? note = null, string? studioName = null,
+        DateTimeOffset? window, string? studentName = "Анна", string? note = null, string? studioName = null,
         DateTimeOffset? requestedAt = null, RequestStatus status = RequestStatus.Open, string? practitionerName = "Практик Один") =>
         new(new SessionInterestRequestDto(
                 Guid.NewGuid(), PlatformActorId.New(), Actor, window, SessionInterestRequest.DefaultFormat, note,
-                StudioHintId: null, status, requestedAt ?? DateTimeOffset.UtcNow.AddHours(-1), ResolvedAtUtc: null),
+                StudioHintId: null, status, requestedAt ?? DateTimeOffset.UtcNow.AddHours(-1), ResolvedAtUtc: null,
+                When: new SeekWhen(SeekDays.Tuesday | SeekDays.Thursday, PartsOfDay.Evening, null)),
             studentName, studioName, practitionerName);
 
     private sealed class FakeClient(IReadOnlyList<SessionInterestInboxRow> rows) : ISessionInterestClient
