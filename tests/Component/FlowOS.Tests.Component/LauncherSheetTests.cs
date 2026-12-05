@@ -1176,8 +1176,13 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     // ── D52-N12 / #8861 layer 2 — the desktop «Меню» panel (boards DeskMenuOwner, DeskMenuStudent): places left, the person right ─────────────────────────────────────────────────────────────
 
     private Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> PersonIn(string? hostRole, AccountSurface surface, string? email = null, bool personRequested = false,
-        Action<ComponentParameterCollectionBuilder<LauncherSheet>>? sheet = null)
+        Action<ComponentParameterCollectionBuilder<LauncherSheet>>? sheet = null, bool confirmed = true)
     {
+        var identities = NSubstitute.Substitute.For<FlowOS.Web.Account.IAccountIdentityReader>();
+        NSubstitute.SubstituteExtensions.Returns(
+            identities.ReadAsync(NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()),
+            new FlowOS.Web.Account.AccountIdentity(FlowOS.Modules.Platform.Domain.Identity.AccountKeyKind.Telegram, null, confirmed ? email : null, null));
+        Services.AddSingleton(identities);
         Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore());
         JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
 
@@ -1227,6 +1232,18 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Contains("dp-card--bare", cut.Find(".dp-card").ClassList);          // no photo: the dashed frame and the big first letter
         Assert.Equal("М", cut.Find(".dp-initial").TextContent.Trim());
         Assert.Equal("Марія Бондар", cut.Find(".dp-name").TextContent.Trim());
+    }
+
+    // #12190 — the address under the name is a CONFIRMED one: an e-mail claim never confirmed shows nothing there.
+    [Fact]
+    public void Panel_AnAddressNeverConfirmed_IsNotShownUnderTheName()
+    {
+        MenuBoardOn();
+        var cut = Render(PersonIn(null, PersonSurface("Марія Бондар"), "maria@example.com", confirmed: false));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
+        Assert.Equal("Марія Бондар", cut.Find(".dp-name").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".dp-mail"));
     }
 
     [Fact]

@@ -11,6 +11,7 @@
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject FlowOS.Web.Account.IAccountIdentityReader Identities
 
 @if (_error is not null)
 {
@@ -100,13 +101,11 @@ else if (_savedMessage is not null)
     }
 
     // #3229 — the display name used only if the StudentProfile has to be provisioned defensively here.
-    // #8025 — Identity.Name is the account's UserName, which is the e-mail for a phone-registered account;
-    // an address never names a profile (#5205/#5806), so an address-shaped or blank name falls back to the role word.
+    // #12190 — the name is the account's own (a profile's), never the sign-in key (a phone, an address or tg-<id>, DEC-432);
+    // with none, the role word (#8025: an address never names a profile, #5205/#5806).
     private async Task<string> GetDisplayNameAsync()
     {
-        var name = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User.Identity?.Name;
-        return string.IsNullOrWhiteSpace(name) || PublicDisplayName.LooksLikeEmail(name.Trim())
-            ? Shared["Facet.Student"].Value
-            : name;
+        var identity = await GetActorIdAsync() is { } actor ? await Identities.ReadAsync(actor, CancellationToken.None) : null;
+        return identity?.DisplayName ?? Shared["Facet.Student"].Value;
     }
 }

@@ -161,6 +161,33 @@ public sealed class MainLayoutTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".dk-wrap--idle"));
     }
 
+    // #12190 — a person with no name yet gets the first letter of a CONFIRMED address; an e-mail claim never confirmed gives «?», not its letter.
+    [Theory]
+    [InlineData(true, "Z")]
+    [InlineData(false, "?")]
+    public void TheAvatarLetter_OfAPersonWithNoName_ComesFromAConfirmedAddressOnly(bool confirmed, string expected)
+    {
+        var actor = Guid.NewGuid();
+        var identities = NSubstitute.Substitute.For<FlowOS.Web.Account.IAccountIdentityReader>();
+        NSubstitute.SubstituteExtensions.Returns(
+            identities.ReadAsync(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(actor), NSubstitute.Arg.Any<CancellationToken>()),
+            new FlowOS.Web.Account.AccountIdentity(FlowOS.Modules.Platform.Domain.Identity.AccountKeyKind.Telegram, null, confirmed ? "zoe@example.com" : null, null));
+        Services.AddSingleton(identities);
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "tg-7700012190"),
+            new Claim(ClaimTypes.Email, "zoe@example.com"),
+            new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, actor.ToString()),
+        ], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<MainLayout>(layout => layout
+                .Add(p => p.Body, (RenderFragment)(builder => builder.AddContent(0, "Page body")))));
+
+        cut.WaitForAssertion(() => Assert.Equal(expected, cut.Find(".fam-initial").TextContent.Trim()));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
