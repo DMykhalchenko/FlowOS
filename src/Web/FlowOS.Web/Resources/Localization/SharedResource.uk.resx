@@ -6010,4 +6010,67 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Menu.D.MySeekRequests" xml:space="preserve">
     <value>Мої запити</value>
   </data>
+  <data name="Email.seek.match.Subject" xml:space="preserve">
+    <value>Зʼявилось заняття, яке ви шукали</value>
+  </data>
+  <data name="Email.seek.match.Body" xml:space="preserve">
+    <value>Ви просили сказати, коли зʼявиться таке заняття. Воно зʼявилось:</value>
+  </data>
+  <data name="Email.seek.match.Eyebrow" xml:space="preserve">
+    <value>Ви шукали</value>
+  </data>
+  <data name="Email.seek.match.Postscript" xml:space="preserve">
+    <value>Ваш запит діє до {ValidUntil}. Такий лист ми надсилаємо не частіше, ніж раз на тиждень.</value>
+  </data>
+  <data name="Email.seek.match.Close" xml:space="preserve">
+    <value>Закрити запит</value>
+  </data>
+  <data name="Email.seek.match.Cta" xml:space="preserve">
+    <value>Записатися</value>
+  </data>
+  <data name="Email.seek.match.PlacesFree" xml:space="preserve">
+    <value>є вільні</value>
+  </data>
+  <data name="Email.seek.match.Footer.Reason" xml:space="preserve">
+    <value>Ви отримали цей лист, бо залишили запит «Шукаю» у FlowOS.</value>
+  </data>
+  <data name="Notifications.Type.SeekMatch" xml:space="preserve">
+    <value>Заняття, яке ви шукали</value>
+  </data>
+  <data name="Email.Fact.SeekClass1" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Email.Fact.SeekWhen1" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="Email.Fact.SeekWhere1" xml:space="preserve">
+    <value>Де</value>
+  </data>
+  <data name="Email.Fact.SeekPlaces1" xml:space="preserve">
+    <value>Місця</value>
+  </data>
+  <data name="Email.Fact.SeekClass2" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Email.Fact.SeekWhen2" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="Email.Fact.SeekWhere2" xml:space="preserve">
+    <value>Де</value>
+  </data>
+  <data name="Email.Fact.SeekPlaces2" xml:space="preserve">
+    <value>Місця</value>
+  </data>
+  <data name="Email.Fact.SeekClass3" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Email.Fact.SeekWhen3" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="Email.Fact.SeekWhere3" xml:space="preserve">
+    <value>Де</value>
+  </data>
+  <data name="Email.Fact.SeekPlaces3" xml:space="preserve">
+    <value>Місця</value>
+  </data>
 </root>

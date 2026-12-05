@@ -52,7 +52,8 @@ internal sealed record EmailLetterContent(
     string FooterReason,
     IReadOnlyList<string> FooterRequisites,
     EmailLetterLink PrivacyPolicy,
-    EmailLetterLink? OptOut);
+    EmailLetterLink? OptOut,
+    EmailLetterLink? FooterAction = null);
 
 /// <param name="Lines">A paragraph's lines — a single `\n` inside a paragraph becomes a `&lt;br&gt;`.</param>
 internal sealed record EmailLetterParagraph(IReadOnlyList<string> Lines);

@@ -279,6 +279,9 @@ internal static class EmailLetterRenderer
             ? string.Empty
             : $""" <a href="{Escape(content.OptOut.Url)}" style="color:{EmailLetterPalette.Sumi3Light};">{Escape(content.OptOut.Text)}</a>""";
 
+        if (content.FooterAction is { } action)
+            optOut = $""" <a href="{Escape(action.Url)}" style="color:{EmailLetterPalette.Sumi3Light};">{Escape(action.Text)}</a> ·{optOut}""";
+
         // The requisites and the policy are a second block, not a second sentence of the first: the first says WHY this letter arrived, the second
         // says WHO is behind it. A requisite line is left out when its value is not configured.
         var requisites = string.Concat(content.FooterRequisites.Select(line => $"{Escape(line)}<br>"));
