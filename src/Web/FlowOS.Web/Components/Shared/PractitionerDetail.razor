@@ -1078,8 +1078,9 @@
         // D52-X63m: with «Шукаю» on, the request is the «Запропонувати» sheet with this teacher in «Кому».
         if (Releases.IsEnabled(ReleaseFlags.RelationshipsSeek))
         {
+            // The card closes first, as the launcher does: left open, it keeps the dock and the send key is drawn under the sheet.
             ProposeSession.Open(new ProposePrefill(new PlatformActorId(Practitioner.ActorId)));
-            return Task.CompletedTask;
+            return OnClose.InvokeAsync();
         }
 
         _askingRequest = true;

@@ -286,20 +286,20 @@ public sealed class ProposeSessionSheetTests : FlowOSTestContext
         Assert.False(_state.IsOpen);
     }
 
-    // D52-X63m: a profile opens the request with its teacher; a calendar day adds the weekday. No date is asked (D52-X63l).
+    // D52-X63m: a profile opens the request with its teacher. No date is asked (D52-X63l).
     [Fact]
     public async Task APrefilledTeacher_OpensTheRequest_AndSendsDaysAndParts_WithNoDate()
     {
         FlagOn();
         var cut = RenderSheet(new ProposeChoices([Maria], [BreathSpace]));
 
-        await cut.InvokeAsync(() => _state.Open(new ProposePrefill(Maria.ActorId, SeekDays.Wednesday)));
+        await cut.InvokeAsync(() => _state.Open(new ProposePrefill(Maria.ActorId)));
 
         cut.WaitForAssertion(() => Assert.Equal("Марія Коваль", cut.Find(".pss-fact-value").TextContent));
         Assert.Empty(cut.FindAll("[name='propose-time']"));
-        Assert.Equal([SeekDays.Wednesday], cut.FindComponent<OptionPicker<SeekDays>>().Instance.Values);
         Assert.False(Dock.Current!.Keys!.Single().Enabled);
 
+        await cut.InvokeAsync(() => cut.FindComponent<OptionPicker<SeekDays>>().Instance.ValuesChanged.InvokeAsync([SeekDays.Wednesday]));
         await cut.InvokeAsync(() => cut.FindComponent<OptionPicker<PartsOfDay>>().Instance.ValuesChanged.InvokeAsync([PartsOfDay.Evening]));
         await PressSendAsync(cut);
 

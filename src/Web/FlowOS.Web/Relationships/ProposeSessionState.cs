@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
-using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Relationships;
 
-// D52-X63m — what a profile or a calendar day already knows: «Кому» and «Коли». The person can change both.
-public sealed record ProposePrefill(PlatformActorId? Teacher, SeekDays Days = SeekDays.None, PartsOfDay Parts = PartsOfDay.None);
+// D52-X63m — what the surface that opens the sheet already knows: «Кому». The person can change it.
+public sealed record ProposePrefill(PlatformActorId Teacher);
 
 /// <summary>
 /// Whether the sheet «Запропонувати заняття» (D52-X29, boards ProposePick / ProposeSheet) is up. One per circuit, like HelpSheetState: the pill in «Меню → Навчання»

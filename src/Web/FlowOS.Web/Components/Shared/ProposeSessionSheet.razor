@@ -3,7 +3,7 @@
    session request. One sheet, two steps: the PICK (a teacher search, «Мої викладачі», «Через простір» → that space's teachers) and the REQUEST (Кому · Що · Коли зручно · Де ·
    Формат, «Надіслати запит»). To a teacher it is the same RequestSessionInterestCommand as the practitioner card's and the calendar's (#6667), the space only the hint
    (D19-F3). Behind Release.Relationships.Seek a request to one teacher is a SeekSessionCommand too (days + part of day, no date, D52-X63l), the profile and the
-   calendar open this sheet prefilled (D52-X63m), and the pick also offers «Усім викладачам» (boards ProposePickAll / ProposeSheetAll, D52-X63): an open SeekSessionCommand with
+   profile opens this sheet with its teacher (D52-X63m), and the pick also offers «Усім викладачам» (boards ProposePickAll / ProposeSheetAll, D52-X63): an open SeekSessionCommand with
    days + part of day and «Де», seen by nobody alone. Mounted once in the shell root and opened by ProposeSessionState, because the launcher that holds the pill closes when it is pressed. *@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
@@ -406,8 +406,8 @@
     private void Choose(ProposeTeacher teacher, ProposeSpace? via)
     {
         LoadWhenOptions();
-        _days = [.. SeekFormState.Week.Where(d => State.Prefill?.Days.HasFlag(d) == true)];
-        _parts = [.. SeekFormState.DayParts.Where(p => State.Prefill?.Parts.HasFlag(p) == true)];
+        _days = [];
+        _parts = [];
         _teacher = teacher;
         _toEveryone = false;
         _discipline = null;
