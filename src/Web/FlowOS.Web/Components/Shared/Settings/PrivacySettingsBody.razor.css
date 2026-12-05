@@ -85,6 +85,18 @@
     color: var(--sumi-2);
 }
 
+/* #12191 (board PrivacyExportReady) — the action word where the chevron stands, as SecurityFull's «Змінити». */
+.prv-item--ready {
+    text-decoration: none;
+}
+
+.prv-act {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--take-ink);
+    white-space: nowrap;
+}
+
 .prv-chev {
     font-size: 18px;
     color: var(--sumi-2);

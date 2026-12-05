@@ -863,7 +863,7 @@
     <value>Yes, delete my account</value>
   </data>
   <data name="PrivacySettings.ConfirmExportBody" xml:space="preserve">
-    <value>We'll compile a copy of your personal data and follow up by email once it's ready.</value>
+    <value>We'll put a copy of your personal data into a file. When it's ready you'll see it here, and we'll also send a link to your confirmed e-mail.</value>
   </data>
   <data name="PrivacySettings.ConfirmDeletionBody" xml:space="preserve">
     <value>This deletes your whole account — not just this studio. It can't be undone once processed. We'll follow up by email to confirm.</value>
@@ -3963,7 +3963,16 @@ Submitted: {SubmittedAt}</value>
     <value>Download a copy of my data</value>
   </data>
   <data name="PrivacySettings.ExportHint" xml:space="preserve">
-    <value>we will send a link to your e-mail</value>
+    <value>we'll put a file together, and it will be here</value>
+  </data>
+  <data name="PrivacySettings.ExportPreparing" xml:space="preserve">
+    <value>preparing the file</value>
+  </data>
+  <data name="PrivacySettings.ExportReadyUntil" xml:space="preserve">
+    <value>ready until {0}</value>
+  </data>
+  <data name="PrivacySettings.ExportDownload" xml:space="preserve">
+    <value>Download</value>
   </data>
   <data name="PrivacySettings.DeletionTitle" xml:space="preserve">
     <value>Delete my account</value>
