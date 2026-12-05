@@ -542,6 +542,7 @@ builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
 // #12147 layer 3 — the «Шукаю» form (D52-X63): its reads and the one write, each in a scope of its own (ADR-0014).
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISeekFormClient, FlowOS.Web.Relationships.SeekFormClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IPublicDemandClient, FlowOS.Web.Relationships.PublicDemandClient>();
+builder.Services.AddScoped<FlowOS.Web.Relationships.SeekMatchSweep>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IMySeekRequestsClient, FlowOS.Web.Relationships.MySeekRequestsClient>();
 // D52-V2a (#9982) — the teacher's own visibility checklist and their new bookings by first source.
 builder.Services.AddScoped<FlowOS.Web.Practitioner.ITeacherVisibilityClient, FlowOS.Web.Practitioner.TeacherVisibilityClient>();
@@ -591,6 +592,8 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.CollaborationRecomm
     "relationships-collaboration-recommendation-expiry", FlowOS.Web.Relationships.CollaborationRecommendationExpiryWorker.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.ContactRequestExpiryWorker>(
     "relationships-contact-request-expiry", FlowOS.Web.Relationships.ContactRequestExpiryWorker.SweepInterval);
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.SeekMatchWorker>(
+    "relationships-seek-match", FlowOS.Web.Relationships.SeekMatchWorker.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.ContactOfferWorker>(
     "relationships-contact-offer", FlowOS.Web.Relationships.ContactOfferWorker.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.TeacherInvitationRetentionWorker>(
@@ -973,6 +976,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SessionRequestDeclinedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SessionRequestWithdrawnActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SessionRequestExpiredActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SeekMatchActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.SeekMatchBookedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ContactOfferMadeActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ContactOfferDeclinedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ContactOfferOpenedActionItemHandler>();

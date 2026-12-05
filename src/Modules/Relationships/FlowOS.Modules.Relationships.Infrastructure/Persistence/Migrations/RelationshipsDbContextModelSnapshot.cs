@@ -401,6 +401,34 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                     b.ToTable("follow_edges", "relationships");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.SeekMatchNotice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("NotifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("notified_at");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_actor_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentId", "NotifiedAtUtc")
+                        .HasDatabaseName("ix_seek_match_notices_student_notified");
+
+                    b.ToTable("seek_match_notices", "relationships");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.SessionInterestRequest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -775,6 +803,38 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_teacher_student_invitations_teacher_status");
 
                     b.ToTable("teacher_student_invitations", "relationships");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.SeekMatchNotice", b =>
+                {
+                    b.OwnsMany("FlowOS.Modules.Relationships.Domain.ValueObjects.SeekNoticeItem", "Items", b1 =>
+                        {
+                            b1.Property<Guid>("NoticeId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("notice_id");
+
+                            b1.Property<Guid>("Offer")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("uuid")
+                                .HasColumnName("offer_id");
+
+                            b1.Property<Guid>("Request")
+                                .HasColumnType("uuid")
+                                .HasColumnName("request_id");
+
+                            b1.Property<Guid>("SlotId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("slot_id");
+
+                            b1.HasKey("NoticeId", "Offer");
+
+                            b1.ToTable("seek_match_notice_items", "relationships");
+
+                            b1.WithOwner()
+                                .HasForeignKey("NoticeId");
+                        });
+
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }

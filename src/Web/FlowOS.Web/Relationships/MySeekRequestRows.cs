@@ -19,6 +19,7 @@ public static class MySeekRequestRows
         RequestStatus.Open => (MySeekRequestState.Live, null),
         RequestStatus.Expired => (MySeekRequestState.Faded, request.ResolvedAtUtc ?? request.ExpiresAtUtc),
         RequestStatus.Acknowledged when request.LinkedSessionId is not null => (MySeekRequestState.SessionAppeared, request.ResolvedAtUtc),
+        RequestStatus.ClassBooked => (MySeekRequestState.SessionAppeared, request.ResolvedAtUtc),
         _ => null,
     };
 

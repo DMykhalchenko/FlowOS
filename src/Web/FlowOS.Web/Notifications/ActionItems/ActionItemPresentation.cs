@@ -27,6 +27,7 @@ public static class ActionItemPresentation
         ActionItemType.SpaceAccessInvitation => "key",
         ActionItemType.ContactAsk or ActionItemType.ContactOffer => "phone",
         ActionItemType.SessionRequest => "feedback",
+        ActionItemType.SeekMatch => "add",
         ActionItemType.SubstitutionRequest or ActionItemType.LeaderNeeded or ActionItemType.LeaderChanged => "swap",
         _ => "info",
     };
@@ -35,7 +36,7 @@ public static class ActionItemPresentation
     // a new time, are drawn terracotta by the boards (Actual, ActualMovedPending) whatever their deadline.
     public static string Tone(ActionItemDto item, DateTimeOffset now) => item.Type switch
     {
-        ActionItemType.TakeSeat => ToneOffer,
+        ActionItemType.TakeSeat or ActionItemType.SeekMatch => ToneOffer,
         ActionItemType.ClassPlace or ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked or ActionItemType.MovedClass or ActionItemType.LeaderNeeded or ActionItemType.AlarmUnended or ActionItemType.OverSettled or ActionItemType.MergeDoublePaid => ToneUrgent,
         _ when item.DeadlineUtc is { } deadline && deadline - now < TimeSpan.FromDays(1) => ToneUrgent,
         _ => ToneNeutral,
@@ -60,6 +61,7 @@ public static class ActionItemPresentation
         ActionItemType.LeaderChanged => "Actual.Actions.Verb.View",
         ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest or ActionItemType.ContactAsk or ActionItemType.SessionRequest => "Actual.Actions.Verb.Reply",
         ActionItemType.ContactOffer => "Actual.Actions.Verb.Show",
+        ActionItemType.SeekMatch => "Actual.Actions.Verb.Book",
         _ => "Actual.Actions.Verb.Open",
     };
 
@@ -90,6 +92,7 @@ public static class ActionItemPresentation
             ActionItemType.ContactAsk or ActionItemType.ContactOffer => "MyNotifications.Action.DoneContactOpened",
             ActionItemType.LeaderNeeded => "MyNotifications.Action.DoneLeaderFound",
             ActionItemType.LeaderChanged => "MyNotifications.Action.DoneLeaderChanged",
+            ActionItemType.SeekMatch => "MyNotifications.Action.DoneSeekMatch",
             ActionItemType.AlarmUnended => item.ClosedBy == ActionItemClosedBy.Person ? "MyNotifications.Action.DoneAlarmEnded" : "MyNotifications.Action.DoneAlarmClear",
             _ => "MyNotifications.Action.DoneOther",
         };

@@ -4578,6 +4578,9 @@ Email: {Email}
   <data name="Actual.Actions.Verb.Show" xml:space="preserve">
     <value>Показати</value>
   </data>
+  <data name="Actual.Actions.Verb.Book" xml:space="preserve">
+    <value>Записатися</value>
+  </data>
   <data name="MyNotifications.Action.DoneContactOpened" xml:space="preserve">
     <value>контакти відкрито</value>
   </data>
@@ -5129,6 +5132,9 @@ Email: {Email}
   </data>
   <data name="MyNotifications.Action.DoneLeaderChanged" xml:space="preserve">
     <value>розглянуто</value>
+  </data>
+  <data name="MyNotifications.Action.DoneSeekMatch" xml:space="preserve">
+    <value>записано</value>
   </data>
   <data name="MyNotifications.Action.AlarmFrom" xml:space="preserve">
     <value>тривога з {0}</value>

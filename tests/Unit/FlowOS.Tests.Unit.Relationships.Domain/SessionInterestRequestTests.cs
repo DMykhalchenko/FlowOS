@@ -17,6 +17,25 @@ public sealed class SessionInterestRequestTests
     private static SessionInterestRequest AnOpenRequest() =>
         SessionInterestRequest.Request(AnActor(), AnActor(), Tomorrow, new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, note: null, studioHint: null, Now);
 
+    // D52-X63q (5), #12147 layer 15 — a booking on a told class ends the «Шукаю» request and keeps the class as its answer.
+    [Fact]
+    public void CloseByBooking_EndsASeekRequest_AndKeepsTheClass()
+    {
+        var request = SessionInterestRequest.Seek(AnActor(), null, new SeekWhen(SeekDays.Monday, PartsOfDay.Evening, null), SessionInterestRequest.DefaultFormat, null, null, Now);
+        var session = Guid.NewGuid();
+
+        request.CloseByBooking(session, Now.AddDays(1));
+
+        Assert.Equal(RequestStatus.ClassBooked, request.Status);
+        Assert.Equal(session, request.LinkedSessionId);
+        Assert.Equal(session, Assert.Single(request.DomainEvents.OfType<SessionInterestBooked>()).SessionId);
+        Assert.Throws<InvalidOperationException>(() => request.CloseByBooking(Guid.NewGuid(), Now.AddDays(2)));
+    }
+
+    [Fact]
+    public void CloseByBooking_RefusesADatedRequest() =>
+        Assert.Throws<InvalidOperationException>(() => AnOpenRequest().CloseByBooking(Guid.NewGuid(), Now));
+
     [Fact]
     public void Request_OpensRequestAndRaisesRequested()
     {

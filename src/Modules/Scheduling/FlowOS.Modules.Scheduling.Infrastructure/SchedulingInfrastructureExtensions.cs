@@ -128,6 +128,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<GetEventDetailHandler>();
         services.AddScoped<IsActorSlotInstructorHandler>();
         services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<ISlotOfferReader, Persistence.EfSlotOfferReader>();
         services.AddScoped<GetHallsHandler>();
         services.AddScoped<GetHallOccupancyHandler>();
         services.AddScoped<GetHallBusyIntervalsHandler>();

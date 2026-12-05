@@ -10,4 +10,7 @@ public enum RequestStatus
     Declined = 2,
     Withdrawn = 3,
     Expired = 4,
+
+    // The student booked a class they were told about (D52-X63q, #12147 layer 15).
+    ClassBooked = 5,
 }
