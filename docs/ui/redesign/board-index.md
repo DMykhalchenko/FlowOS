@@ -453,7 +453,7 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `PublicGlass`, `PublicFill` | отклонено (варианты `/p`; принято «тоноване скло» → `PublicProfile`) |
 | `RoleHeader`, `RoleHeaderOpen`, `RoleFloat` | отклонено (варианты контекста роли) |
 | `TriskelionAdapt`, `TriskelionB` | отложено 2026-10-13, остаётся текущий знак (D33) |
-| `MsgPush`, `MsgSms`, [`MsgTelegram`](canvas/MsgTelegram.html), [`MsgCatalog`](canvas/MsgCatalog.html) | тексты сообщений по каналам (D42): нет маршрута, источник текстов |
+| [`MsgPush`](canvas/MsgPush.html), [`PushLearnClass`](canvas/PushLearnClass.html), [`PushLearnMore`](canvas/PushLearnMore.html), [`PushLead`](canvas/PushLead.html), [`PushSpace`](canvas/PushSpace.html), [`SeekMatchPush`](canvas/SeekMatchPush.html) (пуші з деталями, D52-X67), `MsgSms`, [`MsgTelegram`](canvas/MsgTelegram.html), [`MsgCatalog`](canvas/MsgCatalog.html) | тексты сообщений по каналам (D42): нет маршрута, источник текстов |
 | [`Cursors`](canvas/Cursors.html) | курсоры по действию (D41) |
 | `ScreenMap*` | карты экранов: из них собран этот индекс; строка карты ведёт на доску |
 
