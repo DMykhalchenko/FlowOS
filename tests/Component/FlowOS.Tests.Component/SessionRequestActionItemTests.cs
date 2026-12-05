@@ -98,6 +98,30 @@ public sealed class SessionRequestActionItemTests : IDisposable
         Assert.Equal(ActionItemStatus.Expired, Assert.Single(await AllAsync()).Status);
     }
 
+    [Fact]
+    public async Task ADeclinedRequest_ClosesTheItemAsDone()
+    {
+        var request = Ask(_teacher);
+        await OpenItemAsync(request);
+        request.Decline(Now);
+
+        await SendAsync(new SessionRequestDeclinedActionItemHandler(new ResolveActionItemsHandler(Items()), _time), request.DomainEvents.OfType<SessionInterestDeclined>().Single());
+
+        Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
+    }
+
+    [Fact]
+    public async Task AnExpiredRequest_ClosesTheItemAsOneNobodyAnswered()
+    {
+        var request = Ask(_teacher);
+        await OpenItemAsync(request);
+        request.Expire(Now.AddDays(31));
+
+        await SendAsync(new SessionRequestExpiredActionItemHandler(new ResolveActionItemsHandler(Items()), _time), request.DomainEvents.OfType<SessionInterestExpired>().Single());
+
+        Assert.Equal(ActionItemStatus.Expired, Assert.Single(await AllAsync()).Status);
+    }
+
     private static ActionItemRow Row() => new(
         new ActionItemDto(Guid.NewGuid(), ActionItemType.SessionRequest, ActionItemSubjectKind.SessionInterestRequest, Guid.NewGuid(),
             null, DateTimeOffset.UnixEpoch, null, ActionItemStatus.Open, null, false, null),
