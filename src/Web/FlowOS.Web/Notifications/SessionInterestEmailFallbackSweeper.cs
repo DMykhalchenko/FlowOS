@@ -26,15 +26,14 @@ namespace FlowOS.Web.Notifications;
 /// request's own status, and "already sent" is the Email row's existence in ANY status — a repeat sweep
 /// therefore writes nothing, and a read, answered, withdrawn or expired request never gets an Email.</para>
 ///
-/// <para><b>The Email must be useful, so it fires before the window.</b> It is due at
-/// <see cref="Delay"/> after the request, but never later than half-way to the requested time — a fallback
-/// that lands after the session it asks about is worse than none. A window already past is never mailed.</para>
+/// <para><b>Due at <see cref="Delay"/> after the request</b> (D52-X63l). A request that names a date is mailed no later than
+/// half-way to it, and never after it.</para>
 /// </remarks>
 public sealed class SessionInterestEmailFallbackSweeper
 {
-    // Proposed for review (#6233 leaves the value open): long enough that someone in the product sees the
-    // InApp card first, short enough that a same-day request is still actionable.
-    internal static readonly TimeSpan Delay = TimeSpan.FromHours(3);
+    // D52-X63l (owner 05.12): one e-mail when the request was not opened for 48 hours. A dated request that is closer than
+    // twice this still mails half-way to its moment.
+    internal static readonly TimeSpan Delay = TimeSpan.FromHours(48);
 
     // How far back a missed tick (downtime) is still made good. The lookback is bounded because a fallback
     // matters only shortly after it is due; rescanning every unread row ever written would not.
@@ -57,8 +56,11 @@ public sealed class SessionInterestEmailFallbackSweeper
         _logger = logger;
     }
 
-    internal static DateTimeOffset DueAt(DateTimeOffset requestedAtUtc, DateTimeOffset windowStartsAt)
+    internal static DateTimeOffset DueAt(DateTimeOffset requestedAtUtc, DateTimeOffset? requestedFor)
     {
+        if (requestedFor is not { } windowStartsAt)
+            return requestedAtUtc + Delay;
+
         var untilWindow = windowStartsAt - requestedAtUtc;
         return requestedAtUtc + (untilWindow < Delay * 2 ? untilWindow / 2 : Delay);
     }
@@ -94,11 +96,11 @@ public sealed class SessionInterestEmailFallbackSweeper
             return false;
 
         var request = await _requests.FindAsync(SessionInterestRequestId.From(requestGuid), cancellationToken).ConfigureAwait(false);
-        // Only an addressed request with a date was ever notified (#12147 layer 2b): an open one has neither.
-        if (request is not { Status: RequestStatus.Open, Window: { } window } || window.StartsAt <= now)
+        // Only an addressed request was ever notified (#12147 layer 2b). A dated one is not mailed after its moment.
+        if (request is not { Status: RequestStatus.Open } || request.Window is { } window && window.StartsAt <= now)
             return false;
 
-        if (now < DueAt(inApp.RequestedAtUtc, window.StartsAt))
+        if (now < DueAt(inApp.RequestedAtUtc, request.Window?.StartsAt))
             return false;
 
         if (await _notifications.ExistsAnyStatusForCorrelationAsync(

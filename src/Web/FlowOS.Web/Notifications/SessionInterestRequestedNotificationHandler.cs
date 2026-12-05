@@ -7,6 +7,8 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Web.Relationships;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Scheduling;
@@ -38,7 +40,7 @@ namespace FlowOS.Web.Notifications;
 /// outbox message collides with the row the first attempt wrote and is refused there.</para>
 ///
 /// <para><b>What the message carries</b> (§11a): who is asking (the student's public display name), the
-/// requested window and, when given, the note, plus a <c>TargetRoute</c> to the practitioner inbox — the
+/// requested date or days and, when given, the note, plus a <c>TargetRoute</c> to the practitioner inbox — the
 /// «Інтерес» sub-view of «Бронювання» (#6236), where the request is answered. It was absent until then because
 /// the inbox did not exist. A missing parameter degrades the whole body to the static text, never a
 /// half-filled string.</para>
@@ -71,15 +73,15 @@ public sealed class SessionInterestRequestedNotificationHandler : IOutboxEventHa
         var payload = JsonSerializer.Deserialize<SessionInterestRequestedPayload>(message.Payload)
             ?? throw new InvalidOperationException("outbox.session_interest_requested_unreadable");
 
-        // An open request («Усім викладачам», #12147 layer 2b) has no addressee and no date: nobody is told of it alone — it
-        // shows only as a group of 3 on «Попит» (D52-X63e (1)). Handled, not refused, so the drain does not retry it.
-        if (payload is not { PractitionerId: { } practitioner, Window: { } window })
+        // An open request («Усім викладачам», #12147 layer 2b) has no addressee: nobody is told of it alone — it shows only as
+        // a group of 3 on «Попит» (D52-X63e (1)). Handled, not refused, so the drain does not retry it.
+        if (payload is not { PractitionerId: { } practitioner })
             return;
 
         var student = await _students
             .FindByActorAsync(new PlatformActorId(payload.StudentId.Value), cancellationToken).ConfigureAwait(false);
 
-        var parameters = BuildParameters(student?.DisplayName, payload, window);
+        var parameters = BuildParameters(student?.DisplayName, payload);
 
         try
         {
@@ -114,19 +116,24 @@ public sealed class SessionInterestRequestedNotificationHandler : IOutboxEventHa
     // Formatted at REQUEST time, in the product default culture and the STUDIO's clock — this runs in the
     // outbox drain worker, which has no request culture and whose "local" zone is UTC on every container
     // (#4681, #4646). Name and Note are absent rather than blank when unknown.
-    private IReadOnlyDictionary<string, string> BuildParameters(string? studentName, SessionInterestRequestedPayload payload, WindowValue window)
+    private IReadOnlyDictionary<string, string> BuildParameters(string? studentName, SessionInterestRequestedPayload payload)
     {
         using var _ = NotificationCulture.Render();
 
         var parameters = new Dictionary<string, string>
         {
-            ["Window"] = $"{_studioTime.ToDisplay(window.StartsAt):dd.MM.yyyy HH:mm}",
 
             // Where the answer is given — the cell, recorded on the notification where it is known (#4139's
             // mechanism, the same one lease.proposed uses) rather than hardcoded in NotificationTarget's switch.
             [NotificationParameterKeys.TargetRoute] =
                 $"/me/feed?group={FeedGroupPolicy.BookingsId}&view={FeedGroupPolicy.ViewInterest}",
         };
+
+        // The date of a dated request, else «days · part of day» (D52-X63l).
+        if (payload.Window is { } window)
+            parameters["Window"] = $"{_studioTime.ToDisplay(window.StartsAt):dd.MM.yyyy HH:mm}";
+        else if (payload.When is { } when)
+            parameters["Window"] = SessionInterestFormatter.When(when);
 
         if (!string.IsNullOrWhiteSpace(studentName))
             parameters["Name"] = studentName;
@@ -143,6 +150,7 @@ public sealed class SessionInterestRequestedNotificationHandler : IOutboxEventHa
         GuidValue StudentId,
         GuidValue? PractitionerId,
         WindowValue? Window,
+        SeekWhen? When,
         string? Note,
         Guid? StudioHintId,
         DateTimeOffset OccurredAtUtc);

@@ -36,16 +36,20 @@
 <div class="sid-shell">
     <header class="sid-hero">
         <h1 class="sid-hero-title">@CounterpartyName</h1>
+        @if (Side == SessionInterestSide.Practitioner)
+        {
+            <p class="sid-state" role="status">@StatusText</p>
+        }
     </header>
 
-    @* #6726 — the sheet grammar: the desired time, the format the student chose (#6768) and the studio hint are labelled facts, and the request's state is the
-       sheet's one outlined badge (it used to be the hero's eyebrow). The studio is a hint left for context, never a
+    @* #6726 — the sheet grammar: the desired days, the format the student chose (#6768) and the studio hint are labelled facts, and the student's sheet says the state as one
+       outlined badge, the practitioner's as a line under the name (D52-X63l). The studio is a hint left for context, never a
        scope: nothing about the request is tenant-owned, so it changes nothing about who can act. Omitted when it does
        not resolve. *@
     <div class="sid-rows">
         <div class="sid-row">
             <span class="sid-row-tx">@AdminLocalizer["SessionInterest.Fact.Window"]</span>
-            <span class="sid-row-rt">@SessionInterestFormatter.Window(Request.Request.WindowStartsAt, StudioTime)</span>
+            <span class="sid-row-rt">@SessionInterestFormatter.When(Request.Request.When)</span>
         </div>
         <div class="sid-row">
             <span class="sid-row-tx">@AdminLocalizer["SessionInterest.Fact.Format"]</span>
@@ -60,9 +64,12 @@
         }
     </div>
 
-    <div class="sid-badges">
-        <span class="sid-badge sid-badge--@StatusTone" role="status">@StatusText</span>
-    </div>
+    @if (Side == SessionInterestSide.Student)
+    {
+        <div class="sid-badges">
+            <span class="sid-badge sid-badge--@StatusTone" role="status">@StatusText</span>
+        </div>
+    }
 
     @if (!string.IsNullOrWhiteSpace(Request.Request.Note))
     {
@@ -74,7 +81,7 @@
        the practitioner's decision, so the student's sheet says neither. *@
     @if (Side == SessionInterestSide.Practitioner && Request.Request.Status == RequestStatus.Open)
     {
-        <p class="sid-explain">@AdminLocalizer[_acknowledged ? "SessionInterest.AcknowledgedNext" : _askingDecline ? "SessionInterest.DeclineAsk" : "SessionInterest.AcknowledgeNote"]</p>
+        <p class="sid-explain">@AdminLocalizer[_acknowledged ? (Request.Request.WindowStartsAt is null ? "SessionInterest.AcknowledgedNextNoTime" : "SessionInterest.AcknowledgedNext") : _askingDecline ? "SessionInterest.DeclineAsk" : "SessionInterest.AcknowledgeNote"]</p>
     }
 
     @if (_notice is not null)
