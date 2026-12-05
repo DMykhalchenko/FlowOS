@@ -24,7 +24,8 @@ internal static class ClientEmailAddress
         {
             cancellationToken.ThrowIfCancellationRequested();
             var account = await users.FindByIdAsync(actorId.Value.ToString()).ConfigureAwait(false);
-            return !string.IsNullOrWhiteSpace(account?.Email);
+            // #12190 — the worker writes to a linked client's CONFIRMED account address only, so that is what makes e-mail requestable.
+            return account is not null && FlowOS.Web.Account.AccountIdentity.Of(account, null).ConfirmedEmail is not null;
         }
 
         return !string.IsNullOrWhiteSpace(client.Email);
