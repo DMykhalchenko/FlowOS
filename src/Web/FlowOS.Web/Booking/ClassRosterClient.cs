@@ -62,7 +62,9 @@ public sealed record ClassRosterRow(
     // #11736 — what the seat still owes when it has paid only part (then Payment is AwaitingPayment and PaidKopecks is what came in); 0 for a seat that owes nothing or has paid nothing.
     long OwedKopecks = 0,
     // D52-X59/X59a — set only on a row whose name another row of this roster repeats: the phone tail by the viewer's phone rule, or «номер приховано».
-    NamesakeMark? Namesake = null);
+    NamesakeMark? Namesake = null,
+    // #12188 layer 3 (board EventStudentActions, EventDesk «Написати») — the linked account the space writes to; set only for the space's roster and only for a client with a live account (D24-K3).
+    Guid? ActorId = null);
 
 // #12188 / #12097 (board EventStudentActions, D52-V2, D52-X59a) — what an expanded «Записані» row needs to reach the person, read only when the row is opened.
 // Phone follows HostPhoneRule; PhoneHidden is true only when the record holds a number the rule withholds from this viewer («номер приховано»), never when there is none.
@@ -198,6 +200,7 @@ public sealed class ClassRosterClient : IClassRosterClient
         }
 
         string NameOf(Guid clientId) => names.GetValueOrDefault(clientId, string.Empty);
+        Guid? ActorOf(Guid clientId) => clients.TryGetValue(clientId, out var c) && !c.IsErased ? c.LinkedActorId?.Value : null;
         string? FaceOf(Guid clientId) => clients.TryGetValue(clientId, out var c) && !c.IsErased && c.LinkedActorId is { } actor ? faces.GetValueOrDefault(actor.Value) : null;
 
         var rows = roster.Entries
@@ -212,7 +215,8 @@ public sealed class ClassRosterClient : IClassRosterClient
                 role.OwnsSpace() ? RosterEntryPoints.Of(e.Attribution, e.BookedThrough) : null,
                 marks[e.BookingId.Value].Mark == BookingPaymentMark.Paid || marks[e.BookingId.Value].Owed > 0 ? marks[e.BookingId.Value].Kopecks : 0,
                 FaceOf(e.ClientId.Value),
-                marks[e.BookingId.Value].Owed))
+                marks[e.BookingId.Value].Owed,
+                ActorId: role.OwnsSpace() ? ActorOf(e.ClientId.Value) : null))
             .ToList();
 
         var queue = roster.Queue
@@ -314,6 +318,11 @@ public sealed class ClassRosterClient : IClassRosterClient
         catch (InvalidOperationException ex) when (ex.Message == "booking.not_found")
         {
             // A booking id that is not on this class (or not in this space) is refused like any other stranger: nothing is cancelled.
+            return false;
+        }
+        catch (InvalidOperationException ex) when (FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // Any other refusal of the domain (the class began between the check above and the save, e.g.): nothing was cancelled, and the sheet says so.
             return false;
         }
 

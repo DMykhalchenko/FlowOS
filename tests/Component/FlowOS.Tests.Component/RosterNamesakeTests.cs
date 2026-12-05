@@ -252,6 +252,19 @@ public sealed class RosterNamesakeTests : FlowOSTestContext
         Assert.Null(view.Rows.Single(r => r.ClientId == anna.Value).Namesake);
     }
 
+    // #12188 layer 3 (board EventDesk «Написати») — the row carries the account the space writes to, for the space's roster only: the leader who is not the host gets none.
+    [Fact]
+    public async Task TheSpacesRows_CarryTheAccountToWriteTo_AndTheLeadersDoNot()
+    {
+        var f = Setup();
+
+        var host = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None);
+        var leader = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
+
+        Assert.Equal(f.SofiaWithPhone.LinkedActorId!.Value.Value, Row(host!, f.SofiaWithPhone).ActorId);
+        Assert.All(leader!.Rows, r => Assert.Null(r.ActorId));
+    }
+
     // #12188 (board EventStudentActions, EventStudentActionsPhoneHidden) — an opened «Записані» row reads one person's contact, for the space's host only, by the same rule as the full number.
     [Fact]
     public async Task AnOpenedRow_GivesTheHostTheRecordsNumber_AndTheAccountToWriteTo_AndAuditsTheDisclosure()

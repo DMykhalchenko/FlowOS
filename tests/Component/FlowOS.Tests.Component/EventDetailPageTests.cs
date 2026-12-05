@@ -5020,7 +5020,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         PersonOccurrenceRoles.Teaching, EventAccess.For(new PersonOccurrence(Guid.NewGuid(), Upcoming, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.Leads, false, false), new EventFacts(), PersonOccurrenceRoles.Teaching));
 
     private (Guid SlotId, Guid Leader, Guid Tenant, ISubstitutionClient Api, IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut) RenderCannotCome(
-        string status = "BookingOpen", DateTimeOffset? reportedAt = null, bool asHostOfTheSpace = false, EventAccessResult? access = null, FlowOS.Web.Booking.ClassRosterView? roster = null, string? studioSlug = null)
+        string status = "BookingOpen", DateTimeOffset? reportedAt = null, bool asHostOfTheSpace = false, EventAccessResult? access = null, FlowOS.Web.Booking.ClassRosterView? roster = null, string? studioSlug = null, FakeClassRosterClient? rosterClient = null)
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -5032,7 +5032,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         api.GetLeaderReportAsync(Arg.Any<PlatformActorId>(), tenantId, id, Arg.Any<CancellationToken>()).Returns(reportedAt);
         Services.AddSingleton(api);
         UseFollowerDetail(access ?? LeaderAccess);
-        Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => new FakeClassRosterClient(roster));
+        Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => rosterClient ?? new FakeClassRosterClient(roster));
         JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("bringIntoView", _ => true).SetVoidResult();
 
         if (asHostOfTheSpace)
@@ -9778,6 +9778,80 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
         Assert.Empty(cut.FindAll(".eov"));
         Assert.Equal(1, roster.Calls);   // the positive half: it WAS asked
+    }
+
+    // #12188 layer 3 (owner 05.12, D52-X65; board EventStudentActions) — an editor opens a booked row: the contact is read for that booking only when the row is opened, by the host's rule.
+    [Fact]
+    public void AnEditor_OpensABookedRow_AndTheContactIsReadThenByTheHostsRule()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        var roster = OwnerLeadsRoster();
+        var client = new FakeClassRosterClient(roster, new FlowOS.Web.Booking.ClassRosterContact("+380671112233", false, Guid.NewGuid()));
+        UseFollowerDetail(LeadsOwnClass);
+        Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => client);
+
+        var cut = RenderAsHost(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=eov-row-open]").Count));
+        Assert.Empty(client.ContactAsks);   // nothing is read (and audited) before a row is opened
+
+        cut.FindAll("[data-testid=eov-row-open]")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("tel:+380671112233", cut.Find("[data-testid=eov-act-call]").GetAttribute("href")));
+        Assert.Equal([roster.Rows[0].BookingId], client.ContactAsks);
+        Assert.Equal([false], client.ContactAsTeacher);
+    }
+
+    // D52-X65 item 3 — the host who leads with her Host facet off has the actions too, and the number follows the teacher's rule (DEC-153), not the host's.
+    [Fact]
+    public void TheHostWhoLeads_WithTheHostFacetOff_HasTheRowActions_AndReadsThePhoneAsTheTeacher()
+    {
+        var client = new FakeClassRosterClient(OwnerLeadsRoster(FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace), new FlowOS.Web.Booking.ClassRosterContact(null, true, null));
+        var (_, _, _, _, cut) = RenderCannotCome(rosterClient: client);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=eov-row-open]").Count));
+        cut.FindAll("[data-testid=eov-row-open]")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=eov-act-call-hidden]")));
+        Assert.Equal([true], client.ContactAsTeacher);
+    }
+
+    // A leader in a space she does not host acts on no row: the positive half is the host's test above.
+    [Fact]
+    public void TheLeaderOfAnotherSpacesClass_HasNoRowActions()
+    {
+        var client = new FakeClassRosterClient(OwnerLeadsRoster(FlowOS.Web.Booking.ClassRosterRole.Leader));
+        var (_, _, _, _, cut) = RenderCannotCome(rosterClient: client);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Equal(2, cut.FindAll("[data-testid=eov-row]").Count);
+        Assert.Empty(cut.FindAll("[data-testid=eov-row-open], [data-testid=eov-key-more]"));
+    }
+
+    // D52-X65 item 2 — «Скасувати запис» cancels that booking through the roster client (the space's full refund), after a second tap, and the view reads the roster again.
+    [Fact]
+    public void CancellingABookedRow_CancelsThatBooking_OnTheSecondTap_AndRereadsTheRoster()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        var roster = OwnerLeadsRoster();
+        var client = new FakeClassRosterClient(roster, new FlowOS.Web.Booking.ClassRosterContact(null, false, null));
+        UseFollowerDetail(LeadsOwnClass);
+        Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => client);
+
+        var cut = RenderAsHost(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=eov-row-open]").Count));
+        cut.FindAll("[data-testid=eov-row-open]")[1].Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=eov-act-cancel]")));
+
+        cut.Find("[data-testid=eov-act-cancel]").Click();
+        Assert.Empty(client.Cancelled);
+        cut.Find("[data-testid=eov-act-cancel]").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal([roster.Rows[1].BookingId], client.Cancelled));
+        cut.WaitForAssertion(() => Assert.Equal(2, client.Calls));
     }
 
     [Fact]

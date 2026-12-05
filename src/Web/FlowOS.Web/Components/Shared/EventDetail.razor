@@ -151,6 +151,11 @@
                              Notice="@_notice"
                              OnAdd="@(_ownClass ? OpenOwnClassAdd : OpenAddParticipantFromDock)"
                              OnMarkPaid="@OwnClassMarkPaid"
+                             RowActions="@RowActionsShown"
+                             CanCancelSeat="@CanCancelSeat"
+                             LoadContact="@LoadRowContactAsync"
+                             OnWrite="@WriteToRow"
+                             OnCancelSeat="@CancelSeatAsync"
                              OwnClass="@_ownClass"
                              SeatsPaidByOrder="@(_ownClass && _model.TenantId is not null)"
                              Phase="@OwnPhase"
@@ -4165,6 +4170,53 @@ else if (payOptions.Length == 1)
     private Guid? ActingTenant => _ownClass ? null : _model?.TenantId;
 
     private bool OwnsAsPerson => _ownsVenuelessSlot || _ownClass;
+
+    // #12188 layer 3 (owner 05.12, D52-X65; boards EventStudentActions, EventStudentActionsPhoneHidden, EventDesk) — the host of the space acts on one booked row: write, call, cancel her
+    // booking. Item 3: the host who leads with her Host facet off has them too (the leader branch answers her LeaderAndSpace), and her phone then follows the teacher's rule (DEC-153), not
+    // the host's. A leader who does not host the space has none; neither does her own class with no studio (no space to act as). The client re-checks the host on every call.
+    private bool RowActionsShown => !_ownClass && _ownerRoster is { } roster && roster.Role.OwnsSpace() && _actor is not null
+        && _model is { TenantId: not null } m && m.Status is not ("Draft" or "Cancelled");
+
+    private bool CanCancelSeat => _model is { } m && m.StartUtc > CancelClockUtc;
+
+    private async Task<FlowOS.Web.Booking.ClassRosterContact?> LoadRowContactAsync(FlowOS.Web.Booking.ClassRosterRow row)
+        => _model?.TenantId is { } tenant && _actor is { } viewer
+            ? await RosterClient.GetContactAsync(tenant, SlotId, row.BookingId, viewer, asTeacher: !_canEdit, CancellationToken.None)
+            : null;
+
+    // D24-K3 — the conversation is opened with the account, as the space.
+    private void WriteToRow(Guid actorId) => Nav.NavigateTo($"/me/messages/c/new?with={actorId}&as={_model!.TenantId}");
+
+    private async Task CancelSeatAsync(FlowOS.Web.Booking.ClassRosterRow row)
+    {
+        if (_busy || _model?.TenantId is not { } tenant || _actor is not { } viewer)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+        try
+        {
+            if (await RosterClient.CancelBySpaceAsync(tenant, SlotId, row.BookingId, viewer, CancellationToken.None))
+            {
+                _busy = false;
+                await LoadAsync();
+                await OnBookingChanged.InvokeAsync();
+                return;
+            }
+
+            _notice = Localizer["EventOwner.RowActions.CancelRefused"].Value;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
 
     // #11577, #11698 — «на місці» on a seat of her own class: with no studio it is a mark on the booking; in a rented hall the seat is paid through its order, so it opens that booking's pay step.
     private EventCallback<FlowOS.Web.Booking.ClassRosterRow> OwnClassMarkPaid => !_ownClass ? default
