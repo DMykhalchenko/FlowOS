@@ -10105,4 +10105,16 @@
     <value>Facebook не передав пошту — увійдіть через Google, Telegram чи телефон</value>
     <comment>DEC-432 item 9 — a new person whose Facebook sent no address; the door below offers the other ways</comment>
   </data>
+  <data name="Propose.ToAll" xml:space="preserve">
+    <value>Усім викладачам</value>
+  </data>
+  <data name="Propose.ToAllNote" xml:space="preserve">
+    <value>побачать лише, скільки людей хочуть такого, без імен</value>
+  </data>
+  <data name="Propose.LeadAll" xml:space="preserve">
+    <value>Оберіть викладача або надішліть усім — коли зʼявиться таке заняття, ми напишемо.</value>
+  </data>
+  <data name="Propose.Place" xml:space="preserve">
+    <value>Де</value>
+  </data>
 </root>

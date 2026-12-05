@@ -26,6 +26,7 @@
 @inject LauncherMenuCache MenuCache
 @inject FlowOS.Web.Profile.IStudentProfileChecklistClient StudentChecklist
 @inject FlowOS.Web.Practitioner.ITeacherVisibilityClient TeacherVisibility
+@inject FlowOS.Web.Account.IAccountIdentityReader Identities
 @implements IAsyncDisposable
 
 @* docs/ui/pages/workspace/spec.md — the launcher sheet (#6368): the app-launcher grid, raised over the
@@ -863,7 +864,9 @@ else
         {
             // Role word and city as the practitioner page eyebrow has them: «Викладач · Київ». The city is the profile's own (Location), absent for a student.
             var eyebrow = Shared[holdsTeacher ? "Facet.Teacher" : "Facet.Student"].Value + (string.IsNullOrWhiteSpace(profile?.Location) ? string.Empty : " · " + profile!.Location);
-            menu = menu with { Person = new(surface.DisplayName, surface.AvatarInitial, surface.AvatarSrc, eyebrow, surface.PublicProfileHref, user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value, holdsTeacher && profile?.Slug is not null ? FacetRoutes.Profile(AppFacet.Teacher) : null) };
+            // #12190 — the address under the name is a CONFIRMED one only, never the e-mail claim (it may be an address never confirmed).
+            var confirmedEmail = (await Identities.ReadAsync(actorId, CancellationToken.None))?.ConfirmedEmail;
+            menu = menu with { Person = new(surface.DisplayName, surface.AvatarInitial, surface.AvatarSrc, eyebrow, surface.PublicProfileHref, confirmedEmail, holdsTeacher && profile?.Slug is not null ? FacetRoutes.Profile(AppFacet.Teacher) : null) };
         }
 
         // A newer LoadAsync (started while this run was still awaiting the store) has

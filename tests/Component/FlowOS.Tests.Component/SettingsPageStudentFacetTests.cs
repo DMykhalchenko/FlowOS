@@ -140,24 +140,31 @@ public sealed class SettingsPageStudentFacetTests : FlowOSTestContext
         Assert.Contains("active=disciplines", nav.Uri);
     }
 
-    // #8025 — Identity.Name is the UserName, which is the e-mail for a phone-registered account. It must never
-    // reach the defensive provisioning as the profile's name; a real name still passes through. The fallback is
+    // #8025, #12190 (DEC-432) — Identity.Name is the sign-in key: an e-mail, a phone or tg-<id>. It must never reach the defensive
+    // provisioning as the profile's name; the account's own name (a profile's, read through IAccountIdentityReader) does. The fallback is
     // Shared["Facet.Student"], which resolves to the EN copy "Student" under the test culture (no uk resources loaded).
     [Theory]
-    [InlineData("stand.student@demo.flowos.ua", "Student")]
-    [InlineData("  ", "Student")]
-    [InlineData("Olena Koval", "Olena Koval")]
-    public void DisciplinesSave_NeverNamesTheProfileByTheAccountEmail(string accountName, string expectedName)
+    [InlineData("stand.student@demo.flowos.ua", null, "Student")]
+    [InlineData("+380671234567", null, "Student")]
+    [InlineData("tg-7700012190", null, "Student")]
+    [InlineData("tg-7700012190", "Olena Koval", "Olena Koval")]
+    public void DisciplinesSave_NeverNamesTheProfileByTheAccountKey(string key, string? accountName, string expectedName)
     {
         var studentClient = new SpyStudentClient();
         Services.AddSingleton<IStudentClient>(studentClient);
         Services.AddSingleton<IDisciplineTaxonomyReader>(new OneEntryTaxonomyReader());
         Services.AddSingleton<ShellGateState>();
+        var actor = Guid.NewGuid();
+        var identities = NSubstitute.Substitute.For<FlowOS.Web.Account.IAccountIdentityReader>();
+        NSubstitute.SubstituteExtensions.Returns(
+            identities.ReadAsync(new PlatformActorId(actor), NSubstitute.Arg.Any<CancellationToken>()),
+            new FlowOS.Web.Account.AccountIdentity(FlowOS.Modules.Platform.Domain.Identity.AccountKeyKind.Telegram, null, null, accountName));
+        Services.AddSingleton(identities);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
-            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
-            new Claim(ClaimTypes.Name, accountName),
+            new Claim(FlowClaimTypes.PlatformActorId, actor.ToString()),
+            new Claim(ClaimTypes.Name, key),
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
 

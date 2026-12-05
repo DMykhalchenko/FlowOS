@@ -128,7 +128,10 @@ public sealed class AccountIdentityReadGuardTests
     {
         var current = Measure(RepoRoot);
 
-        Assert.True(current.Count > 10, $"[IDENT-004] Only {current.Count} files with a direct read were found — the walk is broken.");
+        // A count floor would go red as the allowlist shrinks (it reached 9 files in #12190 layer 5); a file that must always read the key
+        // (the sign-in endpoints) proves the walk reached src/Web and the pattern still matches.
+        Assert.True(current.TryGetValue("src/Web/FlowOS.Web/Account/AccountEndpoints.cs", out var reads) && reads > 0,
+            $"[IDENT-004] The sign-in endpoints were not found with a direct read ({current.Count} files found) — the walk is broken.");
     }
 
     private static int CountReads(string source) =>

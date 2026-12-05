@@ -17,6 +17,7 @@
 @inject FlowOS.Web.Billing.ISubscriptionBillingClient BillingClient
 @inject IStringLocalizer<FlowOS.Web.Localization.PublicResource> PublicLocalizer
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
+@inject FlowOS.Web.Account.IAccountIdentityReader Identities
 @using System.Security.Claims
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
@@ -257,7 +258,9 @@
             var student = practitioner is null ? await StudentProfiles.GetOwnProfileAsync(new PlatformActorId(actorId), CancellationToken.None) : null;
             _publicProfileHref = AccountSurface.PublicProfileHrefOf(practitioner);
             var who = practitioner?.DisplayName ?? student?.DisplayName;
-            _avatarInitial = AccountSurface.InitialOf(who, user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value);
+            // #12190 — with no name, the letter comes from a CONFIRMED address only (the e-mail claim may be an address never confirmed), read only then.
+            var confirmedEmail = who is null ? (await Identities.ReadAsync(new PlatformActorId(actorId), CancellationToken.None))?.ConfirmedEmail : null;
+            _avatarInitial = AccountSurface.InitialOf(who, confirmedEmail);
             var face = await PersonAvatar.GetAsync(new PlatformActorId(actorId), CancellationToken.None);
             _avatarSrc = face is null ? null : $"/media/{face}";
             _displayName = who?.Trim() ?? string.Empty;

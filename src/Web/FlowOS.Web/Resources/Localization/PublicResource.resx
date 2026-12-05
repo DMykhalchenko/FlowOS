@@ -10102,4 +10102,16 @@ If you did not add this address, you can ignore this letter.</value>
     <value>Facebook did not share your e-mail — sign in with Google, Telegram or your phone</value>
     <comment>DEC-432 item 9 — a new person whose Facebook sent no address; the door below offers the other ways</comment>
   </data>
+  <data name="Propose.ToAll" xml:space="preserve">
+    <value>All teachers</value>
+  </data>
+  <data name="Propose.ToAllNote" xml:space="preserve">
+    <value>they see only how many people want this, without names</value>
+  </data>
+  <data name="Propose.LeadAll" xml:space="preserve">
+    <value>Choose a teacher or send it to everyone: when such a class appears, we will write to you.</value>
+  </data>
+  <data name="Propose.Place" xml:space="preserve">
+    <value>Where</value>
+  </data>
 </root>

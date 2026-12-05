@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
 using Bunit;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
@@ -244,6 +245,45 @@ public sealed class ProposeSessionSheetTests : FlowOSTestContext
 
         Assert.True(_state.IsOpen);
         Assert.DoesNotContain("second operation", cut.Find("[role='alert']").TextContent);
+    }
+
+    private void FlagOn() => Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.RelationshipsSeek));
+
+    [Fact]
+    public async Task WithTheFlagOff_NothingOffersARequestToEveryone()
+    {
+        var cut = await OpenAsync(new ProposeChoices([Maria], [BreathSpace]));
+
+        Assert.Empty(cut.FindAll("[data-testid='propose-everyone']"));
+    }
+
+    [Fact]
+    public async Task ARequestToEveryone_NeedsDaysPartsAndPlace_AndIsSentAsAnOpenOne()
+    {
+        FlagOn();
+        _choices.GetPlaces().Returns([new ProposePlace(new SeekPlace("kyiv", "podil"), "Київ · Поділ")]);
+        var cut = await OpenAsync(ProposeChoices.None);
+
+        await cut.Find("[data-testid='propose-everyone']").ClickAsync(new());
+
+        Assert.Contains("All teachers", cut.Find("[data-testid='propose-to']").TextContent);
+        Assert.False(Assert.Single(Dock.Current!.Keys!).Enabled);
+
+        var days = cut.FindComponent<OptionPicker<SeekDays>>();
+        var parts = cut.FindComponent<OptionPicker<PartsOfDay>>();
+        var place = cut.FindComponents<OptionPicker<string>>().Single(p => p.Instance.Name == "propose-place");
+        await cut.InvokeAsync(() => days.Instance.ValuesChanged.InvokeAsync([SeekDays.Tuesday, SeekDays.Thursday]));
+        await cut.InvokeAsync(() => parts.Instance.ValuesChanged.InvokeAsync([PartsOfDay.Evening]));
+        Assert.False(Dock.Current!.Keys!.Single().Enabled);
+        await cut.InvokeAsync(() => place.Instance.ValueChanged.InvokeAsync("kyiv/podil"));
+        Assert.True(Dock.Current!.Keys!.Single().Enabled);
+
+        await PressSendAsync(cut);
+
+        await _choices.Received(1).SendToEveryoneAsync(_student, new SeekWhen(SeekDays.Tuesday | SeekDays.Thursday, PartsOfDay.Evening, null),
+            SessionFormat.Group, null, new SeekPlace("kyiv", "podil"), Arg.Any<CancellationToken>());
+        await _interest.DidNotReceiveWithAnyArgs().RequestAsync(default!, default!, default, default, default, default, default, default);
+        Assert.False(_state.IsOpen);
     }
 
     [Fact]
