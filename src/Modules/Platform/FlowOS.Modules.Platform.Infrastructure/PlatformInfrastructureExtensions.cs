@@ -252,6 +252,8 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<BuildDataExportPackageHandler>();
         services.AddScoped<RecordDataExportPackageDeliveredHandler>();
         services.AddScoped<ConsumeDataExportLinkHandler>();
+        services.AddScoped<TakeOwnDataExportHandler>();
+        services.AddScoped<GetMyDataExportQueryHandler>();
         services.AddScoped<FailDataExportPackageHandler>();
         services.AddScoped<GetDataExportPackageByIdQueryHandler>();
         services.AddPrivacyExportStore(configuration);

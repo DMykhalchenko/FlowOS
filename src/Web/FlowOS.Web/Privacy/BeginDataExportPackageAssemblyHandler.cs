@@ -32,23 +32,24 @@ namespace FlowOS.Web.Privacy;
 /// operator's own manual one in flight at once. <c>Fail</c> leaves <c>PrivacyRequest</c> untouched, so the
 /// request stays in the admin queue with a reason naming what went wrong — the owner ruling on #4539.</para>
 ///
-/// <para><b>Delivery is NOT recorded here.</b> Requesting a notification only enqueues it; the ruling is
-/// that the transport must have accepted it. <see cref="DataExportDeliveryTracker"/> is what closes that
-/// loop, off the Notifications module's own <c>NotificationSent</c>.</para>
+/// <para><b>Delivery is recorded here for the in-app card only.</b> Requesting an e-mail only enqueues it; the
+/// ruling is that the transport must have accepted it, and <see cref="DataExportDeliveryTracker"/> closes that
+/// loop off the Notifications module's own <c>NotificationSent</c>. An in-app card has no transport: its row is
+/// the accepted message, so once it is written the package is delivered (#12191).</para>
 /// </remarks>
 public sealed class BeginDataExportPackageAssemblyHandler : IOutboxEventHandler
 {
-    // EMAIL ONLY, and the three reasons are worth stating because the obvious choice is to add the in-app
-    // card every sibling in this folder sends.
-    //
-    // It is the only channel that reports a TRANSPORT VERDICT — an in-app row is marked Sent inside
-    // Create() and raises no NotificationSent — so it is the only one that can close this loop at all,
-    // and a handover counted on a channel that never answers would leave the request open forever with
-    // nothing recording why. It is the only one that reaches someone who is not looking at FlowOS, which
-    // is most people a week after they asked. And the in-app card, specifically, could not carry this
-    // link: its destination is followed with Nav.NavigateTo through the Blazor Router, which renders the
-    // not-found page for anything that is not a @page — and this download is a minimal-API endpoint.
-    private static readonly NotificationChannel[] Channels = [NotificationChannel.Email];
+    // #12191 — the IN-APP card goes to every account, whatever its key, and the file is taken in the app (signed in, no token,
+    // DataExportDownloadEndpoints.OwnRouteFor). The E-MAIL carrying the tokenised link is the extra, for an account with a
+    // confirmed address (#12190).
+    //   - Delivery is the notification being ACCEPTED, never the person opening it (#4539). An in-app card is accepted the
+    //     moment its row is written (it is marked Sent inside Create() and raises no NotificationSent), so this handler
+    //     records the package delivered itself once the card is accepted, and the request completes for every account. An
+    //     accepted e-mail records the same delivery again through the tracker, which is a no-op; a rejected or unaddressed
+    //     e-mail then calls Fail on a Delivered package, which is a no-op too.
+    //   - The in-app card never carries the link: it is followed through the Blazor router, which answers a minimal-API
+    //     endpoint with not-found, so it opens «Приватність» (its own TargetRoute) and its row holds no token.
+    private static readonly NotificationChannel[] Channels = [NotificationChannel.Email, NotificationChannel.InApp];
 
     private readonly IConfiguration _configuration;
     private readonly DataExportPackageAssembler _assembler;
@@ -191,28 +192,32 @@ public sealed class BeginDataExportPackageAssemblyHandler : IOutboxEventHandler
         // message that handed over nothing. The same holds for any text-only mail client. So the URL is
         // an ordinary template parameter of the body as well (the shape the password-reset mail already
         // uses), and if there is no origin to build one from, this refuses to send at all.
+        // With no origin the letter cannot carry the link, so only the in-app card goes (#12191): the person still takes the
+        // file in the app, which needs no origin.
         var origin = FlowOS.Web.Presentation.PublicOrigin.Configured(_configuration);
 
         if (origin is null)
         {
-            _logger.LogError(
+            _logger.LogWarning(
                 "No Account:BaseUrl or Seo:BaseUrl is configured, so the export link for privacy request "
-                + "{RequestId} cannot be written into a message. The request stays open for the manual path.",
+                + "{RequestId} is not e-mailed; the person takes the file in the app.",
                 requestId.Value);
-            await FailAsync(actorId, requestId, "privacy.export_no_delivery_origin", cancellationToken).ConfigureAwait(false);
-            return;
         }
 
-        var parameters = new Dictionary<string, string>
+        var emailParameters = origin is null ? null : new Dictionary<string, string>
         {
             [NotificationParameterKeys.TargetRoute] = route,
             [DownloadUrlParameter] = origin + route,
         };
 
         var accepted = false;
+        var cardAccepted = false;
 
         foreach (var channel in Channels)
         {
+            if (channel == NotificationChannel.Email && emailParameters is null)
+                continue;
+
             try
             {
                 await _requestNotification.HandleAsync(
@@ -222,16 +227,21 @@ public sealed class BeginDataExportPackageAssemblyHandler : IOutboxEventHandler
                         PrivacyNotificationTemplateKeys.ExportReady,
                         recipient,
                         correlationKey,
-                        parameters),
+                        // The token travels on the e-mail row only; the in-app card opens «Приватність» and holds none.
+                        channel == NotificationChannel.Email && emailParameters is not null
+                            ? emailParameters
+                            : new Dictionary<string, string> { [NotificationParameterKeys.TargetRoute] = PrivacyRequestResolvedNotificationHandler.PrivacyPage }),
                     cancellationToken).ConfigureAwait(false);
 
                 accepted = true;
+                cardAccepted |= channel == NotificationChannel.InApp;
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
             {
                 // A redelivery that got past the package check above — the row this attempt would write is
                 // already there, which is the outcome wanted rather than a failure.
                 accepted = true;
+                cardAccepted |= channel == NotificationChannel.InApp;
             }
             catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
             {
@@ -245,6 +255,29 @@ public sealed class BeginDataExportPackageAssemblyHandler : IOutboxEventHandler
         // would sit open with no one told why. Failing gives it to the operator queue with a reason.
         if (!accepted)
             await FailAsync(actorId, requestId, "privacy.export_notification_refused", cancellationToken).ConfigureAwait(false);
+        else if (cardAccepted)
+            await RecordDeliveredAsync(built.PackageId, requestId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The in-app card was accepted, so the package reached the person (#12191, the #4539 meaning of delivered).</summary>
+    /// <remarks>
+    /// A child scope for the same reason as <see cref="FailAsync"/>. Best-effort like it: a throw would redeliver the whole
+    /// assembly, and a package left Built is not lost — the stalled-delivery sweep hands it to an operator.
+    /// </remarks>
+    private async Task RecordDeliveredAsync(DataExportPackageId packageId, PrivacyRequestId requestId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = _scopes.CreateAsyncScope();
+
+            await scope.ServiceProvider.GetRequiredService<RecordDataExportPackageDeliveredHandler>()
+                .HandleAsync(new RecordDataExportPackageDeliveredCommand(packageId), cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Recording the in-app delivery of the data export for privacy request {RequestId} failed.", requestId.Value);
+        }
     }
 
     /// <summary>Record why this went to a human — in a scope of its own, deliberately.</summary>
