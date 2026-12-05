@@ -57,7 +57,7 @@ public sealed class StudioLessBookingConfirmationTests
             Substitute.For<IDigestPreferenceRepository>(), Substitute.For<ITenantNotificationDefaultsRepository>(), TimeProvider.System);
 
         var users = Substitute.For<UserManager<FlowOSUser>>(Substitute.For<IUserStore<FlowOSUser>>(), null, null, null, null, null, null, null, null);
-        users.FindByIdAsync(_student.Value.ToString()).Returns(email is null ? null : FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380501234567"), email));
+        users.FindByIdAsync(_student.Value.ToString()).Returns(email is null ? null : ConfirmedAccount(email));
 
         var halls = Substitute.For<IHallRepository>();
         var tenants = Substitute.For<ITenantRepository>();
@@ -67,6 +67,14 @@ public sealed class StudioLessBookingConfirmationTests
         return new BookingConfirmedNotificationHandler(
             request, Substitute.For<IClientRepository>(), HostReachability.For(null, false), slots, new ClassWhereLine(halls, tenants, localizer),
             new StudioTime(new ConfigurationBuilder().Build()), localizer, NullLogger<BookingConfirmedNotificationHandler>.Instance, users);
+    }
+
+    // #12190 — a letter goes only to a confirmed address, so the person's address here is confirmed.
+    private static FlowOSUser ConfirmedAccount(string email)
+    {
+        var account = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380501234567"), email);
+        account.EmailConfirmed = true;
+        return account;
     }
 
     private OutboxMessage Created(BookingSource source = BookingSource.SelfService)
