@@ -13,6 +13,8 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using Telegram.Bot;
+using Telegram.Bot.Exceptions;
 
 namespace FlowOS.Web.Telegram;
 
@@ -155,9 +157,13 @@ internal static class TelegramOidcSpikeEndpoints
 
         rows.Add(("signature, iss, aud, exp", "valid (JWKS of " + Issuer + ")"));
         var token = (JsonWebToken)validation.SecurityToken;
-        rows.Add(("nonce", token.TryGetPayloadValue<string>("nonce", out var nonce)
-            ? (nonce == flow.Nonce ? "returned and matches" : "returned and DOES NOT match")
-            : "not returned by Telegram"));
+        // A nonce that came back different is refused like a `state` mismatch; one Telegram does not return at all is only reported —
+        // whether it does is one of the things the spike measures.
+        var nonceReturned = token.TryGetPayloadValue<string>("nonce", out var nonce);
+        if (nonceReturned && nonce != flow.Nonce)
+            return Page("nonce does not match — refused", rows);
+
+        rows.Add(("nonce", nonceReturned ? "returned and matches" : "not returned by Telegram"));
         foreach (var claim in token.Claims)
             rows.Add(("claim " + claim.Type, claim.Value));
 
@@ -182,7 +188,6 @@ internal static class TelegramOidcSpikeEndpoints
         HttpContext ctx,
         IDataProtectionProvider dp,
         IOptions<PlatformTelegramBotOptions> bot,
-        IHttpClientFactory http,
         CancellationToken ct)
     {
         if (!ctx.Request.Cookies.TryGetValue(IdCookie, out var protectedId)
@@ -193,19 +198,20 @@ internal static class TelegramOidcSpikeEndpoints
         if (string.IsNullOrWhiteSpace(bot.Value.BotToken))
             return Page("The platform bot has no token on this stand", []);
 
-        // Straight to the Bot API rather than IPlatformTelegramBotSender: the sender answers true/false, and the spike needs Telegram's own words.
-        using var response = await http.CreateClient(nameof(TelegramOidcSpikeEndpoints)).PostAsync(
-            $"https://api.telegram.org/bot{bot.Value.BotToken}/sendMessage",
-            new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["chat_id"] = telegramUserId.ToString(CultureInfo.InvariantCulture),
-                ["text"] = "FlowOS: тестове повідомлення (#12209). Відповідати не треба.",
-            }),
-            ct);
-        var body = await response.Content.ReadAsStringAsync(ct);
-        return Page(
-            response.IsSuccessStatusCode ? "The bot's message was ACCEPTED by Telegram — check the chat" : "The bot's message was REFUSED",
-            [("chat_id", telegramUserId.ToString(CultureInfo.InvariantCulture)), ("HTTP", ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture)), ("Telegram said", ErrorOf(body))]);
+        // TelegramBotClient, as PlatformTelegramBotSender uses, and never a factory HttpClient: the token is in the request PATH, and a factory
+        // client's logging handler writes the URI at Information (review of #12211). Not the sender itself: it answers true/false, and the spike
+        // needs Telegram's own words, which ApiRequestException carries.
+        var chatId = telegramUserId.ToString(CultureInfo.InvariantCulture);
+        try
+        {
+            await new TelegramBotClient(bot.Value.BotToken).SendMessage(
+                telegramUserId, "FlowOS: тестове повідомлення (#12209). Відповідати не треба.", cancellationToken: ct);
+            return Page("The bot's message was ACCEPTED by Telegram — check the chat", [("chat_id", chatId)]);
+        }
+        catch (ApiRequestException e)
+        {
+            return Page("The bot's message was REFUSED", [("chat_id", chatId), ("error_code", e.ErrorCode.ToString(CultureInfo.InvariantCulture)), ("Telegram said", e.Message)]);
+        }
     }
 
     private static bool TryReadFlow(HttpContext ctx, IDataProtectionProvider dp, TimeProvider clock, out (string State, string Verifier, string Nonce) flow, out string why)
