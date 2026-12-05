@@ -8,6 +8,7 @@ using FlowOS.Modules.Messenger.Application.Ports;
 using FlowOS.Modules.Messenger.Application.Queries;
 using FlowOS.Modules.Messenger.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Modules.Telegram.Domain.Entities;
 
@@ -114,6 +115,32 @@ public static class NotificationRecipientReach
         return [.. all
             .Where(b => b.Status == MessengerBindingStatus.Active && !string.IsNullOrWhiteSpace(b.PageScopedUserId))
             .OrderByDescending(b => b.ActivatedAtUtc)];
+    }
+
+    /// <summary>
+    /// #12203 — the chat of the person's own binding to the PLATFORM bot, the one they signed in with (D52-X63g: a notice goes
+    /// «туди, через що людина увійшла»), or null when the platform bot cannot reach them.
+    /// </summary>
+    /// <remarks>
+    /// Asked by the dispatch worker, by <see cref="HostChannelReachability"/> and by the account page alike, so the page cannot
+    /// list a Telegram the worker would not deliver to. A bot with no token reaches nobody: that is null too, not a chat.
+    /// The most recently activated binding wins when the person has bound twice.
+    /// </remarks>
+    public static async Task<long?> DeliverablePlatformTelegramChatAsync(
+        PlatformActorId actorId,
+        IPlatformTelegramBindingRepository bindings,
+        bool botConfigured,
+        CancellationToken cancellationToken)
+    {
+        if (!botConfigured)
+            return null;
+
+        var active = await bindings.ListActiveByActorAsync(actorId, cancellationToken).ConfigureAwait(false);
+        return active
+            .Where(b => b.IsActive && b.TelegramChatId is not null)
+            .OrderByDescending(b => b.ActivatedAtUtc)
+            .Select(b => b.TelegramChatId)
+            .FirstOrDefault();
     }
 
     /// <summary>

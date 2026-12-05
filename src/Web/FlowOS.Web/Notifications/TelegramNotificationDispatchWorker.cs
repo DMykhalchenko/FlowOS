@@ -10,6 +10,7 @@ using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Queries;
+using FlowOS.Web.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -59,6 +60,10 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
         var markSent = scope.ServiceProvider.GetRequiredService<MarkNotificationSentHandler>();
         var markFailed = scope.ServiceProvider.GetRequiredService<MarkNotificationFailedHandler>();
         var markUndeliverable = scope.ServiceProvider.GetRequiredService<MarkNotificationUndeliverableHandler>();
+        var platform = new PlatformTelegramRoute(
+            scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Telegram.Application.Ports.IPlatformTelegramBindingRepository>(),
+            scope.ServiceProvider.GetRequiredService<FlowOS.Web.Telegram.IPlatformTelegramBotSender>(),
+            scope.ServiceProvider.GetRequiredService<ITelegramMessageTemplateResolver>());
 
         var sentCount = 0;
         var failedCount = 0;
@@ -71,7 +76,8 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
                 if (await FallbackGate.HandledAsync(notification, scope.ServiceProvider, null, cancellationToken)) continue;
 
                 var outcome = await ProcessOneAsync(
-                    notification, bindings, clients, sender, markSent, markFailed, markUndeliverable, _logger, cancellationToken);
+                    notification, bindings, clients, sender, markSent, markFailed, markUndeliverable, _logger, cancellationToken,
+                    platform: platform);
                 if (outcome) sentCount++; else failedCount++;
             }
             catch (Exception ex)
@@ -102,7 +108,8 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
         MarkNotificationUndeliverableHandler markUndeliverable,
         ILogger logger,
         CancellationToken cancellationToken,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        PlatformTelegramRoute? platform = null)
     {
         var now = (clock ?? TimeProvider.System).GetUtcNow();
         var attemptKey = $"{notification.Id}:{notification.RetryCount + 1}";
@@ -127,13 +134,25 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
         // #3893 — shared with the REQUEST side (HostChannelReachability), so a handler cannot go back to
         // asking a weaker question than this one and writing rows that could only fail.
         //
-        // DEC-366 — a Telegram binding here is a STUDIO's (its bot, its chat). A request with no studio has none, so it takes the same
-        // «known person, no address on this channel» branch below instead of reaching for a tenant it does not have.
+        // DEC-366 — a Telegram binding here is a STUDIO's (its bot, its chat). A request with no studio has none, so it goes on to the
+        // person's platform binding below (#12203) instead of reaching for a tenant it does not have.
         var binding = notification.TenantIdOrNull is { } studio
             ? await NotificationRecipientReach.DeliverableTelegramBindingAsync(studio, actor.Value, bindings, cancellationToken)
             : null;
         if (binding?.TelegramChatId is not { } chatId)
         {
+            // #12203 — no studio binding: the person's own platform-bot chat, the Telegram they signed in with (D52-X63g).
+            var platformChat = platform is null
+                ? null
+                : await NotificationRecipientReach.DeliverablePlatformTelegramChatAsync(
+                    actor.Value, platform.Bindings, platform.Bot.IsConfigured, cancellationToken).ConfigureAwait(false);
+            if (platformChat is { } personalChat)
+            {
+                return await SendThroughPlatformAsync(
+                    notification, personalChat, platform!, markSent, markFailed, logger, attemptKey, willRetryOnPermanentFailure, now, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             // #6412 — the person IS known; they simply have no Telegram address bound. Same shape as
             // Email's "address is null": expected, never retried, never MarkFailed.
             logger.LogInformation(
@@ -178,6 +197,41 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
 
         logger.LogInformation(
             "Telegram notification {NotificationId} failed: {FailureCode} (willRetry={WillRetry})",
+            notification.Id, DomainErrorCodes.Notification.DeliveryFailed, willRetryOnPermanentFailure);
+        await markFailed.HandleAsync(new MarkNotificationFailedCommand(
+            notification.Id, notification.TenantIdOrNull, attemptKey,
+            DomainErrorCodes.Notification.DeliveryFailed, now, willRetryOnPermanentFailure),
+            cancellationToken);
+        return false;
+    }
+
+    private static async Task<bool> SendThroughPlatformAsync(
+        NotificationRequest notification,
+        long chatId,
+        PlatformTelegramRoute platform,
+        MarkNotificationSentHandler markSent,
+        MarkNotificationFailedHandler markFailed,
+        ILogger logger,
+        string attemptKey,
+        bool willRetryOnPermanentFailure,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        // The platform binding carries no language of its own: the product's notification culture, as an e-mail is rendered.
+        var text = platform.Templates.Resolve(notification.TemplateKey, NotificationCulture.Of().Name, notification.Parameters);
+        var sent = text is not null
+            && await platform.Bot.SendAsync(chatId, text, cancellationToken).ConfigureAwait(false);
+
+        if (sent)
+        {
+            await markSent.HandleAsync(new MarkNotificationSentCommand(
+                notification.Id, notification.TenantIdOrNull, attemptKey, notification.Id.ToString(), now),
+                cancellationToken);
+            return true;
+        }
+
+        logger.LogInformation(
+            "Telegram notification {NotificationId} failed on the platform bot: {FailureCode} (willRetry={WillRetry})",
             notification.Id, DomainErrorCodes.Notification.DeliveryFailed, willRetryOnPermanentFailure);
         await markFailed.HandleAsync(new MarkNotificationFailedCommand(
             notification.Id, notification.TenantIdOrNull, attemptKey,

@@ -146,8 +146,11 @@
                 && await notifications.GetPlatformPreferencesAsync(user.Id, CancellationToken.None) is { Kind: FlowOS.Web.Notifications.NotificationsAdminResultKind.Success } result
                     ? result.Value!
                     : [];
-            var telegramBound = services.GetService<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>() is { } telegram
-                && await telegram.HasActiveBindingAsync(actorId, CancellationToken.None);
+            var telegramBound = await AccountChannels.TelegramDeliversAsync(
+                actorId,
+                services.GetService<FlowOS.Modules.Telegram.Application.Ports.IPlatformTelegramBindingRepository>(),
+                services.GetService<FlowOS.Web.Telegram.IPlatformTelegramBotSender>(),
+                CancellationToken.None);
             var hasPushDevice = services.GetService<FlowOS.Modules.Notifications.Application.Queries.IPushSubscriptionRepository>() is { } push
                 && (await push.GetByActorAsync(actorId, CancellationToken.None)).Count > 0;
             var emailConfirmed = user.EmailConfirmed && !string.IsNullOrEmpty(user.Email);
