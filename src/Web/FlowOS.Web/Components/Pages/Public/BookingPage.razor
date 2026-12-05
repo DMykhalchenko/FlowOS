@@ -1239,8 +1239,9 @@ else
     private DateTimeOffset? _resendAvailableAt;
     private bool GuestCodeLocked => _guestAttemptsLeft == 0 || _guestErrorKey == FlowOS.Web.Booking.PhoneCodeCopy.AttemptsExceededKey;
 
-    // #7408 — the payment WAY the guest picked on Phase 1b (DEC-240/281). Default is the honest full price
-    // («Разово»); the visitor opts into a trial or a membership. Shown only on the account-creating flow
+    // #7408 — the payment WAY the guest picked on Phase 1b (DEC-240/281). «Разово» until the guest offer is read; then a visitor
+    // the first class is offered to has it selected, as every SpaceBook* board draws it (#12199: a newcomer paid the full price
+    // without touching the ways). The visitor may still pick «Разово» or a membership. Shown only on the account-creating flow
     // (the registration switch on), so «Абонемент» — which needs an account to hold — is never offered
     // without one; the CRM-only path keeps its minimal auto-resolve. Carried to the register door (hidden
     // field below) and re-validated post-OTP, so a lapsed «безкоштовно» reconciles to the price, never charges.
@@ -1714,6 +1715,7 @@ else
             }
 
             _guestOffer = await ResolveGuestOfferAsync();
+            _payWay = InitialGuestPayWay(_guestOffer);
             await RefreshPayRailAsync();
             _state = BookState.SignInRequired;
             return;
@@ -2023,6 +2025,9 @@ else
     // (empty client), it exists only when the policy is enabled on a priced class of a known discipline, and
     // says «безкоштовно» or the discounted amount as the policy does. The post-OTP door still re-resolves the
     // right (D19-C5).
+    internal static FlowOS.Web.Booking.PaymentChoice InitialGuestPayWay(FlowOS.Web.Booking.TrialEligibility offer) =>
+        offer.TrialApplies ? FlowOS.Web.Booking.PaymentChoice.FirstFree : FlowOS.Web.Booking.PaymentChoice.Single;
+
     private async Task<FlowOS.Web.Booking.TrialEligibility> ResolveGuestOfferAsync() =>
         Slot is null || Slot.ActorRoute
             ? FlowOS.Web.Booking.TrialEligibility.None
