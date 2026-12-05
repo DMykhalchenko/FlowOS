@@ -6280,6 +6280,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventOwner.RowActions.Call" xml:space="preserve">
     <value>Call</value>
   </data>
+  <data name="EventOwner.RowActions.Pay" xml:space="preserve">
+    <value>Mark paid on the spot</value>
+  </data>
+  <data name="EventOwner.RowActions.PaySub" xml:space="preserve">
+    <value>{0} · cash or terminal</value>
+  </data>
   <data name="EventOwner.RowActions.Cancel" xml:space="preserve">
     <value>Cancel the booking</value>
     <comment>D52-X65 — the board's «Скасувати її запис» without the gendered pronoun (item 5 of the owner's answers: no gender).</comment>
