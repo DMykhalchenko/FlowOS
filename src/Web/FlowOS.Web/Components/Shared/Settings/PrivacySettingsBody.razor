@@ -36,7 +36,19 @@ else
             <span class="prv-chev" aria-hidden="true">›</span>
         </button>
 
-        @if (_exportRequest is null)
+        @if (_exportRequest is null && _export is { } ready)
+        {
+            @* #12191 (board PrivacyExportReady): the file is here, every account's way to take it. The whole row is the link, the action word stands
+               where the chevron was; a plain link, the signed-in download is an HTTP route, not a Blazor page. *@
+            <a class="prv-item prv-item--export prv-item--ready" href="@DataExportDownloadEndpoints.OwnRouteFor(ready.PackageId)" download data-testid="privacy-export-download">
+                <span class="prv-item-body">
+                    <span class="k">@Shared["PrivacySettings.ExportTitle"]</span>
+                    <span class="v">@Shared["PrivacySettings.ExportReadyUntil", StudioTime.ToDisplay(ready.AvailableUntilUtc).ToString("d MMMM", CultureInfo.CurrentCulture)]</span>
+                </span>
+                <span class="prv-act">@Shared["PrivacySettings.ExportDownload"]</span>
+            </a>
+        }
+        else if (_exportRequest is null)
         {
             <button type="button" class="prv-item prv-item--export" disabled="@_exportBusy" @onclick="() => BeginConfirm(RequestKind.Export)">
                 <span class="prv-item-body">
@@ -127,6 +139,7 @@ else
     private PrivacyRequestDto? _exportRequest;
     private PrivacyRequestDto? _deletionRequest;
     private PrivacyRequestDto? _exportResolved;
+    private MyDataExportDto? _export;
     private PrivacyRequestDto? _deletionResolved;
     private bool _exportBusy;
     private bool _deletionBusy;
@@ -158,6 +171,7 @@ else
         // #3860 — an operator can now close a request, and until this the tab fell straight back to
         // "you may request one", so a completed deletion looked identical to never having asked.
         _exportResolved = LastResolvedOf(requests, PrivacyRequestType.DataExport);
+        _export = await PrivacyClient.GetMyDataExportAsync(_actorId, CancellationToken.None);
         _deletionResolved = LastResolvedOf(requests, PrivacyRequestType.AccountDeletion);
     }
 
@@ -241,7 +255,7 @@ else
     private string StatusTextFor(PrivacyRequestDto? open, PrivacyRequestDto? resolved, string hintKey)
     {
         if (open is not null)
-            return Shared["PrivacySettings.Pending"];
+            return Shared[open.RequestType == nameof(PrivacyRequestType.DataExport) ? "PrivacySettings.ExportPreparing" : "PrivacySettings.Pending"];
 
         if (resolved is null)
             return Shared[hintKey];

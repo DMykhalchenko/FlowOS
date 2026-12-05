@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Domain.Privacy;
@@ -128,7 +129,7 @@ internal static class DataExportDownloadEndpoints
                 // enforced at the edge holds exactly until a second caller appears.
                 reference = await consume.HandleAsync(new ConsumeDataExportLinkCommand(new DataExportPackageId(packageId), token), ct);
             }
-            catch (InvalidOperationException ex)
+            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
             {
                 // Every domain refusal, one answer. The code reaches the log, where the distinction is for.
                 logger.LogInformation(
@@ -174,7 +175,7 @@ internal static class DataExportDownloadEndpoints
                 reference = await take.HandleAsync(
                     new TakeOwnDataExportCommand(new PlatformActorId(actor), new DataExportPackageId(packageId), time.GetUtcNow()), ct);
             }
-            catch (InvalidOperationException ex)
+            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
             {
                 logger.LogInformation(
                     "In-app data-export download refused for package {PackageId}: {Code}.", packageId, ex.Message);
