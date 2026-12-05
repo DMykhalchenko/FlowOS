@@ -233,6 +233,10 @@ else if (_target is { } target)
                 {
                     <a class="skf-link" href="@ScheduleHref(target)">@ScheduleLabel(target) ›</a>
                 }
+                else
+                {
+                    <a class="skf-link" href="@SeekRoutes.DemandPath">@Localizer["Seek.SeeOthers"] ›</a>
+                }
             }
         </div>
     </section>

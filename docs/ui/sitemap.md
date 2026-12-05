@@ -50,6 +50,8 @@ with no generator is a second source of truth that only ever gets less true.
 | `/classes/{City}/{Group}/{District}` | `Public/ClassCataloguePage.razor` | `page` | LandingLayout | anon — one discipline group in one district of a city (#10317, boards `ClassCatalogueDistrict`, `DeskClassCatalogueDistrict`); a district of the city's list only, never `online`; same thresholds as the group page |
 | `/p/{Slug}` | `Public/PractitionerPublicProfilePage.razor` | `page` | LandingLayout | anon |
 | `/шукаю` | `Public/SeekFormPage.razor` | `page` | LandingLayout | anon — the general «Шукаю» form, no space and no teacher (D52-X63p, #12147): discipline, format, city and district; dark behind `Release.Relationships.Seek`; not in `/sitemap.xml` |
+| `/попит` | `Public/DemandPublicPage.razor` | `page` | LandingLayout | anon — the public «Попит» (D52-X63, #12147): cities with groups of three open requests and more, no names; a signed-in person with a city is sent there; dark behind `Release.Relationships.Seek`; in `/sitemap.xml` while some city has a group, `noindex` otherwise |
+| `/попит/{City}` | `Public/DemandPublicPage.razor` | `page` | LandingLayout | anon — a city of «Попит» (or «онлайн»); an unknown city is a 404, a city without a group is `noindex`; dark behind `Release.Relationships.Seek` |
 | `/p/{Slug}/шукаю` | `Public/SeekFormPage.razor` | `page` | LandingLayout | anon — «Шукаю» from a teacher's link, the teacher is the addressee (D52-X63, #12147); dark behind `Release.Relationships.Seek`; not in `/sitemap.xml` |
 | `/p/{ActorSlug}/pages/{PageSlug}` | `Public/PlatformContentPublicPage.razor` | `drill-in` | LandingLayout | anon |
 | `/pages/{TenantSlug}/{Slug}` | `Public/PublicContentPage.razor` | `drill-in` | LandingLayout | anon |
