@@ -1027,6 +1027,11 @@ a.ev-hero-studio:focus-visible,
     .ev-bhead-sub--phone, .ev-btime { display: none; }
     .ev-bhead-date { margin-top: 6px; font-size: 14px; }
 }
+/* D52-E16 (#11587, board EventStudentUnpaid) — the unpaid head on both widths: an 11px eyebrow «Ви записані · через 2 дні», the title with its 8px state dot, one 14px line of day and time. */
+.ev-bhead--unpaid .ev-bhead-eyebrow--unpaid { display: block; margin: 0 0 4px; font: 700 11px/1.3 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sumi-2); }
+.ev-bhead--unpaid .ev-bhead-title { display: flex; align-items: center; gap: 10px; }
+.ev-bhead-dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: 4px; background: var(--take); }
+.ev-bhead-sub--unpaid { margin-top: 4px; font-size: 14px; }
 .ev-bfact-who { flex-direction: row; align-items: center; gap: 8px; }
 /* #10175 (design chat 12.11): the teacher's full name stands beside the pill; when it does not fit it goes on a second line — never cut with an ellipsis («В’ячеслава …»). The pill keeps its full width (.ev-bfact-route is flex-shrink: 0). */
 .ev-bfact-name { min-width: 0; overflow-wrap: break-word; }
