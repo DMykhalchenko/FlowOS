@@ -9,9 +9,15 @@ using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Telegram.Application;
+using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Modules.Telegram.Domain.Entities;
+using FlowOS.Web.Components;
 using FlowOS.Web.Notifications;
+using FlowOS.Web.Telegram;
+using FlowOS.Modules.Messenger.Application.Ports;
+using FlowOS.Modules.Messenger.Application.Queries;
+using NSubstitute;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -216,6 +222,185 @@ public sealed class TelegramNotificationDispatchWorkerTests
         }
     }
 
+    // #12203 — the person's own platform-bot binding, the Telegram they signed in with (D52-X63g).
+    private static readonly DateTimeOffset BoundAt = new(2026, 12, 5, 9, 0, 0, TimeSpan.Zero);
+    private const long PersonalChat = 777;
+
+    private static PlatformTelegramBinding APlatformBinding(PlatformActorId actor)
+        => PlatformTelegramBinding.IssueActiveForMerge(actor, telegramUserId: 555, telegramChatId: PersonalChat, BoundAt);
+
+    private static PlatformTelegramRoute Platform(FakeBot bot, params PlatformTelegramBinding[] bindings)
+    {
+        var templates = Substitute.For<ITelegramMessageTemplateResolver>();
+        templates.Resolve(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, string>?>())
+            .Returns(call => $"text of {call.ArgAt<string>(0)}");
+        return new PlatformTelegramRoute(new FakePlatformBindings(bindings), bot, templates);
+    }
+
+    private static Task<bool> DispatchAsync(
+        NotificationRequest notification, FakeNotificationRepository notifications, FakeSender studioSender,
+        PlatformTelegramRoute platform, TelegramIdentityBinding? studioBinding = null)
+        => TelegramNotificationDispatchWorker.ProcessOneAsync(
+            notification,
+            new FakeBindingRepository(studioBinding),
+            new FakeClientRepository(),
+            studioSender,
+            new MarkNotificationSentHandler(notifications),
+            new MarkNotificationFailedHandler(notifications),
+            new MarkNotificationUndeliverableHandler(notifications),
+            NullLogger.Instance,
+            CancellationToken.None,
+            platform: platform);
+
+    private static async Task<(NotificationRequest Notification, FakeNotificationRepository Store)> AnActorRequest(PlatformActorId actor, TenantId? tenant)
+    {
+        var notification = NotificationRequest.Create(
+            tenant, NotificationChannel.Telegram, "booking.confirmed", $"actor:{actor.Value}", $"corr-{Guid.NewGuid():N}", true, false);
+        var store = new FakeNotificationRepository();
+        await store.TryAddAsync(notification, CancellationToken.None);
+        return (notification, store);
+    }
+
+    [Fact]
+    public async Task ATelegramAccountWithNoContacts_GetsTheNoticeThroughItsOwnPlatformBotChat()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var (notification, store) = await AnActorRequest(actor, Tenant);
+        var bot = new FakeBot(configured: true);
+        var studioSender = new FakeSender(new TelegramSendResult(true, "studio"));
+
+        var sent = await DispatchAsync(notification, store, studioSender, Platform(bot, APlatformBinding(actor)));
+
+        Assert.True(sent);
+        Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
+        Assert.Equal([(PersonalChat, "text of booking.confirmed")], bot.Sent);
+        Assert.False(studioSender.Called);
+    }
+
+    [Fact]
+    public async Task ARequestWithNoStudio_ReachesThePersonsPlatformBotChat()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var (notification, store) = await AnActorRequest(actor, tenant: null);
+        var bot = new FakeBot(configured: true);
+
+        var sent = await DispatchAsync(notification, store, new FakeSender(new TelegramSendResult(true, "studio")), Platform(bot, APlatformBinding(actor)));
+
+        Assert.True(sent);
+        Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
+        Assert.Single(bot.Sent);
+    }
+
+    [Fact]
+    public async Task ATelegramAccountWithAStudioBinding_IsReachedByTheStudiosBot_NotThePlatformOne()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var (notification, store) = await AnActorRequest(actor, Tenant);
+        var studioBinding = TelegramIdentityBinding.CreatePending(Tenant, telegramUserId: 111, telegramChatId: 999, displayName: null, languageCode: "uk");
+        studioBinding.Activate(actor);
+        var bot = new FakeBot(configured: true);
+        var studioSender = new FakeSender(new TelegramSendResult(true, "studio"));
+
+        var sent = await DispatchAsync(notification, store, studioSender, Platform(bot, APlatformBinding(actor)), studioBinding);
+
+        Assert.True(sent);
+        Assert.True(studioSender.Called);
+        Assert.Empty(bot.Sent);
+    }
+
+    [Fact]
+    public async Task APhoneAccountWithNeitherBinding_IsUndeliverable_AndNothingIsSent()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var (notification, store) = await AnActorRequest(actor, Tenant);
+        var bot = new FakeBot(configured: true);
+        var studioSender = new FakeSender(new TelegramSendResult(true, "studio"));
+
+        var sent = await DispatchAsync(notification, store, studioSender, Platform(bot));
+
+        Assert.False(sent);
+        Assert.Equal(NotificationDeliveryStatus.Undeliverable, notification.Status);
+        Assert.Equal(DomainErrorCodes.Notification.RecipientHasNoAddress, notification.FailureCode);
+        Assert.Empty(bot.Sent);
+        Assert.False(studioSender.Called);
+    }
+
+    [Fact]
+    public async Task APlatformBotTheTelegramRejects_MarksTheRowFailed_ForARetry()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var (notification, store) = await AnActorRequest(actor, Tenant);
+
+        var sent = await DispatchAsync(notification, store, new FakeSender(new TelegramSendResult(true, "studio")),
+            Platform(new FakeBot(configured: true, accepts: false), APlatformBinding(actor)));
+
+        Assert.False(sent);
+        Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
+        Assert.Equal(DomainErrorCodes.Notification.DeliveryFailed, notification.FailureCode);
+        Assert.True(notification.WillRetry);
+    }
+
+    // #12203 — the account page, the request side and the dispatch worker answer «does Telegram reach this person» the same way for every
+    // state of the person's platform binding and of the bot. A page that lists Telegram where the worker would not deliver fails here.
+    [Theory]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, true)]
+    public async Task TheAccountPage_TheRequestSide_AndTheWorker_AgreeOnTelegram(bool bound, bool botConfigured, bool revoked)
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var binding = APlatformBinding(actor);
+        if (revoked)
+            binding.Revoke(BoundAt);
+        var bindings = bound ? new[] { binding } : [];
+        var bot = new FakeBot(botConfigured);
+        var platform = Platform(bot, bindings);
+
+        var page = await AccountChannels.TelegramDeliversAsync(actor, platform.Bindings, bot, CancellationToken.None);
+        var reachability = new HostChannelReachability(
+            new FakeBindingRepository(),
+            Substitute.For<IMessengerIdentityBindingRepository>(),
+            Substitute.For<IMessengerPageConnectionRepository>(),
+            platformTelegramBindings: platform.Bindings,
+            platformTelegramBot: bot);
+        var requested = (await reachability.FilterAsync([NotificationChannel.Telegram], Tenant, actor, CancellationToken.None)).Count > 0;
+        var (notification, store) = await AnActorRequest(actor, Tenant);
+        var delivered = await DispatchAsync(notification, store, new FakeSender(new TelegramSendResult(true, "studio")), platform);
+
+        Assert.Equal(delivered, page);
+        Assert.Equal(delivered, requested);
+        Assert.Equal(bound && botConfigured && !revoked, delivered);
+    }
+
+    private sealed class FakePlatformBindings(PlatformTelegramBinding[] bindings) : IPlatformTelegramBindingRepository
+    {
+        public Task AddAsync(PlatformTelegramBinding binding, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<PlatformTelegramBinding?> FindByCodeAsync(string code, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<PlatformTelegramBinding?> FindActiveByTelegramUserIdAsync(long telegramUserId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PlatformTelegramBinding>> ListActiveByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PlatformTelegramBinding>>([.. bindings.Where(b => b.ActorId == actorId && b.IsActive)]);
+        public Task<bool> HasActiveBindingAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(bindings.Any(b => b.ActorId == actorId && b.IsActive));
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    private sealed class FakeBot(bool configured, bool accepts = true) : IPlatformTelegramBotSender
+    {
+        public List<(long ChatId, string Text)> Sent { get; } = [];
+
+        public bool IsConfigured => configured;
+
+        public Task<bool> SendAsync(long chatId, string text, CancellationToken cancellationToken)
+        {
+            if (accepts)
+                Sent.Add((chatId, text));
+            return Task.FromResult(accepts);
+        }
+
+        public Task<bool> SendRequestContactAsync(long chatId, string text, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
     private sealed class FakeNotificationRepository : INotificationRepository
     {
         private readonly List<NotificationRequest> _store = [];
@@ -276,11 +461,14 @@ public sealed class TelegramNotificationDispatchWorkerTests
     {
         public IReadOnlyDictionary<string, string>? LastParameters { get; private set; }
 
+        public bool Called { get; private set; }
+
         public Task<TelegramSendResult> SendAsync(
             TenantId tenantId, long chatId, string templateKey, string? userLocale, CancellationToken ct,
             IReadOnlyDictionary<string, string>? parameters = null)
         {
             LastParameters = parameters;
+            Called = true;
             return Task.FromResult(result);
         }
     }

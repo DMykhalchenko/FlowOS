@@ -40,7 +40,7 @@ public sealed class StudioLessBookingConfirmationTests
     private ScheduleSlot Slot(string? location = "Парк Шевченка", long? price = 30_000) =>
         ScheduleSlot.CreateHistoricalFixture(null, "Індивідуальна практика", new TimeRange(Start, Start.AddHours(1)), 1, "Yoga", null, priceKopecks: price, location: location, ownedBy: SlotOwner.Practitioner(_teacher));
 
-    private BookingConfirmedNotificationHandler Handler(ScheduleSlot? slot, string? email = "student@example.com")
+    private BookingConfirmedNotificationHandler Handler(ScheduleSlot? slot, string? email = "student@example.com", bool telegram = false)
     {
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.FindByIdAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(slot));
@@ -65,7 +65,7 @@ public sealed class StudioLessBookingConfirmationTests
             Microsoft.Extensions.Options.Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }), NullLoggerFactory.Instance));
 
         return new BookingConfirmedNotificationHandler(
-            request, Substitute.For<IClientRepository>(), HostReachability.For(null, false), slots, new ClassWhereLine(halls, tenants, localizer),
+            request, Substitute.For<IClientRepository>(), HostReachability.For(null, false, platformTelegramActor: telegram ? _student : null), slots, new ClassWhereLine(halls, tenants, localizer),
             new StudioTime(new ConfigurationBuilder().Build()), localizer, NullLogger<BookingConfirmedNotificationHandler>.Instance, users);
     }
 
@@ -122,5 +122,29 @@ public sealed class StudioLessBookingConfirmationTests
         await Handler(slot: null).HandleAsync(Created(), CancellationToken.None);
 
         Assert.Empty(_sent);
+    }
+
+    // #12203 — an account signed in with Telegram and holding no e-mail is told through its own Telegram (D52-X63g), with the same facts.
+    [Fact]
+    public async Task ATelegramAccountWithNoE_Mail_IsConfirmedThroughItsTelegram()
+    {
+        await Handler(Slot(), email: null, telegram: true).HandleAsync(Created(), CancellationToken.None);
+
+        var message = Assert.Single(_sent);
+        Assert.Equal(NotificationChannel.Telegram, message.Channel);
+        Assert.Equal("booking.confirmed", message.TemplateKey);
+        Assert.Equal($"actor:{_student.Value}", message.RecipientRef);
+        Assert.Equal("Індивідуальна практика", message.Parameters["ClassName"]);
+        Assert.Equal("Парк Шевченка", message.Parameters["Where"]);
+    }
+
+    [Fact]
+    public async Task AnAccountWithBoth_IsConfirmedOnBoth_AndOnlyTheLetterNamesTheAddress()
+    {
+        await Handler(Slot(), telegram: true).HandleAsync(Created(), CancellationToken.None);
+
+        Assert.Equal([NotificationChannel.Email, NotificationChannel.Telegram], _sent.Select(n => n.Channel));
+        Assert.Equal("student@example.com", _sent[0].Parameters["DeliveredTo"]);
+        Assert.NotEqual("student@example.com", _sent[1].Parameters["DeliveredTo"]);
     }
 }
