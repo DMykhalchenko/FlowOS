@@ -129,9 +129,9 @@
                             <span class="pss-fact-label">@Localizer["SessionRequest.Whom"]</span>
                             <span class="pss-fact-value">@Localizer["Propose.ToAll"]</span>
                         </button>
-                        <OptionPicker TValue="string" Name="propose-what" Label="@Localizer["Propose.What"]" Options="_disciplineOptions" Mode="PickerMode.Sheet" Clearable="true" @bind-Value="_discipline" />
+                        <OptionPicker TValue="string" Name="propose-what" Label="@Localizer["Propose.What"]" Options="_disciplineOptions" Mode="PickerMode.Sheet" Placeholder="@Shared["Common.None"]" Clearable="true" @bind-Value="_discipline" />
                         @DaysAndParts
-                        <OptionPicker TValue="string" Name="propose-place" Label="@Localizer["Propose.Place"]" Options="_placeOptions" Mode="PickerMode.Sheet" Clearable="false" @bind-Value="_place" />
+                        <OptionPicker TValue="string" Name="propose-place" Label="@Localizer["Propose.Place"]" Options="_placeOptions" Mode="PickerMode.Sheet" Placeholder="@Shared["Common.None"]" Clearable="false" @bind-Value="_place" />
                     </div>
 
                     @FormatChoice
@@ -151,7 +151,7 @@
                         </div>
                         @if (_disciplineOptions.Count > 0)
                         {
-                            <OptionPicker TValue="string" Name="propose-what" Label="@Localizer["Propose.What"]" Options="_disciplineOptions" Mode="OptionalMode(_disciplineOptions.Count)" Clearable="true" @bind-Value="_discipline" />
+                            <OptionPicker TValue="string" Name="propose-what" Label="@Localizer["Propose.What"]" Options="_disciplineOptions" Mode="PickerMode.Sheet" Placeholder="@Shared["Common.None"]" Clearable="true" @bind-Value="_discipline" />
                         }
                         @if (Dateless)
                         {
@@ -170,7 +170,7 @@
                         }
                         @if (_whereOptions.Count > 0)
                         {
-                            <OptionPicker TValue="Guid" Name="propose-where" Label="@Localizer["Propose.Where"]" Options="_whereOptions" Mode="OptionalMode(_whereOptions.Count)" Clearable="true" @bind-Value="_where" />
+                            <OptionPicker TValue="Guid" Name="propose-where" Label="@Localizer["Propose.Where"]" Options="_whereOptions" Mode="PickerMode.Sheet" Placeholder="@Shared["Common.None"]" Clearable="true" @bind-Value="_where" />
                         }
                     </div>
 
@@ -179,7 +179,7 @@
                     @* D52-X63n: an addressed request only — a request to everyone carries no free text. *@
                     @if (Dateless)
                     {
-                        <FlowTextarea Name="propose-note" Label="@Localizer["SessionRequest.Note"]" Rows="2" maxlength="@NoteMaxLength" @bind-Value="_note" />
+                        <RequestNoteField Name="propose-note" @bind-Value="_note" />
                     }
 
                     @if (_error is not null)
@@ -203,7 +203,6 @@
 
     private static readonly TimeOnly DefaultTime = new(18, 0);
 
-    private const int NoteMaxLength = 200;
     private string? _note;
 
     private enum Step { Pick, Space, Request }
@@ -211,11 +210,9 @@
     private Step _step = Step.Pick;
     private bool _toEveryone;
     private IReadOnlyList<ProposePlace> _places = [];
-    private IReadOnlyList<PickerOption<SeekDays>> _seekDayOptions = [];
-    private IReadOnlyList<PickerOption<PartsOfDay>> _partOptions = [];
     private IReadOnlyList<PickerOption<string>> _placeOptions = [];
-    private IReadOnlyList<SeekDays> _days = [];
-    private IReadOnlyList<PartsOfDay> _parts = [];
+    private SeekDays _days;
+    private PartsOfDay _parts;
     private string? _place;
     private PlatformActorId? _actor;
     private ProposeChoices? _choices;
@@ -247,15 +244,12 @@
 
     // A request to everyone needs its days, parts of the day and place (board ProposeSheetAll); one to a teacher needs a time.
     private bool CanSend => _actor is not null && (_toEveryone
-        ? _days.Count > 0 && _parts.Count > 0 && _place is not null
-        : _teacher is not null && (Dateless ? _days.Count > 0 && _parts.Count > 0 : TryReadTime(out _)));
+        ? _days != SeekDays.None && _parts != PartsOfDay.None && _place is not null
+        : _teacher is not null && (Dateless ? _days != SeekDays.None && _parts != PartsOfDay.None : TryReadTime(out _)));
 
-    private RenderFragment DaysAndParts => @<div class="pss-when" role="group" aria-labelledby="pss-when-label">
+    private RenderFragment DaysAndParts => @<div class="pss-when pss-when--chips" role="group" aria-labelledby="pss-when-label">
         <span id="pss-when-label" class="pss-fact-label">@Localizer["SessionRequest.When"]</span>
-        <div class="pss-when-pair">
-            <OptionPicker TValue="SeekDays" Name="propose-days" Label="@Localizer["Seek.Days"]" Options="_seekDayOptions" Mode="PickerMode.Sheet" Multiple="true" Values="_days" ValuesChanged="@(v => _days = v)" />
-            <OptionPicker TValue="PartsOfDay" Name="propose-parts" Label="@Localizer["Seek.Parts"]" Options="_partOptions" Mode="PickerMode.Sheet" Multiple="true" Values="_parts" ValuesChanged="@(v => _parts = v)" />
-        </div>
+        <WhenChips Days="_days" DaysChanged="@(v => _days = v)" Parts="_parts" PartsChanged="@(v => _parts = v)" />
     </div>;
 
     private RenderFragment FormatChoice => @<div>
@@ -394,27 +388,19 @@
         _error = null;
         _discipline = null;
         _format = SessionFormat.Group;
-        _days = [];
-        _parts = [];
+        _days = SeekDays.None;
+        _parts = PartsOfDay.None;
         _place = null;
         _disciplineOptions = [.. Taxonomy.GetAll().Select(c => new PickerOption<string>(c.Name, DisciplineName(c))).OrderBy(o => o.Label, StringComparer.CurrentCultureIgnoreCase)];
-        LoadWhenOptions();
-        _places = Choices.GetPlaces();
+                _places = Choices.GetPlaces();
         _placeOptions = [.. _places.Select(p => new PickerOption<string>(p.Key, p.Label))];
         _step = Step.Request;
     }
 
-    private void LoadWhenOptions()
-    {
-        _seekDayOptions = [.. SeekFormState.Week.Select(d => new PickerOption<SeekDays>(d, Localizer[$"Seek.Day.{d}"]))];
-        _partOptions = [.. SeekFormState.DayParts.Select(p => new PickerOption<PartsOfDay>(p, Localizer[$"Seek.Part.{p}"]))];
-    }
-
     private void Choose(ProposeTeacher teacher, ProposeSpace? via)
     {
-        LoadWhenOptions();
-        _days = [];
-        _parts = [];
+                _days = SeekDays.None;
+        _parts = PartsOfDay.None;
         _teacher = teacher;
         _note = null;
         _toEveryone = false;
@@ -441,9 +427,6 @@
 
         _step = Step.Request;
     }
-
-    // An optional pick with ONE option is still a choice («Хатха» or nothing): Auto would draw it as a static fact with a «Змінити» link.
-    private static PickerMode OptionalMode(int count) => count == 1 ? PickerMode.Inline : PickerMode.Auto;
 
     private static string DisciplineName(DisciplineTaxonomyEntry entry) =>
         CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk" && !string.IsNullOrWhiteSpace(entry.NameUk) ? entry.NameUk : entry.Name;
@@ -501,7 +484,7 @@
     }
 
     private SeekWhen ChosenWhen() =>
-        new(_days.Aggregate(SeekDays.None, (all, d) => all | d), _parts.Aggregate(PartsOfDay.None, (all, p) => all | p), Time: null);
+        new(_days, _parts, Time: null);
 
     private Task CloseAsync()
     {

@@ -69,10 +69,10 @@ public sealed class StudioRequestSheetTests : FlowOSTestContext
         var cut = RenderSheet(client, Home(new StudioPublicTeacher(Guid.NewGuid(), "Марія Бондар", MariaActor, null, "maria")));
 
         cut.Find("input[name='request-what']").Change("Інь-йога");
-        cut.Find("textarea[name='request-note']").Change("болить коліно");
+        cut.Find("textarea[name='request-note']").Input("болить коліно");
         Assert.True(cut.Find(".srs-send").HasAttribute("disabled"));
-        cut.FindAll(".srs-chips")[0].QuerySelectorAll("button")[0].Click();
-        cut.FindAll(".srs-chips")[1].QuerySelectorAll("button")[2].Click();
+        cut.FindAll(".whc-day")[0].Click();
+        cut.FindAll(".whc-part")[2].Click();
         cut.Find(".srs-send").Click();
 
         await _propose.Received(1).SendToTeacherAsync(Viewer, new PlatformActorId(MariaActor), new SeekWhen(SeekDays.Monday, PartsOfDay.Evening, null),

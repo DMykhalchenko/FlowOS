@@ -8990,7 +8990,7 @@
     <value>Байдуже</value>
   </data>
   <data name="SessionRequest.Send" xml:space="preserve">
-    <value>Надіслати</value>
+    <value>Надіслати запит</value>
   </data>
   <data name="SessionRequest.Sent" xml:space="preserve">
     <value>Запит надіслано. Його бачить лише {0}.</value>
@@ -9903,7 +9903,13 @@
     <value>Де · підказка</value>
   </data>
   <data name="SessionRequest.Note" xml:space="preserve">
-    <value>Кілька слів викладачу · необовʼязково</value>
+    <value>Кілька слів викладачу</value>
+  </data>
+  <data name="SessionRequest.NoteExample" xml:space="preserve">
+    <value>Наприклад: болить спина, хочу мʼякше</value>
+  </data>
+  <data name="SessionRequest.NoteLimit" xml:space="preserve">
+    <value>до {0} знаків</value>
   </data>
   <data name="Propose.Day" xml:space="preserve">
     <value>День</value>

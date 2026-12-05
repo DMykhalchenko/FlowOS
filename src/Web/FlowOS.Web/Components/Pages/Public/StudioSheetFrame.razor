@@ -16,6 +16,7 @@
 <div class="shs-layer" data-sheet="@Id" data-open="@(Open ? "true" : "false")" inert="@(!Open)">
 <a class="shs-scrim" href="/s/@Slug" aria-label="@Localizer["StudioSheet.Close"]"></a>
 <section class="@SheetClass" role="dialog" aria-modal="true" aria-labelledby="shs-title-@Id" tabindex="-1">
+    <div class="@(PinnedHead ? "shs-head shs-head--pinned" : "shs-head")">
     <div class="shs-handle" aria-hidden="true"></div>
     <h2 id="shs-title-@Id" class="shs-title">@Title</h2>
     <p class="shs-space">
@@ -34,6 +35,7 @@
             <text> · @SpaceNote</text>
         }
     </p>
+    </div>
     @ChildContent
 </section>
 </div>
@@ -52,6 +54,9 @@
     // #7415 (board DeskSpacePropose): from 48rem the sheet is a centred card over the scrim, not a bottom sheet.
     [Parameter] public bool Centered { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    // D52-X63o (board SpacePropose): the handle, the title and the space's line stay; only the body scrolls under them.
+    [Parameter] public bool PinnedHead { get; set; }
 
     private string SheetClass => (Tall ? "shs shs--tall" : Low ? "shs shs--low" : Short ? "shs shs--short" : "shs") + (Centered ? " shs--center" : "");
 }

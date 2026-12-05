@@ -26,29 +26,11 @@
     margin-top: 14px;
 }
 
-.srs-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 8px;
-}
-
-.srs-chip {
-    height: 38px;
-    padding: 0 14px;
-    border: 1px solid var(--line-soft);
-    border-radius: 19px;
-    background: var(--paper-1);
-    font: inherit;
-    font-size: 15px;
-    color: var(--sumi);
-}
-
-.srs-chip[aria-pressed="true"] {
-    border: 1.5px solid var(--take);
-    background: var(--take-lo);
-    font-weight: 600;
-    color: var(--take-ink);
+/* D52-X63o (4) — «Що» keeps the same 56 px row as «Кому». */
+.srs-what ::deep .lf {
+    min-height: 56px;
+    margin: 0;
+    padding-top: 12px;
 }
 
 .srs-format {
@@ -72,7 +54,6 @@
     color: var(--take-ink);
 }
 
-.srs-chip:focus-visible,
 .srs-format-opt:focus-visible,
 .srs-send:focus-visible,
 .srs-close:focus-visible {

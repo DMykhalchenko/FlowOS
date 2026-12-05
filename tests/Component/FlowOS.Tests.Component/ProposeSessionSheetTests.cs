@@ -166,6 +166,9 @@ public sealed class ProposeSessionSheetTests : FlowOSTestContext
         Assert.Single(cut.FindAll("[data-testid='propose-space']"));
     }
 
+    private static IRenderedComponent<OptionPicker<string>> What(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        cut.FindComponents<OptionPicker<string>>().Single(p => p.Instance.Name == "propose-what");
+
     [Fact]
     public async Task TheRequest_NamesTheTeacher_OffersOnlyCatalogueDisciplines_AndHintsTheSpaceCameBy()
     {
@@ -175,9 +178,9 @@ public sealed class ProposeSessionSheetTests : FlowOSTestContext
         await cut.FindAll("[data-testid='propose-teacher']")[0].ClickAsync(new());
 
         Assert.Equal("Марія Коваль", cut.Find(".pss-fact-value").TextContent);
-        var what = cut.FindAll(".op-field").First(f => f.TextContent.Contains("optional", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains("Hatha", what.TextContent);
-        Assert.DoesNotContain("MyOwnFlow", what.TextContent);
+        var offered = What(cut).Instance.Options.Select(o => o.Label).ToList();
+        Assert.Contains("Hatha", offered);
+        Assert.DoesNotContain("MyOwnFlow", offered);
         // D52-K20: the send is the sheet's dock key, a primary one, not a button in the body.
         var send = Assert.Single(Dock.Current!.Keys!);
         Assert.Equal("Send the request", send.Label);
@@ -192,8 +195,8 @@ public sealed class ProposeSessionSheetTests : FlowOSTestContext
         var cut = await OpenAsync(new ProposeChoices([], [BreathSpace]));
         await cut.Find("[data-testid='propose-space']").ClickAsync(new());
         await cut.FindAll("[data-testid='propose-teacher']")[0].ClickAsync(new());
-        var what = cut.FindAll(".op-field").First(f => f.TextContent.Contains("optional", StringComparison.OrdinalIgnoreCase));
-        await what.QuerySelectorAll(".opt-chip").First(c => c.TextContent.Contains("Hatha")).ClickAsync(new());
+        var what = What(cut);
+        await cut.InvokeAsync(() => what.Instance.ValueChanged.InvokeAsync(what.Instance.Options.Single(o => o.Label == "Hatha").Value));
         await cut.FindAll(".pss-format-opt")[0].ClickAsync(new());
 
         await PressSendAsync(cut);
@@ -269,11 +272,10 @@ public sealed class ProposeSessionSheetTests : FlowOSTestContext
         Assert.Contains("All teachers", cut.Find("[data-testid='propose-to']").TextContent);
         Assert.False(Assert.Single(Dock.Current!.Keys!).Enabled);
 
-        var days = cut.FindComponent<OptionPicker<SeekDays>>();
-        var parts = cut.FindComponent<OptionPicker<PartsOfDay>>();
         var place = cut.FindComponents<OptionPicker<string>>().Single(p => p.Instance.Name == "propose-place");
-        await cut.InvokeAsync(() => days.Instance.ValuesChanged.InvokeAsync([SeekDays.Tuesday, SeekDays.Thursday]));
-        await cut.InvokeAsync(() => parts.Instance.ValuesChanged.InvokeAsync([PartsOfDay.Evening]));
+        cut.FindAll(".whc-day")[1].Click();
+        cut.FindAll(".whc-day")[3].Click();
+        cut.FindAll(".whc-part")[2].Click();
         Assert.False(Dock.Current!.Keys!.Single().Enabled);
         await cut.InvokeAsync(() => place.Instance.ValueChanged.InvokeAsync("kyiv/podil"));
         Assert.True(Dock.Current!.Keys!.Single().Enabled);
@@ -300,11 +302,11 @@ public sealed class ProposeSessionSheetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[name='propose-time']"));
         Assert.False(Dock.Current!.Keys!.Single().Enabled);
 
-        await cut.InvokeAsync(() => cut.FindComponent<OptionPicker<SeekDays>>().Instance.ValuesChanged.InvokeAsync([SeekDays.Wednesday]));
-        await cut.InvokeAsync(() => cut.FindComponent<OptionPicker<PartsOfDay>>().Instance.ValuesChanged.InvokeAsync([PartsOfDay.Evening]));
+        cut.FindAll(".whc-day")[2].Click();
+        cut.FindAll(".whc-part")[2].Click();
         var note = cut.Find("textarea[name='propose-note']");
         Assert.Equal("200", note.GetAttribute("maxlength"));
-        note.Change("болить коліно");
+        note.Input("болить коліно");
         await PressSendAsync(cut);
 
         await _choices.Received(1).SendToTeacherAsync(_student, Maria.ActorId, new SeekWhen(SeekDays.Wednesday, PartsOfDay.Evening, null),
