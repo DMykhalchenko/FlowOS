@@ -12626,7 +12626,7 @@ broken one (#4788).
 
 ## DEC-433
 - Title: Pro lifts limits instead of blocking features — every feature is available to a free subject up to a counted limit (D52-X66, #12216)
-- Status: **PROPOSED** — drafted from the owner's ruling D52-X66 (relayed by Danylo, 2026-12-05, 12:58) with the inventory of #12216; the counting rules in item 3 are the defaults of layer 1, for the owner to confirm.
+- Status: **PROPOSED** — drafted from the owner's ruling D52-X66 (relayed by Danylo, 2026-12-05, 12:58) with the inventory of #12216; the owner answered its open points on 2026-12-05, 13:40 (item 7).
 - Priority: P2
 - Owner: Danylo
 - Related: #12216, D52-X66, DEC-221, DEC-231, DEC-093, D16-M6, D17-Q1, #4901
@@ -12643,7 +12643,7 @@ broken one (#4788).
 
      A limit counts a number, never money: no share of a payment is ever taken (Art. II.3).
   3. **How each is counted** (layer 1 defaults):
-     - **Online payments:** the payee's (`Order.Payee`: a studio or a teacher) payments taken by an online provider that reached `Completed`, by `CompletedAt`, in the calendar month of the payee's own zone (the zone `OnlineClassQuota` uses for its week). Offline receipts (`Accepted`) never count. The check happens when a NEW order would be paid online; an order already started is always payable, so «a started payment always completes».
+     - **Online payments:** the payee's (`Order.Payee`: a studio or a teacher) payments taken by an online provider that reached `Completed` (item 7), by `CompletedAt`, in the calendar month of the payee's own zone (the zone `OnlineClassQuota` uses for its week). Offline receipts (`Accepted`) never count. The check happens when a NEW order would be paid online; an order already started is always payable, so «a started payment always completes».
      - **Shop products:** the products the shop offers at once (not archived). The check happens on create and on re-enabling a product.
      - **Widget sites:** the widget's allowed origins. The check happens on adding an origin.
   4. **At the limit:**
@@ -12654,9 +12654,10 @@ broken one (#4788).
      - **nothing is hidden retroactively.** A product, a site or a hall beyond the limit after a downgrade stays as it is; only adding one more is refused.
   5. **Gates that go with no limit:** connecting a payment provider; an online or hybrid class default and its meeting link; shop orders, the public shop, and the feed's «Замовлення»; the widget's appearance settings and the embed itself.
   6. **Behind a default-off release flag**, introduced by the first code layer; while it is off, every path behaves as today.
-- Not decided here, for the owner:
-  - When the Pro trial starts (#4901 grants it on connecting a provider, which is no longer a gate).
-  - Whether «20 a month» counts a payment when it is taken (`Completed`, the default above) or when it is started.
+  7. **The owner's answers (2026-12-05, 13:40, relayed by Danylo):**
+     - **The Pro trial starts only when the person chooses it.** The key «Спробувати Pro безкоштовно» is on the «Ціни» page and in the «вичерпано» notice. No trial starts by itself: not on connecting a provider (the #4901 grant on connect goes), and not on reaching a limit. Its length stays as today.
+     - **An online payment uses the limit when the money arrives (`Completed`).** A started or failed payment uses nothing. A refund does not give the place back.
+     - Online orders open at the same time may take a month past the limit, because each was checked when it started and a started payment always completes (from the review of layer 1).
 - Consequences: a stack of layers under #12216:
   1. this entry, the inventory on the issue, and the three `QuotaKind` values with their configured limits;
   2. online payments: the monthly count, the check at a new online order, hiding online pay at the limit, the counter in «Оплати», and connecting a provider made free;
