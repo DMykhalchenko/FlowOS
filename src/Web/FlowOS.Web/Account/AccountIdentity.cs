@@ -17,4 +17,16 @@ public sealed record AccountIdentity(AccountKeyKind KeyKind, string? ConfirmedPh
         string.IsNullOrWhiteSpace(displayName) ? null : displayName.Trim());
 
     public string NameOr(string unnamed) => DisplayName ?? unnamed;
+
+    /// <summary>
+    /// The name an account door builds a default from (a studio's name and address, a first profile): the person's own name, else the local
+    /// part of a CONFIRMED address, else null — never the key, so a Telegram- or phone-keyed account with no name gets the door's own fallback.
+    /// </summary>
+    public string? DoorName => DisplayName ?? (ConfirmedEmail is { } address && address.IndexOf('@') is > 0 and var at ? address[..at] : null);
+
+    /// <summary>
+    /// How the account is shown where the person must recognise WHICH account it is (a passkey in the OS credential picker): a confirmed
+    /// phone, then a confirmed address, then the name, then <paramref name="unnamed"/> — never <c>tg-…</c>.
+    /// </summary>
+    public string LabelOr(string unnamed) => ConfirmedPhone ?? ConfirmedEmail ?? DisplayName ?? unnamed;
 }

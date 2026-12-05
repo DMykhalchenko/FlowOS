@@ -995,8 +995,11 @@ public static class AccountEndpoints
         if (user.TenantId is not null)
             return Results.Redirect(AuthenticatedHome);
 
-        var email = user.Email ?? user.UserName ?? string.Empty;
-        var displayName = email.Contains('@') ? email[..email.IndexOf('@')] : email;
+        // #12190 — the default name and address come from the person's name or a confirmed address, never the key: a Telegram- or
+        // phone-keyed account with neither gets the fallback studio name and the «studio» address, not «tg-…» or «+380…».
+        var identity = AccountIdentity.Of(user, displayName: null);
+        var email = identity.ConfirmedEmail ?? string.Empty;
+        var displayName = identity.DoorName ?? string.Empty;
         var studioName = BuildStudioName(displayName, localizer);
 
         await ProvisionStudioForUserAsync(
@@ -3264,6 +3267,7 @@ public static class AccountEndpoints
         RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
         ActivateStudentFacetHandler activateStudent,
+        IStringLocalizer<SharedResource> shared,
         CancellationToken ct)
     {
         var user = await userManager.GetUserAsync(ctx.User);
@@ -3271,8 +3275,8 @@ public static class AccountEndpoints
             return Results.Redirect("/account/sign-in");
 
         var actorId = PlatformActorId.From(user.Id);
-        var email = user.Email ?? user.UserName ?? string.Empty;
-        var displayName = email.Contains('@') ? email[..email.IndexOf('@')] : email;
+        // #12190 — never the key; an account with no name and no confirmed address is «Без імені».
+        var displayName = AccountIdentity.Of(user, displayName: null).DoorName ?? shared["Account.Unnamed"];
 
         await activateStudent.HandleAsync(new ActivateStudentFacetCommand(actorId, displayName), ct);
 
@@ -3292,6 +3296,7 @@ public static class AccountEndpoints
         SignInManager<FlowOSUser> signInManager,
         IStudentProfileRepository studentRepo,
         ActivateTeacherHandler activateTeacher,
+        IStringLocalizer<SharedResource> shared,
         CancellationToken ct)
     {
         var user = await userManager.GetUserAsync(ctx.User);
@@ -3314,11 +3319,10 @@ public static class AccountEndpoints
         // through): PractitionerProfile.Create refuses it outright, and this handler has nothing to
         // recover with once that throws. Treated the same as a missing profile, not a special case.
         var student = await studentRepo.FindByActorAsync(actorId, ct);
-        var email = user.Email ?? user.UserName ?? string.Empty;
-        var emailLocalPart = email.Contains('@') ? email[..email.IndexOf('@')] : email;
+        // #12190 — the fallback is a confirmed address's local part, never the key; with neither, «Без імені».
         var displayName = student?.DisplayName is { } studentName && !DisplayNameLooksLikeEmailPattern.IsMatch(studentName)
             ? studentName
-            : emailLocalPart;
+            : AccountIdentity.Of(user, displayName: null).DoorName ?? shared["Account.Unnamed"];
 
         // #8497 — the BecomeTeacher sheet posts what the person chose; the command validates it again inside the write.
         var form = await ctx.Request.ReadFormAsync(ct);
@@ -3401,10 +3405,12 @@ public static class AccountEndpoints
         if (user.TenantId is not null)
             return Results.Redirect(AuthenticatedHome);
 
-        var email = user.Email ?? user.UserName ?? string.Empty;
+        // #12190 — an untyped name falls back to the person's name or a confirmed address, never the key (then BuildStudioName's own fallback).
+        var identity = AccountIdentity.Of(user, displayName: null);
+        var email = identity.ConfirmedEmail ?? string.Empty;
         var placeName = request.PlaceName?.Trim();
         var displayName = string.IsNullOrWhiteSpace(placeName)
-            ? (email.Contains('@') ? email[..email.IndexOf('@')] : email)
+            ? identity.DoorName ?? string.Empty
             : placeName;
         // #4734 — a typed "Studio name" (page-canon: step 1, required non-empty to advance) IS the
         // studio's name, used verbatim; BuildStudioName's synthesized default is a fallback for the

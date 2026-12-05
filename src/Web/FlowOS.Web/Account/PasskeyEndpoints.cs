@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Buffers.Text;
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Telegram.Application.Ports;
 using Microsoft.AspNetCore.Identity;
@@ -117,23 +118,24 @@ internal static class PasskeyEndpoints
     private static async Task<IResult> HandleCreationOptions(
         UserManager<FlowOSUser> userManager,
         SignInManager<FlowOSUser> signInManager,
+        IAccountIdentityReader identities,
+        Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource> shared,
         ClaimsPrincipal principal)
     {
         var user = await userManager.GetUserAsync(principal);
         if (user is null)
             return Results.Unauthorized();
 
-        // Both names are the account key — the phone number in `UserName` (DEC-116) — and that is the
-        // truthful answer rather than a shortcut. This string is what the OS credential picker shows
-        // beside «FlowOS», so it has to be the thing the person recognises as WHICH account this is; the
-        // display name they set in «Особисті дані» belongs to a facet profile (practitioner/student), and
-        // an account is allowed to have neither yet, because the name gate runs after the door (#5205).
-        var accountKey = user.UserName ?? string.Empty;
+        // This string is what the OS credential picker shows beside «FlowOS», so it has to be the thing the person recognises as WHICH
+        // account this is. It used to be the key (`UserName`), which since DEC-432 may be `tg-<id>`; #12190 — a confirmed phone, then a
+        // confirmed address, then the profile's name, then «Без імені» (an account may have no name yet: the name gate runs after the door, #5205).
+        var identity = await identities.ReadAsync(PlatformActorId.From(user.Id), CancellationToken.None);
+        var label = identity?.LabelOr(shared["Account.Unnamed"]) ?? shared["Account.Unnamed"];
         var userEntity = new PasskeyUserEntity
         {
             Id = await userManager.GetUserIdAsync(user),
-            Name = accountKey,
-            DisplayName = accountKey,
+            Name = label,
+            DisplayName = label,
         };
 
         var optionsJson = await signInManager.MakePasskeyCreationOptionsAsync(userEntity);

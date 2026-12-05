@@ -126,6 +126,48 @@ public sealed class ActivateHostEndpointTests(ActivateHostWebFactory factory) : 
         Assert.Equal(0, await db.Tenants.CountAsync());
     }
 
+    // #12190 — a Telegram-keyed account with no name and no address, leaving «Studio name» empty: the studio gets the fallback name and the
+    // «studio» address, never «tg-…». Before #12190 both were built from `Email ?? UserName`.
+    [Fact]
+    public async Task CompleteHostOnboarding_TelegramKeyedAccountWithNoName_NamesTheStudioByTheFallback_NeverTheKey()
+    {
+        Guid userId;
+        string key;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+            var user = FlowOSUser.CreateTelegramKeyedUser(770_012_190);
+            var created = await userManager.CreateAsync(user);
+            Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
+            (userId, key) = (user.Id, user.UserName!);
+        }
+
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var request = new HttpRequestMessage(HttpMethod.Post, "/account/complete-host-onboarding")
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new("PlaceName", ""),
+                new("StreetAddress", "Khreshchatyk 1"),
+                new("AddressLocality", "Kyiv"),
+                new("Disciplines", "yoga"),
+                new("SpaceName", "Hall"),
+                new("SpaceCapacity", "10"),
+            ]),
+        };
+        request.Headers.Add(SeededUserAuthHandler.UserIdHeader, userId.ToString());
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        using var read = _factory.Services.CreateScope();
+        var tenant = Assert.Single(await read.ServiceProvider.GetRequiredService<PlatformDbContext>().Tenants
+            .Select(t => new { t.Slug, t.Name, t.BillingContactEmail }).ToListAsync());
+        Assert.Equal("studio", tenant.Slug);
+        Assert.DoesNotContain("tg", tenant.Name, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(key, tenant.Name, StringComparison.Ordinal);
+        Assert.Null(tenant.BillingContactEmail);
+    }
+
     private static Task<HttpResponseMessage> PostActivateHostAsync(HttpClient client, Guid userId)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, "/account/activate-host")

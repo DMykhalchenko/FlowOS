@@ -72,7 +72,8 @@ public sealed class PremisesSpaceCreator : IPremisesSpaceCreator
         if (user is null)
             return new PremisesSpaceResult(PremisesSpaceOutcome.Refused, "account.not_found");
 
-        var email = user.Email ?? user.UserName ?? string.Empty;
+        // #12190 — a confirmed address only (the space's billing contact and the address fallback), never the key.
+        var email = FlowOS.Web.Account.AccountIdentity.Of(user, displayName: null).ConfirmedEmail ?? string.Empty;
         HostProvisioningResult provisioned;
         try
         {

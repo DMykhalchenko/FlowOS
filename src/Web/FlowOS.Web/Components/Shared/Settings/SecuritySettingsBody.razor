@@ -17,6 +17,7 @@
 @inject AuthenticationStateProvider AuthState
 @inject IAuthenticationSchemeProvider SchemeProvider
 @inject IStringLocalizer<SharedResource> Shared
+@inject IAccountIdentityReader Identities
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Telegram.IPlatformTelegramVerificationClient PhoneVerification
 @inject NavigationManager Nav
@@ -531,7 +532,9 @@
             {
                 _passkeysSupported = false;
             }
-            _passkeyDefaultName = user.UserName;
+            // #12190 — the name a new passkey is saved under, shown in the list below: a confirmed contact or the name, never the key (`tg-…`).
+            _passkeyDefaultName = (await Identities.ReadAsync(PlatformActorId.From(user.Id), CancellationToken.None))?.LabelOr(Shared["Account.Unnamed"])
+                ?? Shared["Account.Unnamed"];
 
             // Whether they HAVE one decides whether we ask for the old one (#2649). A social-signup user has
             // none, and asking them for it would be asking a question with no answer.
