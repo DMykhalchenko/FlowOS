@@ -1,9 +1,8 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* «Запропонувати заняття» (D52-X29, D52-X29b; boards ProposePick / DeskProposePick, ProposeSheet / DeskProposeSheet; #11658) — the student's route from «Меню → Навчання» to a
    session request. One sheet, two steps: the PICK (a teacher search, «Мої викладачі», «Через простір» → that space's teachers) and the REQUEST (Кому · Що · Коли зручно · Де ·
-   Формат, «Надіслати запит»). To a teacher it is the same RequestSessionInterestCommand as the practitioner card's and the calendar's (#6667), the space only the hint
-   (D19-F3). Behind Release.Relationships.Seek a request to one teacher is a SeekSessionCommand too (days + part of day, no date, D52-X63l), the profile and the
-   profile opens this sheet with its teacher (D52-X63m), and the pick also offers «Усім викладачам» (boards ProposePickAll / ProposeSheetAll, D52-X63): an open SeekSessionCommand with
+   Формат, «Надіслати запит»). To a teacher it is the same RequestSessionInterestCommand as the practitioner card's, the space only the hint
+   (D19-F3). Behind Release.Relationships.Seek a request to one teacher is a SeekSessionCommand too (days + part of day, no date, D52-X63l), the profile opens this sheet with its teacher (D52-X63m), and the pick also offers «Усім викладачам» (boards ProposePickAll / ProposeSheetAll, D52-X63): an open SeekSessionCommand with
    days + part of day and «Де», seen by nobody alone. Mounted once in the shell root and opened by ProposeSessionState, because the launcher that holds the pill closes when it is pressed. *@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
@@ -177,6 +176,12 @@
 
                     @FormatChoice
 
+                    @* D52-X63n: an addressed request only — a request to everyone carries no free text. *@
+                    @if (Dateless)
+                    {
+                        <FlowTextarea Name="propose-note" Label="@Localizer["SessionRequest.Note"]" Rows="2" maxlength="@NoteMaxLength" @bind-Value="_note" />
+                    }
+
                     @if (_error is not null)
                     {
                         <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
@@ -196,8 +201,10 @@
     private static readonly SessionFormat[] Formats = [SessionFormat.Group, SessionFormat.Individual];
     private static readonly DayOfWeek[] Week = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
 
-    // The calendar's proposal starts at the same hour (CalendarSessionProposal.DefaultTime).
     private static readonly TimeOnly DefaultTime = new(18, 0);
+
+    private const int NoteMaxLength = 200;
+    private string? _note;
 
     private enum Step { Pick, Space, Request }
 
@@ -409,6 +416,7 @@
         _days = [];
         _parts = [];
         _teacher = teacher;
+        _note = null;
         _toEveryone = false;
         _discipline = null;
         _format = SessionInterestRequest.DefaultFormat;
@@ -466,7 +474,7 @@
             else if (Dateless && _teacher is { } addressee)
             {
                 TenantId? spaceHint = _where == Guid.Empty ? null : new TenantId(_where);
-                await Choices.SendToTeacherAsync(actor, addressee.ActorId, ChosenWhen(), _format, _discipline, spaceHint, CancellationToken.None);
+                await Choices.SendToTeacherAsync(actor, addressee.ActorId, ChosenWhen(), _format, _discipline, spaceHint, _note, CancellationToken.None);
             }
             else if (_teacher is { } teacher && TryReadTime(out var at))
             {

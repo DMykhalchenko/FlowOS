@@ -161,6 +161,14 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         SeekLevel? level = null) =>
         Create(student, practitioner, window: null, when, format, note, studioHint, now, discipline, place, level);
 
+    private static string? TrimNote(string? note)
+    {
+        var trimmed = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        return trimmed?.Length > MaxNoteLength
+            ? throw new InvalidOperationException("relationships.interest_note_too_long")
+            : trimmed;
+    }
+
     private static SessionInterestRequest Create(
         PlatformActorId student,
         PlatformActorId? practitioner,
@@ -186,9 +194,8 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
                 throw new InvalidOperationException("relationships.seek_district_not_in_city");
         }
 
-        var trimmedNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
-        if (trimmedNote?.Length > MaxNoteLength)
-            throw new InvalidOperationException("relationships.interest_note_too_long");
+        // A request to everyone is seen only as an aggregate, and free text can name a person (D52-X63n): it keeps no note.
+        var trimmedNote = practitioner is null ? null : TrimNote(note);
 
         var trimmedDiscipline = string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim();
         if (trimmedDiscipline?.Length > MaxDisciplineLength)
@@ -229,9 +236,12 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
         && When.Overlaps(when);
 
     // A duplicate is not a second request (D52-X63e): the days are joined and the request runs another ExpiresAfter.
-    public void MergeDuplicate(SeekWhen when, DateTimeOffset now)
+    // New words replace the old ones; sending none keeps what the teacher already has.
+    public void MergeDuplicate(SeekWhen when, DateTimeOffset now, string? note = null)
     {
         EnsureOpen();
+        if (PractitionerId is not null && TrimNote(note) is { } words)
+            Note = words;
         WhenDays |= when.Days;
         ExpiresAtUtc = now + ExpiresAfter;
         _domainEvents.Add(new SessionInterestRenewed(Id, StudentId, ExpiresAtUtc, now, WhenDays));

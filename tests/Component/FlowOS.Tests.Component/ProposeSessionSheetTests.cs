@@ -278,6 +278,7 @@ public sealed class ProposeSessionSheetTests : FlowOSTestContext
         await cut.InvokeAsync(() => place.Instance.ValueChanged.InvokeAsync("kyiv/podil"));
         Assert.True(Dock.Current!.Keys!.Single().Enabled);
 
+        Assert.Empty(cut.FindAll("textarea[name='propose-note']"));
         await PressSendAsync(cut);
 
         await _choices.Received(1).SendToEveryoneAsync(_student, new SeekWhen(SeekDays.Tuesday | SeekDays.Thursday, PartsOfDay.Evening, null),
@@ -301,10 +302,13 @@ public sealed class ProposeSessionSheetTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => cut.FindComponent<OptionPicker<SeekDays>>().Instance.ValuesChanged.InvokeAsync([SeekDays.Wednesday]));
         await cut.InvokeAsync(() => cut.FindComponent<OptionPicker<PartsOfDay>>().Instance.ValuesChanged.InvokeAsync([PartsOfDay.Evening]));
+        var note = cut.Find("textarea[name='propose-note']");
+        Assert.Equal("200", note.GetAttribute("maxlength"));
+        note.Change("болить коліно");
         await PressSendAsync(cut);
 
         await _choices.Received(1).SendToTeacherAsync(_student, Maria.ActorId, new SeekWhen(SeekDays.Wednesday, PartsOfDay.Evening, null),
-            SessionFormat.Individual, null, new TenantId(Breath), Arg.Any<CancellationToken>());
+            SessionFormat.Individual, null, new TenantId(Breath), "болить коліно", Arg.Any<CancellationToken>());
         await _interest.DidNotReceiveWithAnyArgs().RequestAsync(default!, default!, default, default, default, default, default, default);
     }
 
