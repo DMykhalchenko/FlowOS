@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -98,6 +99,23 @@ public sealed class PractitionerDetailRecommendationTests : FlowOSTestContext
 
         Assert.Equal(["Invite", "Recommend"], Keys().Where(k => k.Label != "Back" && !string.IsNullOrEmpty(k.Label)).Select(k => k.Label));
         Assert.Equal(DockKeyKind.Primary, Keys().Single(k => k.Label == "Recommend").Kind);
+    }
+
+    // D52-X63m: with «Шукаю» on, the request is the «Запропонувати» sheet with this teacher prefilled, not a form of the card's own.
+    [Fact]
+    public async Task WithSeekOn_TheRequestKey_OpensTheSheet_WithThisTeacher()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.RelationshipsSeek));
+        var sheet = new ProposeSessionState();
+        Services.AddSingleton(sheet);
+        var teacher = Guid.NewGuid();
+        var cut = RenderDetail(Row(teacher), new RecordingClient(OneStudio()));
+
+        await cut.InvokeAsync(() => Keys().Single(k => k.Label == "Invite").OnClick.InvokeAsync());
+
+        Assert.True(sheet.IsOpen);
+        Assert.Equal(new ProposePrefill(new PlatformActorId(teacher)), sheet.Prefill);
+        Assert.Empty(cut.FindAll(".prd-request"));
     }
 
     // #6887 — the key that unfollows wears the action (minus), never «check», which is the «subscribed» state mark.

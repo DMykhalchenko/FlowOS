@@ -478,7 +478,7 @@
             case ActionItemSheetKind.ClassPlace:
                 _selectedClassPlace = row;
                 break;
-            case ActionItemSheetKind.UnpaidBooking or ActionItemSheetKind.RefundOwed or ActionItemSheetKind.OverSettled or ActionItemSheetKind.MergeDoublePaid or ActionItemSheetKind.ClassInvitation or ActionItemSheetKind.SpaceInvitation or ActionItemSheetKind.ContactAsk or ActionItemSheetKind.ContactOffer or ActionItemSheetKind.HostingRequest or ActionItemSheetKind.HallRentalRequest or ActionItemSheetKind.SubstitutionRequest or ActionItemSheetKind.LeaderNeeded or ActionItemSheetKind.WalkInUnmarked:
+            case ActionItemSheetKind.UnpaidBooking or ActionItemSheetKind.RefundOwed or ActionItemSheetKind.OverSettled or ActionItemSheetKind.MergeDoublePaid or ActionItemSheetKind.ClassInvitation or ActionItemSheetKind.SpaceInvitation or ActionItemSheetKind.ContactAsk or ActionItemSheetKind.ContactOffer or ActionItemSheetKind.SessionRequest or ActionItemSheetKind.HostingRequest or ActionItemSheetKind.HallRentalRequest or ActionItemSheetKind.SubstitutionRequest or ActionItemSheetKind.LeaderNeeded or ActionItemSheetKind.WalkInUnmarked:
                 _openAction = row;
                 break;
             case ActionItemSheetKind.Class:
@@ -631,7 +631,7 @@
             }
         </span>
         <span class="mn-what">
-            @if (WhenOf(row.Item) is { Length: > 0 } when)
+            @if (WhenOf(row) is { Length: > 0 } when)
             {
                 <span class="mn-when">@when</span>
             }
@@ -661,8 +661,12 @@
     </text>;
 
     // The time of the class when the item has one, otherwise the deadline; today is the bare time, another day carries its weekday.
-    private string WhenOf(ActionItemDto item)
+    private string WhenOf(ActionItemRow row)
     {
+        if (row.WhenText is { } named)
+            return named;
+
+        var item = row.Item;
         if ((item.ClassStartsAtUtc ?? item.DeadlineUtc) is not { } at)
             return string.Empty;
 

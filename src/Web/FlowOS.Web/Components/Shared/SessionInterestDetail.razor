@@ -88,6 +88,11 @@
     {
         <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
     }
+
+    @if (OverPage)
+    {
+        <FlowPanelActions />
+    }
 </div>
 
 @code {
@@ -128,6 +133,9 @@
 
     [Parameter] public EventCallback OnClose { get; set; }
 
+    // Inside a sheet over a page («Потребує дії», D52-X63l) the keys stand over the page's own dock and, from 768, in the sheet itself.
+    [Parameter] public bool OverPage { get; set; }
+
     // Student side (#6769): raised by «Відкрити сесію» with the linked session's id; the host shows that session's
     // own detail in place of this sheet.
     [Parameter] public EventCallback<Guid> OnOpenSession { get; set; }
@@ -161,7 +169,10 @@
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, _acknowledged ? BackAfterAcknowledgeAsync : CloseAsync)) };
+        // A sheet over a page has no «Назад»: it closes by swipe, scrim, Esc or the system back (board FeedInterestSheet).
+        var keys = new List<DockKey>();
+        if (!OverPage)
+            keys.Add(DockKey.Exit(Localizer, EventCallback.Factory.Create(this, _acknowledged ? BackAfterAcknowledgeAsync : CloseAsync)));
 
         // Asked of the aggregate, not assumed: Acknowledge/Decline are each legal ONLY from Open (every
         // transition calls the same EnsureOpen). A resolved request offers no acting key — there is nothing
@@ -212,9 +223,15 @@
             }
         }
 
-        _dockToken = Dock.Enter(new DockContext(
+        var context = new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (!OverPage)
+            _dockToken = Dock.Enter(context);
+        else if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();

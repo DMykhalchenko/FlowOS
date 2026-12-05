@@ -4554,6 +4554,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Actions.ContactAsk" xml:space="preserve">
     <value>Request for contacts · {0}</value>
   </data>
+  <data name="Actual.Actions.SessionRequest" xml:space="preserve">
+    <value>{0} · request</value>
+  </data>
   <data name="Actual.Actions.ContactAskBare" xml:space="preserve">
     <value>Request for contacts</value>
   </data>

@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Relationships;
+
+// D52-X63m — what the surface that opens the sheet already knows: «Кому». The person can change it.
+public sealed record ProposePrefill(PlatformActorId Teacher);
 
 /// <summary>
 /// Whether the sheet «Запропонувати заняття» (D52-X29, boards ProposePick / ProposeSheet) is up. One per circuit, like HelpSheetState: the pill in «Меню → Навчання»
@@ -13,10 +17,15 @@ public sealed class ProposeSessionState
 
     public bool IsOpen { get; private set; }
 
-    public void Open()
+    public ProposePrefill? Prefill { get; private set; }
+
+    public void Open() => Open(null);
+
+    public void Open(ProposePrefill? prefill)
     {
         if (IsOpen)
             return;
+        Prefill = prefill;
         IsOpen = true;
         Changed?.Invoke();
     }

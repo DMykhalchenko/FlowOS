@@ -26,6 +26,7 @@ public static class ActionItemPresentation
         ActionItemType.ClassInvitation => "add",
         ActionItemType.SpaceAccessInvitation => "key",
         ActionItemType.ContactAsk or ActionItemType.ContactOffer => "phone",
+        ActionItemType.SessionRequest => "feedback",
         ActionItemType.SubstitutionRequest or ActionItemType.LeaderNeeded or ActionItemType.LeaderChanged => "swap",
         _ => "info",
     };
@@ -57,7 +58,7 @@ public static class ActionItemPresentation
         ActionItemType.AlarmUnended => "Actual.Actions.Verb.EndAlarm",
         ActionItemType.LeaderNeeded => "Actual.Actions.Verb.Replace",
         ActionItemType.LeaderChanged => "Actual.Actions.Verb.View",
-        ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest or ActionItemType.ContactAsk => "Actual.Actions.Verb.Reply",
+        ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest or ActionItemType.ContactAsk or ActionItemType.SessionRequest => "Actual.Actions.Verb.Reply",
         ActionItemType.ContactOffer => "Actual.Actions.Verb.Show",
         _ => "Actual.Actions.Verb.Open",
     };
@@ -85,7 +86,7 @@ public static class ActionItemPresentation
             ActionItemType.JoinOnline => "MyNotifications.Action.DoneJoinOnline",
             ActionItemType.MovedClass => "MyNotifications.Action.DoneMoved",
             ActionItemType.ClassPlace => "MyNotifications.Action.DonePlace",
-            ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest => "MyNotifications.Action.DoneReply",
+            ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest or ActionItemType.SessionRequest => "MyNotifications.Action.DoneReply",
             ActionItemType.ContactAsk or ActionItemType.ContactOffer => "MyNotifications.Action.DoneContactOpened",
             ActionItemType.LeaderNeeded => "MyNotifications.Action.DoneLeaderFound",
             ActionItemType.LeaderChanged => "MyNotifications.Action.DoneLeaderChanged",

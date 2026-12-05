@@ -24,4 +24,6 @@ public enum ActionItemSubjectKind
 
     // The STUDENT PROFILE of the one-time contact offer (DEC-422 item 7): the row asks the person about their own profile's choice. Appended — the kind is persisted.
     StudentProfile,
+
+    SessionInterestRequest,
 }
