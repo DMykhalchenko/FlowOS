@@ -45,6 +45,10 @@
             @* DEC-422 item 7 (D52-V4, D52-X7b, board ContactOpenOnce) — «Викладачі не бачать ваших контактів»: the one-time offer to show the contact to the teachers, «Показати» or «Не зараз». It is about the person's own profile. *@
             <ContactOfferSheet Actor="Actor" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />
             break;
+        case ActionItemSheetKind.SessionRequest when Pane == ActionItemSheetPane.Sheet:
+            @* D52-X63l (#12147, board FeedInterestSheet) — a request for a session: «Підтвердити» or «Відхилити». The request is the item's subject. *@
+            <SessionRequestSheet Actor="Actor" RequestId="row.Item.SubjectId" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />
+            break;
         case ActionItemSheetKind.HallRentalRequest when Pane == ActionItemSheetPane.Sheet && row.Item.TenantId is { } landlord:
             @* #11641 (board RentRequest) — a teacher's request for a hall of the space: «Підтвердити». The studio is the item's own tenant. *@
             <HallRentalRequestSheet StudioTenantId="landlord" RequestId="row.Item.SubjectId" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />

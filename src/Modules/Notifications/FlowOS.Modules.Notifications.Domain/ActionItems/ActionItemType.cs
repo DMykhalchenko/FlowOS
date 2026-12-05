@@ -87,4 +87,8 @@ public enum ActionItemType
     // «Ваші контакти закриті · Відкрити» (DEC-422 item 7, D52-V4, D52-X7b, board ContactOpenOnce / ActualContact): the ONE-TIME offer to a person who closed their contact to teachers before the DEC-391 migration, to show it to the teachers they
     // train with. Addressed to the person; the subject is their STUDENT PROFILE. Opened by StudentContactOfferMade, closed by their answer — «Показати» or «Не зараз» — and by nothing else. Appended — the type is persisted.
     ContactOffer,
+
+    // «Ірина Мороз · запит · Відповісти» (D52-X63l, #12147, board ActualSeekRequest): a request for a session addressed to this teacher. Addressed to the person, no tenant; the subject is the
+    // SESSION INTEREST REQUEST. No deadline: the request expires by itself after 30 days and that closes the item. Appended — the type is persisted.
+    SessionRequest,
 }

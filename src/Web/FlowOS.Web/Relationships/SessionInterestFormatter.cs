@@ -43,12 +43,16 @@ internal static class SessionInterestFormatter
     // Resolved against the UI culture, with the same keys the «Шукаю» form uses.
     public static string When(SeekWhen when)
     {
-        var days = string.Join(", ", SeekFormState.Week.Where(d => when.Days.HasFlag(d)).Select(d => PublicText($"Seek.Day.{d}")));
+        var days = Days(when);
         var part = when.Time is { } time
             ? time.ToString("HH:mm", CultureInfo.InvariantCulture)
             : string.Join(", ", SeekFormState.DayParts.Where(p => when.Parts.HasFlag(p)).Select(p => PublicText($"Seek.Part.{p}")));
         return ListRowFacts.JoinDetail(days, part) ?? string.Empty;
     }
+
+    // The days alone, in week order: «вт, чт».
+    public static string Days(SeekWhen when) =>
+        string.Join(", ", SeekFormState.Week.Where(d => when.Days.HasFlag(d)).Select(d => PublicText($"Seek.Day.{d}")));
 
     private static readonly ResourceManager PublicStrings =
         new("FlowOS.Web.Resources.Localization.PublicResource", typeof(SessionInterestFormatter).Assembly);
