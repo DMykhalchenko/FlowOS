@@ -2188,6 +2188,7 @@ FlowOS.Web.Embed.BookingDoorEndpoints.MapBookingDoorEndpoints(app);
 app.MapPasskeyEndpoints();
 app.MapPhoneOtpEndpoints();
 app.MapTelegramSignIn();
+app.MapTelegramOidcSpike(); // #12209 spike — staging only, deleted by the build layer
 app.MapMetaDataDeletionEndpoints();
 app.MapMetaDeauthorizeEndpoints();
 app.MapConversionEndpoints();
