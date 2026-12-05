@@ -147,4 +147,24 @@ public sealed class BookingPaymentMarkClientTests
         Assert.Equal(BookingPaymentMarkClient.Resolve(view), mark);
         Assert.Equal(0, owed);
     }
+
+    // #12188 layer 4 (review of #12205) — the sum a seat with nothing settled owes is its order's outstanding sum (a first-visit 150 ₴ on a 350 ₴ class), what «Прийняти оплату» will take.
+    [Fact]
+    public void SeatDue_OfAnUnpaidSeat_IsItsOrdersOutstandingSum()
+    {
+        var view = new PaymentStatusView(null, 0, null, 15000, null, OrderAmountDueKopecks: 15000);
+
+        Assert.Equal(BookingPaymentMark.AwaitingPayment, BookingPaymentMarkClient.Resolve(view));
+        Assert.Equal(15000, BookingPaymentMarkClient.SeatDue(view));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-500)]
+    public void SeatDue_OfASeatThatOwesNothing_IsZero(long outstanding)
+    {
+        var view = new PaymentStatusView(PaymentStatus.Completed, 30000, null, outstanding, null, OrderAmountDueKopecks: 30000);
+
+        Assert.Equal(0, BookingPaymentMarkClient.SeatDue(view));
+    }
 }

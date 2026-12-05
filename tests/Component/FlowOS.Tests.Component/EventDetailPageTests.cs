@@ -9647,7 +9647,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         role, 12, 2, 1, 1, 0, 0, 30000,
         [
             new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Ірина Шевчук", true, "Confirmed", "після травми коліна", FlowOS.Web.Components.Shared.BookingPaymentMark.Paid, null, 30000),
-            new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Тетяна Гнатюк", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.AwaitingPayment, null),
+            new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Тетяна Гнатюк", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.AwaitingPayment, null, DueKopecks: 30000),
         ],
         [new FlowOS.Web.Booking.ClassRosterQueueRow(1, Guid.NewGuid(), "Ольга Мельник")]);
 
@@ -9852,6 +9852,29 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal([roster.Rows[1].BookingId], client.Cancelled));
         cut.WaitForAssertion(() => Assert.Equal(2, client.Calls));
+    }
+
+    // #12188 layer 4 (D52-X65 item 6, D52-P1; board EventDesk) — «Відмітити оплату на місці» in the 1440 menu of an unpaid seat opens «Прийняти оплату» for THAT booking, with what it owes.
+    [Fact]
+    public void MarkingAnUnpaidRowPaid_FromTheDeskMenu_OpensTakePaymentForThatBooking()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        var roster = OwnerLeadsRoster();
+        UseOwnerLeadsDetail(LeadsOwnClass, roster);
+        var pay = new FakeWalkInPaymentClient { NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 30000, HasOnlineRail: false) };
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => pay);
+
+        var cut = RenderAsHost(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=eov-more-key]").Count));
+        cut.FindAll("[data-testid=eov-more-key]")[1].Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=eov-act-pay]")));
+
+        cut.Find("[data-testid=eov-act-pay]").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("300,00 ₴", cut.Find("input[name='wi-amount']").GetAttribute("value")));
+        Assert.Equal(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(roster.Rows[1].BookingId), pay.RequestedSubject);
     }
 
     [Fact]

@@ -156,6 +156,7 @@
                              LoadContact="@LoadRowContactAsync"
                              OnWrite="@WriteToRow"
                              OnCancelSeat="@CancelSeatAsync"
+                             OnTakePayment="@RowTakePayment"
                              OwnClass="@_ownClass"
                              SeatsPaidByOrder="@(_ownClass && _model.TenantId is not null)"
                              Phase="@OwnPhase"
@@ -4176,6 +4177,11 @@ else if (payOptions.Length == 1)
     // the host's. A leader who does not host the space has none; neither does her own class with no studio (no space to act as). The client re-checks the host on every call.
     private bool RowActionsShown => !_ownClass && _ownerRoster is { } roster && roster.Role.OwnsSpace() && _actor is not null
         && _model is { TenantId: not null } m && m.Status is not ("Draft" or "Cancelled");
+
+    // #12188 layer 4 (D52-X65 item 6, D52-P1; board EventDesk) — «Відмітити оплату на місці» in the row's 1440 menu opens «Прийняти оплату» (PayOnSite) for that booking, the step the host's
+    // «Потребує дії» opens; the payment client decides whether this viewer may take the money.
+    private EventCallback<FlowOS.Web.Booking.ClassRosterRow> RowTakePayment => !RowActionsShown ? default
+        : EventCallback.Factory.Create<FlowOS.Web.Booking.ClassRosterRow>(this, row => _busy ? Task.CompletedTask : OpenBookingPaymentAsync(row.BookingId));
 
     private bool CanCancelSeat => _model is { } m && m.StartUtc > CancelClockUtc;
 

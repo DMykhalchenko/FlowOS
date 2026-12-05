@@ -6283,6 +6283,12 @@
   <data name="EventOwner.RowActions.Call" xml:space="preserve">
     <value>Подзвонити</value>
   </data>
+  <data name="EventOwner.RowActions.Pay" xml:space="preserve">
+    <value>Відмітити оплату на місці</value>
+  </data>
+  <data name="EventOwner.RowActions.PaySub" xml:space="preserve">
+    <value>{0} · готівка або термінал</value>
+  </data>
   <data name="EventOwner.RowActions.Cancel" xml:space="preserve">
     <value>Скасувати запис</value>
     <comment>D52-X65 — the board's «Скасувати її запис» without the gendered pronoun (item 5 of the owner's answers: no gender).</comment>

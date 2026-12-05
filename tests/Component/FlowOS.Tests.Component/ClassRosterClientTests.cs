@@ -53,7 +53,7 @@ public sealed class ClassRosterClientTests
 
     private static Fixture Setup(
         IReadOnlyList<ScheduleSlot>? annasOtherSlots = null, TenantId? slotTenant = null, bool olhaCancelled = false,
-        bool annaPaidInCash = false, bool olhaOnMembership = false, bool teacherIsHost = false)
+        bool annaPaidInCash = false, bool olhaOnMembership = false, bool teacherIsHost = false, long? annaOwesUnpaid = null)
     {
         var teacher = PlatformActorId.New();
         var host = PlatformActorId.New();
@@ -122,6 +122,14 @@ public sealed class ClassRosterClientTests
                 .Returns(Task.FromResult<IReadOnlyList<Payment>>([cash]));
         }
 
+        if (annaOwesUnpaid is { } due)
+        {
+            var ref1 = BookingPaymentOrderId.For(annaBooking.Id.Value);
+            var order = Order.Create(Studio, ConnectionOwner.Studio(Studio), PaymentClientId.ForCrmClient(anna.Id.Value), ref1, due, "Hatha", Now);
+            orders.FindBySubjectRefAsync(Studio, ref1, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Order?>(order));
+            payments.GetByOrderAsync(order.Id, Studio, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Payment>>([]));
+        }
+
         var services = new ServiceCollection();
         services.AddSingleton(orders);
         services.AddSingleton(payments);
@@ -157,6 +165,25 @@ public sealed class ClassRosterClientTests
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    // #12188 layer 4 (review of #12205) — an unpaid seat carries its order's due for the space's «Відмітити оплату на місці» (a first-visit 150 ₴, whatever the class costs), stays unpaid rather
+    // than part-paid, and the leader's roster carries no sum.
+    [Fact]
+    public async Task AnUnpaidSeat_CarriesItsOrdersDue_ForTheSpaceOnly()
+    {
+        var f = Setup(annaOwesUnpaid: 15000);
+
+        var host = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None);
+        var leader = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
+
+        var anna = host!.Rows.Single(r => r.ClientId == f.Anna.Id.Value);
+        Assert.Equal(BookingPaymentMark.AwaitingPayment, anna.Payment);
+        Assert.Equal(15000, anna.DueKopecks);
+        Assert.Equal(0, anna.OwedKopecks);
+        Assert.Equal(0, anna.PaidKopecks);
+        Assert.Equal(0, host.Rows.Single(r => r.ClientId == f.Olha.Id.Value).DueKopecks);
+        Assert.All(leader!.Rows, r => Assert.Equal(0, r.DueKopecks));
     }
 
     [Fact]

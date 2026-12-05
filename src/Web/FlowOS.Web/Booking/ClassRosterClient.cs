@@ -64,7 +64,10 @@ public sealed record ClassRosterRow(
     // D52-X59/X59a — set only on a row whose name another row of this roster repeats: the phone tail by the viewer's phone rule, or «номер приховано».
     NamesakeMark? Namesake = null,
     // #12188 layer 3 (board EventStudentActions, EventDesk «Написати») — the linked account the space writes to; set only for the space's roster and only for a client with a live account (D24-K3).
-    Guid? ActorId = null);
+    Guid? ActorId = null,
+    // #12188 layer 4 (review of #12205) — what a seat with nothing settled owes on its order, for the space's «Відмітити оплату на місці»: the sum «Прийняти оплату» will take, not the list price.
+    // Set only for the space's roster; a part-paid seat says its rest in OwedKopecks instead, and this stays 0 so IsPartlyPaid is not misread.
+    long DueKopecks = 0);
 
 // #12188 / #12097 (board EventStudentActions, D52-V2, D52-X59a) — what an expanded «Записані» row needs to reach the person, read only when the row is opened.
 // Phone follows HostPhoneRule; PhoneHidden is true only when the record holds a number the rule withholds from this viewer («номер приховано»), never when there is none.
@@ -185,6 +188,7 @@ public sealed class ClassRosterClient : IClassRosterClient
 
         var paymentHandler = sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>();
         var marks = new Dictionary<Guid, (BookingPaymentMark Mark, long Kopecks, long Owed)>();
+        var dues = new Dictionary<Guid, long>();
         foreach (var e in roster.Entries)
         {
             if (e.MembershipId is not null)
@@ -197,6 +201,7 @@ public sealed class ClassRosterClient : IClassRosterClient
                 .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenant, BookingPaymentOrderId.For(e.BookingId.Value)), cancellationToken)
                 .ConfigureAwait(false);
             marks[e.BookingId.Value] = BookingPaymentMarkClient.ResolveSeat(status);
+            dues[e.BookingId.Value] = BookingPaymentMarkClient.SeatDue(status);
         }
 
         string NameOf(Guid clientId) => names.GetValueOrDefault(clientId, string.Empty);
@@ -216,7 +221,8 @@ public sealed class ClassRosterClient : IClassRosterClient
                 marks[e.BookingId.Value].Mark == BookingPaymentMark.Paid || marks[e.BookingId.Value].Owed > 0 ? marks[e.BookingId.Value].Kopecks : 0,
                 FaceOf(e.ClientId.Value),
                 marks[e.BookingId.Value].Owed,
-                ActorId: role.OwnsSpace() ? ActorOf(e.ClientId.Value) : null))
+                ActorId: role.OwnsSpace() ? ActorOf(e.ClientId.Value) : null,
+                DueKopecks: role.OwnsSpace() ? dues.GetValueOrDefault(e.BookingId.Value) : 0))
             .ToList();
 
         var queue = roster.Queue

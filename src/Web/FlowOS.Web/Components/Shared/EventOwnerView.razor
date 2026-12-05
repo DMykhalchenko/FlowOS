@@ -379,6 +379,10 @@
     [Parameter] public EventCallback<Guid> OnWrite { get; set; }
     [Parameter] public EventCallback<ClassRosterRow> OnCancelSeat { get; set; }
 
+    // #12188 layer 4 (D52-X65 item 6, D52-P1; board EventDesk) — the 1440 menu of an unpaid seat holds «Відмітити оплату на місці», which opens «Прийняти оплату» (PayOnSite) for that booking.
+    // The host (EventDetail) decides who gets it; the payment client decides whether the money may be taken.
+    [Parameter] public EventCallback<ClassRosterRow> OnTakePayment { get; set; }
+
     private Guid? _openRow;
     private ClassRosterContact? _contact;
     private bool _contactRead;
@@ -476,7 +480,23 @@
         _ => Localizer["EventOwner.RowActions.CancelSeat"].Value,
     };
 
-    // The call and cancel rows, the same in the sheet and in the menu.
+    // Board EventDesk «Відмітити оплату на місці · 300 ₴ · готівка або термінал» — a confirmed seat that owes on its order: the rest of a part-paid seat, else the order's due — the sum «Прийняти оплату»
+    // takes, never the list price (review of #12205: a first-visit price differs). Null when the order names nothing to take.
+    private static long? OwesForSeat(ClassRosterRow row) => row switch
+    {
+        { Status: not "Confirmed" } => null,
+        { OwedKopecks: > 0 } => row.OwedKopecks,
+        { Payment: BookingPaymentMark.AwaitingPayment, DueKopecks: > 0 } => row.DueKopecks,
+        _ => null,
+    };
+
+    private async Task TakePaymentAsync(ClassRosterRow row)
+    {
+        CloseRow();
+        await OnTakePayment.InvokeAsync(row);
+    }
+
+    // The call, pay (menu only) and cancel rows, the same in the sheet and in the menu.
     private RenderFragment RowActionItems(ClassRosterRow row) => __builder =>
     {
         @if (_contact is { Phone: { } phone })
@@ -500,6 +520,13 @@
                 <span class="eov-act-ic" aria-hidden="true"><FlowIcon Name="phone" Size="18" Decorative="true" /></span>
                 <span class="eov-act-tx"><span class="eov-act-t">@Localizer["EventOwner.RowActions.Call"]</span><span class="eov-act-s">…</span></span>
             </div>
+        }
+        @if (_asMenu && OnTakePayment.HasDelegate && OwesForSeat(row) is { } owed)
+        {
+            <button type="button" class="eov-act" disabled="@Busy" data-testid="eov-act-pay" @onclick="() => TakePaymentAsync(row)">
+                <span class="eov-act-ic" aria-hidden="true"><FlowIcon Name="cash" Size="18" Decorative="true" /></span>
+                <span class="eov-act-tx"><span class="eov-act-t">@Localizer["EventOwner.RowActions.Pay"]</span><span class="eov-act-s">@Localizer["EventOwner.RowActions.PaySub", Money(owed)]</span></span>
+            </button>
         }
         @if (CanCancelSeat && OnCancelSeat.HasDelegate)
         {
