@@ -240,7 +240,7 @@ else if (_target is { } target)
     @* D52-X63p: the two catalogues. A pick closes the sheet and becomes a chip of its own. *@
     @if (_catalogue == Catalogue.Disciplines)
     {
-        <FlowSheet Centered="true" Label="@Localizer["Seek.OtherDiscipline"]" LabelledBy="skf-disc-title" OnClose="CloseCatalogue" HidesDock="true">
+        <FlowSheet Label="@Localizer["Seek.OtherDiscipline"]" LabelledBy="skf-disc-title" OnClose="CloseCatalogue" HidesDock="true">
             <h2 class="skf-sheet-title" id="skf-disc-title">@Localizer["Seek.OtherDiscipline"]</h2>
             <DisciplineMultiSelect Entries="CatalogueEntries" Selected="_none" OnToggle="PickFromCatalogue" Mode="DisciplineMultiSelectMode.Cloud"
                                    MaxSelected="1" Label="@Localizer["Seek.What"]" />
@@ -248,7 +248,7 @@ else if (_target is { } target)
     }
     else if (_catalogue == Catalogue.Cities)
     {
-        <FlowSheet Centered="true" Label="@Localizer["Seek.OtherCity"]" LabelledBy="skf-city-title" OnClose="CloseCatalogue" HidesDock="true">
+        <FlowSheet Label="@Localizer["Seek.OtherCity"]" LabelledBy="skf-city-title" OnClose="CloseCatalogue" HidesDock="true">
             <h2 class="skf-sheet-title" id="skf-city-title">@Localizer["Seek.OtherCity"]</h2>
             <input class="skf-input" type="text" autocomplete="off" maxlength="100" aria-label="@Localizer["Seek.OtherCity"]"
                    value="@_cityQuery" @oninput="@(e => _cityQuery = e.Value as string ?? string.Empty)" />

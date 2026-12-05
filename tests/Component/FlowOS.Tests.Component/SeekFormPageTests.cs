@@ -344,6 +344,35 @@ public sealed class SeekFormPageTests : FlowOSTestContext
         Assert.Equal("kyiv", state.City);
     }
 
+    [Fact]
+    public void GeneralForm_TheCityCatalogue_AddsAChipForThePick()
+    {
+        FlagOn();
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/шукаю?format=Group");
+        var cut = Render<SeekFormPage>();
+
+        cut.FindAll("button.skf-chip--more").Last().Click();
+        cut.Find("button.skf-city").Click();
+
+        Assert.Empty(cut.FindAll("button.skf-city"));
+        Assert.Equal("true", Chips(cut, "Київ").Single().GetAttribute("aria-pressed"));
+    }
+
+    [Fact]
+    public void GeneralForm_Sent_NamesTheCity_AndOffersNoSchedule()
+    {
+        FlagOn();
+        SignedIn();
+        _client.SentView = new SeekFormSent(
+            new SeekFormState(null, SessionFormat.Group, SeekDays.Tuesday, PartsOfDay.Evening, null, "kyiv"), new DateTimeOffset(2099, 1, 3, 0, 0, 0, TimeSpan.Zero));
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/шукаю?sent={Guid.NewGuid()}");
+        var cut = Render<SeekFormPage>();
+
+        Assert.Contains(cut.FindAll(".skf-fact"), f => f.TextContent.Trim() == "WhereКиїв");
+        Assert.Empty(cut.FindAll("a.skf-key"));
+        Assert.Single(cut.FindAll("button.skf-key"));
+    }
+
     private sealed class FakeSeekClient : ISeekFormClient
     {
         public int Lookups { get; private set; }
