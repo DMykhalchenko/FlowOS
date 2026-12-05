@@ -22,6 +22,8 @@ namespace FlowOS.Tests.Component;
 public sealed class MeFeedbackPageTests : FlowOSTestContext
 {
     private readonly PlatformActorId _actorId = new(Guid.NewGuid());
+    private readonly FlowOS.Web.Account.IAccountIdentityReader _identities = NSubstitute.Substitute.For<FlowOS.Web.Account.IAccountIdentityReader>();
+    private bool _identitiesRegistered;
 
     [Fact]
     public void Default_RendersOnlyTheMessageField_NoVisibleNameOrEmail()
@@ -52,6 +54,18 @@ public sealed class MeFeedbackPageTests : FlowOSTestContext
     // #4375 — every account is provisioned as a Student, so the Student profile is the primary
     // source; a Teacher-only display name is the fallback, same order LinkedClientIdentityResolver
     // already establishes for a first booking.
+    // #12190 — an address typed into the account and never confirmed is not where a reply goes: the claim alone prefills nothing.
+    [Fact]
+    public void Default_AnAddressNeverConfirmed_IsNotPrefilled()
+    {
+        WithAccount();
+
+        var cut = RenderPage("/me/feedback", email: "margaret@example.com", confirmed: false);
+
+        Assert.True(string.IsNullOrEmpty(cut.Find("input[name=Email]").GetAttribute("value")));
+        Assert.Equal("Margaret Atwood", cut.Find("input[name=Name]").GetAttribute("value"));
+    }
+
     [Fact]
     public void Default_FallsBackToPractitionerDisplayName_WhenNoStudentProfile()
     {
@@ -270,8 +284,17 @@ public sealed class MeFeedbackPageTests : FlowOSTestContext
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(
-        string relativeUrl, string? email = null)
+        string relativeUrl, string? email = null, bool confirmed = true)
     {
+        // Registered once: a test that renders twice cannot add a service after the first render.
+        if (!_identitiesRegistered)
+        {
+            Services.AddSingleton(_identities);
+            _identitiesRegistered = true;
+        }
+        NSubstitute.SubstituteExtensions.Returns(
+            _identities.ReadAsync(_actorId, NSubstitute.Arg.Any<CancellationToken>()),
+            new FlowOS.Web.Account.AccountIdentity(FlowOS.Modules.Platform.Domain.Identity.AccountKeyKind.Telegram, null, confirmed ? email : null, null));
         Services.GetRequiredService<NavigationManager>().NavigateTo($"http://localhost{relativeUrl}");
 
         var claims = new List<Claim> { new(FlowClaimTypes.PlatformActorId, _actorId.Value.ToString()) };

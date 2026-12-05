@@ -12,6 +12,7 @@
 @inject NavigationManager Nav
 @inject IStudentClient Students
 @inject IPractitionerClient Practitioners
+@inject FlowOS.Web.Account.IAccountIdentityReader Identities
 @implements IDisposable
 
 @* Authenticated Feedback page (#5404) — docs/ui/pages/me/feedback/{spec.md,mockup.html}. Reached
@@ -246,11 +247,11 @@
         if (string.IsNullOrEmpty(Email) && string.IsNullOrEmpty(Name) && string.IsNullOrEmpty(Error) && !Done && AuthState is not null)
         {
             var auth = await AuthState;
-            Email = auth.User.FindFirst(ClaimTypes.Email)?.Value;
-
             var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value;
             if (actorRaw is not null && Guid.TryParse(actorRaw, out var actorGuid))
             {
+                // #12190 — the reply address is prefilled only with a CONFIRMED one; the e-mail claim may be an address never confirmed.
+                Email = (await Identities.ReadAsync(new PlatformActorId(actorGuid), CancellationToken.None))?.ConfirmedEmail;
                 var (displayName, _) = await LinkedClientIdentityResolver.ResolveAsync(
                     Students, Practitioners, user: null, new PlatformActorId(actorGuid), CancellationToken.None);
                 Name = displayName;
