@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
@@ -25,7 +27,8 @@ namespace FlowOS.Web.Notifications;
 /// <para><b>An <see cref="IOutboxEventHandler"/>, never a post-commit dispatch</b> — the notification exists
 /// iff the request's own commit did.</para>
 ///
-/// <para><b>InApp only, here.</b> Owner ruling (2026-09-25): InApp is sent immediately; Email is only a
+/// <para><b>InApp, and a push (D52-X63l) while <c>Release.Relationships.Seek</c> is on.</b> The push is muted by the «Записи»
+/// switch of «Веду» (owner, 05.12) and names nobody (D22-P4). Owner ruling (2026-09-25): InApp is sent immediately; Email is only a
 /// delayed fallback for a notification nobody read while the request is still open, and that decision needs
 /// a clock this handler does not have — it is <see cref="SessionInterestEmailFallbackSweeper"/>'s. Telegram
 /// is deliberately absent: it reaches only a bound account.</para>
@@ -52,17 +55,23 @@ public sealed class SessionInterestRequestedNotificationHandler : IOutboxEventHa
     private readonly IStudentProfileRepository _students;
     private readonly RequestNotificationHandler _requestNotification;
     private readonly StudioTime _studioTime;
+    private readonly HostPushRequester _push;
+    private readonly IReleaseFlagGate _releases;
     private readonly ILogger<SessionInterestRequestedNotificationHandler> _logger;
 
     public SessionInterestRequestedNotificationHandler(
         IStudentProfileRepository students,
         RequestNotificationHandler requestNotification,
         StudioTime studioTime,
+        HostPushRequester push,
+        IReleaseFlagGate releases,
         ILogger<SessionInterestRequestedNotificationHandler> logger)
     {
         _students = students;
         _requestNotification = requestNotification;
         _studioTime = studioTime;
+        _push = push;
+        _releases = releases;
         _logger = logger;
     }
 
@@ -111,6 +120,18 @@ public sealed class SessionInterestRequestedNotificationHandler : IOutboxEventHa
                 + "Not retried — a rejection does not become acceptance.",
                 TemplateKey, message.Id, ex.Message);
         }
+
+        // Outside the try: a muted or refused InApp row does not decide the push, and a replay is stopped by the push's own row.
+        if (!_releases.IsEnabled(ReleaseFlags.RelationshipsSeek))
+            return;
+
+        // The note is the student's own words and may name them; the letter keeps it, the lock screen does not.
+        var pushed = HostPushRequester.WithoutPersonNames(parameters)
+            .Where(p => p.Key != "Note")
+            .ToDictionary(p => p.Key, p => p.Value);
+        await _push.RequestAsync(
+            TenantId.Platform, TemplateKey, EventRelation.Leads, new PlatformActorId(practitioner.Value),
+            payload.RequestId.Value.ToString(), pushed, message.WasRequeued, cancellationToken).ConfigureAwait(false);
     }
 
     // Formatted at REQUEST time, in the product default culture and the STUDIO's clock — this runs in the

@@ -31,7 +31,7 @@ public static class PushSettingsCatalog
         new(PaymentRowId, PushSettingsGroup.Learn, ["payment.client_payment_reminder", "payment.client_checkout_abandoned_final"]),
 
         new("lead.reminder", PushSettingsGroup.Lead, ["booking.reminder.leader"]),
-        new("lead.bookings", PushSettingsGroup.Lead, ["booking.host_notified"]),
+        new("lead.bookings", PushSettingsGroup.Lead, ["booking.host_notified", "interest.requested"]),
         new("lead.roster", PushSettingsGroup.Lead,
         [
             "booking.host_cancelled", "booking.host_seat_released", "class.cancelled_min_bookings", "attendance.host_registered_participant",

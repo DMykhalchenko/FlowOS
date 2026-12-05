@@ -18,6 +18,8 @@ public static class PushEventCatalog
         ["booking.reminder.leader"] = new(PushEventType.Reminder, [EventRelation.Leads]),
 
         ["booking.host_notified"] = new(PushEventType.Booking, LeaderAndHost),
+        // A request for a session addressed to a teacher (D52-X63l).
+        ["interest.requested"] = new(PushEventType.Booking, [EventRelation.Leads]),
         // Read from the handlers (2026-11-24): the side that did NOT act is told. A host who cancels or removes someone → the participant.
         ["booking.participant_cancelled"] = new(PushEventType.Cancellation, StudentOnly),
         // Someone left a class — the studio side is told the seat is free.
