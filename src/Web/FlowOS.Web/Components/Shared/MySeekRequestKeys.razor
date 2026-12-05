@@ -1,0 +1,38 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The keys of a live request's sheet in «Мої запити» (#12147, MySeekRequestSheet): «Скасувати запит» in cell 1 and the main key «Подовжити на 30 днів» on the right (D52-K1, K19,
+   K20). The board draws them as two pills in the body; the canon puts a sheet's action in the dock of the sheet (#10944, FlowSheetBodyActionGuardTests), so they are dock keys.
+   Draws nothing itself: it holds the dock while it is on screen. *@
+@implements IDisposable
+@inject FlowOS.Web.Components.ShellDockState Dock
+@inject IStringLocalizer<AdminResource> Localizer
+
+@code {
+    private int _dockToken;
+
+    [Parameter, EditorRequired]
+    public EventCallback OnRenew { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnWithdraw { get; set; }
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        var keys = new List<FlowOS.Web.Components.DockKey>
+        {
+            new(Localizer["MySeek.Withdraw"].Value, "cancel", OnWithdraw, FlowOS.Web.Components.DockKeyKind.Danger, Enabled: !Busy,
+                Role: "withdraw", VisibleLabel: Localizer["MySeek.WithdrawShort"].Value),
+            new(Localizer["MySeek.Renew"].Value, "refresh", OnRenew, FlowOS.Web.Components.DockKeyKind.Primary, Enabled: !Busy,
+                Role: "renew", VisibleLabel: Localizer["MySeek.RenewShort"].Value),
+        };
+        var context = new FlowOS.Web.Components.DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

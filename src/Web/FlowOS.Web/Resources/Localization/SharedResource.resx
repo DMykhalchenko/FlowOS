@@ -5991,4 +5991,7 @@ If you like, we'll set up your schedule and page together with you. And if you w
   <data name="Menu.D.Propose" xml:space="preserve">
     <value>Propose</value>
   </data>
+  <data name="Menu.D.MySeekRequests" xml:space="preserve">
+    <value>My requests</value>
+  </data>
 </root>

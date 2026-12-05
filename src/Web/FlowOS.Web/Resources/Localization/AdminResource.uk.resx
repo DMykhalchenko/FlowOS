@@ -11363,4 +11363,85 @@
   <data name="SessionInterest.Format.Online" xml:space="preserve">
     <value>Онлайн</value>
   </data>
+  <data name="MySeek.Eyebrow" xml:space="preserve">
+    <value>Моє</value>
+  </data>
+  <data name="MySeek.Title" xml:space="preserve">
+    <value>Мої запити</value>
+  </data>
+  <data name="MySeek.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="MySeek.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити запити.</value>
+  </data>
+  <data name="MySeek.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="MySeek.Empty" xml:space="preserve">
+    <value>Запитів поки немає.</value>
+  </data>
+  <data name="MySeek.Live" xml:space="preserve">
+    <value>Діють</value>
+  </data>
+  <data name="MySeek.Done" xml:space="preserve">
+    <value>Завершені</value>
+  </data>
+  <data name="MySeek.Until" xml:space="preserve">
+    <value>до {0}</value>
+  </data>
+  <data name="MySeek.FadedOn" xml:space="preserve">
+    <value>згасло {0}</value>
+  </data>
+  <data name="MySeek.ToAll" xml:space="preserve">
+    <value>усім</value>
+  </data>
+  <data name="MySeek.ToAllSub" xml:space="preserve">
+    <value>викладачам</value>
+  </data>
+  <data name="MySeek.To" xml:space="preserve">
+    <value>кому</value>
+  </data>
+  <data name="MySeek.Ending" xml:space="preserve">
+    <value>закінчується</value>
+  </data>
+  <data name="MySeek.Appeared" xml:space="preserve">
+    <value>зʼявилось заняття</value>
+  </data>
+  <data name="MySeek.Faded" xml:space="preserve">
+    <value>згасло</value>
+  </data>
+  <data name="MySeek.Foot" xml:space="preserve">
+    <value>Запит діє 30 днів. Подовжити чи скасувати — дотиком на запит.</value>
+  </data>
+  <data name="MySeek.Sheet.ToAll" xml:space="preserve">
+    <value>Усім викладачам</value>
+  </data>
+  <data name="MySeek.Sheet.ValidUntil" xml:space="preserve">
+    <value>діє до {0}</value>
+  </data>
+  <data name="MySeek.Sheet.When" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="MySeek.Sheet.Where" xml:space="preserve">
+    <value>Де</value>
+  </data>
+  <data name="MySeek.Sheet.Level" xml:space="preserve">
+    <value>Рівень</value>
+  </data>
+  <data name="MySeek.Renew" xml:space="preserve">
+    <value>Подовжити на 30 днів</value>
+  </data>
+  <data name="MySeek.Withdraw" xml:space="preserve">
+    <value>Скасувати запит</value>
+  </data>
+  <data name="MySeek.ActFailed" xml:space="preserve">
+    <value>Не вдалося. Спробуйте ще раз.</value>
+  </data>
+  <data name="MySeek.RenewShort" xml:space="preserve">
+    <value>Подовжити</value>
+  </data>
+  <data name="MySeek.WithdrawShort" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
 </root>

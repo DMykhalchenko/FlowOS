@@ -320,6 +320,52 @@ public sealed class SessionInterestRequestPersistenceTests : IClassFixture<Outbo
 
     // Actor isolation — the platform-scoped equivalent of tenant isolation: each query returns only the acting
     // actor's rows, even with other actors' requests in the same table.
+    // «Мої запити» (#12147): the student's «Шукаю» requests only — not a dated one from the sheet, not a cancelled one, not another
+    // student's — newest first, and a renewal persists its new end.
+    [Fact]
+    public async Task SeekList_HoldsOnlyTheStudentsOwnUndatedRequests_NewestFirst_AndARenewalPersists()
+    {
+        var student = PlatformActorId.New();
+        var practitioner = await APractitionerAsync();
+        var sent = InDays(0);
+        var when = new SeekWhen(SeekDays.Monday, PartsOfDay.Evening, null);
+        var older = SessionInterestRequest.Seek(student, null, when, SessionFormat.Group, null, null, sent.AddMinutes(-2));
+        var newer = SessionInterestRequest.Seek(student, practitioner, when, SessionFormat.Individual, null, null, sent.AddMinutes(-1));
+        var cancelled = SessionInterestRequest.Seek(student, null, when, SessionFormat.Online, null, null, sent);
+        cancelled.Withdraw(sent);
+        var someoneElses = SessionInterestRequest.Seek(PlatformActorId.New(), null, when, SessionFormat.Group, null, null, sent);
+        await using (var rel = Relationships())
+        {
+            rel.SessionInterestRequests.AddRange(older, newer, cancelled, someoneElses);
+            await rel.SaveChangesAsync();
+        }
+
+        var dated = await RequestAsync(student, practitioner, InDays(2));
+
+        await using (var rel = Relationships())
+        {
+            var listed = await new EfSessionInterestRequestRepository(rel).GetSeekOfStudentAsync(student, default);
+            Assert.Equal([newer.Id, older.Id], listed.Select(r => r.Id));
+            Assert.DoesNotContain(dated, listed.Select(r => r.Id));
+        }
+
+        var renewedAt = sent.AddDays(10);
+        await using (var rel = Relationships())
+        {
+            await new RenewSessionInterestHandler(new EfSessionInterestRequestRepository(rel), new PinnedClock(renewedAt))
+                .HandleAsync(new RenewSessionInterestCommand(student, older.Id), default);
+        }
+
+        await using var read = Relationships();
+        var expires = (await read.SessionInterestRequests.SingleAsync(r => r.Id == older.Id)).ExpiresAtUtc;
+        Assert.InRange(expires, renewedAt + SessionInterestRequest.ExpiresAfter - TimeSpan.FromMilliseconds(1), renewedAt + SessionInterestRequest.ExpiresAfter);
+    }
+
+    private sealed class PinnedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
     [Fact]
     public async Task Queries_ReturnOnlyTheActingActorsRows()
     {

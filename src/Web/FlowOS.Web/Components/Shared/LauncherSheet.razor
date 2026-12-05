@@ -962,7 +962,7 @@ else
 
         // «Навчання»: «Мої викладачі», «Мої простори», «Довіра»; its «Налаштування» is the page narrowed to the learner's place (D52-N9 / D52-N12).
         var learning = new MenuAll(
-            [new(null, Of(new(Shared["Menu.TeachersTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.StudentPeople)), Held(groups, counts, FeedGroupPolicy.SpacesId), Held(groups, counts, FeedGroupPolicy.TrustId), new(Shared["Menu.D.MyPayments"].Value, "/me/payments", NotATile: true)))],   // D52-X3 / D52-N18: a row beside «Довіра», never a tile — the fallback below must not promote it
+            [new(null, Of(new(Shared["Menu.TeachersTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.StudentPeople)), Held(groups, counts, FeedGroupPolicy.SpacesId), Held(groups, counts, FeedGroupPolicy.TrustId), new(Shared["Menu.D.MyPayments"].Value, "/me/payments", NotATile: true), ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek) ? new(Shared["Menu.D.MySeekRequests"].Value, FlowOS.Web.Relationships.SeekRoutes.MyRequestsPath, NotATile: true) : null))],   // D52-X3 / D52-N18: a row beside «Довіра», never a tile — the fallback below must not promote it; «Мої запити» (MenuPlacesStudentAllSeek, #12147) follows it, dark behind Release.Relationships.Seek
             Shared["Nav.Settings"].Value,
             SettingsPlaces.Href(SettingsPlace.Learn));
         var holdsFavorites = groups.Any(g => g.Id == FeedGroupPolicy.FavoritesId);

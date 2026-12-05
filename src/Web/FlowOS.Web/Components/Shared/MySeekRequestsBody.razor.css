@@ -1,0 +1,42 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Мої запити» (#12147) — values from the boards MySeekRequests and MySeekRequestSheet. Based on «Мої оплати» (MyPaymentsBody.razor.css). */
+
+.msr { padding: 14px 0 0; }
+
+.msr-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-3); }
+.msr-title { margin: 6px 0 0; font-family: var(--display); font-weight: 600; font-size: 24px; line-height: 1.1; color: var(--sumi); }
+.msr-muted { margin: 12px 0 0; font-size: 14px; color: var(--sumi-3); }
+
+.msr-head { margin: 20px 0 2px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-3); }
+
+.msr-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 0; border: 0; border-bottom: 1px solid var(--line-1); background: none; color: var(--sumi); text-align: left; font: inherit; cursor: pointer; }
+.msr-row--done { opacity: .6; }
+.msr-row:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+@media (hover: hover) { .msr-row:hover { background: var(--state-hover); } }
+
+.msr-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.msr-what { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msr-sub { font-size: 13px; color: var(--sumi-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msr-side { flex: none; display: flex; flex-direction: column; text-align: right; }
+.msr-side-top { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.msr-side-sub { font-size: 12px; color: var(--sumi-3); }
+.msr-side-sub--rose { color: var(--rose-ink); }
+
+.msr-foot { margin: 12px 0 0; font-size: 13px; line-height: 1.4; color: var(--sumi-3); }
+
+.msr-text-key { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--take-ink); cursor: pointer; }
+.msr-text-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+/* The sheet (MySeekRequestSheet). */
+.msr-sheet { display: flex; flex-direction: column; padding: 4px 0 24px; }
+.msr-sheet-title { margin: 0; font-family: var(--display); font-weight: 600; font-size: 26px; line-height: 1.1; color: var(--sumi); }
+.msr-sheet-sub { margin: 6px 0 0; font-size: 14px; color: var(--sumi-3); }
+.msr-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--line-1); font-size: 15px; }
+.msr-line-label { color: var(--sumi-3); }
+.msr-line-value { text-align: right; color: var(--sumi); }
+.msr-error { margin: 12px 0 0; font-size: 13px; color: var(--rose-ink); }
+
+@media (min-width: 1024px) {
+    .msr-title { font-size: 28px; }
+    .msr { max-width: 540px; }
+}

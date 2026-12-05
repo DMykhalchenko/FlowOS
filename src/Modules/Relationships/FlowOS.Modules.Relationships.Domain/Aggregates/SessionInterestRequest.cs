@@ -49,6 +49,10 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
 
     // How many live «Шукаю» requests one student may hold (D52-X63e): the sixth is refused.
     public const int MaxLivePerStudent = 5;
+
+    // How many of their «Шукаю» requests «Мої запити» lists, live and finished (#12147): the live ones are at most MaxLivePerStudent, so the
+    // rest of the list is history, and a bounded read of it is enough.
+    public const int MaxSeekListed = 50;
     public string? Note { get; private set; }
     public SessionFormat Format { get; private set; }
     public string? Discipline { get; private set; }
