@@ -61,7 +61,9 @@ public sealed class OnlinePaymentQuota
 
     // With the flag off: the Pro gate on a NEW order. With it on: the monthly limit, for any order with no online attempt yet (the caller decides
     // that with IsOnlineAttempt) — a started payment always completes, so online orders started side by side may take a month past the limit.
-    public async Task EnsureNewOnlineOrderAllowedAsync(ConnectionOwner payee, CancellationToken cancellationToken)
+    // D52-X66b: a payer with no on-site alternative (onSiteAlternative false) is never refused at the limit — the space chose prepayment and its terms
+    // are not changed silently; the payment is counted past the limit, and «Оплата» shows the overshoot.
+    public async Task EnsureNewOnlineOrderAllowedAsync(ConnectionOwner payee, bool onSiteAlternative, CancellationToken cancellationToken)
     {
         if (!LimitsOn)
         {
@@ -69,6 +71,9 @@ public sealed class OnlinePaymentQuota
                 throw new InvalidOperationException(DomainErrorCodes.Platform.ProRequired);
             return;
         }
+
+        if (!onSiteAlternative)
+            return;
 
         var reading = await ReadAsync(payee, cancellationToken).ConfigureAwait(false);
         if (reading.IsReached)

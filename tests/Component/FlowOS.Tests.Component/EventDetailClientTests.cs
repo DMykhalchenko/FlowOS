@@ -1270,6 +1270,26 @@ public sealed class EventDetailClientTests
         Assert.Equal(RegisterOutcome.BookedPaymentDue, outcome);
     }
 
+    // D52-X66b (#12216) — the owner's online-payment limit is used up. Under `Optional` the student may pay on site, so «зараз» no longer owes
+    // a checkout; under `Required` there is no on-site way, so the prepayment is still owed and goes through past the limit.
+    [Theory]
+    [InlineData(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Optional, RegisterOutcome.Booked)]
+    [InlineData(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Required, RegisterOutcome.BookedPaymentDue)]
+    public async Task RegisterAsync_PayNow_AtTheOnlineLimit_OnlyAPrepayOnlyClassStillOwesACheckout(
+        FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy policy, RegisterOutcome expected)
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+
+        var client = BuildClient(
+            new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId, priceKopecks: 30_000)),
+            new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            payTimingPolicy: policy, onlineProviderConnected: true, onlineLimitReached: true);
+
+        Assert.Equal(expected, await client.RegisterAsync(slotId.Value, actorId, BookingPayTiming.PayNow, CancellationToken.None));
+    }
+
     // Under `Optional` the picker is a real question, so the two answers must diverge — which is the thing
     // that was not true before this fix, on any policy.
     [Fact]
@@ -1453,6 +1473,7 @@ public sealed class EventDetailClientTests
             = FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Off,
         bool onlineProviderConnected = false,
         ITenantRepository? tenantRepository = null,
+        bool onlineLimitReached = false,
         IStudioInstructorRepository? instructorRepository = null,
         IPractitionerProfileRepository? practitionerProfileRepository = null,
         FlowOS.Web.Profile.IPersonAvatarClient? personAvatar = null)
@@ -1483,7 +1504,7 @@ public sealed class EventDetailClientTests
         // The defaults (policy Off, nothing connected) are the arrangement every test written before this
         // issue assumed — no online route at all — so they keep answering Booked.
         services.AddScoped<FlowOS.Web.Payments.IPaymentProviderConnectionsClient>(
-            _ => new FakePaymentConnections(payTimingPolicy, onlineProviderConnected));
+            _ => new FakePaymentConnections(payTimingPolicy, onlineProviderConnected, onlineLimitReached));
         // DEC-432 ruling E (#12166) — booking reads no confirmation of the account: any read through UserManager throws.
         services.AddScoped<UserManager<FlowOSUser>>(_ => new ThrowingUserManager());
         // #3675 — deliberately NOT registered by default: OutboxDrainer is unavailable in most of these
@@ -1536,9 +1557,15 @@ public sealed class EventDetailClientTests
     // a fixture that quietly answers a question this client is not supposed to ask is how a door acquires a
     // dependency nobody meant it to have.
     private sealed class FakePaymentConnections(
-        FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy policy, bool onlineConnected)
+        FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy policy, bool onlineConnected, bool onlineLimitReached = false)
         : FlowOS.Web.Payments.IPaymentProviderConnectionsClient
     {
+        // D52-X66b — the owner's online-payment month: 20 of 20 when the limit is reached, otherwise no reading (the flag off).
+        public Task<FlowOS.Modules.Payments.Application.Quotas.OnlinePaymentQuotaReading?> GetOnlinePaymentQuotaAsync(
+            FlowOS.Web.Payments.PaymentsSubject subject, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Modules.Payments.Application.Quotas.OnlinePaymentQuotaReading?>(
+                onlineLimitReached ? new(20, 20, new DateTimeOffset(2099, 1, 1, 0, 0, 0, TimeSpan.Zero)) : null);
+
         public Task<FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy> GetPaymentTimingPolicyAsync(
             Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(policy);
 

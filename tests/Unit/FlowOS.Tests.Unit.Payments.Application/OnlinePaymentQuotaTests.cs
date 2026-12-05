@@ -90,7 +90,7 @@ public sealed class OnlinePaymentQuotaTests
     {
         var s = NewSetup(flagOn: false, used: 0, isPro: false);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => s.Quota.EnsureNewOnlineOrderAllowedAsync(Studio, CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => s.Quota.EnsureNewOnlineOrderAllowedAsync(Studio, onSiteAlternative: true, CancellationToken.None));
 
         Assert.Equal("platform.pro_required", ex.Message);
         await s.Counted.DidNotReceiveWithAnyArgs().CountOnlineTakenByPayeeInWindowAsync(default!, default, default, default);
@@ -130,6 +130,63 @@ public sealed class OnlinePaymentQuotaTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(LiqPayCommand("lp-20"), CancellationToken.None));
 
         Assert.Equal("platform.quota_exceeded.online_payments", ex.Message);
+    }
+
+    // D52-X66b — a payer who cannot pay on site is not refused at the limit: the payment goes through and is counted past it.
+    [Fact]
+    public async Task FlagOn_AtTheLimit_NoOnSiteAlternative_NewMonobankOrder_GoesThrough()
+    {
+        var s = NewSetup(used: 20);
+        var payments = new SeedablePaymentRepository();
+        var handler = Monobank(s.Quota, payments, new SeedableOrderRepository(), out _);
+
+        await handler.HandleAsync(MonobankCommand("mono-prepay") with { OnSiteAlternative = false }, CancellationToken.None);
+
+        Assert.Single(await payments.GetByTenantAsync(Tenant, null, 0, 100, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task FlagOn_AtTheLimit_NoOnSiteAlternative_NewLiqPayOrder_GoesThrough()
+    {
+        var s = NewSetup(used: 20);
+        var payments = new SeedablePaymentRepository();
+        var handler = LiqPay(s.Quota, payments, new SeedableOrderRepository());
+
+        await handler.HandleAsync(LiqPayCommand("lp-prepay") with { OnSiteAlternative = false }, CancellationToken.None);
+
+        Assert.Single(await payments.GetByTenantAsync(Tenant, null, 0, 100, CancellationToken.None));
+    }
+
+    // The dispatcher every door calls hands the payer's on-site answer to the rail it picks: refused with an on-site way, through without one.
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task FlagOn_AtTheLimit_TheDispatcherPassesTheOnSiteAnswerToTheRail(bool onSiteAlternative, bool refused)
+    {
+        var s = NewSetup(used: 20);
+        var payments = new SeedablePaymentRepository();
+        var orders = new SeedableOrderRepository();
+        var monobank = Monobank(s.Quota, payments, orders, out var connections);
+        var dispatcher = new GenerateOnlineCheckoutHandler(connections, LiqPay(s.Quota, payments, orders), monobank);
+        var command = new GenerateOnlineCheckoutCommand(
+            Tenant, Studio, Client, "dispatch-" + onSiteAlternative, 10000, "Class", "https://cb", "https://wh", "https://ret",
+            OnSiteAlternative: onSiteAlternative);
+
+        var ex = await Record.ExceptionAsync(() => dispatcher.HandleAsync(command, CancellationToken.None));
+
+        Assert.Equal(refused, ex is InvalidOperationException { Message: "platform.quota_exceeded.online_payments" });
+        Assert.Equal(refused ? 0 : 1, (await payments.GetByTenantAsync(Tenant, null, 0, 100, CancellationToken.None)).Count);
+    }
+
+    // The on-site input lifts the limit only: with the flag off a payee without Pro is refused whatever the payer can do.
+    [Fact]
+    public async Task FlagOff_NoOnSiteAlternative_NonProPayee_IsStillRefusedWithProRequired()
+    {
+        var s = NewSetup(flagOn: false, isPro: false);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => s.Quota.EnsureNewOnlineOrderAllowedAsync(Studio, onSiteAlternative: false, CancellationToken.None));
+
+        Assert.Equal("platform.pro_required", ex.Message);
     }
 
     [Fact]
@@ -228,7 +285,7 @@ public sealed class OnlinePaymentQuotaTests
     {
         var s = NewSetup(limit: null, used: 500);
 
-        await s.Quota.EnsureNewOnlineOrderAllowedAsync(Studio, CancellationToken.None);
+        await s.Quota.EnsureNewOnlineOrderAllowedAsync(Studio, onSiteAlternative: true, CancellationToken.None);
         var reading = await s.Quota.ReadAsync(Studio, CancellationToken.None);
 
         Assert.Null(reading.Limit);
@@ -243,7 +300,7 @@ public sealed class OnlinePaymentQuotaTests
         var s = NewSetup(used: 20);
         var teacher = ConnectionOwner.Practitioner(Teacher);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => s.Quota.EnsureNewOnlineOrderAllowedAsync(teacher, CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => s.Quota.EnsureNewOnlineOrderAllowedAsync(teacher, onSiteAlternative: true, CancellationToken.None));
 
         Assert.Equal("platform.quota_exceeded.online_payments", ex.Message);
         await s.Limits.Received(1).LimitAsync(Teacher, QuotaKind.OnlinePaymentsPerMonth, Arg.Any<CancellationToken>());

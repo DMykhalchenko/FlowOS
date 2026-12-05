@@ -354,6 +354,12 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
             .FindByLinkedActorAsync(tenantId, payer, cancellationToken).ConfigureAwait(false);
         var clientDisplayName = client is null ? null : $"{client.FirstName} {client.LastName}".Trim();
 
+        // D52-X66b (#12216) — the same read as AcceptsOnSite above: a space that takes only a card leaves the buyer no on-site way, so the payment is
+        // not refused at the online limit.
+        var onSiteAlternative = await sp.GetRequiredService<FlowOS.Web.Payments.IPaymentProviderConnectionsClient>()
+            .GetPaymentTimingPolicyAsync(tenantId.Value, cancellationToken).ConfigureAwait(false)
+            != FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Required;
+
         return await sp.GetRequiredService<GenerateOnlineCheckoutHandler>()
             .HandleAsync(
                 new GenerateOnlineCheckoutCommand(
@@ -361,7 +367,7 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
                     // its order is provisioned with the same payee, so this agrees with it rather than racing it.
                     tenantId, ConnectionOwner.Studio(tenantId), payerClientId, orderId, amountKopecks, description,
                     LiqPayCallbackUrl: callbackUrl, MonobankWebHookUrl: monobankWebHookUrl, ReturnUrl: returnUrl,
-                    ClientDisplayName: clientDisplayName, Visitor: _conversionVisitor?.Value),
+                    ClientDisplayName: clientDisplayName, Visitor: _conversionVisitor?.Value, OnSiteAlternative: onSiteAlternative),
                 cancellationToken).ConfigureAwait(false);
     }
 }

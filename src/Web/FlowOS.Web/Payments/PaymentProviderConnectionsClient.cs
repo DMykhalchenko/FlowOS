@@ -61,6 +61,11 @@ public interface IPaymentProviderConnectionsClient
     Task<OnlinePaymentQuotaReading?> GetOnlinePaymentQuotaAsync(PaymentsSubject subject, CancellationToken cancellationToken)
         => Task.FromResult<OnlinePaymentQuotaReading?>(null);
 
+    // D52-X66b (#12216) — whether a door that offers a choice must leave online out: the limit is set and used up this month. False while the flag is
+    // off and for a payee with no limit (Pro), so every caller asks it without knowing either.
+    async Task<bool> IsOnlineLimitReachedAsync(PaymentsSubject subject, CancellationToken cancellationToken) =>
+        (await GetOnlinePaymentQuotaAsync(subject, cancellationToken).ConfigureAwait(false))?.IsReached == true;
+
     Task<PaymentsAdminResult> ConnectAsync(
         PaymentsSubject subject, PaymentProvider provider, string credential, Guid connectedByUserId,
         CancellationToken cancellationToken);

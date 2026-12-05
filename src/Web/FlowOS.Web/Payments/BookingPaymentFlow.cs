@@ -47,6 +47,11 @@ public enum BookingPayUnavailableReason
     // free, so there is nothing to charge. Always told, regardless of `Priced` (which is always false
     // here by construction — see `Describe`).
     ClassNotPriced,
+
+    // D52-X66 / X66b (#12216) — the payee's online-payment limit for the month is used up and the payer may pay on site instead. The owner sees it in
+    // «Оплата» (the counter and the «вичерпано» card), not on each class, so it is never told here. A Required policy never ends here: a payer with no
+    // on-site way pays online past the limit.
+    OnlineLimitReached,
 }
 
 public readonly record struct BookingPaymentFlowResult(BookingPayFlow Flow, BookingPayUnavailableReason Reason, bool Priced)
@@ -129,13 +134,13 @@ public static class BookingPaymentFlowResolver
     // Online is only offered when the class is priced AND the studio has an online provider connected —
     // otherwise there is nothing to charge with, so any policy collapses to pay-at-studio. A free class
     // (priced == false) never charges, whatever the policy.
-    public static BookingPayFlow Resolve(PaymentTimingPolicy policy, bool priced, bool providerConnected) =>
-        Describe(policy, priced, providerConnected).Flow;
+    public static BookingPayFlow Resolve(PaymentTimingPolicy policy, bool priced, bool providerConnected, bool onlineLimitReached = false) =>
+        Describe(policy, priced, providerConnected, onlineLimitReached).Flow;
 
     // Same decision, with the reason kept rather than discarded. The order matters and is deliberate:
     // a policy of Off is the owner's own choice, so it is reported ahead of anything else — a studio that
     // wants no online payment must never be told its classes are unpriced.
-    public static BookingPaymentFlowResult Describe(PaymentTimingPolicy policy, bool priced, bool providerConnected)
+    public static BookingPaymentFlowResult Describe(PaymentTimingPolicy policy, bool priced, bool providerConnected, bool onlineLimitReached = false)
     {
         if (policy == PaymentTimingPolicy.Off)
             return new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.PolicyOff, priced);
@@ -146,8 +151,11 @@ public static class BookingPaymentFlowResolver
         if (!priced)
             return new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.ClassNotPriced, priced);
 
-        return policy == PaymentTimingPolicy.Required
-            ? new(BookingPayFlow.OnlineRequired, BookingPayUnavailableReason.None, priced)
+        if (policy == PaymentTimingPolicy.Required)
+            return new(BookingPayFlow.OnlineRequired, BookingPayUnavailableReason.None, priced);
+
+        return onlineLimitReached
+            ? new(BookingPayFlow.StudioOnly, BookingPayUnavailableReason.OnlineLimitReached, priced)
             : new(BookingPayFlow.Choice, BookingPayUnavailableReason.None, priced);
     }
 }
