@@ -41,7 +41,9 @@ internal static class TelegramOidcSpikeEndpoints
     private static readonly ConfigurationManager<OpenIdConnectConfiguration> Discovery = new(
         Issuer + "/.well-known/openid-configuration",
         new OpenIdConnectConfigurationRetriever(),
-        new HttpDocumentRetriever { RequireHttps = true });
+        // Telegram answers a non-browser client with `content-encoding: gzip` whether it asked or not (measured 2026-12-05 with a `dotnet`
+        // user agent), and the retriever's default HttpClient does not decompress: the first live run read gzip bytes as JSON (IDX10805).
+        new HttpDocumentRetriever(new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All, CheckCertificateRevocationList = true })) { RequireHttps = true });
 
     internal static void MapTelegramOidcSpike(this WebApplication app)
     {
