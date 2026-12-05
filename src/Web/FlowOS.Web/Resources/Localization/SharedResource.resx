@@ -4337,6 +4337,10 @@ Submitted: {SubmittedAt}</value>
   <data name="MyStudents.NotYet" xml:space="preserve">
     <value>invited · has not been yet</value>
   </data>
+  <data name="Account.Unnamed" xml:space="preserve">
+    <value>No name</value>
+    <comment>#12190: an account with no display name. Never show the sign-in key in its place.</comment>
+  </data>
   <data name="MyStudents.Unnamed" xml:space="preserve">
     <value>No name</value>
   </data>
