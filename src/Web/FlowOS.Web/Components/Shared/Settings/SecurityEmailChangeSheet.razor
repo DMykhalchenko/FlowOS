@@ -13,7 +13,11 @@
    An account WITHOUT a password confirms by a code in SMS to its own confirmed number (owner, 2026-10-23, DEC-378, #8379): the
    same form without the password field, then the code step by the board PhoneChangeCode («Код із SMS», «надіслали на …»,
    dock «Скасувати · Підтвердити»), told by `phase=email-code` on the redirect back. With no confirmed number it has nothing to
-   confirm with: the sheet says so instead of offering a field it would not accept, and «Зберегти» stays off. *@
+   confirm with: the sheet says so instead of offering a field it would not accept, and «Зберегти» stays off.
+   DEC-432 ruling B (#12166) — boards SecurityTelegramKeyEmailAdd → SecurityTelegramKeyEmailCode: a Telegram-keyed account with no password
+   and no confirmed address adds one by a code in a LETTER to the new address. The address step is the field alone, «Надіслати код»; the
+   code step («Код із листа», «надіслали на …», «Надіслати ще раз через 0:45») is told by `phase=email-letter-code`. No «Задати пароль ›»
+   here: the board puts it on the sheet the confirmed address opens (SecurityTelegramKeyEmailAdded). *@
 <FlowSheet OnClose="CloseAsync" Label="@Title">
     <div class="sec">
         <h2 class="sec-title">@Title</h2>
@@ -24,7 +28,25 @@
             <p class="flow-inline-message @(IsError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@Message</p>
         }
 
-        @if (CodeStep)
+        @if (LetterCodeStep)
+        {
+            <form id="@FormId" method="post" action="/account/change-email/confirm" class="sec-form sec-email-letter-code">
+                <p class="sec-why">@Localizer["SecuritySettings.EmailLetterCodeSentTo", LetterEmail ?? string.Empty]</p>
+                <FlowLineField Label="@Localizer["SecuritySettings.PhoneChangeCode"]"
+                               Name="Code" Type="text" inputmode="numeric" Autocomplete="one-time-code" Required="true" />
+            </form>
+            <form id="@ResendFormId" method="post" action="/account/change-email/resend-code" hidden></form>
+            <PhoneCodeResend AvailableAt="@ResendAvailableAt" OnResend="ResendAsync" />
+        }
+        else if (AddsByLetter)
+        {
+            <p class="sec-why">@Localizer["SecuritySettings.EmailAddWhy"]</p>
+            <form id="@FormId" method="post" action="/account/change-email" class="sec-form sec-email-add">
+                <FlowLineField Label="@Localizer["SecuritySettings.EmailField"]" Hint="@Localizer["SecuritySettings.EmailAddCodeHint"]"
+                               Name="Email" Type="email" Autocomplete="email" Required="true" />
+            </form>
+        }
+        else if (CodeStep)
         {
             <form id="@FormId" method="post" action="/account/change-email/confirm" class="sec-form">
                 <p class="sec-why">@Localizer["SecuritySettings.EmailCodeSentTo", MaskedPhone ?? string.Empty]</p>
@@ -75,7 +97,7 @@
         }
 
         @* Board SecurityFull, row variants: the password is reached HERE — «Задати пароль ›» / «Змінити пароль ›» opens PasswordSet. *@
-        @if (!CodeStep)
+        @if (!CodeStep && !LetterCodeStep && !AddsByLetter)
         {
             <button type="button" class="sec-linkrow sec-password-entry" @onclick="OnOpenPassword">
                 <span>@Localizer[HasPassword ? "SecuritySettings.ChangePassword" : "SecuritySettings.PasswordSetTitle"]</span>
@@ -87,6 +109,8 @@
 
 @code {
     private const string FormId = "sec-email-change";
+
+    private const string ResendFormId = "sec-email-resend";
 
     private int _dockToken;
 
@@ -104,6 +128,15 @@
 
     [Parameter] public string? MaskedPhone { get; set; }
 
+    /// <summary>DEC-432 ruling B — a Telegram-keyed account with no password and no confirmed address: the address is added by a code in a letter.</summary>
+    [Parameter] public bool AddsByLetter { get; set; }
+
+    /// <summary>The address the letter code went to, from its sealed display cookie; null when it is gone.</summary>
+    [Parameter] public string? LetterEmail { get; set; }
+
+    /// <summary>When another letter may be asked for.</summary>
+    [Parameter] public DateTimeOffset? ResendAvailableAt { get; set; }
+
     [Parameter] public string? Message { get; set; }
 
     [Parameter] public bool IsError { get; set; }
@@ -114,7 +147,18 @@
 
     private bool CodeStep => !HasPassword && Phase == "email-code";
 
-    private string Title => Localizer[CodeStep ? "SecuritySettings.EmailCodeTitle" : "SecuritySettings.EmailSheetTitle"].Value;
+    // Without the address there is nothing to say «надіслали на …» about: the sheet falls back to its address step.
+    private bool LetterCodeStep => AddsByLetter && Phase == "email-letter-code" && !string.IsNullOrWhiteSpace(LetterEmail);
+
+    private string Title => Localizer[
+        LetterCodeStep ? "SecuritySettings.EmailLetterCodeTitle"
+        : CodeStep ? "SecuritySettings.EmailCodeTitle"
+        : "SecuritySettings.EmailSheetTitle"].Value;
+
+    private string PrimaryLabel => Localizer[
+        CodeStep || LetterCodeStep ? "SecuritySettings.ConfirmPhoneChange"
+        : AddsByLetter ? "SecuritySettings.SendPhoneChangeCode"
+        : "SecuritySettings.Save"].Value;
 
     // Rebuilt on every parameter change: «Зберегти» is on only while an address field is shown (the password one, or the code-sent one
     // of a passwordless account with a confirmed number), and that arrives with the account's data.
@@ -123,8 +167,8 @@
         var keys = new List<DockKey>
         {
             new(Localizer["SecuritySettings.CancelEmailChange"].Value, "close", EventCallback.Factory.Create(this, CloseAsync)),
-            new(Localizer[CodeStep ? "SecuritySettings.ConfirmPhoneChange" : "SecuritySettings.Save"].Value, "check",
-                EventCallback.Factory.Create(this, SubmitAsync), DockKeyKind.Primary, Enabled: HasPassword || CanUseCode),
+            new(PrimaryLabel, "check",
+                EventCallback.Factory.Create(this, SubmitAsync), DockKeyKind.Primary, Enabled: HasPassword || CanUseCode || AddsByLetter),
         };
         var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
         if (_dockToken != 0)
@@ -136,6 +180,8 @@
     private Task CloseAsync() => OnClose.InvokeAsync();
 
     private async Task SubmitAsync() => await Js.InvokeVoidAsync("flowosSubmitForm", FormId);
+
+    private async Task ResendAsync() => await Js.InvokeVoidAsync("flowosSubmitForm", ResendFormId);
 
     public void Dispose()
     {

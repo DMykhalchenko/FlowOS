@@ -26,7 +26,7 @@ public sealed class AccountErrorKeysTests : FlowOSTestContext
     {
         ["CompletePhoneSignup"] = 13,
         ["SignIn"] = 53,
-        ["SecurityOk"] = 4,
+        ["SecurityOk"] = 5,
         ["SecuritySuccess"] = 4,
         ["SecurityError"] = 35,
         ["SecurityInfo"] = 5,
@@ -103,6 +103,7 @@ public sealed class AccountErrorKeysTests : FlowOSTestContext
         { "SecurityOk", "password", "SecuritySettings.Status.PasswordChanged" },
         { "SecurityOk", "phone_number_changed", "SecuritySettings.Status.PhoneNumberChanged" },
         { "SecurityOk", "email", "SecuritySettings.Status.EmailChanged" },
+        { "SecurityOk", "email_added", "SecuritySettings.Status.EmailAdded" },
         { "SecurityOk", "confirmation_sent", "SecuritySettings.Status.ConfirmationSent" },
         { "SecuritySuccess", "unlinked", "SecuritySettings.Status.Unlinked" },
         { "SecuritySuccess", "facebook_unlinked", "SecuritySettings.Status.FacebookUnlinked" },
