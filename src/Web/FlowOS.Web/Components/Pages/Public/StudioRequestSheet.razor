@@ -1,5 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Relationships.Domain.ValueObjects
@@ -10,12 +11,16 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ISessionInterestClient SessionInterest
 @inject StudioTime StudioTime
+@inject IProposeSessionClient Propose
+@inject IReleaseFlagGate ReleaseGate
 
 @* #7415 (boards SpacePropose / DeskSpacePropose, D19-F3, ratified in #10433) — «Запит на заняття» over the space's front
    door, opened from «Запропонувати заняття ›» (`?sheet=propose`), which is drawn only when the viewer already has the space
    «В обраному». The request goes to the TEACHER chosen in «Кому» (PractitionerId); the space is only the hint (StudioHintId).
-   Nobody but the addressee ever reads it (D19-F3). «Що» and «Коли зручно» are not fields of the aggregate: they travel in
-   its note, the window is the next day's morning, the format is SessionFormat.Individual — no domain change (owner, #7415).
+   Nobody but the addressee ever reads it (D19-F3). «Що» is not a field of the aggregate: it travels in its note, the format is
+   SessionFormat.Individual (owner, #7415). Behind Release.Relationships.Seek «Коли» is days and part of day with no date (D52-X63l)
+   and the optional words to the teacher join the note (D52-X63n); with the flag off «Коли» is free text in the note and the window
+   is the next day's morning.
    The button reads «Надіслати», not «Надіслати Марії»: a name is never declined (D52-E5) and «Кому» names the teacher. *@
 
 <StudioSheetFrame Id="propose" Open="Open" Home="Home" Slug="@Slug" Title="@Localizer["SessionRequest.Title"]" Short="true" Centered="true">
@@ -43,7 +48,28 @@
                           Options="_whomOptions" Clearable="false" @bind-Value="_whom" />
         }
         <FlowLineField Name="request-what" Label="@Localizer["SessionRequest.What"]" MaxLength="80" @bind-Value="_what" />
-        <FlowLineField Name="request-when" Label="@Localizer["SessionRequest.When"]" MaxLength="120" @bind-Value="_when" />
+        @if (Dateless)
+        {
+            <div class="srs-format-label">@Localizer["SessionRequest.When"]</div>
+            <div class="srs-chips" role="group" aria-label="@Localizer["Seek.Days"]">
+                @foreach (var day in SeekFormState.Week)
+                {
+                    <button type="button" class="srs-chip" aria-pressed="@(_days.HasFlag(day) ? "true" : "false")"
+                            @onclick="() => _days ^= day">@Localizer[$"Seek.Day.{day}"]</button>
+                }
+            </div>
+            <div class="srs-chips" role="group" aria-label="@Localizer["Seek.Parts"]">
+                @foreach (var part in SeekFormState.DayParts)
+                {
+                    <button type="button" class="srs-chip" aria-pressed="@(_parts.HasFlag(part) ? "true" : "false")"
+                            @onclick="() => _parts ^= part">@Localizer[$"Seek.Part.{part}"]</button>
+                }
+            </div>
+        }
+        else
+        {
+            <FlowLineField Name="request-when" Label="@Localizer["SessionRequest.When"]" MaxLength="120" @bind-Value="_when" />
+        }
 
         <div class="srs-format-label" id="srs-format-label">@Localizer["SessionRequest.Format"]</div>
         <div class="srs-format" role="radiogroup" aria-labelledby="srs-format-label">
@@ -53,6 +79,11 @@
                         @onclick="() => _format = option">@Localizer[$"SessionRequest.Format.{option}"]</button>
             }
         </div>
+
+        @if (Dateless)
+        {
+            <FlowTextarea Name="request-note" Label="@Localizer["SessionRequest.Note"]" Rows="2" maxlength="200" @bind-Value="_words" />
+        }
 
         @if (_error is not null)
         {
@@ -74,6 +105,11 @@
     private Guid _whom;
     private string? _what;
     private string? _when;
+    private string? _words;
+    private SeekDays _days;
+    private PartsOfDay _parts;
+
+    private bool Dateless => ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeek);
     private SessionRequestFormat _format = SessionRequestFormat.Hall;
     private bool _busy;
     private bool _sent;
@@ -83,7 +119,8 @@
 
     private string WhomName => Recipients.FirstOrDefault(r => r.ActorId == _whom)?.Name ?? string.Empty;
 
-    private bool CanSend => ViewerId is not null && Recipients.Any(r => r.ActorId == _whom) && !string.IsNullOrWhiteSpace(_what);
+    private bool CanSend => ViewerId is not null && Recipients.Any(r => r.ActorId == _whom) && !string.IsNullOrWhiteSpace(_what)
+        && (!Dateless || (_days != SeekDays.None && _parts != PartsOfDay.None));
 
     protected override void OnParametersSet()
     {
@@ -101,10 +138,19 @@
         _error = null;
         try
         {
-            var window = SessionRequestComposer.Window(StudioTime);
-            var note = SessionRequestComposer.Note(_what, _when, Localizer[$"SessionRequest.Format.{_format}"].Value);
+            var format = Localizer[$"SessionRequest.Format.{_format}"].Value;
             TenantId? hint = Home.TenantId is { } tenant ? new TenantId(tenant) : null;
-            await SessionInterest.RequestAsync(viewer, new PlatformActorId(_whom), window, SessionFormat.Individual, note, hint, null, CancellationToken.None);
+            if (Dateless)
+            {
+                var when = new SeekWhen(_days, _parts, Time: null);
+                await Propose.SendToTeacherAsync(viewer, new PlatformActorId(_whom), when, SessionFormat.Individual, null, hint,
+                    SessionRequestComposer.Note(_what, format, _words ?? string.Empty), CancellationToken.None);
+            }
+            else
+            {
+                var note = SessionRequestComposer.Note(_what, _when, format);
+                await SessionInterest.RequestAsync(viewer, new PlatformActorId(_whom), SessionRequestComposer.Window(StudioTime), SessionFormat.Individual, note, hint, null, CancellationToken.None);
+            }
             _sent = true;
         }
         catch (InvalidOperationException ex)

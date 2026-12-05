@@ -2741,15 +2741,6 @@
   <data name="Calendar.FindClass" xml:space="preserve">
     <value>Знайти заняття</value>
   </data>
-  <data name="Calendar.Propose" xml:space="preserve">
-    <value>Запропонувати заняття</value>
-  </data>
-  <data name="Calendar.ProposePractitioner" xml:space="preserve">
-    <value>Викладач</value>
-  </data>
-  <data name="Calendar.ProposeNoFollowed" xml:space="preserve">
-    <value>Спершу додайте викладача в обране — тоді зможете запропонувати йому час.</value>
-  </data>
   <data name="TenantUnavailable.PageTitle" xml:space="preserve">
     <value>Сторінка недоступна</value>
   </data>
@@ -9910,6 +9901,9 @@
   </data>
   <data name="Propose.Where" xml:space="preserve">
     <value>Де · підказка</value>
+  </data>
+  <data name="SessionRequest.Note" xml:space="preserve">
+    <value>Кілька слів викладачу · необовʼязково</value>
   </data>
   <data name="Propose.Day" xml:space="preserve">
     <value>День</value>
