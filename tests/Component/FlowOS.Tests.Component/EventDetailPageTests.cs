@@ -8777,6 +8777,75 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-hero"));                       // the teacher is not the head any more
     }
 
+    // D52-E16 (#11587, board EventStudentUnpaid) — a booking that still owes payment has the head of its own board: «Ви записані · через …», the title, one line
+    // «пт, 16 жовтня · 19:00–20:00» and no time block, at both widths; the paid sheet keeps EventStudentBooked's head (the test above).
+    [Fact]
+    public void BookedStudentWhoOwes_HasTheUnpaidHead_NotThePaidOnesTimeBlock()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія Бондар", null, 12, 9, "BookingOpen", null, 30000,
+                CancellationWindow: TimeSpan.FromHours(4)),
+            myBooking: Guid.NewGuid(),
+            paymentState: new BookingPaymentState(BookingPayFlow.Choice, 30000, CanPay: true, HasOutstandingDebt: true,
+                Mark: BookingPaymentMark.AwaitingPayment, PayByUtc: Upcoming.AddDays(-1)));
+        UseTransfer([]);
+
+        var cut = RenderAsStudent(id);
+
+        var head = cut.WaitForElement("[data-testid='ev-booked-head']");
+        Assert.Contains("ev-bhead--unpaid", head.ClassName);
+        Assert.StartsWith("You're booked · in ", head.QuerySelector("[data-testid='ev-unpaid-eyebrow']")!.TextContent.Trim());
+        Assert.Equal("Вечірня віньяса", head.QuerySelector("h1")!.TextContent.Trim());
+        Assert.Matches(@"^\S+, \d{1,2} \S+ · \d\d:\d\d–\d\d:\d\d$", head.QuerySelector("[data-testid='ev-unpaid-when']")!.TextContent.Trim());
+        Assert.Empty(head.QuerySelectorAll(".ev-btime"));                 // the big range and count belong to the paid sheet
+        Assert.Empty(head.QuerySelectorAll(".ev-bhead-date"));            // the day is already in the one line
+        Assert.Empty(head.QuerySelectorAll(".ev-bhead-sub--phone, .ev-bhead-sub--desk"));
+        Assert.NotEmpty(cut.FindAll("[data-testid=ev-unpaid-banner]"));   // the pay block follows the head
+    }
+
+    // D52-E16 — one body, paid and unpaid alike: Де · Що взяти · Веде · Хто ще · Скасувати, the cancel terms last.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheBookedBody_ReadsWhereBringLeadsOthersThenCancel_PaidOrNot(bool owes)
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія Бондар", Guid.NewGuid(), 12, 9, "BookingOpen", null, 30000,
+                CancellationWindow: TimeSpan.FromHours(4), StreetAddress: "Сагайдачного, 12", AddressLocality: "Київ", WhatToBring: "килимок, вода"),
+            myBooking: Guid.NewGuid(),
+            paymentState: owes
+                ? new BookingPaymentState(BookingPayFlow.Choice, 30000, CanPay: true, HasOutstandingDebt: true, Mark: BookingPaymentMark.AwaitingPayment, PayByUtc: Upcoming.AddDays(-1))
+                : new BookingPaymentState(BookingPayFlow.Choice, 30000, CanPay: false, HasOutstandingDebt: false, Mark: BookingPaymentMark.Paid));
+        UseTransfer([]);
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='ev-booked-facts']")));
+        var labels = cut.FindAll("[data-testid='ev-booked-facts'] > .ev-bfact > .ev-bfact-label").Select(l => l.TextContent.Trim()).ToList();
+        Assert.Equal(["Where", "What to bring", "Leads", "Who else", "Cancel"], labels);
+    }
+
+    // D52-E16 — the keys per state: paid «Зберегти як · Перенести · Скасувати запис»; not paid «Скасувати запис · Перенести · Оплатити», no «Зберегти як» before payment.
+    [Theory]
+    [InlineData(false, new[] { "Save as", "Reschedule", "Cancel booking" })]
+    [InlineData(true, new[] { "Cancel booking", "Reschedule", "Pay" })]
+    public void TheBookedDock_FollowsThePaymentState(bool owes, string[] expected)
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія Бондар", null, 12, 9, "BookingOpen", null, 30000,
+                CancellationWindow: TimeSpan.FromHours(4)),
+            myBooking: Guid.NewGuid(),
+            paymentState: owes
+                ? new BookingPaymentState(BookingPayFlow.Choice, 30000, CanPay: true, HasOutstandingDebt: true, Mark: BookingPaymentMark.AwaitingPayment, PayByUtc: Upcoming.AddDays(-1))
+                : new BookingPaymentState(BookingPayFlow.Choice, 30000, CanPay: false, HasOutstandingDebt: false, Mark: BookingPaymentMark.Paid));
+        UseTransfer([]);
+
+        var cut = RenderAsStudent(id);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Equal(expected, dock.AllKeys().Select(k => k.Label).ToArray()));
+    }
+
     // D52-E9 (#8301): a class that is today has no date line, and the desktop's one line keeps «сьогодні» before the time; the «Зберегти як» key wears the board's wallet glyph.
     [Fact]
     public void BookedClass_Today_HasNoDateLine_AndTheDeskLineSaysToday_AndSaveAsIsAWallet()

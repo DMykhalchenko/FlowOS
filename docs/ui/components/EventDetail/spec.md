@@ -611,6 +611,11 @@ Owner ruling, 2026-10-02. The host's two bulk actions are named for what they cr
 
 **The booked student's head, D52-E9 (#8301).** When the class is not today, the date in words («понеділок, 9 листопада») stands under the time on both widths (`.ev-bhead-date`); the desktop panel's one line keeps «сьогодні» for a class that is today and otherwise carries the time only, never the day. The «Зберегти як» key wears the wallet glyph (`wallet`), as the boards `EventStudentBooked` / `DeskEventStudentBooked` draw it. The row «Перенести на інше заняття» stays for a paid booking too (owner, 2026-11-08).
 
+
+**One body of the booked student, D52-E16 (#11587).** Paid and unpaid read the same rows in one order: Де · Що взяти (when the class has one) · Веде · Хто ще · Скасувати; the cancel terms are the last row. Only the head, the pay block and the keys follow the payment state:
+- **Paid** (`EventStudentBooked`, `DeskEventStudentBooked`): the head above (title, «Записано · учитель · простір», the time range with the count to it); keys «Зберегти як · Перенести · Скасувати запис».
+- **Not paid** (`EventStudentUnpaid`): the head «Ви записані · через 2 дні», the title with its state dot, one line «пт, 16 жовтня · 19:00–20:00», no time block, on both widths (there is no desk board of the unpaid sheet, so the phone's head is kept at 1440); then the pay block «Оплатіть до …»; keys «Скасувати запис · Перенести · Оплатити», no «Зберегти як» before payment.
+- `BookedSheet` is the source only of its variants (Alarm, Late, Later, Power, SaveAs, Wallet); the body and the keys follow `EventStudentBooked`.
 ## The planned outage line (#10379 layer 3, DEC-409; boards `BookedSheetPower`, `SlotPower`)
 
 **Information only: no status, no rule, no key, no notification.** Behind `Release.Integrations.PowerSchedule` (default off).
