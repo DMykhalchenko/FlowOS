@@ -145,6 +145,9 @@ public static class NotificationTaxonomy
         // #6796 — the practitioner accepted your session request. News about something you asked for, with no
         // deadline and nothing lost by muting it (the answer is in your own «Інтерес» list either way), so
         // Operational at Normal urgency — the same classification as the request it answers, directly above.
+        // D52-X63q — a class matching your own «Шукаю» request: news you asked for, mutable.
+        ["seek.match"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         ["interest.acknowledged"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #6777 — a student recommends a studio to you (or a practitioner to your studio). A third party's
@@ -293,6 +296,10 @@ public static class NotificationTaxonomy
     public static IReadOnlyCollection<string> RegisteredKeys { get; } = Catalog.Keys.ToArray();
 
     public static bool IsRegistered(string templateKey) => Catalog.ContainsKey(templateKey);
+
+    // D52-X63r (owner 05.12) — the one exception to DEC-336: the «Шукаю» match e-mail is on until the person switches the row
+    // «Заняття, які ви шукали» off; the person asked for exactly this letter by leaving the request.
+    public static bool IsEmailOnByDefault(string templateKey) => templateKey is "seek.match";
 
     // Every key resolves: a registered key to its explicit classification, any other to the safe
     // Operational/Normal default.

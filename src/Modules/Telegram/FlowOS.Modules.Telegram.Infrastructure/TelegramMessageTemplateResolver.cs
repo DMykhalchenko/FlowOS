@@ -11,6 +11,7 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
     private static readonly Dictionary<string, string[]> RequiredParameters = new(StringComparer.Ordinal)
     {
         [TelegramTemplateKeys.BookingHostNotified] = ["Name", "ClassName"],
+        [TelegramTemplateKeys.SeekMatch] = ["ClassName", "When"],
         [TelegramTemplateKeys.BookingHostCancelled] = ["Name", "ClassName"],
         [TelegramTemplateKeys.BookingHostSeatReleased] = ["Name", "ClassName"],
         [TelegramTemplateKeys.BookingParticipantCancelled] = ["ClassName"],
@@ -210,6 +211,12 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["en"] = "A payment in your studio is owed back to the person who paid it. See the details in FlowOS.",
             ["uk"] = "Потрібно повернути оплату платникові. Деталі — у FlowOS.",
             ["uk-UA"] = "Потрібно повернути оплату платникові. Деталі — у FlowOS.",
+        },
+        [TelegramTemplateKeys.SeekMatch] = new()
+        {
+            ["en"] = "A class you were looking for has appeared.",
+            ["uk"] = "Зʼявилось заняття, яке ви шукали.",
+            ["uk-UA"] = "Зʼявилось заняття, яке ви шукали.",
         },
         [TelegramTemplateKeys.WaitlistPromoted] = new()
         {

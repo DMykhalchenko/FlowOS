@@ -101,6 +101,8 @@ internal static class EmailLetterMoodMap
         // #6233 — a student asks for a session at a time; the letter's point is the CTA back to answer it,
         // so ВІКНО for the same reason the lease offer directly above is.
         [SessionInterestRequestedNotificationHandler.TemplateKey] = EmailLetterMood.Window,
+        // D52-X63q — a class that appeared; the letter's point is «Записатися».
+        [SeekMatchNotificationHandler.TemplateKey] = EmailLetterMood.Window,
         // #6796 — the answer to that request; the letter's point is the CTA back to the session it leads to, so ВІКНО.
         [SessionInterestAcknowledgedNotificationHandler.TemplateKey] = EmailLetterMood.Window,
         // #6777 — a suggestion to consider a collaboration; the letter's point is the CTA back to act on it, so
@@ -163,6 +165,14 @@ internal static class EmailLetterMoodMap
     private static readonly Dictionary<string, EmailLetterFact[]> Facts = new(StringComparer.Ordinal)
     {
         ["payment.host_received"] = [new("Price", Kind: EmailLetterFactKind.Numeric), new("Name")],
+
+        // Board SeekMatchEmail: up to three classes as rows of one table.
+        [SeekMatchNotificationHandler.TemplateKey] =
+        [
+            new("SeekClass1"), new("SeekWhen1"), new("SeekWhere1"), new("SeekPlaces1"),
+            new("SeekClass2"), new("SeekWhen2"), new("SeekWhere2"), new("SeekPlaces2"),
+            new("SeekClass3"), new("SeekWhen3"), new("SeekWhere3"), new("SeekPlaces3"),
+        ],
 
         // D42-E1 / K-E1 (DEC-337) — the table of details a participant's letter opens with: what, when, where. Each of these keys' `.Body.Templated` states
         // the same facts in a sentence, which is what a fact block re-presents in a form you can scan. The sum is the `Price` row the shell already draws

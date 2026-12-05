@@ -193,7 +193,7 @@ public sealed class RequestNotificationHandler
         // DEC-336 (#7622) — no explicit choice and the e-mail is not mandatory: it stays off until the person switches it on in «Сповіщення».
         // Before the tenant default on purpose: a studio's default cannot switch on a letter the person never asked for. A daily digest is
         // an explicit choice about e-mail and is kept — that person asked for the letter, batched.
-        if (classification.IsOffByDefaultOn(command.Channel))
+        if (classification.IsOffByDefaultOn(command.Channel) && !NotificationTaxonomy.IsEmailOnByDefault(command.TemplateKey))
         {
             if (!recipient.IsActor || !DigestPolicy.IsEligible(classification))
                 return false;

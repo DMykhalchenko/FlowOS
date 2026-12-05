@@ -41,6 +41,7 @@ public static class TelegramTemplateKeys
     // #6553 — the participant's own half of BookingCancelled: told when someone ELSE (a studio or a
     // venue-less event's teacher) cancels a booking that was theirs. Distinct from BookingCancelled below,
     // which is the CLIENT's own confirmation that THEIR OWN cancellation went through.
+    public const string SeekMatch = "seek.match";
     public const string BookingParticipantCancelled = "telegram.booking.participant_cancelled";
     // #7902 — told to everyone booked into a class that was moved from a hall to online.
     public const string ClassMovedOnline = "telegram.booking.class_moved_online";
