@@ -486,6 +486,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
 
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.Equal("someone@studio.test", RowDetail(cut, "E-mail and password")));
+        Assert.Empty(cut.FindAll(".sec-email-nopassword"));
         Assert.Empty(cut.FindAll("input[name='Email']"));
 
         cut.Find(".sec-email-toggle").Click();
@@ -634,7 +635,13 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         WireUp(user, [], userStore: new NoPasswordUserStore());
 
         var cut = RenderBody();
-        cut.WaitForAssertion(() => Assert.Equal("tg-added@flowos.test · no password set", RowDetail(cut, "E-mail and password")));
+        // Two lines (owner 05.12, layer 6): the address alone, so a long one ends in «…», and the note under it.
+        cut.WaitForAssertion(() =>
+        {
+            var detail = Row(cut, "E-mail and password").QuerySelector(".asr-detail")!;
+            Assert.Equal("tg-added@flowos.test", detail.QuerySelector(".sec-email-address")!.TextContent.Trim());
+            Assert.Equal("no password set", detail.QuerySelector(".sec-email-nopassword")!.TextContent.Trim());
+        });
         cut.Find(".sec-email-toggle").Click();
 
         cut.WaitForAssertion(() =>
@@ -780,9 +787,10 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     }
 
     private static string RowDetail(IRenderedComponent<SecuritySettingsBody> cut, string title) =>
-        cut.FindAll(".sec-methods .asr")
-            .First(r => r.QuerySelector(".asr-title")!.TextContent.Trim() == title)
-            .QuerySelector(".asr-detail")!.TextContent.Trim();
+        Row(cut, title).QuerySelector(".asr-detail")!.TextContent.Trim();
+
+    private static AngleSharp.Dom.IElement Row(IRenderedComponent<SecuritySettingsBody> cut, string title) =>
+        cut.FindAll(".sec-methods .asr").First(r => r.QuerySelector(".asr-title")!.TextContent.Trim() == title);
 
     private sealed class AvailablePhoneVerificationClient(bool hasActiveBinding = false, string? refuseDisconnectWith = null)
         : FlowOS.Web.Telegram.IPlatformTelegramVerificationClient

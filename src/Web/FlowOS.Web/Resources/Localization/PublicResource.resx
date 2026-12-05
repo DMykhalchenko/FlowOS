@@ -6634,8 +6634,8 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="SecuritySettings.EmailLetterCodeSentTo" xml:space="preserve">
     <value>sent to {0}</value>
   </data>
-  <data name="SecuritySettings.EmailPasswordNotSet" xml:space="preserve">
-    <value>{0} · no password set</value>
+  <data name="SecuritySettings.PasswordNotSet" xml:space="preserve">
+    <value>no password set</value>
   </data>
   <data name="Email.EmailAddCode.Subject" xml:space="preserve">
     <value>Your FlowOS email confirmation code</value>
