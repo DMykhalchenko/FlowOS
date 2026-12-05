@@ -655,5 +655,6 @@ public static class DomainErrorFields
         // #7340 — a plan limit is a state refusal about the whole action («you have reached the limit»), not about one input.
         [DomainErrorCodes.Platform.QuotaExceededRentableHalls] = Names.General,
         [DomainErrorCodes.Platform.QuotaExceededOnlineClasses] = Names.General,
+        [DomainErrorCodes.Platform.QuotaExceededOnlinePayments] = Names.General,
     };
 }
