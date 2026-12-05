@@ -7,7 +7,9 @@ using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Infrastructure.Email;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Privacy;
 using FlowOS.Web.Notifications;
 using FlowOS.Web.Notifications.Letter;
 using Microsoft.AspNetCore.Identity;
@@ -86,6 +88,33 @@ public sealed class AccountEmailTests
         Assert.Equal("typed@example.com", sender.Last?.To);
     }
 
+    // #12191 — the personal-data export, for every kind of account: the letter with the link goes only to a confirmed
+    // address, and the person can take the file in the app whatever their key (the in-app card is what delivers it).
+    [Theory]
+    [InlineData("email-key", true)]
+    [InlineData("phone-key-confirmed-address", true)]
+    [InlineData("phone-key-unconfirmed-address", false)]
+    [InlineData("telegram-key-unconfirmed-address", false)]
+    [InlineData("no-address", false)]
+    public async Task TheExport_IsMailedOnlyToAConfirmedAddress_AndTakenInTheAppByEveryKind(string kind, bool mailed)
+    {
+        var account = Account(kind);
+        var letter = ARequest(account.Id, captured: null, PrivacyNotificationTemplateKeys.ExportReady);
+
+        var sender = await RunAsync(letter, account);
+
+        Assert.Equal(mailed ? 1 : 0, sender.Sent);
+        Assert.Equal(mailed ? NotificationDeliveryStatus.Sent : NotificationDeliveryStatus.Undeliverable, letter.Status);
+
+        var built = new DateTimeOffset(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
+        var package = DataExportPackage.Begin(new PlatformActorId(account.Id), PrivacyRequestId.New(), built);
+        package.Build("privacy-exports/test/package.zip", DataExportDeliveryLink.Issue("export-token-for-tests-only", built), built);
+
+        package.TakeInApp(new PlatformActorId(account.Id), built.AddHours(1));
+
+        Assert.Equal(DataExportPackageStatus.Delivered, package.Status);
+    }
+
     private static FlowOSUser Account(string kind)
     {
         switch (kind)
@@ -114,11 +143,11 @@ public sealed class AccountEmailTests
         return users;
     }
 
-    private static NotificationRequest ARequest(Guid actor, string? captured)
+    private static NotificationRequest ARequest(Guid actor, string? captured, string templateKey = "attendance.class.closed")
     {
         var parameters = captured is null ? null : new Dictionary<string, string> { [NotificationParameterKeys.RecipientAddress] = captured };
         return NotificationRequest.Create(
-            TenantId.New(), NotificationChannel.Email, "attendance.class.closed", $"actor:{actor}", $"corr-{Guid.NewGuid():N}",
+            TenantId.New(), NotificationChannel.Email, templateKey, $"actor:{actor}", $"corr-{Guid.NewGuid():N}",
             channelConfigured: true, duplicateRequest: false, parameters: parameters);
     }
 

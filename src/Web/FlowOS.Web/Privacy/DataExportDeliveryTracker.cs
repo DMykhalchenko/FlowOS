@@ -20,9 +20,10 @@ namespace FlowOS.Web.Privacy;
 /// enqueues one, and completing the privacy request on an enqueue would discharge a GDPR obligation
 /// against a message that never went out.</para>
 ///
-/// <para><b>The email leg is the verdict, and nothing else could be.</b> An in-app notification is marked
+/// <para><b>The email leg is the only verdict this tracker can see.</b> An in-app notification is marked
 /// Sent inside <c>Create()</c> rather than through <c>MarkSent</c>, so it raises no <c>NotificationSent</c>
-/// at all: the only channel that reports what a transport did is the one that has a transport.</para>
+/// at all: its row is the accepted message, and <see cref="BeginDataExportPackageAssemblyHandler"/> records that
+/// delivery itself when it writes the card (#12191). An e-mail verdict arriving after it is a no-op either way.</para>
 ///
 /// <para>The notification is read back rather than trusted from the event, because the event carries no
 /// template key: every notification in the platform raises these two, and a tracker that did not ask would

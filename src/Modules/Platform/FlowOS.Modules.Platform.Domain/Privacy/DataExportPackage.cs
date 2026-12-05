@@ -160,6 +160,30 @@ public sealed class DataExportPackage : IPlatformOwned, IHasDomainEvents
         _domainEvents.Add(new DataExportLinkConsumed(ActorId, Id, PrivacyRequestId, consumed.UseCount, now));
     }
 
+    /// <summary>The person who asked takes the file in the app, signed in (#12191).</summary>
+    /// <remarks>
+    /// <para>The app is a channel every account has, whatever its key; e-mail is the extra one. The package is
+    /// normally Delivered already — the in-app card that announces it is the accepted message (#4539: sent, not
+    /// opened). A download is never what completes the request; it records a delivery only where none was
+    /// recorded, through the same idempotent <see cref="RecordDelivered"/>, so a package whose card could not be
+    /// recorded is still closed by its owner taking it.</para>
+    ///
+    /// <para>No token and no use budget: the caller is authenticated, and the budget exists to bound a
+    /// link that may have leaked. The window is still the link's, so an archive the collector is entitled
+    /// to remove is never served. A package that failed while its archive still stands can be taken: a
+    /// late delivery supersedes the failure, as it does in <see cref="RecordDelivered"/>.</para>
+    ///
+    /// <para>Anyone but the actor gets the same <c>privacy.export_link_invalid</c> as a wrong token, so the
+    /// endpoint answers a stranger's guess and a stale package alike with one flat 404.</para>
+    /// </remarks>
+    public void TakeInApp(PlatformActorId caller, DateTimeOffset now)
+    {
+        if (caller != ActorId || ArtifactRef is null || DeliveryLink is not { } link || link.IsExpired(now))
+            throw new InvalidOperationException("privacy.export_link_invalid");
+
+        RecordDelivered(now);
+    }
+
     /// <summary>Assembly or delivery did not work, and the request goes back to a human.</summary>
     /// <remarks>
     /// <para>Reachable from <see cref="DataExportPackageStatus.Built"/> as well as from

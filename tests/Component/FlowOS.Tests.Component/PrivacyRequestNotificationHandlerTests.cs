@@ -291,8 +291,8 @@ public sealed class PrivacyRequestNotificationHandlerTests
 
         // The operator's note is an internal audit record in working shorthand (#3860). The message the
         // person reads is the localized template and nothing else, so the request must carry no parameters
-        // at all — which is what makes the reason structurally unable to reach them.
-        Assert.All(attempted, a => Assert.Equal(string.Empty, a.ParameterValues));
+        // at all — which is what makes the reason structurally unable to reach them. The in-app card only knows where it opens.
+        EmailBareInAppOpensPrivacy(attempted);
     }
 
     [Fact]
@@ -400,7 +400,7 @@ public sealed class PrivacyRequestNotificationHandlerTests
             ACompletedMessage(Guid.NewGuid(), Guid.NewGuid(), requestType), CancellationToken.None);
 
         Assert.NotEmpty(attempted);
-        Assert.All(attempted, a => Assert.Equal(string.Empty, a.ParameterValues));
+        EmailBareInAppOpensPrivacy(attempted);
     }
 
     [Fact]
@@ -415,7 +415,7 @@ public sealed class PrivacyRequestNotificationHandlerTests
             ARejectedMessage(Guid.NewGuid(), Guid.NewGuid(), PrivacyRequestType.AccountDeletion, "no"), CancellationToken.None);
 
         Assert.NotEmpty(attempted);
-        Assert.All(attempted, a => Assert.Equal(string.Empty, a.ParameterValues));
+        EmailBareInAppOpensPrivacy(attempted);
     }
 
     [Fact]
@@ -450,9 +450,18 @@ public sealed class PrivacyRequestNotificationHandlerTests
                 ACompletedMessage(Guid.NewGuid(), Guid.NewGuid(), requestType), CancellationToken.None);
         }
 
-        Assert.All(
-            attempted.Where(a => a.Channel == NotificationChannel.InApp),
-            a => Assert.Equal(string.Empty, a.ParameterValues));
+        // The completed export's card opens «Приватність» (#12191); the completed deletion's opens nothing, the account is gone.
+        var cards = attempted.Where(a => a.Channel == NotificationChannel.InApp).ToList();
+        Assert.Equal(2, cards.Count);
+        Assert.All(cards, a => Assert.DoesNotContain("olena", a.ParameterValues, StringComparison.Ordinal));
+        Assert.Equal(string.Empty, Assert.Single(cards, a => a.TemplateKey == PrivacyNotificationTemplateKeys.DeletionCompleted).ParameterValues);
+        Assert.Equal("/settings?active=privacy", Assert.Single(cards, a => a.TemplateKey == PrivacyNotificationTemplateKeys.ExportCompleted).ParameterValues);
+    }
+
+    // #12191 — an in-app privacy card opens «Приватність» and carries nothing else; the e-mail row carries no route.
+    private static void EmailBareInAppOpensPrivacy(IEnumerable<Attempt> attempted)
+    {
+        Assert.All(attempted, a => Assert.Equal(a.Channel == NotificationChannel.InApp ? "/settings?active=privacy" : string.Empty, a.ParameterValues));
     }
 
     [Fact]
