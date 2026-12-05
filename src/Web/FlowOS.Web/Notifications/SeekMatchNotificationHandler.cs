@@ -10,6 +10,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.Events;
 using FlowOS.Modules.Telegram.Application;
@@ -110,7 +111,9 @@ internal sealed class SeekMatchNotificationHandler(
         var answered = await services.GetRequiredService<ISessionInterestRequestRepository>().FindAsync(FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId.From(told[0].Request.Value), cancellationToken).ConfigureAwait(false);
         if (answered is not null)
         {
-            parameters["ValidUntil"] = answered.ExpiresAtUtc.ToString("d MMMM", CultureInfo.CurrentUICulture);
+            // The request belongs to no space, so its last day is read on the platform's default clock, not on UTC's.
+            var zone = TimeZoneInfo.TryFindSystemTimeZoneById(Tenant.DefaultTimeZoneId, out var local) ? local : TimeZoneInfo.Utc;
+            parameters["ValidUntil"] = TimeZoneInfo.ConvertTime(answered.ExpiresAtUtc, zone).ToString("d MMMM", CultureInfo.CurrentUICulture);
             if (answered.Discipline is { } discipline)
                 parameters["Searched"] = DisciplineDisplayName
                     .Resolve(discipline, services.GetRequiredService<IDisciplineTaxonomyReader>().GetAll())
