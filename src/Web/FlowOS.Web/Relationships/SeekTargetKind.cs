@@ -6,4 +6,5 @@ internal enum SeekTargetKind
 {
     Space = 1,
     Teacher = 2,
+    General = 3
 }
