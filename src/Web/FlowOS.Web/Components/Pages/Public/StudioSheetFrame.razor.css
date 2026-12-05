@@ -72,6 +72,21 @@
     inset: 40px 0 0;
 }
 
+/* A plain head is not a box of its own: every other sheet lays out as before. */
+.shs-head {
+    display: contents;
+}
+
+.shs-head--pinned {
+    display: block;
+    position: sticky;
+    top: -10px;
+    z-index: 2;
+    margin-top: -10px;
+    padding: 10px 0 12px;
+    background: var(--sticky-face, var(--sheet-top));
+}
+
 .shs-handle {
     width: 40px;
     height: 4px;
