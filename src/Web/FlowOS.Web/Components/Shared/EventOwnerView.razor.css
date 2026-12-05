@@ -402,3 +402,211 @@
 }
 
 .eov-power span { flex: 1 1 0; min-width: 0; }
+
+/* #12188 layer 3 (boards EventStudentActions, EventStudentActionsPhoneHidden, EventDesk; D52-X65) — a booked row the host can act on. At 390 the face and the name are one key that
+   opens the sheet; at 1440 the row ends in «Написати» and «⋯», and «⋯» opens the same actions as a menu under the row. */
+.eov-row--acts {
+    position: relative;
+}
+
+.eov-row-open {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 56px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.eov-row-open:focus-visible,
+.eov-write-key:focus-visible,
+.eov-more-key:focus-visible,
+.eov-act:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.eov-keys {
+    display: none;
+}
+
+.eov-acts-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 0 6px;
+}
+
+.eov-acts-who {
+    flex: 1;
+    min-width: 0;
+}
+
+.eov-acts-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font: 600 24px/1.15 var(--display);
+    color: var(--sumi);
+}
+
+.eov-acts-line {
+    display: block;
+    font: 13px/1.35 var(--sans);
+    color: var(--sumi-2);
+}
+
+.eov-act {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 58px;
+    padding: 0;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    background: none;
+    color: var(--sumi);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.eov-act-ic {
+    display: flex;
+    flex: 0 0 40px;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background: var(--paper-2);
+}
+
+.eov-act-tx {
+    flex: 1;
+    min-width: 0;
+}
+
+.eov-act-t {
+    display: block;
+    font: 600 16px/1.25 var(--sans);
+}
+
+.eov-act-s {
+    display: block;
+    font: 12.5px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
+.eov-act--off {
+    cursor: default;
+}
+
+.eov-act--off .eov-act-t {
+    color: var(--sumi-2);
+}
+
+.eov-act--danger .eov-act-ic,
+.eov-act--danger .eov-act-t {
+    color: var(--rose-ink);
+}
+
+.eov-act:disabled {
+    cursor: default;
+}
+
+.eov-menu-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+}
+
+@media (min-width: 1024px) {
+    /* The desk row opens by «⋯»; the name is not a second door to a sheet there. */
+    .eov-row-open {
+        pointer-events: none;
+    }
+
+    .eov-keys {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .eov-write-key {
+        min-height: 44px;
+        padding: 0 4px;
+        border: none;
+        background: none;
+        color: var(--take-ink);
+        font: 700 13px/1.2 var(--sans);
+        cursor: pointer;
+    }
+
+    .eov-more-key {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 1px solid var(--line-1);
+        border-radius: 14px;
+        background: none;
+        color: var(--sumi-2);
+        cursor: pointer;
+    }
+
+    .eov-acts--menu {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        z-index: 3;
+        width: 300px;
+        padding: 6px;
+        border: 1px solid var(--line-1);
+        border-radius: 16px;
+        background: var(--paper-1);
+        box-shadow: 10px 14px 34px color-mix(in srgb, var(--sumi) 20%, transparent);   /* K6d: down-right */
+    }
+
+    .eov-acts--menu .eov-act {
+        min-height: 44px;
+        padding: 0 12px;
+        border-bottom: none;
+        border-radius: 10px;
+    }
+
+    .eov-acts--menu .eov-act:active {
+        background: var(--paper-2);
+    }
+
+    .eov-acts--menu .eov-act-ic {
+        display: none;
+    }
+
+    .eov-acts--menu .eov-act-t {
+        font-size: 14.5px;
+    }
+
+    .eov-acts--menu .eov-act-s {
+        font-size: 12px;
+    }
+}
+
+@media (min-width: 1024px) and (hover: hover) {
+    .eov-acts--menu .eov-act:hover {
+        background: var(--paper-2);
+    }
+}

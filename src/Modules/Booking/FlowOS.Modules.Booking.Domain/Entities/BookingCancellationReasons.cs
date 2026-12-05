@@ -18,6 +18,10 @@ public static class BookingCancellationReasons
     // so the refund consumer skips it.
     public const string MergeDuplicate = "merge_duplicate";
 
+    // #12188 / D52-X65 item 2 — the space cancelled ONE person's booking from the class's «Записані» row. Nobody on her side chose to leave, so it is window-free and the
+    // payment is returned in full, automatically, as for a cancelled class (D50-S2); a membership seat gets its visit back (no visit is taken); the seat goes to the queue.
+    public const string CancelledBySpace = "cancelled_by_space";
+
     // #8669 — what BookingCancelled carries when the reason is text a person typed: the outbox log is never
     // edited, so the text stays on the booking and in the personal-data projection, and the event says only
     // that someone chose to leave. Consumers already treat an unrecognised code as «a person cancelled».
@@ -25,7 +29,7 @@ public static class BookingCancellationReasons
 
     private static readonly HashSet<string> SystemCodes = new(StringComparer.Ordinal)
     {
-        ClassCancelled, WalkInAdmissionFailed, MovedOnline, LeaderReplaced, MergeDuplicate, Other,
+        ClassCancelled, WalkInAdmissionFailed, MovedOnline, LeaderReplaced, MergeDuplicate, CancelledBySpace, Other,
         "client_request", "reschedule", "host_transfer", "host_added_in_error",
         "payment_expired", "payment_failed", "payment_never_started",
     };

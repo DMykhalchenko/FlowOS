@@ -191,30 +191,21 @@
 
         @foreach (var row in Visible)
         {
-            <div class="eov-row">
-                <span class="eov-face" aria-hidden="true">@Face(row.FaceRef, NameInitials.Of(row.Name))</span>
-                <span class="eov-row-tx eov-row-tx--pad">
-                    <span class="eov-name">
-                        @Named(row.Name)@(IsOwn(row) ? $" ({Localizer["EventOwner.You"].Value})" : string.Empty)
-                        @if (row.Namesake is { } namesake)
-                        {
-                            @* D52-X59/X59a (boards EventOwnerNamesakes, EventOwnerSoloNamesakes, EventDeskNamesakes) — only a name another row repeats: the phone tail, or «номер приховано». *@
-                            <span class="eov-namesake" data-testid="eov-namesake">@(namesake.PhoneTail ?? Localizer["Roster.PhoneHidden"].Value)</span>
-                        }
-                        @if (row.FirstTime)
-                        {
-                            <span class="eov-badge eov-badge--first">@Localizer["EventOwner.First"]</span>
-                        }
-                        @if (row.Payment == BookingPaymentMark.AwaitingPayment || IsUnmarkedOwnSeat(row))
-                        {
-                            <span class="eov-badge eov-badge--owed">@Localizer[IsPartlyPaid(row) ? "EventOwner.PartlyPaid" : "EventOwner.Unpaid"]</span>
-                        }
-                    </span>
-                    @if (!string.IsNullOrWhiteSpace(row.Note))
-                    {
-                        <span class="eov-note">@Localizer["EventOwner.Note", row.Note]</span>
-                    }
-                </span>
+            var acts = HasActions(row);
+            <div class="eov-row@(acts ? " eov-row--acts" : string.Empty)" data-testid="eov-row">
+                @if (acts)
+                {
+                    @* #12188 layer 3 (boards EventStudentActions, EventStudentActionsPhoneHidden; D52-X65) — the host of the space opens a booked row: at 390 a sheet of its actions. *@
+                    <button type="button" class="eov-row-open" aria-haspopup="dialog" aria-expanded="@(_openRow == row.BookingId && !_asMenu ? "true" : "false")" data-testid="eov-row-open" @onclick="() => OpenRowAsync(row, asMenu: false)">
+                        <span class="eov-face" aria-hidden="true">@Face(row.FaceRef, NameInitials.Of(row.Name))</span>
+                        @RowText(row)
+                    </button>
+                }
+                else
+                {
+                    <span class="eov-face" aria-hidden="true">@Face(row.FaceRef, NameInitials.Of(row.Name))</span>
+                    @RowText(row)
+                }
                 @switch (row.Payment)
                 {
                     case BookingPaymentMark.Paid:
@@ -231,6 +222,21 @@
                 @if (ShowsSource)
                 {
                     <span class="eov-src" data-testid="eov-src">@(row.Source is { } source ? Localizer[$"EventOwner.Source.{source}"].Value : string.Empty)</span>
+                }
+                @if (acts)
+                {
+                    @* Board EventDesk — at 1440 the row carries «Написати» and «⋯», which opens the same actions as a menu. *@
+                    <span class="eov-keys">
+                        @if (row.ActorId is { } writeTo)
+                        {
+                            <button type="button" class="eov-write-key" data-testid="eov-write-key" @onclick="() => OnWrite.InvokeAsync(writeTo)">@Localizer["EventOwner.RowActions.Write"]</button>
+                        }
+                        <button type="button" class="eov-more-key" aria-label="@Localizer["EventOwner.RowActions.More"]" aria-haspopup="menu" aria-expanded="@(_openRow == row.BookingId && _asMenu ? "true" : "false")" data-testid="eov-more-key" @onclick="() => OpenRowAsync(row, asMenu: true)"><FlowIcon Name="dots" Size="16" Decorative="true" /></button>
+                    </span>
+                }
+                @if (acts && _openRow == row.BookingId)
+                {
+                    @RowActionsPanel(row)
                 }
             </div>
         }
@@ -272,6 +278,33 @@
 </div>
 
 @code {
+    // The face's neighbour in a booked row: the name with its marks, and the note. Drawn inside the row's open key when the row has actions, bare otherwise.
+    private RenderFragment RowText(ClassRosterRow row) => __builder =>
+    {
+            <span class="eov-row-tx eov-row-tx--pad">
+                <span class="eov-name">
+                    @Named(row.Name)@(IsOwn(row) ? $" ({Localizer["EventOwner.You"].Value})" : string.Empty)
+                    @if (row.Namesake is { } namesake)
+                    {
+                        @* D52-X59/X59a (boards EventOwnerNamesakes, EventOwnerSoloNamesakes, EventDeskNamesakes) — only a name another row repeats: the phone tail, or «номер приховано». *@
+                        <span class="eov-namesake" data-testid="eov-namesake">@(namesake.PhoneTail ?? Localizer["Roster.PhoneHidden"].Value)</span>
+                    }
+                    @if (row.FirstTime)
+                    {
+                        <span class="eov-badge eov-badge--first">@Localizer["EventOwner.First"]</span>
+                    }
+                    @if (row.Payment == BookingPaymentMark.AwaitingPayment || IsUnmarkedOwnSeat(row))
+                    {
+                        <span class="eov-badge eov-badge--owed">@Localizer[IsPartlyPaid(row) ? "EventOwner.PartlyPaid" : "EventOwner.Unpaid"]</span>
+                    }
+                </span>
+                @if (!string.IsNullOrWhiteSpace(row.Note))
+                {
+                    <span class="eov-note">@Localizer["EventOwner.Note", row.Note]</span>
+                }
+            </span>
+    };
+
     private static RenderFragment Face(string? mediaRef, string initials) => __builder =>
     {
         if (!string.IsNullOrEmpty(mediaRef))
@@ -337,6 +370,188 @@
 
     // #11577, #11698 — a class of her own: the row of a seat that is not paid offers «на місці», which opens «Прийняти оплату». Absent: no tap (the studio's view takes money elsewhere).
     [Parameter] public EventCallback<ClassRosterRow> OnMarkPaid { get; set; }
+
+    // #12188 layer 3 (owner 05.12, D52-X65; boards EventStudentActions, EventStudentActionsPhoneHidden, EventDesk) — the host of the space opens a booked row: «Написати», «Подзвонити»
+    // (the number, or «номер приховано»), «Скасувати запис». The host (EventDetail) decides who gets them, reads the contact only when a row is opened (the read is audited), and cancels.
+    [Parameter] public bool RowActions { get; set; }
+    [Parameter] public bool CanCancelSeat { get; set; }
+    [Parameter] public Func<ClassRosterRow, Task<ClassRosterContact?>>? LoadContact { get; set; }
+    [Parameter] public EventCallback<Guid> OnWrite { get; set; }
+    [Parameter] public EventCallback<ClassRosterRow> OnCancelSeat { get; set; }
+
+    private Guid? _openRow;
+    private ClassRosterContact? _contact;
+    private bool _contactRead;
+    private bool _cancelArmed;
+    private bool _asMenu;
+
+    // Her own row (EventOwnerBooked) is not acted on from here: her own booking has the band above.
+    private bool HasActions(ClassRosterRow row) => RowActions && PastShown is null && !IsOwn(row);
+
+    // At 390 a tap on the row opens the sheet (EventStudentActions); at 1440 «⋯» opens the same actions as the row's menu (EventDesk).
+    private async Task OpenRowAsync(ClassRosterRow row, bool asMenu)
+    {
+        if (_openRow == row.BookingId && _asMenu == asMenu)
+        {
+            CloseRow();
+            return;
+        }
+
+        _openRow = row.BookingId;
+        _asMenu = asMenu;
+        _contact = null;
+        _contactRead = false;
+        _cancelArmed = false;
+        if (LoadContact is null)
+        {
+            _contactRead = true;
+            return;
+        }
+
+        StateHasChanged();
+        var contact = await LoadContact(row);
+        // A row opened after this one was asked keeps its own answer.
+        if (_openRow != row.BookingId)
+            return;
+        _contact = contact;
+        _contactRead = true;
+    }
+
+    private void CloseRow()
+    {
+        _openRow = null;
+        _contact = null;
+        _contactRead = false;
+        _cancelArmed = false;
+    }
+
+    private void OnPanelKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            CloseRow();
+    }
+
+    // D52-X65: the first tap on «Скасувати запис» arms it, the second cancels — a cancel refunds and frees the seat, so one stray tap must not do it.
+    private async Task CancelRowAsync(ClassRosterRow row)
+    {
+        if (!_cancelArmed)
+        {
+            _cancelArmed = true;
+            return;
+        }
+
+        CloseRow();
+        await OnCancelSeat.InvokeAsync(row);
+    }
+
+    // The sheet's line under the name (board EventStudentActions): «оплачено 300 ₴ · сторінка · нотатка: …», each part only when there is one.
+    private string RowLine(ClassRosterRow row)
+    {
+        var parts = new List<string>();
+        switch (row.Payment)
+        {
+            case BookingPaymentMark.Paid:
+                parts.Add($"{Localizer["EventOwner.PaidMark"]} {Money(row.PaidKopecks)}");
+                break;
+            case BookingPaymentMark.Membership:
+                parts.Add(Localizer["EventOwner.Membership"].Value);
+                break;
+            case BookingPaymentMark.AwaitingPayment:
+                parts.Add(Localizer[IsPartlyPaid(row) ? "EventOwner.PartlyPaid" : "EventOwner.Unpaid"].Value);
+                break;
+        }
+
+        if (ShowsSource && row.Source is { } source)
+            parts.Add(Localizer[$"EventOwner.Source.{source}"].Value);
+        if (!string.IsNullOrWhiteSpace(row.Note))
+            parts.Add(Localizer["EventOwner.Note", row.Note].Value);
+        return string.Join(" · ", parts);
+    }
+
+    // D52-X65 item 2 — the space cancels, so whatever the seat paid comes back in full; a membership seat returns its visit.
+    private string CancelSub(ClassRosterRow row) => row switch
+    {
+        { PaidKopecks: > 0 } => Localizer["EventOwner.RowActions.CancelRefund", Money(row.PaidKopecks)].Value,
+        { Payment: BookingPaymentMark.Membership } => Localizer["EventOwner.RowActions.CancelMembership"].Value,
+        _ => Localizer["EventOwner.RowActions.CancelSeat"].Value,
+    };
+
+    // The call and cancel rows, the same in the sheet and in the menu.
+    private RenderFragment RowActionItems(ClassRosterRow row) => __builder =>
+    {
+        @if (_contact is { Phone: { } phone })
+        {
+            <a class="eov-act" href="@($"tel:{phone}")" data-testid="eov-act-call">
+                <span class="eov-act-ic" aria-hidden="true"><FlowIcon Name="phone" Size="18" Decorative="true" /></span>
+                <span class="eov-act-tx"><span class="eov-act-t">@Localizer["EventOwner.RowActions.Call"]</span><span class="eov-act-s">@phone</span></span>
+            </a>
+        }
+        else if (_contact is { PhoneHidden: true })
+        {
+            @* D52-X65 item 5 (board EventStudentActionsPhoneHidden) — the number is withheld: the row stays, inert, and says so; no reason, no name, no gender. *@
+            <div class="eov-act eov-act--off" aria-disabled="true" data-testid="eov-act-call-hidden">
+                <span class="eov-act-ic" aria-hidden="true"><FlowIcon Name="phone" Size="18" Decorative="true" /></span>
+                <span class="eov-act-tx"><span class="eov-act-t">@Localizer["EventOwner.RowActions.Call"]</span><span class="eov-act-s">@Localizer["Roster.PhoneHidden"]</span></span>
+            </div>
+        }
+        else if (!_contactRead)
+        {
+            <div class="eov-act eov-act--off" aria-disabled="true" aria-busy="true">
+                <span class="eov-act-ic" aria-hidden="true"><FlowIcon Name="phone" Size="18" Decorative="true" /></span>
+                <span class="eov-act-tx"><span class="eov-act-t">@Localizer["EventOwner.RowActions.Call"]</span><span class="eov-act-s">…</span></span>
+            </div>
+        }
+        @if (CanCancelSeat && OnCancelSeat.HasDelegate)
+        {
+            <button type="button" class="eov-act eov-act--danger" disabled="@Busy" data-testid="eov-act-cancel" @onclick="() => CancelRowAsync(row)">
+                <span class="eov-act-ic" aria-hidden="true"><FlowIcon Name="cancel" Size="18" Decorative="true" /></span>
+                <span class="eov-act-tx"><span class="eov-act-t">@Localizer[_cancelArmed ? "EventOwner.RowActions.CancelConfirm" : "EventOwner.RowActions.Cancel"]</span><span class="eov-act-s">@CancelSub(row)</span></span>
+            </button>
+        }
+    };
+
+    private RenderFragment RowActionsPanel(ClassRosterRow row) => __builder =>
+    {
+        if (_asMenu)
+        {
+            <div class="eov-menu-scrim" aria-hidden="true" @onclick="CloseRow"></div>
+            <section class="eov-acts eov-acts--menu" role="dialog" aria-label="@Localizer["EventOwner.RowActions.Label", Named(row.Name)]" data-testid="eov-acts" @onkeydown="OnPanelKey">
+                @RowActionItems(row)
+            </section>
+        }
+        else
+        {
+            @* FlowSheet draws at the shell root, so the nav dock cannot cover it (the detail pane is its own stacking context); it brings swipe, Escape and the scrim, and no ×. *@
+            <FlowSheet OnClose="CloseRow" Label="@Localizer["EventOwner.RowActions.Label", Named(row.Name)]">
+                <div class="eov-acts" data-testid="eov-acts">
+                    <div class="eov-acts-head">
+                        <span class="eov-face" aria-hidden="true">@Face(row.FaceRef, NameInitials.Of(row.Name))</span>
+                        <span class="eov-acts-who">
+                            <span class="eov-acts-name">
+                                @Named(row.Name)
+                                @if (row.FirstTime)
+                                {
+                                    <span class="eov-badge eov-badge--first">@Localizer["EventOwner.First"]</span>
+                                }
+                            </span>
+                            @if (RowLine(row) is { Length: > 0 } line)
+                            {
+                                <span class="eov-acts-line">@line</span>
+                            }
+                        </span>
+                    </div>
+                    @if (row.ActorId is { } writeTo)
+                    {
+                        <button type="button" class="eov-act eov-act--write" data-testid="eov-act-write" @onclick="() => OnWrite.InvokeAsync(writeTo)">
+                            <span class="eov-act-ic" aria-hidden="true"><FlowIcon Name="send" Size="18" Decorative="true" /></span>
+                            <span class="eov-act-tx"><span class="eov-act-t">@Localizer["EventOwner.RowActions.Write"]</span><span class="eov-act-s">@Localizer["EventOwner.RowActions.WriteSub"]</span></span>
+                        </button>
+                    }
+                    @RowActionItems(row)
+                </div>
+            </FlowSheet>
+        }
+    };
 
     // #11698 — a class in a rented hall: a seat is paid through its order, so a row says what the order says — a seat that owes nothing has no mark.
     [Parameter] public bool SeatsPaidByOrder { get; set; }

@@ -6262,6 +6262,48 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>number hidden</value>
     <comment>D52-X59/X59a — after a name another row of the roster repeats, when the viewer may not see that person's phone here (in place of «•• 45 67»).</comment>
   </data>
+  <data name="EventOwner.RowActions.Label" xml:space="preserve">
+    <value>Actions: {0}</value>
+    <comment>#12188 — the accessible name of a booked row's sheet (390) or menu (1440); {0} is the person's name.</comment>
+  </data>
+  <data name="EventOwner.RowActions.More" xml:space="preserve">
+    <value>More actions</value>
+    <comment>#12188 (board EventDesk) — the «⋯» key at the end of a booked row at 1440.</comment>
+  </data>
+  <data name="EventOwner.RowActions.Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
+  <data name="EventOwner.RowActions.WriteSub" xml:space="preserve">
+    <value>a conversation in FlowOS</value>
+    <comment>D52-E5 — no declined name.</comment>
+  </data>
+  <data name="EventOwner.RowActions.Call" xml:space="preserve">
+    <value>Call</value>
+  </data>
+  <data name="EventOwner.RowActions.Cancel" xml:space="preserve">
+    <value>Cancel the booking</value>
+    <comment>D52-X65 — the board's «Скасувати її запис» without the gendered pronoun (item 5 of the owner's answers: no gender).</comment>
+  </data>
+  <data name="EventOwner.RowActions.CancelRefund" xml:space="preserve">
+    <value>we refund {0} · the seat goes to the queue</value>
+    <comment>D52-X65 item 2 — the space cancels, so a paid seat is always refunded in full.</comment>
+  </data>
+  <data name="EventOwner.RowActions.CancelMembership" xml:space="preserve">
+    <value>the visit returns to the membership · the seat goes to the queue</value>
+  </data>
+  <data name="EventOwner.RowActions.CancelSeat" xml:space="preserve">
+    <value>the seat goes to the queue</value>
+  </data>
+  <data name="EventOwner.RowActions.CancelConfirm" xml:space="preserve">
+    <value>Confirm the cancellation</value>
+    <comment>D52-X65 — the second tap on the cancel row; the first only arms it.</comment>
+  </data>
+  <data name="EventOwner.RowActions.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="EventOwner.RowActions.CancelRefused" xml:space="preserve">
+    <value>This booking can no longer be cancelled here.</value>
+  </data>
   <data name="EventOwner.First" xml:space="preserve">
     <value>first time</value>
   </data>
