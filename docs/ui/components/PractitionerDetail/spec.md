@@ -84,6 +84,8 @@ no-profile walk-in remains unreachable by hand until a follow-up names the surfa
 
 ## «Запросити» (was «Запросити на заняття») — the actor viewer's entry point to `RequestSessionInterestCommand` (#6292)
 
+**With `Release.Relationships.Seek` on (D52-X63m, #12147) there is no in-body step:** the key closes the card and opens the «Запропонувати» sheet (`ProposeSessionSheet`, boards ProposeSheet / DeskProposeSheet) with this teacher in «Кому»; the request asks days and part of day, never a date. The step below describes the flag-off path.
+
 Gap closed: `SessionInterestRequest` (#6226/#6231/#6232) had every command a caller could ever need and
 no surface that called `RequestSessionInterestCommand` — the parent Feature built the aggregate, the
 inbox (#6235/#6236) and the student's own-requests list (#6235/#6237), but never the one thing that
