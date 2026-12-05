@@ -497,7 +497,7 @@ item 1). Leads, essences, glyphs and the heading are unchanged.
 | Учень | Викладачі й студії вашого міста — в одному розкладі | public directory + studio/teacher schedules |
 | | Онлайн-запис у два дотики: ціну й деталі видно ще до входу | `Public/BookingPage.razor` (see the anonymous-booking hazard above) |
 | | Заняття заповнене — стаєте в чергу й отримуєте місце, щойно воно звільниться | waitlist, `WaitlistPromotionOnCancellationHandler` (promotion is automatic) |
-| | Пропонуєте викладачеві заняття у зручний день, а він підтверджує чи відхиляє | session interest #6233–#6237 (`CalendarSessionProposal`, `SessionInterestDetail`) |
+| | Пропонуєте викладачеві заняття у зручний день, а він підтверджує чи відхиляє | session interest #6233–#6237 (`ProposeSessionSheet`, `SessionInterestDetail`) |
 | Викладач | Розклад із повторюваними заняттями — у залі, у студії чи за адресою на мапі | recurring series (`CreateSlotPage`); studio-less event with the address picker (`CreateVenuelessEventPage`, #6479/#6506) |
 | | Запрошуєте учнів посиланням або QR-кодом, і ваша база учнів іде з вами | `InviteStudentPage` (#6652) |
 | | Навчальні плани з кроками, за якими учень бачить свій поступ | `LearningPathEditor`, `EnrollmentDetail` (#6305/#6306) |
