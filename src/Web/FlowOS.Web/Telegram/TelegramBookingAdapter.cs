@@ -285,7 +285,8 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
 
     // Null only when the account is missing. DEC-133 (#5894) — an account with no email books too: the CRM
     // client is created with the phone instead (this used to return null and refuse the booking).
-    private async Task<Guid?> ResolveOrCreateClientAsync(
+    // Internal for TelegramBookingAdapterClientTests (#12192): the bot must not hand the CRM an unconfirmed address.
+    internal async Task<Guid?> ResolveOrCreateClientAsync(
         TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
     {
         var existing = await _clients.FindByLinkedActorAsync(tenantId, actorId, cancellationToken).ConfigureAwait(false);
