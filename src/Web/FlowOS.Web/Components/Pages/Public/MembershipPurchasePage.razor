@@ -671,7 +671,7 @@
         // A gift the visitor paid for is read BEFORE every refusal of the sale: a plan withdrawn or a gate closed after the money moved
         // takes nothing back from the buyer (D52-X39c).
         if (signedIn && ReturnedPurchaseId is { } giftId && ReadIdentity(auth!) is { } payer
-            && await TryReadGiftAsync(giftId, payer.Actor))
+            && await TryReadGiftAsync(giftId, payer))
         {
             return;
         }
@@ -680,12 +680,12 @@
         // they were paying must not turn the return from the payment into «no longer sold» (#11595). Read-only —
         // no CRM client is minted for someone who never bought.
         if (signedIn && ReturnedPurchaseId is { } earlyId && ReadIdentity(auth!) is { } early
-            && await Purchases.FindClientIdAsync(_context.TenantId, early.Actor, CancellationToken.None) is { } existing)
+            && await Purchases.FindClientIdAsync(_context.TenantId, early, CancellationToken.None) is { } existing)
         {
             _plan = _context.Plan;
             if (await TryReadReturnedPurchaseAsync(earlyId, existing))
             {
-                _whom = await Identity.GetAsync(early.Actor.Value, CancellationToken.None);
+                _whom = await Identity.GetAsync(early.Value, CancellationToken.None);
                 return;
             }
 
@@ -736,16 +736,16 @@
         var identity = ReadIdentity(auth!);
         if (identity is null)
         {
-            // Authenticated but carrying neither a usable actor id nor an email: nothing can be placed
+            // Authenticated but carrying no usable actor id: nothing can be placed
             // against a client that cannot be resolved. Ready with no extras is the honest state — the buy
             // attempt itself will refuse and say so rather than this load guessing at why.
             _state = PurchaseState.Ready;
             return;
         }
 
-        var (actor, email) = identity.Value;
+        var actor = identity.Value;
         _whom = await Identity.GetAsync(actor.Value, CancellationToken.None);
-        var clientId = await Purchases.ResolveClientIdAsync(_context.TenantId, actor, email, CancellationToken.None);
+        var clientId = await Purchases.ResolveClientIdAsync(_context.TenantId, actor, CancellationToken.None);
 
         // The return-URL reading, when this load carries one and it survives both ownership checks.
         if (ReturnedPurchaseId is { } returnedId
@@ -963,7 +963,7 @@
         if (identity is null)
             return;
 
-        var (actor, email) = identity.Value;
+        var actor = identity.Value;
 
         _isSubmitting = true;
         _errorKey = null;
@@ -972,7 +972,7 @@
         {
             // DEC-032 / #3735: the payer is the tenant's own CRM client linked to this actor, never the raw
             // actor id — so one person is billed consistently across booking and purchase.
-            var clientId = await Purchases.ResolveClientIdAsync(_context.TenantId, actor, email, CancellationToken.None);
+            var clientId = await Purchases.ResolveClientIdAsync(_context.TenantId, actor, CancellationToken.None);
 
             // Opening the purchase freezes the plan's terms into a snapshot and raises
             // MembershipPurchaseRequested, which OrderOnMembershipPurchaseRequestedHandler turns into the
@@ -1044,7 +1044,7 @@
         if (ReadIdentity(auth) is not { } identity)
             return;
 
-        await PayForGiftAsync(identity.Actor, identity.Email, new MembershipGiftIntent(identity.Actor, _giftFields.RecipientName!.Trim(), _giftFields.Wish));
+        await PayForGiftAsync(identity, new MembershipGiftIntent(identity, _giftFields.RecipientName!.Trim(), _giftFields.Wish));
     }
 
     // «Спробувати ще раз» — a new purchase with the words of the cancelled one.
@@ -1059,7 +1059,7 @@
         if (ReadIdentity(await AuthenticationStateTask) is not { } identity)
             return;
 
-        await PayForGiftAsync(identity.Actor, identity.Email, new MembershipGiftIntent(identity.Actor, words.RecipientName, words.Wish));
+        await PayForGiftAsync(identity, new MembershipGiftIntent(identity, words.RecipientName, words.Wish));
         if (_state == PurchaseState.PayRedirect)
             ResetGiftForm(words);
     }
@@ -1067,7 +1067,7 @@
     private void AddRecipientError()
         => _giftErrors.Add(_giftForm.Field(nameof(GiftPurchaseFields.RecipientName)), Localizer["Purchase.Gift.RecipientRequired"].Value);
 
-    private async Task PayForGiftAsync(PlatformActorId actor, string email, MembershipGiftIntent gift)
+    private async Task PayForGiftAsync(PlatformActorId actor, MembershipGiftIntent gift)
     {
         if (_context is null)
             return;
@@ -1078,7 +1078,7 @@
 
         try
         {
-            var clientId = await Purchases.ResolveClientIdAsync(_context.TenantId, actor, email, CancellationToken.None);
+            var clientId = await Purchases.ResolveClientIdAsync(_context.TenantId, actor, CancellationToken.None);
             var purchase = await Purchases.RequestGiftPurchaseAsync(_context.TenantId, clientId, PlanId, gift, CancellationToken.None);
 
             var baseUrl = PublicSite.Origin(Nav.BaseUri);
@@ -1137,17 +1137,13 @@
             "Membership purchase refused on plan {PlanId}: {ErrorCode} ({Operation})",
             PlanId, code, operation);
 
-    private static (PlatformActorId Actor, string Email)? ReadIdentity(AuthenticationState auth)
+    // #12190 — the actor id only: the sign-in key (a phone, an e-mail or tg-<id>) is no client's address, and the client is resolved by actor.
+    private static PlatformActorId? ReadIdentity(AuthenticationState auth)
     {
         var actorRaw = auth.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value
             ?? auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        var email = auth.User.FindFirst(ClaimTypes.Email)?.Value
-            ?? auth.User.FindFirst(ClaimTypes.Name)?.Value;
 
-        if (actorRaw is null || email is null || !Guid.TryParse(actorRaw, out var actorGuid))
-            return null;
-
-        return (new PlatformActorId(actorGuid), email);
+        return actorRaw is not null && Guid.TryParse(actorRaw, out var actorGuid) ? new PlatformActorId(actorGuid) : null;
     }
 
     private enum PurchaseState { Loading, NotFound, Withdrawn, GateClosed, Ready, PayRedirect, Returned, GiftPaying, GiftCancelled, GiftBought }

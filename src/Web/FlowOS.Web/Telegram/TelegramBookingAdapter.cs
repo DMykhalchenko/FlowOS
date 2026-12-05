@@ -14,6 +14,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Telegram.Application.Ports;
+using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Practitioner;
@@ -295,16 +296,13 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         if (user is null)
             return null;
 
-        // #5017 — name a brand-new client from the actor's own profile, not the email, when one is on file.
-        var (displayName, phone) = await LinkedClientIdentityResolver.ResolveAsync(
+        // #5017 — name a brand-new client from the actor's own profile, never from the sign-in key. #12190 — the command is built as on every
+        // other booking path: a CONFIRMED e-mail only (#11606), and with no e-mail the account's phone key (DEC-133, #5894).
+        var (displayName, _) = await LinkedClientIdentityResolver.ResolveAsync(
             _students, _practitioners, user, actorId, cancellationToken).ConfigureAwait(false);
 
         var created = await _resolveClient
-            .HandleAsync(new ResolveOrCreateLinkedClientCommand(
-                tenantId, actorId, string.IsNullOrWhiteSpace(user.Email) ? null : user.Email, displayName,
-                // DEC-133 (#5894) — with no email the account's phone key is the only way to reach them.
-                phone ?? (string.IsNullOrWhiteSpace(user.Email) ? user.PhoneNumber : null),
-                ClientOrigin.Booking), cancellationToken)
+            .HandleAsync(LinkedClientCommandLookup.Build(tenantId, actorId, user, displayName, ClientOrigin.Booking), cancellationToken)
             .ConfigureAwait(false);
 
         return created.Value;

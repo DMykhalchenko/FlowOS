@@ -896,7 +896,7 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
             => Task.FromResult<Guid?>(HasExistingClient ? ClientId : null);
 
         public Task<Guid> ResolveClientIdAsync(
-            TenantId tenantId, PlatformActorId actorId, string email, CancellationToken cancellationToken)
+            TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
         {
             ClientsResolved++;
             return Task.FromResult(ClientId);

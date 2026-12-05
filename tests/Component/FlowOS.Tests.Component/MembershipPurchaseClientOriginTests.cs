@@ -41,7 +41,7 @@ public sealed class MembershipPurchaseClientOriginTests
 
         var client = new MembershipPurchaseClient(provider.GetRequiredService<IServiceScopeFactory>());
 
-        await client.ResolveClientIdAsync(tenant, actor, "buyer@example.com", CancellationToken.None);
+        await client.ResolveClientIdAsync(tenant, actor, CancellationToken.None);
 
         Assert.Equal([ClientOrigin.Membership], asked);
         Assert.NotNull(created);

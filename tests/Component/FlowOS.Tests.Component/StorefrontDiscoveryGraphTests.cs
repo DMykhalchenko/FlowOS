@@ -281,7 +281,7 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
             CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<Guid> ResolveClientIdAsync(
-            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, PlatformActorId actorId, string email,
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, PlatformActorId actorId,
             CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<FlowOS.Modules.Memberships.Application.Queries.MembershipDto?> GetUsableMembershipAsync(

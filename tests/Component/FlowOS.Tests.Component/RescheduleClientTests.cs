@@ -49,7 +49,7 @@ public sealed class RescheduleClientTests
         var client = BuildClient(slots, bookings, new FakeClients());
 
         var outcome = await client.RescheduleAsync(
-            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, CancellationToken.None);
 
         Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
         // New booking created for the new slot...
@@ -74,7 +74,7 @@ public sealed class RescheduleClientTests
         var client = BuildClient(slots, bookings, new FakeClients());
 
         var outcome = await client.RescheduleAsync(
-            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, CancellationToken.None);
 
         Assert.Equal(RescheduleOutcome.NewSlotFull, outcome);
         Assert.Empty(bookings.Added);                                            // no new booking made
@@ -99,7 +99,7 @@ public sealed class RescheduleClientTests
         var client = BuildClient(slots, bookings, new FakeClients());
 
         var outcome = await client.RescheduleAsync(
-            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, CancellationToken.None);
 
         Assert.Equal(RescheduleOutcome.AlreadyBooked, outcome);
         Assert.Empty(bookings.Added);
@@ -120,7 +120,7 @@ public sealed class RescheduleClientTests
         var client = BuildClient(slots, bookings, new FakeClients());
 
         var outcome = await client.RescheduleAsync(
-            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, CancellationToken.None);
 
         Assert.Equal(RescheduleOutcome.NewBookingFailed, outcome);
         Assert.Empty(bookings.Added);
@@ -148,7 +148,7 @@ public sealed class RescheduleClientTests
         var client = BuildClient(slots, bookings, new FakeClients(), payments);
 
         var outcome = await client.RescheduleAsync(
-            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, CancellationToken.None);
 
         Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
         var newBookingId = Assert.Single(bookings.Added).Id;
@@ -192,7 +192,7 @@ public sealed class RescheduleClientTests
         var client = BuildClient(slots, bookings, new FakeClients(), payments);
 
         var outcome = await client.RescheduleAsync(
-            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, CancellationToken.None);
 
         Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
         var newBookingId = Assert.Single(bookings.Added).Id;
@@ -224,7 +224,7 @@ public sealed class RescheduleClientTests
         var client = BuildClient(slots, bookings, new FakeClients());
 
         var outcome = await client.RescheduleAsync(
-            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, CancellationToken.None);
 
         Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
         var moved = Assert.Single(bookings.Added);
@@ -252,7 +252,7 @@ public sealed class RescheduleClientTests
         var client = BuildClient(slots, bookings, new FakeClients(), payments);
 
         var outcome = await client.RescheduleAsync(
-            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, CancellationToken.None);
 
         Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
         var moved = Assert.Single(bookings.Added);
@@ -277,7 +277,7 @@ public sealed class RescheduleClientTests
         payments.Seed(tenantId, BookingPaymentOrderId.For(originalBookingId.Value), PaymentStatus.Pending, amountKopecks: 15_000);
         var client = BuildClient(slots, bookings, new FakeClients(), payments);
 
-        await client.RescheduleAsync(originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+        await client.RescheduleAsync(originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, CancellationToken.None);
 
         Assert.Equal(15_000, Assert.Single(payments.Orders.Store).AmountDueKopecks);
     }
@@ -300,7 +300,7 @@ public sealed class RescheduleClientTests
         var client = BuildClient(slots, bookings, new FakeClients(), payments);
 
         var outcome = await client.RescheduleAsync(
-            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, CancellationToken.None);
 
         Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
 
@@ -335,7 +335,7 @@ public sealed class RescheduleClientTests
         var client = BuildClient(slots, bookings, new FakeClients(), payments);
 
         var outcome = await client.RescheduleAsync(
-            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, CancellationToken.None);
 
         Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
         Assert.Empty(payments.Added);
@@ -359,7 +359,7 @@ public sealed class RescheduleClientTests
         var client = BuildClient(slots, bookings, new FakeClients());
 
         var outcome = await client.RescheduleAsync(
-            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, CancellationToken.None);
 
         Assert.Equal(RescheduleOutcome.OriginalNotReleased, outcome);
         Assert.Single(bookings.Added);                                          // new booking WAS created (new-first)
@@ -495,7 +495,7 @@ public sealed class RescheduleClientTests
         var client = BuildClient(slots, bookings, clients, routeByOwner: routeByOwner);
 
         var outcome = await client.RescheduleAsync(
-            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, CancellationToken.None);
 
         Assert.Equal(expected, outcome);
         Assert.Equal(bookingsAdded, bookings.Added.Count);
@@ -521,7 +521,7 @@ public sealed class RescheduleClientTests
         var clients = new FakeClients();
         var client = BuildClient(slots, bookings, clients);
 
-        var outcome = await client.RescheduleAsync(originalSlot.Value, original.Id.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+        var outcome = await client.RescheduleAsync(originalSlot.Value, original.Id.Value, newSlot.Value, actor, CancellationToken.None);
 
         Assert.Equal(RescheduleOutcome.NotFound, outcome);
         Assert.Empty(bookings.Added);

@@ -1195,8 +1195,7 @@ else
         if (actorRaw is null || !Guid.TryParse(actorRaw, out var actorGuid))
             return false;
 
-        var email = auth.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? string.Empty;
-        return await EventDetail.JoinWaitlistAsync(SlotId, new PlatformActorId(actorGuid), email, CancellationToken.None) == RegisterOutcome.Waitlisted;
+        return await EventDetail.JoinWaitlistAsync(SlotId, new PlatformActorId(actorGuid), CancellationToken.None) == RegisterOutcome.Waitlisted;
     }
 
     // The code was spent making the unlinked Client; the queue is joined AS that client, so nothing is asked twice.
@@ -2062,9 +2061,7 @@ else
         var auth = await AuthenticationStateTask;
         var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
             ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        var email = auth.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value
-            ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value;
-        if (actorRaw is null || email is null || !Guid.TryParse(actorRaw, out var actorGuid)) return;
+        if (actorRaw is null || !Guid.TryParse(actorRaw, out var actorGuid)) return;
 
         _isSubmitting = true;
         _errorKey = null;
@@ -2703,9 +2700,7 @@ else
         var auth = await AuthenticationStateTask;
         var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
             ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        var email = auth.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value
-            ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value;
-        if (actorRaw is null || email is null || !Guid.TryParse(actorRaw, out var actorGuid)) return false;
+        if (actorRaw is null || !Guid.TryParse(actorRaw, out var actorGuid)) return false;
 
         var booking = await BookingByIdQuery.HandleAsync(
             new GetBookingByIdQuery(Slot.TenantId, new BookingId(bookingId)), CancellationToken.None);

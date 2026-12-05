@@ -949,7 +949,7 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task<FlowOS.Web.Booking.RescheduleOutcome> RescheduleAsync(
             Guid originalSlotId, Guid originalBookingId, Guid newSlotId,
-            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, string email, CancellationToken cancellationToken)
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.Web.Booking.RescheduleOutcome.Rescheduled);
 
         // #6223 — host transfer. Stubbed the same way as RescheduleAsync above: a default happy path so

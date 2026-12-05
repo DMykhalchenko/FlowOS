@@ -75,7 +75,7 @@ public sealed class EventDetailClientTests
 
         var client = BuildClient(slots, clients, bookings, notifications);
 
-        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, BookingPayTiming.PayAfter, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.Booked, outcome);
 
@@ -104,7 +104,7 @@ public sealed class EventDetailClientTests
         var bookings = new FakeBookingRepository();
         var client = BuildClient(slots, new FakeClientRepository(), bookings, new FakeNotificationRepository());
 
-        var outcome = await client.RegisterAsync(slotId.Value, new PlatformActorId(Guid.NewGuid()), "student@example.com", BookingPayTiming.PayAfter, chosen, CancellationToken.None);
+        var outcome = await client.RegisterAsync(slotId.Value, new PlatformActorId(Guid.NewGuid()), BookingPayTiming.PayAfter, chosen, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.Booked, outcome);
         Assert.Equal(expected, Assert.Single(bookings.Added).AttendanceMode);
@@ -119,7 +119,7 @@ public sealed class EventDetailClientTests
         var bookings = new FakeBookingRepository();
         var client = BuildClient(slots, new FakeClientRepository(), bookings, new FakeNotificationRepository());
 
-        var outcome = await client.RegisterAsync(slotId.Value, new PlatformActorId(Guid.NewGuid()), "student@example.com", BookingPayTiming.PayAfter, AttendanceMode.InPerson, CancellationToken.None);
+        var outcome = await client.RegisterAsync(slotId.Value, new PlatformActorId(Guid.NewGuid()), BookingPayTiming.PayAfter, AttendanceMode.InPerson, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.Booked, outcome);
         Assert.Equal(AttendanceMode.Online, Assert.Single(bookings.Added).AttendanceMode);
@@ -194,7 +194,7 @@ public sealed class EventDetailClientTests
                     flags));
             });
 
-        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, BookingPayTiming.PayAfter, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.Booked, outcome);
         Assert.True(drained.Invoked);   // #11737 — the order of a class in a hall exists by the time the sheet reloads
@@ -241,7 +241,7 @@ public sealed class EventDetailClientTests
     {
         var (client, slotId, _) = RentedHallBookingFixture(price, providerConnected);
 
-        var outcome = await client.RegisterAsync(slotId.Value, new PlatformActorId(Guid.NewGuid()), "student@example.com", timing, CancellationToken.None);
+        var outcome = await client.RegisterAsync(slotId.Value, new PlatformActorId(Guid.NewGuid()), timing, CancellationToken.None);
 
         Assert.Equal(expected, outcome);
     }
@@ -366,7 +366,7 @@ public sealed class EventDetailClientTests
         var client = BuildClient(slots, clients, new FakeBookingRepository { ConfirmedCountForSlot = 10 }, new FakeNotificationRepository(),
             extraServices: services => HallRoute(services, slots, new FakeBookingRepository { ConfirmedCountForSlot = 10 }, waitlist, flagOn: true));
 
-        var outcome = await client.JoinWaitlistAsync(slotId.Value, actorId, "student@example.com", CancellationToken.None);
+        var outcome = await client.JoinWaitlistAsync(slotId.Value, actorId, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.Waitlisted, outcome);
         Assert.Empty(clients.Added);
@@ -390,7 +390,7 @@ public sealed class EventDetailClientTests
         var client = BuildClient(slots, clients, new FakeBookingRepository { ConfirmedCountForSlot = 10 }, new FakeNotificationRepository(),
             extraServices: services => HallRoute(services, slots, new FakeBookingRepository { ConfirmedCountForSlot = 10 }, waitlist, flagOn: false));
 
-        var outcome = await client.JoinWaitlistAsync(slotId.Value, actorId, "student@example.com", CancellationToken.None);
+        var outcome = await client.JoinWaitlistAsync(slotId.Value, actorId, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.Waitlisted, outcome);
         Assert.Single(clients.Added);
@@ -449,7 +449,7 @@ public sealed class EventDetailClientTests
 
         var client = BuildClient(slots, new FakeClientRepository(), bookings, notifications);
 
-        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, BookingPayTiming.PayAfter, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.Failed, outcome);
         Assert.Empty(notifications.Added);
@@ -473,7 +473,7 @@ public sealed class EventDetailClientTests
 
         var client = BuildClient(slots, clients, bookings, notifications);
 
-        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, BookingPayTiming.PayAfter, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.Failed, outcome);
         Assert.Empty(bookings.Added);
@@ -496,7 +496,7 @@ public sealed class EventDetailClientTests
 
         var client = BuildClient(slots, clients, bookings, notifications, bookingOpen: false);
 
-        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, BookingPayTiming.PayAfter, CancellationToken.None);
 
         // #3812 — BookingNotOpen, not Failed: distinguishing this from a real error is the whole fix,
         // so EventDetail.razor can surface the studio's actual opening date instead of a generic notice.
@@ -523,7 +523,7 @@ public sealed class EventDetailClientTests
 
         var client = BuildClient(slots, clients, bookings, notifications);
 
-        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, BookingPayTiming.PayAfter, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.Booked, outcome);
         Assert.Single(bookings.Added);
@@ -546,7 +546,7 @@ public sealed class EventDetailClientTests
         var client = BuildClient(slots, clients, bookings, notifications);
 
         await Assert.ThrowsAsync<NotSupportedException>(() =>
-            client.JoinWaitlistAsync(slotId.Value, actorId, "student@example.com", CancellationToken.None));
+            client.JoinWaitlistAsync(slotId.Value, actorId, CancellationToken.None));
     }
 
     // Control for the two above: the default fixture books, so they cannot pass by refusing nothing for another reason.
@@ -563,7 +563,7 @@ public sealed class EventDetailClientTests
 
         var client = BuildClient(slots, clients, bookings, notifications);
 
-        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, BookingPayTiming.PayAfter, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.Booked, outcome);
         Assert.Single(bookings.Added);
@@ -583,7 +583,7 @@ public sealed class EventDetailClientTests
                 _ => new FixedLinkedClientCommandLookup(email: null, phone: "+380501234567")));
 
         var outcome = await client.RegisterAsync(
-            slotId.Value, new PlatformActorId(Guid.NewGuid()), "+380501234567", BookingPayTiming.PayAfter, CancellationToken.None);
+            slotId.Value, new PlatformActorId(Guid.NewGuid()), BookingPayTiming.PayAfter, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.Booked, outcome);
         Assert.Single(bookings.Added);
@@ -602,7 +602,7 @@ public sealed class EventDetailClientTests
                 _ => new FixedLinkedClientCommandLookup(email: null, phone: null)));
 
         var outcome = await client.RegisterAsync(
-            slotId.Value, new PlatformActorId(Guid.NewGuid()), "", BookingPayTiming.PayAfter, CancellationToken.None);
+            slotId.Value, new PlatformActorId(Guid.NewGuid()), BookingPayTiming.PayAfter, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.Failed, outcome);
         Assert.Empty(bookings.Added);
@@ -623,7 +623,7 @@ public sealed class EventDetailClientTests
 
         var client = BuildClient(slots, clients, bookings, notifications, bookingOpen: true);
 
-        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, BookingPayTiming.PayAfter, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.Booked, outcome);
         Assert.Single(bookings.Added);
@@ -662,7 +662,7 @@ public sealed class EventDetailClientTests
         var client = BuildClient(slots, clients, bookings, notifications, extraServices: services =>
             services.AddScoped(_ => drainer));
 
-        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, BookingPayTiming.PayAfter, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.Booked, outcome);
         Assert.True(handler.Invoked);
@@ -693,7 +693,7 @@ public sealed class EventDetailClientTests
 
         var client = BuildClient(slots, clients, bookings, notifications, bookingOpen: false);
 
-        var outcome = await client.JoinWaitlistAsync(slotId.Value, actorId, "student@example.com", CancellationToken.None);
+        var outcome = await client.JoinWaitlistAsync(slotId.Value, actorId, CancellationToken.None);
 
         // #3812 — BookingNotOpen, not Failed: the surface collapsed this into the same generic outcome
         // as every other error, which is what showed the student «Не вдалося записатися» instead of the
@@ -720,7 +720,7 @@ public sealed class EventDetailClientTests
         var client = BuildClient(slots, new FakeClientRepository(), bookings, new FakeNotificationRepository(),
             extraServices: services => services.AddScoped(_ => new JoinWaitlistHandler(waitlist, bookings)));
 
-        var outcome = await client.JoinWaitlistAsync(slotId.Value, actorId, "student@example.com", CancellationToken.None);
+        var outcome = await client.JoinWaitlistAsync(slotId.Value, actorId, CancellationToken.None);
 
         Assert.Equal(expected, outcome);
         await waitlist.Received(queued).AddAsync(Arg.Any<WaitlistEntry>(), Arg.Any<CancellationToken>());
@@ -1240,7 +1240,7 @@ public sealed class EventDetailClientTests
             payTimingPolicy: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Required,
             onlineProviderConnected: true);
 
-        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayNow, CancellationToken.None);
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, BookingPayTiming.PayNow, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.BookedPaymentDue, outcome);
         // The seat IS held — book-then-pay, the same order the public door uses. This asserts the outcome
@@ -1265,7 +1265,7 @@ public sealed class EventDetailClientTests
             payTimingPolicy: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Required,
             onlineProviderConnected: true);
 
-        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, BookingPayTiming.PayAfter, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.BookedPaymentDue, outcome);
     }
@@ -1294,10 +1294,10 @@ public sealed class EventDetailClientTests
 
         Assert.Equal(
             RegisterOutcome.BookedPaymentDue,
-            await payNowClient.RegisterAsync(payNowSlot.Value, actorId, "student@example.com", BookingPayTiming.PayNow, CancellationToken.None));
+            await payNowClient.RegisterAsync(payNowSlot.Value, actorId, BookingPayTiming.PayNow, CancellationToken.None));
         Assert.Equal(
             RegisterOutcome.Booked,
-            await payAfterClient.RegisterAsync(payAfterSlot.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None));
+            await payAfterClient.RegisterAsync(payAfterSlot.Value, actorId, BookingPayTiming.PayAfter, CancellationToken.None));
     }
 
     // A studio with the policy set and priced classes but NO connected provider has nothing to charge with,
@@ -1316,7 +1316,7 @@ public sealed class EventDetailClientTests
             payTimingPolicy: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Required,
             onlineProviderConnected: false);
 
-        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayNow, CancellationToken.None);
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, BookingPayTiming.PayNow, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.Booked, outcome);
     }
@@ -1337,7 +1337,7 @@ public sealed class EventDetailClientTests
             payTimingPolicy: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Required,
             onlineProviderConnected: true);
 
-        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayNow, CancellationToken.None);
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, BookingPayTiming.PayNow, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.Booked, outcome);
     }

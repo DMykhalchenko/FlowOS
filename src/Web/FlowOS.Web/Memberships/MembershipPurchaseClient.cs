@@ -72,7 +72,7 @@ public interface IMembershipPurchaseClient
 
     /// <summary>The tenant's own CRM client for this actor, minted if absent (DEC-032).</summary>
     Task<Guid> ResolveClientIdAsync(
-        TenantId tenantId, PlatformActorId actorId, string email, CancellationToken cancellationToken);
+        TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken);
 
     /// <summary>
     /// The membership this client could draw on today, if any — the source of the quiet «У вас вже є
@@ -222,7 +222,7 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
     }
 
     public async Task<Guid> ResolveClientIdAsync(
-        TenantId tenantId, PlatformActorId actorId, string email, CancellationToken cancellationToken)
+        TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var command = await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Booking.ILinkedClientCommandLookup>()
