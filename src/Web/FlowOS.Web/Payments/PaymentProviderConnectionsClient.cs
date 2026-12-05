@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Access;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Quotas;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Security;
 using Microsoft.Extensions.DependencyInjection;
@@ -52,6 +54,12 @@ public interface IPaymentProviderConnectionsClient
     // «Розблокувати Pro» affordance instead. Routed through the client, like ShopAdminClient.IsProAsync
     // (#3181), so the entitlement read runs in a fresh child scope and never on the circuit DbContext (ADR-0014).
     Task<bool> IsProAsync(PaymentsSubject subject, CancellationToken cancellationToken);
+
+    // D52-X66 / DEC-433 (#12216) — the subject's online payments this month against its limit, for the counter in «Оплата» and the choice of a
+    // payment method. Null while Release.Platform.ProLimits is off: the Pro gate above still answers then. A default member, so the test
+    // doubles of this interface need no change.
+    Task<OnlinePaymentQuotaReading?> GetOnlinePaymentQuotaAsync(PaymentsSubject subject, CancellationToken cancellationToken)
+        => Task.FromResult<OnlinePaymentQuotaReading?>(null);
 
     Task<PaymentsAdminResult> ConnectAsync(
         PaymentsSubject subject, PaymentProvider provider, string credential, Guid connectedByUserId,
@@ -185,6 +193,16 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
             : entitlements.IsProAsync(new TenantId(subject.Id), cancellationToken);
     }
 
+    public async Task<OnlinePaymentQuotaReading?> GetOnlinePaymentQuotaAsync(PaymentsSubject subject, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var quota = scope.ServiceProvider.GetRequiredService<OnlinePaymentQuota>();
+        if (!quota.LimitsOn)
+            return null;
+
+        return await quota.ReadAsync(subject.ToConnectionOwner(), cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(PaymentsSubject subject, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -217,7 +235,12 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
         // trial's triggers: a subject refused above has never had a subscription and may never have chosen
         // one, rather than having declined it. EnsureTrialAsync is idempotent (a lapsed subject gets nothing),
         // so this never re-grants a trial that already ran out.
+        //
+        // D52-X66 / DEC-433 items 5 and 7 (#12216) — with Release.Platform.ProLimits on, connecting is free and starts no trial: the limit is
+        // counted where money is taken (OnlinePaymentQuota), and the trial starts only when the person chooses it.
+        var limitsOn = scope.ServiceProvider.GetRequiredService<IReleaseFlagGate>().IsEnabled(ReleaseFlags.PlatformProLimits);
         if (provider.IsOnline()
+            && !limitsOn
             && !await IsProAsync(scope, subject, cancellationToken).ConfigureAwait(false))
         {
             var trials = scope.ServiceProvider.GetRequiredService<IProTrialGrantService>();

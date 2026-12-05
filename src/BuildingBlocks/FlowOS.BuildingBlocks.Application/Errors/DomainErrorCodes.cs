@@ -974,6 +974,10 @@ public static class DomainErrorCodes
         // for rentable halls, Scheduling for online classes), never by Platform, which only states the limit.
         public const string QuotaExceededRentableHalls = "platform.quota_exceeded.rentable_halls";
         public const string QuotaExceededOnlineClasses = "platform.quota_exceeded.online_classes";
+
+        // D52-X66 / DEC-433 (#12216) — the payee took its online payments for this month. Raised by Payments at a NEW online order; an order
+        // already started stays payable, and paying on site is never limited.
+        public const string QuotaExceededOnlinePayments = "platform.quota_exceeded.online_payments";
     }
 
     // D52-X39 (DEC-426) — the error keys of a gift membership.

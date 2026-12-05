@@ -186,6 +186,12 @@ public interface IPaymentRepository
     Task<long> SumReceivedByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => throw new NotSupportedException();
 
+    // D52-X66 / DEC-433 (#12216) — how many online payments this PAYEE took in [from, to): a charge on an online rail (monobank checkout, LiqPay) that reached
+    // Completed in the window, by CompletedAt. A refund does not give the place back, so a charge refunded later still counts; terminal and cash rows never do.
+    // A default member, like the sums above, so the many test doubles of this interface need no change.
+    Task<int> CountOnlineTakenByPayeeInWindowAsync(ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
+
     Task AddAsync(Payment payment, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 

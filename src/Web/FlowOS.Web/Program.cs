@@ -320,6 +320,8 @@ builder.Services.AddSingleton<FlowOS.Web.Scheduling.StudioTime>();
 builder.Services.AddSingleton<FlowOS.Modules.Scheduling.Application.Commands.IScheduleTimeZone>(sp => sp.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>());
 // #7335 / DEC-403 — the weeks of a streak are Monday to Sunday on the same studio clock.
 builder.Services.AddSingleton<FlowOS.Modules.Gamification.Application.Rewards.IStreakTimeZone>(sp => sp.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>());
+// D52-X66 / DEC-433 (#12216) — the months of the online-payment limit, in the same studio zone as the weeks of the online-class quota.
+builder.Services.AddSingleton<FlowOS.Modules.Payments.Application.Quotas.IPaymentsTimeZone>(sp => sp.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>());
 
 // #3537 — address suggestions are fetched by US now, not by the browser, so the geocoder call needs a
 // server-side HttpClient. A named/typed client rather than `new HttpClient()`: connection reuse matters

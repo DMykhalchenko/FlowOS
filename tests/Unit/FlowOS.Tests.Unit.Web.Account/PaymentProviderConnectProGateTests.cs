@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Entitlements;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -62,6 +63,23 @@ public sealed class PaymentProviderConnectProGateTests
         Assert.Contains("ConnectPaymentProviderHandler", ex.Message, StringComparison.Ordinal);
     }
 
+    // D52-X66 / DEC-433 items 5 and 7 (#12216) — with Release.Platform.ProLimits on, connecting an online provider is free for a subject without Pro,
+    // and it starts no trial: the trial starts only when the person chooses it. Reaching the handler resolution is the evidence the gate let it through.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConnectAsync_ProLimitsOn_NonProSubject_ConnectsAnOnlineProvider_WithoutATrial(bool practitionerSubject)
+    {
+        var trials = new StubTrialGrantService(canGrant: true);
+        var client = ClientWith(isPro: false, proLimitsOn: true, trials: trials);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => client.ConnectAsync(
+            Subject(practitionerSubject), PaymentProvider.Monobank, "credential", Guid.NewGuid(), CancellationToken.None));
+
+        Assert.Contains("ConnectPaymentProviderHandler", ex.Message, StringComparison.Ordinal);
+        Assert.Equal(0, trials.Calls);
+    }
+
     // The subject is not decoration: an INDEPENDENT practitioner's Pro lives on the practitioner subject, so
     // asking the tenant would refuse someone who is paying for it. The stub answers Pro for exactly one
     // subject kind, so each leg proves the client asked about the kind it was handed.
@@ -97,11 +115,13 @@ public sealed class PaymentProviderConnectProGateTests
         ? PaymentsSubject.Practitioner(Guid.NewGuid())
         : PaymentsSubject.Studio(Guid.NewGuid());
 
-    private static PaymentProviderConnectionsClient ClientWith(bool isPro, bool? proKindIsPractitioner = null, bool canGrantTrial = false)
+    private static PaymentProviderConnectionsClient ClientWith(
+        bool isPro, bool? proKindIsPractitioner = null, bool canGrantTrial = false, bool proLimitsOn = false, StubTrialGrantService? trials = null)
     {
         var services = new ServiceCollection();
         services.AddScoped<IProEntitlementQuery>(_ => new StubEntitlementQuery(isPro, proKindIsPractitioner));
-        services.AddScoped<IProTrialGrantService>(_ => new StubTrialGrantService(canGrantTrial));
+        services.AddScoped<IProTrialGrantService>(_ => trials ?? new StubTrialGrantService(canGrantTrial));
+        services.AddSingleton<IReleaseFlagGate>(new StubFlagGate(proLimitsOn));
         return new PaymentProviderConnectionsClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), new OwnerOfEverySpace());
     }
 
@@ -134,7 +154,23 @@ public sealed class PaymentProviderConnectProGateTests
     // ProTrialGrantServiceTests, not here — this only proves the CLIENT reacts correctly to either answer).
     private sealed class StubTrialGrantService(bool canGrant) : IProTrialGrantService
     {
-        public Task<bool> EnsureTrialAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(canGrant);
-        public Task<bool> EnsureTrialAsync(PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(canGrant);
+        public int Calls { get; private set; }
+
+        public Task<bool> EnsureTrialAsync(TenantId tenant, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult(canGrant);
+        }
+
+        public Task<bool> EnsureTrialAsync(PlatformActorId actor, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult(canGrant);
+        }
+    }
+
+    private sealed class StubFlagGate(bool proLimitsOn) : IReleaseFlagGate
+    {
+        public bool IsEnabled(ReleaseFlag flag) => proLimitsOn && flag == ReleaseFlags.PlatformProLimits;
     }
 }
