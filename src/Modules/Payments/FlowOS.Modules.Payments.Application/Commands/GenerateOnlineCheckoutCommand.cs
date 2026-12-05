@@ -32,7 +32,10 @@ public sealed record GenerateOnlineCheckoutCommand(
     // #11046 — the acquirer the PAYER chose when the payee has both connected (board PayTwoOnline). Null is a caller with no chooser (a host's pay link, a walk-in): the payee's default as before.
     PaymentProvider? Provider = null,
     // #11962 — the payer's consented analytics visitor (null without consent), passed to whichever acquirer takes the attempt.
-    ConversionVisitor? Visitor = null);
+    ConversionVisitor? Visitor = null,
+    // D52-X66b (#12216) — false when the payer cannot pay on site instead (a class whose policy is Required, a membership with no on-site way): such a
+    // payment is never refused at the monthly online limit, it goes through and is counted past it. True for every caller that offers an on-site way.
+    bool OnSiteAlternative = true);
 
 // A discriminated result: LiqPay hands back a form-post payload (Data/Signature), monobank a hosted
 // checkout URL to redirect to. Exactly one of the two provider-specific halves is populated — which one is
@@ -77,7 +80,8 @@ public sealed class GenerateOnlineCheckoutHandler
                 new CreateMonobankInvoiceCommand(
                     command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description,
                     command.MonobankWebHookUrl, command.ReturnUrl, command.SaveCard,
-                    ClientDisplayName: command.ClientDisplayName, Payee: command.Payee, Visitor: command.Visitor),
+                    ClientDisplayName: command.ClientDisplayName, Payee: command.Payee, Visitor: command.Visitor,
+                    OnSiteAlternative: command.OnSiteAlternative),
                 cancellationToken).ConfigureAwait(false);
             return OnlineCheckoutResult.FromMonobank(monoResult);
         }
@@ -86,7 +90,7 @@ public sealed class GenerateOnlineCheckoutHandler
             new GenerateLiqPayCheckoutCommand(
                 command.TenantId, command.Payee, command.ClientId, command.OrderId, command.AmountKopecks,
                 command.Description, command.LiqPayCallbackUrl, command.ReturnUrl, command.SaveCard,
-                command.ClientDisplayName, command.Visitor),
+                command.ClientDisplayName, command.Visitor, command.OnSiteAlternative),
             cancellationToken).ConfigureAwait(false);
         return OnlineCheckoutResult.FromLiqPay(liqPayResult);
     }
