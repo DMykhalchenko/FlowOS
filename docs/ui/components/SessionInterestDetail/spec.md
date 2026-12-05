@@ -50,6 +50,10 @@ Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-f
 
 The request carries the format the student asked for — `SessionFormat` (`Individual` / `Group`), owner decision 3 on #6763. The sheet states it as a **labelled fact**, never a badge (the one badge is the request's state) and never a control: it is the student's choice, read-only for both viewers, exactly like the window. The words come from `SessionInterestFormatter.FormatLabel` — the same strings the two proposing surfaces offer in their picker, so what the student chose and what either side later reads cannot differ. A request sent before the field existed reads as `SessionInterestRequest.DefaultFormat`. The format is a plain value about the session, not about the addressee: it does not change who may answer or which keys the dock offers.
 
+## From «Потребує дії» (D52-X63l, #12147)
+
+An addressed open request stands in the teacher’s «Потребує дії» as «вт, чт · <name> · запит · Відповісти» (board `ActualSeekRequest`), on «Актуальне» and «Події», until it is answered, withdrawn or expired. The key opens this component in a sheet over the page (`SessionRequestSheet`): no «Назад», the keys over the page’s dock and, from 768px, in the sheet. Opening it marks the request’s notification read. Dark behind `Release.Relationships.Seek`.
+
 ## Dock
 
 | State (Side="Practitioner") | The dock offers |

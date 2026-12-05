@@ -4527,6 +4527,9 @@ Email: {Email}
   <data name="Actual.Actions.ContactAsk" xml:space="preserve">
     <value>Запит контактів · {0}</value>
   </data>
+  <data name="Actual.Actions.SessionRequest" xml:space="preserve">
+    <value>{0} · запит</value>
+  </data>
   <data name="Actual.Actions.ContactAskBare" xml:space="preserve">
     <value>Запит контактів</value>
   </data>

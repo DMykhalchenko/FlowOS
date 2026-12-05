@@ -5588,6 +5588,12 @@
   <data name="SessionInterest.RowWaiting" xml:space="preserve">
     <value>waiting</value>
   </data>
+  <data name="SessionInterest.Gone" xml:space="preserve">
+    <value>This request is no longer waiting for an answer.</value>
+  </data>
+  <data name="SessionInterest.SheetLabel" xml:space="preserve">
+    <value>Session request</value>
+  </data>
   <data name="SessionInterest.StateLabel" xml:space="preserve">
     <value>Awaiting your answer</value>
   </data>

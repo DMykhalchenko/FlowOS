@@ -31,7 +31,9 @@ namespace FlowOS.Web.Notifications.ActionItems;
 // PayerName — «Ірина Ш.» and OwedKopecks — what is still owed, only on an unpaid booking (PaymentAwaiting): the host's row names WHO has not paid, its sheet says how much (bug #9021).
 public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null, Guid? RequestId = null, string? PayerName = null, long? OwedKopecks = null, DateTimeOffset? BookedAtUtc = null, string? Note = null, DateTimeOffset? AlarmSince = null, long? OverpaidKopecks = null, long? RefundKopecks = null,
     // #11783 — the whole price of an unpaid booking's order, only when part of it is already paid: the row then says «частково, ще X» and the sheet «ще X з Y».
-    long? OrderAmountKopecks = null)
+    long? OrderAmountKopecks = null,
+    // D52-X63l — a request for a session has no date: the days it names stand where a class row has its time.
+    string? WhenText = null)
 {
     // A row opens a sheet when there is something to open: a class, a hosting request, or whatever `ActionItemSheets.KindOf` names. Anything else says its verb and is not a control
     // (#7311 slice 2). Asked of KindOf and not listed here: a second list of kinds left «Повернути» of an owed refund a pill that nothing happened on (#11653).
@@ -132,6 +134,7 @@ public sealed class ActionItemsClient : IActionItemsClient
         var inviterOf = await ResolveInvitersAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var spaceAccessOf = await ResolveSpaceInvitationTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var contactAskOf = await ResolveContactAskTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
+        var sessionRequestOf = await ResolveSessionRequestsAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var leaderNeededOf = await ResolveLeaderNeededTitlesAsync(sp, items, slotOf, cancellationToken).ConfigureAwait(false);
         var spaceNameOf = await ResolveAlarmSpaceNamesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var alarmSinceOf = await ResolveAlarmSinceAsync(sp, items, cancellationToken).ConfigureAwait(false);
@@ -185,6 +188,9 @@ public sealed class ActionItemsClient : IActionItemsClient
 
             if (contactAskOf.TryGetValue(item.Id, out var contactTitle))
                 return row with { Title = contactTitle };
+
+            if (sessionRequestOf.TryGetValue(item.Id, out var sessionRequest))
+                return row with { Title = sessionRequest.Title, WhenText = sessionRequest.Days };
 
             // D52-V4 (board ActualContact): «Ваші контакти закриті» — the offer names nobody, it is about the person's own contact.
             if (item.Type == ActionItemType.ContactOffer)
@@ -626,6 +632,28 @@ public sealed class ActionItemsClient : IActionItemsClient
 
             if (name is not null)
                 result[item.Id] = name;
+        }
+
+        return result;
+    }
+
+    // D52-X63l (board ActualSeekRequest) — «вт, чт  Ірина Мороз · запит»: who asks and the days asked for, read from the request. A person with no student profile reads as the generic «Учень».
+    private static async Task<Dictionary<Guid, (string Title, string? Days)>> ResolveSessionRequestsAsync(IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var asks = items.Where(i => i is { Type: ActionItemType.SessionRequest, SubjectKind: ActionItemSubjectKind.SessionInterestRequest }).ToList();
+        var result = new Dictionary<Guid, (string, string?)>();
+        if (asks.Count == 0)
+            return result;
+
+        var requests = sp.GetRequiredService<FlowOS.Modules.Relationships.Application.Queries.ISessionInterestRequestRepository>();
+        var students = sp.GetRequiredService<FlowOS.Modules.Relationships.Application.Queries.IStudentProfileRepository>();
+        var localizer = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
+        foreach (var item in asks)
+        {
+            var request = await requests.FindAsync(new FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId(item.SubjectId), cancellationToken).ConfigureAwait(false);
+            var name = request is null ? null : (await students.FindByActorAsync(request.StudentId, cancellationToken).ConfigureAwait(false))?.DisplayName;
+            var days = request is null ? null : FlowOS.Web.Relationships.SessionInterestFormatter.Days(request.When);
+            result[item.Id] = (string.Format(localizer["Actual.Actions.SessionRequest"].Value, string.IsNullOrWhiteSpace(name) ? FlowOS.Web.Relationships.SessionInterestFormatter.StudentFallback() : name), days);
         }
 
         return result;

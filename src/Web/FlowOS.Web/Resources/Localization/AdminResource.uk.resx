@@ -5588,6 +5588,12 @@
   <data name="SessionInterest.RowWaiting" xml:space="preserve">
     <value>очікує</value>
   </data>
+  <data name="SessionInterest.Gone" xml:space="preserve">
+    <value>Цей запит уже не чекає відповіді.</value>
+  </data>
+  <data name="SessionInterest.SheetLabel" xml:space="preserve">
+    <value>Запит на заняття</value>
+  </data>
   <data name="SessionInterest.StateLabel" xml:space="preserve">
     <value>Очікує вашої відповіді</value>
   </data>
