@@ -50,6 +50,9 @@ internal static class SitemapPolicy
             // #12147 layer 13 — the general form; of «Шукаю» and «Попит», the page meant for search is «Попит» (D52-X63p).
             ["/шукаю"] =
                 "A request form, dark behind Release.Relationships.Seek (404 while off): an unconditional entry would advertise an address that does not answer.",
+            // #12147 layer 14 — «Попит».
+            ["/попит"] =
+                "Advertised by SitemapEndpoints, but only while Release.Relationships.Seek is on and some city has a group: it answers 404 while the flag is off and noindex while empty.",
             ["/discover"] =
                 "Answers 302, not 200 — it is a redirect shim to /practitioners "
                 + "(DiscoverPage.razor). Advertising a redirect asks a crawler to index an address "
@@ -94,6 +97,9 @@ internal static class SitemapPolicy
             ["/p/{Slug}/шукаю"] =
                 "A form for one request, published by link and QR (D52-X63). It is a conversion point behind the "
                 + "space's or teacher's own page, which the sitemap already advertises; dark behind Release.Relationships.Seek.",
+            // #12147 layer 14 — a city of «Попит».
+            ["/попит/{City}"] =
+                "Advertised by SitemapEndpoints per city that has a group now; a city without one answers noindex, so the template is not listed as such.",
             ["/events/{SlotId:guid}/book"] =
                 "A conversion point for one venue-less slot. The address is ephemeral (the slot "
                 + "passes), and confirming needs an account.",

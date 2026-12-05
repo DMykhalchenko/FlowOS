@@ -89,6 +89,9 @@ public static class RelationshipsInfrastructureExtensions
         // #7464 / DEC-270 — demand for a space, aggregates from 3 people without names.
         services.AddScoped<ISpaceDemandReader, EfSpaceDemandReader>();
         services.AddScoped<GetSpaceDemandHandler>();
+        // #12147 layer 14 — the public «Попит».
+        services.AddScoped<IPublicDemandReader, EfPublicDemandReader>();
+        services.AddScoped<GetPublicDemandHandler>();
         services.AddScoped<GetStudentInterestRequestsHandler>();
         // #6652 — teacher's personal student invitation.
         services.AddScoped<InviteStudentAsTeacherHandler>();

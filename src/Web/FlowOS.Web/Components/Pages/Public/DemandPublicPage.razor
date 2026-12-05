@@ -1,0 +1,223 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/попит"
+@page "/попит/{City}"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Modules.Relationships.Application.Queries
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Relationships
+@using FlowOS.Web.Security
+@inject IReleaseFlagGate ReleaseGate
+@inject IPublicDemandClient Demand
+@inject ICityReference Cities
+@inject IDisciplineTaxonomyReader Taxonomy
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* #12147 layer 14 — the public «Попит» (D52-X63, the owner's rulings of 05.12; boards DemandPublic, DemandPublicCities, DemandPublicEmpty,
+   DemandPublicCityEmpty and their Desk copies): aggregates of open requests from three people up, never a name. `/попит` sends a signed-in
+   person to their own city and everyone else to the list of cities; dark behind Release.Relationships.Seek. *@
+
+<PageTitle>@Localizer["Demand.Title"]</PageTitle>
+
+@if (_groups is { } groups)
+{
+    <section class="dmd">
+        <div class="dmd-card">
+            <h1 class="dmd-title">@Localizer["Demand.Title"]</h1>
+            <p class="dmd-lede">@Localizer["Demand.Lede"]</p>
+
+            @if (_place is null)
+            {
+                var places = PlacesWithGroups(groups);
+                if (places.Count == 0)
+                {
+                    <div class="dmd-empty">@Localizer["Demand.EmptyAll"]</div>
+                }
+                else
+                {
+                    <ul class="dmd-cities">
+                        @foreach (var (place, people) in places)
+                        {
+                            <li><a class="dmd-city" href="@PlaceHref(place)"><span>@PlaceName(place)</span><span class="dmd-count">@People(people) ›</span></a></li>
+                        }
+                    </ul>
+                }
+            }
+            else
+            {
+                <nav class="dmd-chips" aria-label="@Localizer["Demand.Cities"]">
+                    @foreach (var place in ChipPlaces(groups))
+                    {
+                        var on = place == _place;
+                        <a class="dmd-chip @(on ? "is-on" : null)" aria-current="@(on ? "page" : null)" href="@PlaceHref(place)">@Tick(on)@PlaceName(place)</a>
+                    }
+                </nav>
+
+                var here = groups.Where(g => PublicDemandRules.PlaceOf(g) == _place).ToList();
+                if (here.Count == 0)
+                {
+                    <div class="dmd-empty">@EmptyPlaceText()</div>
+                }
+                else
+                {
+                    var districts = here.Select(g => g.District).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+                    var district = districts.Contains(District ?? string.Empty, StringComparer.Ordinal) ? District : null;
+                    if (districts.Count > 0)
+                    {
+                        <nav class="dmd-chips" aria-label="@Localizer["Seek.District"]">
+                            <a class="dmd-chip @(district is null ? "is-on" : null)" href="@PlaceHref(_place)">@Tick(district is null)@Localizer["Demand.AllDistricts"]</a>
+                            @foreach (var slug in districts)
+                            {
+                                var on = slug == district;
+                                <a class="dmd-chip @(on ? "is-on" : null)" href="@($"{PlaceHref(_place)}?district={slug}")">@Tick(on)@DistrictName(_place, slug)</a>
+                            }
+                        </nav>
+                    }
+
+                    <ul class="dmd-grid">
+                        @foreach (var group in here.Where(g => district is null || g.District == district))
+                        {
+                            <li class="dmd-group">
+                                <div class="dmd-group-head">
+                                    <h2 class="dmd-what">@DisciplineName(group.Discipline)</h2>
+                                    <span class="dmd-count">@People(group.People)</span>
+                                </div>
+                                <p class="dmd-line">@Line(group)</p>
+                                <div class="dmd-group-foot">
+                                    @if (group.Beginners)
+                                    {
+                                        <span class="dmd-badge">@Localizer["Demand.Beginners"]</span>
+                                    }
+                                    <AuthorizeView Policy="@AuthorizationPolicies.PractitionerOrHost">
+                                        <Authorized><a class="dmd-run" href="@WizardHref(group)">@Localizer["Demand.Run"] ›</a></Authorized>
+                                        <NotAuthorized><a class="dmd-run" href="/activate">@Localizer["Demand.Run"] ›</a></NotAuthorized>
+                                    </AuthorizeView>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            }
+
+            <div class="dmd-teach">
+                <h2 class="dmd-teach-title">@Localizer["Demand.Teach.Title"]</h2>
+                <p class="dmd-teach-text">@Localizer["Demand.Teach.Text"]</p>
+                <a class="dmd-key" href="/activate">@Localizer["Demand.Teach.Key"]</a>
+            </div>
+            <p class="dmd-seek">@Localizer["Demand.SeekSelf"] <a href="@SeekRoutes.GeneralPath">@Localizer["Demand.SeekLink"] ›</a></p>
+        </div>
+    </section>
+}
+
+@code {
+    // The chips every city page offers, as the general form does (board DemandPublic); a city with a group is added to them.
+    private static readonly string[] BoardCities = ["kyiv", "lviv", "dnipro"];
+
+    private IReadOnlyList<PublicDemandGroup>? _groups;
+    private string? _place;
+
+    [Parameter] public string? City { get; set; }
+
+    [SupplyParameterFromQuery(Name = "district")] public string? District { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // The middleware has already answered 404 for a closed flag and for a city that has no page.
+        if (!ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeek))
+            return;
+
+        _place = City is null ? null : PublicDemandRules.PlaceOfSegment(City, Cities);
+        if (City is not null && _place is null)
+            return;
+
+        if (City is null && AuthState is not null
+            && FlowOS.Web.Leasing.FindHallSearcher.ActorOf((await AuthState).User) is { } person
+            && await Demand.FindCityOfAsync(person, CancellationToken.None) is { } own
+            && Cities.TryGetBySlug(own, out var ownCity))
+        {
+            Nav.NavigateTo(SeekRoutes.DemandCityPath(PublicDemandRules.SegmentOf(ownCity)), replace: true);
+            return;
+        }
+
+        _groups = await Demand.GetAsync(CancellationToken.None);
+    }
+
+    // The cities of the list, the most wanted first, each person counted once.
+    private static List<(string Place, int People)> PlacesWithGroups(IReadOnlyList<PublicDemandGroup> groups) =>
+        [.. groups.GroupBy(PublicDemandRules.PlaceOf, StringComparer.Ordinal)
+            .Select(g => (Place: g.Key, People: g.SelectMany(x => x.Members).Distinct().Count()))
+            .OrderByDescending(p => p.People)
+            .ThenBy(p => p.Place, StringComparer.Ordinal)];
+
+    private List<string> ChipPlaces(IReadOnlyList<PublicDemandGroup> groups) =>
+        [.. BoardCities
+            .Concat(groups.Select(PublicDemandRules.PlaceOf))
+            .Append(_place!)
+            .Where(p => p != ICityReference.OnlineSlug)
+            .Distinct(StringComparer.Ordinal)
+            .Append(ICityReference.OnlineSlug)];
+
+    private string PlaceName(string place) =>
+        place == ICityReference.OnlineSlug ? Localizer["Seek.Format.Online"] : Cities.TryGetBySlug(place, out var city) ? city.NameUk : place;
+
+    private string PlaceHref(string place) => SeekRoutes.DemandCityPath(
+        place != ICityReference.OnlineSlug && Cities.TryGetBySlug(place, out var city) ? PublicDemandRules.SegmentOf(city) : PublicDemandRules.OnlineSegment);
+
+    private string DistrictName(string place, string slug) =>
+        Cities.TryGetBySlug(place, out var city) && city.TryGetDistrict(slug, out var district) ? district.NameUk : slug;
+
+    private string EmptyPlaceText()
+    {
+        if (_place == ICityReference.OnlineSlug || !Cities.TryGetBySlug(_place!, out var city))
+            return Localizer["Demand.OnlineEmpty"];
+
+        // «у Львові» is stored with its preposition; here it opens the sentence.
+        return Localizer["Demand.CityEmpty", char.ToUpper(city.LocativeUk[0], CultureInfo.CurrentCulture) + city.LocativeUk[1..], city.NameUk];
+    }
+
+    private string People(int count) => ProfileMetaFormatter.Plural(Localizer, "Demand.People", count);
+
+    private string DisciplineName(string name)
+    {
+        var entry = Taxonomy.GetAll().FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+        return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk" && !string.IsNullOrWhiteSpace(entry?.NameUk) ? entry.NameUk : name;
+    }
+
+    // «вт, чт · вечір · Поділ · групове»
+    private string Line(PublicDemandGroup group)
+    {
+        var days = string.Join(", ", SeekFormState.Week.Where(d => group.Days.HasFlag(d)).Select(d => Localizer[$"Seek.Day.{d}"].Value));
+        string?[] parts =
+        [
+            days,
+            Localizer[$"Seek.Part.{group.Part}"].Value,
+            group.City is { } city && group.District is { } district ? DistrictName(city, district) : null,
+            Localizer[$"Demand.Format.{group.Format}"].Value,
+        ];
+        return string.Join(" · ", parts.Where(p => !string.IsNullOrEmpty(p)));
+    }
+
+    // D25-D3 — the wizard with what the group holds. It reads the first day only; the hour is a usual one of the part of the day.
+    private static string WizardHref(PublicDemandGroup group)
+    {
+        var days = string.Join(",", Enum.GetValues<DayOfWeek>()
+            .OrderBy(d => ((int)d + 6) % 7)
+            .Where(d => group.Days.HasFlag(PublicDemandRules.DayBit(d)))
+            .Select(DemandFormatter.DayCode));
+        var hour = group.Part switch { PartsOfDay.Morning => 9, PartsOfDay.Day => 13, _ => 19 };
+        return $"{DemandFormatter.WizardRoute}?discipline={Uri.EscapeDataString(group.Discipline)}&days={days}&from={DemandFormatter.TimeText(hour)}&format={DemandFormatter.FormatCode(group.Format)}";
+    }
+
+    private static MarkupString Tick(bool on) => on
+        ? new MarkupString("<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 12l5 5 9-10\"/></svg>")
+        : default;
+}

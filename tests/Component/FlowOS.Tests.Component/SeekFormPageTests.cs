@@ -373,6 +373,30 @@ public sealed class SeekFormPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll("button.skf-key"));
     }
 
+    [Fact]
+    public void GeneralForm_AnUnknownCityInTheAddress_IsDropped()
+    {
+        FlagOn();
+        SignedIn();
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/шукаю?format=Group&days=2&parts=4&city=atlantis&district=podil");
+        var cut = Render<SeekFormPage>();
+
+        Assert.NotEmpty(cut.FindAll(".skf-chip"));
+        Assert.Equal("false", Chips(cut, "Київ").Single().GetAttribute("aria-pressed"));
+        Assert.True(cut.Find(".skf-key").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void SpaceForm_ACityInTheAddress_IsNotCarried()
+    {
+        FlagOn();
+        SignedIn();
+        var cut = RenderAt("/s/dykhannia/шукаю?format=Group&days=2&parts=4&city=kyiv");
+        cut.Find(".skf-key").Click();
+
+        Assert.Null(Assert.Single(_client.Sent).State.City);
+    }
+
     private sealed class FakeSeekClient : ISeekFormClient
     {
         public int Lookups { get; private set; }

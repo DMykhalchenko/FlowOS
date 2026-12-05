@@ -10135,4 +10135,67 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Propose.Place" xml:space="preserve">
     <value>Where</value>
   </data>
+  <data name="Demand.Title" xml:space="preserve">
+    <value>What students are looking for</value>
+  </data>
+  <data name="Demand.Lede" xml:space="preserve">
+    <value>Classes students want and nobody nearby runs. Only groups of 3 people or more are shown, without names.</value>
+  </data>
+  <data name="Demand.Cities" xml:space="preserve">
+    <value>Cities</value>
+  </data>
+  <data name="Demand.AllDistricts" xml:space="preserve">
+    <value>all districts</value>
+  </data>
+  <data name="Demand.People.One" xml:space="preserve">
+    <value>{0} person</value>
+  </data>
+  <data name="Demand.People.Few" xml:space="preserve">
+    <value>{0} people</value>
+  </data>
+  <data name="Demand.People.Many" xml:space="preserve">
+    <value>{0} people</value>
+  </data>
+  <data name="Demand.Format.Group" xml:space="preserve">
+    <value>group</value>
+  </data>
+  <data name="Demand.Format.Individual" xml:space="preserve">
+    <value>one to one</value>
+  </data>
+  <data name="Demand.Format.Online" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="Demand.Beginners" xml:space="preserve">
+    <value>beginners</value>
+  </data>
+  <data name="Demand.Run" xml:space="preserve">
+    <value>Run such a class</value>
+  </data>
+  <data name="Demand.EmptyAll" xml:space="preserve">
+    <value>There is no group of 3 people anywhere yet. Leave a request: once three people want the same, the group appears here.</value>
+  </data>
+  <data name="Demand.CityEmpty" xml:space="preserve">
+    <value>There is no group of 3 people in {1} yet.</value>
+  </data>
+  <data name="Demand.OnlineEmpty" xml:space="preserve">
+    <value>There is no online group of 3 people yet.</value>
+  </data>
+  <data name="Demand.Teach.Title" xml:space="preserve">
+    <value>Do you teach?</value>
+  </data>
+  <data name="Demand.Teach.Text" xml:space="preserve">
+    <value>Create a class from any card — the people who were looking for it get a message.</value>
+  </data>
+  <data name="Demand.Teach.Key" xml:space="preserve">
+    <value>Start teaching</value>
+  </data>
+  <data name="Demand.SeekSelf" xml:space="preserve">
+    <value>Looking for a class yourself?</value>
+  </data>
+  <data name="Demand.SeekLink" xml:space="preserve">
+    <value>Leave a request</value>
+  </data>
+  <data name="Seek.SeeOthers" xml:space="preserve">
+    <value>What others are looking for</value>
+  </data>
 </root>

@@ -53,6 +53,9 @@ internal static class SitemapEndpoints
         FlowOS.Web.Guides.IGuideCatalogue guides,
         FlowOS.Web.ClassCatalogue.IClassCatalogueResolver classCatalogue,
         IPublicClassActivity classActivity,
+        FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate releaseFlags,
+        FlowOS.Web.Relationships.IPublicDemandClient demand,
+        FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference cities,
         IConfiguration configuration,
         CancellationToken ct)
     {
@@ -127,6 +130,22 @@ internal static class SitemapEndpoints
                 ({ } city, { } group, null) => $"/classes/{city}/{group}",
                 ({ } city, { } group, { } district) => $"/classes/{city}/{group}/{district}",
             }, null));
+        }
+
+        // #12147 layer 14 — «Попит»: the list and the city pages that have a group now, and none while the flag is off.
+        if (releaseFlags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek))
+        {
+            var places = (await demand.GetAsync(ct)).Select(FlowOS.Web.Relationships.PublicDemandRules.PlaceOf).Distinct(StringComparer.Ordinal).ToList();
+            if (places.Count > 0)
+                entries.Add(new(FlowOS.Web.Relationships.SeekRoutes.DemandPath, null));
+
+            foreach (var place in places)
+            {
+                var segment = place == FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference.OnlineSlug ? FlowOS.Web.Relationships.PublicDemandRules.OnlineSegment
+                    : cities.TryGetBySlug(place, out var city) ? FlowOS.Web.Relationships.PublicDemandRules.SegmentOf(city) : null;
+                if (segment is not null)
+                    entries.Add(new(FlowOS.Web.Relationships.SeekRoutes.DemandCityPath(segment), null));
+            }
         }
 
         foreach (var (tenantId, slug) in studioSlugByTenantId)
