@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -34,6 +35,7 @@ public sealed class ProposeSessionClientTests
     private readonly Dictionary<TenantId, List<StudioInstructor>> _rosters = [];
     private readonly Dictionary<Guid, PractitionerProfileDto> _profiles = [];
     private HiddenActorSet _hiddenSet = new(true, []);
+    private readonly ICityReference _cities = Substitute.For<ICityReference>();
 
     private ProposeSessionClient Sut()
     {
@@ -49,7 +51,18 @@ public sealed class ProposeSessionClientTests
         services.AddSingleton(_edges).AddSingleton(_tenants).AddSingleton(_instructors).AddSingleton(_practitioners).AddSingleton(_hidden).AddSingleton(_discover);
         services.AddScoped<GetStudioInstructorsHandler>();
         services.AddScoped<GetFollowedActorsHandler>();
-        return new ProposeSessionClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
+        return new ProposeSessionClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), _cities);
+    }
+
+    [Fact]
+    public void Places_AreTheWholeCityThenItsDistricts()
+    {
+        _cities.All.Returns([new City("kyiv", "Київ", "у Києві", []) { Districts = [new District("podil", "Поділ", "на Подолі")] }]);
+
+        var places = Sut().GetPlaces();
+
+        Assert.Equal(["Київ", "Київ · Поділ"], places.Select(p => p.Label));
+        Assert.Equal(["kyiv", "kyiv/podil"], places.Select(p => p.Key));
     }
 
     private TenantId Space(string name, bool active = true)
