@@ -560,6 +560,90 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // DEC-432 ruling B (#12166), board SecurityTelegramKeyEmailAdd — a Telegram-keyed account with no password and no address: «Додати» opens the
+    // address alone, with no password field, no SMS line and no «Задати пароль ›», and the dock sends a code.
+    [Fact]
+    public void EmailSheet_OfATelegramKeyedAccountWithNoAddress_AsksForTheAddressAlone_AndSendsACode()
+    {
+        WireUp(FlowOSUser.CreateTelegramKeyedUser(7_120_400_011), [], userStore: new NoPasswordUserStore());
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Equal("not added", RowDetail(cut, "E-mail and password")));
+        cut.Find(".sec-email-toggle").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll("form.sec-email-add[action='/account/change-email'] input[name='Email']"));
+            Assert.Empty(cut.FindAll("input[name='CurrentPassword']"));
+            Assert.Empty(cut.FindAll(".sec-password-entry"));
+            Assert.Equal(
+                "Letters will come to this address. To sign in with it, set a password once it is confirmed.",
+                cut.Find(".sec-why").TextContent.Trim());
+            Assert.Contains("We will send a confirmation code to this address.", cut.Find("form.sec-email-add").TextContent, StringComparison.Ordinal);
+            Assert.Equal(["Cancel", "Send code"], DockKeys().Select(k => k.Label));
+            Assert.True(DockKeys()[1].Enabled);
+        });
+    }
+
+    // Board SecurityTelegramKeyEmailCode — the redirect back carries phase=email-letter-code and the sealed address: «Код із листа», «надіслали на …»,
+    // the code posts to the confirm door, and another letter is asked for through its own form.
+    [Fact]
+    public void EmailSheet_OpensOnTheLetterCodeStep_NamingTheAddressFromTheSealedCookie()
+    {
+        WireUp(FlowOSUser.CreateTelegramKeyedUser(7_120_400_012), [], userStore: new NoPasswordUserStore());
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&phase=email-letter-code");
+        var http = CodeStepCookieHttp.ForLetter(Services, "tg-added@flowos.test", new DateTimeOffset(2026, 12, 5, 9, 0, 0, TimeSpan.Zero));
+
+        var cut = Render<SecuritySettingsBody>(p => p.AddCascadingValue(http));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Code from the letter", cut.Find(".sec-title").TextContent.Trim());
+            Assert.Equal("sent to tg-added@flowos.test", cut.Find(".sec-email-letter-code .sec-why").TextContent.Trim());
+            Assert.Single(cut.FindAll("form[action='/account/change-email/confirm'] input[name='Code']"));
+            Assert.Single(cut.FindAll("form[action='/account/change-email/resend-code']"));
+            Assert.Single(cut.FindAll("[data-testid='phone-code-resend']"));
+            Assert.Equal(["Cancel", "Confirm"], DockKeys().Select(k => k.Label));
+        });
+    }
+
+    // The control of the test above: without the sealed address there is nothing to name, so the sheet is back on its address step.
+    [Fact]
+    public void EmailSheet_OnTheLetterCodePhase_WithNoSealedAddress_FallsBackToTheAddressStep()
+    {
+        WireUp(FlowOSUser.CreateTelegramKeyedUser(7_120_400_013), [], userStore: new NoPasswordUserStore());
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?active=security&phase=email-letter-code");
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll("form.sec-email-add input[name='Email']"));
+            Assert.Empty(cut.FindAll("input[name='Code']"));
+        });
+    }
+
+    // Board SecurityTelegramKeyEmailAdded — the address is confirmed and there is no password: the row says so, and «Змінити» opens the ordinary
+    // sheet (with «Задати пароль ›»), not the add-by-letter one, because a confirmed address is replaced only behind the SMS code or a password.
+    [Fact]
+    public void EmailRow_OfATelegramKeyedAccountWithAConfirmedAddressAndNoPassword_SaysNoPasswordIsSet()
+    {
+        var user = FlowOSUser.CreateTelegramKeyedUser(7_120_400_014);
+        user.Email = "tg-added@flowos.test";
+        user.EmailConfirmed = true;
+        WireUp(user, [], userStore: new NoPasswordUserStore());
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Equal("tg-added@flowos.test · no password set", RowDetail(cut, "E-mail and password")));
+        cut.Find(".sec-email-toggle").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("form.sec-email-add"));
+            Assert.Single(cut.FindAll(".sec-password-entry"));
+        });
+    }
+
     // The control of the test above: with no confirmed number there is nothing to confirm with, so the sheet offers no field it would
     // not accept and «Save» is off.
     [Fact]

@@ -189,6 +189,13 @@ public static class AccountEndpoints
            .RequireRateLimiting("account-phone-change-confirm")
            .DisableAntiforgery();
 
+        // DEC-432 ruling B (#12166) — another letter with the code, for a Telegram-keyed account adding its address. The same mail
+        // allowance as the first send: both spend a letter to a person-supplied address.
+        app.MapPost("/account/change-email/resend-code", HandleChangeEmailResendCode)
+           .RequireAuthorization()
+           .RequireRateLimiting("account-email-change")
+           .DisableAntiforgery();
+
         // #5015 — the dedicated resend the verify-email page never had. Rate-limited per ACCOUNT, not per
         // IP: the endpoint is authenticated, so the account is the thing to cap, and a shared IP (a studio,
         // a phone network) must not spend someone else's allowance.
@@ -1621,6 +1628,8 @@ public static class AccountEndpoints
         ILoggerFactory loggerFactory,
         SendPhoneVerificationCodeHandler sendHandler,
         IDataProtectionProvider dataProtection,
+        IEmailAddCodeMailer addCodeMailer,
+        TimeProvider clock,
         [Microsoft.AspNetCore.Mvc.FromForm] ChangeEmailRequest request,
         CancellationToken ct)
     {
@@ -1636,7 +1645,8 @@ public static class AccountEndpoints
 
         // Not a no-op worth hiding: submitting the address you already have would otherwise clear
         // EmailConfirmed and put the person back behind the #4787 booking gate for pressing Save.
-        if (string.Equals(email, user.Email, StringComparison.OrdinalIgnoreCase))
+        // An address that was never confirmed has no standing to lose, so a Telegram-keyed account may ask for a code to the address it already typed (ruling B).
+        if (string.Equals(email, user.Email, StringComparison.OrdinalIgnoreCase) && !AddsEmailByLetter(user))
             return Results.Redirect($"{Back}&error=email_unchanged");
 
         // DEC-432 / owner ruling 2026-12-04 (C, #12166) — an e-mail that IS the account key is its primary way and is fixed at birth:
@@ -1650,7 +1660,15 @@ public static class AccountEndpoints
         // was not locked out of its own address). The reason it is reversed: the address is the reserve authenticator (DEC-120) — the
         // way back in when the phone itself, not just the Telegram binding, is lost — and a session an attacker merely holds could take
         // it over with nothing to stop them. The rule is held HERE, not in the sheet: a field the interface hides is not a defence.
-        if (!await userManager.HasPasswordAsync(user))
+        var hasPassword = await userManager.HasPasswordAsync(user);
+
+        // DEC-432 ruling B (owner, 2026-12-04, #12166) — a Telegram-keyed account with no password and no confirmed address ADDS one by a
+        // code in a letter to the new address: no SMS, no number, no password first. Narrower than «no password» on purpose: an address
+        // already confirmed is the reserve authenticator above, and replacing it stays behind the SMS code or the password.
+        if (!hasPassword && AddsEmailByLetter(user))
+            return await StartEmailAddByLetterAsync(ctx, userManager, addCodeMailer, dataProtection, clock, user, email, ct);
+
+        if (!hasPassword)
             return await StartEmailChangeByCodeAsync(ctx, userManager, sendHandler, dataProtection, user, email, ct);
 
         // Read straight from the form rather than as a record parameter, for the reason #2168 records at
@@ -1684,7 +1702,8 @@ public static class AccountEndpoints
         ILoggerFactory loggerFactory,
         FlowOSUser user,
         string email,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool provenByLetterCode = false)
     {
         const string Back = "/me/settings?active=security";
 
@@ -1717,8 +1736,9 @@ public static class AccountEndpoints
         user.Email = email;
 
         // Mirrors SetEmailAsync's own clear, and the phone row's clear-on-edit (#4788): an address the
-        // person merely typed has not been proven, and must not inherit the standing of the one it replaced.
-        user.EmailConfirmed = false;
+        // person merely typed has not been proven, and must not inherit the standing of the one it replaced. A code that came in a
+        // letter TO this address (DEC-432 ruling B) is that proof, so that door writes it confirmed and sends no link.
+        user.EmailConfirmed = provenByLetterCode;
 
         var result = await userManager.UpdateAsync(user);
         if (!result.Succeeded)
@@ -1745,6 +1765,9 @@ public static class AccountEndpoints
         // signs out every OTHER session holding a cookie minted for the old address.
         await userManager.UpdateSecurityStampAsync(user);
         await signInManager.RefreshSignInAsync(user);
+
+        if (provenByLetterCode)
+            return Results.Redirect($"{Back}&ok=email_added");
 
         // Best-effort, exactly as at registration: the address is already changed and the account is real,
         // so an unconfigured or refused send must not fail the change. EmailConfirmationMailer logs at
@@ -1821,6 +1844,95 @@ public static class AccountEndpoints
         return Results.Redirect($"{Back}&phase=email-code");
     }
 
+    // DEC-432 ruling B (#12166) — the account this door serves: keyed by Telegram, no confirmed address yet. Held at every step (send,
+    // resend, confirm), so an account that gained a password or a confirmed address in between falls back to the ordinary doors.
+    private static bool AddsEmailByLetter(FlowOSUser user) =>
+        user.KeyKind == AccountKeyKind.Telegram && !user.EmailConfirmed;
+
+    // The code is Identity's e-mail token (TOTP over the security stamp, AddDefaultTokenProviders), bound to the address it went to: a code
+    // sent to one address does not confirm another. No table: a stamp change (any sign-in way or password changed) voids it.
+    private static string EmailAddCodePurpose(UserManager<FlowOSUser> userManager, string email) =>
+        $"FlowOS.Account.EmailAdd:{userManager.NormalizeEmail(email)}";
+
+    private const string EmailLetterCodePhase = "email-letter-code";
+
+    // DEC-432 ruling B — step one: the address is checked, the code goes in a letter to it, and the sheet turns to its code step.
+    private static async Task<IResult> StartEmailAddByLetterAsync(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        IEmailAddCodeMailer mailer,
+        IDataProtectionProvider dataProtection,
+        TimeProvider clock,
+        FlowOSUser user,
+        string email,
+        CancellationToken ct)
+    {
+        const string Back = "/me/settings?active=security";
+
+        var existing = await userManager.FindByEmailAsync(email);
+        if (existing is not null && existing.Id != user.Id)
+            return Results.Redirect($"{Back}&error=email_taken");
+
+        var code = await userManager.GenerateUserTokenAsync(user, TokenOptions.DefaultEmailProvider, EmailAddCodePurpose(userManager, email));
+        if (!await mailer.SendAsync(email, code, ct))
+            return Results.Redirect($"{Back}&error=email_code_send_failed");
+
+        ctx.Response.Cookies.Append(
+            PendingAccountEmailChangeCookie,
+            PendingAccountEmailChange.Protect(dataProtection, new PendingAccountEmailChange(user.Id, email)),
+            new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = ctx.Request.IsHttps,
+                SameSite = SameSiteMode.Lax,
+                IsEssential = true,
+                MaxAge = TimeSpan.FromMinutes(15),
+                Path = "/account",
+            });
+        CodeStepEmailCookie.Store(ctx, dataProtection, email, clock.GetUtcNow());
+
+        return Results.Redirect($"{Back}&phase={EmailLetterCodePhase}");
+    }
+
+    // DEC-432 ruling B — «Надіслати ще раз»: the same address from the sealed step, never from a form. Too soon after the last letter sends
+    // nothing and returns to the code step, whose countdown says how long is left.
+    private static async Task<IResult> HandleChangeEmailResendCode(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        IEmailAddCodeMailer mailer,
+        IDataProtectionProvider dataProtection,
+        TimeProvider clock,
+        CancellationToken ct)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        const string Back = "/me/settings?active=security";
+
+        var pending = PendingAccountEmailChange.Unprotect(dataProtection, ctx.Request.Cookies[PendingAccountEmailChangeCookie]);
+        var step = CodeStepEmailCookie.Read(ctx, dataProtection);
+        if (pending is null || pending.ActorId != user.Id || step is null
+            || !string.Equals(step.Email, pending.Email, StringComparison.OrdinalIgnoreCase)
+            || !AddsEmailByLetter(user) || await userManager.HasPasswordAsync(user))
+        {
+            ClearPendingAccountEmailChange(ctx);
+            CodeStepEmailCookie.Clear(ctx);
+            return Results.Redirect($"{Back}&error=email_change_session_expired");
+        }
+
+        if (clock.GetUtcNow() - step.SentAt < CodeStepEmailCookie.ResendAfter)
+            return Results.Redirect($"{Back}&phase={EmailLetterCodePhase}");
+
+        var code = await userManager.GenerateUserTokenAsync(
+            user, TokenOptions.DefaultEmailProvider, EmailAddCodePurpose(userManager, pending.Email));
+        if (!await mailer.SendAsync(pending.Email, code, ct))
+            return Results.Redirect($"{Back}&phase={EmailLetterCodePhase}&error=email_code_send_failed");
+
+        CodeStepEmailCookie.Store(ctx, dataProtection, pending.Email, clock.GetUtcNow());
+        return Results.Redirect($"{Back}&phase={EmailLetterCodePhase}");
+    }
+
     // #8379/DEC-378 — step two: redeem the code, then the same write the password path ends in. The address comes from the sealed
     // cookie of step one, never from this form; the number the code is redeemed against is the account's own at this moment.
     private static async Task<IResult> HandleChangeEmailConfirm(
@@ -1847,7 +1959,27 @@ public static class AccountEndpoints
         if (pending is null || pending.ActorId != user.Id)
         {
             ClearPendingAccountEmailChange(ctx);
+            CodeStepEmailCookie.Clear(ctx);
             return Results.Redirect($"{Back}&error=email_change_session_expired");
+        }
+
+        // DEC-432 ruling B — the code came in a letter to the address itself: it is checked against THAT address, and the write marks it confirmed.
+        if (AddsEmailByLetter(user) && !await userManager.HasPasswordAsync(user))
+        {
+            if (string.IsNullOrWhiteSpace(request.Code))
+                return Results.Redirect($"{Back}&phase={EmailLetterCodePhase}&error=otp_code_required");
+
+            var valid = await userManager.VerifyUserTokenAsync(
+                user, TokenOptions.DefaultEmailProvider, EmailAddCodePurpose(userManager, pending.Email), request.Code.Trim());
+            if (!valid)
+                return Results.Redirect($"{Back}&phase={EmailLetterCodePhase}&error=otp_incorrect");
+
+            ClearPendingAccountEmailChange(ctx);
+            CodeStepEmailCookie.Clear(ctx);
+
+            return await ApplyEmailChangeAsync(
+                ctx, userManager, signInManager, confirmationMailer, configuration, loggerFactory, user, pending.Email, ct,
+                provenByLetterCode: true);
         }
 
         if (!user.PhoneNumberConfirmed || string.IsNullOrWhiteSpace(user.PhoneNumber))

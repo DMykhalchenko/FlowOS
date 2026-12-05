@@ -6571,6 +6571,37 @@
   <data name="SecuritySettings.EmailCodeWhy" xml:space="preserve">
     <value>Пароля нема — код із SMS надійде на номер облікового запису.</value>
   </data>
+  <data name="SecuritySettings.Status.EmailAdded" xml:space="preserve">
+    <value>Пошту підтверджено. Щоб входити з нею, задайте пароль.</value>
+  </data>
+  <data name="SecuritySettings.EmailAddWhy" xml:space="preserve">
+    <value>На цю пошту приходитимуть листи. Щоб входити з нею, після підтвердження задайте пароль.</value>
+  </data>
+  <data name="SecuritySettings.EmailField" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="SecuritySettings.EmailAddCodeHint" xml:space="preserve">
+    <value>Надішлемо на цю адресу код для підтвердження.</value>
+  </data>
+  <data name="SecuritySettings.EmailLetterCodeTitle" xml:space="preserve">
+    <value>Код із листа</value>
+  </data>
+  <data name="SecuritySettings.EmailLetterCodeSentTo" xml:space="preserve">
+    <value>надіслали на {0}</value>
+  </data>
+  <data name="SecuritySettings.EmailPasswordNotSet" xml:space="preserve">
+    <value>{0} · пароль не задано</value>
+  </data>
+  <data name="Email.EmailAddCode.Subject" xml:space="preserve">
+    <value>Код для підтвердження пошти у FlowOS</value>
+  </data>
+  <data name="Email.EmailAddCode.Body" xml:space="preserve">
+    <value>Ваш код: {0}
+
+Введіть його у FlowOS, у «Налаштування → Безпека», щоб підтвердити цю адресу. Код діє кілька хвилин.
+
+Якщо ви не додавали цю пошту, просто не відповідайте на лист.</value>
+  </data>
   <data name="SecuritySettings.Status.EmailChangeSessionExpired" xml:space="preserve">
     <value>Час на підтвердження вийшов — почніть зміну e-mail спочатку.</value>
   </data>
