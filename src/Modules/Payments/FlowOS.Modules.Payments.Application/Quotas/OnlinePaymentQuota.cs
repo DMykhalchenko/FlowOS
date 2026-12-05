@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Quotas;
@@ -53,8 +54,13 @@ public sealed class OnlinePaymentQuota
         return new OnlinePaymentQuotaReading(limit, used, to);
     }
 
-    // Called only when the order is NEW: an order already started is always payable (DEC-433 item 4), so online orders opened side by side may take
-    // a month past the limit — each was checked when it started.
+    // An online attempt already made on the order: a charge on monobank or LiqPay, whatever became of it. That is what «started» means in DEC-433
+    // item 4 — not an order that merely exists, because booking, shop and membership orders are provisioned from the outbox before anyone pays.
+    public static bool IsOnlineAttempt(Payment payment) =>
+        payment.Kind == SettlementKind.Charge && payment.Provider is PaymentProvider.Monobank or PaymentProvider.LiqPay;
+
+    // With the flag off: the Pro gate on a NEW order. With it on: the monthly limit, for any order with no online attempt yet (the caller decides
+    // that with IsOnlineAttempt) — a started payment always completes, so online orders started side by side may take a month past the limit.
     public async Task EnsureNewOnlineOrderAllowedAsync(ConnectionOwner payee, CancellationToken cancellationToken)
     {
         if (!LimitsOn)

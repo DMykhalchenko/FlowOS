@@ -143,19 +143,83 @@ public sealed class OnlinePaymentQuotaTests
         Assert.NotEqual(Guid.Empty, result.PaymentId);
     }
 
-    // DEC-433 item 4 — a started payment always completes: an order that exists is payable whatever the month's count says.
+    // DEC-433 item 4 — a started payment always completes: an order with an online attempt already made (here a failed one) is payable whatever the
+    // month's count says.
     [Fact]
-    public async Task FlagOn_AtTheLimit_AnOrderAlreadyStarted_StaysPayable()
+    public async Task FlagOn_AtTheLimit_AnOrderWithAnOnlineAttempt_StaysPayable()
     {
         var s = NewSetup(used: 25);
         var orders = new SeedableOrderRepository();
-        await orders.AddAsync(Order.Create(Tenant, Studio, Client, "mono-started", 10000, "Class", MidDecember), CancellationToken.None);
-        var handler = Monobank(s.Quota, new SeedablePaymentRepository(), orders, out _);
+        var payments = new SeedablePaymentRepository();
+        var order = Order.Create(Tenant, Studio, Client, "mono-started", 10000, "Class", MidDecember);
+        await orders.AddAsync(order, CancellationToken.None);
+        var failed = Payment.Create(Tenant, order.Id, Client, "mono-started", 10000, "Class", provider: PaymentProvider.Monobank);
+        failed.MarkFailed("declined", "callback", MidDecember);
+        await payments.AddAsync(failed, CancellationToken.None);
+        var handler = Monobank(s.Quota, payments, orders, out _);
 
         var result = await handler.HandleAsync(MonobankCommand("mono-started"), CancellationToken.None);
 
         Assert.NotEqual(Guid.Empty, result.PaymentId);
         await s.Counted.DidNotReceiveWithAnyArgs().CountOnlineTakenByPayeeInWindowAsync(default!, default, default, default);
+    }
+
+    // Booking, shop and membership orders are provisioned from the outbox before anyone pays, so «the order exists» is the ordinary case: with no
+    // online attempt on it the limit still holds, on both rails (review of #12243).
+    [Fact]
+    public async Task FlagOn_AtTheLimit_AnOrderProvisionedBeforePayment_NewMonobankAttempt_IsRefused()
+    {
+        var s = NewSetup(used: 20);
+        var orders = new SeedableOrderRepository();
+        await orders.AddAsync(Order.Create(Tenant, Studio, Client, "mono-provisioned", 10000, "Class", MidDecember), CancellationToken.None);
+        var payments = new SeedablePaymentRepository();
+        var handler = Monobank(s.Quota, payments, orders, out _);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(MonobankCommand("mono-provisioned"), CancellationToken.None));
+
+        Assert.Equal("platform.quota_exceeded.online_payments", ex.Message);
+        Assert.Empty(await payments.GetByTenantAsync(Tenant, null, 0, 100, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task FlagOn_AtTheLimit_AnOrderProvisionedBeforePayment_NewLiqPayAttempt_IsRefused()
+    {
+        var s = NewSetup(used: 20);
+        var orders = new SeedableOrderRepository();
+        await orders.AddAsync(Order.Create(Tenant, Studio, Client, "lp-provisioned", 10000, "Class", MidDecember), CancellationToken.None);
+        var handler = LiqPay(s.Quota, new SeedablePaymentRepository(), orders);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(LiqPayCommand("lp-provisioned"), CancellationToken.None));
+
+        Assert.Equal("platform.quota_exceeded.online_payments", ex.Message);
+    }
+
+    // A cash receipt on the order is not an online attempt: it does not exempt the order from the limit.
+    [Fact]
+    public void ACashRowIsNotAnOnlineAttempt()
+    {
+        var order = Order.Create(Tenant, Studio, Client, "cash", 10000, "Class", MidDecember);
+        var cash = Payment.Create(Tenant, order.Id, Client, "cash", 10000, "Class", kind: SettlementKind.Cash);
+        var terminal = Payment.Create(Tenant, order.Id, Client, "pos", 10000, "Class", provider: PaymentProvider.MonobankTerminal);
+        var online = Payment.Create(Tenant, order.Id, Client, "lp", 10000, "Class", provider: PaymentProvider.LiqPay);
+
+        Assert.False(OnlinePaymentQuota.IsOnlineAttempt(cash));
+        Assert.False(OnlinePaymentQuota.IsOnlineAttempt(terminal));
+        Assert.True(OnlinePaymentQuota.IsOnlineAttempt(online));
+    }
+
+    // Flag off: an order that exists is payable exactly as before, whatever its attempts (the Pro gate only ever looked at a new order).
+    [Fact]
+    public async Task FlagOff_NonProPayee_AnOrderProvisionedBeforePayment_StaysPayable()
+    {
+        var s = NewSetup(flagOn: false, isPro: false);
+        var orders = new SeedableOrderRepository();
+        await orders.AddAsync(Order.Create(Tenant, Studio, Client, "mono-off", 10000, "Class", MidDecember), CancellationToken.None);
+        var handler = Monobank(s.Quota, new SeedablePaymentRepository(), orders, out _);
+
+        var result = await handler.HandleAsync(MonobankCommand("mono-off"), CancellationToken.None);
+
+        Assert.NotEqual(Guid.Empty, result.PaymentId);
     }
 
     // Pro (any paid plan) answers «no limit» with null, so nothing is counted at all.

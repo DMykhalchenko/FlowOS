@@ -79,7 +79,7 @@ public sealed class GenerateLiqPayCheckoutHandler
         // subject who lapsed, which is not what rule 3 asks for. LiqPay is an online-only rail by
         // construction (there is no LiqPay POS terminal), so no separate online/offline branch is needed
         // here the way ConnectAsync (#4337) needs one for PrivatBank's terminal.
-        if (existingOrder is null)
+        if (await MustCheckOnlineChargeAsync(existingOrder, command.TenantId, cancellationToken).ConfigureAwait(false))
             await EnsureNewOnlineOrderAllowedAsync(payee, cancellationToken).ConfigureAwait(false);
 
         var credential = await _credentialResolver.ResolveAsync(payee, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
@@ -184,6 +184,20 @@ public sealed class GenerateLiqPayCheckoutHandler
 
     // The ORDER PAYEE's entitlement (DEC-094 rule 7), not the tenant's — a practitioner-owned connection
     // (DEC-095) has no tenant to read.
+    // D52-X66 / DEC-433 (#12216) — which charges are checked. Flag off: only a brand-new order (the Pro gate, unchanged). Flag on: every order that has
+    // no online attempt yet, so the limit holds for an order the outbox provisioned before anyone paid; an order with one is a started payment.
+    private async Task<bool> MustCheckOnlineChargeAsync(Order? existingOrder, TenantId tenant, CancellationToken cancellationToken)
+    {
+        if (existingOrder is null)
+            return true;
+
+        if (_onlineQuota is not { LimitsOn: true })
+            return false;
+
+        var attempts = await _repository.GetByOrderAsync(existingOrder.Id, tenant, cancellationToken).ConfigureAwait(false);
+        return !attempts.Any(OnlinePaymentQuota.IsOnlineAttempt);
+    }
+
     // D52-X66 / DEC-433 (#12216) — the quota answers both ways: with Release.Platform.ProLimits off it is the Pro gate above, on it is the monthly
     // online-payment limit. A handler built without one (the test doubles that predate it) keeps the Pro gate.
     private async Task EnsureNewOnlineOrderAllowedAsync(ConnectionOwner payee, CancellationToken cancellationToken)
