@@ -146,3 +146,16 @@
     color: var(--sumi-2);
 }
 
+
+/* Board SecurityTelegramKeyEmailAdded (#12166 layer 6): an address with no password is two lines — the address alone, ending in «…»
+   when long, and «пароль не задано» under it, so a long address never cuts the note off. */
+.sec-email-address,
+.sec-email-nopassword {
+    display: block;
+}
+
+.sec-email-address {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

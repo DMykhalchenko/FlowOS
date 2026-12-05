@@ -6631,8 +6631,8 @@
   <data name="SecuritySettings.EmailLetterCodeSentTo" xml:space="preserve">
     <value>надіслали на {0}</value>
   </data>
-  <data name="SecuritySettings.EmailPasswordNotSet" xml:space="preserve">
-    <value>{0} · пароль не задано</value>
+  <data name="SecuritySettings.PasswordNotSet" xml:space="preserve">
+    <value>пароль не задано</value>
   </data>
   <data name="Email.EmailAddCode.Subject" xml:space="preserve">
     <value>Код для підтвердження пошти у FlowOS</value>
