@@ -29,4 +29,10 @@ public sealed record AccountIdentity(AccountKeyKind KeyKind, string? ConfirmedPh
     /// phone, then a confirmed address, then the name, then <paramref name="unnamed"/> — never <c>tg-…</c>.
     /// </summary>
     public string LabelOr(string unnamed) => ConfirmedPhone ?? ConfirmedEmail ?? DisplayName ?? unnamed;
+
+    /// <summary>
+    /// How a person is named to OTHER people where a record says who did something («підтвердив …», «вирішено · …»): the name, then a
+    /// confirmed address, then a confirmed phone, then <paramref name="unnamed"/> — never the key.
+    /// </summary>
+    public string ShownAs(string unnamed) => DisplayName ?? ConfirmedEmail ?? ConfirmedPhone ?? unnamed;
 }

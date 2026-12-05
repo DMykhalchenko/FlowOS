@@ -14,6 +14,8 @@
 @inject IPlatformRoleGate Roles
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject FlowOS.Web.Account.IAccountIdentityReader Identities
 @inject ILogger<SubscriptionDetailPage> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject TimeProvider Clock
@@ -363,7 +365,11 @@
         {
             var user = (await AuthenticationStateTask).User;
             _operator = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
-            _operatorDisplayName = user.Identity?.Name ?? string.Empty;
+            // #12190 — shown beside the invoice («підтвердив …»): the operator's name from the account-identity source, never the key.
+            _operatorDisplayName = Guid.TryParse(_operator, out var accountId)
+                && await Identities.ReadAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.From(accountId), CancellationToken.None) is { } identity
+                ? identity.ShownAs(Shared["Account.Unnamed"])
+                : string.Empty;
             _isOperator = await Roles.IsAtLeastOperatorAsync(user);
             // #6063 — Admin only, the one action on this page above Operator (DEC-140).
             _isAdmin = await Roles.IsAtLeastAdminAsync(user);

@@ -15,6 +15,7 @@
 @inject IPlatformAdminGate PlatformAdmin
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject FlowOS.Web.Account.IAccountIdentityReader Identities
 @inject ILogger<PrivacyRequestsPage> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
@@ -398,7 +399,12 @@
             return string.Empty;
 
         var state = await AuthenticationStateTask;
-        return state.User.Identity?.Name ?? string.Empty;
+        // #12190 — this name is SHOWN beside the record («… · Олена»), so it is the operator's name from the one account-identity source,
+        // never the key (`Identity.Name`, a phone or `tg-<id>`). Empty when the principal has no account, as before (the domain refuses it).
+        return Guid.TryParse(state.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var accountId)
+            && await Identities.ReadAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.From(accountId), CancellationToken.None) is { } identity
+            ? identity.ShownAs(Shared["Account.Unnamed"])
+            : string.Empty;
     }
 
     private async Task LoadAsync()

@@ -127,6 +127,24 @@ public sealed class AccountIdentityTests
         Assert.Equal(label, AccountIdentity.Of(user, profileName).LabelOr("Без імені"));
     }
 
+    // #12190 layer 4 — how an operator is named beside a record they acted on («підтвердив …»): the name first, then a confirmed contact.
+    [Theory]
+    [InlineData("phone", null, Phone)]
+    [InlineData("email", "Данило", "Данило")]
+    [InlineData("email", null, Address)]
+    [InlineData("telegram", null, "Без імені")]
+    public void AnOperator_IsShownByTheName_ThenAConfirmedContact_NeverTheKey(string kind, string? profileName, string shown)
+    {
+        var user = kind switch
+        {
+            "phone" => PhoneKeyed(),
+            "email" => FlowOSUser.CreateEmailKeyedUser(Address),
+            _ => FlowOSUser.CreateTelegramKeyedUser(TelegramId),
+        };
+
+        Assert.Equal(shown, AccountIdentity.Of(user, profileName).ShownAs("Без імені"));
+    }
+
     [Fact]
     public void AnUnconfirmedAddress_GivesNoDoorName()
     {

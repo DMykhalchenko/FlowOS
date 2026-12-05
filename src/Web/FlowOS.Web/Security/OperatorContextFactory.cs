@@ -42,6 +42,15 @@ internal static class OperatorContextFactory
         }
     }
 
+    /// <summary>
+    /// #12190 (DEC-137 §7) — the actor an audit string records: the account id, never <c>Identity.Name</c> (the key, which may be a phone or
+    /// <c>tg-&lt;id&gt;</c>) nor the e-mail claim. <paramref name="fallback"/> only where a caller kept one for a principal with no account id.
+    /// </summary>
+    internal static string ActorRef(ClaimsPrincipal user, string fallback)
+        => Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId) && accountId != Guid.Empty
+            ? accountId.ToString()
+            : fallback;
+
     internal static OperatorContext From(HttpContext http)
         => From(http.User, http.Items[CorrelationIdMiddleware.HttpContextKey]?.ToString());
 }

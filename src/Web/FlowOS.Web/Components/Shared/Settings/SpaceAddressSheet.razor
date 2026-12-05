@@ -500,7 +500,8 @@ else
     {
         if (AuthenticationStateTask is null) return "admin";
         var state = await AuthenticationStateTask;
-        return state.User.Identity?.Name ?? "admin";
+        // #12190 (DEC-137 §7) — the audit records the account id, never the key.
+        return FlowOS.Web.Security.OperatorContextFactory.ActorRef(state.User, "admin");
     }
 
     public async ValueTask DisposeAsync()

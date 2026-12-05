@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Places;
+using FlowOS.Web.Security;
 
 namespace FlowOS.Web.Admin;
 
@@ -34,7 +35,7 @@ internal static class PlaceCharacteristicsEndpoints
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.Forbid();
 
-            var actor = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue("sub") ?? "admin";
+            var actor = OperatorContextFactory.ActorRef(user, "admin"); // #12190 (DEC-137 §7) — the account id, never the e-mail claim
 
             try
             {
@@ -74,7 +75,7 @@ internal static class PlaceCharacteristicsEndpoints
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.Forbid();
 
-            var actor = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue("sub") ?? "admin";
+            var actor = OperatorContextFactory.ActorRef(user, "admin"); // #12190 (DEC-137 §7) — the account id, never the e-mail claim
 
             try
             {
@@ -109,7 +110,7 @@ internal static class PlaceCharacteristicsEndpoints
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.Forbid();
 
-            var actor = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue("sub") ?? "admin";
+            var actor = OperatorContextFactory.ActorRef(user, "admin"); // #12190 (DEC-137 §7) — the account id, never the e-mail claim
 
             try
             {
