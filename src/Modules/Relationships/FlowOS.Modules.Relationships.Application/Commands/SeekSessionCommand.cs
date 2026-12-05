@@ -64,7 +64,7 @@ public sealed class SeekSessionHandler
             r.Duplicates(command.PractitionerId, discipline, command.Format, command.Place, command.When, now));
         if (duplicate is not null)
         {
-            duplicate.MergeDuplicate(command.When, now);
+            duplicate.MergeDuplicate(command.When, now, command.Note);
             await _requests.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return duplicate.Id;
         }

@@ -106,6 +106,24 @@ public sealed class SeekSessionHandlerTests
         Assert.Equal(SeekDays.Monday | SeekDays.Wednesday, renewed.Days);
     }
 
+    // D52-X63n: the words belong to an addressed request; one to everyone keeps none, and a repeat's new words replace the old.
+    [Fact]
+    public async Task Seek_ANoteStaysOnlyOnAnAddressedRequest_AndARepeatReplacesIt()
+    {
+        Task SendAsync(PlatformActorId? to, string? note) =>
+            Handler().HandleAsync(new SeekSessionCommand(_student, to, MonEvening, SessionFormat.Group, note, null, "Yin", Podil), default);
+
+        await SendAsync(null, "я Олена з третього під'їзду");
+        await SendAsync(_practitioner, "болить коліно");
+        await SendAsync(_practitioner, null);
+        Assert.Null(_requests.Requests.Single(r => r.PractitionerId is null).Note);
+        var addressed = _requests.Requests.Single(r => r.PractitionerId == _practitioner);
+        Assert.Equal("болить коліно", addressed.Note);
+
+        await SendAsync(_practitioner, " вже не болить ");
+        Assert.Equal("вже не болить", addressed.Note);
+    }
+
     // A time stands for the part of the day it falls in (PartOfDayBands): 19:00 is evening, so it repeats «вечір».
     [Fact]
     public async Task Seek_ATimeInTheSamePartOfTheDay_IsADuplicate()

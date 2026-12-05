@@ -43,7 +43,7 @@ public interface IProposeSessionClient
     Task SendToEveryoneAsync(PlatformActorId student, SeekWhen when, SessionFormat format, string? discipline, SeekPlace place, CancellationToken cancellationToken);
 
     // A request to one teacher with no date (D52-X63l): days and part of day, the space only a hint (D19-F3).
-    Task SendToTeacherAsync(PlatformActorId student, PlatformActorId teacher, SeekWhen when, SessionFormat format, string? discipline, TenantId? studioHint, CancellationToken cancellationToken);
+    Task SendToTeacherAsync(PlatformActorId student, PlatformActorId teacher, SeekWhen when, SessionFormat format, string? discipline, TenantId? studioHint, string? note, CancellationToken cancellationToken);
 
     // The teacher a profile or a calendar prefills (D52-X63m); null when no request can be addressed to them.
     Task<ProposeTeacher?> FindTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken);
@@ -83,11 +83,11 @@ public sealed class ProposeSessionClient : IProposeSessionClient
             new SeekSessionCommand(student, PractitionerId: null, when, format, Note: null, StudioHint: null, discipline, place), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task SendToTeacherAsync(PlatformActorId student, PlatformActorId teacher, SeekWhen when, SessionFormat format, string? discipline, TenantId? studioHint, CancellationToken cancellationToken)
+    public async Task SendToTeacherAsync(PlatformActorId student, PlatformActorId teacher, SeekWhen when, SessionFormat format, string? discipline, TenantId? studioHint, string? note, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<SeekSessionHandler>().HandleAsync(
-            new SeekSessionCommand(student, teacher, when, format, Note: null, studioHint, discipline), cancellationToken).ConfigureAwait(false);
+            new SeekSessionCommand(student, teacher, when, format, note, studioHint, discipline), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<ProposeTeacher?> FindTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken)

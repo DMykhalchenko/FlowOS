@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using Bunit;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -10,6 +11,7 @@ using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Relationships;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -27,9 +29,12 @@ public sealed class StudioRequestSheetTests : FlowOSTestContext
     private static StudioPublicHome Home(params StudioPublicTeacher[] teachers) => new(
         "Простір Дихання", "demo", null, null, null, null, [], teachers, [], true, null, TenantId: SpaceTenant);
 
+    private readonly IProposeSessionClient _propose = Substitute.For<IProposeSessionClient>();
+
     private IRenderedComponent<StudioRequestSheet> RenderSheet(FakeInterestClient client, StudioPublicHome home, PlatformActorId? viewer = null)
     {
         Services.AddSingleton<ISessionInterestClient>(client);
+        Services.AddSingleton(_propose);
         return Render<StudioRequestSheet>(p => p
             .Add(c => c.Home, home).Add(c => c.Slug, "demo").Add(c => c.Open, true).Add(c => c.ViewerId, viewer ?? Viewer));
     }
@@ -53,6 +58,27 @@ public sealed class StudioRequestSheetTests : FlowOSTestContext
         Assert.StartsWith("Інь-йога · будні · вечір після 19:00 · ", sent.Note);
         Assert.True(sent.Note!.Length > "Інь-йога · будні · вечір після 19:00 · ".Length, "the chosen format is in the note");
         Assert.Contains("Марія Бондар", cut.Find(".srs-done").TextContent);
+    }
+
+    // D52-X63l/n: behind the Seek flag the sheet asks days and part of day, sends no date, and the teacher gets the optional words.
+    [Fact]
+    public async Task WithSeekOn_SendsDaysAndParts_WithNoDate_AndTheWordsInTheNote()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.RelationshipsSeek));
+        var client = new FakeInterestClient();
+        var cut = RenderSheet(client, Home(new StudioPublicTeacher(Guid.NewGuid(), "Марія Бондар", MariaActor, null, "maria")));
+
+        cut.Find("input[name='request-what']").Change("Інь-йога");
+        cut.Find("textarea[name='request-note']").Change("болить коліно");
+        Assert.True(cut.Find(".srs-send").HasAttribute("disabled"));
+        cut.FindAll(".srs-chips")[0].QuerySelectorAll("button")[0].Click();
+        cut.FindAll(".srs-chips")[1].QuerySelectorAll("button")[2].Click();
+        cut.Find(".srs-send").Click();
+
+        await _propose.Received(1).SendToTeacherAsync(Viewer, new PlatformActorId(MariaActor), new SeekWhen(SeekDays.Monday, PartsOfDay.Evening, null),
+            SessionFormat.Individual, Arg.Is<string?>(d => d == null), new TenantId(SpaceTenant), Arg.Is<string?>(n => n!.StartsWith("Інь-йога · ") && n.EndsWith(" · болить коліно")), Arg.Any<CancellationToken>());
+        Assert.Empty(client.Sent);
+        Assert.Empty(cut.FindAll("input[name='request-when']"));
     }
 
     [Fact]
