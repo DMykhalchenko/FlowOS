@@ -229,9 +229,9 @@
                     <span class="eov-keys">
                         @if (row.ActorId is { } writeTo)
                         {
-                            <button type="button" class="eov-key-write" data-testid="eov-key-write" @onclick="() => OnWrite.InvokeAsync(writeTo)">@Localizer["EventOwner.RowActions.Write"]</button>
+                            <button type="button" class="eov-write-key" data-testid="eov-write-key" @onclick="() => OnWrite.InvokeAsync(writeTo)">@Localizer["EventOwner.RowActions.Write"]</button>
                         }
-                        <button type="button" class="eov-key-more" aria-label="@Localizer["EventOwner.RowActions.More"]" aria-haspopup="menu" aria-expanded="@(_openRow == row.BookingId && _asMenu ? "true" : "false")" data-testid="eov-key-more" @onclick="() => OpenRowAsync(row, asMenu: true)"><FlowIcon Name="dots" Size="16" Decorative="true" /></button>
+                        <button type="button" class="eov-more-key" aria-label="@Localizer["EventOwner.RowActions.More"]" aria-haspopup="menu" aria-expanded="@(_openRow == row.BookingId && _asMenu ? "true" : "false")" data-testid="eov-more-key" @onclick="() => OpenRowAsync(row, asMenu: true)"><FlowIcon Name="dots" Size="16" Decorative="true" /></button>
                     </span>
                 }
                 @if (acts && _openRow == row.BookingId)

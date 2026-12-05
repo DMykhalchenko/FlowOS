@@ -9826,7 +9826,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
         Assert.Equal(2, cut.FindAll("[data-testid=eov-row]").Count);
-        Assert.Empty(cut.FindAll("[data-testid=eov-row-open], [data-testid=eov-key-more]"));
+        Assert.Empty(cut.FindAll("[data-testid=eov-row-open], [data-testid=eov-more-key]"));
     }
 
     // D52-X65 item 2 — «Скасувати запис» cancels that booking through the roster client (the space's full refund), after a second tap, and the view reads the roster again.

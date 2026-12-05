@@ -146,6 +146,7 @@ public sealed class BookingHostCancellationNotificationHandlerTests
     [Theory]
     [InlineData("walk_in_admission_failed", 0)]
     [InlineData("merge_duplicate", 0)]
+    [InlineData("cancelled_by_space", 0)]
     [InlineData("client_request", 2)]
     public async Task HandleAsync_WalkInAdmissionFailed_TellsTheHostNothing_AnOrdinaryCancellationStillDoes(string reasonCode, int expectedRequests)
     {

@@ -51,7 +51,7 @@ public sealed class EventOwnerRowActionsTests : FlowOSTestContext
         var cut = Draw(new ClassRosterContact("+380671112233", false, IrynaActor), actions: false);
 
         Assert.Equal(2, cut.FindAll("[data-testid=eov-row]").Count);
-        Assert.Empty(cut.FindAll("[data-testid=eov-row-open], [data-testid=eov-key-more], [data-testid=eov-key-write]"));
+        Assert.Empty(cut.FindAll("[data-testid=eov-row-open], [data-testid=eov-more-key], [data-testid=eov-write-key]"));
         Assert.Empty(_asked);
     }
 
@@ -119,7 +119,7 @@ public sealed class EventOwnerRowActionsTests : FlowOSTestContext
     {
         var cut = Draw(null);
 
-        Assert.Single(cut.FindAll("[data-testid=eov-key-write]"));   // Iryna's row has one: the control
+        Assert.Single(cut.FindAll("[data-testid=eov-write-key]"));   // Iryna's row has one: the control
         cut.FindAll("[data-testid=eov-row-open]")[1].Click();
 
         Assert.Empty(cut.FindAll("[data-testid=eov-act-write]"));
@@ -160,14 +160,14 @@ public sealed class EventOwnerRowActionsTests : FlowOSTestContext
     {
         var cut = Draw(new ClassRosterContact("+380671112233", false, IrynaActor));
 
-        cut.FindAll("[data-testid=eov-key-more]")[0].Click();
+        cut.FindAll("[data-testid=eov-more-key]")[0].Click();
 
         var menu = cut.Find(".eov-acts--menu");
         Assert.NotNull(menu.QuerySelector("[data-testid=eov-act-call]"));
         Assert.NotNull(menu.QuerySelector("[data-testid=eov-act-cancel]"));
         Assert.Null(menu.QuerySelector("[data-testid=eov-act-write]"));
         Assert.Null(menu.QuerySelector(".eov-acts-head"));
-        Assert.Equal("true", cut.FindAll("[data-testid=eov-key-more]")[0].GetAttribute("aria-expanded"));
+        Assert.Equal("true", cut.FindAll("[data-testid=eov-more-key]")[0].GetAttribute("aria-expanded"));
     }
 
     // EventOwnerBooked — her own booking has the band above; her own row is not acted on.

@@ -426,8 +426,8 @@
 }
 
 .eov-row-open:focus-visible,
-.eov-key-write:focus-visible,
-.eov-key-more:focus-visible,
+.eov-write-key:focus-visible,
+.eov-more-key:focus-visible,
 .eov-act:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-inset);
@@ -544,7 +544,7 @@
         gap: 8px;
     }
 
-    .eov-key-write {
+    .eov-write-key {
         min-height: 44px;
         padding: 0 4px;
         border: none;
@@ -554,7 +554,7 @@
         cursor: pointer;
     }
 
-    .eov-key-more {
+    .eov-more-key {
         display: flex;
         align-items: center;
         justify-content: center;
@@ -578,7 +578,7 @@
         border: 1px solid var(--line-1);
         border-radius: 16px;
         background: var(--paper-1);
-        box-shadow: 0 14px 34px color-mix(in srgb, var(--sumi) 20%, transparent);
+        box-shadow: 10px 14px 34px color-mix(in srgb, var(--sumi) 20%, transparent);   /* K6d: down-right */
     }
 
     .eov-acts--menu .eov-act {
