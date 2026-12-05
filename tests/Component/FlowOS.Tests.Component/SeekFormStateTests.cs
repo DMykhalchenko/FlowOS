@@ -10,6 +10,17 @@ namespace FlowOS.Tests.Component;
 public sealed class SeekFormStateTests
 {
     [Fact]
+    public void GeneralForm_NeedsACity_UnlessTheClassIsOnline()
+    {
+        var state = new SeekFormState(null, SessionFormat.Group, SeekDays.Monday, PartsOfDay.Morning, null);
+
+        Assert.False(state.IsCompleteFor(SeekTargetKind.General));
+        Assert.True(state.IsCompleteFor(SeekTargetKind.Space));
+        Assert.True(state.PickCity("kyiv").IsCompleteFor(SeekTargetKind.General));
+        Assert.True((state with { Format = SessionFormat.Online }).IsCompleteFor(SeekTargetKind.General));
+    }
+
+    [Fact]
     public void Query_RoundTripsEveryChip()
     {
         var state = new SeekFormState("Yin Yoga", SessionFormat.Group, SeekDays.Tuesday | SeekDays.Thursday, PartsOfDay.Evening, SeekLevel.Beginner);

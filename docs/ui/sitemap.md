@@ -49,6 +49,7 @@ with no generator is a second source of truth that only ever gets less true.
 | `/classes/{City}/{Group}` | `Public/ClassCataloguePage.razor` | `page` | LandingLayout | anon — one discipline group in a city, or `online` for `{City}`; the class list by day; filters are query strings, never in the sitemap |
 | `/classes/{City}/{Group}/{District}` | `Public/ClassCataloguePage.razor` | `page` | LandingLayout | anon — one discipline group in one district of a city (#10317, boards `ClassCatalogueDistrict`, `DeskClassCatalogueDistrict`); a district of the city's list only, never `online`; same thresholds as the group page |
 | `/p/{Slug}` | `Public/PractitionerPublicProfilePage.razor` | `page` | LandingLayout | anon |
+| `/шукаю` | `Public/SeekFormPage.razor` | `page` | LandingLayout | anon — the general «Шукаю» form, no space and no teacher (D52-X63p, #12147): discipline, format, city and district; dark behind `Release.Relationships.Seek`; not in `/sitemap.xml` |
 | `/p/{Slug}/шукаю` | `Public/SeekFormPage.razor` | `page` | LandingLayout | anon — «Шукаю» from a teacher's link, the teacher is the addressee (D52-X63, #12147); dark behind `Release.Relationships.Seek`; not in `/sitemap.xml` |
 | `/p/{ActorSlug}/pages/{PageSlug}` | `Public/PlatformContentPublicPage.razor` | `drill-in` | LandingLayout | anon |
 | `/pages/{TenantSlug}/{Slug}` | `Public/PublicContentPage.razor` | `drill-in` | LandingLayout | anon |

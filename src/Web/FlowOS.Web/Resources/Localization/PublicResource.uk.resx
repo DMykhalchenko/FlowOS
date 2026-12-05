@@ -9935,6 +9935,27 @@
   <data name="Seek.NotFound" xml:space="preserve">
     <value>Такої сторінки немає.</value>
   </data>
+  <data name="Seek.TitleGeneral" xml:space="preserve">
+    <value>Які заняття ви шукаєте?</value>
+  </data>
+  <data name="Seek.LedeGeneral" xml:space="preserve">
+    <value>Скажіть, чого бракує поруч з вами. Коли таке заняття зʼявиться у FlowOS, ми напишемо.</value>
+  </data>
+  <data name="Seek.OtherDiscipline" xml:space="preserve">
+    <value>Інший напрям</value>
+  </data>
+  <data name="Seek.OtherCity" xml:space="preserve">
+    <value>Інше місто</value>
+  </data>
+  <data name="Seek.District" xml:space="preserve">
+    <value>Район</value>
+  </data>
+  <data name="Seek.District.Any" xml:space="preserve">
+    <value>будь-де</value>
+  </data>
+  <data name="Seek.PrivacyGeneral" xml:space="preserve">
+    <value>Викладачі й простори бачать лише, скільки людей хочуть такого заняття, — не ваше імʼя й телефон. Запит діє 30 днів.</value>
+  </data>
   <data name="Seek.Title" xml:space="preserve">
     <value>Які заняття ви хочете?</value>
   </data>

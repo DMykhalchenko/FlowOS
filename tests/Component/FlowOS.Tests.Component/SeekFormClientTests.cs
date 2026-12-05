@@ -64,6 +64,19 @@ public sealed class SeekFormClientTests
         return new SeekFormClient(services.GetRequiredService<IServiceScopeFactory>(), taxonomy, cities);
     }
 
+    [Fact]
+    public async Task TheGeneralForm_SendsItsOwnCity_WithNoSpaceAndNoTeacher()
+    {
+        var client = Client();
+
+        await client.SendAsync(Student, client.General(), Chosen(SessionFormat.Group) with { City = "kyiv", District = "podil" }, CancellationToken.None);
+
+        var request = Assert.Single(_added);
+        Assert.Equal(Podil, request.Place);
+        Assert.Null(request.PractitionerId);
+        Assert.Null(request.StudioHintId);
+    }
+
     private static SeekFormTarget SpaceTarget() =>
         new(SeekTargetKind.Space, "dykhannia", "Простір Дихання", "Поділ, Київ", null, Space, null, Podil, []);
 

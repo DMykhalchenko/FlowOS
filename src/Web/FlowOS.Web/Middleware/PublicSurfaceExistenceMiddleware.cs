@@ -69,6 +69,9 @@ internal sealed class PublicSurfaceExistenceMiddleware
     private static readonly Regex StudioSeekRoute =
         new($@"^/s/(?<slug>[^/]+)/{Regex.Escape(FlowOS.Web.Relationships.SeekRoutes.Segment)}/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    private static readonly Regex GeneralSeekRoute =
+        new($@"^/{Regex.Escape(FlowOS.Web.Relationships.SeekRoutes.Segment)}/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     private static readonly Regex PractitionerSeekRoute =
         new($@"^/p/(?<slug>[^/]+)/{Regex.Escape(FlowOS.Web.Relationships.SeekRoutes.Segment)}/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -197,7 +200,7 @@ internal sealed class PublicSurfaceExistenceMiddleware
         }
 
         // The flag is read from the request's services: a test that builds this middleware without one reads it as off.
-        if (StudioSeekRoute.IsMatch(path) || PractitionerSeekRoute.IsMatch(path))
+        if (StudioSeekRoute.IsMatch(path) || PractitionerSeekRoute.IsMatch(path) || GeneralSeekRoute.IsMatch(path))
         {
             var flags = context.RequestServices?.GetService(typeof(FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate))
                 as FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate;

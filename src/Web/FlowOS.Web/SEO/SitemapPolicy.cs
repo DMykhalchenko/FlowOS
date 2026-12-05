@@ -47,6 +47,9 @@ internal static class SitemapPolicy
                 + "noindex while it is Thin, so it cannot be an unconditional entry of this list.",
             ["/guides"] =
                 "Advertised by SitemapEndpoints, but only while IGuideCatalogue holds a published guide (#10319): it answers 404 while there is none, so it cannot be an unconditional entry of this list.",
+            // #12147 layer 13 — the general form; of «Шукаю» and «Попит», the page meant for search is «Попит» (D52-X63p).
+            ["/шукаю"] =
+                "A request form, dark behind Release.Relationships.Seek (404 while off): an unconditional entry would advertise an address that does not answer.",
             ["/discover"] =
                 "Answers 302, not 200 — it is a redirect shim to /practitioners "
                 + "(DiscoverPage.razor). Advertising a redirect asks a crawler to index an address "

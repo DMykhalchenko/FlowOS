@@ -27,6 +27,8 @@ public sealed class SeekFormPageTests : FlowOSTestContext
     public SeekFormPageTests()
     {
         Services.AddSingleton<ISeekFormClient>(_client);
+        Services.AddSingleton(FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCityReference.FromJson(
+            """{ "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [] } ] }""") as FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference);
     }
 
     private void FlagOn() => Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.RelationshipsSeek));
@@ -319,6 +321,58 @@ public sealed class SeekFormPageTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".skf-note"));
     }
 
+    [Fact]
+    public void GeneralForm_HasNoSpaceHead_AndWaitsForACityUnlessOnline()
+    {
+        FlagOn();
+        SignedIn();
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/шукаю");
+        var cut = Render<SeekFormPage>();
+
+        Assert.Empty(cut.FindAll(".skf-head"));
+        Tap(cut, "Group");
+        Tap(cut, "Tue");
+        Tap(cut, "evening");
+        Assert.True(cut.Find(".skf-key").HasAttribute("disabled"));
+
+        Tap(cut, "Київ");
+        Assert.False(cut.Find(".skf-key").HasAttribute("disabled"));
+        cut.Find(".skf-key").Click();
+
+        var (_, target, state) = Assert.Single(_client.Sent);
+        Assert.Equal(SeekTargetKind.General, target.Kind);
+        Assert.Equal("kyiv", state.City);
+    }
+
+    [Fact]
+    public void GeneralForm_TheCityCatalogue_AddsAChipForThePick()
+    {
+        FlagOn();
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/шукаю?format=Group");
+        var cut = Render<SeekFormPage>();
+
+        cut.FindAll("button.skf-chip--more").Last().Click();
+        cut.Find("button.skf-city").Click();
+
+        Assert.Empty(cut.FindAll("button.skf-city"));
+        Assert.Equal("true", Chips(cut, "Київ").Single().GetAttribute("aria-pressed"));
+    }
+
+    [Fact]
+    public void GeneralForm_Sent_NamesTheCity_AndOffersNoSchedule()
+    {
+        FlagOn();
+        SignedIn();
+        _client.SentView = new SeekFormSent(
+            new SeekFormState(null, SessionFormat.Group, SeekDays.Tuesday, PartsOfDay.Evening, null, "kyiv"), new DateTimeOffset(2099, 1, 3, 0, 0, 0, TimeSpan.Zero));
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/шукаю?sent={Guid.NewGuid()}");
+        var cut = Render<SeekFormPage>();
+
+        Assert.Contains(cut.FindAll(".skf-fact"), f => f.TextContent.Trim() == "WhereКиїв");
+        Assert.Empty(cut.FindAll("a.skf-key"));
+        Assert.Single(cut.FindAll("button.skf-key"));
+    }
+
     private sealed class FakeSeekClient : ISeekFormClient
     {
         public int Lookups { get; private set; }
@@ -345,6 +399,10 @@ public sealed class SeekFormPageTests : FlowOSTestContext
                 SeekTargetKind.Teacher, slug, "Марія Бондар", "Київ", null, null, new PlatformActorId(Guid.NewGuid()), null,
                 [new SeekDisciplineChip("Yin Yoga", "Інь-йога"), new SeekDisciplineChip("Hatha", "Хатха")]));
         }
+
+        public SeekFormTarget General() => new(
+            SeekTargetKind.General, string.Empty, string.Empty, null, null, null, null, null,
+            [new SeekDisciplineChip("Hatha", "Хатха"), new SeekDisciplineChip("Yin", "Інь-йога")]);
 
         public Task<Guid> SendAsync(PlatformActorId student, SeekFormTarget target, SeekFormState state, CancellationToken cancellationToken)
         {
