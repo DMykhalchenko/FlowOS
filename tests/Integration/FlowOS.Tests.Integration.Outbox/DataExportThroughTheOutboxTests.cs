@@ -158,7 +158,7 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
     }
 
     private BeginDataExportPackageAssemblyHandler Assembly(
-        INotificationRepository notifications, string? baseUrl = "https://flowos.example")
+        INotificationRepository notifications, string? baseUrl = "https://flowos.example", bool cardDeliveryRecorded = true)
     {
         var db = Platform();
         var log = Log();
@@ -175,7 +175,7 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
             // A REAL scope factory, because the handler creating its own child scope for the failure record
             // is the fix for a defect a hand-written double would not have: the shared context still holds
             // the uncommitted package, and the failing command must not be able to see it.
-            FailInItsOwnScope(),
+            OwnScopes(cardDeliveryRecorded),
             RequestNotification(notifications),
             NullLogger<BeginDataExportPackageAssemblyHandler>.Instance);
     }
@@ -197,12 +197,17 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
     private static ConversationsDbContext Ctx(string connectionString) =>
         new(new DbContextOptionsBuilder<ConversationsDbContext>().UseNpgsql(connectionString).Options);
 
-    private IServiceScopeFactory FailInItsOwnScope() =>
-        new ServiceCollection()
+    // #12191 — the card's delivery is recorded in a child scope too. Without that handler the record throws, is logged, and the
+    // package stays Built: the shape in which the e-mail tracker's own verdicts still decide, which the tests below need.
+    private IServiceScopeFactory OwnScopes(bool cardDeliveryRecorded)
+    {
+        var services = new ServiceCollection()
             .AddScoped<IDataExportPackageRepository>(_ => new DataExportPackageRepository(Platform()))
-            .AddScoped<FailDataExportPackageHandler>()
-            .BuildServiceProvider()
-            .GetRequiredService<IServiceScopeFactory>();
+            .AddScoped<FailDataExportPackageHandler>();
+        if (cardDeliveryRecorded)
+            services.AddScoped<RecordDataExportPackageDeliveredHandler>();
+        return services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
+    }
 
     private DataExportPackageDeliveredHandler Delivered(INotificationRepository notifications) => new(
         notifications,
@@ -221,6 +226,14 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
         new GetDataExportPackageByIdQueryHandler(new DataExportPackageRepository(Platform())),
         new FailDataExportPackageHandler(new DataExportPackageRepository(Platform())),
         NullLogger<DataExportPackageUndeliverableViaNoAddressHandler>.Instance);
+
+    // The instant a transport verdict is stamped with: no rule reads it, so it is fixed rather than read off the wall clock.
+    private static readonly DateTimeOffset VerdictAt = new(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
+
+    // #12191 — the person takes the file in the app, signed in: the delivery the account without an address relies on.
+    private async Task TakeInAppAsync(PlatformActorId actor, DataExportPackageId package) =>
+        await new TakeOwnDataExportHandler(new DataExportPackageRepository(Platform()))
+            .HandleAsync(new TakeOwnDataExportCommand(actor, package, TimeProvider.System.GetUtcNow()), CancellationToken.None);
 
     private CompletePrivacyRequestOnPackageDeliveryHandler Completion() => new(
         new ResolvePrivacyRequestHandler(
@@ -298,16 +311,20 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
 
         Assert.Equal(1, await DrainAsync(Assembly(notifications)));
 
-        // The archive was stored, the link was minted, and the person was written to on both channels.
+        // The archive was stored, the link was minted, and the person was written to on both channels. The in-app card is
+        // accepted the moment it is written, so the package is already delivered (#12191, #4539: sent, not opened).
         var package = Assert.IsType<DataExportPackage>(await PackageOfAsync(actor));
-        Assert.Equal(DataExportPackageStatus.Built, package.Status);
+        Assert.Equal(DataExportPackageStatus.Delivered, package.Status);
         Assert.Single(_archives);
 
-        // EMAIL ONLY. The in-app card its siblings send would carry a link the Blazor Router answers
-        // "page not found" for, and a channel with no transport verdict cannot close this loop.
-        var sent = Assert.Single(_notifications);
-        Assert.Equal(NotificationChannel.Email, sent.Channel);
+        // #12191 — an e-mail with the link, and an in-app card that opens «Приватність» and carries NO token: the card is
+        // followed through the Blazor router, and its row is kept as long as the person keeps it.
+        Assert.Equal(2, _notifications.Count);
+        var sent = _notifications.Single(n => n.Channel == NotificationChannel.Email);
         Assert.Equal(PrivacyNotificationTemplateKeys.ExportReady, sent.TemplateKey);
+        var card = _notifications.Single(n => n.Channel == NotificationChannel.InApp);
+        Assert.Equal(PrivacyNotificationTemplateKeys.ExportReady, card.TemplateKey);
+        Assert.Equal("/settings?active=privacy", Assert.Single(card.Parameters!).Value);
 
         // The link is in the BODY's parameters, not only in the letter's HTML button: a plain-text client,
         // or a host with no origin configured, would otherwise receive a letter promising a link and
@@ -316,14 +333,14 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
             $"https://flowos.example/privacy/export/{package.Id.Value}?token={Uri.EscapeDataString(TokenOf(sent))}",
             sent.Parameters!["DownloadUrl"]);
 
-        // Enqueued is not delivered: the request is still open at this point, which is the whole ruling.
+        // The completion is the delivered event's consumer, so the request closes once that drains.
         Assert.Equal(PrivacyRequestStatus.Requested, (await RequestOfAsync(actor)).Status);
-
-        await TransportAcceptsAsync(notifications);
-
-        Assert.Equal(DataExportPackageStatus.Delivered, (await PackageOfAsync(actor))!.Status);
-
         Assert.Equal(1, await DrainAsync(Completion()));
+
+        // The e-mail accepted afterwards is the same delivery again: nothing new to complete.
+        await TransportAcceptsAsync(notifications);
+        Assert.Equal(DataExportPackageStatus.Delivered, (await PackageOfAsync(actor))!.Status);
+        Assert.Equal(0, await DrainAsync(Completion()));
 
         var request = await RequestOfAsync(actor);
         Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
@@ -353,7 +370,7 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
         // One archive, one package, one message: a second dossier in the bucket is stored personal data
         // nothing afterwards knows to collect.
         Assert.Single(_archives);
-        Assert.Single(_notifications);
+        Assert.Single(_notifications, n => n.Channel == NotificationChannel.Email); // #12191: plus one in-app card
         Assert.Equal(package.Id, (await PackageOfAsync(actor))!.Id);
     }
 
@@ -377,23 +394,22 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
 
     // The letter's link is built against a configured origin, and BOTH deploy composes declare
     // `Account__BaseUrl: ${Account__BaseUrl:-}` — so a host whose .env omits it has the variable set to
-    // the empty string. Sending anyway would put a letter promising a link, and carrying none, in front
-    // of someone whose GDPR request the send then closes.
+    // the empty string. A letter promising a link and carrying none is never sent; since #12191 the person
+    // is told in the app instead, and takes the file there, which needs no origin.
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    public async Task WithNoConfiguredOrigin_NothingIsSent_AndThePackageFails(string? baseUrl)
+    public async Task WithNoConfiguredOrigin_OnlyTheInAppCardGoes_AndDeliversTheExport(string? baseUrl)
     {
         var notifications = Notifications();
         var actor = await AskForAnExportAsync();
 
         await DrainAsync(Assembly(notifications, baseUrl));
 
-        Assert.Empty(_notifications);
-        var package = (await PackageOfAsync(actor))!;
-        Assert.Equal(DataExportPackageStatus.Failed, package.Status);
-        Assert.Equal("privacy.export_no_delivery_origin", package.FailureReason);
-        Assert.Equal(PrivacyRequestStatus.Requested, (await RequestOfAsync(actor)).Status);
+        Assert.Equal(NotificationChannel.InApp, Assert.Single(_notifications).Channel);
+        Assert.Equal(DataExportPackageStatus.Delivered, (await PackageOfAsync(actor))!.Status);
+        Assert.Equal(1, await DrainAsync(Completion()));
+        Assert.Equal(PrivacyRequestStatus.Completed, (await RequestOfAsync(actor)).Status);
     }
 
     [Fact]
@@ -401,7 +417,7 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
     {
         var notifications = Notifications();
         var actor = await AskForAnExportAsync();
-        await DrainAsync(Assembly(notifications));
+        await DrainAsync(Assembly(notifications, cardDeliveryRecorded: false));
 
         var email = _notifications.Single(n => n.Channel == NotificationChannel.Email);
         // #6412 — a genuine transport rejection (the mailbox exists, the server refused it), not the
@@ -418,28 +434,67 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
         Assert.Equal(PrivacyRequestStatus.Requested, (await RequestOfAsync(actor)).Status);
     }
 
-    // #6412 — the no-address shape: the recipient had nowhere to send the link at all, which raises
-    // NotificationUndeliverable rather than NotificationFailed. The package must still fail exactly as
-    // it does for a genuine transport rejection above — the privacy request must not look completed
-    // when the link never had anywhere to go.
+    // #12191 — once the card has delivered the export, the e-mail is only an extra: its rejection changes nothing.
     [Fact]
-    public async Task ANotificationWithNoAddressAtAll_FailsThePackage_ViaTheUndeliverableEvent()
+    public async Task AnEmailTheTransportRejectsAfterTheCard_LeavesTheExportDelivered()
     {
         var notifications = Notifications();
         var actor = await AskForAnExportAsync();
         await DrainAsync(Assembly(notifications));
+        Assert.Equal(1, await DrainAsync(Completion()));
 
         var email = _notifications.Single(n => n.Channel == NotificationChannel.Email);
-        email.MarkUndeliverable("attempt-1", "recipient_has_no_email", DateTimeOffset.UtcNow);
+        email.MarkFailed("attempt-1", "notification.email_mailbox_rejected", VerdictAt, willRetry: false);
+        await PublishAsync(email.DomainEvents.OfType<NotificationFailed>().Last());
+        await DrainAsync(Undeliverable(notifications));
 
+        Assert.Equal(DataExportPackageStatus.Delivered, (await PackageOfAsync(actor))!.Status);
+        Assert.Equal(PrivacyRequestStatus.Completed, (await RequestOfAsync(actor)).Status);
+    }
+
+    // #12191 — the no-address shape (a phone- or Telegram-keyed account, or one whose address was never confirmed): the
+    // letter is Undeliverable, but the in-app card already handed the export over, so the request completes all the same.
+    [Fact]
+    public async Task ANotificationWithNoAddressAtAll_StillCompletesTheRequest_ThroughTheInAppCard()
+    {
+        var notifications = Notifications();
+        var actor = await AskForAnExportAsync();
+        await DrainAsync(Assembly(notifications));
+        Assert.Equal(1, await DrainAsync(Completion()));
+
+        var email = _notifications.Single(n => n.Channel == NotificationChannel.Email);
+        email.MarkUndeliverable("attempt-1", "recipient_has_no_email", VerdictAt);
         await PublishAsync(email.DomainEvents.OfType<NotificationUndeliverable>().Last());
+        await DrainAsync(UndeliverableViaNoAddress(notifications));
 
+        Assert.Equal(DataExportPackageStatus.Delivered, (await PackageOfAsync(actor))!.Status);
+        Assert.Equal(PrivacyRequestStatus.Completed, (await RequestOfAsync(actor)).Status);
+    }
+
+    // #6412 — where the card's delivery could not be recorded, the no-address letter still fails the package exactly as a
+    // transport rejection does, so the request goes to an operator rather than waiting for the stall sweep.
+    [Fact]
+    public async Task ANotificationWithNoAddress_WhenTheCardsDeliveryWasNotRecorded_FailsThePackage()
+    {
+        var notifications = Notifications();
+        var actor = await AskForAnExportAsync();
+        await DrainAsync(Assembly(notifications, cardDeliveryRecorded: false));
+
+        var email = _notifications.Single(n => n.Channel == NotificationChannel.Email);
+        email.MarkUndeliverable("attempt-1", "recipient_has_no_email", VerdictAt);
+        await PublishAsync(email.DomainEvents.OfType<NotificationUndeliverable>().Last());
         await DrainAsync(UndeliverableViaNoAddress(notifications));
 
         var package = (await PackageOfAsync(actor))!;
         Assert.Equal(DataExportPackageStatus.Failed, package.Status);
         Assert.Equal("privacy.export_notification_undeliverable", package.FailureReason);
         Assert.Equal(PrivacyRequestStatus.Requested, (await RequestOfAsync(actor)).Status);
+
+        // The person can still take the file in the app while its window lasts, and that late delivery completes the request.
+        await TakeInAppAsync(actor, package.Id);
+        Assert.Equal(DataExportPackageStatus.Delivered, (await PackageOfAsync(actor))!.Status);
+        Assert.Equal(1, await DrainAsync(Completion()));
+        Assert.Equal(PrivacyRequestStatus.Completed, (await RequestOfAsync(actor)).Status);
     }
 
     // The control for the test above, and the one that matters more: MarkFailed raises its event on EVERY
@@ -450,7 +505,7 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
     {
         var notifications = Notifications();
         var actor = await AskForAnExportAsync();
-        await DrainAsync(Assembly(notifications));
+        await DrainAsync(Assembly(notifications, cardDeliveryRecorded: false));
 
         var email = _notifications.Single(n => n.Channel == NotificationChannel.Email);
         email.MarkFailed("attempt-1", "smtp_timeout", DateTimeOffset.UtcNow, willRetry: true);
@@ -469,7 +524,7 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
     {
         var notifications = Notifications();
         var actor = await AskForAnExportAsync();
-        await DrainAsync(Assembly(notifications));
+        await DrainAsync(Assembly(notifications, cardDeliveryRecorded: false));
 
         var stranger = NotificationRequest.Create(
             TenantId.Platform, NotificationChannel.Email, "booking.confirmed",
@@ -504,9 +559,9 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
         await worker.RunCycleAsync(default);
 
         var package = Assert.IsType<DataExportPackage>(await PackageOfAsync(actor));
-        Assert.Equal(DataExportPackageStatus.Built, package.Status);
+        Assert.Equal(DataExportPackageStatus.Delivered, package.Status); // #12191: the in-app card delivered it
         Assert.Single(_archives);
-        Assert.Single(_notifications);
+        Assert.Single(_notifications, n => n.Channel == NotificationChannel.Email); // #12191: plus one in-app card
     }
 
     [Fact]
@@ -525,7 +580,7 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
         // One archive, one notification, the same package id: the sweep found nothing to do, because the
         // query it reads from excludes a request that already has a package of any status (#4678).
         Assert.Single(_archives);
-        Assert.Single(_notifications);
+        Assert.Single(_notifications, n => n.Channel == NotificationChannel.Email); // #12191: plus one in-app card
         Assert.Equal(builtBySweep, (await PackageOfAsync(actor))!.Id);
     }
 

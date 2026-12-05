@@ -81,6 +81,16 @@ public abstract class PrivacyRequestResolvedNotificationHandler : IOutboxEventHa
     /// </param>
     protected abstract string? TemplateKeyFor(PrivacyRequestType requestType, string? resolvedBy);
 
+    // #12191 — the in-app card opens «Приватність», where an export is taken in the app; it carries nothing else. Not after a
+    // completed deletion: the account it would open is gone. On the in-app row only, so no privacy letter gains a button.
+    internal static IReadOnlyDictionary<string, string> InAppParameters(string templateKey) =>
+        templateKey == FlowOS.Modules.Notifications.Domain.Taxonomy.PrivacyNotificationTemplateKeys.DeletionCompleted
+            ? ImmutableDictionary<string, string>.Empty
+            : ImmutableDictionary<string, string>.Empty.Add(NotificationParameterKeys.TargetRoute, PrivacyPage);
+
+    /// <summary>«Приватність» in the settings, where the person sees their requests and takes their export (#12191).</summary>
+    internal const string PrivacyPage = "/settings?active=privacy";
+
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
         var payload = JsonSerializer.Deserialize<PrivacyRequestResolvedPayload>(message.Payload);
@@ -125,7 +135,7 @@ public abstract class PrivacyRequestResolvedNotificationHandler : IOutboxEventHa
                         // the delivery window never runs there: the address would sit on that row for
                         // as long as the row exists. Narrower is also simply correct — an in-app
                         // notification has no address to deliver to.
-                        channel == NotificationChannel.Email ? parameters : ImmutableDictionary<string, string>.Empty,
+                        channel == NotificationChannel.Email ? parameters : InAppParameters(templateKey),
                         IsRequeue: message.WasRequeued),
                     cancellationToken).ConfigureAwait(false);
             }

@@ -582,7 +582,7 @@ tests/Integration/FlowOS.Tests.Integration.Outbox/ConversationsErasureTests.cs	2
 tests/Integration/FlowOS.Tests.Integration.Outbox/ConversationsPersistenceTests.cs	7
 tests/Integration/FlowOS.Tests.Integration.Outbox/CrmClientPhoneNormalizationTests.cs	1
 tests/Integration/FlowOS.Tests.Integration.Outbox/DataExportPackageAssemblerTests.cs	4
-tests/Integration/FlowOS.Tests.Integration.Outbox/DataExportThroughTheOutboxTests.cs	9
+tests/Integration/FlowOS.Tests.Integration.Outbox/DataExportThroughTheOutboxTests.cs	8
 tests/Integration/FlowOS.Tests.Integration.Outbox/GetClientWaitlistPlacesIntegrationTests.cs	2
 tests/Integration/FlowOS.Tests.Integration.Outbox/GetSlotWaitlistIntegrationTests.cs	2
 tests/Integration/FlowOS.Tests.Integration.Outbox/HallOccupancyReadTests.cs	3
