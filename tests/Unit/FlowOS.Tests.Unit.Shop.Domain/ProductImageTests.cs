@@ -20,6 +20,8 @@ file sealed class FakeProductRepository : IProductRepository
         => Task.FromResult<IReadOnlyList<Product>>(_store.Where(p => p.TenantId == tenantId).Skip(skip).Take(take).ToList());
     public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.Count(p => p.TenantId == tenantId));
+    public Task<int> CountAvailableByTenantAsync(TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.Count(p => p.TenantId == tenantId && p.IsAvailable));
     public Task AddAsync(Product p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }

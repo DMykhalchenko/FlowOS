@@ -984,6 +984,9 @@ public static class DomainErrorCodes
 
         // D52-X66b (2) — a NEW class that can only be paid online, asked for after the teacher's online payments of the month were used up. Raised by Scheduling.
         public const string QuotaExceededPrepayClass = "platform.quota_exceeded.prepay_class";
+
+        // D52-X66 (#12216) — a studio without Pro already has its three products on sale. Raised by Shop at a NEW product or at putting a discontinued one back.
+        public const string QuotaExceededShopProducts = "platform.quota_exceeded.shop_products";
     }
 
     // D52-X39 (DEC-426) — the error keys of a gift membership.

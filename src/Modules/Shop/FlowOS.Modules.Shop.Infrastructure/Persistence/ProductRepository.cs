@@ -25,6 +25,9 @@ public sealed class ProductRepository : IProductRepository
     public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct)
         => _db.Products.CountAsync(p => p.TenantId == tenantId, ct);
 
+    public Task<int> CountAvailableByTenantAsync(TenantId tenantId, CancellationToken ct)
+        => _db.Products.CountAsync(p => p.TenantId == tenantId && p.IsAvailable, ct);
+
     public Task AddAsync(Product product, CancellationToken ct) { _db.Products.Add(product); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => ShopSave.SaveAsync(_db, ct);
 }

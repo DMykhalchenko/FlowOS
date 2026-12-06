@@ -33,7 +33,7 @@ public sealed class ProEntitlementEndpointFilter : IEndpointFilter
             return Results.BadRequest(new { error = "tenant.context_required" });
 
         // D52-X66 / D52-X66c (3), #12216 — with Release.Platform.ProLimits on there is no Pro block and no trial started from here: a trial begins only when the
-        // person presses «Спробувати Pro» on «Тариф». The shop's own limit (3 products) comes with the shop layer, so until then the request goes through.
+        // person presses «Спробувати Pro» on «Тариф». The shop's own limit (3 products) is the handler's, ShopProductQuota, so the request goes through.
         if (http.RequestServices.GetRequiredService<IReleaseFlagGate>().IsEnabled(ReleaseFlags.PlatformProLimits))
             return await next(context).ConfigureAwait(false);
 
