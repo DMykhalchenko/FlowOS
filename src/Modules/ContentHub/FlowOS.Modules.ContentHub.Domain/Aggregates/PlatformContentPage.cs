@@ -89,6 +89,8 @@ public sealed class PlatformContentPage : IPlatformOwned, IHasDomainEvents
             throw new InvalidOperationException("content.title_required");
         if (_blocks.Count == 0)
             throw new InvalidOperationException("content.blocks_required");
+        if (!_blocks.EndsWithClosingAction())
+            throw new InvalidOperationException("content.closing_action_required");
 
         Status = ContentPageStatus.Published;
         PublishedAt = now;

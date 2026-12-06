@@ -34,7 +34,7 @@ public sealed class ContentPageListTenantIdsWithPublishedPageIntegrationTests(Sh
     private static ContentPage NewPage(TenantId tenantId, string slug) =>
         ContentPage.Create(
             tenantId, Slug.Create(slug), "Про студію",
-            [ContentBlock.CreateRichText(0, new RichTextPayload("Ласкаво просимо"))],
+            [ContentBlock.CreateRichText(0, new RichTextPayload("Ласкаво просимо")), ContentBlock.CreateCta(9, CtaPayload.Literal("Book a class", "/s/demo/classes"))],
             DateTimeOffset.UtcNow);
 
     [Fact]

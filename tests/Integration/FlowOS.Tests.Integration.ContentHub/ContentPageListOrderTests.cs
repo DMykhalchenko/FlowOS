@@ -49,7 +49,7 @@ public sealed class ContentPageListOrderTests(SharedPostgresContainer postgres) 
         var tenant = TenantId.New();
         var pages = new List<ContentPage>();
         var n = 0;
-        ContentPage New(DateTimeOffset at) => ContentPage.Create(tenant, Slug.Create($"page-{n++}"), "Сторінка", [ContentBlock.CreateRichText(0, Text)], at);
+        ContentPage New(DateTimeOffset at) => ContentPage.Create(tenant, Slug.Create($"page-{n++}"), "Сторінка", [ContentBlock.CreateRichText(0, Text), ContentBlock.CreateCta(9, CtaPayload.Literal("Book a class", "/s/demo/classes"))], at);
 
         var draftOld = New(T0);
         var draftNew = New(T0.AddHours(3));
@@ -100,7 +100,7 @@ public sealed class ContentPageListOrderTests(SharedPostgresContainer postgres) 
         PlatformContentPage New(DateTimeOffset at)
         {
             var page = PlatformContentPage.Create(actor, Slug.Create($"page-{n++}"), "Сторінка", at);
-            page.UpdateContent("Сторінка", [ContentBlock.CreateRichText(0, Text)], SeoMetadata.Empty, at);
+            page.UpdateContent("Сторінка", [ContentBlock.CreateRichText(0, Text), ContentBlock.CreateCta(9, CtaPayload.Literal("Book a class", "/s/demo/classes"))], SeoMetadata.Empty, at);
             return page;
         }
 

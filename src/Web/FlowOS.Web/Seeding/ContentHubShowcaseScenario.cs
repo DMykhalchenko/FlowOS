@@ -49,7 +49,8 @@ internal sealed class ContentHubShowcaseScenario : ISeedScenario
             var markdown = $"# {title}\n\n{faker.Lorem.Paragraphs(2)}";
             var blocks = new List<ContentBlock>
             {
-                ContentBlock.CreateRichText(1, new RichTextPayload(markdown))
+                ContentBlock.CreateRichText(1, new RichTextPayload(markdown)),
+                ContentBlock.CreateCta(2, CtaPayload.AddressingFact("Подивитися розклад", TenantFact.ScheduleUrl)),
             };
             var page = ContentPage.Create(tenantId, Slug.Create(slug), title, blocks, now);
             page.Publish(now);
