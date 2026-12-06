@@ -521,6 +521,8 @@ public abstract class FlowOSTestContext : BunitContext
         // placeholders. Default: empty roster, matching the rest of this file's convention — a test
         // about the picker itself registers its own fake.
         Services.AddScoped<IStudioInstructorClient, NullStudioInstructorClient>();
+        // #12156 — «Попит» injects the space's client for its requests for a teacher, read only behind Release.Relationships.SeekTeacher; a test about it registers its own fake.
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Relationships.ISpaceTeacherSeekClient>());
         Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IInstructorInvitationClient>());
         // #3111 — EventDetail injects this, and EventDetail renders in many suites. A default that
         // REFUSES (null = no standing) is the safe one: a test that means to show the step registers its

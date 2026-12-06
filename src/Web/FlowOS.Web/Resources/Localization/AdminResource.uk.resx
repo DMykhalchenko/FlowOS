@@ -11576,4 +11576,64 @@
   <data name="Audit.Field.sign_in_provider.verified" xml:space="preserve">
     <value>Перевірено платформою</value>
   </data>
+  <data name="TeacherSeek.Title" xml:space="preserve">
+    <value>Шукаємо викладача</value>
+  </data>
+  <data name="TeacherSeek.Lead" xml:space="preserve">
+    <value>Викладачі цього напряму у вашому місті побачать запит і зможуть відгукнутися.</value>
+  </data>
+  <data name="TeacherSeek.Discipline" xml:space="preserve">
+    <value>Напрям</value>
+  </data>
+  <data name="TeacherSeek.When" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="TeacherSeek.Format" xml:space="preserve">
+    <value>Формат</value>
+  </data>
+  <data name="TeacherSeek.Format.Group" xml:space="preserve">
+    <value>Групове</value>
+  </data>
+  <data name="TeacherSeek.Format.Individual" xml:space="preserve">
+    <value>Індивідуальне</value>
+  </data>
+  <data name="TeacherSeek.Format.Online" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="TeacherSeek.Arrangement" xml:space="preserve">
+    <value>Як працюватимемо</value>
+  </data>
+  <data name="TeacherSeek.Arrangement.InSchedule" xml:space="preserve">
+    <value>У розкладі простору</value>
+  </data>
+  <data name="TeacherSeek.Arrangement.HallRent" xml:space="preserve">
+    <value>Оренда залу</value>
+  </data>
+  <data name="TeacherSeek.Arrangement.Discuss" xml:space="preserve">
+    <value>Обговоримо</value>
+  </data>
+  <data name="TeacherSeek.Demand" xml:space="preserve">
+    <value>Учні · необовʼязково</value>
+  </data>
+  <data name="TeacherSeek.DemandHint" xml:space="preserve">
+    <value>Людей, які цього хочуть</value>
+  </data>
+  <data name="TeacherSeek.Visible" xml:space="preserve">
+    <value>Запит видно з назвою простору — у застосунку й на публічній сторінці. Діє 30 днів.</value>
+  </data>
+  <data name="TeacherSeek.Publish" xml:space="preserve">
+    <value>Опублікувати запит</value>
+  </data>
+  <data name="TeacherSeek.Published" xml:space="preserve">
+    <value>Запит опубліковано</value>
+  </data>
+  <data name="TeacherSeek.Key" xml:space="preserve">
+    <value>Шукати викладача</value>
+  </data>
+  <data name="TeacherSeek.Open" xml:space="preserve">
+    <value>Шукаємо викладача · до {0}</value>
+  </data>
+  <data name="TeacherSeek.PublishFailed" xml:space="preserve">
+    <value>Не вдалося опублікувати запит. Спробуйте ще раз.</value>
+  </data>
 </root>

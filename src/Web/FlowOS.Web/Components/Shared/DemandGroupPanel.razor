@@ -32,7 +32,14 @@
     </div>
     @* D52-K1 (board DeskDemand, owner 05.11): the main key is round and carries its label, in the foot of the panel under a line. The panel is drawn only beside the list (from 768 px). *@
     <div class="dgp-foot">
-        <ActionRow Keys="Keys" Variant="foot" ButtonClass="dgp-key" Label="@Admin["Demand.Create"]" />
+        @if (SeekState == SeekKeyState.Open)
+        {
+            <p class="dgp-open" data-testid="demand-seek-panel-open">@string.Format(Admin["TeacherSeek.Open"].Value, SeekUntil)</p>
+        }
+        else
+        {
+            <ActionRow Keys="Keys" Variant="foot" ButtonClass="dgp-key" Label="@Admin[SeekState == SeekKeyState.Offer ? "TeacherSeek.Key" : "Demand.Create"]" />
+        }
     </div>
 </aside>
 
@@ -41,8 +48,19 @@
 
     [Parameter] public EventCallback OnClose { get; set; }
 
-    private IReadOnlyList<DockKey> Keys =>
-        [new DockKey(Admin["Demand.Create"].Value, "plus", EventCallback.Factory.Create(this, () => Navigation.NavigateTo(Group.CreateHref)), DockKeyKind.Primary)];
+    /// <summary>D52-X63c: a discipline nobody in the space leads offers «Шукати викладача» instead of «Створити»; while a request is open the foot says so and has no key.</summary>
+    [Parameter] public SeekKeyState SeekState { get; set; }
+
+    [Parameter] public string? SeekUntil { get; set; }
+
+    [Parameter] public EventCallback OnSeek { get; set; }
+
+    private IReadOnlyList<DockKey> Keys => SeekState switch
+    {
+        SeekKeyState.Offer => [new DockKey(Admin["TeacherSeek.Key"].Value, "plus", OnSeek, DockKeyKind.Primary)],
+        SeekKeyState.Open => [],
+        _ => [new DockKey(Admin["Demand.Create"].Value, "plus", EventCallback.Factory.Create(this, () => Navigation.NavigateTo(Group.CreateHref)), DockKeyKind.Primary)],
+    };
 
     private bool IsRequest => Group.Kind == DemandGroupKind.Request;
 

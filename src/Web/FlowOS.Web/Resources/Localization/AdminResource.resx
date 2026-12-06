@@ -11576,4 +11576,64 @@
   <data name="Audit.Field.sign_in_provider.verified" xml:space="preserve">
     <value>Verified by the platform</value>
   </data>
+  <data name="TeacherSeek.Title" xml:space="preserve">
+    <value>Looking for a teacher</value>
+  </data>
+  <data name="TeacherSeek.Lead" xml:space="preserve">
+    <value>Teachers of this discipline in your city will see the request and can respond.</value>
+  </data>
+  <data name="TeacherSeek.Discipline" xml:space="preserve">
+    <value>Discipline</value>
+  </data>
+  <data name="TeacherSeek.When" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="TeacherSeek.Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="TeacherSeek.Format.Group" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="TeacherSeek.Format.Individual" xml:space="preserve">
+    <value>Individual</value>
+  </data>
+  <data name="TeacherSeek.Format.Online" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="TeacherSeek.Arrangement" xml:space="preserve">
+    <value>How we will work</value>
+  </data>
+  <data name="TeacherSeek.Arrangement.InSchedule" xml:space="preserve">
+    <value>In the space's schedule</value>
+  </data>
+  <data name="TeacherSeek.Arrangement.HallRent" xml:space="preserve">
+    <value>Renting the hall</value>
+  </data>
+  <data name="TeacherSeek.Arrangement.Discuss" xml:space="preserve">
+    <value>We will discuss it</value>
+  </data>
+  <data name="TeacherSeek.Demand" xml:space="preserve">
+    <value>Students · optional</value>
+  </data>
+  <data name="TeacherSeek.DemandHint" xml:space="preserve">
+    <value>People who want this</value>
+  </data>
+  <data name="TeacherSeek.Visible" xml:space="preserve">
+    <value>The request is shown with the space's name — in the app and on the public page. Valid for 30 days.</value>
+  </data>
+  <data name="TeacherSeek.Publish" xml:space="preserve">
+    <value>Publish the request</value>
+  </data>
+  <data name="TeacherSeek.Published" xml:space="preserve">
+    <value>The request is published</value>
+  </data>
+  <data name="TeacherSeek.Key" xml:space="preserve">
+    <value>Find a teacher</value>
+  </data>
+  <data name="TeacherSeek.Open" xml:space="preserve">
+    <value>Looking for a teacher · until {0}</value>
+  </data>
+  <data name="TeacherSeek.PublishFailed" xml:space="preserve">
+    <value>The request could not be published. Try again.</value>
+  </data>
 </root>

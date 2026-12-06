@@ -717,6 +717,7 @@ public static class DomainErrorCodes
 
         // «Шукаю», kind 2 — a space looks for a teacher (D52-X63c, #12156).
         public const string TeacherSeekNotFound = "relationships.teacher_seek_not_found";
+        public const string TeacherSeekForbidden = "relationships.teacher_seek_forbidden";
         public const string TeacherSeekNotOpen = "relationships.teacher_seek_not_open";
         public const string TeacherSeekNotYetExpirable = "relationships.teacher_seek_not_yet_expirable";
         public const string TeacherSeekAlreadyOpen = "relationships.teacher_seek_already_open";

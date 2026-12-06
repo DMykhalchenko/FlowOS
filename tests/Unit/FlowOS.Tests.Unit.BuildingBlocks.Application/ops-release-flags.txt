@@ -37,6 +37,7 @@ Release.Memberships.Gift
 Release.Gamification.OwnerRules
 Release.Conversations.FounderWelcome
 Release.Relationships.Seek
+Release.Relationships.SeekTeacher
 Release.Account.KeyWithoutPhone
 Release.Account.TelegramOidc
 Release.Platform.ProLimits
