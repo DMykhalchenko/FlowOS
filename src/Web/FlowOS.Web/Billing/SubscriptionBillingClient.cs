@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Entitlements;
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Access;
@@ -41,6 +43,15 @@ public interface ISubscriptionBillingClient
     Task<SubscriptionPurchaseResult> StartPurchaseForPractitionerAsync(
         PlatformActorId actor, BillingPeriod period, string? resultUrl,
         IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken);
+
+    // D52-X66b (1), #12216 — the trial starts only when the person chooses «Спробувати Pro» on «Тариф». Returns null on success (a trial was
+    // granted) or the error code: the owner-only refusal for a studio, `subscription.trial_unavailable` when the subject has had a subscription
+    // already (a lapsed trial is never re-granted). The default answers «unavailable», so a fake that never offers the key needs no body.
+    Task<string?> StartTrialForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
+        => Task.FromResult<string?>(DomainErrorCodes.Subscription.TrialUnavailable);
+
+    Task<string?> StartTrialForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)
+        => Task.FromResult<string?>(DomainErrorCodes.Subscription.TrialUnavailable);
 
     // #4482 — schedules cancellation (Subscription.ScheduleCancellation): access continues until the
     // current period/trial ends, then the finalize sweep applies the terminal Cancel(). Mirrors the two Get
@@ -197,6 +208,23 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
         {
             return SubscriptionPurchaseResult.Fail(ex.Message);
         }
+    }
+
+    public async Task<string?> StartTrialForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
+    {
+        if (await IsRefusedAsync(SubscriptionSubject.Studio(tenant), cancellationToken).ConfigureAwait(false))
+            return SpaceAccessErrors.OwnerOnly;
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var trials = scope.ServiceProvider.GetRequiredService<IProTrialGrantService>();
+        return await trials.EnsureTrialAsync(tenant, cancellationToken).ConfigureAwait(false) ? null : DomainErrorCodes.Subscription.TrialUnavailable;
+    }
+
+    public async Task<string?> StartTrialForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var trials = scope.ServiceProvider.GetRequiredService<IProTrialGrantService>();
+        return await trials.EnsureTrialAsync(actor, cancellationToken).ConfigureAwait(false) ? null : DomainErrorCodes.Subscription.TrialUnavailable;
     }
 
     public Task<SubscriptionCancellationResult> RequestCancellationForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)

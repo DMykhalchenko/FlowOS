@@ -97,6 +97,21 @@
   <data name="Plans.Unlimited" xml:space="preserve">
     <value>без ліміту</value>
   </data>
+  <data name="Plans.MonthHeading" xml:space="preserve">
+    <value>Цього місяця</value>
+  </data>
+  <data name="Plans.LimitPayments" xml:space="preserve">
+    <value>Онлайн-оплати</value>
+  </data>
+  <data name="Plans.PaymentsAfterLimit" xml:space="preserve">
+    <value>Після {0} — до {1} лише оплата на місці</value>
+  </data>
+  <data name="Plans.LimitsNote" xml:space="preserve">
+    <value>Без Pro доступне все — до ліміту. Почата оплата завершується завжди; лічильники оновлюються на початку місяця й тижня.</value>
+  </data>
+  <data name="Plans.TryPro" xml:space="preserve">
+    <value>Спробувати Pro</value>
+  </data>
   <data name="Plans.Activate" xml:space="preserve">
     <value>Активувати Pro</value>
   </data>

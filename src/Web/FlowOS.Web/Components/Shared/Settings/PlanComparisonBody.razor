@@ -14,6 +14,8 @@
 @inject ISubscriptionBillingClient SubscriptionClient
 @inject FlowOS.Web.Leasing.IRentalTermsClient RentalTerms
 @inject FlowOS.Web.Scheduling.IOnlineWeekQuotaClient OnlineQuota
+@inject FlowOS.Web.Payments.IPaymentProviderConnectionsClient PaymentsClient
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate Flags
 @inject FlowOS.Web.Components.ShellDockState Dock
 @inject TimeProvider Clock
 @inject NavigationManager Navigation
@@ -54,6 +56,18 @@
             <span class="pc-state-note">@(_holdsPro ? ProUntilText : Localizer["Plans.StateFreeNote"].Value)</span>
         </div>
 
+        @* D52-X66a / X66b (3), #12216 — the month's online payments, drawn only while Release.Platform.ProLimits is on (the reading is null otherwise, and for a payee with no limit).
+           The shop and the widget have no counters yet: they come with the next layer, so the rows below name only the three limits this page shows. *@
+        @if (!_holdsPro && _payments is { Limit: { } payLimit } payments)
+        {
+            <div class="pc-sec"><span>@Localizer["Plans.MonthHeading"]</span><span>@MonthName(payments)</span></div>
+            <div class="pc-use" data-testid="plans-online-payments">
+                <div class="pc-use-row"><span class="pc-use-name">@Localizer["Plans.LimitPayments"]</span><span class="pc-use-num @(payments.IsReached ? "pc-use-full" : payments.IsNear ? "pc-use-near" : "")">@UsedOf(payments.Used, payLimit)</span></div>
+                <progress class="pc-bar @(payments.IsReached ? "pc-use-full" : payments.IsNear ? "pc-use-near" : "")" max="100" value="@Percent(payments.Used, payLimit)" aria-hidden="true"></progress>
+                <div class="pc-use-sub">@Localizer["Plans.PaymentsAfterLimit", payLimit, DayMonth(payments.ResetsOn)]</div>
+            </div>
+        }
+
         @* A teacher offers no halls, so she sees the online classes alone (the same split the «Підписка» body makes, D23-R1). *@
         @if (!_holdsPro && _online is not null && (ForPractitioner || _halls is not null))
         {
@@ -72,11 +86,23 @@
         }
 
         <div class="pc-sec"><span>@Localizer["Plans.WithPro"]</span><span></span></div>
+        @if (_payments is { Limit: not null })
+        {
+            <div class="pc-row"><span class="pc-row-name">@Localizer["Plans.LimitPayments"]</span><span class="pc-row-note">@Localizer["Plans.Unlimited"]</span></div>
+        }
         @if (!ForPractitioner)
         {
             <div class="pc-row"><span class="pc-row-name">@Localizer["Plans.LimitHalls"]</span><span class="pc-row-note">@Localizer["Plans.Unlimited"]</span></div>
         }
         <div class="pc-row"><span class="pc-row-name">@Localizer["Plans.LimitOnline"]</span><span class="pc-row-note">@Localizer["Plans.Unlimited"]</span></div>
+        @if (_limitsOn)
+        {
+            <p class="pc-limits-note flow-muted">@Localizer["Plans.LimitsNote"]</p>
+        }
+        @if (_trialMessage is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="trial-error">@_trialMessage</p>
+        }
     }
 
     @* #5366 — the shipped Pro set (IProEntitlementQuery), same order as /pricing (spec §Pro capability
@@ -263,6 +289,12 @@
     private DateTimeOffset? _proUntil;
     private FlowOS.Modules.Leasing.Application.Queries.RentableHallQuotaDto? _halls;
     private FlowOS.Web.Scheduling.OnlineWeekQuota? _online;
+    private FlowOS.Modules.Payments.Application.Quotas.OnlinePaymentQuotaReading? _payments;
+    // D52-X66b (1) — «Спробувати Pro» is offered only while the flag is on, to a subject that has never had a subscription (Free is the no-row case).
+    private bool _limitsOn;
+    private bool _trialOffered;
+    private bool _trialPending;
+    private string? _trialMessage;
     private int _dockToken;
     private BillingPeriod? _pendingPeriod;
     private SubscriptionPurchaseResult? _checkout;
@@ -286,6 +318,14 @@
             return;
         }
 
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _holdsPro = false;
+        _trialOffered = false;
+        _limitsOn = Flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PlatformProLimits);
         try
         {
             var view = _tenantId is { } tenant
@@ -297,6 +337,7 @@
             _trialEndsAt = view.TrialEndsAt;
             _extends = view.CanExtend && !_buysDuringTrial;
             _extendFrom = view.State == SubscriptionViewState.Trialing ? view.TrialEndsAt : view.CurrentPeriodEndsAt;
+            _trialOffered = _limitsOn && !view.GrantsPro && view.State == SubscriptionViewState.Free;
         }
         catch (Exception ex)
         {
@@ -306,6 +347,8 @@
         // Sequential after the read above (the #2453 shape). A failed read hides the bars: an unknown count is not shown as zero.
         if (!_holdsPro)
             await ReloadUseAsync();
+        else
+            (_halls, _online, _payments) = (null, null, null);
 
         // #4890 — its OWN try, and sequential after the read above. Sequential because both resolve their
         // own child scope but the circuit is still one Blazor Server connection, and overlapping awaits
@@ -324,11 +367,16 @@
             if (_tenantId is { } tenant)
                 _halls = await RentalTerms.GetQuotaAsync(tenant, CancellationToken.None);
             _online = await OnlineQuota.GetAsync(_tenantId, _actorId, [Clock.GetUtcNow()], null, CancellationToken.None);
+            var subject = _tenantId is { } studio
+                ? FlowOS.Web.Payments.PaymentsSubject.Studio(studio.Value)
+                : FlowOS.Web.Payments.PaymentsSubject.Practitioner(_actorId!.Value.Value);
+            _payments = await PaymentsClient.GetOnlinePaymentQuotaAsync(subject, CancellationToken.None);
         }
         catch (Exception ex)
         {
             _halls = null;
             _online = null;
+            _payments = null;
             Logger.LogError(ex, "Loading the week's limits failed for tenant {TenantId} / actor {ActorId}", _tenantId, _actorId);
         }
     }
@@ -343,6 +391,12 @@
         ? Localizer["Plans.StateProTrialUntil", DayMonth(trialEnds)].Value
         : _proUntil is { } until ? Localizer["Plans.StateProUntil", DayMonth(until)].Value : string.Empty;
 
+    private static string DayMonth(DateOnly on) => on.ToString("d MMMM", CultureInfo.CurrentCulture);
+
+    // The month the counter belongs to: the day before the reset falls in it (ResetsOn is the first day of the next local month).
+    private static string MonthName(FlowOS.Modules.Payments.Application.Quotas.OnlinePaymentQuotaReading reading)
+        => reading.ResetsOn.AddDays(-1).ToString("MMMM", CultureInfo.CurrentCulture);
+
     private static string DayMonth(DateTimeOffset at) => at.ToString("d MMMM", CultureInfo.CurrentCulture);
 
     // Board Tariff: the dock's one key «Активувати Pro» leads to the purchase cards below; there is none for a subject that already holds Pro.
@@ -352,11 +406,47 @@
         if (_holdsPro || !_termsKnown)
             return;
 
-        var keys = new List<FlowOS.Web.Components.DockKey>
-        {
+        var keys = new List<FlowOS.Web.Components.DockKey>();
+        if (_trialOffered)
+            keys.Add(new(Localizer["Plans.TryPro"].Value, "membership", EventCallback.Factory.Create(this, StartTrialAsync), FlowOS.Web.Components.DockKeyKind.Default));
+
+        keys.AddRange(
+        [
             new(Localizer["Plans.Activate"].Value, "check", EventCallback.Factory.Create(this, () => Navigation.NavigateTo(Route + "#pc-plans")), FlowOS.Web.Components.DockKeyKind.Primary),
-        };
+        ]);
         _dockToken = Dock.Enter(new FlowOS.Web.Components.DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    // D52-X66b (1) — the one place a trial starts. The outcome is read back from the server (the page never marks itself upgraded): on success the
+    // whole page is read again, so it shows Pro and its «до» date; on a refusal the localized reason stays under the rows.
+    private async Task StartTrialAsync()
+    {
+        if (_trialPending || (_tenantId is null && _actorId is null))
+            return;
+
+        _trialPending = true;
+        _trialMessage = null;
+        try
+        {
+            var error = _tenantId is { } tenant
+                ? await SubscriptionClient.StartTrialForTenantAsync(tenant, CancellationToken.None)
+                : await SubscriptionClient.StartTrialForPractitionerAsync(_actorId!.Value, CancellationToken.None);
+            if (error is null)
+                await LoadAsync();
+            else
+                _trialMessage = DomainErrorLocalizer.Localize(error);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Starting the Pro trial failed for tenant {TenantId} / actor {ActorId}", _tenantId, _actorId);
+            _trialMessage = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _trialPending = false;
+        }
+
+        SyncDock();
     }
 
     public void Dispose() => Dock.Exit(_dockToken);

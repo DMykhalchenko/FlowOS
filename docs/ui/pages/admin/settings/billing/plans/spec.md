@@ -15,6 +15,17 @@
 
 The page opens with the board `Tariff`, not with the purchase: the title «Тариф»; the state («Без Pro · безкоштовно», or «Pro · до <дата>»); for a space without Pro «Цього тижня · пн–нд» with two limit lines as bars — «Зали в оренду N з M» and «Онлайн-заняття N з M», the exhausted one in the key rose; «З Pro» with «без ліміту» for both; the dock key «Активувати Pro» leading to the purchase cards below. The numbers come from the guards' own reads (Leasing `GetRentableHallQuota`, Scheduling `GetOnlineWeekQuota`), never from literals; a failed read hides the bars instead of showing zero. A Pro space sees the state and «З Pro» only. The space name above the title of the board is not drawn yet.
 
+## Pro limits — behind `Release.Platform.ProLimits` (D52-X66a, X66b, #12216 layer 2d)
+
+With the flag on, and for a subject without Pro:
+
+- **«Цього місяця · <місяць>»** comes first: «Онлайн-оплати N з 20», the counter amber from 80 % and in the key rose at the limit, and the line «Після 20 — до 1 січня лише оплата на місці». The reading is the one «Оплата» shows (`GetOnlinePaymentQuotaAsync`); it is null for a payee with no limit, so the section is then absent.
+- **«З Pro»** names the three limits this page counts now (online payments, online classes, halls), each «без ліміту». The shop and the widget have no counters yet, and join the page with their layer (X66b item 3), so the row does not promise limits the page does not show.
+- The note «Без Pro доступне все — до ліміту…» sits under the rows.
+- **«Спробувати Pro»** is the only place a trial starts (X66b item 1): a dock key before «Активувати Pro», offered only to a subject that has never had a subscription (the Free, no-row state), never to a lapsed one. It calls `ISubscriptionBillingClient.StartTrialFor*Async` → `IProTrialGrantService.EnsureTrialAsync` (a studio's is the owner's); on success the page reads the subscription again and shows Pro; a refusal is the localized reason under the rows (`platform.subscription.trial_unavailable`).
+
+With the flag off none of this draws, and the dock keeps its one key.
+
 ## The teacher's instance — `/practitioner/settings/billing/plans` (#11976)
 
 The same body serves a teacher's OWN subscription (`SubscriptionSubject.Practitioner`, no tenant) from `Practitioner/PractitionerPlansPage.razor` (policy `Practitioner`; the space's page stays owner-only, DEC-257). Boards: the same `Tariff`, `TariffTrialBuy`, `TariffExtendBuy` (board-index row `/practitioner/settings` names `Tariff`). What differs, and only this: the prices are the practitioner rate (500 / 2 700 / 5 000 UAH, `SubscriptionPlanPricing`), read from the same table the purchase charges; the week shows «Онлайн-заняття» alone and «З Pro» has no halls row, because a teacher offers no halls (the same split as `SubscriptionSettingsBody`, D23-R1); the back link goes to the teaching settings; the acquirer returns her to this route. Every teacher-side «Активувати Pro» — her «Підписка», «Налаштування платежів», booking settings, the class wizard's Pro refusals — leads here, not to the public `/pricing`, which sells nothing. A session with no person on it is refused (access unavailable), never shown a free plan.

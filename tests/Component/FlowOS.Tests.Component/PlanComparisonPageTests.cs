@@ -6,6 +6,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Leasing;
 using FlowOS.Web.Scheduling;
 using NSubstitute;
+using FlowOS.Modules.Payments.Application.Quotas;
 using FlowOS.Modules.Platform.Application.Billing;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Web.Billing;
@@ -57,6 +58,114 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
             Assert.Equal("Free", cut.Find(".pc-state-name").TextContent.Trim());
         });
     }
+
+    // D52-X66a / X66b (#12216, layer 2d) — with Release.Platform.ProLimits on, a free space also sees the month's online payments: amber from 80 %,
+    // the sentence about what follows the limit, and the third «З Pro» row. The reading is null with the flag off, so the section never draws.
+    [Fact]
+    public void TheFlagOn_Free_ShowsTheMonthsOnlinePayments_AmberFromEighty()
+    {
+        UseLimits(new OnlinePaymentQuotaReading(20, 16, new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateOnly(2027, 1, 1)));
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var payments = cut.Find("[data-testid=plans-online-payments]");
+            Assert.Equal("16 of 20", payments.QuerySelector(".pc-use-num")!.TextContent.Trim());
+            Assert.NotNull(payments.QuerySelector(".pc-use-num.pc-use-near"));
+            Assert.Contains("After 20 — only pay on site until 1 January", payments.TextContent);
+            Assert.Contains("December", cut.Find(".pc-sec").TextContent);
+            Assert.Equal(3, cut.FindAll(".pc-row").Count);
+        });
+    }
+
+    [Fact]
+    public void TheFlagOn_AtTheLimit_TheCounterIsInTheRoseKey_NotAmber()
+    {
+        UseLimits(new OnlinePaymentQuotaReading(20, 20, new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateOnly(2027, 1, 1)));
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            var payments = cut.Find("[data-testid=plans-online-payments]");
+            Assert.NotNull(payments.QuerySelector(".pc-use-num.pc-use-full"));
+            Assert.Null(payments.QuerySelector(".pc-use-near"));
+        });
+    }
+
+    // The flag off: nothing of the month, and no trial key — «Активувати Pro» stays alone, as before.
+    [Fact]
+    public void TheFlagOff_ShowsNoMonthSection_AndOnlyTheActivateKey()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pc-use")));
+        Assert.Empty(cut.FindAll("[data-testid=plans-online-payments]"));
+        Assert.Equal(["Activate Pro"], DockLabels());
+    }
+
+    // D52-X66b (1) — «Спробувати Pro» is the only place a trial starts: offered to a subject that never had a subscription, before «Активувати Pro».
+    [Fact]
+    public async Task TheFlagOn_ANeverSubscribedSubject_IsOfferedTryPro_AndStartingItReadsTheTrialBack()
+    {
+        UseLimits(new OnlinePaymentQuotaReading(20, 3, new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateOnly(2027, 1, 1)));
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
+        _client.OnTrial = () => _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Trialing, new DateTimeOffset(2099, 12, 19, 12, 0, 0, TimeSpan.Zero), null, null, null, null, false, true);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(["Try Pro", "Activate Pro"], DockLabels()));
+
+        await cut.InvokeAsync(() => Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys!.First().OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal("Pro", cut.Find(".pc-state-name").TextContent.Trim()));
+        Assert.Equal(_tenantId, _client.TrialTenant);
+        Assert.Empty(cut.FindAll(".pc-use"));
+    }
+
+    [Fact]
+    public async Task TheFlagOn_ARefusedTrial_ShowsTheReason_AndTheSubjectStaysFree()
+    {
+        UseLimits(new OnlinePaymentQuotaReading(20, 3, new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateOnly(2027, 1, 1)));
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
+        _client.TrialError = FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Subscription.TrialUnavailable;
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(2, DockLabels().Length));
+
+        await cut.InvokeAsync(() => Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys!.First().OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains("trial is not available", cut.Find("[data-testid=trial-error]").TextContent));
+        Assert.Equal("Free", cut.Find(".pc-state-name").TextContent.Trim());
+    }
+
+    // A lapsed subject (a trial that ran out) has a subscription row: the trial is never re-granted, so the key is not offered.
+    [Fact]
+    public void TheFlagOn_ALapsedSubject_IsNotOfferedTryPro()
+    {
+        UseLimits(new OnlinePaymentQuotaReading(20, 3, new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateOnly(2027, 1, 1)));
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Cancelled, null, null, null, null, null, false, false);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pc-use")));
+        Assert.Equal(["Activate Pro"], DockLabels());
+    }
+
+    private void UseLimits(OnlinePaymentQuotaReading reading)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PlatformProLimits));
+        var payments = Substitute.For<FlowOS.Web.Payments.IPaymentProviderConnectionsClient>();
+        payments.GetOnlinePaymentQuotaAsync(Arg.Any<FlowOS.Web.Payments.PaymentsSubject>(), Arg.Any<CancellationToken>()).Returns(reading);
+        Services.AddScoped(_ => payments);
+    }
+
+    private string[] DockLabels()
+        => Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current?.Keys?.Select(k => k.Label).ToArray() ?? [];
 
     [Fact]
     public void Pro_ShowsNoWeekLimits()
@@ -566,6 +675,19 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         public FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId? LastActor { get; private set; }
         public string? LastResultUrl { get; private set; }
         public bool TenantRead { get; private set; }
+
+        // D52-X66b (1) — the trial start: null answers a granted trial (and runs OnTrial to flip the view), a code answers a refusal.
+        public string? TrialError { get; set; }
+        public Action? OnTrial { get; set; }
+        public TenantId? TrialTenant { get; private set; }
+
+        public Task<string?> StartTrialForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
+        {
+            TrialTenant = tenant;
+            if (TrialError is null)
+                OnTrial?.Invoke();
+            return Task.FromResult(TrialError);
+        }
 
         public Task<SubscriptionBillingView> GetForPractitionerAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, CancellationToken cancellationToken)
             => Task.FromResult(View);
