@@ -42,6 +42,7 @@ internal static class PaymentRecordFormatter
         RefundOwedReason.SettledAfterPurchaseCancelled => AdminText.Get("Payments.RefundReason.PurchaseCancelled"),
         RefundOwedReason.MergeDuplicate => AdminText.Get("Payments.RefundReason.MergeDuplicate"),
         RefundOwedReason.GiftNotActivated => AdminText.Get("Payments.RefundReason.GiftNotActivated"),
+        RefundOwedReason.TransferDifference => AdminText.Get("Payments.RefundReason.TransferDifference"),
         "host_settled" or "returned_by_host" => AdminText.Get("Payments.RefundReason.HostSettled"),
         _ => null,
     };
