@@ -210,6 +210,44 @@ public sealed class MetaGraphMessengerSenderTests
         Assert.Equal(MessengerSendFailureReason.ProviderError, result.FailureReason);
     }
 
+    // #12200 — the warning must say what Meta said, or an expired token cannot be told from a policy refusal.
+    [Fact]
+    public async Task SendAsync_OnAProviderErrorEnvelope_CarriesWhatMetaSaid()
+    {
+        var connection = ConnectedPage("enc:token");
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.BadRequest,
+            """{"error":{"message":"Error validating access token: Session has expired","type":"OAuthException","code":190,"error_subcode":463,"fbtrace_id":"AbC123"}}""");
+        var sender = Make(handler, connection);
+
+        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, isWithinMessagingWindow: false, CancellationToken.None);
+
+        var detail = result.ProviderErrorDetail;
+        Assert.NotNull(detail);
+        Assert.Equal(400, detail.HttpStatus);
+        Assert.Equal(190, detail.Code);
+        Assert.Equal(463, detail.Subcode);
+        Assert.Equal("OAuthException", detail.Type);
+        Assert.Equal("AbC123", detail.FbtraceId);
+        Assert.Contains("Session has expired", detail.Message);
+        Assert.True(detail.IsConfigurationFault);
+        Assert.Contains("code=190", detail.ToString());
+    }
+
+    [Fact]
+    public async Task SendAsync_OnAnUnrecognisedProviderError_IsNotAConfigurationFault_AndCapsAVeryLongMessage()
+    {
+        var connection = ConnectedPage("enc:token");
+        var handler = StubHttpMessageHandler.Returning(HttpStatusCode.OK,
+            "{\"error\":{\"message\":\"" + new string('x', 1000) + "\",\"code\":999}}");
+        var sender = Make(handler, connection);
+
+        var result = await sender.SendAsync(Tenant, "psid-1", PageId, MessengerSurface.Facebook, "booking_confirmed", null, isWithinMessagingWindow: false, CancellationToken.None);
+
+        Assert.NotNull(result.ProviderErrorDetail);
+        Assert.False(result.ProviderErrorDetail.IsConfigurationFault);
+        Assert.Equal(300, result.ProviderErrorDetail.Message!.Length);
+    }
+
     [Fact]
     public async Task SendAsync_OnATransportFailure_FailsWithProviderError_RatherThanThrowing()
     {
