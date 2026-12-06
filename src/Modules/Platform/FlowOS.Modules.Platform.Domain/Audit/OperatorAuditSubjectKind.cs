@@ -22,4 +22,6 @@ public enum OperatorAuditSubjectKind
     SupportThread,
     // DEC-305 (#7559) — one notification delivery an operator retried or discarded.
     NotificationRequest,
+    // DEC-321 (#7585) — an outside sign-in provider whose platform flag «verified» an operator changed.
+    SignInProvider,
 }

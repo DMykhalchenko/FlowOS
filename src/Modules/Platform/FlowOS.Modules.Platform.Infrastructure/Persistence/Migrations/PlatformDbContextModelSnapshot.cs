@@ -1102,6 +1102,38 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.ToTable("release_publications", "platform");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Platform.Domain.SignInProviders.SignInProviderVerification", b =>
+                {
+                    b.Property<string>("Provider")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("provider");
+
+                    b.Property<DateTimeOffset>("ChangedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at_utc");
+
+                    b.Property<bool>("IsVerified")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_verified");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Provider");
+
+                    b.ToTable("sign_in_provider_verifications", "platform");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Subscriptions.BillingPaymentMethod", b =>
                 {
                     b.Property<Guid>("Id")
