@@ -79,10 +79,13 @@ internal static class TelegramSignInEndpoints
         IDataProtectionProvider dataProtection,
         ILoggerFactory loggerFactory,
         TimeProvider clock,
+        FlowOS.Web.Account.ISignInProviderAvailability availability,
         CancellationToken cancellationToken)
     {
         var bot = options.Value;
-        if (!releaseFlags.IsEnabled(ReleaseFlags.AccountTelegramSignIn))
+        // DEC-321: a provider the platform has not verified has no door, even by its plain URL.
+        if (!releaseFlags.IsEnabled(ReleaseFlags.AccountTelegramSignIn)
+            || !await availability.IsVerifiedAsync(FlowOS.Modules.Platform.Domain.SignInProviders.SignInProviderKind.Telegram, cancellationToken).ConfigureAwait(false))
             return Results.Redirect("/account/sign-in?error=telegram_unavailable");
 
         // #12209 — «Log In With Telegram»: no code, no waiting page, no bot round trip. The return address is remembered the same way, then the browser leaves.
