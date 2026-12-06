@@ -28,8 +28,18 @@ public sealed class EfSlotOfferReader(SchedulingDbContext db) : ISlotOfferReader
             .ToDictionaryAsync(g => g.Group!.Value, g => g.First, cancellationToken)
             .ConfigureAwait(false);
 
+        // Every date of the series, past ones too: a weekly rhythm is a fact about the whole run, not about the fortnight the notice looks at.
+        var startsOfGroup = (await db.ScheduleSlots
+                .Where(s => groups.Contains(s.RecurrenceGroupId) && s.TimeRange != null)
+                .OrderBy(s => s.Id)
+                .Select(s => new { s.RecurrenceGroupId, s.TimeRange!.Value.StartUtc })
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false))
+            .GroupBy(s => s.RecurrenceGroupId!.Value)
+            .ToDictionary(g => g.Key, g => SeriesCadence.IsWeekly(g.Select(s => s.StartUtc)));
+
         return [.. slots.Select(s => s.RecurrenceGroupId is { } group
-            ? new SlotOffer(s.Id.Value, group, firstOfGroup.GetValueOrDefault(group))
+            ? new SlotOffer(s.Id.Value, group, firstOfGroup.GetValueOrDefault(group), startsOfGroup.GetValueOrDefault(group))
             : new SlotOffer(s.Id.Value, s.Id.Value, s.BookingOpenedAtUtc))];
     }
 }

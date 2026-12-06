@@ -6034,6 +6034,9 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Email.seek.match.Cta" xml:space="preserve">
     <value>Записатися</value>
   </data>
+  <data name="Email.seek.match.Weekly" xml:space="preserve">
+    <value>щотижня</value>
+  </data>
   <data name="Email.seek.match.PlacesFree" xml:space="preserve">
     <value>є вільні</value>
   </data>

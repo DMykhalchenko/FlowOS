@@ -57,7 +57,7 @@ public sealed class SeekMatchNotificationHandlerTests
         return slot;
     }
 
-    private async Task DeliverAsync(ScheduleSlot[] open, Guid[] told, bool telegramBound = false, bool pushDevice = false, bool duplicate = false, SessionInterestRequest? asked = null)
+    private async Task DeliverAsync(ScheduleSlot[] open, Guid[] told, bool telegramBound = false, bool pushDevice = false, bool weekly = false, bool duplicate = false, SessionInterestRequest? asked = null)
     {
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.GetAllBookingOpenByDateRangeAsync(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(open);
@@ -73,6 +73,9 @@ public sealed class SeekMatchNotificationHandlerTests
         var devices = Substitute.For<FlowOS.Modules.Notifications.Application.Queries.IPushSubscriptionRepository>();
         devices.GetByActorAsync(default, default).ReturnsForAnyArgs(
             pushDevice ? [FlowOS.Modules.Notifications.Domain.Aggregates.PushSubscription.Register(_student, "https://push.example.net/a", "key", "auth", "phone", Now)] : []);
+        var offers = Substitute.For<FlowOS.Modules.Scheduling.Application.Queries.ISlotOfferReader>();
+        offers.GetAsync(default!, default).ReturnsForAnyArgs(ci => ci.ArgAt<IReadOnlyCollection<Guid>>(0)
+            .Select(id => new FlowOS.Modules.Scheduling.Application.Queries.SlotOffer(id, weekly ? Guid.NewGuid() : id, Now, weekly)).ToList());
         var taxonomy = Substitute.For<IDisciplineTaxonomyReader>();
         taxonomy.GetAll().Returns([]);
 
@@ -88,6 +91,7 @@ public sealed class SeekMatchNotificationHandlerTests
             .AddSingleton(bindings)
             .AddSingleton(bot)
             .AddSingleton(devices)
+            .AddSingleton(offers)
             .AddSingleton(taxonomy)
             .BuildServiceProvider();
 
@@ -151,6 +155,19 @@ public sealed class SeekMatchNotificationHandlerTests
         Assert.False(string.IsNullOrWhiteSpace(push.Parameters[NotificationParameterKeys.PushTitle]));
         Assert.Contains(push.Parameters["SeekClass1"], push.Parameters[NotificationParameterKeys.PushBody], StringComparison.Ordinal);
         Assert.False(_requests.Single(r => r.Channel == NotificationChannel.Email).Parameters.ContainsKey(NotificationParameterKeys.PushTitle));
+    }
+
+    // Board SeekMatchEmail: «ср, 15 жовтня · 19:00 · щотижня» — a class of a weekly series says so, a single class does not.
+    [Fact]
+    public async Task AWeeklySeriesClass_SaysWeeklyAfterTheTime_AndASingleClassDoesNot()
+    {
+        var open = Online();
+        await DeliverAsync([open], [open.Id.Value], weekly: true);
+        Assert.EndsWith(" · Email.seek.match.Weekly", Assert.Single(_requests).Parameters["SeekWhen1"], StringComparison.Ordinal);
+
+        _requests.Clear();
+        await DeliverAsync([open], [open.Id.Value]);
+        Assert.DoesNotContain("Weekly", Assert.Single(_requests).Parameters["SeekWhen1"], StringComparison.Ordinal);
     }
 
     [Fact]
