@@ -38,5 +38,6 @@ Release.Gamification.OwnerRules
 Release.Conversations.FounderWelcome
 Release.Relationships.Seek
 Release.Account.KeyWithoutPhone
+Release.Account.TelegramOidc
 Release.Platform.ProLimits
 Release.Platform.MetricsByCity
