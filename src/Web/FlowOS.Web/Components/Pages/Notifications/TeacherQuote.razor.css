@@ -1,0 +1,33 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The teacher's profile a message carries (board ChatSeekResponse): the quote of ClassQuote with the teacher's initials in front. */
+.ic-teacher {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 2px 0 6px;
+    padding: 8px 10px;
+    min-height: 44px;
+    background: color-mix(in srgb, var(--take) 10%, transparent);
+    border-left: 3px solid var(--cta-fill);
+    border-radius: 6px;
+    text-decoration: none;
+    color: var(--sumi);
+}
+a.ic-teacher:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+@media (hover: hover) { a.ic-teacher:hover { background: color-mix(in srgb, var(--take) 16%, transparent); } }
+.ic-teacher-avatar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--take-lo);
+    border: 1px solid var(--line);
+    font: 700 13px var(--sans);
+}
+.ic-teacher-body { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.ic-teacher-name { font: 700 14px var(--sans); overflow-wrap: anywhere; }
+.ic-teacher-line { font: 400 12px var(--sans); color: var(--sumi-3); overflow-wrap: anywhere; }
+.ic-teacher--gone { font: 400 13px var(--sans); color: var(--sumi-3); border-left-style: dashed; justify-content: center; }

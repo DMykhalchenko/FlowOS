@@ -11696,4 +11696,7 @@
   <data name="TeacherSeek.ActionFailed" xml:space="preserve">
     <value>Не вдалося змінити запит. Спробуйте ще раз.</value>
   </data>
+  <data name="TeacherSeek.Responder.Write" xml:space="preserve">
+    <value>Написати</value>
+  </data>
 </root>

@@ -298,6 +298,59 @@ public sealed class InboxConversationTests : FlowOSTestContext
         Assert.Null(_client.LastPrepared);
     }
 
+    // #12156 layer 5b (board ChatSeekResponse): a teacher who answered a space's request opens the conversation with their profile on the composer and the first line prepared; nothing is sent until they send it.
+    [Fact]
+    public void ANewConversationAfterAnsweringARequest_OffersTheOwnProfileAsACard_AndTheFirstLine_AndSendsTheCardWithIt()
+    {
+        _client.PrepareResult = ConversationsResult<NewConversationView>.Success(new NewConversationView(null, "Простір Дихання", null));
+        _client.OwnCard = new TeacherCard("Олена Коваль", "olena", ["Звукотерапія"], "Київ");
+        _client.StartResult = ConversationsResult<Guid>.Success(Guid.NewGuid());
+
+        var cut = RenderPane(b => b.Add(x => x.NewWithSpace, Studio).Add(x => x.NewCard, "teacher").Add(x => x.NewDiscipline, "Звукотерапія"), Guid.Empty);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=seek-response-card]")));
+        Assert.Contains("Олена Коваль", cut.Find("[data-testid=seek-response-card]").TextContent);
+        Assert.Contains("звукотерапія", cut.Find("textarea.ic-field").GetAttribute("value") ?? cut.Find("textarea.ic-field").TextContent);
+        Assert.Null(_client.LastSpaceStart);
+
+        cut.Find("form.ic-input").Submit();
+
+        cut.WaitForAssertion(() => Assert.NotNull(_client.LastSpaceStart));
+        Assert.Equal(new ConversationContextRef("teacher", Actor), _client.LastSpaceContext);
+    }
+
+    [Fact]
+    public void ARemovedProfileCard_IsNotSent_AndWithoutAnOwnProfileNothingIsOffered()
+    {
+        _client.PrepareResult = ConversationsResult<NewConversationView>.Success(new NewConversationView(null, "Простір Дихання", null));
+        _client.StartResult = ConversationsResult<Guid>.Success(Guid.NewGuid());
+        _client.OwnCard = new TeacherCard("Олена Коваль", "olena", ["Звукотерапія"], "Київ");
+
+        var cut = RenderPane(b => b.Add(x => x.NewWithSpace, Studio).Add(x => x.NewCard, "teacher").Add(x => x.NewDiscipline, "Звукотерапія"), Guid.Empty);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=seek-response-card]")));
+        cut.Find("[data-testid=seek-response-card-remove]").Click();
+        Assert.Empty(cut.FindAll("[data-testid=seek-response-card]"));
+        cut.Find("form.ic-input").Submit();
+
+        cut.WaitForAssertion(() => Assert.NotNull(_client.LastSpaceStart));
+        Assert.Null(_client.LastSpaceContext);
+    }
+
+    [Fact]
+    public void ATeacherCardInTheStream_ShowsTheNameAndLink_AndTheUnavailableLabelWhenThereIsNothingToShow()
+    {
+        Thread(
+            Header(),
+            Msg("Відгукуюсь", card: new MessageCard("teacher", null, new TeacherCard("Олена Коваль", "olena", ["Звукотерапія"], "Київ"))),
+            Msg("Ще раз", card: new MessageCard("teacher", null, null)));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ic-teacher").Count));
+        Assert.Equal("/p/olena", cut.Find("a[data-testid=conversation-teacher-card]").GetAttribute("href"));
+        Assert.Equal("Profile unavailable", cut.Find(".ic-teacher--gone").TextContent.Trim());
+    }
+
     [Fact]
     public void ANewConversationWithASpace_WhenTheClientAnswersNotFound_ShowsNotFound_AndStartsNothing()
     {
@@ -1088,6 +1141,10 @@ public sealed class InboxConversationTests : FlowOSTestContext
         public (Guid? Space, Guid With, string? Text)? LastStart { get; private set; }
 
         public (Guid Space, string? Text)? LastSpaceStart { get; private set; }
+        public ConversationContextRef? LastSpaceContext { get; private set; }
+        public TeacherCard? OwnCard { get; set; }
+
+        public Task<TeacherCard?> GetOwnTeacherCardAsync(Guid actorId, CancellationToken cancellationToken) => Task.FromResult(OwnCard);
         public Guid? LastPreparedSpace { get; private set; }
 
         // D52-H1 (#9746): what a search inside the chat answers, and what was asked.
@@ -1129,9 +1186,10 @@ public sealed class InboxConversationTests : FlowOSTestContext
             return Task.FromResult(StartResult ?? ConversationsResult<Guid>.NotFound());
         }
 
-        public Task<ConversationsResult<Guid>> StartWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken)
+        public Task<ConversationsResult<Guid>> StartWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, string? text, ConversationContextRef? context, CancellationToken cancellationToken)
         {
             LastSpaceStart = (counterpartSpaceId, text);
+            LastSpaceContext = context;
             return Task.FromResult(StartResult ?? ConversationsResult<Guid>.NotFound());
         }
 

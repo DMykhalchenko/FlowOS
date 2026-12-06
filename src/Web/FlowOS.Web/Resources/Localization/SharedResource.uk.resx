@@ -6124,4 +6124,19 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Email.Fact.SeekPlaces3" xml:space="preserve">
     <value>Місця</value>
   </data>
+  <data name="Inbox.Convo.SeekResponse.Draft" xml:space="preserve">
+    <value>Добрий день! Бачу, що ви шукаєте викладача: {0} — відгукуюсь. {1}</value>
+  </data>
+  <data name="Inbox.Convo.SeekResponse.ProfileAdded" xml:space="preserve">
+    <value>Мій профіль додано до повідомлення.</value>
+  </data>
+  <data name="Inbox.Convo.SeekResponse.CardAdded" xml:space="preserve">
+    <value>профіль додано</value>
+  </data>
+  <data name="Inbox.Convo.SeekResponse.CardRemove" xml:space="preserve">
+    <value>Не додавати профіль</value>
+  </data>
+  <data name="Inbox.Card.TeacherUnavailable" xml:space="preserve">
+    <value>Профіль недоступний</value>
+  </data>
 </root>
