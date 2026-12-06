@@ -2,6 +2,7 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Analytics;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Events;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
@@ -55,6 +56,12 @@ public interface IMetricsAdminClient
     /// a failed read is «unknown», never a row of zeros.
     /// </summary>
     Task<MetricSection<FirstTouchSources>> GetFirstTouchBookingsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Active spaces, bookings of the last seven days and Pro spaces by city (DEC-316, #7581) — sums only, never a studio, read at the same Support level as the page. A city with fewer than
+    /// <see cref="MetricsByCity.MinSpacesPerCity"/> spaces is not named. «Unknown» when the projector has never run: every count would be a true zero over an unprojected window.
+    /// </summary>
+    Task<MetricSection<IReadOnlyList<CityMetricsRow>>> GetByCityAsync(CancellationToken cancellationToken);
 }
 
 public sealed record PaymentFunnelCounts(long Created, long Completed, long Failed, long Expired);
@@ -67,6 +74,10 @@ public sealed class MetricsAdminClient : IMetricsAdminClient
     // EventRollup.EventType stores OutboxMessage.EventType verbatim (AnalyticsProjector.ApplyEventRollupAsync)
     // — the fully-qualified CLR type name, not the short one PaymentsFunnelDimensionExtractor's Catalog uses.
     private static readonly string SignupEventType = typeof(PractitionerProfileCreated).FullName!;
+    private static readonly string BookingEventType = typeof(BookingCreated).FullName!;
+
+    // The week the by-city table counts bookings over — the same seven days the SMS tile reads.
+    public static readonly TimeSpan ByCityWindow = TimeSpan.FromDays(7);
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IPlatformRoleGate _roles;
@@ -136,6 +147,28 @@ public sealed class MetricsAdminClient : IMetricsAdminClient
         {
             _logger.LogError(ex, "Reading the new-practitioners rollup for the platform metrics page failed");
             return MetricSection<long>.Unknown();
+        }
+    }
+
+    public async Task<MetricSection<IReadOnlyList<CityMetricsRow>>> GetByCityAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var reader = scope.ServiceProvider.GetRequiredService<IPlatformMetricsAnalyticsReader>();
+            var now = _clock.GetUtcNow();
+            var counts = await reader.ReadByTenantAsync(now - ByCityWindow, now, BookingEventType, cancellationToken).ConfigureAwait(false);
+            if (counts.ProjectionUpdatedAtUtc is null)
+                return MetricSection<IReadOnlyList<CityMetricsRow>>.Unknown();
+
+            var handler = scope.ServiceProvider.GetRequiredService<GetMetricsByCityQueryHandler>();
+            var rows = await handler.HandleAsync(new GetMetricsByCityQuery(counts.ByTenant), cancellationToken).ConfigureAwait(false);
+            return MetricSection<IReadOnlyList<CityMetricsRow>>.Ok(rows, counts.ProjectionUpdatedAtUtc);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Reading the metrics by city for the platform metrics page failed");
+            return MetricSection<IReadOnlyList<CityMetricsRow>>.Unknown();
         }
     }
 

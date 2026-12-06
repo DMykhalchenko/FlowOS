@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
+using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Web.Components.Pages.Platform.Metrics;
@@ -171,6 +172,9 @@ public sealed class MetricsPageTests : FlowOSTestContext
         public MetricSection<FirstTouchSources> Sources { get; set; } = MetricSection<FirstTouchSources>.Ok(new FirstTouchSources([], []));
 
         public Task<MetricSection<FirstTouchSources>> GetFirstTouchBookingsAsync(CancellationToken cancellationToken) => Task.FromResult(Sources);
+
+        public Task<MetricSection<IReadOnlyList<CityMetricsRow>>> GetByCityAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(MetricSection<IReadOnlyList<CityMetricsRow>>.Ok([]));
 
         public int StudioCalls { get; private set; }
         public int SubscriptionCalls { get; private set; }

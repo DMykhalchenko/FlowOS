@@ -61,16 +61,27 @@ public sealed class GetMetricsByCityQueryHandlerTests
     }
 
     [Fact]
-    public async Task AStudioWithNoBookingEntry_CountsZero_AndASmallCityIsNotNamed()
+    public async Task AStudioWithNoBookingEntry_CountsZero_AndOtherCitiesNeedThreeSpaces()
+    {
+        var handler = new GetMetricsByCityQueryHandler(
+            Studios(new(Guid.NewGuid(), "Київ"), new(Guid.NewGuid(), null), new(Guid.NewGuid(), "село")), Subscriptions(), new Cities(), new FixedClock());
+
+        var rows = await handler.HandleAsync(new GetMetricsByCityQuery(new Dictionary<Guid, long>()), CancellationToken.None);
+
+        var row = Assert.Single(rows);
+        Assert.True(row.IsOtherCities);
+        Assert.Equal(3, row.Spaces);
+        Assert.Equal(0, row.Bookings);
+    }
+
+    [Fact]
+    public async Task TwoSpacesOutsideAnyNamedCity_GiveNoRow()
     {
         var handler = new GetMetricsByCityQueryHandler(
             Studios(new(Guid.NewGuid(), "Київ"), new(Guid.NewGuid(), null)), Subscriptions(), new Cities(), new FixedClock());
 
         var rows = await handler.HandleAsync(new GetMetricsByCityQuery(new Dictionary<Guid, long>()), CancellationToken.None);
 
-        var row = Assert.Single(rows);
-        Assert.True(row.IsOtherCities);
-        Assert.Equal(2, row.Spaces);
-        Assert.Equal(0, row.Bookings);
+        Assert.Empty(rows);
     }
 }

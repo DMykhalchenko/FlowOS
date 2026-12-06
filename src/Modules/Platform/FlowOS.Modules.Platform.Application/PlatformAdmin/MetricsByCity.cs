@@ -20,6 +20,8 @@ public sealed record CityMetricsRow(string? CitySlug, string? CityNameUk, int Sp
 /// <summary>
 /// D37-M1 / DEC-316 item 1: a city with fewer than <see cref="MinSpacesPerCity"/> spaces goes into «Інші міста», so that the
 /// numbers of one space cannot be recognised. A locality the catalogue cannot resolve names no city and goes there too.
+/// «Інші міста» itself is shown only when it holds at least that many spaces; below it the row is left out (the total of active
+/// spaces is a tile of its own), so no row is ever the figures of fewer than three spaces.
 /// </summary>
 public static class MetricsByCity
 {
@@ -58,7 +60,8 @@ public static class MetricsByCity
             .ThenBy(r => r.CityNameUk, StringComparer.Ordinal)
             .ToList();
 
-        if (other.Count > 0)
+        // «Інші міста» is held to the same floor: a row of one or two spaces would be those spaces' own numbers under another name.
+        if (other.Count >= MinSpacesPerCity)
             ordered.Add(Row(null, null, other));
 
         return ordered;
