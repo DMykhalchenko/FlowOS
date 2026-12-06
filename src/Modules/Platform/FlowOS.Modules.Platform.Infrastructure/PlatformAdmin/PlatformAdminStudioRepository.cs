@@ -37,6 +37,17 @@ public sealed class PlatformAdminStudioRepository : IPlatformAdminStudioReposito
         return counts.ToDictionary(c => c.Status, c => c.Count);
     }
 
+    public async Task<IReadOnlyList<ActiveStudioLocality>> ListActiveLocalitiesAsync(CancellationToken cancellationToken)
+    {
+        var rows = await _db.Tenants.AsNoTracking()
+            .Where(t => t.Status == TenantStatus.Active)
+            .OrderBy(t => t.Slug)
+            .Select(t => new { t.Id, t.AddressLocality })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        return [.. rows.Select(r => new ActiveStudioLocality(r.Id.Value, r.AddressLocality))];
+    }
+
     public async Task<StudioPage> ListAsync(
         string? term, int skip, int take, TenantStatus? onlyStatus, IReadOnlyCollection<Guid>? onlyIds, CancellationToken cancellationToken)
     {

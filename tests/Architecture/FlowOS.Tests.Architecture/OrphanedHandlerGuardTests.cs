@@ -92,6 +92,8 @@ public sealed class OrphanedHandlerGuardTests
         // StudioLessOccurrence flag, #7393), which are the later layers of this same issue — they leave this list when wired.
         // #7486 (DEC-277 item 5): the merge of two clients, layer 2 of the stack. Its caller is the host's «Обʼєднати» on the student card and the import row, layer 4 of the same issue (needs a board) — it leaves this list when wired.
         // #12147 (D52-X63e): «Шукаю», layer 2b of the stack. Its caller is the public form /s/{slug}/шукаю, layer 3 of the same issue.
+        // #7581 (DEC-316): the metrics by city, layer 2 of the stack. Its caller is the Web client of the metrics page, layer 3 of the same issue.
+        ["GetMetricsByCityQueryHandler"] = "#7581 — the metrics page client calls it (layer 3 of the same stack)",
         ["MergeClientsHandler"] = "#7486 — the host's «Обʼєднати» (UI layer of the same stack) calls it",
         ["CreateTeacherMembershipPlanHandler"] = "#9266 — the teacher's package form calls it (later layer of the same stack)",
         ["SellTeacherMembershipHandler"] = "#9266 — the sale step and the payment to the teacher's payee call it (later layer of the same stack)",

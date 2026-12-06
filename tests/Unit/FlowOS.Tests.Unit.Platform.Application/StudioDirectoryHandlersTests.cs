@@ -356,6 +356,9 @@ public sealed class StudioDirectoryHandlersTests
 
         public Task<IReadOnlyDictionary<TenantStatus, int>> CountByStatusAsync(CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyDictionary<TenantStatus, int>>(new Dictionary<TenantStatus, int>());
+
+        public Task<IReadOnlyList<ActiveStudioLocality>> ListActiveLocalitiesAsync(CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<ActiveStudioLocality>>([]);
     }
 
     private sealed class FakeAudit : IOperatorAuditRepository
