@@ -10550,6 +10550,21 @@
   <data name="Shop.Page.Products" xml:space="preserve">
     <value>Products</value>
   </data>
+  <data name="Shop.Page.QuotaCounter" xml:space="preserve">
+    <value>{0} of {1} · without Pro</value>
+  </data>
+  <data name="Shop.Page.QuotaTitle" xml:space="preserve">
+    <value>Without Pro — up to {0} products</value>
+  </data>
+  <data name="Shop.Page.QuotaDetail" xml:space="preserve">
+    <value>To add a fourth, turn on Pro. These three keep selling as before.</value>
+  </data>
+  <data name="Shop.Page.QuotaTryPro" xml:space="preserve">
+    <value>Try Pro for free</value>
+  </data>
+  <data name="Shop.Page.QuotaTariff" xml:space="preserve">
+    <value>Plan ›</value>
+  </data>
   <data name="Shop.Page.Add" xml:space="preserve">
     <value>+ Add</value>
   </data>

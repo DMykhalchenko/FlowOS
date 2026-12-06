@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Shop.Application.Commands;
 using FlowOS.Modules.Shop.Application.Queries;
+using FlowOS.Modules.Shop.Application.Quotas;
 using FlowOS.Modules.Shop.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -25,6 +26,7 @@ public static class ShopInfrastructureExtensions
 
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<ShopProductQuota>();
         services.AddScoped<CreateProductHandler>();
         services.AddScoped<MoveShopOrdersOnClientsMergedHandler>();
         services.AddScoped<UpdateProductHandler>();

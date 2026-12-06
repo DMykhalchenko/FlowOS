@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Shop.Application.Queries;
+using FlowOS.Modules.Shop.Application.Quotas;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Admin.Shop;
 using FlowOS.Web.Payments;
@@ -69,6 +70,41 @@ public sealed class ShopProductListPageTests : FlowOSTestContext
         });
         Assert.Contains("Килимок 4 мм", cut.Find("[data-testid=shop-product]").TextContent);
         Assert.Single(cut.FindAll(".shp-product--link .shp-low"));
+    }
+
+    [Fact]
+    public void BelowTheLimit_TheCounterStandsBesideAdd_AndThereIsNoCard()
+    {
+        _shop.GetProductQuotaAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(new ShopProductQuotaReading(3, 2));
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("2 of 3 · without Pro", cut.Find("[data-testid=shop-quota]").TextContent.Trim()));
+        Assert.NotEmpty(cut.FindAll(".shp-add"));
+        Assert.Empty(cut.FindAll("[data-testid=shop-quota-card]"));
+    }
+
+    [Fact]
+    public void AtTheLimit_TheCounterReplacesAdd_AndTheCardLeadsToTheTariff()
+    {
+        _shop.GetProductQuotaAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(new ShopProductQuotaReading(3, 3));
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("3 of 3 · without Pro", cut.Find("[data-testid=shop-quota]").TextContent.Trim()));
+        Assert.Empty(cut.FindAll(".shp-add"));
+        var card = cut.Find("[data-testid=shop-quota-card]");
+        Assert.Contains("Without Pro — up to 3 products", card.TextContent);
+        Assert.All(card.QuerySelectorAll("a"), a => Assert.Equal("/admin/settings/billing/plans", a.GetAttribute("href")));
+    }
+
+    [Fact]
+    public void WithTheLimitsOff_NothingIsCounted_AndAddStays()
+    {
+        _shop.GetProductQuotaAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns((ShopProductQuotaReading?)null);
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shp-add")));
+        Assert.Empty(cut.FindAll("[data-testid=shop-quota]"));
+        Assert.Empty(cut.FindAll("[data-testid=shop-quota-card]"));
     }
 
     [Fact]

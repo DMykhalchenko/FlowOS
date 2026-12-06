@@ -71,6 +71,67 @@
 }
 .shp-add::after { content: ""; position: absolute; inset: -14px -8px; }
 
+.shp-quota {
+    margin-right: auto;
+    padding-left: 8px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sumi-3);
+    white-space: nowrap;
+}
+
+.shp-quota-card {
+    margin: 14px 0 4px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--ouchre) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ouchre) 35%, transparent);
+}
+
+.shp-quota-title {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.shp-quota-detail {
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+.shp-quota-keys {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.shp-quota-try,
+.shp-quota-tariff {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 13.5px;
+    text-decoration: none;
+}
+
+.shp-quota-try {
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.shp-quota-tariff {
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.shp-quota-try:focus-visible,
+.shp-quota-tariff:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
 .shp-empty {
     margin: 12px 0 0;
     font-size: 13px;

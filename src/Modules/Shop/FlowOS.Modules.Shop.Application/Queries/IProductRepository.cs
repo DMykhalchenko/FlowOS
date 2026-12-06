@@ -15,6 +15,9 @@ public interface IProductRepository
     Task<IReadOnlyList<Product>> GetAllByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
 
     Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
+
+    // D52-X66 (#12216) — what counts against the free plan's product limit: products on sale. A discontinued one is off the shelf and takes no place.
+    Task<int> CountAvailableByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task AddAsync(Product product, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

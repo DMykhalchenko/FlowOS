@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Media;
 using FlowOS.Modules.Shop.Application.Commands;
 using FlowOS.Modules.Shop.Application.Queries;
+using FlowOS.Modules.Shop.Application.Quotas;
 using FlowOS.Modules.Shop.Domain.ValueObjects;
 
 using FlowOS.Modules.CRM.Application.Queries;
@@ -30,7 +32,14 @@ public interface IShopAdminClient
     // #3181 — Shop is a Pro capability. The create/edit/place-order FORM pages ask this before rendering so
     // a non-Pro studio is redirected out (defense-in-depth alongside the endpoint filter and the absent feed
     // cell). Routed through the client so the read runs in a fresh child scope, never the circuit DbContext.
+    //
+    // D52-X66 (#12216): with Release.Platform.ProLimits on the shop is open to every studio and limited by product count instead, so this answers
+    // «may the studio use the shop» — true for all — and the name is the old one only because every page asks it by that name.
     Task<bool> IsProAsync(TenantId tenantId, CancellationToken cancellationToken);
+
+    // The studio's products on sale against its free-plan limit; null while the limits are off (nothing is counted then).
+    Task<ShopProductQuotaReading?> GetProductQuotaAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => Task.FromResult<ShopProductQuotaReading?>(null);
 
     Task<PagedResult<ProductDto>> GetProductsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken);
 
@@ -71,8 +80,21 @@ public sealed class ShopAdminClient : IShopAdminClient
         return await run(scope.ServiceProvider.GetRequiredService<THandler>()).ConfigureAwait(false);
     }
 
-    public Task<bool> IsProAsync(TenantId tenantId, CancellationToken cancellationToken)
-        => InScopeAsync<IProEntitlementQuery, bool>(q => q.IsProAsync(tenantId, cancellationToken));
+    public async Task<bool> IsProAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        if (scope.ServiceProvider.GetRequiredService<IReleaseFlagGate>().IsEnabled(ReleaseFlags.PlatformProLimits))
+            return true;
+
+        return await scope.ServiceProvider.GetRequiredService<IProEntitlementQuery>().IsProAsync(tenantId, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ShopProductQuotaReading?> GetProductQuotaAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var quota = scope.ServiceProvider.GetRequiredService<ShopProductQuota>();
+        return quota.LimitsOn ? await quota.ReadAsync(tenantId, cancellationToken).ConfigureAwait(false) : null;
+    }
 
     public Task<PagedResult<ProductDto>> GetProductsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
         => InScopeAsync<GetTenantProductsQueryHandler, PagedResult<ProductDto>>(

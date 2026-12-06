@@ -10550,6 +10550,21 @@
   <data name="Shop.Page.Products" xml:space="preserve">
     <value>Товари</value>
   </data>
+  <data name="Shop.Page.QuotaCounter" xml:space="preserve">
+    <value>{0} з {1} · без Pro</value>
+  </data>
+  <data name="Shop.Page.QuotaTitle" xml:space="preserve">
+    <value>Без Pro — до {0} товарів</value>
+  </data>
+  <data name="Shop.Page.QuotaDetail" xml:space="preserve">
+    <value>Щоб додати четвертий, увімкніть Pro. Ці три продаються як і раніше.</value>
+  </data>
+  <data name="Shop.Page.QuotaTryPro" xml:space="preserve">
+    <value>Спробувати Pro безкоштовно</value>
+  </data>
+  <data name="Shop.Page.QuotaTariff" xml:space="preserve">
+    <value>Тариф ›</value>
+  </data>
   <data name="Shop.Page.Add" xml:space="preserve">
     <value>+ Додати</value>
   </data>

@@ -2,7 +2,9 @@
 @page "/admin/shop/products"
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Shop.Application.Queries
+@using FlowOS.Modules.Shop.Application.Quotas
 @using FlowOS.Modules.Shop.Domain.Aggregates
+@using System.Globalization
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components
 @using FlowOS.Web.Payments
@@ -82,7 +84,7 @@
                            ClientActorId="opened.ClientActorId" StartWithIssue="_openToIssue" OnClose="CloseOpen" OnDone="DropOpenRow" />
         }
 
-        <div class="shp-sec"><span>@Localizer["Shop.Page.Products"]</span><a class="shp-add" href="/admin/shop/products/new">@Localizer["Shop.Page.Add"]</a></div>
+        <div class="shp-sec"><span>@Localizer["Shop.Page.Products"]</span>@ProductsHeadAside()</div>
         @if (_products.Count == 0)
         {
             <p class="shp-empty">@Localizer["Shop.Page.NoProducts"]</p>
@@ -101,6 +103,18 @@
         @if (_selectedProduct is { } chosen)
         {
             <ShopProductPanel Product="chosen" OnClose="CloseProduct" />
+        }
+        @* Board ShopLimit (D52-X66): at the limit the card says what a fourth product needs; both keys lead to «Тариф», where only «Спробувати Pro» starts the trial. *@
+        @if (_quota is { IsReached: true })
+        {
+            <div class="shp-quota-card" role="status" data-testid="shop-quota-card">
+                <div class="shp-quota-title">@string.Format(CultureInfo.CurrentCulture, Localizer["Shop.Page.QuotaTitle"].Value, _quota.Value.Limit!.Value)</div>
+                <div class="shp-quota-detail">@Localizer["Shop.Page.QuotaDetail"]</div>
+                <div class="shp-quota-keys">
+                    <a class="shp-quota-try" href="/admin/settings/billing/plans">@Localizer["Shop.Page.QuotaTryPro"]</a>
+                    <a class="shp-quota-tariff" href="/admin/settings/billing/plans">@Localizer["Shop.Page.QuotaTariff"]</a>
+                </div>
+            </div>
         }
     }
 </section>
@@ -157,6 +171,7 @@
                 .OrderBy(o => o.PlacedAt)
                 .Select(o => Row(o, paid: paid.Contains(o.OrderId)))];
             _products = Order(await Shop.GetAllProductsAsync(tenant, CancellationToken.None));
+            _quota = await Shop.GetProductQuotaAsync(tenant, CancellationToken.None);
         }
         catch (Exception ex)
         {
@@ -217,6 +232,21 @@
         </span>
         <span class="shp-price">@PublicPriceDisplay.Format(p.PriceKopecks)</span>
     </text>;
+
+    // «Товари N з 3 · без Pro»: below the limit the counter stands beside «+ Додати»; at it the counter takes the place of the key (board ShopLimit).
+    private RenderFragment ProductsHeadAside() => @<text>
+        @if (_quota is { Limit: { } limit } reading)
+        {
+            var counter = string.Format(CultureInfo.CurrentCulture, Localizer["Shop.Page.QuotaCounter"].Value, reading.Used, limit);
+            <span class="shp-quota" data-testid="shop-quota">@counter</span>
+        }
+        @if (_quota is not { IsReached: true })
+        {
+            <a class="shp-add" href="/admin/shop/products/new">@Localizer["Shop.Page.Add"]</a>
+        }
+    </text>;
+
+    private ShopProductQuotaReading? _quota;
 
     private ProductDto? _selectedProduct;
 
