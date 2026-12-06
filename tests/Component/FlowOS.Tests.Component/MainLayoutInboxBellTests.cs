@@ -208,7 +208,7 @@ public sealed class MainLayoutInboxBellTests : FlowOSTestContext
         public Task<ConversationsResult<Guid>> SendToSupportAsync(Guid actorId, Guid? actingForSpaceId, string? text, CancellationToken cancellationToken) =>
             Task.FromResult(ConversationsResult<Guid>.NotFound());
 
-        public Task<ConversationsResult<Guid>> StartWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken) =>
+        public Task<ConversationsResult<Guid>> StartWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, string? text, ConversationContextRef? context, CancellationToken cancellationToken) =>
             Task.FromResult(ConversationsResult<Guid>.NotFound());
 
         public Task<ConversationsResult<NewConversationView>> PrepareNewAsync(Guid actorId, Guid? actingForSpaceId, Guid counterpartPersonId, CancellationToken cancellationToken) =>

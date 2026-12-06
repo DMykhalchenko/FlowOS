@@ -16,13 +16,16 @@ public sealed record TeacherSeekOfferDto(
     Guid RequestId, string SpaceName, string? Area, string Discipline, SessionFormat Format, SeekWhen When,
     TeacherSeekArrangement Arrangement, int? DemandCount);
 
+// Where a teacher goes after «Відгукнутися»: the conversation with the space that asked (#12156 layer 5b, board ChatSeekResponse).
+public sealed record TeacherSeekAnswerDto(Guid SpaceId, string Discipline);
+
 // «Шукаю», kind 2 (D52-X63c, #12156 layer 4, board SpaceSeekTeacherSheet): the teacher's side of one request. ADR-0014: each operation resolves its handlers from a fresh child scope.
 public interface ITeacherSeekInboxClient
 {
     // Null when the request is gone, closed, not for this teacher, or already answered by them.
     Task<TeacherSeekOfferDto?> GetAsync(PlatformActorId teacher, Guid requestId, CancellationToken cancellationToken);
 
-    Task RespondAsync(PlatformActorId teacher, Guid requestId, CancellationToken cancellationToken);
+    Task<TeacherSeekAnswerDto> RespondAsync(PlatformActorId teacher, Guid requestId, CancellationToken cancellationToken);
 
     Task DismissAsync(PlatformActorId teacher, Guid requestId, CancellationToken cancellationToken);
 }
@@ -43,14 +46,15 @@ public sealed class TeacherSeekInboxClient(IServiceScopeFactory scopeFactory, Ti
             : null;
     }
 
-    public async Task RespondAsync(PlatformActorId teacher, Guid requestId, CancellationToken cancellationToken)
+    public async Task<TeacherSeekAnswerDto> RespondAsync(PlatformActorId teacher, Guid requestId, CancellationToken cancellationToken)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
-        await RequireReachedAsync(sp, teacher, requestId, cancellationToken).ConfigureAwait(false);
+        var request = await RequireReachedAsync(sp, teacher, requestId, cancellationToken).ConfigureAwait(false);
         await sp.GetRequiredService<RespondToTeacherSeekRequestHandler>()
             .HandleAsync(new RespondToTeacherSeekRequestCommand(new TeacherSeekRequestId(requestId), teacher), cancellationToken).ConfigureAwait(false);
         await CloseRowAsync(sp, teacher, requestId, asDone: true, cancellationToken).ConfigureAwait(false);
+        return new TeacherSeekAnswerDto(request.TenantId.Value, request.Discipline);
     }
 
     public async Task DismissAsync(PlatformActorId teacher, Guid requestId, CancellationToken cancellationToken)
@@ -64,11 +68,11 @@ public sealed class TeacherSeekInboxClient(IServiceScopeFactory scopeFactory, Ti
     }
 
     // The handlers check the request is open; whether the request is FOR this teacher is the host's rule (discipline, city), so the client asks it — a request id taken from elsewhere answers nothing.
-    private async Task RequireReachedAsync(IServiceProvider sp, PlatformActorId teacher, Guid requestId, CancellationToken cancellationToken)
-    {
-        if (await ReachedAsync(sp, teacher, requestId, cancellationToken).ConfigureAwait(false) is null)
-            throw new InvalidOperationException(DomainErrorCodes.Relationships.TeacherSeekNotFound);
-    }
+    private async Task<FlowOS.Modules.Relationships.Domain.Aggregates.TeacherSeekRequest> RequireReachedAsync(
+        IServiceProvider sp, PlatformActorId teacher, Guid requestId, CancellationToken cancellationToken) =>
+        await ReachedAsync(sp, teacher, requestId, cancellationToken).ConfigureAwait(false) is { } reached
+            ? reached.Request
+            : throw new InvalidOperationException(DomainErrorCodes.Relationships.TeacherSeekNotFound);
 
     private async Task<(FlowOS.Modules.Relationships.Domain.Aggregates.TeacherSeekRequest Request, TeacherSeekReach.SpaceOfRequest Space)?> ReachedAsync(
         IServiceProvider sp, PlatformActorId teacher, Guid requestId, CancellationToken cancellationToken)

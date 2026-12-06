@@ -144,3 +144,16 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
+
+.lsk-write {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: var(--take-ink);
+}
+.lsk-write:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+@media (hover: hover) { .lsk-write:hover { background: var(--take-lo); } }

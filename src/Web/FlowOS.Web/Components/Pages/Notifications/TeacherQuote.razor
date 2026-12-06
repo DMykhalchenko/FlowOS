@@ -1,0 +1,33 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #12156 layer 5b (board ChatSeekResponse) — the teacher's profile a message carries, as a QUOTE in the bubble like a class: the initials, the name, «discipline · city», a link to the public page. One label for every reason there is
+   nothing to show (INV-PRIV-003): no profile, one that is not public, one hidden. *@
+@using FlowOS.Web.Conversations
+@inject IStringLocalizer<SharedResource> Localizer
+
+@if (Card is { } teacher)
+{
+    <a class="ic-teacher" href="@(teacher.Slug is null ? null : $"/p/{teacher.Slug}")" data-testid="conversation-teacher-card">
+        <span class="ic-teacher-avatar" aria-hidden="true">@Initials(teacher.DisplayName)</span>
+        <span class="ic-teacher-body">
+            <span class="ic-teacher-name">@teacher.DisplayName</span>
+            <span class="ic-teacher-line">@Line(teacher)</span>
+        </span>
+    </a>
+}
+else
+{
+    <span class="ic-teacher ic-teacher--gone">@Localizer["Inbox.Card.TeacherUnavailable"]</span>
+}
+
+@code {
+    [Parameter] public TeacherCard? Card { get; set; }
+
+    public static string Initials(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return words.Length == 0 ? string.Empty : string.Concat(words.Take(2).Select(w => char.ToUpperInvariant(w[0])));
+    }
+
+    public static string Line(TeacherCard card) =>
+        string.Join(" · ", card.Disciplines.Take(2).Select(d => d.ToLower(System.Globalization.CultureInfo.CurrentCulture)).Append(card.City).Where(p => !string.IsNullOrWhiteSpace(p)));
+}

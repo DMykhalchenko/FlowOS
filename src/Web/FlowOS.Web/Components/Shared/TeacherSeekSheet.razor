@@ -9,6 +9,7 @@
 @implements IDisposable
 @inject ITeacherSeekInboxClient Client
 @inject ShellDockState Dock
+@inject NavigationManager Nav
 @inject IStringLocalizer<AdminResource> Admin
 @inject IStringLocalizer<PublicResource> Public
 @inject IStringLocalizer<SharedResource> Shared
@@ -100,7 +101,14 @@
         _loading = false;
     }
 
-    private Task RespondAsync() => AnswerAsync(() => Client.RespondAsync(Actor, RequestId, CancellationToken.None));
+    // The answer opens the conversation with the space (board ChatSeekResponse): the first line and the profile card are prepared there, nothing is sent until the teacher sends it.
+    private async Task RespondAsync()
+    {
+        TeacherSeekAnswerDto? answer = null;
+        await AnswerAsync(async () => answer = await Client.RespondAsync(Actor, RequestId, CancellationToken.None));
+        if (answer is not null)
+            Nav.NavigateTo($"/me/messages/c/new?space={answer.SpaceId}&card=teacher&d={Uri.EscapeDataString(answer.Discipline)}");
+    }
 
     private Task DismissAsync() => AnswerAsync(() => Client.DismissAsync(Actor, RequestId, CancellationToken.None));
 
