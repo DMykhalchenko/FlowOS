@@ -30,6 +30,11 @@ public sealed class BecomeTeacherSheetTests : FlowOSTestContext
         var practitioners = Substitute.For<IPractitionerClient>();
         practitioners.GetDisciplineTaxonomy().Returns([new DisciplineTaxonomyEntry("Vinyasa", "Wood"), new DisciplineTaxonomyEntry("Guitar", "Fire")]);
         Services.AddSingleton(practitioners);
+        Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>(FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCityReference.FromJson("""
+            { "version": "v1", "cities": [
+              { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [] },
+              { "slug": "lviv", "nameUk": "Львів", "locativeUk": "у Львові", "aliases": [] } ] }
+            """));
     }
 
     private IRenderedComponent<BecomeTeacherSheet> RenderSheet(Action<ComponentParameterCollectionBuilder<BecomeTeacherSheet>>? configure = null)
@@ -151,8 +156,11 @@ public sealed class BecomeTeacherSheetTests : FlowOSTestContext
         var cut = RenderSheet();
         cut.FindAll(".bt-row").Single(r => r.TextContent.StartsWith("Where")).Click();
 
-        cut.Find("#bt-city").Input("Ky");
-        cut.WaitForAssertion(() => Assert.Equal("iv", cut.Find(".bt-city .bt-city-rest").TextContent));
+        // D52-X63d (2) — the hints are the catalogue's cities, not a list kept in a resource.
+        cut.Find("#bt-city").Input("Ки");
+        cut.WaitForAssertion(() => Assert.Equal("їв", cut.Find(".bt-city .bt-city-rest").TextContent));
+        cut.Find("#bt-city").Input("Ль");
+        cut.WaitForAssertion(() => Assert.Equal("вів", cut.Find(".bt-city .bt-city-rest").TextContent));
 
         cut.Find("#bt-city").Input("Малий Тростянець");
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".bt-city")));

@@ -3337,6 +3337,8 @@ public static class AccountEndpoints
         var form = await ctx.Request.ReadFormAsync(ct);
         var slug = form["slug"].ToString();
         var city = form["city"].ToString().Trim();
+        if (ctx.RequestServices.GetRequiredService<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>().TryResolveLocality(city, out var catalogueCity))
+            city = catalogueCity.NameUk;
         var disciplines = form["discipline"].Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d!).Distinct().ToList();
         var taxonomy = ctx.RequestServices.GetRequiredService<FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader>();
 
