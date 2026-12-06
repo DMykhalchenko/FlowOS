@@ -46,6 +46,10 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<DeclineBookingInvitationHandler>();
         services.AddScoped<WithdrawBookingInvitationHandler>();
         services.AddScoped<ExpireBookingInvitationsHandler>();
+        services.AddScoped<ProposeBookingTransferHandler>();
+        services.AddScoped<AcceptBookingTransferHandler>();
+        services.AddScoped<DeclineBookingTransferHandler>();
+        services.AddScoped<WithdrawBookingTransferHandler>();
         services.AddHeartbeatWorker<BookingInvitationExpiryWorker>("booking-invitation-expiry", BookingInvitationExpiryWorker.SweepInterval);
         services.AddScoped<CancelBookingHandler>();
         services.AddScoped<IssueBookingPersonalLinkHandler>();

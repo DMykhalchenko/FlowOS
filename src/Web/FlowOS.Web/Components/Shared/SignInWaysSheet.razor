@@ -19,6 +19,7 @@
 @using FlowOS.Modules.Telegram.Application
 @using Microsoft.Extensions.Options
 @inject IAuthenticationSchemeProvider SchemeProvider
+@inject FlowOS.Web.Account.ISignInProviderAvailability ProviderAvailability
 @inject IOptions<PlatformTelegramBotOptions> BotOptions
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IStringLocalizer<PublicResource> Localizer
@@ -51,7 +52,7 @@
             </button>
         }
 
-        @if (SignInWaysLine.TelegramOffered(BotOptions.Value, ReleaseGate))
+        @if (_telegramVerified && SignInWaysLine.TelegramOffered(BotOptions.Value, ReleaseGate))
         {
             <form method="post" action="/account/telegram-signin/start" class="ws-form">
                 <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
@@ -206,10 +207,16 @@
     private string FirstLetter =>
         string.IsNullOrWhiteSpace(PersonName) ? "?" : char.ToUpperInvariant(PersonName.Trim()[0]).ToString();
 
+    private bool _telegramVerified;
+
     protected override async Task OnInitializedAsync()
     {
         var schemes = await SchemeProvider.GetAllSchemesAsync();
-        _googleConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Google);
-        _facebookConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Facebook);
+        // DEC-321: a button needs the scheme registered AND the platform's flag «verified».
+        _googleConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Google)
+            && await ProviderAvailability.IsVerifiedAsync(FlowOS.Modules.Platform.Domain.SignInProviders.SignInProviderKind.Google, CancellationToken.None);
+        _telegramVerified = await ProviderAvailability.IsVerifiedAsync(FlowOS.Modules.Platform.Domain.SignInProviders.SignInProviderKind.Telegram, CancellationToken.None);
+        _facebookConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Facebook)
+            && await ProviderAvailability.IsVerifiedAsync(FlowOS.Modules.Platform.Domain.SignInProviders.SignInProviderKind.Facebook, CancellationToken.None);
     }
 }

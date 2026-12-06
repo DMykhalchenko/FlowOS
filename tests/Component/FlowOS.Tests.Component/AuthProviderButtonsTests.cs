@@ -37,6 +37,19 @@ public sealed class AuthProviderButtonsTests : FlowOSTestContext
     }
 
     [Fact]
+    public void SignIn_HidesAConfiguredProvider_ThePlatformHasNotVerified()
+    {
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider("Google", "Facebook"));
+        var availability = (FakeSignInProviderAvailability)Services.GetRequiredService<FlowOS.Web.Account.ISignInProviderAvailability>();
+        availability.Withdrawn.Add(FlowOS.Modules.Platform.Domain.SignInProviders.SignInProviderKind.Facebook);
+
+        var cut = Render<SignInPage>();
+
+        Assert.Contains("Continue with Google", cut.Find(".auth-ways").TextContent);
+        Assert.DoesNotContain("Continue with Facebook", cut.Markup);
+    }
+
+    [Fact]
     public void SignIn_HidesAllProviderButtons_WhenNoneConfigured()
     {
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
