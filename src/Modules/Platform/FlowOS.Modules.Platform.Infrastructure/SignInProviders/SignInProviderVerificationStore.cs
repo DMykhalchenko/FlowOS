@@ -21,14 +21,24 @@ internal sealed class SignInProviderVerificationStore : ISignInProviderVerificat
 
     public async Task<IReadOnlySet<SignInProviderKind>> VerifiedAsync(CancellationToken cancellationToken)
     {
-        var verified = await _db.SignInProviderVerifications
+        var rows = await _db.SignInProviderVerifications
             .AsNoTracking()
-            .Where(v => v.IsVerified)
             .OrderBy(v => v.Provider)
-            .Select(v => v.Provider)
+            .Select(v => new { v.Provider, v.IsVerified })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
-        return verified.ToHashSet();
+
+        // A provider with a row means what its row says; one without means its default.
+        var verified = Enum.GetValues<SignInProviderKind>().Where(SignInProviderDefaults.VerifiedWithoutRow).ToHashSet();
+        foreach (var row in rows)
+        {
+            if (row.IsVerified)
+                verified.Add(row.Provider);
+            else
+                verified.Remove(row.Provider);
+        }
+
+        return verified;
     }
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken)

@@ -9,6 +9,7 @@ using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.SignInProviders;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Identity;
@@ -2388,9 +2389,11 @@ public static class AccountEndpoints
     private static Task<IResult> HandleGoogleChallenge(
         SignInManager<FlowOSUser> signInManager,
         IAuthenticationSchemeProvider schemes,
-        string? returnUrl)
+        ISignInProviderAvailability availability,
+        string? returnUrl,
+        CancellationToken cancellationToken)
         => ChallengeExternalProviderAsync(
-            signInManager, schemes, SocialAuthSchemes.Google, "/account/google-callback", returnUrl, "google_unavailable");
+            signInManager, schemes, availability, SignInProviderKind.Google, SocialAuthSchemes.Google, "/account/google-callback", returnUrl, "google_unavailable", cancellationToken);
 
     private static bool KeyWithoutPhone(HttpContext ctx) =>
         ctx.RequestServices.GetService<IReleaseFlagGate>()?.IsEnabled(ReleaseFlags.AccountKeyWithoutPhone) == true;
@@ -2601,9 +2604,11 @@ public static class AccountEndpoints
     private static Task<IResult> HandleFacebookChallenge(
         SignInManager<FlowOSUser> signInManager,
         IAuthenticationSchemeProvider schemes,
-        string? returnUrl)
+        ISignInProviderAvailability availability,
+        string? returnUrl,
+        CancellationToken cancellationToken)
         => ChallengeExternalProviderAsync(
-            signInManager, schemes, SocialAuthSchemes.Facebook, "/account/facebook-callback", returnUrl, "facebook_unavailable");
+            signInManager, schemes, availability, SignInProviderKind.Facebook, SocialAuthSchemes.Facebook, "/account/facebook-callback", returnUrl, "facebook_unavailable", cancellationToken);
 
     /// <summary>
     /// #3349 — the properties MUST come from <see cref="SignInManager{TUser}.ConfigureExternalAuthenticationProperties"/>.
@@ -2616,12 +2621,16 @@ public static class AccountEndpoints
     private static async Task<IResult> ChallengeExternalProviderAsync(
         SignInManager<FlowOSUser> signInManager,
         IAuthenticationSchemeProvider schemes,
+        ISignInProviderAvailability availability,
+        SignInProviderKind kind,
         string provider,
         string callbackPath,
         string? returnUrl,
-        string unavailableError)
+        string unavailableError,
+        CancellationToken cancellationToken)
     {
-        if (!await IsProviderRegisteredAsync(schemes, provider))
+        // DEC-321: a provider the platform has not verified has no door, even by its plain URL.
+        if (!await availability.IsVerifiedAsync(kind, cancellationToken) || !await IsProviderRegisteredAsync(schemes, provider))
             return Results.Redirect(BuildSignInUrl(returnUrl, unavailableError));
 
         var sanitized = SanitizeReturnUrl(returnUrl);
