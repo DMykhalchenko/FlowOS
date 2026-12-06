@@ -3026,6 +3026,9 @@
   <data name="Payments.RefundReason.GiftNotActivated" xml:space="preserve">
     <value>Gift not activated</value>
   </data>
+  <data name="Payments.RefundReason.TransferDifference" xml:space="preserve">
+    <value>Difference after a move to a cheaper class</value>
+  </data>
   <data name="Payments.RefundReason.LateSettlement" xml:space="preserve">
     <value>payment arrived after it had failed</value>
   </data>
@@ -10945,6 +10948,9 @@
   </data>
   <data name="MyPayments.Reason.GiftNotActivated" xml:space="preserve">
     <value>Gift not activated</value>
+  </data>
+  <data name="MyPayments.Reason.TransferDifference" xml:space="preserve">
+    <value>Difference after a move to a cheaper class</value>
   </data>
   <data name="MyPayments.Reason.HostSettled" xml:space="preserve">
     <value>the space returned the money</value>
