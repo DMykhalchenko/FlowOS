@@ -612,6 +612,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.FaqA5" xml:space="preserve">
     <value>Always free for students. Free with limits for teachers and spaces; Pro removes the limits and opens online payment.</value>
   </data>
+  <data name="Home.FaqA5.Limits" xml:space="preserve">
+    <value>Always free for students. Free with limits for teachers and spaces; Pro removes the limits.</value>
+  </data>
   <data name="Home.FaqQ6" xml:space="preserve">
     <value>What is Trust?</value>
   </data>
@@ -6887,6 +6890,9 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Home.Trust3Text" xml:space="preserve">
     <value>on site — cash and terminal; online — monobank and LiqPay with Pro</value>
   </data>
+  <data name="Home.Trust3Text.Limits" xml:space="preserve">
+    <value>on site — cash and terminal; online — monobank and LiqPay</value>
+  </data>
   <data name="Home.Trust4Name" xml:space="preserve">
     <value>In Ukrainian</value>
   </data>
@@ -7019,6 +7025,9 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Home.TeacherBlock6Text" xml:space="preserve">
     <value>Students book themselves and pay on the spot or online (with Pro). When there are no places they join the queue, and the next one in the queue is offered the freed place. On the spot you can take payment by monobank QR or cash.</value>
   </data>
+  <data name="Home.TeacherBlock6Text.Limits" xml:space="preserve">
+    <value>Students book themselves and pay on the spot or online. When there are no places they join the queue, and the next one in the queue is offered the freed place. On the spot you can take payment by monobank QR or cash.</value>
+  </data>
   <data name="Home.TeacherBlock7Title" xml:space="preserve">
     <value>Your own classes</value>
   </data>
@@ -7061,6 +7070,9 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Home.SpaceBlock4Text" xml:space="preserve">
     <value>Take payment on the spot by monobank QR, terminal or cash. Online payment through monobank and LiqPay is available with Pro. FlowOS charges a fixed subscription, not a percentage of income.</value>
   </data>
+  <data name="Home.SpaceBlock4Text.Limits" xml:space="preserve">
+    <value>Take payment on the spot by monobank QR, terminal or cash. Online payment through monobank and LiqPay is available too. FlowOS charges a fixed subscription, not a percentage of income.</value>
+  </data>
   <data name="Home.SpaceBlock5Title" xml:space="preserve">
     <value>Teachers and instructors</value>
   </data>
@@ -7073,8 +7085,14 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Home.SpaceBlock6Text" xml:space="preserve">
     <value>A space gets its own page in the catalogue of its city and district, which Google finds, and booking can be embedded in your site (with Pro).</value>
   </data>
+  <data name="Home.SpaceBlock6Text.Limits" xml:space="preserve">
+    <value>A space gets its own page in the catalogue of its city and district, which Google finds, and booking can be embedded in your site.</value>
+  </data>
   <data name="Home.SpaceBlock6TextBefore" xml:space="preserve">
     <value>The space gets its own page, and booking can be embedded into your site (with Pro).</value>
+  </data>
+  <data name="Home.SpaceBlock6TextBefore.Limits" xml:space="preserve">
+    <value>The space gets its own page, and booking can be embedded into your site.</value>
   </data>
   <data name="Home.SpaceMockTitle" xml:space="preserve">
     <value>Hall «Svitlo»</value>
@@ -7265,6 +7283,9 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Home.Tool2Text" xml:space="preserve">
     <value>on the spot and online (with Pro); memberships with a scope</value>
   </data>
+  <data name="Home.Tool2Text.Limits" xml:space="preserve">
+    <value>on the spot and online; memberships with a scope</value>
+  </data>
   <data name="Home.Tool3Name" xml:space="preserve">
     <value>Students and contacts</value>
   </data>
@@ -7319,8 +7340,14 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Home.Tool10Text" xml:space="preserve">
     <value>the /s and /p in the city and district catalogue; booking on your own site (with Pro)</value>
   </data>
+  <data name="Home.Tool10Text.Limits" xml:space="preserve">
+    <value>the /s and /p in the city and district catalogue; booking on your own site</value>
+  </data>
   <data name="Home.Tool10TextBefore" xml:space="preserve">
     <value>the space's /s, the teacher's /p, booking on your own site (with Pro)</value>
+  </data>
+  <data name="Home.Tool10TextBefore.Limits" xml:space="preserve">
+    <value>the space's /s, the teacher's /p, booking on your own site</value>
   </data>
   <data name="Home.Tool11Name" xml:space="preserve">
     <value>Learning plans</value>

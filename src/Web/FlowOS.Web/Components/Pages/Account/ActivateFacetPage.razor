@@ -6,6 +6,8 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using FlowOS.Web.Security
 @inject IStringLocalizer<SharedResource> Localizer
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
+@using FlowOS.Web.Pricing
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using Microsoft.AspNetCore.WebUtilities
 @inject IClientPermissionCheck Permissions
@@ -93,7 +95,7 @@
                     </section>
                 }
             </div>
-            <p class="activate-pitch-foot"><strong>@Localizer["Activate.Pitch.NoCut"]</strong> @Localizer["Activate.Pitch.Pricing"]</p>
+            <p class="activate-pitch-foot"><strong>@Localizer["Activate.Pitch.NoCut"]</strong> @ProLimitsCopy.Text(Localizer, ReleaseGate, "Activate.Pitch.Pricing")</p>
             <p class="activate-pitch-foot">@Localizer["Activate.Pitch.Phone"]</p>
         </div>
     }
@@ -121,7 +123,7 @@
                 </section>
             }
         </div>
-        <p class="activate-pricing">@Localizer["Activate.Roles.Pricing"]</p>
+        <p class="activate-pricing">@ProLimitsCopy.Text(Localizer, ReleaseGate, "Activate.Roles.Pricing")</p>
     </div>
 </div>
 

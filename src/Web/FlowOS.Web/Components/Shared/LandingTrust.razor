@@ -1,5 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Pricing
 @inject IStringLocalizer<PublicResource> Localizer
 @inject NavigationManager Navigation
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
@@ -70,6 +71,6 @@
     private RenderFragment Plate(TrustPlate plate) => @<li class="ltr-plate">
         <span class="ltr-glyph"><FlowIcon Name="@plate.Icon" Size="28" Decorative="true" /></span>
         <span class="ltr-name">@Localizer[$"Home.Trust{plate.Number}Name"]</span>
-        <p class="ltr-text">@if (plate.SoonUntil is { } until && !ReleaseGate.IsEnabled(until)){<b class="ltr-soon">@Localizer["Home.TrustSoon"]</b>@(" ")}@Localizer[$"Home.Trust{plate.Number}Text"]</p>
+        <p class="ltr-text">@if (plate.SoonUntil is { } until && !ReleaseGate.IsEnabled(until)){<b class="ltr-soon">@Localizer["Home.TrustSoon"]</b>@(" ")}@ProLimitsCopy.Text(Localizer, ReleaseGate, $"Home.Trust{plate.Number}Text")</p>
     </li>;
 }
