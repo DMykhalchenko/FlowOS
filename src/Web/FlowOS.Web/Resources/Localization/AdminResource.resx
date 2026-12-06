@@ -97,6 +97,21 @@
   <data name="Plans.Unlimited" xml:space="preserve">
     <value>no limit</value>
   </data>
+  <data name="Plans.MonthHeading" xml:space="preserve">
+    <value>This month</value>
+  </data>
+  <data name="Plans.LimitPayments" xml:space="preserve">
+    <value>Online payments</value>
+  </data>
+  <data name="Plans.PaymentsAfterLimit" xml:space="preserve">
+    <value>After {0} — only pay on site until {1}</value>
+  </data>
+  <data name="Plans.LimitsNote" xml:space="preserve">
+    <value>Without Pro everything is available — up to the limit. A payment already started always completes; the counters restart at the start of the month and the week.</value>
+  </data>
+  <data name="Plans.TryPro" xml:space="preserve">
+    <value>Try Pro</value>
+  </data>
   <data name="Plans.Activate" xml:space="preserve">
     <value>Activate Pro</value>
   </data>

@@ -903,6 +903,9 @@ public static class DomainErrorCodes
         // sale is refused for a reason that is ours, not theirs.
         public const string TermsNotPublished = "platform.subscription.terms_not_published";
 
+        // D52-X66b (1), #12216 — «Спробувати Pro» on «Тариф»: the subject has had a subscription already (a lapsed trial is never re-granted).
+        public const string TrialUnavailable = "platform.subscription.trial_unavailable";
+
         // #4890 — the editions the checkout displayed are no longer the ones in force (a new offer was
         // published while the page sat open). User-facing: the buyer must be shown the new edition and
         // accept THAT, so this asks them to look again rather than reporting a fault.

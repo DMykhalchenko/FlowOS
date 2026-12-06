@@ -265,6 +265,29 @@
     background: var(--key-rose);
 }
 
+.pc-use-num.pc-use-near {
+    color: var(--ouchre-ink);
+}
+
+.pc-bar.pc-use-near::-webkit-progress-value {
+    background: var(--ouchre);
+}
+
+.pc-bar.pc-use-near::-moz-progress-bar {
+    background: var(--ouchre);
+}
+
+.pc-use-sub {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.pc-limits-note {
+    margin: 12px 0 0;
+    font-size: 13px;
+}
+
 .pc-row {
     display: flex;
     align-items: center;

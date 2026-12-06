@@ -552,6 +552,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Subscription.AlreadyExists] = "У вас уже є підписка — перевірте її стан у розділі «Підписка».",
         [DomainErrorCodes.Subscription.ProviderNotConfigured] = "Онлайн-оплата тимчасово недоступна. Спробуйте пізніше.",
         [DomainErrorCodes.Subscription.CancellationAlreadyScheduled] = "Скасування вже заплановано — підписка діятиме до кінця поточного періоду.",
+        [DomainErrorCodes.Subscription.TrialUnavailable] = "Пробний період недоступний: підписка вже була. Оформіть Pro нижче.",
         [DomainErrorCodes.Subscription.TermsNotPublished] = "Оформлення підписки тимчасово недоступне: чинну редакцію оферти не опубліковано. Спробуйте пізніше.",
         [DomainErrorCodes.Subscription.TermsChanged] = "Умови оферти оновилися, поки сторінка була відкрита. Перегляньте нову редакцію і спробуйте ще раз.",
 
@@ -1097,6 +1098,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Subscription.AlreadyExists] = "You already have a subscription — check its state under «Subscription».",
         [DomainErrorCodes.Subscription.ProviderNotConfigured] = "Online payment is temporarily unavailable. Try again later.",
         [DomainErrorCodes.Subscription.CancellationAlreadyScheduled] = "Cancellation is already scheduled — the subscription stays active until the current period ends.",
+        [DomainErrorCodes.Subscription.TrialUnavailable] = "The trial is not available: there has been a subscription already. Activate Pro below.",
         [DomainErrorCodes.Subscription.TermsNotPublished] = "Subscribing is temporarily unavailable: no current edition of the offer is published. Try again later.",
         [DomainErrorCodes.Subscription.TermsChanged] = "The offer changed while this page was open. Review the new edition and try again.",
 

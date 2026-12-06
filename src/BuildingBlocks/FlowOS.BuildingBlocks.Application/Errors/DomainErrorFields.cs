@@ -634,6 +634,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Subscription.ProviderNotConfigured] = Names.General,
         [DomainErrorCodes.Subscription.CancellationAlreadyScheduled] = Names.General,
         [DomainErrorCodes.Subscription.TermsNotPublished] = Names.General,
+        [DomainErrorCodes.Subscription.TrialUnavailable] = Names.General,
         [DomainErrorCodes.Subscription.TermsChanged] = Names.General,
         [DomainErrorCodes.Subscription.NotFound] = Names.General,
 
