@@ -4887,6 +4887,18 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.Type.InvitationExpired.Templated" xml:space="preserve">
     <value>{Name} did not answer · {ClassName}, {When}</value>
   </data>
+  <data name="Notifications.Type.TransferDeclined" xml:space="preserve">
+    <value>Move declined</value>
+  </data>
+  <data name="Notifications.Type.TransferDeclined.Templated" xml:space="preserve">
+    <value>Move declined · {Name} keeps the booking · {ClassName}, {When}</value>
+  </data>
+  <data name="Notifications.Type.TransferExpired" xml:space="preserve">
+    <value>Move unanswered</value>
+  </data>
+  <data name="Notifications.Type.TransferExpired.Templated" xml:space="preserve">
+    <value>Move unanswered · {Name} did not reply · {ClassName}, {When}</value>
+  </data>
   <data name="TeamChat.Label" xml:space="preserve">
     <value>Team chat</value>
   </data>

@@ -603,6 +603,48 @@ public sealed class RescheduleClientTests
         Assert.Equal(BookingStatus.Requested, proposal.Status);
     }
 
+    [Fact]
+    public async Task DeclineAndWithdraw_EndTheProposal_ByTheirOwnPerson_AndLeaveTheOriginalAsItWas()
+    {
+        var tenantId = TenantId.New();
+        var answer = PlatformActorId.New();
+        var originalSlotId = ScheduleSlotId.New();
+        var original = SeedConfirmed(tenantId, BookingId.New(), originalSlotId);
+        var (declined, originalSlot, newSlot) = ProposalOf(tenantId, answer, original, originalSlotId, ScheduleSlotId.New());
+        var (withdrawn, _, _) = ProposalOf(tenantId, answer, original, originalSlotId, ScheduleSlotId.New());
+        var host = new PlatformActorId(withdrawn.InvitedByActorId!.Value);
+        var bookings = new FakeBookings(original);
+        bookings.Proposals[declined.Id] = declined;
+        bookings.Proposals[withdrawn.Id] = withdrawn;
+        var client = BuildClient(new FakeSlots(originalSlot, newSlot), bookings, new FakeClients());
+
+        Assert.Equal(RescheduleOutcome.NotFound, await client.DeclineTransferProposalAsync(PlatformActorId.New(), declined.Id.Value, CancellationToken.None));
+        Assert.Equal(RescheduleOutcome.Rescheduled, await client.DeclineTransferProposalAsync(answer, declined.Id.Value, CancellationToken.None));
+        Assert.Equal("transfer_declined", declined.CancellationReasonCode);
+
+        Assert.Equal(RescheduleOutcome.NotFound, await client.WithdrawTransferProposalAsync(answer, withdrawn.Id.Value, CancellationToken.None));
+        Assert.Equal(RescheduleOutcome.Rescheduled, await client.WithdrawTransferProposalAsync(host, withdrawn.Id.Value, CancellationToken.None));
+        Assert.Equal("transfer_withdrawn", withdrawn.CancellationReasonCode);
+
+        Assert.Equal(BookingStatus.Confirmed, original.Status);
+    }
+
+    [Fact]
+    public async Task Decline_OfAnAlreadyAnsweredProposal_IsNamedNotThrown()
+    {
+        var tenantId = TenantId.New();
+        var answer = PlatformActorId.New();
+        var originalSlotId = ScheduleSlotId.New();
+        var original = SeedConfirmed(tenantId, BookingId.New(), originalSlotId);
+        var (proposal, originalSlot, newSlot) = ProposalOf(tenantId, answer, original, originalSlotId, ScheduleSlotId.New());
+        var bookings = new FakeBookings(original);
+        bookings.Proposals[proposal.Id] = proposal;
+        var client = BuildClient(new FakeSlots(originalSlot, newSlot), bookings, new FakeClients());
+        await client.DeclineTransferProposalAsync(answer, proposal.Id.Value, CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.ProposalExpired, await client.DeclineTransferProposalAsync(answer, proposal.Id.Value, CancellationToken.None));
+    }
+
     private static RescheduleClient BuildClient(FakeSlots slots, FakeBookings bookings, FakeClients clients, FakePayments? payments = null, bool routeByOwner = false)
     {
         payments ??= new FakePayments();
@@ -624,6 +666,8 @@ public sealed class RescheduleClientTests
         services.AddScoped(sp => new CreateBookingHandler(sp.GetRequiredService<IBookingRepository>()));
         services.AddScoped(sp => new CancelBookingHandler(sp.GetRequiredService<IBookingRepository>()));
         services.AddScoped(sp => new AcceptBookingTransferHandler(sp.GetRequiredService<IBookingRepository>()));
+        services.AddScoped(sp => new DeclineBookingTransferHandler(sp.GetRequiredService<IBookingRepository>()));
+        services.AddScoped(sp => new WithdrawBookingTransferHandler(sp.GetRequiredService<IBookingRepository>()));
         services.AddScoped(sp => new GetPaymentStatusByOrderIdQueryHandler(sp.GetRequiredService<IPaymentRepository>(), sp.GetRequiredService<IOrderRepository>()));
         var flags = NSubstitute.Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
         flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingRouteByOwner).Returns(routeByOwner);

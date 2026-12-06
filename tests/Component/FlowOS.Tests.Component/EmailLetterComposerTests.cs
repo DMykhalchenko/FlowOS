@@ -45,6 +45,9 @@ public sealed class EmailLetterComposerTests
                // #9279 / DEC-394 — the teacher's two quiet rows about an invitation are in-app only: the answer is read in «Події», nothing is emailed.
                or BookingInvitationDeclinedNotificationHandler.Key
                or BookingInvitationExpiredNotificationHandler.Key
+               // D52-X69 item 5 (#12188) — the space's two quiet rows about a proposal to move a person are in-app only, like the invitation's.
+               or BookingTransferDeclinedNotificationHandler.Key
+               or BookingTransferExpiredNotificationHandler.Key
                // #9400 — the message push is Web Push only (D22-M1: a message is not one of the mandatory letters). Its Email.* resx is the push's own title and line,
                // read through the shared template resolver, never an email.
                or ConversationMessagePushHandler.Key

@@ -79,6 +79,9 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [ClassMovedOnlineNotificationHandler.TemplateKey] = "Notifications.Type.ClassMovedOnline",
             // #9279 / DEC-394 — the teacher's two quiet rows when an invitation is declined or lapses.
             [BookingInvitationDeclinedNotificationHandler.Key] = "Notifications.Type.InvitationDeclined",
+            // D52-X69 item 5 (#12188) — the space that proposed a move: the person kept the booking, or did not answer.
+            [BookingTransferDeclinedNotificationHandler.Key] = "Notifications.Type.TransferDeclined",
+            [BookingTransferExpiredNotificationHandler.Key] = "Notifications.Type.TransferExpired",
             [ConversationMessagePushHandler.Key] = "Notifications.Type.ConversationMessage",
             [TeamMentionPushHandler.Key] = "Notifications.Type.TeamMention",
             [TeamMessagePushHandler.Key] = "Notifications.Type.TeamMessage",
@@ -196,6 +199,8 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // #9279 / DEC-394 — the teacher's row names who did not take the seat and which class: «Марія Б. відхилила запрошення · …».
             [BookingInvitationDeclinedNotificationHandler.Key] = ["Name", "ClassName", "When"],
             [BookingInvitationExpiredNotificationHandler.Key] = ["Name", "ClassName", "When"],
+            [BookingTransferDeclinedNotificationHandler.Key] = ["Name", "ClassName", "When"],
+            [BookingTransferExpiredNotificationHandler.Key] = ["Name", "ClassName", "When"],
             [OwnDisciplineTakenDownNotificationHandler.TemplateKey] = ["Discipline", "Reason"],
             [MembershipGiftActivatedNotificationHandler.TemplateKey] = ["Name", "Plan", "Space"],
             [MembershipGiftIssuedNotificationHandler.TemplateKey] = ["Name", "Plan", "Space"],
