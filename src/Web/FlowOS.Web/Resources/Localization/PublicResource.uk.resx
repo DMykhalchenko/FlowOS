@@ -3119,24 +3119,6 @@
   <data name="Detail.CalendarConflict" xml:space="preserve">
     <value>Перетинається з вашим особистим календарем ({0}–{1})</value>
   </data>
-  <data name="Detail.SignUps" xml:space="preserve">
-    <value>Хто записався</value>
-  </data>
-  <data name="Detail.SignUpsStepAria" xml:space="preserve">
-    <value>Люди, які записалися на це заняття</value>
-  </data>
-  <data name="Detail.SignUpsLoading" xml:space="preserve">
-    <value>Завантаження…</value>
-  </data>
-  <data name="Detail.SignUpsRefused" xml:space="preserve">
-    <value>Немає доступу до цього списку</value>
-  </data>
-  <data name="Detail.SignUpsEmpty" xml:space="preserve">
-    <value>Ще ніхто не записався</value>
-  </data>
-  <data name="Detail.SignUpsCount" xml:space="preserve">
-    <value>Записалися · {0}</value>
-  </data>
   <data name="Detail.MyRowLabel" xml:space="preserve">
     <value>Ви</value>
   </data>
@@ -3148,30 +3130,6 @@
   </data>
   <data name="Detail.WaitlistCount" xml:space="preserve">
     <value>У черзі · {0}</value>
-  </data>
-  <data name="Detail.SignUpWaitlisted" xml:space="preserve">
-    <value>У черзі</value>
-  </data>
-  <data name="Detail.SignUpSource" xml:space="preserve">
-    <value>Джерело: {0}</value>
-  </data>
-  <data name="Detail.SignUpNoAccount" xml:space="preserve">
-    <value>без акаунта</value>
-  </data>
-  <data name="Detail.SignUpCall" xml:space="preserve">
-    <value>Зателефонувати: {0}</value>
-  </data>
-  <data name="Detail.SignUpCallAction" xml:space="preserve">
-    <value>Зателефонувати</value>
-  </data>
-  <data name="Detail.SignUpMailAction" xml:space="preserve">
-    <value>Написати</value>
-  </data>
-  <data name="Detail.TransferRow" xml:space="preserve">
-    <value>Перенести запис</value>
-  </data>
-  <data name="Detail.SignUpMail" xml:space="preserve">
-    <value>Написати: {0}</value>
   </data>
   <data name="Detail.BookingNoPaymentHint" xml:space="preserve">
     <value>Оплата не потрібна — достатньо прийти.</value>
@@ -6269,6 +6227,12 @@
   </data>
   <data name="EventOwner.RosterEmpty" xml:space="preserve">
     <value>Поки нікого не записано</value>
+  </data>
+  <data name="EventOwner.RosterFailed" xml:space="preserve">
+    <value>Не вдалося завантажити список.</value>
+  </data>
+  <data name="EventOwner.RosterRetry" xml:space="preserve">
+    <value>Оновити</value>
   </data>
   <data name="EventOwner.Roster" xml:space="preserve">
     <value>Записані</value>

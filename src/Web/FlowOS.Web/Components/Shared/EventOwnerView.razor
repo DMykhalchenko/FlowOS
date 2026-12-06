@@ -89,6 +89,13 @@
             <div class="eov-cell"><div class="eov-num">@Math.Max(0, Roster.Registered - PastShown.PresentCount)</div><div class="eov-cap">@Localizer["EventOwner.NotCame"]</div></div>
         </div>
     }
+    else if (RosterFailed)
+    {
+        @* #12188 layer 6 (boards EventOwnerRosterError, EventDeskRosterError; D52-X69): the roster read failed. The paid sum, the queue and the paid count come only from that read, so the strip keeps the one number the class itself holds and nothing is drawn as 0. *@
+        <div class="eov-strip eov-strip--one" role="group" aria-label="@Localizer["EventOwner.StripAria"]" data-testid="eov-failed-strip">
+            <div class="eov-cell"><div class="eov-num">@FailedBooked / @FailedCapacity</div><div class="eov-cap">@Localizer["EventOwner.Booked"]</div></div>
+        </div>
+    }
     else
     {
     <div class="eov-strip @(Roster.Concealed ? "eov-strip--one" : YouLead && !LeaderOnly && ShowSum ? "" : "eov-strip--three")" role="group" aria-label="@Localizer["EventOwner.StripAria"]">
@@ -163,6 +170,24 @@
         {
             <button type="button" class="eov-more" aria-expanded="@(_expanded ? "true" : "false")" @onclick="Toggle">@(_expanded ? Localizer["EventOwner.Less"].Value : string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["EventOwner.MorePresent"].Value, HiddenAttendees))</button>
         }
+    }
+    else if (RosterFailed)
+    {
+        @* Never a silently empty list: the heading and «+ Додати» stay (D52-X38), one line says the read failed, and «Оновити» asks again. *@
+        <h3 class="eov-label">
+            <span>@Localizer["EventOwner.Roster"]</span>
+            @if (CanAdd)
+            {
+                <button type="button" class="eov-add" disabled="@(Busy || AddRefusal is not null)" aria-describedby="@(AddRefusal is null ? null : "ev-leader-add-reason")" @onclick="OnAdd">@Localizer["Detail.AddShort"]</button>
+            }
+        </h3>
+        @if (AddRefusal is not null)
+        {
+            @* D52-E8 — a key that cannot act stays and says why underneath. *@
+            <p id="ev-leader-add-reason" class="eov-roster-failed">@AddRefusal</p>
+        }
+        <p class="eov-roster-failed" role="alert" data-testid="eov-roster-failed">@Localizer["EventOwner.RosterFailed"]</p>
+        <button type="button" class="eov-more" disabled="@Busy" data-testid="eov-roster-retry" @onclick="OnRetryRoster">@Localizer["EventOwner.RosterRetry"]</button>
     }
     else if (Roster.Rows.Count > 0 || CanAdd || OwnClass)
     {
@@ -343,6 +368,14 @@
     [Parameter] public bool CanCancelOwn { get; set; }
     [Parameter] public EventCallback OnCancelOwn { get; set; }
     [Parameter, EditorRequired] public ClassRosterView Roster { get; set; } = default!;
+
+    // #12188 layer 6 (D52-X69) — the roster read failed: Roster is an empty stand-in that is never read, the strip shows FailedBooked / FailedCapacity (the class's own numbers) and «Оновити» calls OnRetryRoster.
+    [Parameter] public bool RosterFailed { get; set; }
+    [Parameter] public int FailedBooked { get; set; }
+    [Parameter] public int FailedCapacity { get; set; }
+    [Parameter] public EventCallback OnRetryRoster { get; set; }
+    // D52-E10 / D52-E8 — why «+ Додати» of the failed-roster header cannot act, when it cannot.
+    [Parameter] public string? AddRefusal { get; set; }
     [Parameter] public string? Notice { get; set; }
     [Parameter] public bool CanAdd { get; set; }
     [Parameter] public bool Busy { get; set; }

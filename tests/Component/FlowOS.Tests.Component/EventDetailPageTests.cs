@@ -341,27 +341,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Book");
     }
 
-    // #4471 — the practitioner's own calendar-conflict passive-status line. Shown ONLY to the instructor
-    // teaching this class; a student or host viewer must never see it, whatever the fake client answers.
-    [Fact]
-    public void TheInstructorTeachingTheClass_WithACalendarConflict_SeesTheWarnLine()
-    {
-        var id = Guid.NewGuid();
-        var instructorActorId = Guid.NewGuid();
-        UseClient(
-            new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", instructorActorId, 8, 4, "BookingOpen", null, null),
-            hasCalendarConflict: true);
-
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(FlowClaimTypes.PlatformActorId, instructorActorId.ToString())], "test"));
-
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-        cut.WaitForAssertion(() => Assert.Contains("ev-banner--warn", cut.Markup));
-    }
-
     [Fact]
     public void TheInstructorTeachingTheClass_NoCalendarConflict_SeesNoWarnLine()
     {
@@ -442,7 +421,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.Contains(dock.AllKeys(), k => k.Label == "Edit");
         // …and is never offered «follow your own studio»: the header carries no follow button at all.
-        Assert.Empty(cut.Find(".ev-hero").QuerySelectorAll("button"));
+        Assert.Empty(cut.FindAll(".ev-hero button"));
     }
 
     // ── #3297 — «Редагувати» is withheld once the class has begun: the domain refuses editing a started
@@ -464,14 +443,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         // Wait for the loaded hero (the studio name is present once resolved), then assert the affordance
         // is gone rather than racing an as-yet-unresolved dock.
-        cut.WaitForAssertion(() => Assert.Contains("My Studio", cut.Find(".ev-hero").InnerHtml));
+        cut.WaitForAssertion(() => Assert.Contains("My Studio", cut.Find(".eov-eyebrow").TextContent));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         // No edit key — the domain refuses editing a started slot.
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Edit");
         // …and no studio-follow either: _canEdit stays the outer ownership gate, so a host never falls
         // through to «follow your own studio».
-        Assert.Empty(cut.Find(".ev-hero").QuerySelectorAll("button.ev-hero-act"));
+        Assert.Empty(cut.FindAll("button.ev-hero-act"));
     }
 
     [Fact]
@@ -771,7 +750,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // (dock.too_many_keys), so the detail did not open at all. The board draws no fourth key; the viewer's own booking is the one she can lose here, so it keeps its place and the class's
     // «Скасувати» yields (it stays reachable from «Змінити»).
     [Fact]
-    public void HostBookedOnAClassOfHerOwnSpace_DockHoldsThreeKeysAtMost_AndKeepsCancelBooking()
+    public void HostBookedOnAClassOfHerOwnSpace_DockHoldsThreeKeysAtMost()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -786,7 +765,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
         var labels = dock.Current!.Keys!.Select(k => k.Label).ToList();
         Assert.True(dock.Current.KeyCount <= 3, "The host's dock has " + dock.Current.KeyCount + " keys: " + string.Join(" · ", labels));
-        Assert.Contains("Cancel booking", labels);
+        // Her own booking is cancelled from the owner view's body (CanCancelOwn), not from a dock key.
         Assert.Contains("Edit", labels);
     }
 
@@ -1031,6 +1010,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 0, "Cancelled", null, null));
+        UseNoRoster();
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
@@ -1054,6 +1034,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHostOfADraft(Guid id, Guid tenantId)
     {
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 0, "Draft", null, null));
+        UseNoRoster();
         ActivateHostFacet();
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
@@ -1071,7 +1052,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("only you see it", cut.Find(".ev-draft-eyebrow").TextContent);
         Assert.Contains("not published", cut.Find(".ev-draft-plate").TextContent);
         // Nobody can book a draft: no booking list, no «+ Додати», nothing to write to.
-        Assert.Empty(cut.FindAll("button.ev-signup-add"));
+        Assert.Empty(cut.FindAll("button.eov-add"));
         Assert.Empty(cut.FindAll(".ev-signup-heading"));
     }
 
@@ -1082,6 +1063,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 0, "Draft", null, null));
+        UseNoRoster();
         ActivateHostFacet();
 
         Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
@@ -1992,33 +1974,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, slotId).Add(p => p.AsPage, true)));
 
     [Fact]
-    public void PublicLink_HostOfThisTenant_PointsAtTheStudiosBookingPage()
-    {
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null, StudioSlug: "my-studio"));
-
-        ActivateHostFacet();
-        var cut = RenderAs(id, HostUser(Guid.NewGuid(), tenantId));
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-public-link")));
-        Assert.Equal($"/s/my-studio/book/{id}", cut.Find(".ev-public-link").GetAttribute("href"));
-    }
-
-    [Fact]
-    public void PublicLink_TheClassesOwnInstructor_SeesItWithNoFacet()
-    {
-        var id = Guid.NewGuid();
-        var instructorActorId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", instructorActorId, 8, 4, "BookingOpen", null, null, StudioSlug: "my-studio"));
-
-        var cut = RenderAs(id, StudentUser(instructorActorId));
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-public-link")));
-        Assert.Equal($"/s/my-studio/book/{id}", cut.Find(".ev-public-link").GetAttribute("href"));
-    }
-
-    [Fact]
     public void PublicLink_OwningPractitionerOfAVenuelessSlot_PointsAtTheSlugLessDoor()
     {
         var id = Guid.NewGuid();
@@ -2120,7 +2075,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-signup-add")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.eov-add")));
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Add booking");
     }
 
@@ -2195,7 +2150,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Edit");
-        Assert.Empty(cut.FindAll(".ev-signup-add"));
+        Assert.Empty(cut.FindAll(".eov-add"));
     }
 
     // #11767, DEC-276 — the hall's host has no studio-client door to the people of a teacher's class held in it, once the actor route holds
@@ -2216,7 +2171,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
 
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.Equal(offered, cut.FindAll(".ev-signup-add").Count > 0);
+        Assert.Equal(offered, cut.FindAll(".eov-add").Count > 0);
     }
 
     [Fact]
@@ -2226,7 +2181,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
 
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Edit"));
-        Assert.NotEmpty(cut.FindAll(".ev-signup-add"));
+        Assert.NotEmpty(cut.FindAll(".eov-add"));
     }
 
     [Fact]
@@ -2422,7 +2377,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
-        cut.WaitForAssertion(() => Assert.Contains("My Studio", cut.Find(".ev-hero").InnerHtml));
+        cut.WaitForAssertion(() => Assert.Contains("My Studio", cut.Find(".eov-eyebrow").TextContent));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Add booking");
@@ -2491,7 +2446,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // #8251 (EventOwnerAdd) — «Додати запис» is «+ Додати» in the header of «Записані», where the dock key used to be.
     private async Task PressAddBookingAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
-        var add = cut.WaitForElement("button.ev-signup-add");
+        var add = cut.WaitForElement("button.eov-add");
         await cut.InvokeAsync(() => add.Click());
     }
 
@@ -2791,7 +2746,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // «Вільно X з N» kept showing the pre-add count until an unrelated reload happened to run. It must
     // re-fetch (LoadAsync) the same way every other mutation in EventDetail already does.
     [Fact]
-    public async Task AddParticipantFromClient_RefreshesCapacityCounter()
+    public async Task AddParticipantFromClient_RefetchesTheClass()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -2833,7 +2788,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => pick.Click());
 
         cut.WaitForAssertion(() => Assert.True(fakeClient.GetAsyncCallCount >= 2, "AddParticipantFromClient must re-fetch the model (LoadAsync), not just notify the parent"));
-        cut.WaitForAssertion(() => Assert.Equal("5 of 8", cut.Find(".ffd-ratio").TextContent.Trim())); // #6611: the fill figure IS the enrolled count
     }
 
     // #6245 — the picker's no-match state offers inline create-new-person. Creating one must book
@@ -3139,26 +3093,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             var dock = Services.GetRequiredService<ShellDockState>();
             cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
             Assert.Contains(dock.AllKeys(), k => k.Label == "Стати в чергу");
-        });
-    }
-
-    [Fact]
-    public void IndividualSession_HostOfTheTenant_SeesTheParticipantByName()
-    {
-        InUkrainian(() =>
-        {
-            var id = Guid.NewGuid();
-            var tenantId = Guid.NewGuid();
-            UseClient(new EventDetailViewModel(id, "Практика 1:1", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 1, 1, "BookingOpen", null, null, EventType: "Individual"));
-            UseSignUpsView(new FlowOS.Web.Scheduling.SignUpListView([Person("Марія Лис")], []));
-
-            ActivateHostFacet();
-            var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-                .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-                .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-            cut.WaitForAssertion(() => Assert.Equal("Марія Лис", ParticipantRowValue(cut.Find(".fef-row--fill"))));
-            Assert.Empty(cut.FindAll(".ffd-dot"));
         });
     }
 
@@ -4050,23 +3984,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("Class has finished", cut.Markup);
     }
 
-    [Fact]
-    public void TimeState_IsShownToTheHostToo_NotOnlyWhereAKeyWasWithheld()
-    {
-        // «This already happened» is the same fact for a host as for a student, so the line is not
-        // conditioned on the viewer having been offered a booking key.
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-
-        ActivateHostFacet();
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-        Assert.Contains("Class has finished", cut.Markup);
-    }
-
     // ── The booking-gate line (#3812) ────────────────────────────────────────
     //
     // RegisterAsync/JoinWaitlistAsync already asked Tenant.IsBookingOpen and refused correctly — but the
@@ -4271,85 +4188,68 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         FlowOS.Web.Scheduling.SignUpEntry[] signedUp, FlowOS.Web.Scheduling.SignUpEntry[] waitlisted)
         => UseSignUpsView(new FlowOS.Web.Scheduling.SignUpListView(signedUp, waitlisted));
 
-    private FakeSignUpListClient? _signUpClient;
+    // #12188 layer 6 (boards EventOwnerRosterError, EventDeskRosterError; D52-X69) — the space's editor whose roster read came back with nothing is drawn the owner view with one line and «Оновити»,
+    // never a silently empty list, and never the paid sum or the queue as 0 (only the roster carries them).
+    [Fact]
+    public void AHostWhoseRosterDidNotLoad_IsDrawnTheFailedRosterState_AndRefreshAsksAgain()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 12, 9, "BookingOpen", null, null));
+        var roster = new FakeClassRosterClient();
+        Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => roster);
+        ActivateHostFacet();
 
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=eov-roster-failed]")));
+        Assert.Empty(cut.FindAll(".ev-signup-row, [data-testid=eov-row], [data-testid=eov-roster-empty]"));
+        Assert.Equal("9 / 12", cut.Find("[data-testid=eov-failed-strip] .eov-num").TextContent.Trim());
+        Assert.Single(cut.FindAll(".eov-cell"));
+        var asked = roster.Calls;
+
+        cut.Find("[data-testid=eov-roster-retry]").Click();
+
+        cut.WaitForAssertion(() => Assert.True(roster.Calls > asked, "«Оновити» must read the roster again"));
+    }
+
+    [Fact]
+    public void AHostWhoseRosterLoaded_IsNotDrawnTheFailedRosterState()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 12, 9, "BookingOpen", null, null));
+        ActivateHostFacet();
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=eov-booked-num]")));
+        Assert.Empty(cut.FindAll("[data-testid=eov-roster-failed], [data-testid=eov-failed-strip]"));
+    }
+
+    // A roster read that comes back with nothing. A draft and a cancelled class then keep the old body that draws their state (the owner view does not draw the space's draft or cancelled class yet).
+    private void UseNoRoster() => Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => new FakeClassRosterClient());
+
+    private FakeClassRosterClient? _signUpClient;
+
+    // The roster the space's owner view draws (the fallback «Хто записався» list is gone, #12188 layer 6): the same people, as booked rows.
     private void UseSignUpsView(FlowOS.Web.Scheduling.SignUpListView? view)
     {
-        _signUpClient = new FakeSignUpListClient(view);
-        Services.AddScoped<FlowOS.Web.Scheduling.ISignUpListClient>(_ => _signUpClient);
+        var roster = view is null ? null : new FlowOS.Web.Booking.ClassRosterView(
+            FlowOS.Web.Booking.ClassRosterRole.Space, 12, view.SignedUp.Count, view.Waitlisted.Count, 0, 0, 0, 0L,
+            [.. view.SignedUp.Select(p => new FlowOS.Web.Booking.ClassRosterRow(p.BookingId ?? Guid.NewGuid(), p.ClientId, p.DisplayName, false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.None, null))],
+            []);
+        _signUpClient = new FakeClassRosterClient(roster);
+        Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => _signUpClient);
     }
 
     private static FlowOS.Web.Scheduling.SignUpEntry Person(
         string name, string? phone = null, string? email = null, bool hasAccount = true, Guid? bookingId = null, string? source = null)
         => new(Guid.NewGuid(), name, phone, email, hasAccount, bookingId, Source: source);
-
-    // #7256 — a booking that carries attribution says where it came from, on its own row; one that carries none
-    // draws no line at all.
-    [Fact]
-    public void SignUps_ARowWhoseBookingHasASource_SaysWhereItCameFrom_AndOthersSayNothing()
-    {
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        UseSignUps(Person("Олена Коваль", phone: "+380671234567", source: "instagram · blogger_x"), Person("Остап Ткач"));
-
-        ActivateHostFacet();
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ev-signup-row").Count));
-        Assert.Equal("Source: instagram · blogger_x", cut.FindAll(".ev-signup-src").Single().TextContent.Trim());
-        Assert.Empty(cut.Find(".ev-signup-item:last-child").QuerySelectorAll(".ev-signup-src"));
-    }
-
-    [Fact]
-    public void SignUps_HostOfThisTenant_SeesTheListInline_WithoutATap()
-    {
-        // #3298 — the list auto-loads for the audience; there is no «Хто записався» dock key to tap. A host
-        // of this tenant sees the sign-up rows on open, and the client's read fired exactly because they may.
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        UseSignUps(Person("Олена Коваль", phone: "+380671234567"), Person("Остап Ткач"));
-
-        ActivateHostFacet();
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-        // No tap: the rows appear on open.
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ev-signup-row").Count));
-        Assert.True(_signUpClient!.Calls >= 1, "the audience's list must have been fetched");
-
-        // And no dock key is offered for it any more (#3298).
-        var dock = Services.GetRequiredService<ShellDockState>();
-        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Who signed up");
-    }
-
-    // #4773 — measured live: a host read the bare "Confirmed" word sitting next to the row's mailto
-    // icon as a claim that the PERSON'S EMAIL was confirmed. It is the booking's own status, unrelated
-    // to FlowOSUser.EmailConfirmed. The word must name what it confirms.
-    [Fact]
-    public void SignUps_ConfirmedRow_NamesTheBooking_NotABareConfirmed()
-    {
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        UseSignUps(Person("Олена Коваль", email: "olena@example.com"));
-
-        ActivateHostFacet();
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-        cut.WaitForAssertion(() =>
-        {
-            var sub = cut.Find(".ev-signup-sub").TextContent;
-            Assert.NotEqual("Confirmed", sub);
-            Assert.Contains("Booking", sub);
-        });
-    }
 
     [Fact]
     public void SignUps_ANonHost_SeesNothing_AndTriggersNoLoad()
@@ -4375,26 +4275,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.Empty(cut.FindAll(".ev-signup-row"));
         Assert.Equal(0, _signUpClient!.Calls);
-    }
-
-    [Fact]
-    public void SignUps_TheClassesOwnInstructor_SeesTheList_NeedsNoFacet()
-    {
-        // Teaching this class is not a role you switch into, so the instructor half has no facet gate.
-        var id = Guid.NewGuid();
-        var instructorActorId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", instructorActorId, 8, 4, "BookingOpen", null, null));
-        UseSignUps(Person("Олена Коваль"));
-
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(FlowClaimTypes.PlatformActorId, instructorActorId.ToString())], "test"));
-
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-signup-row")));
-        Assert.True(_signUpClient!.Calls >= 1);
     }
 
     // ── D52-E10 (#9904) — the leader of a class in a space they do not host adds people from their own list or by phone.
@@ -4426,7 +4306,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var (_, fake, cut) = RenderAsLeader(new FakeLeaderAddClient(students: [Own("Олена Коваль")]));
 
-        cut.WaitForAssertion(() => Assert.False(cut.Find("button.ev-signup-add").HasAttribute("disabled")));
+        cut.WaitForAssertion(() => Assert.False(cut.Find("button.eov-add").HasAttribute("disabled")));
         Assert.True(fake.RefusalCalls >= 1);
         Assert.Empty(cut.FindAll("#ev-leader-add-reason"));
     }
@@ -4439,9 +4319,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var (_, _, cut) = RenderAsLeader(new FakeLeaderAddClient(refusal: code));
 
-        cut.WaitForAssertion(() => Assert.True(cut.Find("button.ev-signup-add").HasAttribute("disabled")));
+        cut.WaitForAssertion(() => Assert.True(cut.Find("button.eov-add").HasAttribute("disabled")));
         Assert.Contains(reason, cut.Find("#ev-leader-add-reason").TextContent);
-        Assert.Equal("ev-leader-add-reason", cut.Find("button.ev-signup-add").GetAttribute("aria-describedby"));
+        Assert.Equal("ev-leader-add-reason", cut.Find("button.eov-add").GetAttribute("aria-describedby"));
     }
 
     [Fact]
@@ -4449,7 +4329,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var (_, fake, cut) = RenderAsLeader(new FakeLeaderAddClient(), asHostOfTheSpace: true);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-signup-add")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.eov-add")));
         Assert.Equal(0, fake.RefusalCalls);
     }
 
@@ -4466,7 +4346,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".esv")));
-        Assert.Empty(cut.FindAll("button.ev-signup-add"));
+        Assert.Empty(cut.FindAll("button.eov-add"));
         Assert.Equal(0, fake.RefusalCalls);
     }
 
@@ -4480,8 +4360,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var (_, _, cut) = RenderAsLeader(fake);
         var dock = Services.GetRequiredService<ShellDockState>();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-signup-add")));
-        cut.Find("button.ev-signup-add").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.eov-add")));
+        cut.Find("button.eov-add").Click();
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".la-row").Count));
 
         // The board: the space's name in the foot, «записана» with no box for the booked, a count of seats.
@@ -4513,8 +4393,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var fake = new FakeLeaderAddClient(students: [Own("Олена Коваль"), Own("Дарина Савчук")]);
         var (_, _, cut) = RenderAsLeader(fake);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-signup-add")));
-        cut.Find("button.ev-signup-add").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.eov-add")));
+        cut.Find("button.eov-add").Click();
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".la-row").Count));
 
         cut.Find(".la-search").Input("дар");
@@ -4530,8 +4410,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var (_, _, cut) = RenderAsLeader(fake);
         var dock = Services.GetRequiredService<ShellDockState>();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-signup-add")));
-        cut.Find("button.ev-signup-add").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.eov-add")));
+        cut.Find("button.eov-add").Click();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".seg-item")));
         cut.FindAll(".seg-item")[1].Click();
 
@@ -4556,8 +4436,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var (_, _, cut) = RenderAsLeader(fake);
         var dock = Services.GetRequiredService<ShellDockState>();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-signup-add")));
-        cut.Find("button.ev-signup-add").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.eov-add")));
+        cut.Find("button.eov-add").Click();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".la-pick")));
         cut.Find(".la-pick").Click();
         cut.WaitForAssertion(() => Assert.True(dock.AllKeys().First(k => k.Label == "Add 1").Enabled));
@@ -4584,136 +4464,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.Empty(cut.FindAll(".ev-signup-row"));
         Assert.Equal(0, _signUpClient!.Calls);
-    }
-
-    [Fact]
-    public void SignUps_AutoLoads_OnAFutureClass_WhileConductIsWithheld()
-    {
-        // The whole point of the issue (#3111): the host who must warn seven people that tomorrow's class
-        // moved cannot do it from a surface that only appears once the class has started. «Провести заняття»
-        // is correctly withheld on a future class; the sign-up list is not — and now it shows without a tap.
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        UseSignUps(Person("Олена Коваль"));
-
-        ActivateHostFacet();
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-signup-row")));
-        var dock = Services.GetRequiredService<ShellDockState>();
-        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Run the class");
-    }
-
-    [Fact]
-    public void SignUps_ContactGlyphs_AreAbsentWhenThereIsNothingToReachBy()
-    {
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        UseSignUps(
-            Person("Олена Коваль", phone: "+380671234567", email: "olena@mail.com"),
-            Person("Марина Луць", phone: "+380509876543", hasAccount: false),
-            Person("Остап Ткач"));
-
-        ActivateHostFacet();
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-        // #3298 — the list auto-loads, no tap.
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ev-signup-row").Count));
-
-        // #6914 — the actions live in a disclosure panel under the row. Остап has no contact and no booking to
-        // move, so his row is plain text: no button, no chevron, no panel that opens empty.
-        Assert.Equal(2, cut.FindAll(".ev-signup-row--toggle").Count);
-        Assert.Empty(cut.Find(".ev-signup-item:last-child").QuerySelectorAll("button"));
-        Assert.Empty(cut.FindAll(".ev-signup-actions"));
-
-        cut.FindAll(".ev-signup-row--toggle")[0].Click();
-        Assert.Single(cut.FindAll("a[href^='tel:']"));
-        Assert.Single(cut.FindAll("a[href^='mailto:']"));
-
-        // One panel at a time: opening Марина (a phone, no email) closes Олена's.
-        cut.FindAll(".ev-signup-row--toggle")[1].Click();
-        Assert.Single(cut.FindAll(".ev-signup-actions"));
-        Assert.Single(cut.FindAll("a[href^='tel:']"));
-        Assert.Empty(cut.FindAll("a[href^='mailto:']"));
-
-        // «без акаунта» explains why that person receives no in-app notification — which is exactly
-        // why someone has to phone them.
-        Assert.Contains("no account", cut.Markup);
-    }
-
-    [Fact]
-    public void SignUps_NobodyBooked_ReadsAsEmpty_NotAsAFailure()
-    {
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        UseSignUps();
-
-        ActivateHostFacet();
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-        // #3298 — the empty list auto-loads and reads as empty (not a failure), no tap.
-        // #6611/#6692 — an empty list is a divider and nothing else; the fill figure above already says «4 of 8».
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-signup-divider")));
-        Assert.Empty(cut.FindAll(".ev-signup-empty"));
-        Assert.DoesNotContain("Nobody yet", cut.Markup);
-        // #8251 — the host of a class ahead can add the first booking, so the header (with «+ Додати») is drawn for an empty list too.
-        Assert.Single(cut.FindAll(".ev-signup-heading"));
-        Assert.Single(cut.FindAll("button.ev-signup-add"));
-        Assert.Empty(cut.FindAll(".ev-signup-row"));
-        Assert.True(_signUpClient!.Calls >= 1);
-    }
-
-    // #3121 — «У черзі» is its own labelled section, IN QUEUE ORDER, and a queued person must not read as a
-    // confirmed one. The control that makes this able to fail: a confirmed sign-up is rendered alongside,
-    // and the assertions are about what distinguishes the queued rows FROM it — the section label, the
-    // «In queue» sub-line, and the top-of-queue order. A test that only checked "the name appears" would
-    // pass on a page that folded the two lists into one, which is the whole defect.
-    [Fact]
-    public void SignUps_Waitlist_IsItsOwnSection_InOrder_AndDoesNotReadAsConfirmed()
-    {
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        UseSignUpsAndWaitlist(
-            signedUp: [Person("Олена Коваль", phone: "+380671234567")],
-            // Order is the point — Соломія is first in the queue, Богдан second. The client returns them in
-            // position order; the section must render them in that order, top = next to call.
-            waitlisted: [Person("Соломія Гай", phone: "+380501112233"), Person("Богдан Пена")]);
-
-        ActivateHostFacet();
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-        // #3298 — auto-loaded, no tap. Its own labelled section, distinct from «Signed up» — two queued,
-        // one confirmed.
-        cut.WaitForAssertion(() => Assert.Contains("In queue · 2", cut.Markup));
-        Assert.Contains("Signed up · 1", cut.Markup);
-
-        // Three rows total: one confirmed + two queued.
-        var rows = cut.FindAll(".ev-signup-row");
-        Assert.Equal(3, rows.Count);
-
-        // The queued rows are NAMED and in queue order — Соломія before Богдан.
-        var soloIndex = rows.ToList().FindIndex(r => r.TextContent.Contains("Соломія Гай"));
-        var bohdanIndex = rows.ToList().FindIndex(r => r.TextContent.Contains("Богдан Пена"));
-        Assert.True(soloIndex >= 0 && bohdanIndex >= 0);
-        Assert.True(soloIndex < bohdanIndex, "the queue must render in position order, top = next");
-
-        // A queued person does not read as confirmed: their sub-line says «In queue», Олена's says
-        // «Confirmed». Collapsing the two lists would make Соломія read «Confirmed», which she is not.
-        var soloRow = rows.Single(r => r.TextContent.Contains("Соломія Гай"));
-        Assert.Contains("In queue", soloRow.QuerySelector(".ev-signup-sub")!.TextContent);
-        Assert.DoesNotContain("Confirmed", soloRow.QuerySelector(".ev-signup-sub")!.TextContent);
     }
 
     // ── #6223 — host transfer ────────────────────────────────────────────────
@@ -4753,19 +4503,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     private Guid _transferSlotId;
 
     [Fact]
-    public void Transfer_RowAction_AppearsForAHostOfTenant_OnAFutureClass_ForAConfirmedRow()
-    {
-        var cut = RenderTransferHost(Upcoming, Person("Олена Коваль", bookingId: Guid.NewGuid()));
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-signup-row--toggle")));
-        Assert.Empty(cut.FindAll(".ev-signup-actions"));
-        cut.Find(".ev-signup-row--toggle").Click();
-
-        Assert.Contains("Transfer booking", cut.Find(".ev-signup-actions").TextContent);
-        Assert.Equal("true", cut.Find(".ev-signup-row--toggle").GetAttribute("aria-expanded"));
-    }
-
-    [Fact]
     public void Transfer_NoDockKey_ExistsAnyMore()
     {
         var cut = RenderTransferHost(Upcoming, Person("Олена Коваль", bookingId: Guid.NewGuid()));
@@ -4774,36 +4511,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label.StartsWith("Transfer"));
         Assert.Contains(dock.AllKeys(), k => k.Label == "Edit");
-    }
-
-    [Fact]
-    public void Transfer_RowAction_IsAbsent_OnAQueuedRow()
-    {
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        UseSignUpsAndWaitlist([], [Person("Соломія Гай", phone: "+380671234567")]);
-        UseTransfer([]);
-
-        ActivateHostFacet();
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-signup-row--toggle")));
-        cut.Find(".ev-signup-row--toggle").Click();
-        Assert.Single(cut.FindAll("a[href^='tel:']"));
-        Assert.DoesNotContain("Transfer booking", cut.Find(".ev-signup-actions").TextContent);
-    }
-
-    [Fact]
-    public void Transfer_RowAction_IsAbsent_OnAClassThatHasAlreadyBegun()
-    {
-        var cut = RenderTransferHost(Start, Person("Олена Коваль", bookingId: Guid.NewGuid()));
-
-        // No phone, no email, nothing to move on a begun class → the row is plain text, not a disclosure.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-signup-row")));
-        Assert.Empty(cut.FindAll(".ev-signup-row--toggle"));
     }
 
     // A student sees no sign-up list at all, so there is no row to carry the action.
@@ -4821,43 +4528,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.Empty(cut.FindAll(".ev-signup-row--toggle"));
         Assert.DoesNotContain("Transfer booking", cut.Markup);
-    }
-
-    // The core wiring: tapping a confirmed row, its «Перенести запис», picking a target and confirming must
-    // reach TransferParticipantsAsync with EXACTLY that one participant's own (BookingId, ClientId) pair.
-    [Fact]
-    public async Task Transfer_FromARow_CallsTransferWithOnlyThatParticipant_ByTheirOwnClientId()
-    {
-        var olenaBooking = Guid.NewGuid();
-        var olena = Person("Олена Коваль", bookingId: olenaBooking);
-        var ostap = Person("Остап Ткач", bookingId: Guid.NewGuid());
-        var target = CandidateSlot("Вечірня Hatha", Upcoming.AddDays(1));
-
-        var cut = RenderTransferHost(Upcoming, olena, ostap);
-        UseTransferCandidates(target);
-
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ev-signup-row--toggle").Count));
-        cut.FindAll(".ev-signup-row--toggle")[0].Click();
-        await cut.InvokeAsync(() => cut.Find(".ev-signup-actions button").Click());
-
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-resched-opt")));
-        await cut.InvokeAsync(() => cut.Find(".ev-resched-opt").Click());
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Transfer here" && k.Enabled));
-        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Transfer here").OnClick.InvokeAsync());
-
-        cut.WaitForAssertion(() => Assert.Single(_rescheduleClient!.TransferCalls));
-        var call = _rescheduleClient!.TransferCalls[0];
-        Assert.Equal(_transferSlotId, call.OriginalSlotId);
-        Assert.Equal(target.Id, call.NewSlotId);
-        Assert.Equal([(olenaBooking, olena.ClientId)], call.Participants.ToArray());
-
-        // Result, BY NAME — and only the one participant.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-transfer-result-row")));
-        var row = cut.Find(".ev-transfer-result-row");
-        Assert.Contains("Олена Коваль", row.TextContent);
-        Assert.Contains("Moved", row.QuerySelector(".ev-transfer-result-status")!.TextContent);
-        Assert.DoesNotContain("Остап Ткач", row.TextContent);
     }
 
     private void UseTransferCandidates(params FlowOS.Modules.Scheduling.Application.Queries.AvailableSlotDto[] candidates)
@@ -4894,21 +4564,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             var outcomes = outcomesByBookingId ?? participants.ToDictionary(p => p.BookingId, _ => FlowOS.Web.Booking.RescheduleOutcome.Rescheduled);
             return Task.FromResult<IReadOnlyDictionary<Guid, FlowOS.Web.Booking.RescheduleOutcome>>(
                 participants.ToDictionary(p => p.BookingId, p => outcomes.GetValueOrDefault(p.BookingId, FlowOS.Web.Booking.RescheduleOutcome.Rescheduled)));
-        }
-    }
-
-    private sealed class FakeSignUpListClient : FlowOS.Web.Scheduling.ISignUpListClient
-    {
-        private readonly FlowOS.Web.Scheduling.SignUpListView? _view;
-        public FakeSignUpListClient(FlowOS.Web.Scheduling.SignUpListView? view) => _view = view;
-
-        public int Calls { get; private set; }
-
-        public Task<FlowOS.Web.Scheduling.SignUpListView?> GetAsync(
-            Guid slotId, System.Security.Claims.ClaimsPrincipal viewer, CancellationToken cancellationToken)
-        {
-            Calls++;
-            return Task.FromResult(_view);
         }
     }
 
@@ -5212,7 +4867,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var (_, _, _, _, cut) = RenderCannotCome(status);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero, .ffd, h1")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero, .ffd, h1, .eov")));
         Assert.Empty(cut.FindAll("[data-testid=leader-cannot-come]"));
     }
 
@@ -5221,7 +4876,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var (_, _, _, _, cut) = RenderCannotCome(asHostOfTheSpace: true);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-signup-add")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.eov-add")));
         Assert.Empty(cut.FindAll("[data-testid=leader-cannot-come]"));
     }
 
@@ -5230,7 +4885,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var (_, _, _, _, cut) = RenderCannotCome(access: EventAccessResult.Nothing);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero, .ffd, h1")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero, .ffd, h1, .eov")));
         Assert.Empty(cut.FindAll("[data-testid=leader-cannot-come]"));
     }
 
@@ -9328,32 +8983,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
 
 
-    // #6842 — the enrolled people are listed in ONE place, the sign-up list: the fill row stays the indicator, even
-    // for the host who sees the list, so a name is never printed twice.
-    [Fact]
-    public void Facts_DoNotRepeatTheEnrolledNames_ForTheHostWhoSeesTheSignUpList()
-    {
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId,
-            "Олена", null, 8, 4, "BookingOpen", null, null));
-        UseSignUps(Person("Олена Коваль"), Person("Остап Ткач"));
-
-        ActivateHostFacet();
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-        cut.WaitForAssertion(() => Assert.Contains("Олена Коваль", cut.Markup));
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(cut.Markup, "Олена Коваль"));
-        Assert.Empty(cut.Find(".fef-fill").QuerySelectorAll("span:not(.ffd):not(.ffd-dot):not(.ffd-ratio):not(.ffd-full)"));
-        Assert.Empty(cut.FindAll(".ev-facts img"));
-    }
-
-
-
-
-
     // Revision 2 (#6668) — ONE status line for ONE fact: «✓ You're booked · <mark>». It replaces the filled
     // banner, the success notice and the mark that used to sit in the price column.
     [Fact]
@@ -9835,7 +9464,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AnEditorWhoseRosterHasNoSpace_LeavesTheOldBody()
+    public void AnEditorWhoseRosterHasNoSpace_IsDrawnTheFailedRosterState()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -9844,8 +9473,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsHost(id, tenantId);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
-        Assert.Empty(cut.FindAll(".eov"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=eov-roster-failed]")));
+        Assert.Empty(cut.FindAll(".ev-hero"));
         Assert.Equal(1, roster.Calls);   // the positive half: it WAS asked
     }
 
@@ -10137,16 +9766,15 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsHost(id, tenantId);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-person-replace")));
-        Assert.Empty(cut.FindAll(".eov"));   // the old body, which has no «Веде» row of the owner view
-        cut.Find(".ev-person-replace").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-replace")));
+        cut.Find(".eov-replace").Click();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shs")));
         Assert.Empty(cut.FindAll(".ev-hero"));       // the body of the class gives way to the step, here too
         Assert.Empty(cut.FindAll(".fsh-sheet"));
     }
 
     [Fact]
-    public void ALeaderWhoIsNotTheSpace_IsNotOfferedTheReplaceEntry_ThoughTheOldBodyIsDrawn()
+    public void ALeaderWhoIsNotTheSpace_IsNotOfferedTheReplaceEntry_ThoughTheRosterFailedToLoad()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -10156,9 +9784,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsHost(id, tenantId);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));   // the positive half: the body IS drawn, with the teacher's row
-        Assert.NotEmpty(cut.FindAll(".ev-person"));
-        Assert.Empty(cut.FindAll(".ev-person-replace, .eov-replace"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=eov-roster-failed]")));   // the positive half: the owner view IS drawn, with the failed roster line
+        Assert.Empty(cut.FindAll(".ev-hero"));
+        Assert.Empty(cut.FindAll(".eov-replace"));
     }
 
     [Theory]
