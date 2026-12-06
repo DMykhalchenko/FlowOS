@@ -720,7 +720,8 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<FlowOS.Web.Scheduling.IEventAccessClient>(_ => new FakeEventAccessClient());
 
         // EventDetail asks the roster of a class its viewer leads and owns the space of (EventOwnerLeads, #8350); the default is «not the leader, not the host»: null.
-        Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => new FakeClassRosterClient());
+        // The space's roster with nobody on it: the owner view an editor is drawn since the fallback «Хто записався» list went (#12188 layer 6). A test of a failed read registers a fake that answers null.
+        Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => new FakeClassRosterClient(new FlowOS.Web.Booking.ClassRosterView(FlowOS.Web.Booking.ClassRosterRole.Space, 12, 0, 0, 0, 0, 0, 0L, [], [])));
         Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient>(_ => new FakeOwnClassRosterClient());
 
         // «Розсилка» of a class that has no studio (#11577): the default is «not the owner»: NotFound.
