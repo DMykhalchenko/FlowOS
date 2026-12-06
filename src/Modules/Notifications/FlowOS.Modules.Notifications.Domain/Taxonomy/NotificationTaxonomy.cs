@@ -70,6 +70,9 @@ public static class NotificationTaxonomy
         // #9400 — a team-chat message pushed to a person who chose «усі» (board NotifSettingsTeam). Operational/Low: the loudest setting is the one the person asked for, and it is the one a quiet-hours window should hold back first.
         ["conversations.team_message"] = new(NotificationCategory.Operational, NotificationPriority.Low),
         ["booking.invitation_expired"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // D52-X69 item 5 (#12188) — the space that proposed to move a person is told the person kept the booking or did not answer: a quiet fact, never urgent.
+        ["booking.transfer_declined"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        ["booking.transfer_expired"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         // #7427 / DEC-255 D21-S5 — the leader of a class a person booked was replaced: who they will practise with is part of what they booked, and the notice is what lets them
         // leave free, so it cannot be opted out of.
         ["booking.leader_replaced"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),

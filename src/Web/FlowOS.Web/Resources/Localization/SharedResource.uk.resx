@@ -4860,6 +4860,18 @@ Email: {Email}
   <data name="Notifications.Type.InvitationExpired.Templated" xml:space="preserve">
     <value>{Name} не відповіла · {ClassName}, {When}</value>
   </data>
+  <data name="Notifications.Type.TransferDeclined" xml:space="preserve">
+    <value>Перенесення відхилено</value>
+  </data>
+  <data name="Notifications.Type.TransferDeclined.Templated" xml:space="preserve">
+    <value>Перенесення відхилено · {Name} залишає запис як є · {ClassName}, {When}</value>
+  </data>
+  <data name="Notifications.Type.TransferExpired" xml:space="preserve">
+    <value>Перенесення без відповіді</value>
+  </data>
+  <data name="Notifications.Type.TransferExpired.Templated" xml:space="preserve">
+    <value>Перенесення без відповіді · {Name} · {ClassName}, {When}</value>
+  </data>
   <data name="TeamChat.Label" xml:space="preserve">
     <value>Чат команди</value>
   </data>
