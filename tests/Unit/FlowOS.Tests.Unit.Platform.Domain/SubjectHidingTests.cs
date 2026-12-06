@@ -157,4 +157,32 @@ public sealed class SubjectHidingTests
     [InlineData(HidingLevel.Catalogue, 1)]
     [InlineData(HidingLevel.Everywhere, 2)]
     public void HidingLevel_KeepsItsNumbers(HidingLevel level, int number) => Assert.Equal(number, (int)level);
+
+    [Fact]
+    public void Hide_KeepsTheDisplayReason_AndClearingForgetsIt()
+    {
+        var row = SubjectHiding.For(PlatformActorId.From(Guid.NewGuid()));
+
+        row.HideFromCatalogue(Operator, Now, "  The photo is not yours.  ");
+
+        Assert.Equal("The photo is not yours.", row.CatalogueDisplayReason);
+
+        row.ClearCatalogueHide(Now);
+
+        Assert.Null(row.CatalogueDisplayReason);
+    }
+
+    [Theory]
+    [InlineData("too short")]
+    [InlineData("")]
+    public void Hide_WithADisplayReasonOutOfBounds_IsRefused_AndChangesNothing(string displayReason)
+    {
+        var row = SubjectHiding.For(PlatformActorId.From(Guid.NewGuid()));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => row.HideFromCatalogue(Operator, Now, displayReason));
+
+        Assert.Equal("hiding.display_reason_required", ex.Message);
+        Assert.False(row.IsCatalogueHidden);
+        Assert.Empty(row.DomainEvents);
+    }
 }

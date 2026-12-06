@@ -24,6 +24,18 @@
     </label>
     <p id="chs-reason-hint" class="chs-hint">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["PractDir.Hide.ReasonMin"].Value, MinReasonLength)</p>
 
+    @if (Hide)
+    {
+        @* DEC-317 — a second, separate field: the sentence the teacher reads in the settings of their page. The one above is for the audit. *@
+        <label class="chs-fld">
+            <span class="chs-fld-label">@Localizer["PractDir.Hide.DisplayReason"]</span>
+            <input class="chs-fld-in" type="text" maxlength="@MaxDisplayReasonLength" autocomplete="off" disabled="@Busy"
+                   value="@_displayReason" @oninput="@(e => _displayReason = e.Value?.ToString() ?? string.Empty)"
+                   aria-describedby="chs-display-hint" />
+        </label>
+        <p id="chs-display-hint" class="chs-hint">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["PractDir.Hide.DisplayReasonHint"].Value, MinDisplayReasonLength, MaxDisplayReasonLength)</p>
+    }
+
     @if (!string.IsNullOrWhiteSpace(Error))
     {
         <p class="flow-inline-message flow-inline-message-error" role="alert">@Error</p>
@@ -43,14 +55,19 @@
     [Parameter, EditorRequired] public PractitionerListItem Practitioner { get; set; } = default!;
     [Parameter] public bool Busy { get; set; }
     [Parameter] public string? Error { get; set; }
-    [Parameter] public EventCallback<string> OnConfirm { get; set; }
+    [Parameter] public EventCallback<(string Reason, string DisplayReason)> OnConfirm { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }
 
+    private static int MinDisplayReasonLength => FlowOS.Modules.Platform.Domain.Hiding.HidingRules.MinDisplayReasonLength;
+    private static int MaxDisplayReasonLength => FlowOS.Modules.Platform.Domain.Hiding.HidingRules.MaxDisplayReasonLength;
+
     private string _reason = string.Empty;
+    private string _displayReason = string.Empty;
 
-    private bool CanConfirm => !Busy && _reason.Trim().Length >= MinReasonLength;
+    private bool CanConfirm => !Busy && _reason.Trim().Length >= MinReasonLength
+        && (!Hide || _displayReason.Trim().Length >= MinDisplayReasonLength);
 
-    private Task ConfirmAsync() => CanConfirm ? OnConfirm.InvokeAsync(_reason.Trim()) : Task.CompletedTask;
+    private Task ConfirmAsync() => CanConfirm ? OnConfirm.InvokeAsync((_reason.Trim(), Hide ? _displayReason.Trim() : string.Empty)) : Task.CompletedTask;
 
     private Task CancelAsync() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
 

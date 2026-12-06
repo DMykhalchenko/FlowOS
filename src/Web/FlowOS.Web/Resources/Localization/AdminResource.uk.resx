@@ -7118,6 +7118,15 @@
   <data name="PractDir.Restore.Done" xml:space="preserve">
     <value>Повернуто в каталог: {0}</value>
   </data>
+  <data name="PractDir.Hide.DisplayReason" xml:space="preserve">
+    <value>Для викладача</value>
+  </data>
+  <data name="PractDir.Hide.DisplayReasonHint" xml:space="preserve">
+    <value>Це викладач прочитає в налаштуваннях своєї сторінки. Від {0} до {1} символів.</value>
+  </data>
+  <data name="PractDir.Hide.DisplayReasonRequired" xml:space="preserve">
+    <value>Напишіть для викладача одне-два речення: від 10 до 200 символів.</value>
+  </data>
   <data name="PractDir.Hide.ReasonRequired" xml:space="preserve">
     <value>Опишіть причину — щонайменше кілька слів.</value>
   </data>
@@ -11554,5 +11563,17 @@
   </data>
   <data name="MySeek.WithdrawShort" xml:space="preserve">
     <value>Скасувати</value>
+  </data>
+  <data name="Audit.Action.platform.integrations.sign_in_verify" xml:space="preserve">
+    <value>Спосіб входу позначено перевіреним</value>
+  </data>
+  <data name="Audit.Action.platform.integrations.sign_in_withdraw" xml:space="preserve">
+    <value>Перевірку способу входу скасовано</value>
+  </data>
+  <data name="Audit.Kind.SignInProvider" xml:space="preserve">
+    <value>Спосіб входу</value>
+  </data>
+  <data name="Audit.Field.sign_in_provider.verified" xml:space="preserve">
+    <value>Перевірено платформою</value>
   </data>
 </root>

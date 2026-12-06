@@ -295,18 +295,19 @@
         _changeError = null;
     }
 
-    private async Task ConfirmChangeAsync(string reason)
+    private async Task ConfirmChangeAsync((string Reason, string DisplayReason) change)
     {
         if (_target is not { } target)
             return;
 
+        var reason = change.Reason;
         var hide = _targetHides;
         _changeError = null;
         _isChanging = true;
         try
         {
             var result = hide
-                ? await PractitionersAdmin.HideFromCatalogueAsync(target.ActorId, reason, _operator, CancellationToken.None)
+                ? await PractitionersAdmin.HideFromCatalogueAsync(target.ActorId, reason, change.DisplayReason, _operator, CancellationToken.None)
                 : await PractitionersAdmin.RestoreToCatalogueAsync(target.ActorId, reason, _operator, CancellationToken.None);
             if (result.Ok)
             {
@@ -348,6 +349,7 @@
     private string ChangeFailure(string? error) => error switch
     {
         HidingErrors.ReasonRequired => Localizer["PractDir.Hide.ReasonRequired"],
+        HidingErrors.DisplayReasonRequired => Localizer["PractDir.Hide.DisplayReasonRequired"],
         HidingErrors.CatalogueAlreadyHidden => Localizer["PractDir.Hide.AlreadyHidden"],
         HidingErrors.CatalogueNotHidden => Localizer["PractDir.Hide.NotHidden"],
         HidingErrors.ConcurrentChange => Localizer["PractDir.Hide.Concurrent"],

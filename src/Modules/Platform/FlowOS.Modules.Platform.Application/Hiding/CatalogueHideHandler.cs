@@ -25,6 +25,7 @@ public sealed class CatalogueHideHandler
     public async Task HideAsync(HideFromCatalogueCommand command, CancellationToken cancellationToken)
     {
         var reason = RequireReason(command.Reason);
+        var displayReason = RequireDisplayReason(command.DisplayReason);
         var actorId = PlatformActorId.From(command.ActorId);
 
         var hiding = await _store.FindAsync(actorId, cancellationToken).ConfigureAwait(false);
@@ -34,7 +35,7 @@ public sealed class CatalogueHideHandler
             _store.Add(hiding);
         }
 
-        hiding.HideFromCatalogue(command.Operator.Actor, DateTimeOffset.UtcNow);
+        hiding.HideFromCatalogue(command.Operator.Actor, DateTimeOffset.UtcNow, displayReason);
         _audit.StageChange(command.Operator, OperatorAuditActions.PractitionersCatalogueHide, OperatorAuditSubjectKind.Practitioner, command.ActorId, null, reason,
             [new(OperatorAuditFields.PractitionerCatalogueHidden, OperatorAuditFields.False, OperatorAuditFields.True)]);
         await _store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -51,6 +52,14 @@ public sealed class CatalogueHideHandler
         _audit.StageChange(command.Operator, OperatorAuditActions.PractitionersCatalogueClear, OperatorAuditSubjectKind.Practitioner, command.ActorId, null, reason,
             [new(OperatorAuditFields.PractitionerCatalogueHidden, OperatorAuditFields.True, OperatorAuditFields.False)]);
         await _store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static string RequireDisplayReason(string? displayReason)
+    {
+        var trimmed = displayReason?.Trim();
+        if (trimmed is null || trimmed.Length < HidingRules.MinDisplayReasonLength || trimmed.Length > HidingRules.MaxDisplayReasonLength)
+            throw new InvalidOperationException(HidingErrors.DisplayReasonRequired);
+        return trimmed;
     }
 
     private static string RequireReason(string? reason)
