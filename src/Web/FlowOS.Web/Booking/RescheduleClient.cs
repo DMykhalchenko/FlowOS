@@ -42,6 +42,8 @@ public enum RescheduleOutcome
     // reschedule's own UI still folds it into the same generic message as any other NewBookingFailed
     // case, so splitting it out here changes nothing there.
     AlreadyBooked,
+    // D52-X69 (#12188) — the person's answer came after the deadline of the proposal (2 h before the original class): nothing moved.
+    ProposalExpired,
 }
 
 public interface IRescheduleClient
@@ -82,6 +84,19 @@ public interface IRescheduleClient
         Guid newSlotId,
         IReadOnlyList<(Guid BookingId, Guid ClientId)> participants,
         CancellationToken cancellationToken);
+
+    // D52-X69 (#12188) — the person's «Погодитись» to a space's proposal to move them: the held seat is confirmed, the order moves onto it, and the original booking
+    // is released. A default that throws, like the repository's: only the real client answers a proposal.
+    Task<RescheduleOutcome> AcceptTransferProposalAsync(PlatformActorId answerActor, Guid proposalId, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    // «Залишити як є» (the person) and «Скасувати пропозицію» (the host who proposed): the held seat is freed and the booking stays as it was. Rescheduled means the proposal
+    // was ended; NotFound is a proposal of someone else's or none; ProposalExpired is one that was already answered or has lapsed (a second press, a stale tab).
+    Task<RescheduleOutcome> DeclineTransferProposalAsync(PlatformActorId answerActor, Guid proposalId, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    Task<RescheduleOutcome> WithdrawTransferProposalAsync(PlatformActorId hostActor, Guid proposalId, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
 }
 
 // ADR-0014-native (#2454): every command runs in its own IServiceScopeFactory child scope, so the two
@@ -177,6 +192,92 @@ public sealed class RescheduleClient : IRescheduleClient
         }
 
         return results;
+    }
+
+    // The held seat is confirmed FIRST (its own scope and transaction) — a full or lapsed proposal leaves the original untouched; only then the order moves and the original
+    // is released, in the same order as a move the person makes themselves. The new booking already carries the original's membership, trial and arrival (Booking.AcceptTransferProposal).
+    public async Task<RescheduleOutcome> AcceptTransferProposalAsync(PlatformActorId answerActor, Guid proposalId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var bookings = sp.GetRequiredService<IBookingRepository>();
+
+        var proposal = await bookings.FindTransferProposalAsync(new BookingId(proposalId), cancellationToken).ConfigureAwait(false);
+        if (proposal is null || proposal.TransferAnswerActorId != answerActor.Value)
+            return RescheduleOutcome.NotFound;
+
+        var original = (await bookings.GetByIdsAsync([new BookingId(proposal.TransferFromBookingId!.Value)], cancellationToken).ConfigureAwait(false)).FirstOrDefault();
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(proposal.SlotId.Value)), cancellationToken)
+            .ConfigureAwait(false);
+        if (original is null || detail is null)
+            return RescheduleOutcome.NotFound;
+
+        try
+        {
+            await sp.GetRequiredService<AcceptBookingTransferHandler>().HandleAsync(
+                new AcceptBookingTransferCommand(answerActor, proposal.Id, detail.Capacity, FlowOS.Web.Booking.AttendanceModeDefaults.Parse(detail.Format)),
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains(DomainErrorCodes.Booking.ClassIsFull, StringComparison.Ordinal))
+        {
+            return RescheduleOutcome.NewSlotFull;
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("booking.transfer_expired", StringComparison.Ordinal))
+        {
+            return RescheduleOutcome.ProposalExpired;
+        }
+        catch (InvalidOperationException)
+        {
+            return RescheduleOutcome.NewBookingFailed;
+        }
+
+        // A booking made as the person's own actor on no studio has no order to move (the same line RescheduleAsync draws for a venue-less class).
+        if (original.TenantIdOrNull is { } tenantId)
+        {
+            long? priorListPriceKopecks = null;
+            if (original.IsTrial)
+            {
+                var originalSlot = await sp.GetRequiredService<GetEventDetailHandler>()
+                    .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(original.SlotId.Value)), cancellationToken)
+                    .ConfigureAwait(false);
+                priorListPriceKopecks = originalSlot?.PriceKopecks ?? detail.PriceKopecks ?? 0;
+            }
+
+            await RepointOrderToNewBookingAsync(sp, tenantId, original.Id.Value, proposal.Id.Value, detail.PriceKopecks ?? 0, detail.Title, priorListPriceKopecks, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return await CancelOriginalAsync(original.SlotId.Value, original.Id.Value, HostTransferReasonCode, cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<RescheduleOutcome> DeclineTransferProposalAsync(PlatformActorId answerActor, Guid proposalId, CancellationToken cancellationToken) =>
+        EndTransferProposalAsync(
+            proposalId, cancellationToken,
+            (sp, id) => sp.GetRequiredService<DeclineBookingTransferHandler>().HandleAsync(new DeclineBookingTransferCommand(answerActor, id), cancellationToken));
+
+    public Task<RescheduleOutcome> WithdrawTransferProposalAsync(PlatformActorId hostActor, Guid proposalId, CancellationToken cancellationToken) =>
+        EndTransferProposalAsync(
+            proposalId, cancellationToken,
+            (sp, id) => sp.GetRequiredService<WithdrawBookingTransferHandler>().HandleAsync(new WithdrawBookingTransferCommand(hostActor, id), cancellationToken));
+
+    private async Task<RescheduleOutcome> EndTransferProposalAsync(Guid proposalId, CancellationToken cancellationToken, Func<IServiceProvider, BookingId, Task> end)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        try
+        {
+            await end(scope.ServiceProvider, new BookingId(proposalId)).ConfigureAwait(false);
+            return RescheduleOutcome.Rescheduled;
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("booking.transfer_not_found", StringComparison.Ordinal))
+        {
+            return RescheduleOutcome.NotFound;
+        }
+        // Already answered, withdrawn or lapsed: the same end state the person or the host asked for, reported as what it is.
+        catch (InvalidOperationException ex) when (ex.Message.Contains("booking.invalid_transition", StringComparison.Ordinal))
+        {
+            return RescheduleOutcome.ProposalExpired;
+        }
     }
 
     // Self-service: resolve (or create) the CRM client from the ACTOR who is moving their own booking.

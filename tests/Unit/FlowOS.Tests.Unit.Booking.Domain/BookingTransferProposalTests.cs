@@ -16,13 +16,25 @@ public sealed class BookingTransferProposalTests
 
     private static Modules.Booking.Domain.Entities.Booking Propose(
         PlatformActorId? host = null, PlatformActorId? answer = null, BookingSubject? subject = null, DateTimeOffset? originalStart = null,
-        bool open = true, bool answerIsInstructor = false, DateTimeOffset? newStart = null)
+        bool open = true, bool answerIsInstructor = false, DateTimeOffset? newStart = null, BookingId? from = null)
     {
         var answerActor = answer ?? PlatformActorId.New();
         return Modules.Booking.Domain.Entities.Booking.ProposeTransfer(
-            host ?? PlatformActorId.New(), answerActor, subject ?? BookingSubject.OfActor(answerActor), BookingId.New(), originalStart ?? OriginalStart,
+            host ?? PlatformActorId.New(), answerActor, subject ?? BookingSubject.OfActor(answerActor), from ?? BookingId.New(), originalStart ?? OriginalStart,
             tenantOfPlace: null, SlotId.New(), answerIsInstructor, open, newStart ?? NewStart, Now);
     }
+
+    private static Modules.Booking.Domain.Entities.Booking ConfirmedOriginal(bool trial = false, bool discounted = false, Guid? membershipId = null)
+    {
+        var original = Modules.Booking.Domain.Entities.Booking.Create(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            OriginalStart, Now, membershipId: membershipId, trialRequested: trial, trialIsDiscounted: discounted, slotIsRegularClass: true);
+        original.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, Now);
+        return original;
+    }
+
+    private static (Modules.Booking.Domain.Entities.Booking Original, Modules.Booking.Domain.Entities.Booking Proposal) ProposeFrom(Modules.Booking.Domain.Entities.Booking original) =>
+        (original, Propose(from: original.Id));
 
     [Fact]
     public void AProposalIsARequestedHeldSeat_DueTwoHoursBeforeTheOriginalClass_AndRaisesOnlyBookingTransferProposed()
@@ -79,10 +91,10 @@ public sealed class BookingTransferProposalTests
     [Fact]
     public void ThePersonAgreeing_ConfirmsTheSeat_AndRaisesBookingConfirmed()
     {
-        var booking = Propose();
+        var (original, booking) = ProposeFrom(ConfirmedOriginal());
         booking.ClearDomainEvents();
 
-        booking.AcceptTransferProposal(remainingCapacity: 1, Now.AddHours(1));
+        booking.AcceptTransferProposal(original, remainingCapacity: 1, Now.AddHours(1));
 
         Assert.Equal(BookingStatus.Confirmed, booking.Status);
         Assert.Contains(booking.DomainEvents, e => e is BookingConfirmed);
@@ -91,9 +103,9 @@ public sealed class BookingTransferProposalTests
     [Fact]
     public void AnAnswerAfterTheDeadline_IsRefused()
     {
-        var booking = Propose();
+        var (original, booking) = ProposeFrom(ConfirmedOriginal());
 
-        var ex = Assert.Throws<InvalidOperationException>(() => booking.AcceptTransferProposal(1, OriginalStart.AddHours(-2)));
+        var ex = Assert.Throws<InvalidOperationException>(() => booking.AcceptTransferProposal(original, 1, OriginalStart.AddHours(-2)));
 
         Assert.Equal("booking.transfer_expired", ex.Message);
         Assert.Equal(BookingStatus.Requested, booking.Status);
@@ -141,10 +153,10 @@ public sealed class BookingTransferProposalTests
     [Fact]
     public void AnAnsweredProposal_CannotBeAnsweredAgain()
     {
-        var booking = Propose();
+        var (original, booking) = ProposeFrom(ConfirmedOriginal());
         booking.DeclineTransferProposal(Now.AddHours(1));
 
-        Assert.Equal("booking.invalid_transition", Assert.Throws<InvalidOperationException>(() => booking.AcceptTransferProposal(1, Now.AddHours(2))).Message);
+        Assert.Equal("booking.invalid_transition", Assert.Throws<InvalidOperationException>(() => booking.AcceptTransferProposal(original, 1, Now.AddHours(2))).Message);
         Assert.Equal("booking.invalid_transition", Assert.Throws<InvalidOperationException>(() => booking.WithdrawTransferProposal(Now.AddHours(2))).Message);
     }
 
@@ -171,5 +183,44 @@ public sealed class BookingTransferProposalTests
 
         Assert.Equal(client, booking.Subject);
         Assert.Equal(answer.Value, booking.TransferAnswerActorId);
+    }
+
+    [Fact]
+    public void Agreeing_KeepsTheMembershipTheTrialAndTheArrivalOfTheOriginalBooking()
+    {
+        var membership = Guid.NewGuid();
+        var (original, booking) = ProposeFrom(ConfirmedOriginal(trial: true, discounted: true, membershipId: membership));
+        booking.ClearDomainEvents();
+
+        booking.AcceptTransferProposal(original, 1, Now.AddHours(1));
+
+        Assert.Equal(membership, booking.MembershipId);
+        Assert.True(booking.IsTrial);
+        Assert.True(booking.IsDiscountedTrial);
+        Assert.Equal(original.Id.Value, booking.RescheduledFromBookingId);
+        Assert.DoesNotContain(booking.DomainEvents, e => e is TrialClassClaimed);
+    }
+
+    [Fact]
+    public void Agreeing_ForAPlainBooking_LeavesThePlainBookingPlain()
+    {
+        var (original, booking) = ProposeFrom(ConfirmedOriginal());
+
+        booking.AcceptTransferProposal(original, 1, Now.AddHours(1));
+
+        Assert.Null(booking.MembershipId);
+        Assert.False(booking.IsTrial);
+    }
+
+    [Fact]
+    public void Agreeing_NeedsTheBookingBeingMoved_StillConfirmed()
+    {
+        var original = ConfirmedOriginal();
+        var other = ConfirmedOriginal();
+        var booking = Propose(from: original.Id);
+
+        Assert.Equal("booking.transfer_requires_confirmed_booking", Assert.Throws<InvalidOperationException>(() => booking.AcceptTransferProposal(other, 1, Now.AddHours(1))).Message);
+        original.Cancel(Now, OriginalStart, TimeSpan.Zero, "client_request");
+        Assert.Equal("booking.transfer_requires_confirmed_booking", Assert.Throws<InvalidOperationException>(() => booking.AcceptTransferProposal(original, 1, Now.AddHours(1))).Message);
     }
 }
