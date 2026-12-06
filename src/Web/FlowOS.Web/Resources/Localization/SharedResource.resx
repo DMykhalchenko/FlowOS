@@ -6061,6 +6061,9 @@ If you like, we'll set up your schedule and page together with you. And if you w
   <data name="Email.seek.match.Cta" xml:space="preserve">
     <value>Book</value>
   </data>
+  <data name="Email.seek.match.Weekly" xml:space="preserve">
+    <value>weekly</value>
+  </data>
   <data name="Email.seek.match.PlacesFree" xml:space="preserve">
     <value>free</value>
   </data>

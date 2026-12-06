@@ -13,6 +13,7 @@ using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.Events;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Ports;
@@ -50,7 +51,9 @@ internal sealed class SeekMatchNotificationHandler(
         if (told.Count == 0)
             return;
 
-        var parameters = await ParametersAsync(told, classes, cancellationToken).ConfigureAwait(false);
+        var weekly = (await services.GetRequiredService<ISlotOfferReader>().GetAsync([.. told.Select(i => i.SlotId)], cancellationToken).ConfigureAwait(false))
+            .Where(o => o.Weekly).Select(o => o.SlotId).ToHashSet();
+        var parameters = await ParametersAsync(told, classes, weekly, cancellationToken).ConfigureAwait(false);
 
         var channels = new List<NotificationChannel> { NotificationChannel.Email };
         if (await NotificationRecipientReach.DeliverablePlatformTelegramChatAsync(
@@ -85,7 +88,7 @@ internal sealed class SeekMatchNotificationHandler(
     }
 
     private async Task<Dictionary<string, string>> ParametersAsync(
-        IReadOnlyList<ItemPayload> told, IReadOnlyDictionary<Guid, FreeOfferedClass> classes, CancellationToken cancellationToken)
+        IReadOnlyList<ItemPayload> told, IReadOnlyDictionary<Guid, FreeOfferedClass> classes, IReadOnlySet<Guid> weekly, CancellationToken cancellationToken)
     {
         using var culture = NotificationCulture.Render();
         var tenants = services.GetRequiredService<ITenantRepository>();
@@ -104,7 +107,9 @@ internal sealed class SeekMatchNotificationHandler(
             var row = (index + 1).ToString(CultureInfo.InvariantCulture);
 
             parameters["SeekClass" + row] = string.IsNullOrWhiteSpace(slot.InstructorDisplayName) ? slot.Title : $"{slot.Title} · {slot.InstructorDisplayName}";
-            parameters["SeekWhen" + row] = offered.LocalStart.ToString("ddd, d MMMM · HH:mm", CultureInfo.CurrentUICulture);
+            var when = offered.LocalStart.ToString("ddd, d MMMM · HH:mm", CultureInfo.CurrentUICulture);
+            // Board SeekMatchEmail: a weekly series says so after the time.
+            parameters["SeekWhen" + row] = weekly.Contains(slot.SlotId) ? $"{when} · {localizer["Email.seek.match.Weekly"].Value}" : when;
             if (!string.IsNullOrWhiteSpace(space))
                 parameters["SeekWhere" + row] = space;
             parameters["SeekPlaces" + row] = localizer["Email.seek.match.PlacesFree"].Value;
