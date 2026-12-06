@@ -119,3 +119,17 @@ read at the page's own Support level, in its own scope and with its own failure 
 - **What the board draws and this section does not.** The board's columns «Візити» and «→ вхід», the pages people land on and the «сторінок в індексі» line need data the server does not have: it keeps no count of visits or sign-ins by source (views exist only in GA4, on the client), and
   the index count is Search Console's. They come when a source exists; the section's note says plainly that visits and sign-ins by source are not counted, and no number is invented. The board's sample channels (Instagram, AI assistants) are the classifier's own set here.
 - **States.** No bookings in the window: one line saying so. A failed read: the «unknown» row with a Retry, which re-fetches only this section.
+
+## Sixth section — by city, and the SMS estimate (#7581, DEC-316, D37)
+
+Behind the default-off release flag `Release.Platform.MetricsByCity` (on at staging; the flag is `ReleaseFlags.PlatformMetricsByCity`, flowos-ops list and compose lines in the same change). With the flag off the page is as before and neither read runs.
+
+- **«За містами».** `GetByCityAsync` → a table with one row per city: **Місто · Простори · Записи · тиждень · Pro**. A space is an **active** space (`Tenant.Status = Active`) whose free-text `AddressLocality` resolves to a catalogue city (`ICityReference.TryResolveLocality`); bookings are the `BookingCreated` events of the last 7 days
+  from the analytics rollup, per tenant (a booking that was cancelled later still counts: the creation is what is counted); Pro is `Subscription.GrantsPro(now)`. Sums only — no studio, owner or name is in the answer.
+- **The floor of 3.** A city with fewer than **3** spaces is not named: its spaces go to «Інші міста», and that row is shown only when it holds **3** or more too (decision on #7581, so no row is the figures of fewer than three spaces). Below the floor it is simply left out; the total of active spaces is the studios section above.
+  No city reaching the floor: the line «Поки жодного міста з трьома просторами».
+- **Unknown, not zero.** The projector has never run, or the read failed: the section reads «Невідомо» with its own Retry, like the others — never an empty table. The freshness line carries the window («Активні простори зараз · записи за 7 днів») and the projector's last write.
+- **«Як рахуємо».** Under the table, one line saying what a space, a booking and Pro mean here. The SMS tile has its own.
+- **«Коди входу · SMS».** The week's codes sent and an **estimate** of their cost («≈ N ₴»): the same `PlatformWeekClient.GetSmsAsync` as the platform home, codes over 7 days × the current price of one code, drawn with «≈» because it is not the operator's invoice. Unknown → the «Невідомо» row with a Retry.
+- **What the board draws and this section does not.** The board's four tiles with sparklines, the «Тиждень / Місяць / Квартал» period chips and the right-hand chart need history the platform does not keep (no count of active spaces a week ago) and a period the reads do not take; they come with their data. The numbers shown here are the ones that exist today.
+

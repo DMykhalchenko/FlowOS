@@ -2,7 +2,9 @@
 @page "/platform/metrics"
 @attribute [Authorize]
 @using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.BuildingBlocks.Domain.Attribution
+@using FlowOS.Modules.Platform.Application.PlatformAdmin
 @using FlowOS.Web.Components.Pages.Platform.Home
 @using FlowOS.Modules.Platform.Domain.Subscriptions
 @using FlowOS.Modules.Platform.Domain.Tenants
@@ -11,6 +13,8 @@
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IMetricsAdminClient Metrics
+@inject IPlatformWeekClient Week
+@inject IReleaseFlagGate ReleaseGate
 @inject IPlatformRoleGate Roles
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
@@ -51,6 +55,11 @@
     {
         @StudioSection()
         @SubscriptionSection()
+        @if (_byCityOn)
+        {
+            @ByCitySection()
+            @SmsSection()
+        }
         @SignupsSection()
         @FunnelSection()
         @SourcesSection()
@@ -70,6 +79,9 @@
     private MetricSection<PaymentFunnelCounts>? _funnel;
     private MetricSection<FirstTouchSources>? _sources;
     private string? _selectedSource;
+    private bool _byCityOn;
+    private MetricSection<IReadOnlyList<CityMetricsRow>>? _byCity;
+    private OperabilitySection<WeeklySmsFigure>? _sms;
 
     protected override async Task OnInitializedAsync()
     {
@@ -98,13 +110,18 @@
         var signups = Metrics.GetSignupsAsync(CancellationToken.None);
         var funnel = Metrics.GetPaymentFunnelAsync(_user, CancellationToken.None);
         var sources = Metrics.GetFirstTouchBookingsAsync(CancellationToken.None);
-        await Task.WhenAll(studios, subscriptions, signups, funnel, sources);
+        _byCityOn = ReleaseGate.IsEnabled(ReleaseFlags.PlatformMetricsByCity);
+        var byCity = _byCityOn ? Metrics.GetByCityAsync(CancellationToken.None) : Task.FromResult(MetricSection<IReadOnlyList<CityMetricsRow>>.Unknown());
+        var sms = _byCityOn ? Week.GetSmsAsync(CancellationToken.None) : Task.FromResult(new OperabilitySection<WeeklySmsFigure>(false, null));
+        await Task.WhenAll(studios, subscriptions, signups, funnel, sources, byCity, sms);
 
         _studios = await studios;
         _subscriptions = await subscriptions;
         _signups = await signups;
         _funnel = await funnel;
         _sources = await sources;
+        _byCity = await byCity;
+        _sms = await sms;
         _state = PageState.Ready;
     }
 
@@ -112,6 +129,8 @@
     private async Task RetrySubscriptionsAsync() { _subscriptions = await Metrics.GetSubscriptionCountsAsync(CancellationToken.None); }
     private async Task RetrySignupsAsync() { _signups = await Metrics.GetSignupsAsync(CancellationToken.None); }
     private async Task RetrySourcesAsync() { _sources = await Metrics.GetFirstTouchBookingsAsync(CancellationToken.None); }
+    private async Task RetryByCityAsync() { _byCity = await Metrics.GetByCityAsync(CancellationToken.None); }
+    private async Task RetrySmsAsync() { _sms = await Week.GetSmsAsync(CancellationToken.None); }
     private async Task RetryFunnelAsync() { _funnel = await Metrics.GetPaymentFunnelAsync(_user, CancellationToken.None); }
 
     private RenderFragment StudioSection() => @<text>
@@ -147,6 +166,67 @@
         else
         {
             @UnknownRow(RetrySubscriptionsAsync)
+        }
+    </text>;
+
+    // DEC-316 / D37 (#7581, board PlatformMetrics): spaces, the week's bookings and Pro spaces per city. A city with fewer than 3 spaces is not named — it is in «Інші міста», and that row itself needs 3.
+    private RenderFragment ByCitySection() => @<text>
+        <h2 class="mt-group">@Localizer["PlatformMetrics.ByCity"]</h2>
+        @if (_byCity!.Access == MetricAccess.Ok)
+        {
+            <p class="mt-fresh">@WindowLineWeek(_byCity.ProjectionUpdatedAtUtc)</p>
+            @if (_byCity.Value!.Count == 0)
+            {
+                <p class="mt-src-empty" data-testid="bycity-empty">@Localizer["PlatformMetrics.ByCityEmpty"]</p>
+            }
+            else
+            {
+                <table class="mt-city" data-testid="bycity">
+                    <thead>
+                        <tr>
+                            <th scope="col">@Localizer["PlatformMetrics.ByCityCity"]</th>
+                            <th scope="col" class="mt-city-n">@Localizer["PlatformMetrics.ByCitySpaces"]</th>
+                            <th scope="col" class="mt-city-n">@Localizer["PlatformMetrics.ByCityBookings"]</th>
+                            <th scope="col" class="mt-city-n">@Localizer["PlatformMetrics.ByCityPro"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in _byCity.Value)
+                        {
+                            <tr data-testid="bycity-row" data-city="@(row.CitySlug ?? "other")">
+                                <th scope="row">@(row.IsOtherCities ? Localizer["PlatformMetrics.ByCityOther"].Value : row.CityNameUk)</th>
+                                <td class="mt-city-n">@row.Spaces.ToString("N0", CultureInfo.CurrentCulture)</td>
+                                <td class="mt-city-n">@row.Bookings.ToString("N0", CultureInfo.CurrentCulture)</td>
+                                <td class="mt-city-n">@row.ProSpaces.ToString("N0", CultureInfo.CurrentCulture)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            <p class="mt-src-note">@Localizer["PlatformMetrics.ByCityNote"]</p>
+            <p class="mt-src-note" data-testid="bycity-how">@Localizer["PlatformMetrics.ByCityHow"]</p>
+        }
+        else
+        {
+            @UnknownRow(RetryByCityAsync)
+        }
+    </text>;
+
+    private RenderFragment SmsSection() => @<text>
+        <h2 class="mt-group">@Localizer["PlatformMetrics.Sms"]</h2>
+        @if (_sms!.Known)
+        {
+            var estimate = _sms.Value!.Estimate;
+            <p class="mt-fresh">@Localizer["PlatformMetrics.SmsWindow"]</p>
+            <ul class="mt-rows" role="list">
+                <li>@CountRow(Localizer["PlatformMetrics.SmsCodes"], estimate.Codes)</li>
+                <li>@CountRow(Localizer["PlatformMetrics.SmsEstimate"], (long)estimate.EstimatedUah, "≈ ", " ₴")</li>
+            </ul>
+            <p class="mt-src-note" data-testid="sms-how">@string.Format(CultureInfo.CurrentCulture, Localizer["PlatformMetrics.SmsHow"].Value, estimate.PricePerCodeUah.ToString("0.00", CultureInfo.CurrentCulture))</p>
+        }
+        else
+        {
+            @UnknownRow(RetrySmsAsync)
         }
     </text>;
 
@@ -252,9 +332,9 @@
 
     private string SourceName(AttributionChannel? channel) => Localizer["PlatformMetrics.Source." + (channel?.ToString() ?? "Other")].Value;
 
-    private RenderFragment CountRow(string name, long count) => @<div class="mt-row">
+    private RenderFragment CountRow(string name, long count, string before = "", string after = "") => @<div class="mt-row">
         <span class="mt-name"><i class="mt-dot" aria-hidden="true"></i>@name</span>
-        <span class="mt-count">@count.ToString("N0", CultureInfo.CurrentCulture)</span>
+        <span class="mt-count">@before@count.ToString("N0", CultureInfo.CurrentCulture)@after</span>
     </div>;
 
     private RenderFragment UnknownRow(Func<Task> retry) => @<div class="mt-unknown">
@@ -268,6 +348,16 @@
     {
         var days = (int)MetricsAdminClient.Window.TotalDays;
         var window = string.Format(CultureInfo.CurrentCulture, Localizer["PlatformMetrics.Window"], days);
+        if (projectionUpdatedAtUtc is not { } at)
+            return window;
+
+        var stamp = StudioTime.ToDisplay(at).ToString("d MMMM, HH:mm", CultureInfo.CurrentCulture);
+        return string.Format(CultureInfo.CurrentCulture, "{0} · {1}", window, string.Format(CultureInfo.CurrentCulture, Localizer["PlatformMetrics.AsOf"], stamp));
+    }
+
+    private string WindowLineWeek(DateTimeOffset? projectionUpdatedAtUtc)
+    {
+        var window = Localizer["PlatformMetrics.ByCityWindow"].Value;
         if (projectionUpdatedAtUtc is not { } at)
             return window;
 
