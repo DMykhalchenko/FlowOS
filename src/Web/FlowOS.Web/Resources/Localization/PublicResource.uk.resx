@@ -10228,4 +10228,37 @@
   <data name="Detail.SeriesMore" xml:space="preserve">
     <value>Ще {0}</value>
   </data>
+  <data name="SeekTeacher.Title" xml:space="preserve">
+    <value>Простори шукають викладачів</value>
+  </data>
+  <data name="SeekTeacher.Lede" xml:space="preserve">
+    <value>Студії й зали, яким потрібен викладач. Відгук відкриває розмову з простором.</value>
+  </data>
+  <data name="SeekTeacher.Cities" xml:space="preserve">
+    <value>Місто</value>
+  </data>
+  <data name="SeekTeacher.Disciplines" xml:space="preserve">
+    <value>Напрям</value>
+  </data>
+  <data name="SeekTeacher.AllDisciplines" xml:space="preserve">
+    <value>усі напрями</value>
+  </data>
+  <data name="SeekTeacher.Space" xml:space="preserve">
+    <value>Простір</value>
+  </data>
+  <data name="SeekTeacher.Respond" xml:space="preserve">
+    <value>Відгукнутися</value>
+  </data>
+  <data name="SeekTeacher.Empty" xml:space="preserve">
+    <value>Зараз жоден простір не шукає викладача. Загляньте пізніше.</value>
+  </data>
+  <data name="SeekTeacher.Teach.Title" xml:space="preserve">
+    <value>Ви викладаєте?</value>
+  </data>
+  <data name="SeekTeacher.Teach.Text" xml:space="preserve">
+    <value>Створіть профіль, щоб відгукуватися й отримувати такі запити за вашими напрямами.</value>
+  </data>
+  <data name="SeekTeacher.Teach.Key" xml:space="preserve">
+    <value>Почати викладати</value>
+  </data>
 </root>

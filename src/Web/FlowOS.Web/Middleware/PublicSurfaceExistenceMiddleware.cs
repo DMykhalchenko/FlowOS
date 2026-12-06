@@ -76,6 +76,10 @@ internal sealed class PublicSurfaceExistenceMiddleware
     private static readonly Regex DemandRoute =
         new($@"^/{Regex.Escape(FlowOS.Web.Relationships.SeekRoutes.DemandSegment)}(/(?<city>[^/]+))?/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    // #12156 layer 6 — the public «Простори шукають викладачів», behind its own flag (Release.Relationships.SeekTeacher).
+    private static readonly Regex TeacherSeekRoute =
+        new($@"^/{Regex.Escape(FlowOS.Web.Relationships.SeekRoutes.TeacherSeekSegment)}/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     private static readonly Regex PractitionerSeekRoute =
         new($@"^/p/(?<slug>[^/]+)/{Regex.Escape(FlowOS.Web.Relationships.SeekRoutes.Segment)}/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -213,6 +217,25 @@ internal sealed class PublicSurfaceExistenceMiddleware
             {
                 await PublicNotFoundResponse.WriteAsync(context, localizer).ConfigureAwait(false);
                 return;
+            }
+        }
+
+        if (TeacherSeekRoute.IsMatch(path))
+        {
+            var flags = context.RequestServices?.GetService(typeof(FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate))
+                as FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate;
+            if (flags?.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeekTeacher) != true)
+            {
+                await PublicNotFoundResponse.WriteAsync(context, localizer).ConfigureAwait(false);
+                return;
+            }
+
+            // A list with no open request answers its visitor and says «noindex, follow»: there is nothing a search result could show.
+            if (context.RequestServices?.GetService(typeof(FlowOS.Web.Relationships.IPublicTeacherSeekClient)) is FlowOS.Web.Relationships.IPublicTeacherSeekClient seekClient
+                && (await seekClient.GetAsync(context.RequestAborted).ConfigureAwait(false)).Count == 0)
+            {
+                context.Response.Headers.TryAdd("X-Robots-Tag", FlowOS.Web.SEO.PublicPageIndexing.ThinDirective);
+                context.Items[FlowOS.Web.SEO.PublicPageIndexing.ThinItemKey] = true;
             }
         }
 
