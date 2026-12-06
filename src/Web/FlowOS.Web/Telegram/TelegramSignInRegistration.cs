@@ -33,6 +33,10 @@ public interface ITelegramSignInRegistration
     /// their Telegram id (<c>tg-&lt;id&gt;</c>), with no contact asked (item 8). <see cref="TelegramSignInOutcome.Refused"/> when that key is already an
     /// account's (item 9: one Telegram is the sign-in of one account; the operator merges).</summary>
     Task<TelegramSignInOutcome> BirthByIdAsync(long telegramUserId, long chatId, CancellationToken cancellationToken);
+
+    /// <summary>#12209 — the same birth for a person Telegram itself vouched for through «Log In With Telegram» (OpenID Connect): no code to resolve. <paramref name="chatId"/> is the
+    /// private chat the bot may write to (the user id), or null when the person did not grant `telegram:bot_access`, in which case no binding is written.</summary>
+    Task<TelegramSignInOutcome> BirthByOidcAsync(long telegramUserId, long? chatId, CancellationToken cancellationToken);
 }
 
 public enum TelegramSignInOutcome
@@ -236,6 +240,21 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         if (code is null)
             return TelegramSignInOutcome.NotARegistration;
 
+        var outcome = await BirthAsync(telegramUserId, chatId, cancellationToken).ConfigureAwait(false);
+        if (outcome != TelegramSignInOutcome.Completed)
+            return outcome;
+
+        code.Resolve(_clock.GetUtcNow());
+        code.MarkAsNewAccountRegistration();
+        await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return TelegramSignInOutcome.Completed;
+    }
+
+    public Task<TelegramSignInOutcome> BirthByOidcAsync(long telegramUserId, long? chatId, CancellationToken cancellationToken) =>
+        BirthAsync(telegramUserId, chatId, cancellationToken);
+
+    private async Task<TelegramSignInOutcome> BirthAsync(long telegramUserId, long? chatId, CancellationToken cancellationToken)
+    {
         // The caller reaches here only when this id has no active binding, so an account already keyed by it has lost its binding — revoked by an
         // operator, or never written. Signing in would hand it over on a binding nobody re-proved; a second account cannot exist (the key is unique).
         if (await _userManager.FindByNameAsync(FlowOSUser.TelegramKey(telegramUserId)).ConfigureAwait(false) is { } keyed)
@@ -268,10 +287,13 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
                 .ConfigureAwait(false);
 
             // Activated at once: the person has just typed, in this Telegram chat, the number shown on the screen that asked for the sign-in.
-            var binding = PlatformTelegramBinding.Issue(actorId, PlatformTelegramBinding.NewCode(), now);
-            binding.Activate(telegramUserId, chatId, now);
-            await _bindings.AddAsync(binding, cancellationToken).ConfigureAwait(false);
-            await _bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            if (chatId is { } chat)
+            {
+                var binding = PlatformTelegramBinding.Issue(actorId, PlatformTelegramBinding.NewCode(), now);
+                binding.Activate(telegramUserId, chat, now);
+                await _bindings.AddAsync(binding, cancellationToken).ConfigureAwait(false);
+                await _bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }
         }
         catch (Exception ex)
         {
@@ -283,9 +305,6 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         }
 
         _welcome.QueueStudent(actorId, personsOwnRequest: false);
-        code.Resolve(now);
-        code.MarkAsNewAccountRegistration();
-        await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return TelegramSignInOutcome.Completed;
     }
 

@@ -381,6 +381,14 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "Accounts without a phone (#12166, DEC-432): e-mail and Telegram keys, and the hard gate on any confirmed key. Dark in production until the new births are walked on staging; then the flag goes.");
 
+    /// <summary>«Log In With Telegram» (#12209, DEC-432, D52-X63i): the Telegram door signs in through Telegram's OpenID Connect (Authorization Code + PKCE) instead of typed codes. With the
+    /// flag off the door is the code screens, as before; with it on, `/account/telegram-signin/start` hands the browser to Telegram and `/signin-telegram` finishes the sign-in.</summary>
+    public static readonly ReleaseFlag AccountTelegramOidc = new(
+        name: "Release.Account.TelegramOidc",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "Telegram sign-in without typed codes (#12209): OIDC + PKCE through oauth.telegram.org. Dark in production until walked on staging on both phones; then the code screens retire and the flag goes.");
+
     /// <summary>D52-X66 / DEC-433 (#12216): Pro lifts limits instead of blocking features — a subject without Pro takes online payments, runs a shop and embeds the
     /// widget up to a counted limit. Built as a stack of layers; with the flag off every Pro gate refuses as before.</summary>
     public static readonly ReleaseFlag PlatformProLimits = new(
@@ -396,5 +404,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The metrics by city on /platform/metrics (#7581, DEC-316): spaces, the week's bookings and Pro spaces per city with a floor of 3, and the week's SMS estimate. Dark in production until it is walked on staging; then the flag goes.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, AccountKeyWithoutPhone, PlatformProLimits, PlatformMetricsByCity];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity];
 }

@@ -74,6 +74,7 @@ internal static class TelegramSignInEndpoints
         IPlatformTelegramBindingRepository bindings,
         IPlatformTelegramBotSender telegramSender,
         IReleaseFlagGate releaseFlags,
+        TelegramOidcSignIn oidc,
         SendPhoneVerificationCodeHandler sendHandler,
         IDataProtectionProvider dataProtection,
         ILoggerFactory loggerFactory,
@@ -81,7 +82,17 @@ internal static class TelegramSignInEndpoints
         CancellationToken cancellationToken)
     {
         var bot = options.Value;
-        if (!bot.IsConfigured || !releaseFlags.IsEnabled(ReleaseFlags.AccountTelegramSignIn))
+        if (!releaseFlags.IsEnabled(ReleaseFlags.AccountTelegramSignIn))
+            return Results.Redirect("/account/sign-in?error=telegram_unavailable");
+
+        // #12209 — «Log In With Telegram»: no code, no waiting page, no bot round trip. The return address is remembered the same way, then the browser leaves.
+        if (releaseFlags.IsEnabled(ReleaseFlags.AccountTelegramOidc) && oidc.IsConfigured)
+        {
+            await RememberReturnUrlAsync(ctx, cancellationToken).ConfigureAwait(false);
+            return oidc.Begin(ctx);
+        }
+
+        if (!bot.IsConfigured)
             return Results.Redirect("/account/sign-in?error=telegram_unavailable");
 
         // Two independent secrets. The code is public by design — it is carried in a link the person is
@@ -294,14 +305,21 @@ internal static class TelegramSignInEndpoints
         await codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         ctx.Response.Cookies.Delete(SessionCookie);
+        return await FinishSignInAsync(ctx, signInManager, user, row.IsNewAccountRegistration).ConfigureAwait(false);
+    }
+
+    /// <summary>The end of every Telegram sign-in, whichever door found the account: the cookie, then where the person lands. Shared by the code door and the OIDC door (#12209) so the
+    /// landing cannot differ between them.</summary>
+    internal static async Task<IResult> FinishSignInAsync(HttpContext ctx, SignInManager<FlowOSUser> signInManager, FlowOSUser user, bool isNewAccountRegistration)
+    {
         var back = TakeReturnUrl(ctx);
-        if (row.IsNewAccountRegistration)
+        if (isNewAccountRegistration)
             RegistrationIntentCookie.MarkNewAccount(ctx);
         await signInManager.SignInAsync(user, isPersistent: true).ConfigureAwait(false);
 
         // DEC-432 — an account born by its Telegram id holds a placeholder name, so it goes to the new-account name gate (DEC-121) first, and the page
         // it came for is remembered for after the gate.
-        if (row.IsNewAccountRegistration && user.KeyKind == AccountKeyKind.Telegram)
+        if (isNewAccountRegistration && user.KeyKind == AccountKeyKind.Telegram)
         {
             RegistrationReturnCookie.Remember(ctx, back);
             return Results.Redirect(SignupCompleteEvent.ForNewAccount(ctx, "/settings?active=profile&gate=new-account", RegistrationIntentCookie.Read(ctx)));
@@ -310,7 +328,7 @@ internal static class TelegramSignInEndpoints
         // #7319 — the person chose Telegram from a sheet that has a page to go back to: back they go, new account or not.
         // #11954 — a new account carries the signup_complete marker on whichever screen it lands (the phone door's rule).
         if (back is not null)
-            return Results.Redirect(row.IsNewAccountRegistration
+            return Results.Redirect(isNewAccountRegistration
                 ? SignupCompleteEvent.ForNewAccount(ctx, back, RegistrationIntentCookie.Read(ctx))
                 : back);
 
@@ -320,7 +338,7 @@ internal static class TelegramSignInEndpoints
         //
         // #6673 — a new account's intent is spent here: it routes the first screen through the same allow-list the
         // other channels use; anything else, or nothing, is «Актуальне» as for a returning sign-in.
-        if (!row.IsNewAccountRegistration)
+        if (!isNewAccountRegistration)
             return Results.Redirect(FacetRoutes.Feed);
 
         var intent = RegistrationIntentCookie.Take(ctx);
@@ -333,7 +351,7 @@ internal static class TelegramSignInEndpoints
     // The sign-in door posts no return address; a sheet over a public page does. Same sanitizer as the other
     // half of the door (a protocol-relative `//host` must never become a redirect), and it runs again on the
     // way out: the cookie is the browser's, so what comes back is not what was written until it is checked.
-    private static async Task RememberReturnUrlAsync(HttpContext ctx, CancellationToken cancellationToken)
+    internal static async Task RememberReturnUrlAsync(HttpContext ctx, CancellationToken cancellationToken)
     {
         ctx.Response.Cookies.Delete(ReturnCookie);
         if (!ctx.Request.HasFormContentType)
@@ -354,7 +372,7 @@ internal static class TelegramSignInEndpoints
         });
     }
 
-    private static string? TakeReturnUrl(HttpContext ctx)
+    internal static string? TakeReturnUrl(HttpContext ctx)
     {
         var raw = ctx.Request.Cookies[ReturnCookie];
         ctx.Response.Cookies.Delete(ReturnCookie);

@@ -137,6 +137,55 @@ public sealed class TelegramBirthByIdTests : IClassFixture<TelegramBirthByIdTest
         Assert.Null(await FindByKeyAsync(_fixture.FlagOn, telegramUserId));
     }
 
+    // #12209 — the same birth for a person Telegram vouched for through «Log In With Telegram»: no code to resolve. The chat is written only when bot_access was granted.
+    [Fact]
+    public async Task AnOidcBirth_WithBotAccess_MakesTheKeyedAccount_AndItsBinding()
+    {
+        const long telegramUserId = 880_011;
+
+        var outcome = await BirthByOidcAsync(telegramUserId, chatId: telegramUserId);
+
+        Assert.Equal(TelegramSignInOutcome.Completed, outcome);
+        var user = await FindByKeyAsync(_fixture.FlagOn, telegramUserId);
+        Assert.NotNull(user);
+        Assert.Equal(AccountKeyKind.Telegram, user!.KeyKind);
+        var binding = await _fixture.Inner.Bindings.FindActiveByTelegramUserIdAsync(telegramUserId, CancellationToken.None);
+        Assert.Equal(user.Id, binding?.ActorId.Value);
+    }
+
+    [Fact]
+    public async Task AnOidcBirth_WithoutBotAccess_MakesTheAccount_AndNoBinding()
+    {
+        const long telegramUserId = 880_012;
+
+        var outcome = await BirthByOidcAsync(telegramUserId, chatId: null);
+
+        Assert.Equal(TelegramSignInOutcome.Completed, outcome);
+        Assert.NotNull(await FindByKeyAsync(_fixture.FlagOn, telegramUserId));
+        Assert.Null(await _fixture.Inner.Bindings.FindActiveByTelegramUserIdAsync(telegramUserId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AnOidcBirth_OfAnIdThatIsAlreadyAKey_IsRefused_AndNoSecondAccountIsMade()
+    {
+        const long telegramUserId = 880_013;
+        Assert.Equal(TelegramSignInOutcome.Completed, await BirthByOidcAsync(telegramUserId, chatId: null));
+
+        var again = await BirthByOidcAsync(telegramUserId, chatId: telegramUserId);
+
+        Assert.Equal(TelegramSignInOutcome.Refused, again);
+        using var scope = _fixture.FlagOn.Services.CreateScope();
+        var key = FlowOSUser.TelegramKey(telegramUserId);
+        Assert.Single(scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>().Users, u => u.UserName == key);
+    }
+
+    private async Task<TelegramSignInOutcome> BirthByOidcAsync(long telegramUserId, long? chatId)
+    {
+        using var scope = _fixture.FlagOn.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ITelegramSignInRegistration>()
+            .BirthByOidcAsync(telegramUserId, chatId, CancellationToken.None);
+    }
+
     // The control: the flag off, the identical walk — the bot asks for the contact and no tg- account appears.
     [Fact]
     public async Task WithTheFlagOff_TheBotStillAsksForTheContact_AndBirthsNothing()
