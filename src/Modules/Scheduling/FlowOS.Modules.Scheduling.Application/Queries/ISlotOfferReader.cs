@@ -3,9 +3,9 @@ namespace FlowOS.Modules.Scheduling.Application.Queries;
 
 /// <summary>
 /// What a date belongs to (#12147 layer 15): its series, or itself when it has none, and when that offer was FIRST opened for booking
-/// (null when none of its dates records it).
+/// (null when none of its dates records it). <paramref name="Weekly"/>: its series keeps a weekly rhythm (<see cref="SeriesCadence"/>), never true for a single class.
 /// </summary>
-public sealed record SlotOffer(Guid SlotId, Guid Offer, DateTimeOffset? FirstOpenedAtUtc);
+public sealed record SlotOffer(Guid SlotId, Guid Offer, DateTimeOffset? FirstOpenedAtUtc, bool Weekly = false);
 
 public interface ISlotOfferReader
 {
