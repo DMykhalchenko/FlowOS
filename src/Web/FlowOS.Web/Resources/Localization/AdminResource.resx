@@ -9767,6 +9767,51 @@
   <data name="PlatformMetrics.SourcesNote" xml:space="preserve">
     <value>First touch is where the person came from the first time (referrer and utm, kept until the booking). Sums only, no names; a source with fewer than 3 bookings goes into «Other». Visits and sign-ins by source are not here: the server does not count them.</value>
   </data>
+  <data name="PlatformMetrics.ByCity" xml:space="preserve">
+    <value>By city</value>
+  </data>
+  <data name="PlatformMetrics.ByCityWindow" xml:space="preserve">
+    <value>Active spaces now · bookings over 7 days</value>
+  </data>
+  <data name="PlatformMetrics.ByCityCity" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="PlatformMetrics.ByCitySpaces" xml:space="preserve">
+    <value>Spaces</value>
+  </data>
+  <data name="PlatformMetrics.ByCityBookings" xml:space="preserve">
+    <value>Bookings · week</value>
+  </data>
+  <data name="PlatformMetrics.ByCityPro" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="PlatformMetrics.ByCityOther" xml:space="preserve">
+    <value>Other cities</value>
+  </data>
+  <data name="PlatformMetrics.ByCityEmpty" xml:space="preserve">
+    <value>No city with three spaces yet.</value>
+  </data>
+  <data name="PlatformMetrics.ByCityNote" xml:space="preserve">
+    <value>A city with fewer than 3 spaces is in «Other cities»: one space's numbers would be recognisable. The «Other cities» row itself is shown once it holds at least 3 spaces.</value>
+  </data>
+  <data name="PlatformMetrics.ByCityHow" xml:space="preserve">
+    <value>How we count: a space is an active space whose address matches a catalogue city; bookings are bookings created in the last 7 days in that city's spaces (cancelled ones included: creation is counted); Pro is the spaces where Pro is in force now. Sums only, no space names.</value>
+  </data>
+  <data name="PlatformMetrics.Sms" xml:space="preserve">
+    <value>Sign-in codes · SMS</value>
+  </data>
+  <data name="PlatformMetrics.SmsWindow" xml:space="preserve">
+    <value>over 7 days</value>
+  </data>
+  <data name="PlatformMetrics.SmsCodes" xml:space="preserve">
+    <value>Codes sent</value>
+  </data>
+  <data name="PlatformMetrics.SmsEstimate" xml:space="preserve">
+    <value>Estimated cost</value>
+  </data>
+  <data name="PlatformMetrics.SmsHow" xml:space="preserve">
+    <value>How we count: codes sent over 7 days × the current price of one code ({0} UAH). An estimate, not the operator's invoice.</value>
+  </data>
   <data name="PlatformMetrics.Source.Direct" xml:space="preserve">
     <value>Direct link</value>
   </data>

@@ -9,6 +9,7 @@ using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -22,10 +23,14 @@ namespace FlowOS.Tests.Component;
 public sealed class MetricsPageTests : FlowOSTestContext
 {
     private readonly FakeMetricsAdminClient _client = new();
+    private readonly FakeWeekClient _week = new();
+    private readonly FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate _gate = NSubstitute.Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
 
     public MetricsPageTests()
     {
         Services.AddSingleton<IMetricsAdminClient>(_client);
+        Services.AddSingleton<IPlatformWeekClient>(_week);
+        Services.AddSingleton(_gate);
         Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, admin: true));
     }
 
@@ -54,6 +59,63 @@ public sealed class MetricsPageTests : FlowOSTestContext
         // 3 tenant statuses + 5 subscription statuses + 1 signups row — the funnel's 4 never render.
         Assert.Equal(9, cut.FindAll(".mt-row").Count);
         Assert.Empty(cut.FindAll(".mt-retry")); // Forbidden is not Unknown: no Retry offered for it
+    }
+
+    [Fact]
+    public void WithTheFlagOff_NeitherByCityNorSmsIsFetchedOrDrawn()
+    {
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("mt-row", cut.Markup));
+        Assert.Empty(cut.FindAll("[data-testid=bycity]"));
+        Assert.DoesNotContain("By city", cut.Markup);
+        Assert.Equal(0, _client.ByCityCalls);
+        Assert.Equal(0, _week.SmsCalls);
+    }
+
+    [Fact]
+    public void WithTheFlagOn_TheCityTableDrawsItsRows_AndSaysHowItCounts()
+    {
+        _gate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PlatformMetricsByCity).Returns(true);
+        _client.ByCity = MetricSection<IReadOnlyList<CityMetricsRow>>.Ok(
+            [new CityMetricsRow("kyiv", "Київ", 54, 1860, 24), new CityMetricsRow(null, null, 8, 180, 2)], new DateTimeOffset(2026, 12, 1, 11, 0, 0, TimeSpan.Zero));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=bycity-row]").Count));
+        Assert.Equal("kyiv", cut.FindAll("[data-testid=bycity-row]")[0].GetAttribute("data-city"));
+        Assert.Contains("Київ", cut.Markup);
+        Assert.Contains("Other cities", cut.Find("[data-testid=bycity-row][data-city=other]").TextContent);
+        Assert.Contains("How we count", cut.Find("[data-testid=bycity-how]").TextContent);
+        Assert.Contains("How we count", cut.Find("[data-testid=sms-how]").TextContent);
+    }
+
+    [Fact]
+    public void WithTheFlagOn_AFailedCityReadIsUnknownWithItsOwnRetry_NotAnEmptyTable()
+    {
+        _gate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PlatformMetricsByCity).Returns(true);
+        _client.ByCity = MetricSection<IReadOnlyList<CityMetricsRow>>.Unknown();
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mt-unknown")));
+        Assert.Empty(cut.FindAll("[data-testid=bycity]"));
+        Assert.Empty(cut.FindAll("[data-testid=bycity-empty]"));
+        var before = _client.ByCityCalls;
+        cut.Find(".mt-unknown .mt-retry").Click();
+        Assert.Equal(before + 1, _client.ByCityCalls);
+    }
+
+    [Fact]
+    public void WithTheFlagOn_AnUnknownSmsFigureIsNeverAZero()
+    {
+        _gate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PlatformMetricsByCity).Returns(true);
+        _week.Sms = new OperabilitySection<WeeklySmsFigure>(false, null);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mt-unknown")));
+        Assert.Empty(cut.FindAll("[data-testid=sms-how]"));
     }
 
     [Fact]
@@ -173,8 +235,15 @@ public sealed class MetricsPageTests : FlowOSTestContext
 
         public Task<MetricSection<FirstTouchSources>> GetFirstTouchBookingsAsync(CancellationToken cancellationToken) => Task.FromResult(Sources);
 
-        public Task<MetricSection<IReadOnlyList<CityMetricsRow>>> GetByCityAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(MetricSection<IReadOnlyList<CityMetricsRow>>.Ok([]));
+        public MetricSection<IReadOnlyList<CityMetricsRow>> ByCity { get; set; } = MetricSection<IReadOnlyList<CityMetricsRow>>.Ok([]);
+
+        public int ByCityCalls { get; private set; }
+
+        public Task<MetricSection<IReadOnlyList<CityMetricsRow>>> GetByCityAsync(CancellationToken cancellationToken)
+        {
+            ByCityCalls++;
+            return Task.FromResult(ByCity);
+        }
 
         public int StudioCalls { get; private set; }
         public int SubscriptionCalls { get; private set; }
@@ -199,5 +268,24 @@ public sealed class MetricsPageTests : FlowOSTestContext
             FunnelCalls++;
             return Task.FromResult(Funnel);
         }
+    }
+
+    private sealed class FakeWeekClient : IPlatformWeekClient
+    {
+        public OperabilitySection<WeeklySmsFigure> Sms { get; set; } = new(true, new WeeklySmsFigure(FlowOS.Modules.Platform.Application.PlatformAdmin.SmsSpendEstimate.From(120, 0.8m)));
+
+        public int SmsCalls { get; private set; }
+
+        public Task<OperabilitySection<WeeklySmsFigure>> GetSmsAsync(CancellationToken cancellationToken)
+        {
+            SmsCalls++;
+            return Task.FromResult(Sms);
+        }
+
+        public Task<OperabilitySection<int>> GetActiveSpacesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<OperabilitySection<WeeklyBookings>> GetBookingsAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<OperabilitySection<WeeklyNewAccounts>> GetNewAccountsAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<OperabilitySection<int>> GetTelegramCodesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<OperabilitySection<WeeklyDelivery>> GetDeliveryAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

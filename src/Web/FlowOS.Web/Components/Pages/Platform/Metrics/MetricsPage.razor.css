@@ -247,6 +247,12 @@
 .mt-src-facts dt { color: var(--sumi-2); }
 .mt-src-facts dd { margin: 0; font-weight: 700; color: var(--sumi); }
 
+.mt-city { width: calc(100% - 40px); margin: 6px 20px 0; border-collapse: collapse; font: 400 14px/1.2 var(--sans); color: var(--sumi); }
+.mt-city th, .mt-city td { padding: 11px 0; text-align: left; border-bottom: 1px solid var(--line-row); font-weight: 400; }
+.mt-city thead th { font: 600 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--sumi-3); border-bottom-color: var(--line); }
+.mt-city tbody th { font-weight: 600; }
+.mt-city .mt-city-n { text-align: right; font-family: var(--num); font-variant-numeric: tabular-nums; padding-left: 12px; }
+
 .mt-src-note { margin: 12px 20px 0; font: 400 12px/1.45 var(--sans); color: var(--sumi-3); }
 .mt-src-empty { margin: 8px 20px 0; font: 400 14px/1.4 var(--sans); color: var(--sumi-2); }
 

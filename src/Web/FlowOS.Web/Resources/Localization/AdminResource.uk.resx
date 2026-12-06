@@ -9767,6 +9767,51 @@
   <data name="PlatformMetrics.SourcesNote" xml:space="preserve">
     <value>Перший дотик — звідки людина прийшла вперше (реферер і utm, зберігаються до запису). Лише суми, без імен; джерело з менш ніж 3 записами входить в «Інше». Візитів і входів за джерелом тут немає: сервер їх не рахує.</value>
   </data>
+  <data name="PlatformMetrics.ByCity" xml:space="preserve">
+    <value>За містами</value>
+  </data>
+  <data name="PlatformMetrics.ByCityWindow" xml:space="preserve">
+    <value>Активні простори зараз · записи за 7 днів</value>
+  </data>
+  <data name="PlatformMetrics.ByCityCity" xml:space="preserve">
+    <value>Місто</value>
+  </data>
+  <data name="PlatformMetrics.ByCitySpaces" xml:space="preserve">
+    <value>Простори</value>
+  </data>
+  <data name="PlatformMetrics.ByCityBookings" xml:space="preserve">
+    <value>Записи · тиждень</value>
+  </data>
+  <data name="PlatformMetrics.ByCityPro" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="PlatformMetrics.ByCityOther" xml:space="preserve">
+    <value>Інші міста</value>
+  </data>
+  <data name="PlatformMetrics.ByCityEmpty" xml:space="preserve">
+    <value>Поки жодного міста з трьома просторами.</value>
+  </data>
+  <data name="PlatformMetrics.ByCityNote" xml:space="preserve">
+    <value>Місто з менш ніж 3 просторами — у рядку «Інші міста»: числа одного простору не впізнаються. Сам рядок «Інші міста» показується, коли в ньому не менше 3 просторів.</value>
+  </data>
+  <data name="PlatformMetrics.ByCityHow" xml:space="preserve">
+    <value>Як рахуємо: простір — активний простір, чия адреса збігається з містом каталогу; записи — створені записи за останні 7 днів у просторах міста (зі скасованими: рахується створення); Pro — простори, де Pro діє зараз. Лише суми, без назв просторів.</value>
+  </data>
+  <data name="PlatformMetrics.Sms" xml:space="preserve">
+    <value>Коди входу · SMS</value>
+  </data>
+  <data name="PlatformMetrics.SmsWindow" xml:space="preserve">
+    <value>за 7 днів</value>
+  </data>
+  <data name="PlatformMetrics.SmsCodes" xml:space="preserve">
+    <value>Надіслано кодів</value>
+  </data>
+  <data name="PlatformMetrics.SmsEstimate" xml:space="preserve">
+    <value>Орієнтовна вартість</value>
+  </data>
+  <data name="PlatformMetrics.SmsHow" xml:space="preserve">
+    <value>Як рахуємо: надіслані коди за 7 днів × поточна ціна одного коду ({0} ₴). Це оцінка, не рахунок оператора.</value>
+  </data>
   <data name="PlatformMetrics.Source.Direct" xml:space="preserve">
     <value>Пряме посилання</value>
   </data>
