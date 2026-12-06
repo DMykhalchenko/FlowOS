@@ -167,3 +167,23 @@
     line-height: 1.3;
     color: var(--sumi-3);
 }
+
+/* #12147 layer 20 — «Усі дати ›» under the date (board DetailSeries). */
+.esv-series-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: 600 14px/1.2 var(--sans);
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.esv-series-link:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

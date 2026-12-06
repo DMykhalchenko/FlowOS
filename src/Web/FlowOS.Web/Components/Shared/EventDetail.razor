@@ -64,6 +64,7 @@
 @inject IScheduleAdminClient ScheduleAdmin
 @inject FlowOS.Web.Scheduling.ISpaceAlarmClient SpaceAlarm
 @inject IStringLocalizer<FlowOS.Web.Localization.SharedResource> SharedWords
+@inject FlowOS.Web.Relationships.ISeriesDatesClient SeriesDates
 
 <div class="@(ShortSheetOpen ? "ev-shell ev-shell--short" : "ev-shell")">
     @if (_state == ViewState.Loading)
@@ -86,6 +87,37 @@
     else if (_model is null)
     {
         <p class="ev-msg">@Localizer["Detail.EventNotFound"]</p>
+    }
+    else if (SeriesDatesShown)
+    {
+        @* #12147 layer 20 (boards DetailSeriesDates, DeskDetailSeriesDates; D52-X63q item 7) — the free dates of the series: N rows, then «Ще N» (D52-L0).
+           No «Назад»: the sheet closes by swipe, scrim, Esc or system back (D52-E2). A row opens the sheet of that date. *@
+        <PageTitle>@_model.Title</PageTitle>
+        <section class="ev-sdates" aria-label="@Localizer["Detail.SeriesAllDates"]">
+            <h2 class="ev-sdates-title">@Localizer["Detail.SeriesAllDates"]</h2>
+            <p class="ev-sdates-sub">@_model.Title</p>
+            <p class="ev-sdates-hint">@Localizer["Detail.SeriesDatesHint"]</p>
+            <div class="ev-sdates-list">
+                @foreach (var row in _seriesAllShown ? _seriesDates : _seriesDates.Take(SeriesDatesFirst))
+                {
+                    <a class="ev-sdate" href="@($"/me/event/{row.SlotId}")" data-testid="ev-series-date">
+                        <span class="ev-sdate-when">
+                            <span class="ev-sdate-day">@StudioTime.ToDisplay(row.StartUtc).ToString("ddd, d MMMM", System.Globalization.CultureInfo.CurrentUICulture)</span>
+                            <span class="ev-sdate-time">@StudioTime.ToDisplay(row.StartUtc).ToString("HH:mm")–@StudioTime.ToDisplay(row.EndUtc).ToString("HH:mm")</span>
+                        </span>
+                        <span class="ev-sdate-free">@(row.FreePlaces is { } free ? string.Format(Localizer["Detail.SeriesFree"].Value, free) : Localizer["Detail.SeriesPlaces"].Value)</span>
+                        <FlowIcon Name="chevron-right" Size="16" />
+                    </a>
+                }
+                @if (!_seriesAllShown && _seriesDates.Count > SeriesDatesFirst)
+                {
+                    <button type="button" class="ev-sdate ev-sdate--more" name="series-more" @onclick="() => _seriesAllShown = true">
+                        <span class="ev-sdate-more">@string.Format(Localizer["Detail.SeriesMore"].Value, _seriesDates.Count - SeriesDatesFirst)</span>
+                        <FlowIcon Name="chevron-right" Size="16" />
+                    </button>
+                }
+            </div>
+        </section>
     }
     else if (SubstitutionStepShown)
     {
@@ -220,7 +252,9 @@
                           GateLine="@(AsPage ? StudentGateLine : null)"
                           Notice="@_notice"
                           PayChoice="@PayChoice()"
-                          AttendanceChoice="@AttendanceChoice()" />
+                          AttendanceChoice="@AttendanceChoice()"
+                          SeriesLinkLabel="@(SeriesLinkShown ? Localizer["Detail.SeriesAllDates"].Value : null)"
+                          OnSeriesDates="OpenSeriesDates" />
     }
     else
     {
@@ -1814,6 +1848,23 @@
     private bool _ownerYouLead;
     // D52-D1 (#10828): from 1024 px the host's «Замінити» is a step of the class's own sheet — see the branch of the view chain that draws it. Below that the sheet over the class stays, as the phone boards
     // (Subst) draw it: the browser is asked once, when the entry is pressed.
+    // #12147 layer 20 — the dates of this class's series with a place left (the class's own included), read for a viewer who holds no booking.
+    // Behind Release.Relationships.Seek like the rest of the «Шукаю» path.
+    private const int SeriesDatesFirst = 5;
+    private IReadOnlyList<FlowOS.Web.Relationships.SeriesDateRow> _seriesDates = [];
+    private bool _seriesDatesOpen;
+    private bool _seriesAllShown;
+
+    private bool SeriesLinkShown => _step == Step.None && _myBookingId is null && !_ownsThisClass && _seriesDates.Count > 1;
+
+    private bool SeriesDatesShown => _seriesDatesOpen && _seriesDates.Count > 1 && _model is not null;
+
+    private void OpenSeriesDates()
+    {
+        _seriesAllShown = false;
+        _seriesDatesOpen = true;
+    }
+
     private bool SubstitutionStepShown => _substitutionOpen && _substitutionStep && _canReplaceLeader && _actor is not null && _model is { TenantId: not null };
 
     private bool OwnerRole => _ownerRoster is not null;
@@ -2978,6 +3029,13 @@ else if (payOptions.Length == 1)
                 _alarmAddress = alarmAddress;
             }
 
+            var seriesDates = model is not null && bookingId is null
+                && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek)
+                    ? await SeriesDates.GetAsync(SlotId, CancellationToken.None)
+                    : [];
+            if (gen != _gen) return;
+            _seriesDates = seriesDates;
+            _seriesDatesOpen = false;
             _followedIsTeacher = followedIsTeacher;
             _ownerRoster = null;
             _model = model;
