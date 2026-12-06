@@ -43,15 +43,16 @@ public sealed class OnlinePaymentQuota
     public async Task<OnlinePaymentQuotaReading> ReadAsync(ConnectionOwner payee, CancellationToken cancellationToken)
     {
         var (from, to) = MonthOf(_clock.GetUtcNow(), _zone.Zone);
+        var resetsOn = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(to, _zone.Zone).DateTime);
         var limit = payee.Kind == ConnectionOwnerKind.Studio
             ? await _quota.LimitAsync(new TenantId(payee.Id), QuotaKind.OnlinePaymentsPerMonth, cancellationToken).ConfigureAwait(false)
             : await _quota.LimitAsync(new PlatformActorId(payee.Id), QuotaKind.OnlinePaymentsPerMonth, cancellationToken).ConfigureAwait(false);
 
         if (limit is null)
-            return new OnlinePaymentQuotaReading(null, 0, to);
+            return new OnlinePaymentQuotaReading(null, 0, to, resetsOn);
 
         var used = await _payments.CountOnlineTakenByPayeeInWindowAsync(payee, from, to, cancellationToken).ConfigureAwait(false);
-        return new OnlinePaymentQuotaReading(limit, used, to);
+        return new OnlinePaymentQuotaReading(limit, used, to, resetsOn);
     }
 
     // An online attempt already made on the order: a charge on monobank or LiqPay, whatever became of it. That is what «started» means in DEC-433

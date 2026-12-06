@@ -53,6 +53,20 @@ Two zones, in this order, and the order is the product's own pricing line:
    subject is not on Pro. The accordion's label **replaces** the group heading — a heading under an accordion
    label of the same words is the repeated label §5b rule 1 forbids.
 
+   **With `Release.Platform.ProLimits` on (D52-X66, D52-X66a, #12216 layer 2c; boards `PayProvidersLimit`,
+   `PayProvidersLimit80`, `PayProvidersLimitReached`)** connecting an online provider is free, so the lock and the
+   one-way-door warning are gone and every online provider can be connected. Pro lifts a limit, it does not open a
+   rail. For a subject without Pro:
+   - the accordion's aside reads the month's online payments, «N з 20 цього місяця · без Pro»;
+   - from 80 % of the limit, one amber card «Використано N з 20 онлайн-оплат цього місяця» with a bar, what happens
+     after the limit and until which day, «Спробувати Pro безкоштовно» and «Тариф ›»;
+   - at the limit, the card «Ліміт онлайн-оплат цього місяця вичерпано» says until which day students pay on site;
+     «Спробувати Pro безкоштовно» is its filled key.
+
+   Both keys of both cards lead to the plan page (`UpgradeHref`): the trial starts only by the choice made there
+   (D52-X66b item 1). A subject with Pro sees no counter and no card. The day is the first of the next month in the
+   owner's zone (`OnlinePaymentQuotaReading.ResetsOn`).
+
 **§5b applied.** The small-text blocks go: the receipt-email intro, the online-rails intro and the per-provider
 «connect intro» paragraphs (`BillingEmailIntro`, `OnlineIntro`, `ConnectIntro*`) are removed — the control is its
 own explanation (rule 2). Not removed, on purpose: `ProLockedDisconnectFinal`. It is not a help caption — it is

@@ -517,6 +517,90 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
             Assert.Single(locks);
             Assert.All(locks, a => Assert.Equal("/admin/settings/billing/plans", a.GetAttribute("href")));
             Assert.Equal(2, cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-PrivatBankTerminal']").Count);
+            // With the limits flag off there is no counter: the lock is the free plan's only word here.
+            Assert.Empty(cut.FindAll("[data-testid=online-quota]"));
+        });
+    }
+
+    // D52-X66a (#12216, board PayProvidersLimit) — with Release.Platform.ProLimits on, connecting is free, so a studio without Pro meets the
+    // connect fields and no lock; beside «Онлайн» it reads the month's online payments against the limit, and below 80 % there is no card.
+    [Fact]
+    public void LimitsOn_FreeTenant_ConnectsWithoutALock_AndReadsTheCounter_NoCardBelowEighty()
+    {
+        var client = new FakePaymentProviderConnectionsClient([]) { IsPro = false, Quota = new(20, 12, default, new DateOnly(2027, 1, 1)) };
+        var cut = RenderWith(client, tenant: new TenantId(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("12 of 20 this month · without Pro", cut.Find("[data-testid=online-quota]").TextContent);
+            Assert.NotEmpty(cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-LiqPay']"));
+            Assert.Empty(cut.FindAll("section.ps-grp a.asr"));
+            Assert.Empty(cut.FindAll("[data-testid=online-quota-card]"));
+        });
+    }
+
+    // D52-X66a (board PayProvidersLimit80) — from 80 % one amber card; both its keys lead to «Тариф», where alone the trial starts (D52-X66b item 1).
+    [Fact]
+    public void LimitsOn_AtEightyPercent_OneNearCard_ThatLeadsToThePlanPage()
+    {
+        var client = new FakePaymentProviderConnectionsClient([]) { IsPro = false, Quota = new(20, 16, default, new DateOnly(2027, 1, 1)) };
+        var cut = RenderWith(client, tenant: new TenantId(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() =>
+        {
+            var card = cut.Find("[data-testid=online-quota-card]");
+            Assert.Contains("ps-quota-card--near", card.ClassName);
+            Assert.Equal("16 of 20 online payments used this month", card.QuerySelector(".ps-quota-title")!.TextContent);
+            Assert.StartsWith("After 20, until ", card.QuerySelector(".ps-quota-detail")!.TextContent);
+            var keys = card.QuerySelectorAll("a");
+            Assert.Equal(2, keys.Length);
+            Assert.All(keys, a => Assert.Equal("/admin/settings/billing/plans", a.GetAttribute("href")));
+            Assert.Equal("16", card.QuerySelector("progress")!.GetAttribute("value"));
+        });
+    }
+
+    // D52-X66a (board PayProvidersLimitReached) — at the limit the card says so and names the day it resets, in the owner's words.
+    [Fact]
+    public void LimitsOn_AtTheLimit_TheReachedCard_NamesTheDayItResets()
+    {
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        var beforeFormat = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("uk");
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("uk");
+        try
+        {
+            var client = new FakePaymentProviderConnectionsClient([]) { IsPro = false, Quota = new(20, 20, default, new DateOnly(2027, 1, 1)) };
+            var cut = RenderWith(client, tenant: new TenantId(Guid.NewGuid()));
+
+            cut.WaitForAssertion(() =>
+            {
+                Assert.Equal("20 з 20 цього місяця · без Pro", cut.Find("[data-testid=online-quota]").TextContent);
+                var card = cut.Find("[data-testid=online-quota-card]");
+                Assert.Contains("ps-quota-card--reached", card.ClassName);
+                Assert.Equal("Ліміт онлайн-оплат цього місяця вичерпано", card.QuerySelector(".ps-quota-title")!.TextContent);
+                Assert.Equal("До 1 січня учні платять на місці — готівкою чи терміналом. З Pro — без ліміту.", card.QuerySelector(".ps-quota-detail")!.TextContent);
+                Assert.Equal("Спробувати Pro безкоштовно", card.QuerySelector(".ps-quota-try")!.TextContent);
+            });
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = before;
+            System.Globalization.CultureInfo.CurrentCulture = beforeFormat;
+        }
+    }
+
+    // A payee with Pro has no limit: no counter and no card, and the rails are open as they always were for Pro.
+    [Fact]
+    public void LimitsOn_ProTenant_NoCounter_NoCard()
+    {
+        var client = new FakePaymentProviderConnectionsClient([]) { IsPro = true, Quota = new(null, 0, default, new DateOnly(2027, 1, 1)) };
+        var cut = RenderWith(client, tenant: new TenantId(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".ps-grp .lf input.lf-input[name^='connect-LiqPay']"));
+            Assert.Empty(cut.FindAll("[data-testid=online-quota]"));
+            Assert.Empty(cut.FindAll("[data-testid=online-quota-card]"));
         });
     }
 
@@ -729,6 +813,12 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         // #4337 — Pro by default so every pre-existing test still exercises the connect controls; the
         // locked-state tests opt out explicitly.
         public bool IsPro { get; set; } = true;
+
+        // D52-X66 (#12216) — null is Release.Platform.ProLimits off, the default every earlier test was written against.
+        public FlowOS.Modules.Payments.Application.Quotas.OnlinePaymentQuotaReading? Quota { get; set; }
+
+        public Task<FlowOS.Modules.Payments.Application.Quotas.OnlinePaymentQuotaReading?> GetOnlinePaymentQuotaAsync(PaymentsSubject subject, CancellationToken cancellationToken)
+            => Task.FromResult(Quota);
 
         public PaymentsSubject? LastSubject { get; private set; }
 

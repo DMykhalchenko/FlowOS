@@ -829,6 +829,27 @@
   <data name="PaymentsSettings.OnlineHeading" xml:space="preserve">
     <value>Онлайн-оплати</value>
   </data>
+  <data name="PaymentsSettings.QuotaCounter" xml:space="preserve">
+    <value>{0} з {1} цього місяця · без Pro</value>
+  </data>
+  <data name="PaymentsSettings.QuotaNearTitle" xml:space="preserve">
+    <value>Використано {0} з {1} онлайн-оплат цього місяця</value>
+  </data>
+  <data name="PaymentsSettings.QuotaNearDetail" xml:space="preserve">
+    <value>Після {0} — до {1} учні платитимуть на місці. Початі оплати завершаться.</value>
+  </data>
+  <data name="PaymentsSettings.QuotaReachedTitle" xml:space="preserve">
+    <value>Ліміт онлайн-оплат цього місяця вичерпано</value>
+  </data>
+  <data name="PaymentsSettings.QuotaReachedDetail" xml:space="preserve">
+    <value>До {0} учні платять на місці — готівкою чи терміналом. З Pro — без ліміту.</value>
+  </data>
+  <data name="PaymentsSettings.QuotaTryPro" xml:space="preserve">
+    <value>Спробувати Pro безкоштовно</value>
+  </data>
+  <data name="PaymentsSettings.QuotaTariff" xml:space="preserve">
+    <value>Тариф ›</value>
+  </data>
   <data name="PaymentsSettings.ProLockedTitle" xml:space="preserve">
     <value>Розблокувати Pro</value>
   </data>

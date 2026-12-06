@@ -20,6 +20,7 @@
    would have made it three. The decision belongs to the RAIL (`PaymentProviderRail.IsOnline`), so it
    is taken once, and the providers are what sits behind it. *@
 
+@using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Modules.Payments.Application.Registry
@@ -172,7 +173,7 @@ else if (_actorId != Guid.Empty)
                     </div>
                 }
 
-                @if (!_isPro && provider.IsOnline())
+                @if (!CanConnectOnline && provider.IsOnline())
                 {
                     @* #4337 — a connection made while Pro keeps working after a downgrade, and Від'єднати stays
                        enabled (a studio must never be trapped in a provider). But on Free it is a ONE-WAY door:
@@ -228,9 +229,38 @@ else if (_actorId != Guid.Empty)
     @* #7064 — the paid zone is a FlowAccordion, default OPEN: a free studio must still meet the one place that
        says online payment exists. The accordion label stands in for the group heading (§5b rule 1). *@
     <FlowAccordion Label="@Shared["PaymentsSettings.OnlineHeading"]" @bind-Expanded="_onlineOpen">
+        <HeaderAside>
+            @* D52-X66a (#12216, boards PayProvidersLimit*) — the month's online payments against the limit, beside «Онлайн»; only for a payee with
+               a limit (Release.Platform.ProLimits on, no Pro). *@
+            @if (_quota is { Limit: { } quotaLimit } counted)
+            {
+                <span class="ps-quota" data-testid="online-quota">@string.Format(CultureInfo.CurrentCulture, Shared["PaymentsSettings.QuotaCounter"].Value, counted.Used, quotaLimit)</span>
+            }
+        </HeaderAside>
+        <ChildContent>
     <section class="ps-grp" aria-label="@Shared["PaymentsSettings.OnlineHeading"]">
 
-        @foreach (var provider in _providers.Where(p => p.IsOnline() && (_isPro || IsConnected(p))))
+        @* D52-X66a / X66b — one card from 80 % of the limit, another at it. Both lead to «Тариф»: only «Спробувати Pro» there starts the trial. *@
+        @if (_quota is { Limit: { } cardLimit } reading && (reading.IsNear || reading.IsReached))
+        {
+            var reached = reading.IsReached;
+            var resetsOn = reading.ResetsOn.ToString("d MMMM", CultureInfo.CurrentCulture);
+            <div class="ps-quota-card @(reached ? "ps-quota-card--reached" : "ps-quota-card--near")" role="status" data-testid="online-quota-card">
+                <div class="ps-quota-title">@(reached
+                    ? Shared["PaymentsSettings.QuotaReachedTitle"].Value
+                    : string.Format(CultureInfo.CurrentCulture, Shared["PaymentsSettings.QuotaNearTitle"].Value, reading.Used, cardLimit))</div>
+                <progress class="ps-quota-bar" aria-hidden="true" max="@cardLimit" value="@Math.Min(reading.Used, cardLimit)"></progress>
+                <div class="ps-quota-detail">@(reached
+                    ? string.Format(CultureInfo.CurrentCulture, Shared["PaymentsSettings.QuotaReachedDetail"].Value, resetsOn)
+                    : string.Format(CultureInfo.CurrentCulture, Shared["PaymentsSettings.QuotaNearDetail"].Value, cardLimit, resetsOn))</div>
+                <div class="ps-quota-keys">
+                    <a class="ps-quota-try" href="@UpgradeHref">@Shared["PaymentsSettings.QuotaTryPro"]</a>
+                    <a class="ps-quota-tariff" href="@UpgradeHref">@Shared["PaymentsSettings.QuotaTariff"]</a>
+                </div>
+            </div>
+        }
+
+        @foreach (var provider in _providers.Where(p => p.IsOnline() && (CanConnectOnline || IsConnected(p))))
         {
             var row = _rows[provider];
             <div class="ps-sub">
@@ -299,7 +329,7 @@ else if (_actorId != Guid.Empty)
                     </div>
                 }
 
-                @if (!_isPro && provider.IsOnline())
+                @if (!CanConnectOnline && provider.IsOnline())
                 {
                     @* #4337 — a connection made while Pro keeps working after a downgrade, and Від'єднати stays
                        enabled (a studio must never be trapped in a provider). But on Free it is a ONE-WAY door:
@@ -341,7 +371,7 @@ else if (_actorId != Guid.Empty)
             </div>
         }
 
-        @if (!_isPro && _providers.Any(p => p.IsOnline() && !IsConnected(p)))
+        @if (!CanConnectOnline && _providers.Any(p => p.IsOnline() && !IsConnected(p)))
         {
             @* #4337 — the capability stays VISIBLE (this group's heading and intro are above), its
                connect action is locked behind Pro. One AssistRow on the shared row-law
@@ -356,6 +386,7 @@ else if (_actorId != Guid.Empty)
                        Href="@UpgradeHref" />
         }
     </section>
+        </ChildContent>
     </FlowAccordion>
 }
 }
@@ -393,6 +424,12 @@ else if (_actorId != Guid.Empty)
     // safe side of an unknown.
     private bool _isPro;
     private Guid _actorId;
+
+    // D52-X66 / DEC-433 (#12216) — null while Release.Platform.ProLimits is off. With it on, connecting an online provider is free (the limit is
+    // counted where money is taken), so the rails are not locked; a reading with no Limit is a payee with Pro.
+    private FlowOS.Modules.Payments.Application.Quotas.OnlinePaymentQuotaReading? _quota;
+
+    private bool CanConnectOnline => _isPro || _quota is not null;
 
     // #4545 — ONE subject now answers both "who may take money" and "whose credentials are these".
     // Until DEC-095 this governed only the entitlement while every credential read and write went to
@@ -446,6 +483,7 @@ else if (_actorId != Guid.Empty)
         }
 
         _isPro = await PaymentsClient.IsProAsync(Subject, CancellationToken.None);
+        _quota = await PaymentsClient.GetOnlinePaymentQuotaAsync(Subject, CancellationToken.None);
 
         var connections = await PaymentsClient.GetConnectionsAsync(Subject, CancellationToken.None);
         foreach (var connection in connections)

@@ -320,6 +320,8 @@ public sealed class OnlinePaymentQuotaTests
         var februaryStarts = new DateTimeOffset(2027, 1, 31, 22, 0, 0, TimeSpan.Zero);
         await s.Counted.Received(1).CountOnlineTakenByPayeeInWindowAsync(Studio, januaryStarts, februaryStarts, Arg.Any<CancellationToken>());
         Assert.Equal(februaryStarts, reading.MonthEnds);
+        // The day the host is told is the LOCAL one: 1 February in Kyiv, although the instant is still 31 January in UTC.
+        Assert.Equal(new DateOnly(2027, 2, 1), reading.ResetsOn);
     }
 
     // A month that holds the clock change (Kyiv springs forward on the last Sunday of March) still starts where March began and ends where April begins.
