@@ -10201,4 +10201,19 @@
   <data name="Seek.SeeOthers" xml:space="preserve">
     <value>Що шукають інші</value>
   </data>
+  <data name="Detail.SeriesAllDates" xml:space="preserve">
+    <value>Усі дати</value>
+  </data>
+  <data name="Detail.SeriesDatesHint" xml:space="preserve">
+    <value>Дати, на які ще є вільні місця.</value>
+  </data>
+  <data name="Detail.SeriesFree" xml:space="preserve">
+    <value>{0} вільно</value>
+  </data>
+  <data name="Detail.SeriesPlaces" xml:space="preserve">
+    <value>є місця</value>
+  </data>
+  <data name="Detail.SeriesMore" xml:space="preserve">
+    <value>Ще {0}</value>
+  </data>
 </root>

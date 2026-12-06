@@ -98,7 +98,8 @@ public sealed class GetPublicOpenSlotsHandler
                     s.EventType.ToString(),
                     s.Format.ToString(),
                     s.BookingOpenedAtUtc,
-                    s.IsConfidential);
+                    s.IsConfidential,
+                    s.RecurrenceGroupId);
             })
             .ToList();
     }
@@ -132,4 +133,6 @@ public sealed record PublicSlotDto(
     // The moment the class was first opened for booking (ScheduleSlot.BookingOpenedAtUtc) — a stored fact, null for a class opened before the field existed. The sitemap's lastmod for a schedule page.
     DateTimeOffset? BookingOpenedAtUtc = null,
     // #7673 — the leader's switch: the catalogue draws one bit for it, never a count (D52-X10 Q3).
-    bool Confidential = false);
+    bool Confidential = false,
+    // #12147 layer 20 — the series this date belongs to (null for a single class), so «Усі дати ›» can list the others.
+    Guid? RecurrenceGroupId = null);

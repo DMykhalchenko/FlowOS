@@ -544,6 +544,8 @@ builder.Services.AddScoped<FlowOS.Web.Relationships.ISeekFormClient, FlowOS.Web.
 builder.Services.AddScoped<FlowOS.Web.Relationships.IPublicDemandClient, FlowOS.Web.Relationships.PublicDemandClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.SeekMatchSweep>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IMySeekRequestsClient, FlowOS.Web.Relationships.MySeekRequestsClient>();
+// #12147 layer 20 — «Усі дати ›» of a class of a series (boards DetailSeries, DetailSeriesDates).
+builder.Services.AddScoped<FlowOS.Web.Relationships.ISeriesDatesClient, FlowOS.Web.Relationships.SeriesDatesClient>();
 // D52-V2a (#9982) — the teacher's own visibility checklist and their new bookings by first source.
 builder.Services.AddScoped<FlowOS.Web.Practitioner.ITeacherVisibilityClient, FlowOS.Web.Practitioner.TeacherVisibilityClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IStudentProfileChecklistClient, FlowOS.Web.Profile.StudentProfileChecklistClient>();

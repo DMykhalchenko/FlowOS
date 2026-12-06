@@ -10198,4 +10198,19 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Seek.SeeOthers" xml:space="preserve">
     <value>What others are looking for</value>
   </data>
+  <data name="Detail.SeriesAllDates" xml:space="preserve">
+    <value>All dates</value>
+  </data>
+  <data name="Detail.SeriesDatesHint" xml:space="preserve">
+    <value>Dates that still have free places.</value>
+  </data>
+  <data name="Detail.SeriesFree" xml:space="preserve">
+    <value>{0} free</value>
+  </data>
+  <data name="Detail.SeriesPlaces" xml:space="preserve">
+    <value>places free</value>
+  </data>
+  <data name="Detail.SeriesMore" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
 </root>

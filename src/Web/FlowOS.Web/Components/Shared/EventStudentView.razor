@@ -33,6 +33,14 @@
 
     <h2 class="esv-title" data-testid="esv-title">@Title</h2>
     <p class="esv-when" data-testid="esv-when">@WhenLine</p>
+    @if (!string.IsNullOrEmpty(SeriesLinkLabel))
+    {
+        @* #12147 layer 20 (board DetailSeries, D52-X63q item 7) — «Усі дати ›» under the date of a class that belongs to a series. *@
+        <button type="button" class="esv-series-link" name="series-dates" data-testid="esv-series-link" @onclick="OnSeriesDates">
+            <span>@SeriesLinkLabel</span>
+            <FlowIcon Name="chevron-right" Size="14" />
+        </button>
+    }
 
     @* A hybrid class asks how the student attends (D17-O7); nothing is drawn for any other class. *@
     @AttendanceChoice
@@ -210,6 +218,10 @@
     [Parameter] public string? ContactLine { get; set; }
     [Parameter] public string ContactChangeLabel { get; set; } = string.Empty;
     [Parameter] public EventCallback OnContactChange { get; set; }
+
+    // #12147 layer 20 — the label of «Усі дати ›» (null for a class with no other free date) and what it opens.
+    [Parameter] public string? SeriesLinkLabel { get; set; }
+    [Parameter] public EventCallback OnSeriesDates { get; set; }
     [Parameter] public bool ContactPhoneAsk { get; set; }
     [Parameter] public string ContactPhoneLabel { get; set; } = string.Empty;
     [Parameter] public string? ContactPhoneHint { get; set; }
