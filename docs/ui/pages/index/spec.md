@@ -1429,7 +1429,7 @@ line) — so «raised» was already false and nothing moved vertically.
 | W20-07…09 | The phone: first screen, «Викладачам», «Можливості» as one column. |
 | W20-10 | `/pricing` — see DEC-309 and the pricing spec. |
 
-**Hazard list additions (DEC-308).** In addition to the list above, the copy may **not** say: that the alarm rule, a shelter, a generator, Starlink or a shower are shown before a booking (not built — «незабаром»); «поруч» or a map for a student; that the shop sells (until #5950); online card payment without «з Pro»; a weekly limit as a fact of the product (not enforced yet); «дані не продаємо» until the privacy policy says so; an open code or a public repository; a replacement of a leader, conversations, an overview with demand, access roles and an import of students as shipped.
+**Hazard list additions (DEC-308) — re-derived against `main` @ 72073ea63 (2026-12-06, #7566); superseded by *Hazard list — #11809*, which is the list to read.** Clause by clause: the alarm rule, a shelter, a generator, Starlink and a shower before a booking are **shipped** (the class sheet's conditions strip, #7776; tool 9 lifts «незабаром» with `Release.Integrations.AirAlarmSource`) and are no longer forbidden — only a claim that every space has them is; the shop selling stays held (tool 13 is `Soon`); «з Pro» and a weekly limit are carried into #11809 with the flag condition below; «дані не продаємо» is **allowed** (the privacy policy has said it since #3540, owner ruling D52-X60); an open code or a public repository stays held (#11809); a replacement of a leader, conversations, an overview with demand, access roles and an import of students are **shipped** (tools 14, 17, 18 are not dashed; `ReplaceLeaderCommand`).
 
 ## «Зроблено для України» + «Довіра» (LandingTrust, #7688 layer 2/4)
 
@@ -1569,6 +1569,7 @@ Replaces the lists above. The copy may **not** say:
 - that a student can order in the shop
 - that Instagram, Facebook or the Google Business Profile can be connected, until their approvals are recorded
 - that money or a visit always returns by itself: a visit is not used, a card refund goes through the provider, cash does not return itself
-- online payment or the booking widget without «з Pro»
+- online payment or the booking widget without «з Pro» while `Release.Platform.ProLimits` is off in production; with it on the reverse holds (they are free up to a limit, D52-X66, and the lines read their `.Limits` twin, #12216)
+- a limit of the free plan, or a number from `/pricing`, as a fact of the product while `Release.Platform.ProLimits` is off in production (not enforced)
 - that a freed place is taken or held for the next person: it is offered
 - a student-facing map, «поруч» as a search, ratings, a trust score, an «admin panel» or a «dashboard»
