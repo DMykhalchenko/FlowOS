@@ -1,0 +1,166 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Шукаємо викладача» (D52-X63c, boards SeekTeacherSheet / DeskDemandSeekTeacher, #12156) — the host's request for a teacher of one discipline nobody in the space leads: «Напрям» (fixed), «Коли»
+   (days + part of the day, no minute), «Формат», «Як працюватимемо» (no money terms) and «Учні · необовʼязково». One dock key publishes it; from 768 px the key is the panel's foot. The request is shown with
+   the space's name and is valid for 30 days. *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Relationships.Domain.Aggregates
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Relationships
+@implements IDisposable
+@inject ISpaceTeacherSeekClient Client
+@inject ShellDockState Dock
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<SeekTeacherSheet> Logger
+
+<FlowSheet Label="@Localizer["TeacherSeek.Title"].Value" OnClose="OnClose" CssClass="sts">
+    <div class="sts-body">
+        <h2 class="sts-title">@Localizer["TeacherSeek.Title"]</h2>
+        <p class="sts-lead">@Localizer["TeacherSeek.Lead"]</p>
+
+        <div class="sts-fact">
+            <span class="sts-label">@Localizer["TeacherSeek.Discipline"]</span>
+            <span class="sts-value" data-testid="seek-teacher-discipline">@DisciplineLabel</span>
+        </div>
+
+        <div class="sts-block" role="group" aria-labelledby="sts-when">
+            <span id="sts-when" class="sts-label">@Localizer["TeacherSeek.When"]</span>
+            <WhenChips Days="_days" DaysChanged="@(v => _days = v)" Parts="_parts" PartsChanged="@(v => _parts = v)" />
+        </div>
+
+        <div class="sts-label sts-label--gap" id="sts-format">@Localizer["TeacherSeek.Format"]</div>
+        <div class="sts-cells" role="radiogroup" aria-labelledby="sts-format">
+            @foreach (var format in Formats)
+            {
+                <button type="button" role="radio" class="sts-cell" aria-checked="@(_format == format ? "true" : "false")" name="seek-teacher-format"
+                        @onclick="() => _format = format">@Localizer[$"TeacherSeek.Format.{format}"]</button>
+            }
+        </div>
+
+        <div class="sts-label sts-label--gap" id="sts-arrangement">@Localizer["TeacherSeek.Arrangement"]</div>
+        <div class="sts-options" role="radiogroup" aria-labelledby="sts-arrangement">
+            @foreach (var arrangement in Arrangements)
+            {
+                <button type="button" role="radio" class="sts-option" aria-checked="@(_arrangement == arrangement ? "true" : "false")" name="seek-teacher-arrangement"
+                        @onclick="() => _arrangement = arrangement">@Localizer[$"TeacherSeek.Arrangement.{arrangement}"]</button>
+            }
+        </div>
+
+        <label class="sts-label sts-label--gap" for="sts-demand">@Localizer["TeacherSeek.Demand"]</label>
+        <input id="sts-demand" class="sts-input" type="text" inputmode="numeric" autocomplete="off" maxlength="5" name="seek-teacher-demand"
+               aria-describedby="sts-demand-hint" value="@_demand" @onchange="OnDemandChanged" />
+        <span id="sts-demand-hint" class="sts-hint">@Localizer["TeacherSeek.DemandHint"]</span>
+
+        <p class="sts-visible">@Localizer["TeacherSeek.Visible"]</p>
+
+        @if (_error is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+        }
+    </div>
+    <FlowPanelActions />
+</FlowSheet>
+
+@code {
+    private static readonly SessionFormat[] Formats = [SessionFormat.Group, SessionFormat.Individual, SessionFormat.Online];
+    private static readonly TeacherSeekArrangement[] Arrangements = [TeacherSeekArrangement.InSchedule, TeacherSeekArrangement.HallRent, TeacherSeekArrangement.Discuss];
+
+    /// <summary>The catalogue key of the discipline nobody in the space leads.</summary>
+    [Parameter, EditorRequired] public string Discipline { get; set; } = string.Empty;
+
+    /// <summary>The discipline as the host reads it.</summary>
+    [Parameter] public string? DisciplineLabel { get; set; }
+
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter, EditorRequired] public TenantId Space { get; set; }
+
+    /// <summary>How many people want the discipline, if the host's «Попит» says so: the optional count starts there.</summary>
+    [Parameter] public int? People { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [Parameter] public EventCallback OnPublished { get; set; }
+
+    private SeekDays _days;
+    private PartsOfDay _parts;
+    private SessionFormat _format = SessionFormat.Group;
+    private TeacherSeekArrangement _arrangement = TeacherSeekArrangement.InSchedule;
+    private string _demand = string.Empty;
+    private bool _busy;
+    private string? _error;
+    private int _dockToken;
+    private bool? _dockEnabled;
+
+    private bool CanPublish => _days != SeekDays.None && _parts != PartsOfDay.None && TryReadDemand(out _);
+
+    protected override void OnInitialized() => _demand = People is > 0 ? People.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
+
+    private void OnDemandChanged(ChangeEventArgs e) => _demand = (e.Value as string ?? string.Empty).Trim();
+
+    private bool TryReadDemand(out int? count)
+    {
+        count = null;
+        if (_demand.Length == 0)
+            return true;
+        if (!int.TryParse(_demand, NumberStyles.None, CultureInfo.InvariantCulture, out var value) || value is < 1 or > TeacherSeekRequest.MaxDemandCount)
+            return false;
+        count = value;
+        return true;
+    }
+
+    private async Task PublishAsync()
+    {
+        if (_busy || !CanPublish)
+            return;
+
+        TryReadDemand(out var count);
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Client.PublishAsync(Actor, Space, Discipline, new SeekWhen(_days, _parts, Time: null), _format, _arrangement, count, CancellationToken.None);
+            await OnPublished.InvokeAsync();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _error = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Publishing a request for a teacher of {Discipline} failed", Discipline);
+            _error = Localizer["TeacherSeek.PublishFailed"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // The publish key is on the dock while the sheet is up; kept in step after every render, because what enables it (days, parts, the count) changes inside the body.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var wanted = !_busy && CanPublish;
+        if (wanted == _dockEnabled)
+            return;
+        _dockEnabled = wanted;
+
+        var keys = new List<DockKey> { new(Localizer["TeacherSeek.Publish"].Value, string.Empty, EventCallback.Factory.Create(this, PublishAsync), DockKeyKind.Primary, Enabled: wanted) };
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
+    public void Dispose()
+    {
+        if (_dockToken == 0)
+            return;
+        Dock.Exit(_dockToken);
+        _dockToken = 0;
+    }
+}

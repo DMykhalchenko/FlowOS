@@ -132,6 +132,17 @@
     color: var(--take-ink);
     text-decoration: none;
 }
+button.dem-pill { cursor: pointer; }
+
+/* D52-X63c, board LeadersSeek: while a request for the discipline is open the row says so instead of carrying a key. */
+.dem-open {
+    flex: none;
+    max-width: 45%;
+    font-size: 12px;
+    line-height: 1.3;
+    text-align: right;
+    color: var(--sumi-3);
+}
 .dem-pill::after { content: ""; position: absolute; inset: -5px 0; }
 
 .dem-main:focus-visible,
