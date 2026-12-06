@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -22,12 +23,14 @@ public sealed record PublishTeacherSeekRequestCommand(
 
 public sealed class PublishTeacherSeekRequestHandler
 {
+    private readonly ISpaceAuthority _authority;
     private readonly ITeacherSeekRepository _requests;
     private readonly IDisciplineTaxonomyReader _taxonomy;
     private readonly TimeProvider _clock;
 
-    public PublishTeacherSeekRequestHandler(ITeacherSeekRepository requests, IDisciplineTaxonomyReader taxonomy, TimeProvider clock)
+    public PublishTeacherSeekRequestHandler(ISpaceAuthority authority, ITeacherSeekRepository requests, IDisciplineTaxonomyReader taxonomy, TimeProvider clock)
     {
+        _authority = authority;
         _requests = requests;
         _taxonomy = taxonomy;
         _clock = clock;
@@ -35,6 +38,8 @@ public sealed class PublishTeacherSeekRequestHandler
 
     public async Task<TeacherSeekRequestId> HandleAsync(PublishTeacherSeekRequestCommand command, CancellationToken cancellationToken)
     {
+        await TeacherSeekAuthority.EnsureAsync(_authority, command.PublishedBy, command.TenantId, cancellationToken).ConfigureAwait(false);
+
         var key = command.Discipline?.Trim();
         var entry = _taxonomy.GetAll().FirstOrDefault(e => string.Equals(e.Name, key, StringComparison.OrdinalIgnoreCase))
             ?? throw new InvalidOperationException(DomainErrorCodes.Relationships.InterestDisciplineUnknown);

@@ -20,6 +20,9 @@ public interface ITeacherSeekRepository
     // partial unique index is the other half. A request past its expiry that the sweep has not reached yet still counts as open here.
     Task<TeacherSeekRequest?> FindOpenAsync(TenantId tenantId, string discipline, CancellationToken cancellationToken);
 
+    // The space's own Open requests that still answer (not yet past their expiry), newest first, read-only. One per discipline at most.
+    Task<IReadOnlyList<TeacherSeekRequest>> GetOpenOfSpaceAsync(TenantId tenantId, DateTimeOffset now, CancellationToken cancellationToken);
+
     Task<TeacherSeekResponse?> FindResponseAsync(TeacherSeekRequestId requestId, PlatformActorId teacher, CancellationToken cancellationToken);
 
     Task AddAsync(TeacherSeekRequest request, CancellationToken cancellationToken);

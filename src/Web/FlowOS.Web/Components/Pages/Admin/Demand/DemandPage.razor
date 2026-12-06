@@ -7,12 +7,18 @@
 @using FlowOS.Web.Relationships
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Scheduling
+@using FlowOS.BuildingBlocks.Application.Releases
 @inject ISpaceDemandClient DemandClient
 @inject StudioTime StudioTime
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
 @inject ShellSpaceNameState SpaceName
+@inject ISpaceTeacherSeekClient SeekClient
+@inject IStudioInstructorClient Leaders
+@inject IReleaseFlagGate ReleaseGate
+@inject ShellNotices Notices
+@inject ILogger<DemandPage> Logger
 
 <PageTitle>@Localizer["Demand.PageTitle"] — FlowOS</PageTitle>
 
@@ -60,11 +66,17 @@
         <Detail>
             @if (Selected is { } selected)
             {
-                <DemandGroupPanel Group="selected" OnClose="ClearSelection" />
+                <DemandGroupPanel Group="selected" OnClose="ClearSelection" SeekState="SeekStateOf(selected)" SeekUntil="OpenUntil(selected)" OnSeek="() => OpenSeek(selected)" />
             }
         </Detail>
     </FlowMasterDetail>
 </div>
+
+@if (_seekFor is { } seeking && _actor is { } seekActor && _space is { } seekSpace)
+{
+    <SeekTeacherSheet Discipline="@seeking.Title" DisciplineLabel="@seeking.Title" Actor="seekActor" Space="seekSpace" People="seeking.People"
+                      OnClose="CloseSeek" OnPublished="SeekPublishedAsync" />
+}
 
 @code {
     [CascadingParameter]
@@ -75,6 +87,11 @@
     private string? _error;
     private string? _selectedId;
     private string? _spaceName;
+    private PlatformActorId? _actor;
+    private TenantId? _space;
+    private HashSet<string>? _led;
+    private IReadOnlyList<TeacherSeekRequestDto> _open = [];
+    private DemandGroup? _seekFor;
 
     private DemandGroup? Selected => _groups.FirstOrDefault(g => g.Id == _selectedId);
 
@@ -89,6 +106,9 @@
             _loading = false;
             return;
         }
+
+        _actor = actor;
+        _space = new TenantId(space);
 
         // The plate above the title is a courtesy: a space whose name cannot be read still shows its demand.
         try
@@ -105,6 +125,7 @@
             var demand = await DemandClient.GetAsync(actor.Value, new TenantId(space), StudioTime.Id, CancellationToken.None);
             _groups = DemandGroup.From(demand);
             _selectedId = _groups.FirstOrDefault()?.Id;
+            await LoadSeekAsync();
         }
         catch (InvalidOperationException ex) when (ex.Message == "relationships.space_demand_forbidden")
         {
@@ -118,6 +139,52 @@
         {
             _loading = false;
         }
+    }
+
+    // D52-X63c: «Шукати викладача» replaces «Створити» on a discipline nobody leads. Behind the flag only; a space whose leaders cannot be read offers nothing, because a discipline
+    // wrongly called unled would put a request in front of teachers the space already has.
+    private bool SeekOn => ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeekTeacher);
+
+    private async Task LoadSeekAsync()
+    {
+        _led = null;
+        _open = [];
+        if (!SeekOn || _actor is not { } actor || _space is not { } space)
+            return;
+
+        try
+        {
+            var leaders = await Leaders.GetLeadersAsync(space, CancellationToken.None);
+            _led = new HashSet<string>(leaders.SelectMany(l => l.Disciplines), StringComparer.OrdinalIgnoreCase);
+            _open = await SeekClient.GetOpenAsync(actor, space, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Reading the leaders and open requests for a teacher failed");
+            _led = null;
+        }
+    }
+
+    private bool IsUnled(DemandGroup group) => group.Kind == DemandGroupKind.Discipline && _led is not null && !_led.Contains(group.Title);
+
+    private TeacherSeekRequestDto? OpenRequest(DemandGroup group) =>
+        _open.FirstOrDefault(r => string.Equals(r.Discipline, group.Title, StringComparison.OrdinalIgnoreCase));
+
+    private string? OpenUntil(DemandGroup group) =>
+        OpenRequest(group) is { } open ? StudioTime.ToDisplay(open.ExpiresAtUtc).ToString("d MMM", System.Globalization.CultureInfo.CurrentCulture) : null;
+
+    private SeekKeyState SeekStateOf(DemandGroup group) =>
+        !IsUnled(group) ? SeekKeyState.None : OpenRequest(group) is not null ? SeekKeyState.Open : SeekKeyState.Offer;
+
+    private void OpenSeek(DemandGroup group) => _seekFor = group;
+
+    private void CloseSeek() => _seekFor = null;
+
+    private async Task SeekPublishedAsync()
+    {
+        _seekFor = null;
+        Notices.ShowToast(Localizer["TeacherSeek.Published"].Value);
+        await LoadSeekAsync();
     }
 
     private void Choose(string id) => _selectedId = id;
@@ -146,7 +213,18 @@
                             </span>
                             <span class="dem-count@(kind == DemandGroupKind.Discipline ? " dem-count--interest" : null)">@PeopleText(group.People)</span>
                         </button>
-                        <a class="dem-pill" href="@group.CreateHref" name="demand-create" data-testid="demand-create">@Localizer["Demand.Create"]</a>
+                        @switch (SeekStateOf(group))
+                        {
+                            case SeekKeyState.Offer:
+                                <button type="button" class="dem-pill" name="demand-seek-teacher" data-testid="demand-seek-teacher" @onclick="() => OpenSeek(group)">@Localizer["TeacherSeek.Key"]</button>
+                                break;
+                            case SeekKeyState.Open:
+                                <span class="dem-open" data-testid="demand-seek-open">@string.Format(Localizer["TeacherSeek.Open"].Value, OpenUntil(group))</span>
+                                break;
+                            default:
+                                <a class="dem-pill" href="@group.CreateHref" name="demand-create" data-testid="demand-create">@Localizer["Demand.Create"]</a>
+                                break;
+                        }
                     </li>
                 }
             </ul>

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Application.Commands;
+using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -23,12 +25,14 @@ public sealed class TeacherSeekHandlersTests
     private readonly PlatformActorId _teacher = PlatformActorId.New();
     private DateTimeOffset _now = Now;
 
+    private ISpaceAuthority Authority => new FakeSpaceAuthority(_host);
+
     private TimeProvider Clock => new FixedClock(() => _now);
 
     private PublishTeacherSeekRequestCommand Publish(string discipline = "Vinyasa", TenantId? space = null) =>
         new(space ?? _space, _host, discipline, Evenings, SessionFormat.Group, TeacherSeekArrangement.InSchedule, 5);
 
-    private PublishTeacherSeekRequestHandler Publisher() => new(_repo, new FakeDisciplineTaxonomyReader(), Clock);
+    private PublishTeacherSeekRequestHandler Publisher() => new(Authority, _repo, new FakeDisciplineTaxonomyReader(), Clock);
 
     private async Task<TeacherSeekRequestId> PublishedAsync(string discipline = "Vinyasa") =>
         await Publisher().HandleAsync(Publish(discipline), default);
@@ -74,7 +78,7 @@ public sealed class TeacherSeekHandlersTests
     public async Task Publish_AllowsTheDisciplineAgain_AfterTheFirstWasWithdrawn()
     {
         var first = await PublishedAsync();
-        await new WithdrawTeacherSeekRequestHandler(_repo, Clock).HandleAsync(new WithdrawTeacherSeekRequestCommand(_space, first), default);
+        await new WithdrawTeacherSeekRequestHandler(Authority, _repo, Clock).HandleAsync(new WithdrawTeacherSeekRequestCommand(_host, _space, first), default);
 
         var second = await PublishedAsync();
 
@@ -95,12 +99,78 @@ public sealed class TeacherSeekHandlersTests
     }
 
     [Fact]
+    public async Task Publish_ByANonAdministrator_IsForbidden()
+    {
+        var refusal = await RefusalAsync(() =>
+            new PublishTeacherSeekRequestHandler(new FakeSpaceAuthority(), _repo, new FakeDisciplineTaxonomyReader(), Clock).HandleAsync(Publish(), default));
+
+        Assert.Equal(DomainErrorCodes.Relationships.TeacherSeekForbidden, refusal);
+        Assert.Empty(_repo.Requests);
+    }
+
+    [Fact]
+    public async Task Renew_MovesTheExpiryTo30DaysFromNow_AndANonAdministratorCannot()
+    {
+        var id = await PublishedAsync();
+        _now = Now.AddDays(10);
+
+        await new RenewTeacherSeekRequestHandler(Authority, _repo, Clock).HandleAsync(new RenewTeacherSeekRequestCommand(_host, _space, id), default);
+
+        Assert.Equal(Now.AddDays(40), _repo.Requests.Single().ExpiresAtUtc);
+        var refusal = await RefusalAsync(() =>
+            new RenewTeacherSeekRequestHandler(new FakeSpaceAuthority(), _repo, Clock).HandleAsync(new RenewTeacherSeekRequestCommand(_teacher, _space, id), default));
+        Assert.Equal(DomainErrorCodes.Relationships.TeacherSeekForbidden, refusal);
+    }
+
+    [Fact]
+    public async Task Change_ReplacesTheTerms_ButNotTheDisciplineOrTheExpiry()
+    {
+        var id = await PublishedAsync();
+        _now = Now.AddDays(5);
+
+        await new ChangeTeacherSeekRequestHandler(Authority, _repo, Clock).HandleAsync(
+            new ChangeTeacherSeekRequestCommand(_host, _space, id, Evenings, SessionFormat.Online, TeacherSeekArrangement.HallRent, null), default);
+
+        var request = _repo.Requests.Single();
+        Assert.Equal(TeacherSeekArrangement.HallRent, request.Arrangement);
+        Assert.Equal("Vinyasa", request.Discipline);
+        Assert.Equal(Now.AddDays(30), request.ExpiresAtUtc);
+    }
+
+    [Fact]
+    public async Task Change_OfAWithdrawnRequest_IsRefused()
+    {
+        var id = await PublishedAsync();
+        await new WithdrawTeacherSeekRequestHandler(Authority, _repo, Clock).HandleAsync(new WithdrawTeacherSeekRequestCommand(_host, _space, id), default);
+
+        var refusal = await RefusalAsync(() => new ChangeTeacherSeekRequestHandler(Authority, _repo, Clock).HandleAsync(
+            new ChangeTeacherSeekRequestCommand(_host, _space, id, Evenings, SessionFormat.Group, TeacherSeekArrangement.Discuss, null), default));
+
+        Assert.Equal(DomainErrorCodes.Relationships.TeacherSeekNotOpen, refusal);
+    }
+
+    [Fact]
+    public async Task OpenRequestsOfASpace_ListsOnlyItsOpenOnes_AndOnlyToAnAdministrator()
+    {
+        await PublishedAsync();
+        await PublishedAsync("Pilates");
+        await Publisher().HandleAsync(Publish("Pilates", TenantId.New()), default);
+
+        var list = await new GetOpenTeacherSeekRequestsForSpaceHandler(Authority, _repo, Clock)
+            .HandleAsync(new GetOpenTeacherSeekRequestsForSpaceQuery(_host, _space), default);
+
+        Assert.Equal(2, list.Count);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new GetOpenTeacherSeekRequestsForSpaceHandler(new FakeSpaceAuthority(), _repo, Clock)
+            .HandleAsync(new GetOpenTeacherSeekRequestsForSpaceQuery(_teacher, _space), default));
+    }
+
+    [Fact]
     public async Task Withdraw_OfAnotherSpacesRequest_IsNotFound()
     {
         var id = await PublishedAsync();
 
         var refusal = await RefusalAsync(() =>
-            new WithdrawTeacherSeekRequestHandler(_repo, Clock).HandleAsync(new WithdrawTeacherSeekRequestCommand(TenantId.New(), id), default));
+            new WithdrawTeacherSeekRequestHandler(Authority, _repo, Clock).HandleAsync(new WithdrawTeacherSeekRequestCommand(_host, TenantId.New(), id), default));
 
         Assert.Equal(DomainErrorCodes.Relationships.TeacherSeekNotFound, refusal);
         Assert.Equal(TeacherSeekRequestStatus.Open, _repo.Requests.Single().Status);
@@ -134,7 +204,7 @@ public sealed class TeacherSeekHandlersTests
     public async Task Respond_OfAClosedRequest_IsRefused()
     {
         var id = await PublishedAsync();
-        await new WithdrawTeacherSeekRequestHandler(_repo, Clock).HandleAsync(new WithdrawTeacherSeekRequestCommand(_space, id), default);
+        await new WithdrawTeacherSeekRequestHandler(Authority, _repo, Clock).HandleAsync(new WithdrawTeacherSeekRequestCommand(_host, _space, id), default);
 
         Assert.Equal(DomainErrorCodes.Relationships.TeacherSeekNotOpen, await RefusalAsync(() =>
             new RespondToTeacherSeekRequestHandler(_repo, Clock).HandleAsync(new RespondToTeacherSeekRequestCommand(id, _teacher), default)));

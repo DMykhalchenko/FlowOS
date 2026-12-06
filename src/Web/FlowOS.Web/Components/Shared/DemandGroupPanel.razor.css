@@ -63,4 +63,12 @@
 .dgp-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* Board DeskDemand: the one main key stands in the middle of the foot. */
+.dgp-open {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: center;
+    color: var(--sumi-2);
+}
+
 .dgp-foot ::deep .ar { justify-content: center; }

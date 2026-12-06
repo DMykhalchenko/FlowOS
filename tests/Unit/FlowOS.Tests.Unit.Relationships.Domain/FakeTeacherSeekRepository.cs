@@ -31,6 +31,10 @@ internal sealed class FakeTeacherSeekRepository : ITeacherSeekRepository
         => Task.FromResult(_requests.FirstOrDefault(r =>
             r.TenantId == tenantId && r.Discipline == discipline && r.Status == TeacherSeekRequestStatus.Open));
 
+    public Task<IReadOnlyList<TeacherSeekRequest>> GetOpenOfSpaceAsync(TenantId tenantId, DateTimeOffset now, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<TeacherSeekRequest>>(
+            [.. _requests.Where(r => r.TenantId == tenantId && r.IsOpenAt(now)).OrderByDescending(r => r.PublishedAtUtc)]);
+
     public Task<TeacherSeekResponse?> FindResponseAsync(TeacherSeekRequestId requestId, PlatformActorId teacher, CancellationToken cancellationToken)
         => Task.FromResult(_responses.FirstOrDefault(r => r.RequestId == requestId && r.TeacherId == teacher));
 
