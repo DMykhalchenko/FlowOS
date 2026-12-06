@@ -532,6 +532,9 @@
   <data name="Activate.Roles.Pricing" xml:space="preserve">
     <value>FlowOS is always free for students. Teachers and spaces use it free within limits, and Pro lifts the limits and opens online payment.</value>
   </data>
+  <data name="Activate.Roles.Pricing.Limits" xml:space="preserve">
+    <value>FlowOS is always free for students. Teachers and spaces use it free within limits, and Pro lifts the limits.</value>
+  </data>
   <data name="Activate.TitleAnon" xml:space="preserve">
     <value>Welcome</value>
   </data>
@@ -4123,6 +4126,9 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Activate.Pitch.Pricing" xml:space="preserve">
     <value>The service is free for teachers within limits; Pro lifts the limits and opens online payment.</value>
+  </data>
+  <data name="Activate.Pitch.Pricing.Limits" xml:space="preserve">
+    <value>The service is free for teachers within limits; Pro lifts the limits.</value>
   </data>
   <data name="Activate.Pitch.Phone" xml:space="preserve">
     <value>A student's phone is visible only when they open it themselves.</value>

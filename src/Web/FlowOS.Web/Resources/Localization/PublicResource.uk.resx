@@ -612,6 +612,9 @@
   <data name="Home.FaqA5" xml:space="preserve">
     <value>Учням — завжди безкоштовно. Викладачам і просторам — безкоштовно з лімітами; Pro знімає ліміти й відкриває онлайн-оплату.</value>
   </data>
+  <data name="Home.FaqA5.Limits" xml:space="preserve">
+    <value>Учням — завжди безкоштовно. Викладачам і просторам — безкоштовно з лімітами; Pro знімає ліміти.</value>
+  </data>
   <data name="Home.FaqQ6" xml:space="preserve">
     <value>Яка роль Довіри в інструменті?</value>
   </data>
@@ -6890,6 +6893,9 @@
   <data name="Home.Trust3Text" xml:space="preserve">
     <value>на місці — готівка й термінал; онлайн — monobank і LiqPay з Pro</value>
   </data>
+  <data name="Home.Trust3Text.Limits" xml:space="preserve">
+    <value>на місці — готівка й термінал; онлайн — monobank і LiqPay</value>
+  </data>
   <data name="Home.Trust4Name" xml:space="preserve">
     <value>Українською</value>
   </data>
@@ -7022,6 +7028,9 @@
   <data name="Home.TeacherBlock6Text" xml:space="preserve">
     <value>Учні записуються самі, а оплачують на місці або онлайн (з Pro). Коли місць немає, вони стають у чергу, і наступний у черзі отримує пропозицію взяти звільнене місце. На місці оплату можна прийняти через QR monobank чи готівкою.</value>
   </data>
+  <data name="Home.TeacherBlock6Text.Limits" xml:space="preserve">
+    <value>Учні записуються самі, а оплачують на місці або онлайн. Коли місць немає, вони стають у чергу, і наступний у черзі отримує пропозицію взяти звільнене місце. На місці оплату можна прийняти через QR monobank чи готівкою.</value>
+  </data>
   <data name="Home.TeacherBlock7Title" xml:space="preserve">
     <value>Власні заняття</value>
   </data>
@@ -7064,6 +7073,9 @@
   <data name="Home.SpaceBlock4Text" xml:space="preserve">
     <value>Приймайте оплату на місці через QR monobank, термінал чи готівкою. Онлайн-оплата через monobank і LiqPay доступна з Pro. FlowOS бере фіксовану підписку, а не відсоток з доходу.</value>
   </data>
+  <data name="Home.SpaceBlock4Text.Limits" xml:space="preserve">
+    <value>Приймайте оплату на місці через QR monobank, термінал чи готівкою. Онлайн-оплата через monobank і LiqPay теж доступна. FlowOS бере фіксовану підписку, а не відсоток з доходу.</value>
+  </data>
   <data name="Home.SpaceBlock5Title" xml:space="preserve">
     <value>Ведучі й інструктори</value>
   </data>
@@ -7076,8 +7088,14 @@
   <data name="Home.SpaceBlock6Text" xml:space="preserve">
     <value>Простір отримує власну сторінку в каталозі міста й району, яку знаходить Google, а запис можна вбудувати у ваш сайт (з Pro).</value>
   </data>
+  <data name="Home.SpaceBlock6Text.Limits" xml:space="preserve">
+    <value>Простір отримує власну сторінку в каталозі міста й району, яку знаходить Google, а запис можна вбудувати у ваш сайт.</value>
+  </data>
   <data name="Home.SpaceBlock6TextBefore" xml:space="preserve">
     <value>Простір отримує власну сторінку, а запис можна вбудувати у ваш сайт (з Pro).</value>
+  </data>
+  <data name="Home.SpaceBlock6TextBefore.Limits" xml:space="preserve">
+    <value>Простір отримує власну сторінку, а запис можна вбудувати у ваш сайт.</value>
   </data>
   <data name="Home.SpaceMockTitle" xml:space="preserve">
     <value>Зал «Світло»</value>
@@ -7268,6 +7286,9 @@
   <data name="Home.Tool2Text" xml:space="preserve">
     <value>на місці й онлайн (з Pro); абонементи з областю дії</value>
   </data>
+  <data name="Home.Tool2Text.Limits" xml:space="preserve">
+    <value>на місці й онлайн; абонементи з областю дії</value>
+  </data>
   <data name="Home.Tool3Name" xml:space="preserve">
     <value>Учні й звʼязки</value>
   </data>
@@ -7322,8 +7343,14 @@
   <data name="Home.Tool10Text" xml:space="preserve">
     <value>/s і /p у каталозі міста й району; запис на вашому сайті (з Pro)</value>
   </data>
+  <data name="Home.Tool10Text.Limits" xml:space="preserve">
+    <value>/s і /p у каталозі міста й району; запис на вашому сайті</value>
+  </data>
   <data name="Home.Tool10TextBefore" xml:space="preserve">
     <value>/s простору, /p викладача, запис на вашому сайті (з Pro)</value>
+  </data>
+  <data name="Home.Tool10TextBefore.Limits" xml:space="preserve">
+    <value>/s простору, /p викладача, запис на вашому сайті</value>
   </data>
   <data name="Home.Tool11Name" xml:space="preserve">
     <value>Плани навчання</value>

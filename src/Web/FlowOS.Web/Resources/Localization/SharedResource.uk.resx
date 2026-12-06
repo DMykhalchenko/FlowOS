@@ -532,6 +532,9 @@
   <data name="Activate.Roles.Pricing" xml:space="preserve">
     <value>Для учнів FlowOS завжди безкоштовний. Викладачі й простори користуються ним безкоштовно з лімітами, а Pro знімає ліміти й відкриває онлайн-оплату.</value>
   </data>
+  <data name="Activate.Roles.Pricing.Limits" xml:space="preserve">
+    <value>Для учнів FlowOS завжди безкоштовний. Викладачі й простори користуються ним безкоштовно з лімітами, а Pro знімає ліміти.</value>
+  </data>
   <data name="Activate.TitleAnon" xml:space="preserve">
     <value>Вітаємо</value>
   </data>
@@ -4096,6 +4099,9 @@ Email: {Email}
   </data>
   <data name="Activate.Pitch.Pricing" xml:space="preserve">
     <value>Викладачам сервіс безкоштовний з лімітами, а Pro знімає ліміти й відкриває онлайн-оплату.</value>
+  </data>
+  <data name="Activate.Pitch.Pricing.Limits" xml:space="preserve">
+    <value>Викладачам сервіс безкоштовний з лімітами, а Pro знімає ліміти.</value>
   </data>
   <data name="Activate.Pitch.Phone" xml:space="preserve">
     <value>Телефон учня видно лише тоді, коли він сам його відкрив.</value>

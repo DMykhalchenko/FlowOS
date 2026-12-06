@@ -1,5 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Pricing
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
@@ -25,7 +26,7 @@
                 <li class="lt-tool @(soon ? "lt-tool--soon" : null) @(position > LandingToolCatalogue.PhoneVisible ? "lt-tool--wide-only" : null)">
                     <span class="lt-glyph"><FlowIcon Name="@tool.Icon" Size="28" Decorative="true" /></span>
                     <span class="lt-name">@Localizer[$"Home.Tool{tool.Number}Name"]</span>
-                    <span class="lt-text">@Localizer[text]</span>
+                    <span class="lt-text">@ProLimitsCopy.Text(Localizer, ReleaseGate, text)</span>
                     @if (soon)
                     {
                         <span class="lt-soon">@Localizer["Home.RoleSoon"]</span>

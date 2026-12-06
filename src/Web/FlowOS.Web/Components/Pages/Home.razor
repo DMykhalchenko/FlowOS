@@ -4,6 +4,7 @@
 @attribute [AllowAnonymous]
 @using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Pricing
 @using FlowOS.Web.SEO
 @inject NavigationManager Navigation
 @inject IReleaseFlagGate ReleaseGate
@@ -258,7 +259,7 @@
                 </details>
                 <details class="lp-faq-item">
                     <summary>@Localizer["Home.FaqQ5"]</summary>
-                    <p class="lp-faq-a">@Localizer["Home.FaqA5"]</p>
+                    <p class="lp-faq-a">@ProLimitsCopy.Text(Localizer, ReleaseGate, "Home.FaqA5")</p>
                 </details>
                 <details class="lp-faq-item">
                     <summary>@Localizer["Home.FaqQ6"]</summary>
@@ -310,7 +311,7 @@
     private IReadOnlyList<LandingRoleBlock> Blocks(string role, string[] icons, int? soon, int? textBefore) =>
         [.. icons.Select((icon, i) => new LandingRoleBlock(
             Localizer[$"Home.{role}Block{i + 1}Title"],
-            Localizer[textBefore == i + 1 ? $"Home.{role}Block{i + 1}TextBefore" : $"Home.{role}Block{i + 1}Text"],
+            ProLimitsCopy.Text(Localizer, ReleaseGate, textBefore == i + 1 ? $"Home.{role}Block{i + 1}TextBefore" : $"Home.{role}Block{i + 1}Text"),
             icon, soon == i + 1))];
 
     // #5096 — one resx key holds the whole list, '|'-separated, rather than one key per item. The
