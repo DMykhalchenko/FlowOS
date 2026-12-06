@@ -1,0 +1,163 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Простір Дихання шукає викладача» (D52-X63c, board SpaceSeekTeacherSheet, #12156) — the sheet the row «Звукотерапія · Простір Дихання шукає · Переглянути» of «Потребує дії» opens: the space by name and place,
+   «Напрям», «Коли», «Як працюватимемо» and «Попит» (the count the host gave, if any). «Відгукнутися» records the answer; «Не цікаво» puts the row away. Both are the sheet's dock keys (D52-K20). The request is the
+   item's subject; the client answers only a teacher the request reaches (the discipline of their profile, their city), so an id taken from elsewhere reads as gone. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Relationships
+@implements IDisposable
+@inject ITeacherSeekInboxClient Client
+@inject ShellDockState Dock
+@inject IStringLocalizer<AdminResource> Admin
+@inject IStringLocalizer<PublicResource> Public
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<TeacherSeekSheet> Logger
+
+<FlowSheet Label="@Admin["TeacherSeek.Offer.Label"].Value" OnClose="OnClose" CssClass="tss">
+    @if (_loading)
+    {
+        <p role="status">@Shared["Common.Loading"]</p>
+    }
+    else if (_offer is null)
+    {
+        <p role="status" data-testid="teacher-seek-gone">@Admin["TeacherSeek.Offer.Gone"]</p>
+    }
+    else
+    {
+        <div class="tss-body">
+            <h2 class="tss-title" data-testid="teacher-seek-title">@string.Format(Admin["TeacherSeek.Offer.Title"].Value, _offer.SpaceName)</h2>
+            @if (_offer.Area is { Length: > 0 })
+            {
+                <p class="tss-lead" data-testid="teacher-seek-area">@_offer.Area</p>
+            }
+
+            <div class="tss-fact">
+                <span class="tss-label">@Admin["TeacherSeek.Discipline"]</span>
+                <span class="tss-value" data-testid="teacher-seek-discipline">@_offer.Discipline · @Admin[$"TeacherSeek.Format.{_offer.Format}"].Value.ToLower(System.Globalization.CultureInfo.CurrentCulture)</span>
+            </div>
+            <div class="tss-fact">
+                <span class="tss-label">@Admin["TeacherSeek.When"]</span>
+                <span class="tss-value" data-testid="teacher-seek-when">@TeacherSeekTerms.When(_offer.When, Public)</span>
+            </div>
+            <div class="tss-fact">
+                <span class="tss-label">@Admin["TeacherSeek.Arrangement"]</span>
+                <span class="tss-value" data-testid="teacher-seek-arrangement">@Admin[$"TeacherSeek.Arrangement.{_offer.Arrangement}"].Value.ToLower(System.Globalization.CultureInfo.CurrentCulture)</span>
+            </div>
+            @if (_offer.DemandCount is { } people)
+            {
+                <div class="tss-fact">
+                    <span class="tss-label">@Admin["TeacherSeek.Offer.Demand"]</span>
+                    <span class="tss-value" data-testid="teacher-seek-demand">@ProfileMetaFormatter.Plural(Admin, "TeacherSeek.Offer.Demand", people)</span>
+                </div>
+            }
+
+            <p class="tss-note">@Admin["TeacherSeek.Offer.Note"]</p>
+
+            @if (_error is not null)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+            }
+        </div>
+        <FlowPanelActions />
+    }
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter, EditorRequired] public Guid RequestId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [Parameter] public EventCallback OnAnswered { get; set; }
+
+    private TeacherSeekOfferDto? _offer;
+    private bool _loading = true;
+    private bool _busy;
+    private string? _error;
+    private Guid _loadedId;
+    private int _dockToken;
+    private bool? _dockEnabled;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (RequestId == _loadedId)
+            return;
+
+        _loadedId = RequestId;
+        _loading = true;
+        try
+        {
+            _offer = await Client.GetAsync(Actor, RequestId, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Reading the request for a teacher {Request} failed", RequestId);
+            _offer = null;
+        }
+
+        _loading = false;
+    }
+
+    private Task RespondAsync() => AnswerAsync(() => Client.RespondAsync(Actor, RequestId, CancellationToken.None));
+
+    private Task DismissAsync() => AnswerAsync(() => Client.DismissAsync(Actor, RequestId, CancellationToken.None));
+
+    private async Task AnswerAsync(Func<Task> act)
+    {
+        if (_busy || _offer is null)
+            return;
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await act();
+            await OnAnswered.InvokeAsync();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _error = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Answering the request for a teacher {Request} failed", RequestId);
+            _error = Admin["TeacherSeek.Offer.Failed"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // The two keys are on the dock while the sheet shows a request; they are kept in step after every render, because a busy answer disables them.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var wanted = _offer is not null && !_busy;
+        if (_offer is null && _dockToken == 0)
+            return;
+        if (wanted == _dockEnabled)
+            return;
+        _dockEnabled = wanted;
+
+        var keys = new List<DockKey>
+        {
+            new(Admin["TeacherSeek.Offer.Respond"].Value, string.Empty, EventCallback.Factory.Create(this, RespondAsync), DockKeyKind.Primary, Enabled: wanted),
+            new(Admin["TeacherSeek.Offer.Dismiss"].Value, string.Empty, EventCallback.Factory.Create(this, DismissAsync), DockKeyKind.Default, Enabled: wanted),
+        };
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
+    public void Dispose()
+    {
+        if (_dockToken == 0)
+            return;
+        Dock.Exit(_dockToken);
+        _dockToken = 0;
+    }
+}

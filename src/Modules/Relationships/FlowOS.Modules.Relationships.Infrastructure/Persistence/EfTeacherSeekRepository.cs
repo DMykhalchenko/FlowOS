@@ -59,6 +59,15 @@ public sealed class EfTeacherSeekRepository : ITeacherSeekRepository
         return Task.CompletedTask;
     }
 
+    public async Task<IReadOnlyList<TeacherSeekRequest>> GetOpenAtAsync(DateTimeOffset now, CancellationToken cancellationToken)
+        => await _db.TeacherSeekRequests
+            .AsNoTracking()
+            .Where(r => r.Status == TeacherSeekRequestStatus.Open && r.ExpiresAtUtc > now)
+            .OrderBy(r => r.PublishedAtUtc)
+            .ThenBy(r => r.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task<IReadOnlyList<TeacherSeekRequest>> GetOpenDueAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
         => await _db.TeacherSeekRequests
             .Where(r => r.Status == TeacherSeekRequestStatus.Open && r.ExpiresAtUtc <= now)

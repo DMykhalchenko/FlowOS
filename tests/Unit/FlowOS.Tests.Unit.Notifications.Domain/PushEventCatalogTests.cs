@@ -153,6 +153,17 @@ public sealed class PushSettingsCatalogTests
         Assert.Equal(["learn.reminder", "learn.changes", "learn.cancellation", "learn.payment", "learn.seekMatch"], ids);
     }
 
+    // Board NotifTypesSpaceSeek (D52-X63d): «Запити просторів» is the first row of «Я веду».
+    [Fact]
+    public void TheSpaceSeekRow_IsFirstInTheLeadGroup_AndHoldsItsOwnKey()
+    {
+        var lead = PushSettingsCatalog.Rows.Where(r => r.Group == PushSettingsGroup.Lead).ToList();
+
+        Assert.Equal("lead.spaceSeek", lead[0].Id);
+        Assert.Equal([PushSettingsCatalog.SpaceSeekKey], lead[0].TemplateKeys);
+        Assert.True(PushEventCatalog.IsPushed(PushSettingsCatalog.SpaceSeekKey));
+    }
+
     [Fact]
     public void TheLeadersReminder_IsItsOwnKey_ApartFromTheStudents()
     {

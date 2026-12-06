@@ -13,4 +13,6 @@ public enum PushEventType
     StudentPayment = 7,
     // D52-X63r (#12147): a class that matches the person's «Шукаю» request.
     SeekMatch = 8,
+    // D52-X63d (#12156): a space looks for a teacher of the person's discipline in their city.
+    SpaceSeek = 9,
 }

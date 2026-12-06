@@ -22,6 +22,11 @@ public static class PushSettingsCatalog
     // D52-X63r (#12147, board NotifTypesSeek) — «Заняття, які ви шукали»: seen only by a person with a «Шукаю» request now or in the last 30 days, and its switch also holds the e-mail and the Telegram of the same notice.
     private const string SeekMatchRowId = "learn.seekMatch";
 
+    // D52-X63d (#12156, board NotifTypesSpaceSeek) — «Запити просторів»: first in «Я веду». Off holds the «Потребує дії» row of a space looking for a teacher (and the push, when there is one).
+    public const string SpaceSeekKey = "seek.space_request";
+
+    private const string SpaceSeekRowId = "lead.spaceSeek";
+
     public static IReadOnlyList<PushSettingsRow> Rows { get; } =
     [
         new("learn.reminder", PushSettingsGroup.Learn, ["booking.reminder.upcoming"]),
@@ -34,6 +39,7 @@ public static class PushSettingsCatalog
         new(PaymentRowId, PushSettingsGroup.Learn, ["payment.client_payment_reminder", "payment.client_checkout_abandoned_final"]),
         new(SeekMatchRowId, PushSettingsGroup.Learn, ["seek.match"]),
 
+        new(SpaceSeekRowId, PushSettingsGroup.Lead, [SpaceSeekKey]),
         new("lead.reminder", PushSettingsGroup.Lead, ["booking.reminder.leader"]),
         new("lead.bookings", PushSettingsGroup.Lead, ["booking.host_notified", "interest.requested"]),
         new("lead.roster", PushSettingsGroup.Lead,

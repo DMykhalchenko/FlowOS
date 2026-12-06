@@ -95,4 +95,8 @@ public enum ActionItemType
     // «ср 19:00 · Інь-йога · Записатися» (D52-X63q, #12147 layer 15, board ActualSeekMatch): a class that matches the person's «Шукаю» request. Addressed to the person, no tenant;
     // the subject is the CLASS. The deadline is the class start; a booking closes it. Appended — the type is persisted.
     SeekMatch,
+
+    // «Звукотерапія · Простір Дихання шукає · Переглянути» (D52-X63c, #12156, board SpaceSeekTeacherSheet): a space looks for a teacher of this person's discipline in their city. Addressed to the person, no tenant;
+    // the subject is the TEACHER SEEK REQUEST. No deadline: the request expires by itself after 30 days and that closes the item; «Відгукнутися» closes it as done, «Не цікаво» as one the person put away. Appended — the type is persisted.
+    TeacherSeekRequest,
 }

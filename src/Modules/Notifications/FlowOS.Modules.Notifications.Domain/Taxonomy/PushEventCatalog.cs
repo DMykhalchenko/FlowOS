@@ -50,6 +50,9 @@ public static class PushEventCatalog
 
         // A class that matches a «Шукаю» request (D52-X63r): told to the person who asked, at most once a week (the sweep keeps the notice).
         ["seek.match"] = new(PushEventType.SeekMatch, StudentOnly),
+
+        // A space looks for a teacher of the person's discipline in their city (D52-X63c/X63d, #12156): the row of «Потребує дії» only for now; the key is the switch the person holds it by.
+        [PushSettingsCatalog.SpaceSeekKey] = new(PushEventType.SpaceSeek, [EventRelation.Leads]),
     };
 
     public static IReadOnlyCollection<string> PushedKeys { get; } = Catalog.Keys.ToArray();

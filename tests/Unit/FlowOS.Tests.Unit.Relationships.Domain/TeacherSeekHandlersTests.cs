@@ -187,6 +187,30 @@ public sealed class TeacherSeekHandlersTests
             .HandleAsync(new GetTeacherSeekRespondersQuery(_host, TenantId.New(), id), default));
     }
 
+    [Theory]
+    [InlineData("Vinyasa", SessionFormat.Group, "kyiv", new[] { "vinyasa" }, new[] { "kyiv" }, true)]
+    [InlineData("Vinyasa", SessionFormat.Group, "kyiv", new[] { "Hatha" }, new[] { "kyiv" }, false)]
+    [InlineData("Vinyasa", SessionFormat.Group, "kyiv", new[] { "Vinyasa" }, new[] { "lviv" }, false)]
+    [InlineData("Vinyasa", SessionFormat.Group, "kyiv", new[] { "Vinyasa" }, new string[0], false)]
+    [InlineData("Vinyasa", SessionFormat.Group, null, new[] { "Vinyasa" }, new[] { "kyiv" }, false)]
+    [InlineData("Vinyasa", SessionFormat.Online, null, new[] { "Vinyasa" }, new string[0], true)]
+    [InlineData("Vinyasa", SessionFormat.Online, null, new[] { "Hatha" }, new string[0], false)]
+    public void TeacherSeekMatching_NeedsTheDiscipline_AndTheCityUnlessOnline(
+        string discipline, SessionFormat format, string? city, string[] teacherDisciplines, string[] teacherCities, bool expected) =>
+        Assert.Equal(expected, TeacherSeekMatching.Matches(discipline, format, city, teacherDisciplines, teacherCities));
+
+    [Fact]
+    public async Task OpenAt_ListsEverySpacesAnswerableRequests_AndNoWithdrawnOrExpiredOne()
+    {
+        await PublishedAsync();
+        await Publisher().HandleAsync(Publish("Pilates", TenantId.New()), default);
+        var withdrawn = await PublishedAsync("Pilates");
+        await new WithdrawTeacherSeekRequestHandler(Authority, _repo, Clock).HandleAsync(new WithdrawTeacherSeekRequestCommand(_host, _space, withdrawn), default);
+
+        Assert.Equal(2, (await _repo.GetOpenAtAsync(_now, default)).Count);
+        Assert.Empty(await _repo.GetOpenAtAsync(_now.AddDays(31), default));
+    }
+
     [Fact]
     public async Task Withdraw_OfAnotherSpacesRequest_IsNotFound()
     {
