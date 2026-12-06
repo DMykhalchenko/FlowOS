@@ -1,0 +1,215 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Шукаємо викладача» on top of «Ведучі» (D52-X63c, board LeadersSeek, #12156): the space's open request — discipline and format, the days and part of the day, «до <date>» — then «Відгукнулись · N» (the
+   teacher's name opens their public profile, «Запросити» is the existing invitation) and «Змінити · Подовжити · Закрити запит». Drawn only behind Release.Relationships.SeekTeacher and only to the owner or an
+   administrator; with no open request nothing is drawn (the key to start one is in «Попит»). *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Practitioner.Domain.Collaborations
+@using FlowOS.Modules.Relationships.Application.Queries
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Relationships
+@using FlowOS.Web.Scheduling
+@inject ISpaceTeacherSeekClient Seek
+@inject ILeaderInviteClient Invites
+@inject IReleaseFlagGate ReleaseGate
+@inject StudioTime StudioTime
+@inject IStringLocalizer<AdminResource> Admin
+@inject IStringLocalizer<PublicResource> Public
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<LeadersSeekBlock> Logger
+
+@foreach (var request in _requests)
+{
+    var row = request;
+    var responders = _responders.GetValueOrDefault(row.Id.Value) ?? [];
+    <section class="lsk" data-testid="leaders-seek" aria-label="@Admin["TeacherSeek.Title"]">
+        <h3 class="lsk-eyebrow"><span>@Admin["TeacherSeek.Title"]</span><span class="lsk-until">@string.Format(Admin["TeacherSeek.Until"].Value, StudioTime.ToDisplay(row.ExpiresAtUtc).ToString("d MMMM", System.Globalization.CultureInfo.CurrentCulture))</span></h3>
+        <p class="lsk-what">@row.Discipline · @Admin[$"TeacherSeek.Format.{row.Format}"].Value.ToLower(System.Globalization.CultureInfo.CurrentCulture)</p>
+        <p class="lsk-terms">@Terms(row)</p>
+
+        <h3 class="lsk-eyebrow lsk-eyebrow--sub" data-testid="leaders-seek-responded">@string.Format(Admin["TeacherSeek.Responded"].Value, responders.Count)</h3>
+        @if (responders.Count > 0)
+        {
+            <ul class="lsk-list">
+                @foreach (var teacher in responders)
+                {
+                    var person = teacher;
+                    <li class="lsk-row" data-testid="leaders-seek-responder">
+                        @if (person.AvatarRef is not null)
+                        {
+                            <img class="lsk-avatar" src="@($"/media/{person.AvatarRef}")" alt="" loading="lazy" />
+                        }
+                        else
+                        {
+                            <span class="lsk-avatar" aria-hidden="true">@Initials(person.DisplayName)</span>
+                        }
+                        <span class="lsk-body">
+                            @if (person.Slug is not null)
+                            {
+                                <a class="lsk-name" href="@($"/p/{person.Slug}")" data-testid="leaders-seek-profile">@person.DisplayName</a>
+                            }
+                            else
+                            {
+                                <span class="lsk-name">@person.DisplayName</span>
+                            }
+                            <span class="lsk-caption">@string.Join(" · ", person.Disciplines.Select(d => d.ToLower(System.Globalization.CultureInfo.CurrentCulture)))</span>
+                        </span>
+                        @switch (person.State)
+                        {
+                            case TeacherInviteState.Invitable:
+                                <button type="button" class="lsk-pill" name="leaders-seek-invite" disabled="@_busy" @onclick="() => InviteAsync(person)">@Admin["Settings.Leaders.Invite"]</button>
+                                break;
+                            case TeacherInviteState.Pending:
+                                <span class="lsk-state">@Admin["Settings.Leaders.InvitationPending"]</span>
+                                break;
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        <div class="lsk-actions">
+            <button type="button" class="lsk-text" name="leaders-seek-change" disabled="@_busy" @onclick="() => _editing = row">@Admin["TeacherSeek.Change"]</button>
+            <button type="button" class="lsk-text" name="leaders-seek-renew" disabled="@_busy" @onclick="() => RenewAsync(row)">@Admin["TeacherSeek.Renew"]</button>
+            <button type="button" class="lsk-text" name="leaders-seek-close" disabled="@_busy" @onclick="() => CloseAsync(row)">@Admin["TeacherSeek.Close"]</button>
+        </div>
+    </section>
+}
+
+@if (_error is not null)
+{
+    <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+}
+
+@if (_editing is { } editing && _actor is { } actor && Tenant is { } tenant)
+{
+    <SeekTeacherSheet Discipline="@editing.Discipline" DisciplineLabel="@editing.Discipline" Actor="actor" Space="tenant" Existing="editing"
+                      OnClose="CloseEditor" OnPublished="EditedAsync" />
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [Parameter] public TenantId? Tenant { get; set; }
+
+    /// <summary>The invitation was sent: the list of «Викладачі» behind the block reloads.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private IReadOnlyList<TeacherSeekRequestDto> _requests = [];
+    private Dictionary<Guid, IReadOnlyList<TeacherInviteRow>> _responders = [];
+    private TeacherSeekRequestDto? _editing;
+    private PlatformActorId? _actor;
+    private TenantId? _loadedFor;
+    private bool _busy;
+    private string? _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Tenant is not { } tenant || _loadedFor == tenant)
+            return;
+        _loadedFor = tenant;
+        await LoadAsync();
+    }
+
+    // A space whose requests cannot be read draws nothing: the block is an addition to «Ведучі», never a reason for it to fail.
+    private async Task LoadAsync()
+    {
+        _requests = [];
+        _responders = [];
+        if (!ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeekTeacher) || Tenant is not { } tenant)
+            return;
+
+        try
+        {
+            var user = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
+            _actor = user is not null && Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var id) ? new PlatformActorId(id) : null;
+            if (_actor is not { } actor)
+                return;
+
+            var open = await Seek.GetOpenAsync(actor, tenant, CancellationToken.None);
+            var responders = new Dictionary<Guid, IReadOnlyList<TeacherInviteRow>>();
+            foreach (var request in open)
+                responders[request.Id.Value] = await Invites.GetSeekRespondersAsync(actor, tenant, request.Id, CancellationToken.None);
+            _requests = open;
+            _responders = responders;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Reading the space's requests for a teacher failed");
+            _requests = [];
+            _responders = [];
+        }
+    }
+
+    private string Terms(TeacherSeekRequestDto request)
+    {
+        var days = string.Join(", ", SeekFormState.Week.Where(d => request.When.Days.HasFlag(d)).Select(d => Public[$"Seek.Day.{d}"].Value.ToLower(System.Globalization.CultureInfo.CurrentCulture)));
+        var parts = string.Join(", ", SeekFormState.DayParts.Where(p => request.When.Parts.HasFlag(p)).Select(p => Public[$"Seek.Part.{p}"].Value.ToLower(System.Globalization.CultureInfo.CurrentCulture)));
+        var arrangement = Admin[$"TeacherSeek.Arrangement.{request.Arrangement}"].Value.ToLower(System.Globalization.CultureInfo.CurrentCulture);
+        return string.Join(" · ", new[] { days, parts, arrangement }.Where(p => p.Length > 0));
+    }
+
+    private async Task InviteAsync(TeacherInviteRow row)
+    {
+        if (Tenant is not { } tenant)
+            return;
+        await RunAsync(async () =>
+        {
+            var user = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
+            var party = user is null ? CollaborationParty.Caller(null, null) : CollaborationPartyResolver.From(user);
+            await Invites.InviteAsync(tenant, party, row.ProfileId, row.ActorId, CancellationToken.None);
+            await OnChanged.InvokeAsync();
+        });
+    }
+
+    private Task RenewAsync(TeacherSeekRequestDto request) =>
+        RunAsync(() => Seek.RenewAsync(_actor!.Value, Tenant!.Value, request.Id, CancellationToken.None));
+
+    private Task CloseAsync(TeacherSeekRequestDto request) =>
+        RunAsync(() => Seek.WithdrawAsync(_actor!.Value, Tenant!.Value, request.Id, CancellationToken.None));
+
+    private async Task RunAsync(Func<Task> act)
+    {
+        if (_busy || _actor is null || Tenant is null)
+            return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            await act();
+            await LoadAsync();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _error = DomainErrorLocalizer.Localize(ex.Message);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Changing the space's request for a teacher failed");
+            _error = Admin["TeacherSeek.ActionFailed"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void CloseEditor() => _editing = null;
+
+    private async Task EditedAsync()
+    {
+        _editing = null;
+        await LoadAsync();
+    }
+
+    private static string Initials(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return words.Length == 0 ? "" : string.Concat(words.Take(2).Select(w => char.ToUpperInvariant(w[0])));
+    }
+}

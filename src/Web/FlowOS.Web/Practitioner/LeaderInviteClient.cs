@@ -4,6 +4,8 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Web.Admin;
 using FlowOS.Web.Components;
 using FlowOS.Web.Profile;
@@ -78,6 +80,11 @@ public interface ILeaderInviteClient
 
     // From the card of an invited teacher, never from the search; only the side that sent it may take it back (the aggregate's own rule).
     Task WithdrawAsync(Guid collaborationId, CollaborationParty withdrawnBy, CancellationToken cancellationToken);
+
+    // «Відгукнулись · N» under the open «Шукаємо викладача» of «Ведучі» (D52-X63c, #12156): the teachers who answered one request, oldest first, each with the same state the search of the
+    // invitation gives them — «Запросити» for a person the space may invite, none for one who already leads here. Only the owner or an administrator reads it (the handler checks).
+    Task<IReadOnlyList<TeacherInviteRow>> GetSeekRespondersAsync(PlatformActorId actor, TenantId tenantId, TeacherSeekRequestId request, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
 }
 
 // ADR-0014: every operation opens its own child scope, so this never races a sibling on the circuit's DbContext.
@@ -218,6 +225,38 @@ public sealed class LeaderInviteClient : ILeaderInviteClient
         await scope.ServiceProvider.GetRequiredService<ICollaborationClient>()
             .WithdrawAsync(new CollaborationId(collaborationId), withdrawnBy, cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<TeacherInviteRow>> GetSeekRespondersAsync(PlatformActorId actor, TenantId tenantId, TeacherSeekRequestId request, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+
+        var actors = await services.GetRequiredService<GetTeacherSeekRespondersHandler>()
+            .HandleAsync(new GetTeacherSeekRespondersQuery(actor, tenantId, request), cancellationToken).ConfigureAwait(false);
+        if (actors.Count == 0)
+            return [];
+
+        var profiles = await services.GetRequiredService<GetPractitionersByActorIdsHandler>()
+            .HandleAsync(new GetPractitionersByActorIdsQuery(actors), cancellationToken).ConfigureAwait(false);
+        var byActor = profiles.ToDictionary(p => p.ActorId);
+        var standing = await StandingsAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
+        var faces = await services.GetRequiredService<IPersonAvatarClient>().GetManyAsync(actors, cancellationToken).ConfigureAwait(false);
+
+        // A teacher with no readable profile is not drawn: a row nobody can open is not an answer.
+        return
+        [
+            .. actors
+                .Where(a => byActor.ContainsKey(a.Value))
+                .Select(a =>
+                {
+                    var p = byActor[a.Value];
+                    standing.TryGetValue(a.Value, out var c);
+                    return new TeacherInviteRow(
+                        p.Id, p.ActorId, p.DisplayName, faces.GetValueOrDefault(p.ActorId),
+                        [.. p.Disciplines.Select(d => d.Name)], p.Location, LeaderInviteRules.StateOf(c?.Status), c?.Id.Value, Slug: p.Slug);
+                }),
+        ];
     }
 
     private static async Task<Dictionary<Guid, StudioCollaboration>> StandingsAsync(IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)

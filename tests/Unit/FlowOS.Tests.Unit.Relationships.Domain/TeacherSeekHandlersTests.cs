@@ -165,6 +165,29 @@ public sealed class TeacherSeekHandlersTests
     }
 
     [Fact]
+    public async Task Responders_AreListedOldestFirst_WithoutTheDismissed_AndOnlyToAnAdministrator()
+    {
+        var id = await PublishedAsync();
+        var second = PlatformActorId.New();
+        var dismissed = PlatformActorId.New();
+        var respond = new RespondToTeacherSeekRequestHandler(_repo, Clock);
+        await respond.HandleAsync(new RespondToTeacherSeekRequestCommand(id, _teacher), default);
+        _now = _now.AddMinutes(5);
+        await respond.HandleAsync(new RespondToTeacherSeekRequestCommand(id, second), default);
+        await new DismissTeacherSeekRequestHandler(_repo, Clock).HandleAsync(new DismissTeacherSeekRequestCommand(id, dismissed), default);
+
+        var list = await new GetTeacherSeekRespondersHandler(Authority, _repo)
+            .HandleAsync(new GetTeacherSeekRespondersQuery(_host, _space, id), default);
+
+        Assert.Equal([_teacher, second], list);
+        Assert.Equal(DomainErrorCodes.Relationships.TeacherSeekForbidden, await RefusalAsync(() =>
+            new GetTeacherSeekRespondersHandler(new FakeSpaceAuthority(), _repo)
+                .HandleAsync(new GetTeacherSeekRespondersQuery(_teacher, _space, id), default)));
+        Assert.Empty(await new GetTeacherSeekRespondersHandler(Authority, _repo)
+            .HandleAsync(new GetTeacherSeekRespondersQuery(_host, TenantId.New(), id), default));
+    }
+
+    [Fact]
     public async Task Withdraw_OfAnotherSpacesRequest_IsNotFound()
     {
         var id = await PublishedAsync();
