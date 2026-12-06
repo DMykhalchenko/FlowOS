@@ -6115,4 +6115,43 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Email.Fact.SeekPlaces3" xml:space="preserve">
     <value>Місця</value>
   </data>
+  <data name="TransferProposal.Title" xml:space="preserve">
+    <value>Перенести заняття?</value>
+  </data>
+  <data name="TransferProposal.Who" xml:space="preserve">
+    <value>{0} пропонує</value>
+  </data>
+  <data name="TransferProposal.UnnamedHost" xml:space="preserve">
+    <value>Простір</value>
+  </data>
+  <data name="TransferProposal.Was" xml:space="preserve">
+    <value>Було</value>
+  </data>
+  <data name="TransferProposal.Becomes" xml:space="preserve">
+    <value>Стане</value>
+  </data>
+  <data name="TransferProposal.Seats" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="TransferProposal.MoneySame" xml:space="preserve">
+    <value>Оплата переходить.</value>
+  </data>
+  <data name="TransferProposal.MoneyDearer" xml:space="preserve">
+    <value>Нове заняття дорожче: доплата {0} ₴.</value>
+  </data>
+  <data name="TransferProposal.MoneyCheaper" xml:space="preserve">
+    <value>Нове заняття дешевше: різницю {0} ₴ повернемо так, як ви платили.</value>
+  </data>
+  <data name="TransferProposal.Hold" xml:space="preserve">
+    <value>Місце тримаємо в обох заняттях до відповіді. Не відповісте до {0} — лишаєтесь у першому.</value>
+  </data>
+  <data name="TransferProposal.Gone" xml:space="preserve">
+    <value>Ця пропозиція вже недійсна.</value>
+  </data>
+  <data name="TransferProposal.Decline" xml:space="preserve">
+    <value>Залишити як є</value>
+  </data>
+  <data name="TransferProposal.Accept" xml:space="preserve">
+    <value>Погодитись</value>
+  </data>
 </root>

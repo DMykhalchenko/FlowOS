@@ -763,6 +763,7 @@ builder.Services.AddScoped<FlowOS.Web.Gamification.IRewardRulesClient, FlowOS.We
 builder.Services.AddScoped<ILearningPathStepContent, LearningPathStepContent>();
 builder.Services.AddScoped<IEnrollmentClient, EnrollmentClient>();
 builder.Services.AddScoped<FlowOS.Web.Booking.IClassInvitationClient, FlowOS.Web.Booking.ClassInvitationClient>();
+builder.Services.AddScoped<FlowOS.Web.Booking.ITransferProposalClient, FlowOS.Web.Booking.TransferProposalClient>();
 builder.Services.AddScoped<FlowOS.Web.Booking.ITeacherInvitationClient, FlowOS.Web.Booking.TeacherInvitationClient>();
 // #3221 (3184a) — the subject's own «Підписка» read (platform subscription). Scope-isolated (ADR-0014): the
 // settings body shares the circuit's PlatformDbContext with its sibling bodies + the shell's gate query.
@@ -995,6 +996,11 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingInvitationDeclinedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingInvitationWithdrawnActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingInvitationExpiredActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingTransferProposedActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingConfirmedTransferProposalActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingTransferDeclinedActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingTransferWithdrawnActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingTransferExpiredActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SlotLeaderReplacedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SlotLeaderCannotComeActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.SlotHostingRequestConfirmedNotificationHandler>();

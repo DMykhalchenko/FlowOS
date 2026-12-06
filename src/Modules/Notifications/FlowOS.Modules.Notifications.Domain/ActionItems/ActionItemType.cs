@@ -95,4 +95,9 @@ public enum ActionItemType
     // «ср 19:00 · Інь-йога · Записатися» (D52-X63q, #12147 layer 15, board ActualSeekMatch): a class that matches the person's «Шукаю» request. Addressed to the person, no tenant;
     // the subject is the CLASS. The deadline is the class start; a booking closes it. Appended — the type is persisted.
     SeekMatch,
+
+    // «Марія Б. · Перенести заняття · Відповісти» (D52-X69, #12188): the space proposes to move the person's booking to another class and the person answers «Погодитись / Залишити як є»
+    // by the deadline (two hours before the original class). Addressed to the person; the subject is the PROPOSAL booking that holds the seat in the new class. Opened by BookingTransferProposed,
+    // closed by the person's answer (BookingConfirmed / BookingTransferDeclined), the space withdrawing it, or the lapse of the deadline (BookingTransferExpired). Appended — the type is persisted.
+    BookingTransferProposal,
 }

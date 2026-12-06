@@ -24,6 +24,9 @@ public enum ActionItemSheetKind
     /// <summary>A teacher's invitation (DEC-394, board StudentInviteReceive): «Прийняти / Відхилити».</summary>
     ClassInvitation,
 
+    /// <summary>A space's proposal to move the person's booking to another class (D52-X69, board EventMoveReceive): «Погодитись / Залишити як є».</summary>
+    TransferProposal,
+
     /// <summary>The owner's invitation to administer a space (DEC-257, board AccessInviteReceive): «Прийняти».</summary>
     SpaceInvitation,
 
@@ -81,6 +84,7 @@ public static class ActionItemSheets
         { Item: { Type: ActionItemType.HallRentalRequest, SubjectKind: ActionItemSubjectKind.HallRentalRequest, TenantId: not null } } => ActionItemSheetKind.HallRentalRequest,
         { SlotId: not null, Item: { Type: ActionItemType.PaymentAwaiting, TenantId: not null } } => ActionItemSheetKind.UnpaidBooking,
         { Item.Type: ActionItemType.ClassInvitation } => ActionItemSheetKind.ClassInvitation,
+        { Item: { Type: ActionItemType.BookingTransferProposal, SubjectKind: ActionItemSubjectKind.Booking } } => ActionItemSheetKind.TransferProposal,
         { Item: { Type: ActionItemType.ContactAsk, SubjectKind: ActionItemSubjectKind.ContactRequest } } => ActionItemSheetKind.ContactAsk,
         { Item: { Type: ActionItemType.ContactOffer, SubjectKind: ActionItemSubjectKind.StudentProfile } } => ActionItemSheetKind.ContactOffer,
         { Item: { Type: ActionItemType.SessionRequest, SubjectKind: ActionItemSubjectKind.SessionInterestRequest } } => ActionItemSheetKind.SessionRequest,
