@@ -245,6 +245,7 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(p => p.FailedAt).HasColumnName("failed_at");
             b.Property(p => p.RefundedAt).HasColumnName("refunded_at");
             b.Property(p => p.RefundOwedAt).HasColumnName("refund_owed_at");
+            b.Property(p => p.RefundOwedKopecks).HasColumnName("refund_owed_kopecks");
             b.Property(p => p.CreditedAt).HasColumnName("credited_at");
             b.Property(p => p.ExpiredAt).HasColumnName("expired_at");
             // #3832 — when a refused attempt's grace ran out. Null on every row that has not been through

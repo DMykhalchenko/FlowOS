@@ -92,7 +92,7 @@ public sealed class SettleRefundHandler
 
         // Ruling #1 — "remaining" is derived from the ledger, never stored (see RefundLedger).
         var alreadyRefunded = RefundLedger.AlreadyRefunded(original, settlements);
-        var remaining = original.AmountKopecks - alreadyRefunded;
+        var remaining = original.RefundDueKopecks - alreadyRefunded;
         var amount = command.AmountKopecks ?? remaining;
 
         if (amount <= 0 || amount > remaining)
@@ -229,7 +229,7 @@ public sealed class SettleRefundHandler
                 // `payment.refund_requires_completed` on a row that isn't Completed/Accepted/RefundOwed,
                 // and a retry must never let attempt's OWN valid confirmation (just above) go unsaved
                 // because a companion mutation it no longer needs to make turned out to be redundant.
-                if (alreadyRefunded + amount >= original.AmountKopecks && original.Status is not PaymentStatus.Refunded)
+                if (alreadyRefunded + amount >= original.RefundDueKopecks && original.Status is not PaymentStatus.Refunded)
                     original.MarkRefunded(reason, now);
                 break;
             case RefundOutcome.ConfirmedRejected:

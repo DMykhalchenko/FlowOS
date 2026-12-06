@@ -50,7 +50,7 @@ public sealed class ResolveUnconfirmedRefundHandler
             attempt.ConfirmUnconfirmedRefundByHost(command.ActorId, now);
 
             // DEC-069-A ruling #1, as SettleRefundHandler and the terminal confirmation: the charge stays RefundOwed until the ledger, recomputed with THIS attempt included, shows nothing left.
-            if (alreadyRefunded + attempt.AmountKopecks >= original.AmountKopecks && original.Status is not PaymentStatus.Refunded)
+            if (alreadyRefunded + attempt.AmountKopecks >= original.RefundDueKopecks && original.Status is not PaymentStatus.Refunded)
                 original.MarkRefunded(attempt.Description, now);
         }
         else

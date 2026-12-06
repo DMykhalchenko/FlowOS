@@ -65,6 +65,11 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     public string? RefundReason { get; private set; }
     public DateTimeOffset? RefundOwedAt { get; private set; }
 
+    // D52-X69a (#12188) — how much of this charge is owed back when it is LESS than the whole of it (a class moved to a cheaper one returns the difference); null = the whole charge, as for every other reason.
+    public long? RefundOwedKopecks { get; private set; }
+
+    public long RefundDueKopecks => RefundOwedKopecks ?? AmountKopecks;
+
     // D52-X17 / #11261 — when the host kept a late settlement (RefundOwed → Completed through CreditLateSettlement); null for every other row. The marker that makes the credit idempotent.
     public DateTimeOffset? CreditedAt { get; private set; }
     public DateTimeOffset? ExpiredAt { get; private set; }
@@ -783,9 +788,11 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // DEC-069 at-least-once guarantee, whatever reason string a stale or misbehaving caller passes it.
     [ExemptFromMoneyTransitionCoverage(
         "records an already-settled row is now owed back; not itself a first-time settlement or an abandonment")]
-    public void MarkRefundOwed(string reason, DateTimeOffset now)
+    public void MarkRefundOwed(string reason, DateTimeOffset now, long? owedKopecks = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        if (owedKopecks is <= 0 || owedKopecks > AmountKopecks)
+            throw new InvalidOperationException("payment.refund_owed_amount_invalid");
 
         if (Status is PaymentStatus.RefundOwed)
             return;
@@ -799,6 +806,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         Status = PaymentStatus.RefundOwed;
         RefundReason = reason;
         RefundOwedAt = now;
+        RefundOwedKopecks = owedKopecks;
         _events.Add(new PaymentRefundOwed(TenantId, Id, ProviderOrderRef, reason, now, ClientId.AsPlatformActorId));
     }
 

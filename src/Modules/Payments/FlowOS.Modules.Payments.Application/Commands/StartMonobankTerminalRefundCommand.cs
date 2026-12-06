@@ -118,7 +118,7 @@ public sealed class StartMonobankTerminalRefundHandler
             throw Refused(command, "payment.refund_already_pending", original, $"refund attempt {pending.Id} is still Pending (created {pending.CreatedAt:O})");
 
         var alreadyRefunded = RefundLedger.AlreadyRefunded(original, settlements);
-        var remaining = original.AmountKopecks - alreadyRefunded;
+        var remaining = original.RefundDueKopecks - alreadyRefunded;
         var amount = command.AmountKopecks ?? remaining;
         if (amount <= 0 || amount > remaining)
             throw Refused(command, DomainErrorCodes.Payment.RefundAmountInvalid, original, $"asked {amount} kopecks, {remaining} remain refundable");

@@ -168,7 +168,7 @@ public sealed class ConfirmMonobankTerminalRefundHandler
         // the original row stays RefundOwed until the ledger, recomputed with THIS attempt included, shows
         // nothing left. attempt.Description carries the reason it was created with (CreateRefundAttempt
         // stores it there, same as every other settlement row).
-        if (alreadyRefunded + attempt.AmountKopecks >= original.AmountKopecks && original.Status is not PaymentStatus.Refunded)
+        if (alreadyRefunded + attempt.AmountKopecks >= original.RefundDueKopecks && original.Status is not PaymentStatus.Refunded)
             original.MarkRefunded(attempt.Description, now);
 
         // #5064 — same lost-race shape as SettleRefundHandler/MarkPosChargeCompletedHandler: a concurrent
@@ -184,7 +184,7 @@ public sealed class ConfirmMonobankTerminalRefundHandler
             if (afterClosure ? reloadedAttempt.Status is PaymentStatus.RefundFailed : reloadedAttempt.IsSettleable)
             {
                 Confirm(reloadedAttempt, afterClosure, now);
-                if (alreadyRefunded + reloadedAttempt.AmountKopecks >= reloadedOriginal.AmountKopecks && reloadedOriginal.Status is not PaymentStatus.Refunded)
+                if (alreadyRefunded + reloadedAttempt.AmountKopecks >= reloadedOriginal.RefundDueKopecks && reloadedOriginal.Status is not PaymentStatus.Refunded)
                     reloadedOriginal.MarkRefunded(reloadedAttempt.Description, now);
             }
 
