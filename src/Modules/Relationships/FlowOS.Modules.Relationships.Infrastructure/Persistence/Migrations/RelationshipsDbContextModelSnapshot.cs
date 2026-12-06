@@ -695,6 +695,133 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                     b.ToTable("teacher_client_profiles", "relationships");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.TeacherSeekRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Arrangement")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("arrangement");
+
+                    b.Property<int?>("DemandCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("demand_count");
+
+                    b.Property<string>("Discipline")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("discipline");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("format");
+
+                    b.Property<DateTimeOffset>("PublishedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<Guid>("PublishedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("published_by_actor_id");
+
+                    b.Property<DateTimeOffset?>("ResolvedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("WhenDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("when_days");
+
+                    b.Property<int>("WhenParts")
+                        .HasColumnType("integer")
+                        .HasColumnName("when_parts");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status", "ExpiresAtUtc")
+                        .HasDatabaseName("ix_teacher_seek_requests_status_expires");
+
+                    b.HasIndex("TenantId", "Discipline")
+                        .IsUnique()
+                        .HasDatabaseName("ux_teacher_seek_requests_open_discipline")
+                        .HasFilter("status = 'Open'");
+
+                    b.ToTable("teacher_seek_requests", "relationships");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.TeacherSeekResponse", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("teacher_actor_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestId", "TeacherId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_teacher_seek_responses_request_teacher");
+
+                    b.HasIndex("TeacherId", "Kind")
+                        .HasDatabaseName("ix_teacher_seek_responses_teacher_kind");
+
+                    b.ToTable("teacher_seek_responses", "relationships");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.TeacherStudentEdge", b =>
                 {
                     b.Property<Guid>("Id")

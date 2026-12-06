@@ -715,6 +715,15 @@ public static class DomainErrorCodes
         public const string InterestRequestNotAddressed = "relationships.interest_request_not_addressed";
         public const string SeekRequestLimit = "relationships.seek_request_limit";
 
+        // «Шукаю», kind 2 — a space looks for a teacher (D52-X63c, #12156).
+        public const string TeacherSeekNotFound = "relationships.teacher_seek_not_found";
+        public const string TeacherSeekNotOpen = "relationships.teacher_seek_not_open";
+        public const string TeacherSeekNotYetExpirable = "relationships.teacher_seek_not_yet_expirable";
+        public const string TeacherSeekAlreadyOpen = "relationships.teacher_seek_already_open";
+        public const string TeacherSeekAlreadyAnswered = "relationships.teacher_seek_already_answered";
+        public const string TeacherSeekArrangementUnknown = "relationships.teacher_seek_arrangement_unknown";
+        public const string TeacherSeekDemandCountInvalid = "relationships.teacher_seek_demand_count_invalid";
+
         // #6794 — linking the session that answers an Acknowledged request.
         public const string InterestRequestNotAcknowledged = "relationships.interest_request_not_acknowledged";
         public const string InterestRequestAlreadyLinked = "relationships.interest_request_already_linked";
