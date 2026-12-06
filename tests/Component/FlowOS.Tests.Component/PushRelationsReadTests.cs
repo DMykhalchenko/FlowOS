@@ -19,6 +19,8 @@ public sealed class PushRelationsReadTests
     private static readonly DateTimeOffset Now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
     private readonly PlatformActorId _person = PlatformActorId.New();
     private readonly IPaymentRepository _payments = Substitute.For<IPaymentRepository>();
+    private readonly FlowOS.Modules.Relationships.Application.Queries.ISessionInterestRequestRepository _seeking =
+        Substitute.For<FlowOS.Modules.Relationships.Application.Queries.ISessionInterestRequestRepository>();
 
     private NotificationsAdminClient Client()
     {
@@ -30,7 +32,10 @@ public sealed class PushRelationsReadTests
         clients.GetByLinkedActorAcrossTenantsAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns([]);
 
         var services = new ServiceCollection();
-        services.AddSingleton(bookings).AddSingleton(instructors).AddSingleton(clients).AddSingleton(_payments);
+        services.AddSingleton(bookings).AddSingleton(instructors).AddSingleton(clients).AddSingleton(_payments).AddSingleton(_seeking);
+        var clock = Substitute.For<TimeProvider>();
+        clock.GetUtcNow().Returns(Now);
+        services.AddSingleton(clock);
         services.AddScoped<GetPersonPaymentsQueryHandler>();
         return new NotificationsAdminClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
@@ -67,5 +72,39 @@ public sealed class PushRelationsReadTests
         Holds(new PersonSettlement(payment, ConnectionOwnerKind.Studio, payment.TenantId.Value));
 
         Assert.False((await Client().GetPushRelationsAsync(_person.Value, CancellationToken.None)).HasPaid);
+    }
+
+    private static FlowOS.Modules.Relationships.Domain.Aggregates.SessionInterestRequest Seek(DateTimeOffset sent) =>
+        FlowOS.Modules.Relationships.Domain.Aggregates.SessionInterestRequest.Seek(
+            PlatformActorId.New(), null,
+            new FlowOS.Modules.Relationships.Domain.ValueObjects.SeekWhen(
+                FlowOS.Modules.Relationships.Domain.ValueObjects.SeekDays.Tuesday, FlowOS.Modules.Relationships.Domain.ValueObjects.PartsOfDay.Evening, null),
+            FlowOS.Modules.Relationships.Domain.Aggregates.SessionInterestRequest.DefaultFormat, null, null, sent);
+
+    // D52-X63r — «Заняття, які ви шукали» is seen with a «Шукаю» request open now or sent in the last 30 days, and not otherwise.
+    [Fact]
+    public async Task APersonWithAnOpenSeekRequest_HasSeek()
+    {
+        _seeking.GetSeekOfStudentAsync(default, default).ReturnsForAnyArgs([Seek(Now.AddDays(-3))]);
+
+        Assert.True((await Client().GetPushRelationsAsync(_person.Value, CancellationToken.None)).HasSeek);
+    }
+
+    [Fact]
+    public async Task APersonWhoseOnlyRequestEndedLongAgo_HasNoSeek()
+    {
+        var old = Seek(Now.AddDays(-60));
+        old.Expire(Now);
+        _seeking.GetSeekOfStudentAsync(default, default).ReturnsForAnyArgs([old]);
+
+        Assert.False((await Client().GetPushRelationsAsync(_person.Value, CancellationToken.None)).HasSeek);
+    }
+
+    [Fact]
+    public async Task APersonWithNoRequest_HasNoSeek()
+    {
+        _seeking.GetSeekOfStudentAsync(default, default).ReturnsForAnyArgs([]);
+
+        Assert.False((await Client().GetPushRelationsAsync(_person.Value, CancellationToken.None)).HasSeek);
     }
 }

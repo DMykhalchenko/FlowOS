@@ -555,7 +555,15 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
             .HandleAsync(new FlowOS.Modules.Payments.Application.Queries.GetPersonPaymentsQuery(actor, clients.Select(c => c.Id.Value).ToList()), cancellationToken)
             .ConfigureAwait(false);
 
-        return new PushRelations(HasBookings: bookings.Count > 0, LeadsAClass: instructors.Count > 0, HasPaid: payments.Count > 0);
+        // D52-X63r — «Заняття, які ви шукали» is seen with a «Шукаю» request open now or sent within the last 30 days (a withdrawn one is not read).
+        var now = (scope.ServiceProvider.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
+        var seeking = await scope.ServiceProvider
+            .GetRequiredService<FlowOS.Modules.Relationships.Application.Queries.ISessionInterestRequestRepository>()
+            .GetSeekOfStudentAsync(actor, cancellationToken).ConfigureAwait(false);
+        var hasSeek = seeking.Any(r => r.Status == FlowOS.Modules.Relationships.Domain.ValueObjects.RequestStatus.Open
+            || r.RequestedAtUtc >= now - FlowOS.Modules.Relationships.Domain.Aggregates.SessionInterestRequest.ExpiresAfter);
+
+        return new PushRelations(HasBookings: bookings.Count > 0, LeadsAClass: instructors.Count > 0, HasPaid: payments.Count > 0, HasSeek: hasSeek);
     }
 
     // #2862 — read the person's digest cadence; a person who never set one reads back Off. Repository read.
@@ -766,4 +774,4 @@ public enum NotificationsAdminResultKind
 }
 
 // D52-X27 — see GetPushRelationsAsync.
-public sealed record PushRelations(bool HasBookings, bool LeadsAClass, bool HasPaid);
+public sealed record PushRelations(bool HasBookings, bool LeadsAClass, bool HasPaid, bool HasSeek = false);
