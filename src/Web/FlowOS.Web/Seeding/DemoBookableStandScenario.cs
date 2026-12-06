@@ -116,6 +116,7 @@ internal sealed class DemoBookableStandScenario : ISeedScenario
 
         payer = FlowOSUser.CreatePlatformUser(SeedPhones.For(PayerEmail), PayerEmail);
         payer.EmailConfirmed = true;
+        payer.PhoneNumberConfirmed = SeedPhones.IsSynthetic(payer.PhoneNumber);
         ThrowIfFailed(await userManager.CreateAsync(payer, DemoPassword).ConfigureAwait(false), "stand payer");
 
         await services.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
@@ -163,6 +164,7 @@ internal sealed class DemoBookableStandScenario : ISeedScenario
 
         var host = FlowOSUser.CreateTenantUser(SeedPhones.For(HostEmail), tenantId, HostEmail);
         host.EmailConfirmed = true;
+        host.PhoneNumberConfirmed = SeedPhones.IsSynthetic(host.PhoneNumber);
         ThrowIfFailed(await userManager.CreateAsync(host, DemoPassword).ConfigureAwait(false), "stand host");
 
         foreach (var role in new[] { FlowOSRoles.Host, FlowOSRoles.Teacher })
@@ -176,6 +178,7 @@ internal sealed class DemoBookableStandScenario : ISeedScenario
         // nobody minds losing. Kept separate from the host so a walk-through can be two actors.
         var student = FlowOSUser.CreatePlatformUser(SeedPhones.For(StudentEmail), StudentEmail);
         student.EmailConfirmed = true;
+        student.PhoneNumberConfirmed = SeedPhones.IsSynthetic(student.PhoneNumber);
         ThrowIfFailed(await userManager.CreateAsync(student, DemoPassword).ConfigureAwait(false), "stand student");
 
         // DEC-032/ADR-0016 — a booking names a CRM client, never a raw actor, so the student is linked
