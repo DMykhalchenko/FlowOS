@@ -89,6 +89,7 @@ public sealed class SitemapCoverageTests
         ["/invite/{Token}"] = "a personal invitation link, reachable only by the person it was sent to",
         // #12147 layer 3 — a request form behind the space's and the teacher's own pages (both indexed), shared by link and QR.
         ["/шукаю"] = "a request form, dark behind Release.Relationships.Seek; the public page of demand is «Попит» (D52-X63p)",
+        ["/шукають-викладачів"] = "open requests of spaces, dark behind Release.Relationships.SeekTeacher and noindex while empty (#12156)",
         ["/попит"] = "advertised by SitemapEndpoints only while the flag is on and some city has a group of demand",
         ["/попит/{City}"] = "advertised per city that has a group now; a city without one answers noindex",
         ["/s/{Slug}/шукаю"] = "a request form published by link and QR; its space page is the indexed one",

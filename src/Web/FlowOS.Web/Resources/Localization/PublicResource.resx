@@ -10279,4 +10279,37 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Detail.MoveWithdrawn" xml:space="preserve">
     <value>The proposal is withdrawn; the booking stays as it was.</value>
   </data>
+  <data name="SeekTeacher.Title" xml:space="preserve">
+    <value>Spaces looking for teachers</value>
+  </data>
+  <data name="SeekTeacher.Lede" xml:space="preserve">
+    <value>Studios and halls that need a teacher. Answering opens a conversation with the space.</value>
+  </data>
+  <data name="SeekTeacher.Cities" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="SeekTeacher.Disciplines" xml:space="preserve">
+    <value>Discipline</value>
+  </data>
+  <data name="SeekTeacher.AllDisciplines" xml:space="preserve">
+    <value>all disciplines</value>
+  </data>
+  <data name="SeekTeacher.Space" xml:space="preserve">
+    <value>Space</value>
+  </data>
+  <data name="SeekTeacher.Respond" xml:space="preserve">
+    <value>Answer</value>
+  </data>
+  <data name="SeekTeacher.Empty" xml:space="preserve">
+    <value>No space is looking for a teacher right now. Check back later.</value>
+  </data>
+  <data name="SeekTeacher.Teach.Title" xml:space="preserve">
+    <value>Do you teach?</value>
+  </data>
+  <data name="SeekTeacher.Teach.Text" xml:space="preserve">
+    <value>Create a profile to answer and to get such requests for your disciplines.</value>
+  </data>
+  <data name="SeekTeacher.Teach.Key" xml:space="preserve">
+    <value>Start teaching</value>
+  </data>
 </root>

@@ -53,6 +53,9 @@ internal static class SitemapPolicy
             // #12147 layer 14 — «Попит».
             ["/попит"] =
                 "Advertised by SitemapEndpoints, but only while Release.Relationships.Seek is on and some city has a group: it answers 404 while the flag is off and noindex while empty.",
+            // #12156 layer 6 — «Простори шукають викладачів».
+            ["/шукають-викладачів"] =
+                "Dark behind Release.Relationships.SeekTeacher (404 while off) and noindex while it lists nothing: an unconditional entry would advertise an address that may not answer; not advertised until the page has shown content in production.",
             ["/discover"] =
                 "Answers 302, not 200 — it is a redirect shim to /practitioners "
                 + "(DiscoverPage.razor). Advertising a redirect asks a crawler to index an address "
