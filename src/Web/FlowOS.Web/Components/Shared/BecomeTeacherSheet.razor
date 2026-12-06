@@ -15,6 +15,7 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @inject ILogger<BecomeTeacherSheet> Logger
 @inject ShellDockState Dock
+@inject FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference Cities
 @inject IJSRuntime JS
 @implements IDisposable
 
@@ -143,8 +144,9 @@
 @code {
     private enum Row { None, Disciplines, Slug, City }
 
-    // Cities offered under the field (a resource, one `|`-separated list). A hint, never a directory (owner ruling 2026-10-25): the person may type any place.
-    private string[] KnownCities => Localizer["Activate.Sheet.CityHints"].Value.Split('|');
+    // D52-X63d (2) — the cities offered under the field are the catalogue's (`cities.json`, the same list as a space's address and a request's city), so a teacher's city is the one a request names. A hint, never
+    // a directory (owner ruling 2026-10-25): the person may still type any place; the account endpoint stores the catalogue's spelling when the text names one.
+    private IEnumerable<string> KnownCities => Cities.All.Select(c => c.NameUk);
 
     private const int MaxCitySuggestions = 3;
 

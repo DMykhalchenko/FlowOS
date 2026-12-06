@@ -42,6 +42,12 @@ internal sealed class FakeTeacherSeekRepository : ITeacherSeekRepository
         => Task.FromResult<IReadOnlyList<PlatformActorId>>(
             [.. _responses.Where(r => r.TenantId == tenantId && r.RequestId == requestId && r.Kind == TeacherSeekResponseKind.Responded).OrderBy(r => r.AtUtc).Select(r => r.TeacherId)]);
 
+    public Task<IReadOnlyList<TeacherSeekRequest>> GetRespondedRequestsAsync(TenantId tenantId, PlatformActorId teacher, CancellationToken cancellationToken)
+    {
+        var answered = _responses.Where(r => r.TenantId == tenantId && r.TeacherId == teacher && r.Kind == TeacherSeekResponseKind.Responded).Select(r => r.RequestId).ToHashSet();
+        return Task.FromResult<IReadOnlyList<TeacherSeekRequest>>([.. _requests.Where(q => answered.Contains(q.Id)).OrderBy(q => q.PublishedAtUtc)]);
+    }
+
     public Task AddAsync(TeacherSeekRequest request, CancellationToken cancellationToken)
     {
         _requests.Add(request);
@@ -53,6 +59,9 @@ internal sealed class FakeTeacherSeekRepository : ITeacherSeekRepository
         _responses.Add(response);
         return Task.CompletedTask;
     }
+
+    public Task<IReadOnlyList<TeacherSeekRequest>> GetOpenAtAsync(DateTimeOffset now, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<TeacherSeekRequest>>([.. _requests.Where(r => r.IsOpenAt(now)).OrderBy(r => r.PublishedAtUtc)]);
 
     public Task<IReadOnlyList<TeacherSeekRequest>> GetOpenDueAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<TeacherSeekRequest>>(

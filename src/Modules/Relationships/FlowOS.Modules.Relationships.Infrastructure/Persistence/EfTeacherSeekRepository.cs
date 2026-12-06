@@ -47,6 +47,13 @@ public sealed class EfTeacherSeekRepository : ITeacherSeekRepository
             .Select(r => r.TeacherId)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<TeacherSeekRequest>> GetRespondedRequestsAsync(TenantId tenantId, PlatformActorId teacher, CancellationToken cancellationToken)
+        => await _db.TeacherSeekResponses.AsNoTracking()
+            .Where(r => r.TenantId == tenantId && r.TeacherId == teacher && r.Kind == TeacherSeekResponseKind.Responded)
+            .Join(_db.TeacherSeekRequests.AsNoTracking(), r => r.RequestId, q => q.Id, (_, q) => q)
+            .OrderBy(q => q.PublishedAtUtc).ThenBy(q => q.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public Task AddAsync(TeacherSeekRequest request, CancellationToken cancellationToken)
     {
         _db.TeacherSeekRequests.Add(request);
@@ -58,6 +65,15 @@ public sealed class EfTeacherSeekRepository : ITeacherSeekRepository
         _db.TeacherSeekResponses.Add(response);
         return Task.CompletedTask;
     }
+
+    public async Task<IReadOnlyList<TeacherSeekRequest>> GetOpenAtAsync(DateTimeOffset now, CancellationToken cancellationToken)
+        => await _db.TeacherSeekRequests
+            .AsNoTracking()
+            .Where(r => r.Status == TeacherSeekRequestStatus.Open && r.ExpiresAtUtc > now)
+            .OrderBy(r => r.PublishedAtUtc)
+            .ThenBy(r => r.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
     public async Task<IReadOnlyList<TeacherSeekRequest>> GetOpenDueAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
         => await _db.TeacherSeekRequests

@@ -581,6 +581,9 @@ builder.Services.AddScoped<FlowOS.Web.Relationships.ITeacherStudentInvitationCli
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISessionInterestClient, FlowOS.Web.Relationships.SessionInterestClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceDemandClient, FlowOS.Web.Relationships.SpaceDemandClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISpaceTeacherSeekClient, FlowOS.Web.Relationships.SpaceTeacherSeekClient>();
+builder.Services.AddScoped<FlowOS.Web.Relationships.ITeacherSeekInboxClient, FlowOS.Web.Relationships.TeacherSeekInboxClient>();
+builder.Services.AddScoped<FlowOS.Web.Relationships.TeacherSeekReach>();
+builder.Services.AddScoped<FlowOS.Web.Relationships.TeacherSeekSweep>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IFollowedPractitionersClient, FlowOS.Web.Relationships.FollowedPractitionersClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IProposeSessionClient, FlowOS.Web.Relationships.ProposeSessionClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ProposeSessionState>();
@@ -601,6 +604,8 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.ContactRequestExpir
     "relationships-contact-request-expiry", FlowOS.Web.Relationships.ContactRequestExpiryWorker.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.SeekMatchWorker>(
     "relationships-seek-match", FlowOS.Web.Relationships.SeekMatchWorker.SweepInterval);
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.TeacherSeekMatchWorker>(
+    "relationships-teacher-seek-match", FlowOS.Web.Relationships.TeacherSeekMatchWorker.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.ContactOfferWorker>(
     "relationships-contact-offer", FlowOS.Web.Relationships.ContactOfferWorker.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.TeacherInvitationRetentionWorker>(
@@ -986,6 +991,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SessionRequestWithdrawnActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SessionRequestExpiredActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SeekMatchActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.TeacherSeekRespondedActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.TeacherSeekWithdrawnActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.TeacherSeekExpiredActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.SeekMatchNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.SeekMatchBookedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ContactOfferMadeActionItemHandler>();

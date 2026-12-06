@@ -135,6 +135,7 @@ public sealed class ActionItemsClient : IActionItemsClient
         var spaceAccessOf = await ResolveSpaceInvitationTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var contactAskOf = await ResolveContactAskTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var sessionRequestOf = await ResolveSessionRequestsAsync(sp, items, cancellationToken).ConfigureAwait(false);
+        var teacherSeekOf = await ResolveTeacherSeekRequestsAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var leaderNeededOf = await ResolveLeaderNeededTitlesAsync(sp, items, slotOf, cancellationToken).ConfigureAwait(false);
         var spaceNameOf = await ResolveAlarmSpaceNamesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var alarmSinceOf = await ResolveAlarmSinceAsync(sp, items, cancellationToken).ConfigureAwait(false);
@@ -191,6 +192,10 @@ public sealed class ActionItemsClient : IActionItemsClient
 
             if (sessionRequestOf.TryGetValue(item.Id, out var sessionRequest))
                 return row with { Title = sessionRequest.Title, WhenText = sessionRequest.Days };
+
+            // D52-X63c (board SpaceSeekTeacherSheet) — «Звукотерапія» over «Простір Дихання шукає»: the discipline asked for and who asks.
+            if (teacherSeekOf.TryGetValue(item.Id, out var teacherSeek))
+                return row with { Title = teacherSeek.Discipline, Note = teacherSeek.Asks };
 
             // D52-V4 (board ActualContact): «Ваші контакти закриті» — the offer names nobody, it is about the person's own contact.
             if (item.Type == ActionItemType.ContactOffer)
@@ -654,6 +659,30 @@ public sealed class ActionItemsClient : IActionItemsClient
             var name = request is null ? null : (await students.FindByActorAsync(request.StudentId, cancellationToken).ConfigureAwait(false))?.DisplayName;
             var days = request is null ? null : FlowOS.Web.Relationships.SessionInterestFormatter.Days(request.When);
             result[item.Id] = (string.Format(localizer["Actual.Actions.SessionRequest"].Value, string.IsNullOrWhiteSpace(name) ? FlowOS.Web.Relationships.SessionInterestFormatter.StudentFallback() : name), days);
+        }
+
+        return result;
+    }
+
+    // D52-X63c (#12156, board SpaceSeekTeacherSheet) — the discipline a space looks for and the space's name, read from the request. A request or a space that cannot be read leaves the bare row.
+    private static async Task<Dictionary<Guid, (string Discipline, string? Asks)>> ResolveTeacherSeekRequestsAsync(IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var asks = items.Where(i => i is { Type: ActionItemType.TeacherSeekRequest, SubjectKind: ActionItemSubjectKind.TeacherSeekRequest }).ToList();
+        var result = new Dictionary<Guid, (string, string?)>();
+        if (asks.Count == 0)
+            return result;
+
+        var requests = sp.GetRequiredService<FlowOS.Modules.Relationships.Application.Queries.ITeacherSeekRepository>();
+        var tenants = sp.GetRequiredService<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>();
+        var localizer = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
+        foreach (var item in asks)
+        {
+            var request = await requests.FindRequestForAnswerAsync(new FlowOS.Modules.Relationships.Domain.ValueObjects.TeacherSeekRequestId(item.SubjectId), cancellationToken).ConfigureAwait(false);
+            if (request is null)
+                continue;
+
+            var space = await tenants.FindAsync(request.TenantId, cancellationToken).ConfigureAwait(false);
+            result[item.Id] = (request.Discipline, space is null ? null : string.Format(localizer["Actual.Actions.TeacherSeek"].Value, space.Name));
         }
 
         return result;

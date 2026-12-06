@@ -29,6 +29,7 @@ public static class ActionItemPresentation
         ActionItemType.ContactAsk or ActionItemType.ContactOffer => "phone",
         ActionItemType.SessionRequest => "feedback",
         ActionItemType.SeekMatch => "add",
+        ActionItemType.TeacherSeekRequest => "room",
         ActionItemType.SubstitutionRequest or ActionItemType.LeaderNeeded or ActionItemType.LeaderChanged => "swap",
         _ => "info",
     };
@@ -59,7 +60,7 @@ public static class ActionItemPresentation
         ActionItemType.ClassPlace => "Actual.Actions.Verb.AddPlace",
         ActionItemType.AlarmUnended => "Actual.Actions.Verb.EndAlarm",
         ActionItemType.LeaderNeeded => "Actual.Actions.Verb.Replace",
-        ActionItemType.LeaderChanged => "Actual.Actions.Verb.View",
+        ActionItemType.LeaderChanged or ActionItemType.TeacherSeekRequest => "Actual.Actions.Verb.View",
         ActionItemType.ClassInvitation or ActionItemType.BookingTransferProposal or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest or ActionItemType.ContactAsk or ActionItemType.SessionRequest => "Actual.Actions.Verb.Reply",
         ActionItemType.ContactOffer => "Actual.Actions.Verb.Show",
         ActionItemType.SeekMatch => "Actual.Actions.Verb.Book",
@@ -94,6 +95,7 @@ public static class ActionItemPresentation
             ActionItemType.LeaderNeeded => "MyNotifications.Action.DoneLeaderFound",
             ActionItemType.LeaderChanged => "MyNotifications.Action.DoneLeaderChanged",
             ActionItemType.SeekMatch => "MyNotifications.Action.DoneSeekMatch",
+            ActionItemType.TeacherSeekRequest => "MyNotifications.Action.DoneTeacherSeek",
             ActionItemType.AlarmUnended => item.ClosedBy == ActionItemClosedBy.Person ? "MyNotifications.Action.DoneAlarmEnded" : "MyNotifications.Action.DoneAlarmClear",
             _ => "MyNotifications.Action.DoneOther",
         };

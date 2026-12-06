@@ -28,11 +28,17 @@ public interface ITeacherSeekRepository
     // The teachers who answered «Відгукнутися» to one request of this space, oldest answer first, read-only; a dismissed row is not one.
     Task<IReadOnlyList<PlatformActorId>> GetRespondersAsync(TenantId tenantId, TeacherSeekRequestId requestId, CancellationToken cancellationToken);
 
+    // The requests of this space the teacher answered «Відгукнутися» to, read-only — the write basis of D52-X63d (1) asks whether one of them still keeps it.
+    Task<IReadOnlyList<TeacherSeekRequest>> GetRespondedRequestsAsync(TenantId tenantId, PlatformActorId teacher, CancellationToken cancellationToken);
+
     Task AddAsync(TeacherSeekRequest request, CancellationToken cancellationToken);
 
     Task AddAsync(TeacherSeekResponse response, CancellationToken cancellationToken);
 
     // The expiry sweep: Open requests whose expiry has passed, oldest first, bounded. Tracked — the sweep mutates them.
+    // The teacher-side sweep (#12156 layer 4): every request still answerable at `now`, across spaces, oldest first. Not tracked.
+    Task<IReadOnlyList<TeacherSeekRequest>> GetOpenAtAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<TeacherSeekRequest>> GetOpenDueAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
 
     // Commits ONE request's transition and answers false when another writer resolved the same row first (its xmin no longer matches).

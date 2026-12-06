@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Application.Commands;
@@ -187,6 +188,30 @@ public sealed class TeacherSeekHandlersTests
             .HandleAsync(new GetTeacherSeekRespondersQuery(_host, TenantId.New(), id), default));
     }
 
+    [Theory]
+    [InlineData("Vinyasa", SessionFormat.Group, "kyiv", new[] { "vinyasa" }, new[] { "kyiv" }, true)]
+    [InlineData("Vinyasa", SessionFormat.Group, "kyiv", new[] { "Hatha" }, new[] { "kyiv" }, false)]
+    [InlineData("Vinyasa", SessionFormat.Group, "kyiv", new[] { "Vinyasa" }, new[] { "lviv" }, false)]
+    [InlineData("Vinyasa", SessionFormat.Group, "kyiv", new[] { "Vinyasa" }, new string[0], false)]
+    [InlineData("Vinyasa", SessionFormat.Group, null, new[] { "Vinyasa" }, new[] { "kyiv" }, false)]
+    [InlineData("Vinyasa", SessionFormat.Online, null, new[] { "Vinyasa" }, new string[0], true)]
+    [InlineData("Vinyasa", SessionFormat.Online, null, new[] { "Hatha" }, new string[0], false)]
+    public void TeacherSeekMatching_NeedsTheDiscipline_AndTheCityUnlessOnline(
+        string discipline, SessionFormat format, string? city, string[] teacherDisciplines, string[] teacherCities, bool expected) =>
+        Assert.Equal(expected, TeacherSeekMatching.Matches(discipline, format, city, teacherDisciplines, teacherCities));
+
+    [Fact]
+    public async Task OpenAt_ListsEverySpacesAnswerableRequests_AndNoWithdrawnOrExpiredOne()
+    {
+        await PublishedAsync();
+        await Publisher().HandleAsync(Publish("Pilates", TenantId.New()), default);
+        var withdrawn = await PublishedAsync("Pilates");
+        await new WithdrawTeacherSeekRequestHandler(Authority, _repo, Clock).HandleAsync(new WithdrawTeacherSeekRequestCommand(_host, _space, withdrawn), default);
+
+        Assert.Equal(2, (await _repo.GetOpenAtAsync(_now, default)).Count);
+        Assert.Empty(await _repo.GetOpenAtAsync(_now.AddDays(31), default));
+    }
+
     [Fact]
     public async Task Withdraw_OfAnotherSpacesRequest_IsNotFound()
     {
@@ -285,6 +310,69 @@ public sealed class TeacherSeekHandlersTests
 
         Assert.Equal(1, expired);
         Assert.NotEqual(raced, other);
+    }
+
+    private sealed class FlagGate(bool on) : IReleaseFlagGate
+    {
+        public bool IsEnabled(ReleaseFlag flag) => on;
+    }
+
+    private SpaceResponseWriteBasis Basis(bool flag = true) => new(_repo, new FlagGate(flag), Clock);
+
+    private async Task<TeacherSeekRequestId> RespondedAsync()
+    {
+        var id = await PublishedAsync();
+        await new RespondToTeacherSeekRequestHandler(_repo, Clock).HandleAsync(new RespondToTeacherSeekRequestCommand(id, _teacher), default);
+        return id;
+    }
+
+    // D52-X63d (1) — a teacher who answered writes to that space while the request is open and 30 days after it ends (day 30 yes, day 31 no).
+    [Fact]
+    public async Task ResponseBasis_HoldsWhileTheRequestIsOpen_AndThirtyDaysAfterItExpires_NotOnTheThirtyFirst()
+    {
+        await RespondedAsync();
+        var expiry = Now + TeacherSeekRequest.ExpiresAfter;
+
+        _now = Now.AddDays(1);
+        Assert.True(await Basis().RespondedToSpaceAsync(_space, _teacher, default));
+        _now = expiry + TeacherSeekRequest.WriteBasisAfterEnd;
+        Assert.True(await Basis().RespondedToSpaceAsync(_space, _teacher, default));
+        _now = expiry + TeacherSeekRequest.WriteBasisAfterEnd + TimeSpan.FromDays(1);
+        Assert.False(await Basis().RespondedToSpaceAsync(_space, _teacher, default));
+    }
+
+    [Fact]
+    public async Task ResponseBasis_CountsFromTheWithdrawal_NotFromTheLaterExpiry()
+    {
+        var id = await RespondedAsync();
+        _now = Now.AddDays(5);
+        await new WithdrawTeacherSeekRequestHandler(Authority, _repo, Clock).HandleAsync(new WithdrawTeacherSeekRequestCommand(_host, _space, id), default);
+
+        _now = Now.AddDays(35);
+        Assert.True(await Basis().RespondedToSpaceAsync(_space, _teacher, default));
+        _now = Now.AddDays(36);
+        Assert.False(await Basis().RespondedToSpaceAsync(_space, _teacher, default));
+    }
+
+    [Fact]
+    public async Task ResponseBasis_IsForThatSpaceAndThatTeacherOnly_AndNeedsARespondedAnswer()
+    {
+        await RespondedAsync();
+        var dismissed = PlatformActorId.New();
+        var other = await Publisher().HandleAsync(Publish("Yin"), default);
+        await new DismissTeacherSeekRequestHandler(_repo, Clock).HandleAsync(new DismissTeacherSeekRequestCommand(other, dismissed), default);
+
+        Assert.False(await Basis().RespondedToSpaceAsync(TenantId.New(), _teacher, default));
+        Assert.False(await Basis().RespondedToSpaceAsync(_space, PlatformActorId.New(), default));
+        Assert.False(await Basis().RespondedToSpaceAsync(_space, dismissed, default));
+    }
+
+    [Fact]
+    public async Task ResponseBasis_IsOffWithTheFlagOff()
+    {
+        await RespondedAsync();
+
+        Assert.False(await Basis(flag: false).RespondedToSpaceAsync(_space, _teacher, default));
     }
 
     private sealed class FixedClock(Func<DateTimeOffset> now) : TimeProvider

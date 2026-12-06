@@ -4133,9 +4133,6 @@ Submitted: {SubmittedAt}</value>
   <data name="Activate.Pitch.Phone" xml:space="preserve">
     <value>A student's phone is visible only when they open it themselves.</value>
   </data>
-  <data name="Activate.Sheet.CityHints" xml:space="preserve">
-    <value>Kyiv|Kharkiv|Odesa|Dnipro|Lviv|Zaporizhzhia|Kryvyi Rih|Mykolaiv|Vinnytsia|Poltava|Chernihiv|Cherkasy|Sumy|Zhytomyr|Rivne|Ivano-Frankivsk|Ternopil|Lutsk|Uzhhorod|Chernivtsi|Kamianske|Kropyvnytskyi|Khmelnytskyi|Bila Tserkva|Brovary|Irpin</value>
-  </data>
   <data name="EventEdit.Feed" xml:space="preserve">
     <value>Show in the space's feed</value>
   </data>
@@ -5205,6 +5202,12 @@ Submitted: {SubmittedAt}</value>
   <data name="MyNotifications.Action.DoneSeekMatch" xml:space="preserve">
     <value>booked</value>
   </data>
+  <data name="MyNotifications.Action.DoneTeacherSeek" xml:space="preserve">
+    <value>replied</value>
+  </data>
+  <data name="Actual.Actions.TeacherSeek" xml:space="preserve">
+    <value>{0} is looking</value>
+  </data>
   <data name="MyNotifications.Action.AlarmFrom" xml:space="preserve">
     <value>alarm from {0}</value>
   </data>
@@ -5828,6 +5831,12 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Notifications.Push.Row.learn.seekMatch.Detail" xml:space="preserve">
     <value>for your «Looking for» request · once a week</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.spaceSeek" xml:space="preserve">
+    <value>Requests from spaces</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.spaceSeek.Detail" xml:space="preserve">
+    <value>spaces looking for a teacher of your discipline</value>
   </data>
   <data name="Notifications.Push.Row.learn.cancellation" xml:space="preserve">
     <value>Cancellation</value>

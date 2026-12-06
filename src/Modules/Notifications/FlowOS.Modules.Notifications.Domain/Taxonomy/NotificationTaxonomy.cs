@@ -155,6 +155,9 @@ public static class NotificationTaxonomy
         // D52-X63q — a class matching your own «Шукаю» request: news you asked for, mutable.
         ["seek.match"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // D52-X63c/X63d (#12156) — a space looks for a teacher of your discipline in your city: an offer with no deadline of its own, mutable. Today it is the «Потребує дії» row only; the key is the switch the person holds it by.
+        [PushSettingsCatalog.SpaceSeekKey] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // #6777 — a student recommends a studio to you (or a practitioner to your studio). A third party's
         // suggestion that grants nothing and asks for nothing by a deadline, so Operational (opt-out-able) at Normal
         // urgency — the same classification as interest.requested directly above, which it follows in shape.

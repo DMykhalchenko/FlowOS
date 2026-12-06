@@ -96,6 +96,10 @@ public enum ActionItemType
     // the subject is the CLASS. The deadline is the class start; a booking closes it. Appended — the type is persisted.
     SeekMatch,
 
+    // «Звукотерапія · Простір Дихання шукає · Переглянути» (D52-X63c, #12156, board SpaceSeekTeacherSheet): a space looks for a teacher of this person's discipline in their city. Addressed to the person, no tenant;
+    // the subject is the TEACHER SEEK REQUEST. No deadline: the request expires by itself after 30 days and that closes the item; «Відгукнутися» closes it as done, «Не цікаво» as one the person put away. Appended — the type is persisted.
+    TeacherSeekRequest,
+
     // «Марія Б. · Перенести заняття · Відповісти» (D52-X69, #12188): the space proposes to move the person's booking to another class and the person answers «Погодитись / Залишити як є»
     // by the deadline (two hours before the original class). Addressed to the person; the subject is the PROPOSAL booking that holds the seat in the new class. Opened by BookingTransferProposed,
     // closed by the person's answer (BookingConfirmed / BookingTransferDeclined), the space withdrawing it, or the lapse of the deadline (BookingTransferExpired). Appended — the type is persisted.
