@@ -17,7 +17,6 @@ public sealed class ReleaseFlagEnvironmentTests
     {
         ["Release.Account.TelegramSignIn"] = "owner 2026-10-30 (#9154): Telegram is not an entry point; the bot is not needed",
         ["Release.Integrations.GoogleMeetLink"] = "owner 2026-11-14 (#10259, DEC-406): off at staging until the walk of the Meet link with a real account is recorded in google-integrations-setup.md; switched on for the walk and then on for good",
-        ["Release.Relationships.Seek"] = "owner 2026-12-05 (#12147): off at staging until the match notification (layer 15) is merged, because «Попит» promises it",
     };
 
     // Production runs a flag only on the owner's word; the allowlist is that word, written down. Add a name here in the PR that turns it on.
