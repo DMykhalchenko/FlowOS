@@ -43,6 +43,34 @@ public sealed class TeacherSeekPersistenceTests : IClassFixture<OutboxFixture>
         await new EfTeacherSeekRepository(db).SaveChangesAsync(default);
     }
 
+    // D52-X63d (1) — the join behind the write basis: only the requests of THIS space the teacher answered «Відгукнутися» to.
+    [Fact]
+    public async Task TheRespondedRequests_AreThoseOfThatSpaceThatTheTeacherRespondedTo_NotADismissedOrAnotherOne()
+    {
+        var space = TenantId.New();
+        var teacher = PlatformActorId.New();
+        var responded = NewRequest(space, "Vinyasa");
+        var dismissed = NewRequest(space, "Yin");
+        var elsewhere = NewRequest(TenantId.New(), "Vinyasa");
+        await SaveAsync(responded);
+        await SaveAsync(dismissed);
+        await SaveAsync(elsewhere);
+        await using (var db = Relationships())
+        {
+            var repo = new EfTeacherSeekRepository(db);
+            await repo.AddAsync(TeacherSeekResponse.Respond(responded, teacher, Now), default);
+            await repo.AddAsync(TeacherSeekResponse.Dismiss(dismissed, teacher, Now), default);
+            await repo.AddAsync(TeacherSeekResponse.Respond(elsewhere, teacher, Now), default);
+            await repo.SaveChangesAsync(default);
+        }
+
+        await using var read = Relationships();
+        var found = await new EfTeacherSeekRepository(read).GetRespondedRequestsAsync(space, teacher, default);
+
+        Assert.Equal(responded.Id, Assert.Single(found).Id);
+        Assert.Empty(await new EfTeacherSeekRepository(read).GetRespondedRequestsAsync(space, PlatformActorId.New(), default));
+    }
+
     [Fact]
     public async Task ASecondOpenRequestForTheSameDiscipline_IsRefusedByTheIndexWithTheHandlersOwnCode()
     {

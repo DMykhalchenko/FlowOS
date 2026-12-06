@@ -19,13 +19,15 @@ public sealed class WriteBasisPolicy
     private readonly IPlatformWriteBasis _platform;
     private readonly ITenantWriteBasis _tenant;
     private readonly IReadOnlyList<ISpaceTeacherWriteBasis> _teachers;
+    private readonly IReadOnlyList<ISpaceResponseWriteBasis> _responses;
 
     // The teacher basis is optional so a host that registers none (and every existing caller) keeps today's answer: a space writes to a CRM client only.
-    public WriteBasisPolicy(IPlatformWriteBasis platform, ITenantWriteBasis tenant, IEnumerable<ISpaceTeacherWriteBasis>? teachers = null)
+    public WriteBasisPolicy(IPlatformWriteBasis platform, ITenantWriteBasis tenant, IEnumerable<ISpaceTeacherWriteBasis>? teachers = null, IEnumerable<ISpaceResponseWriteBasis>? responses = null)
     {
         _platform = platform;
         _tenant = tenant;
         _teachers = [.. teachers ?? []];
+        _responses = [.. responses ?? []];
     }
 
     public async Task<WriteBasis> DecideAsync(ConversationParty one, ConversationParty other, CancellationToken cancellationToken)
@@ -56,6 +58,13 @@ public sealed class WriteBasisPolicy
             {
                 if (await teacher.WorksWithSpaceAsync(new TenantId(space.Id), new PlatformActorId(person.Id), cancellationToken).ConfigureAwait(false))
                     return WriteBasis.Collaboration;
+            }
+
+            // A teacher who answered the space's request for a teacher may write to THAT space, and it to them (D52-X63d item 1); no other space opens.
+            foreach (var response in _responses)
+            {
+                if (await response.RespondedToSpaceAsync(new TenantId(space.Id), new PlatformActorId(person.Id), cancellationToken).ConfigureAwait(false))
+                    return WriteBasis.RespondedToRequest;
             }
 
             return WriteBasis.None;

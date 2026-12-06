@@ -24,6 +24,7 @@ public sealed class SupportConversationTests
         Assert.Equal(1, (int)ConversationPartyKind.Space);
         Assert.Equal(2, (int)ConversationPartyKind.Platform);
         Assert.Equal(4, (int)WriteBasis.Support);
+        Assert.Equal(5, (int)WriteBasis.RespondedToRequest);
     }
 
     [Theory]

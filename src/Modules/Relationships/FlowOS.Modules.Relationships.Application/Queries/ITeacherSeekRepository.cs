@@ -28,6 +28,9 @@ public interface ITeacherSeekRepository
     // The teachers who answered «Відгукнутися» to one request of this space, oldest answer first, read-only; a dismissed row is not one.
     Task<IReadOnlyList<PlatformActorId>> GetRespondersAsync(TenantId tenantId, TeacherSeekRequestId requestId, CancellationToken cancellationToken);
 
+    // The requests of this space the teacher answered «Відгукнутися» to, read-only — the write basis of D52-X63d (1) asks whether one of them still keeps it.
+    Task<IReadOnlyList<TeacherSeekRequest>> GetRespondedRequestsAsync(TenantId tenantId, PlatformActorId teacher, CancellationToken cancellationToken);
+
     Task AddAsync(TeacherSeekRequest request, CancellationToken cancellationToken);
 
     Task AddAsync(TeacherSeekResponse response, CancellationToken cancellationToken);
