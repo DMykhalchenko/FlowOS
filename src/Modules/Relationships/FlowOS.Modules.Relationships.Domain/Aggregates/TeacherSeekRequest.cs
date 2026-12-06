@@ -66,15 +66,7 @@ public sealed class TeacherSeekRequest : ITenantOwned, IHasDomainEvents
         if (string.IsNullOrEmpty(trimmed) || trimmed.Length > MaxDisciplineLength)
             throw new InvalidOperationException("relationships.interest_discipline_unknown");
 
-        when.Validate();
-        if (when.Time is not null)
-            throw new InvalidOperationException("relationships.seek_when_ambiguous");
-
-        if (!Enum.IsDefined(arrangement))
-            throw new InvalidOperationException("relationships.teacher_seek_arrangement_unknown");
-
-        if (demandCount is < 0 or > MaxDemandCount)
-            throw new InvalidOperationException("relationships.teacher_seek_demand_count_invalid");
+        ValidateTerms(when, arrangement, demandCount);
 
         var request = new TeacherSeekRequest
         {
@@ -94,6 +86,42 @@ public sealed class TeacherSeekRequest : ITenantOwned, IHasDomainEvents
 
         request._domainEvents.Add(new TeacherSeekRequestPublished(request.Id, tenantId, trimmed, request.ExpiresAtUtc, now));
         return request;
+    }
+
+    // «Змінити» (board LeadersSeek): the terms change, the discipline does not — another discipline is another request. The 30 days are not moved.
+    public void Change(SeekWhen when, SessionFormat format, TeacherSeekArrangement arrangement, int? demandCount, DateTimeOffset now)
+    {
+        if (!IsOpenAt(now))
+            throw new InvalidOperationException("relationships.teacher_seek_not_open");
+
+        ValidateTerms(when, arrangement, demandCount);
+        WhenDays = when.Days;
+        WhenParts = when.Parts;
+        Format = format;
+        Arrangement = arrangement;
+        DemandCount = demandCount;
+    }
+
+    // «Подовжити» (board LeadersSeek): another ExpiresAfter from now. Only an open request; one past its expiry is not revived — it is published again.
+    public void Renew(DateTimeOffset now)
+    {
+        if (!IsOpenAt(now))
+            throw new InvalidOperationException("relationships.teacher_seek_not_open");
+
+        ExpiresAtUtc = now + ExpiresAfter;
+    }
+
+    private static void ValidateTerms(SeekWhen when, TeacherSeekArrangement arrangement, int? demandCount)
+    {
+        when.Validate();
+        if (when.Time is not null)
+            throw new InvalidOperationException("relationships.seek_when_ambiguous");
+
+        if (!Enum.IsDefined(arrangement))
+            throw new InvalidOperationException("relationships.teacher_seek_arrangement_unknown");
+
+        if (demandCount is < 0 or > MaxDemandCount)
+            throw new InvalidOperationException("relationships.teacher_seek_demand_count_invalid");
     }
 
     // A request past its ExpiresAtUtc that the sweep has not reached yet is no longer answerable.

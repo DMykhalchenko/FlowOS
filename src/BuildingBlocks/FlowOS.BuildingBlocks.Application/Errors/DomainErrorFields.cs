@@ -553,6 +553,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Relationships.InterestRequestNotAddressed] = Names.General,
         [DomainErrorCodes.Relationships.SeekRequestLimit] = Names.General,
         [DomainErrorCodes.Relationships.TeacherSeekNotFound] = Names.General,
+        [DomainErrorCodes.Relationships.TeacherSeekForbidden] = Names.General,
         [DomainErrorCodes.Relationships.TeacherSeekNotOpen] = Names.General,
         [DomainErrorCodes.Relationships.TeacherSeekNotYetExpirable] = Names.General,
         [DomainErrorCodes.Relationships.TeacherSeekAlreadyOpen] = Names.General,

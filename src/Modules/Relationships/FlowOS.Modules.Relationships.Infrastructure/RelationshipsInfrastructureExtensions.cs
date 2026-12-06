@@ -91,6 +91,9 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<ExpireTeacherSeekRequestsHandler>();
         services.AddScoped<RespondToTeacherSeekRequestHandler>();
         services.AddScoped<DismissTeacherSeekRequestHandler>();
+        services.AddScoped<ChangeTeacherSeekRequestHandler>();
+        services.AddScoped<RenewTeacherSeekRequestHandler>();
+        services.AddScoped<GetOpenTeacherSeekRequestsForSpaceHandler>();
         services.AddScoped<ScrubLapsedTeacherStudentInvitationsHandler>();
         services.AddScoped<GetPractitionerOpenInterestRequestsHandler>();
         // #7464 / DEC-270 — demand for a space, aggregates from 3 people without names.

@@ -29,6 +29,14 @@ public sealed class EfTeacherSeekRepository : ITeacherSeekRepository
         => _db.TeacherSeekRequests.FirstOrDefaultAsync(
             r => r.TenantId == tenantId && r.Discipline == discipline && r.Status == TeacherSeekRequestStatus.Open, cancellationToken);
 
+    public async Task<IReadOnlyList<TeacherSeekRequest>> GetOpenOfSpaceAsync(TenantId tenantId, DateTimeOffset now, CancellationToken cancellationToken)
+        => await _db.TeacherSeekRequests.AsNoTracking()
+            .Where(r => r.TenantId == tenantId && r.Status == TeacherSeekRequestStatus.Open && r.ExpiresAtUtc > now)
+            .OrderByDescending(r => r.PublishedAtUtc)
+            .ThenBy(r => r.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task<TeacherSeekResponse?> FindResponseAsync(TeacherSeekRequestId requestId, PlatformActorId teacher, CancellationToken cancellationToken)
         => _db.TeacherSeekResponses.FirstOrDefaultAsync(r => r.RequestId == requestId && r.TeacherId == teacher, cancellationToken);
 
