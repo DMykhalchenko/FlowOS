@@ -186,6 +186,26 @@ public sealed class ClassRosterClientTests
         Assert.All(leader!.Rows, r => Assert.Equal(0, r.DueKopecks));
     }
 
+    // D52-X69 (#12188; board EventMoveStudent) — a seat whose person has a proposal to move waiting for an answer says so, for the space only; the proposal itself is not a row.
+    [Fact]
+    public async Task ASeatWithAnOpenProposalToMove_CarriesItsId_ForTheSpaceOnly()
+    {
+        var f = Setup();
+        var proposal = BookingAggregate.ProposeTransfer(
+            PlatformActorId.New(), PlatformActorId.New(), f.AnnaBooking.Subject, f.AnnaBooking.Id, Now.AddDays(1), Studio, new BookingSlotId(Guid.NewGuid()),
+            studentIsSlotInstructor: false, slotStatusIsBookingOpen: true, Now.AddDays(3), Now);
+        f.Bookings.GetOpenTransferProposalsForBookingsAsync(Arg.Any<IReadOnlyCollection<FlowOS.Modules.Booking.Domain.ValueObjects.BookingId>>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<BookingAggregate>>([proposal]));
+
+        var host = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None);
+        var leader = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
+
+        Assert.Equal(proposal.Id.Value, host!.Rows.Single(r => r.ClientId == f.Anna.Id.Value).TransferProposalId);
+        Assert.Null(host.Rows.Single(r => r.ClientId == f.Olha.Id.Value).TransferProposalId);
+        Assert.Equal(2, host.Rows.Count);
+        Assert.All(leader!.Rows, r => Assert.Null(r.TransferProposalId));
+    }
+
     [Fact]
     public async Task TheLeader_SeesNamesAndTheNote_AndTheCounts()
     {

@@ -10228,4 +10228,58 @@
   <data name="Detail.SeriesMore" xml:space="preserve">
     <value>Ще {0}</value>
   </data>
+  <data name="EventOwner.RowActions.Move" xml:space="preserve">
+    <value>Перенести</value>
+  </data>
+  <data name="EventOwner.RowActions.MoveSub" xml:space="preserve">
+    <value>на інше заняття · людина відповідає</value>
+  </data>
+  <data name="EventOwner.RowActions.MoveSubNow" xml:space="preserve">
+    <value>на інше заняття · одразу</value>
+  </data>
+  <data name="EventOwner.RowActions.WithdrawMove" xml:space="preserve">
+    <value>Скасувати пропозицію</value>
+  </data>
+  <data name="EventOwner.RowActions.WithdrawMoveSub" xml:space="preserve">
+    <value>чекаємо відповіді · лишається як було</value>
+  </data>
+  <data name="Detail.MoveProposeHint" xml:space="preserve">
+    <value>Перенести: {0}. Найближчі заняття з місцями · оплата {1} переходить. Поки людина не відповіла, місце тримаємо в обох заняттях; не відповість — лишається як було.</value>
+  </data>
+  <data name="Detail.MovePriceFree" xml:space="preserve">
+    <value>0 ₴</value>
+  </data>
+  <data name="Detail.MoveClientHint" xml:space="preserve">
+    <value>Ви домовились із клієнтом? Місце {0} буде перенесено одразу, без підтвердження.</value>
+  </data>
+  <data name="Detail.MoveProposeKey" xml:space="preserve">
+    <value>Запропонувати</value>
+  </data>
+  <data name="Detail.MoveSeats" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="Detail.MoveExtra" xml:space="preserve">
+    <value>інша ціна — доплата {0}</value>
+  </data>
+  <data name="Detail.MoveBack" xml:space="preserve">
+    <value>інша ціна — повернемо {0}</value>
+  </data>
+  <data name="Detail.MoveProposed" xml:space="preserve">
+    <value>Пропозицію надіслано: {0}. Місце тримаємо в обох заняттях до відповіді.</value>
+  </data>
+  <data name="Detail.MoveFull" xml:space="preserve">
+    <value>На цьому занятті вже немає місць.</value>
+  </data>
+  <data name="Detail.MoveAlready" xml:space="preserve">
+    <value>{0} уже записано на це заняття або пропозицію вже надіслано.</value>
+  </data>
+  <data name="Detail.MoveTooLate" xml:space="preserve">
+    <value>До початку заняття менше двох годин — перенести вже не вийде.</value>
+  </data>
+  <data name="Detail.MoveFailed" xml:space="preserve">
+    <value>Не вдалося запропонувати перенесення. Спробуйте ще раз.</value>
+  </data>
+  <data name="Detail.MoveWithdrawn" xml:space="preserve">
+    <value>Пропозицію скасовано, запис лишається як був.</value>
+  </data>
 </root>

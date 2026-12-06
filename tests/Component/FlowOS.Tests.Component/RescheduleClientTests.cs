@@ -543,6 +543,81 @@ public sealed class RescheduleClientTests
         return (proposal, originalSlot, newSlot);
     }
 
+    // D52-X69 (#12188; board EventMoveStudent) — the host's «Запропонувати»: the seat is held on the new class, nothing else moves.
+    [Fact]
+    public async Task ProposeTransfer_HoldsTheSeatOnTheNewClass_AndLeavesTheOriginalConfirmed()
+    {
+        var tenantId = TenantId.New();
+        var answer = PlatformActorId.New();
+        var host = PlatformActorId.New();
+        var originalSlotId = ScheduleSlotId.New();
+        var newSlotId = ScheduleSlotId.New();
+        var original = SeedConfirmed(tenantId, BookingId.New(), originalSlotId);
+        var bookings = new FakeBookings(original);
+        var client = BuildClient(new FakeSlots(SeedSlot(tenantId, originalSlotId), SeedSlot(tenantId, newSlotId)), bookings, new FakeClients());
+
+        var outcome = await client.ProposeTransferAsync(host, answer, original.Id.Value, newSlotId.Value, CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
+        var proposal = Assert.Single(bookings.Added);
+        Assert.True(proposal.IsOpenTransferProposal);
+        Assert.Equal(answer.Value, proposal.TransferAnswerActorId);
+        Assert.Equal(host.Value, proposal.InvitedByActorId);
+        Assert.Equal(original.Id.Value, proposal.TransferFromBookingId);
+        Assert.Equal(new BookingSlotId(newSlotId.Value), proposal.SlotId);
+        Assert.Equal(BookingStatus.Confirmed, original.Status);
+    }
+
+    [Fact]
+    public async Task ProposeTransfer_ToAFullClass_HoldsNothing()
+    {
+        var tenantId = TenantId.New();
+        var originalSlotId = ScheduleSlotId.New();
+        var newSlotId = ScheduleSlotId.New();
+        var original = SeedConfirmed(tenantId, BookingId.New(), originalSlotId);
+        var bookings = new FakeBookings(original) { ConfirmedForNewSlot = 1 };
+        var client = BuildClient(new FakeSlots(SeedSlot(tenantId, originalSlotId), SeedSlot(tenantId, newSlotId, capacity: 1)), bookings, new FakeClients());
+
+        var outcome = await client.ProposeTransferAsync(PlatformActorId.New(), PlatformActorId.New(), original.Id.Value, newSlotId.Value, CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.NewSlotFull, outcome);
+        Assert.Empty(bookings.Added);
+    }
+
+    [Fact]
+    public async Task ProposeTransfer_WithLessThanTwoHoursToTheOriginalClass_SaysItIsTooLate()
+    {
+        var tenantId = TenantId.New();
+        var originalSlotId = ScheduleSlotId.New();
+        var newSlotId = ScheduleSlotId.New();
+        var original = SeedConfirmed(tenantId, BookingId.New(), originalSlotId);
+        var bookings = new FakeBookings(original);
+        var client = BuildClient(new FakeSlots(SeedSlot(tenantId, originalSlotId, startOffset: TimeSpan.FromMinutes(90)), SeedSlot(tenantId, newSlotId)), bookings, new FakeClients());
+
+        var outcome = await client.ProposeTransferAsync(PlatformActorId.New(), PlatformActorId.New(), original.Id.Value, newSlotId.Value, CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.ProposalExpired, outcome);
+        Assert.Empty(bookings.Added);
+    }
+
+    [Fact]
+    public async Task ProposeTransfer_TwiceForTheSameBooking_SaysItWasAlreadyProposed_AndHoldsOneSeat()
+    {
+        var tenantId = TenantId.New();
+        var answer = PlatformActorId.New();
+        var originalSlotId = ScheduleSlotId.New();
+        var newSlotId = ScheduleSlotId.New();
+        var other = ScheduleSlotId.New();
+        var original = SeedConfirmed(tenantId, BookingId.New(), originalSlotId);
+        var bookings = new FakeBookings(original);
+        var client = BuildClient(new FakeSlots(SeedSlot(tenantId, originalSlotId), SeedSlot(tenantId, newSlotId), SeedSlot(tenantId, other)), bookings, new FakeClients());
+
+        Assert.Equal(RescheduleOutcome.Rescheduled, await client.ProposeTransferAsync(PlatformActorId.New(), answer, original.Id.Value, newSlotId.Value, CancellationToken.None));
+        Assert.Equal(RescheduleOutcome.AlreadyBooked, await client.ProposeTransferAsync(PlatformActorId.New(), answer, original.Id.Value, other.Value, CancellationToken.None));
+
+        Assert.Single(bookings.Added);
+    }
+
     [Fact]
     public async Task AcceptTransferProposal_ConfirmsTheHeldSeat_ThenReleasesTheOriginalWithTheHostTransferReason()
     {
@@ -695,6 +770,7 @@ public sealed class RescheduleClientTests
         services.AddScoped(sp => new AcceptBookingTransferHandler(sp.GetRequiredService<IBookingRepository>()));
         services.AddScoped(sp => new DeclineBookingTransferHandler(sp.GetRequiredService<IBookingRepository>()));
         services.AddScoped(sp => new WithdrawBookingTransferHandler(sp.GetRequiredService<IBookingRepository>()));
+        services.AddScoped(sp => new ProposeBookingTransferHandler(sp.GetRequiredService<IBookingRepository>()));
         services.AddScoped(sp => new GetPaymentStatusByOrderIdQueryHandler(sp.GetRequiredService<IPaymentRepository>(), sp.GetRequiredService<IOrderRepository>()));
         var flags = NSubstitute.Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
         flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingRouteByOwner).Returns(routeByOwner);
@@ -854,6 +930,8 @@ public sealed class RescheduleClientTests
         public Task<IReadOnlyList<Booking>> GetByIdsAsync(IReadOnlyCollection<BookingId> ids, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<Booking>>(Seeded.Values.Concat(Proposals.Values).Where(b => ids.Contains(b.Id)).ToList());
         public Task<Booking?> FindTransferProposalAsync(BookingId id, CancellationToken ct) => Task.FromResult(Proposals.GetValueOrDefault(id));
+        public Task<Booking?> FindOpenTransferProposalForBookingAsync(BookingId fromBookingId, DateTimeOffset nowUtc, CancellationToken ct)
+            => Task.FromResult<Booking?>(Proposals.Values.Concat(Added.Where(b => b.IsTransferProposal)).FirstOrDefault(b => b.TransferFromBookingId == fromBookingId.Value && b.IsOpenTransferProposal));
         public Task<IReadOnlyDictionary<BookingSlotId, int>> CountHeldInvitationsForSlotsAsync(IReadOnlyCollection<BookingSlotId> slotIds, DateTimeOffset nowUtc, CancellationToken ct)
             => Task.FromResult<IReadOnlyDictionary<BookingSlotId, int>>(Proposals.Values
                 .Where(b => b.IsOpenTransferProposal && b.InviteExpiresAtUtc > nowUtc && slotIds.Contains(b.SlotId))
