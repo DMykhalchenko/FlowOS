@@ -335,6 +335,14 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<Guid?>("TransferAnswerActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transfer_answer_actor_id");
+
+                    b.Property<Guid?>("TransferFromBookingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transfer_from_booking_id");
+
                     b.HasKey("Id");
 
                     b.HasIndex("InviteExpiresAtUtc")

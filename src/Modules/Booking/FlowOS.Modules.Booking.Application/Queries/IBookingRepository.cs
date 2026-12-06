@@ -129,6 +129,14 @@ public interface IBookingRepository
         => throw new NotSupportedException("GetOpenInvitationsByTeacherAsync must be implemented by the real repository.");
 
     // The sweep: open invitations whose deadline has passed.
+    // D52-X69 (#12188) — a transfer proposal is read through its own two methods, never through the invitation ones above (those leave it out on purpose).
+    Task<BookingAggregate?> FindTransferProposalAsync(BookingId id, CancellationToken cancellationToken)
+        => throw new NotSupportedException("FindTransferProposalAsync must be implemented by the real repository.");
+
+    // The proposal still open (Requested, deadline in the future) that would move this booking, or null.
+    Task<BookingAggregate?> FindOpenTransferProposalForBookingAsync(BookingId fromBookingId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => throw new NotSupportedException("FindOpenTransferProposalForBookingAsync must be implemented by the real repository.");
+
     Task<IReadOnlyList<BookingAggregate>> GetDueInvitationsAsync(DateTimeOffset nowUtc, int take, CancellationToken cancellationToken)
         => throw new NotSupportedException("GetDueInvitationsAsync must be implemented by the real repository.");
 
