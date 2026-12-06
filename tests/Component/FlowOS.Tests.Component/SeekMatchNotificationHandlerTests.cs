@@ -57,7 +57,7 @@ public sealed class SeekMatchNotificationHandlerTests
         return slot;
     }
 
-    private async Task DeliverAsync(ScheduleSlot[] open, Guid[] told, bool telegramBound = false, bool duplicate = false, SessionInterestRequest? asked = null)
+    private async Task DeliverAsync(ScheduleSlot[] open, Guid[] told, bool telegramBound = false, bool pushDevice = false, bool duplicate = false, SessionInterestRequest? asked = null)
     {
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.GetAllBookingOpenByDateRangeAsync(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(open);
@@ -70,6 +70,9 @@ public sealed class SeekMatchNotificationHandlerTests
             telegramBound ? [PlatformTelegramBinding.IssueActiveForMerge(_student, 1, 2, Now)] : []);
         var bot = Substitute.For<IPlatformTelegramBotSender>();
         bot.IsConfigured.Returns(true);
+        var devices = Substitute.For<FlowOS.Modules.Notifications.Application.Queries.IPushSubscriptionRepository>();
+        devices.GetByActorAsync(default, default).ReturnsForAnyArgs(
+            pushDevice ? [FlowOS.Modules.Notifications.Domain.Aggregates.PushSubscription.Register(_student, "https://push.example.net/a", "key", "auth", "phone", Now)] : []);
         var taxonomy = Substitute.For<IDisciplineTaxonomyReader>();
         taxonomy.GetAll().Returns([]);
 
@@ -84,6 +87,7 @@ public sealed class SeekMatchNotificationHandlerTests
             .AddSingleton(requests)
             .AddSingleton(bindings)
             .AddSingleton(bot)
+            .AddSingleton(devices)
             .AddSingleton(taxonomy)
             .BuildServiceProvider();
 
@@ -133,6 +137,20 @@ public sealed class SeekMatchNotificationHandlerTests
         _requests.Clear();
         await DeliverAsync([open], [open.Id.Value], telegramBound: true);
         Assert.Equal([NotificationChannel.Email, NotificationChannel.Telegram], _requests.Select(r => r.Channel));
+    }
+
+    // D52-X63r — a person with a push device is also pushed: the title is the letter's subject, the line names the nearest class, and the tap opens it.
+    [Fact]
+    public async Task APersonWithAPushDevice_IsPushedTheNearestClass()
+    {
+        var open = Online();
+        await DeliverAsync([open], [open.Id.Value], pushDevice: true);
+
+        Assert.Equal([NotificationChannel.Email, NotificationChannel.WebPush], _requests.Select(r => r.Channel));
+        var push = _requests.Single(r => r.Channel == NotificationChannel.WebPush);
+        Assert.False(string.IsNullOrWhiteSpace(push.Parameters[NotificationParameterKeys.PushTitle]));
+        Assert.Contains(push.Parameters["SeekClass1"], push.Parameters[NotificationParameterKeys.PushBody], StringComparison.Ordinal);
+        Assert.False(_requests.Single(r => r.Channel == NotificationChannel.Email).Parameters.ContainsKey(NotificationParameterKeys.PushTitle));
     }
 
     [Fact]

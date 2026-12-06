@@ -8,6 +8,7 @@ using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -57,13 +58,22 @@ internal sealed class SeekMatchNotificationHandler(
                 services.GetService<IPlatformTelegramBotSender>()?.IsConfigured ?? false, cancellationToken).ConfigureAwait(false) is not null)
             channels.Add(NotificationChannel.Telegram);
 
+        var pushed = new Dictionary<string, string>(parameters)
+        {
+            [NotificationParameterKeys.PushTitle] = localizer["Email.seek.match.Subject"].Value,
+            [NotificationParameterKeys.PushBody] = $"{parameters["SeekClass1"]} · {parameters["SeekWhen1"]}",
+        };
+        if ((await services.GetRequiredService<IPushSubscriptionRepository>().GetByActorAsync(student, cancellationToken).ConfigureAwait(false)).Count > 0)
+            channels.Add(NotificationChannel.WebPush);
+
         foreach (var channel in channels)
         {
             try
             {
                 await request.HandleAsync(
                     new RequestNotificationCommand(
-                        null, channel, TemplateKey, RecipientRef.ForActor(student.Value).ToString(), found.NoticeId.Value.ToString(), parameters,
+                        null, channel, TemplateKey, RecipientRef.ForActor(student.Value).ToString(), found.NoticeId.Value.ToString(),
+                        channel is NotificationChannel.WebPush ? pushed : parameters,
                         IsRequeue: message.WasRequeued),
                     cancellationToken).ConfigureAwait(false);
             }

@@ -19,6 +19,9 @@ public static class PushSettingsCatalog
     // D52-X39e (#11551) — «Оплата» of «Я вчуся» also covers gifts, so it is seen by everyone who has paid, whether or not they learn anywhere.
     private const string PaymentRowId = "learn.payment";
 
+    // D52-X63r (#12147, board NotifTypesSeek) — «Заняття, які ви шукали»: seen only by a person with a «Шукаю» request now or in the last 30 days, and its switch also holds the e-mail and the Telegram of the same notice.
+    private const string SeekMatchRowId = "learn.seekMatch";
+
     public static IReadOnlyList<PushSettingsRow> Rows { get; } =
     [
         new("learn.reminder", PushSettingsGroup.Learn, ["booking.reminder.upcoming"]),
@@ -28,6 +31,7 @@ public static class PushSettingsCatalog
             "attendance.participant_added_after_close", "attendance.participant_removed_after_close",
         ]),
         new("learn.cancellation", PushSettingsGroup.Learn, ["booking.participant_cancelled"]),
+        new(SeekMatchRowId, PushSettingsGroup.Learn, ["seek.match"]),
         new(PaymentRowId, PushSettingsGroup.Learn, ["payment.client_payment_reminder", "payment.client_checkout_abandoned_final"]),
 
         new("lead.reminder", PushSettingsGroup.Lead, ["booking.reminder.leader"]),
@@ -47,4 +51,6 @@ public static class PushSettingsCatalog
     public static bool HasFallback(PushSettingsRow row) => row.Id is "learn.cancellation" or PaymentRowId;
 
     public static bool IsSeenByAnyPayer(PushSettingsRow row) => row.Id == PaymentRowId;
+
+    public static bool IsSeekMatch(PushSettingsRow row) => row.Id == SeekMatchRowId;
 }
