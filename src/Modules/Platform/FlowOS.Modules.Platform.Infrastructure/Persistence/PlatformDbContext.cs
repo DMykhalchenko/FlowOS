@@ -101,6 +101,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
     public DbSet<ProcessedBillingCallback> ProcessedBillingCallbacks => Set<ProcessedBillingCallback>();
     public DbSet<PhoneVerificationCode> PhoneVerificationCodes => Set<PhoneVerificationCode>();
     public DbSet<SubjectHiding> SubjectHidings => Set<SubjectHiding>();
+    public DbSet<FlowOS.Modules.Platform.Domain.SignInProviders.SignInProviderVerification> SignInProviderVerifications => Set<FlowOS.Modules.Platform.Domain.SignInProviders.SignInProviderVerification>();
     public DbSet<AccountMerge> AccountMerges => Set<AccountMerge>();
     public DbSet<FlowOS.Modules.Platform.Domain.Access.SpaceMember> SpaceMembers => Set<FlowOS.Modules.Platform.Domain.Access.SpaceMember>();
 
@@ -506,6 +507,18 @@ public sealed class PlatformDbContext : IdentityDbContext<
         // cannot exist. Platform-owned (DEC-011 (only its InstructorAssignment part is DEC-031's)): no tenant column. Version is an ordinary column the aggregate
         // increments AND the concurrency token: SubjectHidingChanged carries it and consumers order by it, so two
         // writers reading the same version must not both save — the loser's UPDATE matches no row and fails.
+        // DEC-321 (#7585): the platform flag «verified» of an outside sign-in provider — one row per provider, keyed by it.
+        builder.Entity<FlowOS.Modules.Platform.Domain.SignInProviders.SignInProviderVerification>(b =>
+        {
+            b.ToTable("sign_in_provider_verifications", "platform");
+            b.HasKey(v => v.Provider);
+            b.Property(v => v.Provider).HasConversion<string>().HasMaxLength(32).HasColumnName("provider");
+            b.Property(v => v.IsVerified).HasColumnName("is_verified");
+            b.Property(v => v.Reason).HasMaxLength(FlowOS.Modules.Platform.Domain.SignInProviders.SignInProviderVerification.MaxReasonLength).HasColumnName("reason");
+            b.Property(v => v.ChangedAtUtc).HasColumnName("changed_at_utc");
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+        });
+
         builder.Entity<SubjectHiding>(b =>
         {
             b.ToTable("subject_hidings", "platform");

@@ -18,10 +18,12 @@ public static class OperatorAuditFields
     public const string UserLocked = "user.locked";
     public const string UserInternal = "user.internal";
     public const string PractitionerCatalogueHidden = "practitioner.catalogue_hidden";
+    // «true» / «false»: the platform flag «verified» of a sign-in provider (DEC-321).
+    public const string SignInProviderVerified = "sign_in_provider.verified";
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
     {
-        TenantStatus, UserLocked, UserInternal, PractitionerCatalogueHidden,
+        TenantStatus, UserLocked, UserInternal, PractitionerCatalogueHidden, SignInProviderVerified,
     };
 
     public const string True = "true";
