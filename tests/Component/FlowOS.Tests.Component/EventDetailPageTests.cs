@@ -10271,4 +10271,98 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-own")));
     }
+
+    // ── #12147 layer 20 (boards DetailSeries, DetailSeriesDates) — «Усі дати ›» of a class of a series ──
+    private sealed class FakeSeriesDates(IReadOnlyList<FlowOS.Web.Relationships.SeriesDateRow> rows) : FlowOS.Web.Relationships.ISeriesDatesClient
+    {
+        public int Calls { get; private set; }
+
+        public Task<IReadOnlyList<FlowOS.Web.Relationships.SeriesDateRow>> GetAsync(Guid slotId, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult(rows);
+        }
+    }
+
+    private static IReadOnlyList<FlowOS.Web.Relationships.SeriesDateRow> SeriesOf(int count) =>
+        [.. Enumerable.Range(0, count).Select(n => new FlowOS.Web.Relationships.SeriesDateRow(
+            Guid.NewGuid(), Upcoming.AddDays(7 * n), Upcoming.AddDays(7 * n).AddHours(1), 12 - n))];
+
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, FakeSeriesDates Series) RenderSeriesClass(
+        int dates, bool flagOn = true, Guid? myBooking = null)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(flagOn
+            ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek)
+            : new OffReleaseFlagGate());
+        var series = new FakeSeriesDates(SeriesOf(dates));
+        Services.AddScoped<FlowOS.Web.Relationships.ISeriesDatesClient>(_ => series);
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Марія", null, 12, 1, "BookingOpen", null, null),
+            myBooking: myBooking);
+        return (RenderAs(id, StudentUser(Guid.NewGuid())), series);
+    }
+
+    [Fact]
+    public void SeriesClass_ShowsAllDatesLink_AndItOpensTheDatesBy_TheBoard()
+    {
+        var (cut, series) = RenderSeriesClass(dates: 3);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=esv-series-link]")));
+        Assert.Contains("All dates", cut.Find("[data-testid=esv-series-link]").TextContent);
+        Assert.Equal(1, series.Calls);
+
+        cut.Find("[data-testid=esv-series-link]").Click();
+
+        var rows = cut.FindAll("[data-testid=ev-series-date]");
+        Assert.Equal(3, rows.Count);
+        Assert.All(rows, r => Assert.StartsWith("/me/event/", r.GetAttribute("href")));
+        Assert.Contains("Dates that still have free places.", cut.Markup);
+        Assert.Empty(cut.FindAll(".ev-sdate--more"));
+    }
+
+    [Fact]
+    public void SeriesDates_ShowFiveRowsThenMore_AndMoreShowsTheRest()
+    {
+        var (cut, _) = RenderSeriesClass(dates: 8);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=esv-series-link]")));
+        cut.Find("[data-testid=esv-series-link]").Click();
+
+        Assert.Equal(5, cut.FindAll("[data-testid=ev-series-date]").Count);
+        Assert.Contains("3 more", cut.Find(".ev-sdate--more").TextContent);
+
+        cut.Find(".ev-sdate--more").Click();
+
+        Assert.Equal(8, cut.FindAll("[data-testid=ev-series-date]").Count);
+        Assert.Empty(cut.FindAll(".ev-sdate--more"));
+    }
+
+    [Fact]
+    public void SeriesClass_WithTheFlagOff_AsksNothingAndShowsNoLink()
+    {
+        var (cut, series) = RenderSeriesClass(dates: 3, flagOn: false);
+
+        cut.WaitForAssertion(() => Assert.Contains("Вечірня віньяса", cut.Markup));
+        Assert.Empty(cut.FindAll("[data-testid=esv-series-link]"));
+        Assert.Equal(0, series.Calls);
+    }
+
+    [Fact]
+    public void ClassWithOneDateOnly_ShowsNoLink()
+    {
+        var (cut, series) = RenderSeriesClass(dates: 1);
+
+        cut.WaitForAssertion(() => Assert.Contains("Вечірня віньяса", cut.Markup));
+        Assert.Equal(1, series.Calls);
+        Assert.Empty(cut.FindAll("[data-testid=esv-series-link]"));
+    }
+
+    [Fact]
+    public void ClassTheViewerAlreadyBooked_ShowsNoLink_AndAsksNothing()
+    {
+        var (cut, series) = RenderSeriesClass(dates: 3, myBooking: Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("Вечірня віньяса", cut.Markup));
+        Assert.Empty(cut.FindAll("[data-testid=esv-series-link]"));
+        Assert.Equal(0, series.Calls);
+    }
 }
