@@ -629,6 +629,33 @@ public sealed class RescheduleClientTests
         Assert.Equal(BookingStatus.Confirmed, original.Status);
     }
 
+    // D52-X69a — the person agreed to a cheaper class: the charge is owed back for the difference and no credit is minted. (A charge taken by hand is never started
+    // as a card refund; it stays owed to whoever received the money.)
+    [Fact]
+    public async Task AcceptTransferProposal_ToACheaperClass_MarksTheChargeOwedForTheDifference_AndMintsNoCredit()
+    {
+        var tenantId = TenantId.New();
+        var answer = PlatformActorId.New();
+        var originalSlotId = ScheduleSlotId.New();
+        var original = SeedConfirmed(tenantId, BookingId.New(), originalSlotId);
+        var (proposal, originalSlot, newSlot) = ProposalOf(tenantId, answer, original, originalSlotId, ScheduleSlotId.New(), newPrice: 10_000);
+        var bookings = new FakeBookings(original);
+        bookings.Proposals[proposal.Id] = proposal;
+        var payments = new FakePayments();
+        payments.Seed(tenantId, BookingPaymentOrderId.For(original.Id.Value), PaymentStatus.Accepted, 40_000);
+        var client = BuildClient(new FakeSlots(originalSlot, newSlot), bookings, new FakeClients(), payments);
+
+        var outcome = await client.AcceptTransferProposalAsync(answer, proposal.Id.Value, CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
+        var order = payments.Orders.Store.Single();
+        var rows = await payments.GetByOrderAsync(order.Id, tenantId, CancellationToken.None);
+        var charge = Assert.Single(rows, p => p.Kind is SettlementKind.Charge);
+        Assert.Equal(PaymentStatus.RefundOwed, charge.Status);
+        Assert.Equal(30_000, charge.RefundOwedKopecks);
+        Assert.DoesNotContain(rows, p => p.Kind is SettlementKind.CreditOwed);
+    }
+
     [Fact]
     public async Task Decline_OfAnAlreadyAnsweredProposal_IsNamedNotThrown()
     {

@@ -7,6 +7,7 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -244,7 +245,7 @@ public sealed class RescheduleClient : IRescheduleClient
                 priorListPriceKopecks = originalSlot?.PriceKopecks ?? detail.PriceKopecks ?? 0;
             }
 
-            await RepointOrderToNewBookingAsync(sp, tenantId, original.Id.Value, proposal.Id.Value, detail.PriceKopecks ?? 0, detail.Title, priorListPriceKopecks, cancellationToken)
+            await RepointOrderToNewBookingAsync(sp, tenantId, original.Id.Value, proposal.Id.Value, detail.PriceKopecks ?? 0, detail.Title, priorListPriceKopecks, cancellationToken, returnDifference: true)
                 .ConfigureAwait(false);
         }
 
@@ -458,22 +459,30 @@ public sealed class RescheduleClient : IRescheduleClient
     // booking.
     private async Task RepointOrderToNewBookingAsync(
         IServiceProvider sp, TenantId tenantId, Guid originalBookingId, Guid newBookingId,
-        long newPriceKopecks, string newTitle, long? priorListPriceKopecks, CancellationToken cancellationToken)
+        long newPriceKopecks, string newTitle, long? priorListPriceKopecks, CancellationToken cancellationToken, bool returnDifference = false)
     {
         try
         {
             // #4638 — no PaymentClientId is passed: the handler bills any credit row under the order's own
             // ClientId, not a fresh one re-derived from the reschedule actor, so a reschedule can never
             // flip an order's payer identity kind mid-lifecycle.
-            await sp.GetRequiredService<RepointOrderSubjectHandler>().HandleAsync(
+            var owed = await sp.GetRequiredService<RepointOrderSubjectHandler>().HandleAsync(
                 new RepointOrderSubjectCommand(
                     tenantId,
                     BookingPaymentOrderId.For(originalBookingId),
                     BookingPaymentOrderId.For(newBookingId),
                     newPriceKopecks,
                     newTitle,
-                    priorListPriceKopecks),
+                    priorListPriceKopecks,
+                    returnDifference),
                 cancellationToken).ConfigureAwait(false);
+
+            // D52-X69a — the card refund starts the moment the person agrees. A refusal or no answer from the provider leaves the row owed (its «Повернути» row stays); an
+            // on-site payment is never started here: it stays owed to whoever received the money.
+            foreach (var row in owed.Where(o => o.PaidOnline))
+            {
+                await StartDifferenceRefundAsync(sp, tenantId, row, cancellationToken).ConfigureAwait(false);
+            }
         }
         catch (InvalidOperationException ex)
         {
@@ -481,6 +490,20 @@ public sealed class RescheduleClient : IRescheduleClient
                 "Repointing the order from booking {OriginalBookingId} to {NewBookingId} failed; " +
                 "the new booking may incorrectly offer a second charge until repointed by hand.",
                 originalBookingId, newBookingId);
+        }
+    }
+
+    private async Task StartDifferenceRefundAsync(IServiceProvider sp, TenantId tenantId, TransferDifferenceOwed row, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await sp.GetRequiredService<RefundByChosenWayHandler>().HandleAsync(
+                new RefundByChosenWayCommand(tenantId, row.Payee, row.PaymentId, row.OwedKopecks, RefundOwedReason.TransferDifference, row.Payee.Id.ToString()),
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex, "The card refund of {OwedKopecks} kopecks for the moved booking could not be started on payment {PaymentId}; it stays owed.", row.OwedKopecks, row.PaymentId.Value);
         }
     }
 
