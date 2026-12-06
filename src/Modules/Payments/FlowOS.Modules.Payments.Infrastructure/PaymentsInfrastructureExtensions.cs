@@ -58,6 +58,7 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<OrderProvisioner>();
         // D52-X66 / DEC-433 (#12216) — the online-payment limit; needs IPlanQuotaQuery (Platform), IReleaseFlagGate and IPaymentsTimeZone (Web).
         services.AddScoped<FlowOS.Modules.Payments.Application.Quotas.OnlinePaymentQuota>();
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Entitlements.INewPrepayClassGate, FlowOS.Modules.Payments.Application.Quotas.NewPrepayClassGate>();
         services.AddScoped<GenerateLiqPayCheckoutHandler>();
         services.AddScoped<GenerateOnlineCheckoutHandler>();
         // #10937 B11 — a LiqPay `sandbox` status settles a payment only where the environment says so (Payments:LiqPay:AllowSandboxSuccess; off by default, never on in production).

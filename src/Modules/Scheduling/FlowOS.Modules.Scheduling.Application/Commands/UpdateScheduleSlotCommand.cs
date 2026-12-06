@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -78,6 +79,7 @@ public sealed class UpdateScheduleSlotHandler
     private readonly IHallRentalClosure? _closure;
     private readonly ISlotBookedCountReader? _bookedCounts;
     private readonly ILeasedHostGrantRepository? _leases;
+    private readonly INewPrepayClassGate? _prepayGate;
 
     public UpdateScheduleSlotHandler(
         IScheduleSlotRepository repository,
@@ -89,8 +91,10 @@ public sealed class UpdateScheduleSlotHandler
         IHallRentalClosure? closure = null,
         ISlotBookedCountReader? bookedCounts = null,
         IConfidentialClassDefaults? confidentialDefaults = null,
-        ILeasedHostGrantRepository? leases = null)
+        ILeasedHostGrantRepository? leases = null,
+        INewPrepayClassGate? prepayGate = null)
     {
+        _prepayGate = prepayGate;
         _leases = leases;
         _confidentialDefaults = confidentialDefaults;
         _closure = closure;
@@ -196,6 +200,12 @@ public sealed class UpdateScheduleSlotHandler
         // first and a refusal leaves the class as it was.
         if (!slot.CreationPending)
             ScheduleSlot.EnsureDiscountMatchesPrice(command.PriceKopecks, command.PaymentTerms is { } pair ? pair.Terms : slot.PaymentTerms);
+
+        // D52-X66b (2) — only a CHANGE to prepay-only is a new prepay class: a published one keeps being saved as it is.
+        if (command.PaymentTerms is { } prepayEdit && prepayEdit.Terms.Timing == PaymentTiming.Prepay && slot.PaymentTerms.Timing != PaymentTiming.Prepay)
+            await NewPrepayClassCheck
+                .EnsureAllowedAsync(_prepayGate, slot.Owner.Kind == SlotOwnerKind.Practitioner ? new PlatformActorId(slot.Owner.Id) : null, prepayEdit.Terms, cancellationToken)
+                .ConfigureAwait(false);
 
         // #3067 — the aggregate refuses a MOVE of a class that has begun; an unchanged range passes through
         // untouched, so the details below can still be corrected on a past class.

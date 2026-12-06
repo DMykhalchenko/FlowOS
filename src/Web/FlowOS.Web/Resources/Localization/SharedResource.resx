@@ -832,17 +832,20 @@
   <data name="PaymentsSettings.QuotaCounter" xml:space="preserve">
     <value>{0} of {1} this month · without Pro</value>
   </data>
+  <data name="PaymentsSettings.QuotaCounterOver" xml:space="preserve">
+    <value>{0} of {0} · over the limit: {1} · without Pro</value>
+  </data>
   <data name="PaymentsSettings.QuotaNearTitle" xml:space="preserve">
     <value>{0} of {1} online payments used this month</value>
   </data>
   <data name="PaymentsSettings.QuotaNearDetail" xml:space="preserve">
-    <value>After {0}, until {1}, students will pay on site. Payments already started will complete.</value>
+    <value>After {0}, until {1}, students pay on site. Classes already published with prepayment keep taking payments.</value>
   </data>
   <data name="PaymentsSettings.QuotaReachedTitle" xml:space="preserve">
     <value>This month’s online payment limit is used up</value>
   </data>
   <data name="PaymentsSettings.QuotaReachedDetail" xml:space="preserve">
-    <value>Until {0}, students pay on site, in cash or by terminal. With Pro there is no limit.</value>
+    <value>Until {0}, students pay on site. Classes already published with prepayment keep taking payments; new ones need Pro.</value>
   </data>
   <data name="PaymentsSettings.QuotaTryPro" xml:space="preserve">
     <value>Try Pro for free</value>
