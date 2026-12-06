@@ -98,25 +98,34 @@ internal sealed class FakeBookingRepository : IBookingRepository
             _store.Where(b => b.TenantId == tenantId && b.SlotId == slotId).OrderBy(b => b.RequestedAtUtc).ThenBy(b => b.Id.Value).ToList());
 
     public Task<BookingAggregate?> FindInvitationAsync(BookingId id, CancellationToken cancellationToken)
-        => Task.FromResult(_store.FirstOrDefault(b => b.Id == id && b.IsInvitation));
+        => Task.FromResult(_store.FirstOrDefault(b => b.Id == id && b.IsInvitation && !b.IsTransferProposal));
 
     public Task<IReadOnlyDictionary<SlotId, int>> CountHeldInvitationsForSlotsAsync(IReadOnlyCollection<SlotId> slotIds, DateTimeOffset nowUtc, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyDictionary<SlotId, int>>(
-            _store.Where(b => slotIds.Contains(b.SlotId) && b.IsOpenInvitation && b.InviteExpiresAtUtc > nowUtc)
+            _store.Where(b => slotIds.Contains(b.SlotId) && (b.IsOpenInvitation || b.IsOpenTransferProposal) && b.InviteExpiresAtUtc > nowUtc)
                   .GroupBy(b => b.SlotId)
                   .ToDictionary(g => g.Key, g => g.Count()));
 
     public Task<IReadOnlyList<BookingAggregate>> GetOpenInvitationsForStudentAsync(PlatformActorId studentActorId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<BookingAggregate>>(
-            _store.Where(b => b.IsOpenInvitation && b.Subject.Id == studentActorId.Value && b.InviteExpiresAtUtc > nowUtc).ToList());
+            _store.Where(b => b.IsOpenInvitation && !b.IsTransferProposal && b.Subject.Id == studentActorId.Value && b.InviteExpiresAtUtc > nowUtc).ToList());
 
     public Task<IReadOnlyList<BookingAggregate>> GetOpenInvitationsByTeacherAsync(PlatformActorId teacherActorId, PlatformActorId studentActorId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<BookingAggregate>>(
-            _store.Where(b => b.IsOpenInvitation && b.Subject.Id == studentActorId.Value && b.InvitedByActorId == teacherActorId.Value && b.InviteExpiresAtUtc > nowUtc).ToList());
+            _store.Where(b => b.IsOpenInvitation && !b.IsTransferProposal && b.Subject.Id == studentActorId.Value && b.InvitedByActorId == teacherActorId.Value && b.InviteExpiresAtUtc > nowUtc).ToList());
+
+    public Task<IReadOnlyList<BookingAggregate>> GetByIdsAsync(IReadOnlyCollection<BookingId> ids, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<BookingAggregate>>(_store.Where(b => ids.Contains(b.Id)).ToList());
+
+    public Task<BookingAggregate?> FindTransferProposalAsync(BookingId id, CancellationToken cancellationToken)
+        => Task.FromResult(_store.FirstOrDefault(b => b.Id == id && b.IsTransferProposal));
+
+    public Task<BookingAggregate?> FindOpenTransferProposalForBookingAsync(BookingId fromBookingId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => Task.FromResult(_store.FirstOrDefault(b => b.TransferFromBookingId == fromBookingId.Value && b.Status == BookingStatus.Requested && b.InviteExpiresAtUtc > nowUtc));
 
     public Task<IReadOnlyList<BookingAggregate>> GetDueInvitationsAsync(DateTimeOffset nowUtc, int take, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<BookingAggregate>>(
-            _store.Where(b => b.IsOpenInvitation && b.InviteExpiresAtUtc <= nowUtc).Take(take).ToList());
+            _store.Where(b => (b.IsOpenInvitation || b.IsOpenTransferProposal) && b.InviteExpiresAtUtc <= nowUtc).Take(take).ToList());
 
     public Task AddAsync(BookingAggregate booking, CancellationToken cancellationToken)
     {

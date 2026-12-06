@@ -143,6 +143,11 @@ public sealed class BookingDbContext : DbContext
             b.Property(x => x.InvitedByActorId).HasColumnName("invited_by_actor_id");
             b.Property(x => x.InviteExpiresAtUtc).HasColumnName("invite_expires_at_utc");
             b.HasIndex(x => x.InviteExpiresAtUtc).HasDatabaseName("ix_bookings_open_invitations_due").HasFilter("invited_by_actor_id IS NOT NULL");
+            // D52-X69 (#12188) — a transfer proposal is a held seat that also names the booking being moved and the account that answers; both null for everything else.
+            b.Property(x => x.TransferFromBookingId).HasColumnName("transfer_from_booking_id");
+            b.Property(x => x.TransferAnswerActorId).HasColumnName("transfer_answer_actor_id");
+            b.Ignore(x => x.IsTransferProposal);
+            b.Ignore(x => x.IsOpenTransferProposal);
             b.Ignore(x => x.IsInvitation);
             b.Ignore(x => x.IsOpenInvitation);
             b.Ignore(x => x.DomainEvents);

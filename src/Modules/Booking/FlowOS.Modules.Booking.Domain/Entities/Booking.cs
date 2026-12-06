@@ -191,6 +191,21 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
     public bool IsOpenInvitation => IsInvitation && Status == BookingStatus.Requested;
 
+    // D52-X69 (#12188) — a TRANSFER PROPOSAL is the same held seat with two more facts: the booking being moved (it stays as it was until the person agrees) and
+    // the person who answers (the booking's subject may be a CRM client, who answers through the account linked to it). Both null for everything else. The
+    // invitation facts above are reused (inviter = the host who proposes, deadline = 2 h before the ORIGINAL class), so the capacity count and the sweep see it too;
+    // what differs is the events it raises and that no invitation reader or handler may treat it as an invitation of a teacher.
+    public Guid? TransferFromBookingId { get; private set; }
+
+    public Guid? TransferAnswerActorId { get; private set; }
+
+    public bool IsTransferProposal => TransferFromBookingId is not null;
+
+    public bool IsOpenTransferProposal => IsTransferProposal && Status == BookingStatus.Requested;
+
+    // The person answers at least this long before the original class begins (D52-X69 item 1); with less left, nothing is proposed.
+    public static readonly TimeSpan TransferAnswerLead = TimeSpan.FromHours(2);
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
 
@@ -489,6 +504,85 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         return booking;
     }
 
+    // D52-X69 (#12188). The host proposes to move a booked person from `fromBookingId` (on a class beginning at `originalStartUtc`) to the class `slotId`. The seat in the
+    // new class is held (Requested) until the deadline, 2 h before the original class; the original booking is not touched here. `subject` is the original booking's
+    // subject, so the new booking belongs to the same person or client; `answerActorId` is the account that answers — a client with no account cannot, and is moved
+    // at once by the old path, so it never reaches this factory. Raises BookingTransferProposed only.
+    public static Booking ProposeTransfer(PlatformActorId hostActorId, PlatformActorId answerActorId, BookingSubject subject, BookingId fromBookingId, DateTimeOffset originalStartUtc, TenantId? tenantOfPlace, SlotId slotId, bool studentIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, ClassFormat slotFormat = ClassFormat.InPerson)
+    {
+        SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(studentIsSlotInstructor);
+
+        if (!slotStatusIsBookingOpen)
+        {
+            throw new InvalidOperationException("booking.slot_not_open_for_booking");
+        }
+
+        if (nowUtc >= slotStartUtc)
+        {
+            throw new InvalidOperationException("booking.class_already_started");
+        }
+
+        var expiresAtUtc = originalStartUtc - TransferAnswerLead;
+        if (expiresAtUtc <= nowUtc)
+        {
+            throw new InvalidOperationException("booking.transfer_too_late");
+        }
+
+        var booking = new Booking(BookingId.New(), tenantOfPlace, subject, slotId, nowUtc, attribution: null, membershipId: null)
+        {
+            InvitedByActorId = hostActorId.Value,
+            InviteExpiresAtUtc = expiresAtUtc,
+            TransferFromBookingId = fromBookingId.Value,
+            TransferAnswerActorId = answerActorId.Value,
+            AttendanceMode = ResolveAttendanceMode(slotFormat, requested: null, hybridFallback: AttendanceMode.InPerson),
+        };
+        booking.AddEvent(new BookingTransferProposed(tenantOfPlace, booking.Id, slotId, fromBookingId, subject, answerActorId, hostActorId, expiresAtUtc, nowUtc));
+
+        return booking;
+    }
+
+    // The person's «Погодитись»: the held seat in the new class is confirmed (BookingConfirmed, as for any booking). Moving the money and cancelling the original
+    // booking is the caller's step, in the same unit of work as this one's outcome is read.
+    public void AcceptTransferProposal(int remainingCapacity, DateTimeOffset nowUtc)
+    {
+        EnsureOpenTransferProposal();
+        if (nowUtc >= InviteExpiresAtUtc)
+        {
+            throw new InvalidOperationException("booking.transfer_expired");
+        }
+
+        Confirm(remainingCapacity, duplicateActiveBooking: false, nowUtc);
+    }
+
+    // «Залишити як є»: the person answers no.
+    public void DeclineTransferProposal(DateTimeOffset nowUtc)
+    {
+        EnsureOpenTransferProposal();
+        EndInvitation(nowUtc, "transfer_declined");
+        AddEvent(new BookingTransferDeclined(TenantIdOrNull, Id, SlotId, new BookingId(TransferFromBookingId!.Value), Subject, new PlatformActorId(TransferAnswerActorId!.Value), new PlatformActorId(InvitedByActorId!.Value), nowUtc));
+    }
+
+    // «Скасувати пропозицію»: the host takes it back before the person answers.
+    public void WithdrawTransferProposal(DateTimeOffset nowUtc)
+    {
+        EnsureOpenTransferProposal();
+        EndInvitation(nowUtc, "transfer_withdrawn");
+        AddEvent(new BookingTransferWithdrawn(TenantIdOrNull, Id, SlotId, new BookingId(TransferFromBookingId!.Value), Subject, new PlatformActorId(TransferAnswerActorId!.Value), new PlatformActorId(InvitedByActorId!.Value), nowUtc));
+    }
+
+    // The sweep's step for a proposal: a no-op (false) for one that is not open or not yet due.
+    public bool ExpireTransferProposal(DateTimeOffset nowUtc)
+    {
+        if (!IsOpenTransferProposal || nowUtc < InviteExpiresAtUtc)
+        {
+            return false;
+        }
+
+        EndInvitation(nowUtc, "transfer_expired");
+        AddEvent(new BookingTransferExpired(TenantIdOrNull, Id, SlotId, new BookingId(TransferFromBookingId!.Value), Subject, new PlatformActorId(TransferAnswerActorId!.Value), new PlatformActorId(InvitedByActorId!.Value), nowUtc));
+        return true;
+    }
+
     // The student's «Прийняти». remainingCapacity is the class's capacity minus every OTHER held seat (confirmed bookings and other open invitations); this
     // invitation's own hold is not counted against it. Confirming raises BookingConfirmed, which is what makes the order of the class, as for any booking.
     public void AcceptInvitation(int remainingCapacity, DateTimeOffset nowUtc)
@@ -520,7 +614,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // The sweep's step: an invitation whose deadline has passed lapses. A no-op (false) for one that is not open or not yet due — the sweep may meet it twice.
     public bool ExpireInvitation(DateTimeOffset nowUtc)
     {
-        if (!IsOpenInvitation || nowUtc < InviteExpiresAtUtc)
+        if (!IsOpenInvitation || IsTransferProposal || nowUtc < InviteExpiresAtUtc)
         {
             return false;
         }
@@ -532,7 +626,15 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
     private void EnsureOpenInvitation()
     {
-        if (!IsOpenInvitation)
+        if (!IsOpenInvitation || IsTransferProposal)
+        {
+            throw new InvalidOperationException("booking.invalid_transition");
+        }
+    }
+
+    private void EnsureOpenTransferProposal()
+    {
+        if (!IsOpenTransferProposal)
         {
             throw new InvalidOperationException("booking.invalid_transition");
         }

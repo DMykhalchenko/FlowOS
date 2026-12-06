@@ -184,7 +184,7 @@ public sealed class ExpireBookingInvitationsHandler
     {
         var now = _clock.GetUtcNow();
         var due = await _repository.GetDueInvitationsAsync(now, command.Take, cancellationToken).ConfigureAwait(false);
-        var lapsed = due.Count(invitation => invitation.ExpireInvitation(now));
+        var lapsed = due.Count(held => held.IsTransferProposal ? held.ExpireTransferProposal(now) : held.ExpireInvitation(now));
         if (lapsed > 0)
         {
             await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

@@ -197,7 +197,7 @@ public sealed class BookingRepository : IBookingRepository
             .ToListAsync(cancellationToken);
 
     public Task<BookingAggregate?> FindInvitationAsync(BookingId id, CancellationToken cancellationToken)
-        => _db.Bookings.FirstOrDefaultAsync(b => b.Id == id && b.InvitedByActorId != null, cancellationToken);
+        => _db.Bookings.FirstOrDefaultAsync(b => b.Id == id && b.InvitedByActorId != null && b.TransferFromBookingId == null, cancellationToken);
 
     public async Task<IReadOnlyDictionary<SlotId, int>> CountHeldInvitationsForSlotsAsync(IReadOnlyCollection<SlotId> slotIds, DateTimeOffset nowUtc, CancellationToken cancellationToken)
     {
@@ -216,16 +216,23 @@ public sealed class BookingRepository : IBookingRepository
     public async Task<IReadOnlyList<BookingAggregate>> GetOpenInvitationsForStudentAsync(PlatformActorId studentActorId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
         => await _db.Bookings
             .Where(b => b.SubjectKind == Domain.ValueObjects.BookingSubjectKind.PlatformActor && b.SubjectId == studentActorId.Value
-                && b.InvitedByActorId != null && b.Status == Domain.Entities.BookingStatus.Requested && b.InviteExpiresAtUtc > nowUtc)
+                && b.InvitedByActorId != null && b.TransferFromBookingId == null && b.Status == Domain.Entities.BookingStatus.Requested && b.InviteExpiresAtUtc > nowUtc)
             .OrderByDescending(b => b.RequestedAtUtc)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public async Task<IReadOnlyList<BookingAggregate>> GetOpenInvitationsByTeacherAsync(PlatformActorId teacherActorId, PlatformActorId studentActorId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
         => await _db.Bookings
             .Where(b => b.SubjectKind == Domain.ValueObjects.BookingSubjectKind.PlatformActor && b.SubjectId == studentActorId.Value
-                && b.InvitedByActorId == teacherActorId.Value && b.Status == Domain.Entities.BookingStatus.Requested && b.InviteExpiresAtUtc > nowUtc)
+                && b.InvitedByActorId == teacherActorId.Value && b.TransferFromBookingId == null && b.Status == Domain.Entities.BookingStatus.Requested && b.InviteExpiresAtUtc > nowUtc)
             .OrderByDescending(b => b.RequestedAtUtc)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<BookingAggregate?> FindTransferProposalAsync(BookingId id, CancellationToken cancellationToken)
+        => _db.Bookings.FirstOrDefaultAsync(b => b.Id == id && b.TransferFromBookingId != null, cancellationToken);
+
+    public Task<BookingAggregate?> FindOpenTransferProposalForBookingAsync(BookingId fromBookingId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => _db.Bookings.FirstOrDefaultAsync(
+            b => b.TransferFromBookingId == fromBookingId.Value && b.Status == Domain.Entities.BookingStatus.Requested && b.InviteExpiresAtUtc > nowUtc, cancellationToken);
 
     public async Task<IReadOnlyList<BookingAggregate>> GetDueInvitationsAsync(DateTimeOffset nowUtc, int take, CancellationToken cancellationToken)
         => await _db.Bookings

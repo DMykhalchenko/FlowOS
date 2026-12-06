@@ -92,6 +92,12 @@ public sealed class OrphanedHandlerGuardTests
         // StudioLessOccurrence flag, #7393), which are the later layers of this same issue — they leave this list when wired.
         // #7486 (DEC-277 item 5): the merge of two clients, layer 2 of the stack. Its caller is the host's «Обʼєднати» on the student card and the import row, layer 4 of the same issue (needs a board) — it leaves this list when wired.
         // #12147 (D52-X63e): «Шукаю», layer 2b of the stack. Its caller is the public form /s/{slug}/шукаю, layer 3 of the same issue.
+        // #12188 (D52-X69): «Перенести» as a proposal, layer 6 of 8 of the stack. The four commands move the held seat; their callers are the host's sheet, the person's
+        // answer and the sweep of the money (layers 7 and 8 of the same issue) — they leave this list when wired.
+        ["ProposeBookingTransferHandler"] = "#12188 — the host's «Запропонувати» (layer 8 of the same stack) calls it",
+        ["AcceptBookingTransferHandler"] = "#12188 — the person's «Погодитись» (layer 7 of the same stack) calls it",
+        ["DeclineBookingTransferHandler"] = "#12188 — the person's «Залишити як є» (layer 7 of the same stack) calls it",
+        ["WithdrawBookingTransferHandler"] = "#12188 — the host's «Скасувати пропозицію» (layer 8 of the same stack) calls it",
         ["MergeClientsHandler"] = "#7486 — the host's «Обʼєднати» (UI layer of the same stack) calls it",
         ["CreateTeacherMembershipPlanHandler"] = "#9266 — the teacher's package form calls it (later layer of the same stack)",
         ["SellTeacherMembershipHandler"] = "#9266 — the sale step and the payment to the teacher's payee call it (later layer of the same stack)",
