@@ -33,6 +33,7 @@ internal static class MetaSendApi
     // everything else is a generic provider fault. No HTTP status is available for a transport-level failure
     // (the request never got a response), hence the separate constant.
     private const string ProviderErrorCodeMeta = "meta_error";
+    private const int MaxMessageLength = 300;
 
     public static async Task<MessengerSendResult> PostAsync(
         HttpClient http,
@@ -110,7 +111,10 @@ internal static class MetaSendApi
                 ErrorCodePersonUnavailable => MessengerSendResult.Failed(MessengerSendFailureReason.RecipientUnreachable),
                 ErrorCodeInvalidParameter when subcode == ErrorSubcodeNoMatchingUser =>
                     MessengerSendResult.Failed(MessengerSendFailureReason.RecipientUnreachable),
-                _ => MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, ClassifyProviderErrorCode(response.StatusCode)),
+                _ => MessengerSendResult.Failed(
+                    MessengerSendFailureReason.ProviderError,
+                    ClassifyProviderErrorCode(response.StatusCode),
+                    ReadDetail(response.StatusCode, error)),
             };
         }
 
@@ -122,6 +126,22 @@ internal static class MetaSendApi
         return providerMessageId is null
             ? MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError, ClassifyProviderErrorCode(response.StatusCode))
             : MessengerSendResult.Sent(providerMessageId);
+    }
+
+    private static MessengerProviderErrorDetail ReadDetail(HttpStatusCode statusCode, JsonElement error)
+    {
+        if (error.ValueKind != JsonValueKind.Object)
+            return new MessengerProviderErrorDetail((int)statusCode, null, null, null, null, null);
+
+        int? Int(string name) => error.TryGetProperty(name, out var p) && p.TryGetInt32(out var v) ? v : null;
+        string? Text(JsonElement from, string name) =>
+            from.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
+
+        var message = Text(error, "message");
+        if (message is { Length: > MaxMessageLength })
+            message = message[..MaxMessageLength];
+
+        return new MessengerProviderErrorDetail((int)statusCode, Int("code"), Int("error_subcode"), Text(error, "type"), message, Text(error, "fbtrace_id"));
     }
 
     private static string ClassifyProviderErrorCode(HttpStatusCode statusCode) => statusCode switch

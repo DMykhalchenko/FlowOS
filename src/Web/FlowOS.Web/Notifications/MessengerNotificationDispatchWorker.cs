@@ -334,10 +334,13 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         // attempt without a trace. The log line is the trace until a health check exists.
         if (result.FailureReason == MessengerSendFailureReason.ProviderError)
         {
-            logger.LogWarning(
+            var detail = result.ProviderErrorDetail;
+            var level = detail is { IsConfigurationFault: true } ? LogLevel.Error : LogLevel.Warning;
+            logger.Log(
+                level,
                 "Platform Messenger send on {Surface} failed with {ProviderErrorCode} (notification {NotificationId}); "
-                + "the platform Page's token or availability may be at fault.",
-                binding.Surface, result.ProviderErrorCode ?? "meta_error", notification.Id);
+                + "the platform Page's token or availability may be at fault. Meta said: {ProviderErrorDetail}",
+                binding.Surface, result.ProviderErrorCode ?? "meta_error", notification.Id, detail?.ToString() ?? "no error envelope");
         }
 
         return MapFailure(result.FailureReason);
