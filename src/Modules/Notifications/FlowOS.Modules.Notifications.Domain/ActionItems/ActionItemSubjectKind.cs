@@ -26,4 +26,6 @@ public enum ActionItemSubjectKind
     StudentProfile,
 
     SessionInterestRequest,
+
+    TeacherSeekRequest,
 }

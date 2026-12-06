@@ -54,6 +54,9 @@ internal sealed class FakeTeacherSeekRepository : ITeacherSeekRepository
         return Task.CompletedTask;
     }
 
+    public Task<IReadOnlyList<TeacherSeekRequest>> GetOpenAtAsync(DateTimeOffset now, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<TeacherSeekRequest>>([.. _requests.Where(r => r.IsOpenAt(now)).OrderBy(r => r.PublishedAtUtc)]);
+
     public Task<IReadOnlyList<TeacherSeekRequest>> GetOpenDueAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<TeacherSeekRequest>>(
             [.. _requests.Where(r => r.Status == TeacherSeekRequestStatus.Open && r.ExpiresAtUtc <= now).OrderBy(r => r.ExpiresAtUtc).Take(batchSize)]);

@@ -33,6 +33,9 @@ public interface ITeacherSeekRepository
     Task AddAsync(TeacherSeekResponse response, CancellationToken cancellationToken);
 
     // The expiry sweep: Open requests whose expiry has passed, oldest first, bounded. Tracked — the sweep mutates them.
+    // The teacher-side sweep (#12156 layer 4): every request still answerable at `now`, across spaces, oldest first. Not tracked.
+    Task<IReadOnlyList<TeacherSeekRequest>> GetOpenAtAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<TeacherSeekRequest>> GetOpenDueAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
 
     // Commits ONE request's transition and answers false when another writer resolved the same row first (its xmin no longer matches).
