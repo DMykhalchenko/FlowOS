@@ -56,7 +56,6 @@
 @inject FlowOS.Web.Booking.ILeaderAddClient LeaderAdd
 @inject FlowOS.Web.Scheduling.ISubstitutionClient SubstitutionApi
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
-@inject FlowOS.Web.Scheduling.ISignUpListClient SignUps
 @inject FlowOS.Web.Profile.IPastClassClient PastClass
 @implements IAsyncDisposable
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
@@ -176,12 +175,16 @@
                              LeaderAvatarRef="@_model.TeacherAvatarRef"
                              CanReplaceLeader="@_canReplaceLeader"
                              OnReplaceLeader="@OpenSubstitution"
-                             Roster="@_ownerRoster"
-                             Past="@(_ownClass ? null : _past)"
-                             CanAdd="@(CanAddParticipant || OwnClassCanAdd)"
+                             Roster="@(_ownerRoster ?? FailedRoster)"
+                             RosterFailed="@_rosterFailed"
+                             FailedBooked="@_model.Booked" FailedCapacity="@_model.Capacity"
+                             OnRetryRoster="@RetryRosterAsync"
+                             AddRefusal="@(LeaderAddOnFailedRoster && _leaderAddRefusal is { } leaderAddRefusal ? DomainErrorLocalizer.Localize(leaderAddRefusal) : null)"
+                             Past="@(_ownClass || _rosterFailed ? null : _past)"
+                             CanAdd="@(CanAddParticipant || OwnClassCanAdd || LeaderAddOnFailedRoster)"
                              Busy="@_busy"
                              Notice="@_notice"
-                             OnAdd="@(_ownClass ? OpenOwnClassAdd : OpenAddParticipantFromDock)"
+                             OnAdd="@(_ownClass || LeaderAddOnFailedRoster ? OpenOwnClassAdd : OpenAddParticipantFromDock)"
                              OnMarkPaid="@OwnClassMarkPaid"
                              RowActions="@RowActionsShown"
                              CanCancelSeat="@CanCancelSeat"
@@ -1313,154 +1316,6 @@
                 }
             </div>
         }
-        else if (_canSeeSignUps && _step == Step.None && !IsDraftClass)
-        {
-            <div class="ev-step" role="group" aria-label="@Localizer["Detail.SignUpsStepAria"]">
-                @* #3298 — a region heading now that the list is inline, not reached by a labelled dock key:
-                   without it a list of names would appear below the capacity bar with no word for what it is.
-                   Reuses «Хто записався» (Detail.SignUps) — the retired key's own label. *@
-                @* #8251 (EventOwnerAdd, the D15-S5 pattern) — «+ Додати» sits in the section header, where «Додати запис» (#6125) used to be a dock key. The header is drawn for an EMPTY list too when the host can add:
-                   the board shows the filled list only, and an empty class is exactly where the first booking has to be added. *@
-                @if (!SignUpsKnownEmpty || CanAddParticipant || LeaderAddShown)
-                {
-                    <div class="ev-signup-head">
-                        <h2 class="ev-signup-heading">@Localizer["Detail.SignUps"]</h2>
-                        @if (CanAddParticipant)
-                        {
-                            <button type="button" class="ev-signup-add" disabled="@_busy" @onclick="OpenAddParticipantFromDock">@Localizer["Detail.AddShort"]</button>
-                        }
-                        else if (LeaderAddShown)
-                        {
-                            @* D52-E10 — the leader's own key. When adding is impossible the key stays and says why underneath (D52-E8): a key that vanishes is a feature that looks broken. *@
-                            <button type="button" class="ev-signup-add" disabled="@(_busy || _leaderAddRefusal is not null)" aria-describedby="@(_leaderAddRefusal is null ? null : "ev-leader-add-reason")"
-                                    @onclick="OpenLeaderAdd">@Localizer["Detail.AddShort"]</button>
-                        }
-                    </div>
-                    @if (LeaderAddShown && _leaderAddRefusal is { } leaderAddReason)
-                    {
-                        <p id="ev-leader-add-reason" class="ev-step-hint">@DomainErrorLocalizer.Localize(leaderAddReason)</p>
-                    }
-                }
-                @if (!_signUpsLoaded)
-                {
-                    <p class="ev-step-hint">@Localizer["Detail.SignUpsLoading"]</p>
-                }
-                else if (_signUps is null)
-                {
-                    @* NULL IS A REFUSAL, NOT AN EMPTY LIST, and the two must not share a branch. Merging
-                       them draws "you may not see this" as "nobody signed up" — a false statement about
-                       the class, in the reassuring direction, which is the direction that never gets
-                       reported. Unreachable today (the component's condition is stricter than the
-                       client's, so a refusal never renders) and kept distinct precisely because that
-                       relationship is what a future edit would break. *@
-                    <p class="ev-step-hint" role="alert">@Localizer["Detail.SignUpsRefused"]</p>
-                }
-                else if (_signUps.SignedUp.Count == 0 && _signUps.Waitlisted.Count == 0)
-                {
-                    @* An empty view is a real answer, not a failure: nobody has booked and nobody is queued. It is a
-                       divider and nothing else (#6611, #6692) — the fill figure above already says «0 з N». *@
-                    <hr class="ev-signup-divider" />
-                }
-                else
-                {
-                    @* One row grammar for both sections (#3121): the queued rows differ from the confirmed
-                       ones only in the sub-line word, so the row — including the tel:/mailto: reach — is a
-                       single template driven by a status label, never two copies that could drift apart. *@
-                    @* #6709 — every row shows the person's face (their own photo, the initial otherwise). Its own
-                       fragment, not nested in signUpRow: Razor allows one level of inline markup. *@
-                    RenderFragment<(FlowOS.Web.Scheduling.SignUpEntry Person, string Status)> signUpFace = ctx =>
-                        @<text>
-                            <span class="ev-signup-av">
-                                <FlowAvatar FirstLetter="@(NameInitials.Of(ctx.Person.DisplayName))"
-                                            ImageSrc="@(ctx.Person.AvatarRef is { } faceRef ? $"/media/{faceRef}" : null)" Size="36" />
-                            </span>
-                            <span class="ev-signup-body">
-                                <span class="ev-signup-name">@Named(ctx.Person.DisplayName)</span>
-                                <span class="ev-signup-sub">
-                                    @ctx.Status@(ctx.Person.HasPlatformAccount ? "" : $" · {Localizer["Detail.SignUpNoAccount"].Value}")
-                                </span>
-                                @if (ctx.Person.Source is { } source)
-                                {
-                                    <span class="ev-signup-sub ev-signup-src">@Localizer["Detail.SignUpSource", source]</span>
-                                }
-                            </span>
-                        </text>;
-
-                    RenderFragment<(FlowOS.Web.Scheduling.SignUpEntry Person, string Status)> signUpRow = ctx =>
-                        @<li class="ev-signup-item">
-                            @{
-                                // #6914 — the row is a disclosure. Its actions (call, write, transfer) live in a panel
-                                // under it; a row with none is plain text, not a button that opens an empty panel.
-                                // Absent, never disabled: an action that cannot be taken is not offered.
-                                var canTransfer = _canEdit && ctx.Person.BookingId is not null && _model is { } m && m.StartUtc > DateTimeOffset.UtcNow;
-                                var hasActions = ctx.Person.Phone is not null || ctx.Person.Email is not null || canTransfer;
-                                var open = hasActions && _openActionsClientId == ctx.Person.ClientId;
-                                var panelId = $"ev-signup-act-{ctx.Person.ClientId:N}";
-                            }
-                            @if (hasActions)
-                            {
-                                <button type="button" class="ev-signup-row ev-signup-row--toggle" aria-expanded="@(open ? "true" : "false")" aria-controls="@panelId"
-                                        @onclick="@(() => ToggleSignUpActions(ctx.Person.ClientId))">
-                                    @signUpFace(ctx)
-                                    <span class="ev-signup-chev" aria-hidden="true"><FlowIcon Name="chevron-down" Size="18" /></span>
-                                </button>
-                                @if (open)
-                                {
-                                    <div class="ev-signup-actions" id="@panelId">
-                                        @if (ctx.Person.Phone is { } phone)
-                                        {
-                                            <a class="ev-reach" href="@($"tel:{phone}")" aria-label="@Localizer["Detail.SignUpCall", Named(ctx.Person.DisplayName)]">
-                                                <FlowIcon Name="phone" Size="18" /><span>@Localizer["Detail.SignUpCallAction"]</span>
-                                            </a>
-                                        }
-                                        @if (ctx.Person.Email is { } email)
-                                        {
-                                            <a class="ev-reach" href="@($"mailto:{email}")" aria-label="@Localizer["Detail.SignUpMail", Named(ctx.Person.DisplayName)]">
-                                                <FlowIcon Name="mail" Size="18" /><span>@Localizer["Detail.SignUpMailAction"]</span>
-                                            </a>
-                                        }
-                                        @if (canTransfer && ctx.Person.BookingId is { } bookingId)
-                                        {
-                                            <button type="button" class="ev-reach" disabled="@_busy" @onclick="@(() => OpenTransferTargetStep(bookingId))">
-                                                <FlowIcon Name="schedule" Size="18" /><span>@Localizer["Detail.TransferRow"]</span>
-                                            </button>
-                                        }
-                                    </div>
-                                }
-                            }
-                            else
-                            {
-                                <div class="ev-signup-row">@signUpFace(ctx)</div>
-                            }
-                        </li>;
-
-                    @if (_signUps.SignedUp.Count > 0)
-                    {
-                        <p class="ev-signup-label">@Localizer["Detail.SignUpsCount", _signUps.SignedUp.Count]</p>
-                        <ul class="ev-signup">
-                            @foreach (var person in _signUps.SignedUp)
-                            {
-                                @signUpRow((person, Localizer["Detail.SignUpConfirmed"].Value))
-                            }
-                        </ul>
-                    }
-
-                    @* «У черзі» — its own labelled section, in queue order: the person at the top is the
-                       first a host calls when a seat frees (#3121). Rendered only when someone is queued;
-                       an absent section reads correctly as "no queue", which a «У черзі · 0» would not. *@
-                    @if (_signUps.Waitlisted.Count > 0 && _model?.IsIndividual != true)
-                    {
-                        <p class="ev-signup-label" @ref="_queueRef">@Localizer["Detail.WaitlistCount", _signUps.Waitlisted.Count]</p>
-                        <ul class="ev-signup">
-                            @foreach (var person in _signUps.Waitlisted)
-                            {
-                                @signUpRow((person, Localizer["Detail.SignUpWaitlisted"].Value))
-                            }
-                        </ul>
-                    }
-                }
-            </div>
-        }
 
         @* #6709 — a booked student's OWN row: their face and name, nobody else's (owner ruling 2026-09-30). The
            list above is for host/teacher only; this region is drawn for a viewer who holds a confirmed booking and
@@ -1567,7 +1422,7 @@
                     <ul class="ev-transfer-results">
                         @foreach (var (bookingId, outcome) in results)
                         {
-                            var name = _transferParticipantsByBooking?.GetValueOrDefault(bookingId)?.DisplayName
+                            var name = _transferParticipantsByBooking?.GetValueOrDefault(bookingId)?.Name
                                 ?? Localizer["Detail.RosterUnknownParticipant"].Value;
                             <li class="ev-transfer-result-row ev-transfer-result-row--@TransferResultClass(outcome)">
                                 <span class="ev-transfer-result-name">@name</span>
@@ -1867,7 +1722,10 @@
 
     private bool SubstitutionStepShown => _substitutionOpen && _substitutionStep && _canReplaceLeader && _actor is not null && _model is { TenantId: not null };
 
-    private bool OwnerRole => _ownerRoster is not null;
+    // #12188 layer 6 (D52-X69, boards EventOwnerRosterError, EventDeskRosterError) — an editor (or the class's instructor) whose roster read came back with nothing is still drawn the owner view: the strip with the one number the class holds, «Не вдалося завантажити список» and «Оновити». There is no other list to fall back to.
+    private bool _rosterFailed;
+    private static readonly FlowOS.Web.Booking.ClassRosterView FailedRoster = new(FlowOS.Web.Booking.ClassRosterRole.Space, 0, 0, 0, 0, 0, 0, null, [], []);
+    private bool OwnerRole => _ownerRoster is not null || _rosterFailed;
     private bool OwnerViewShown => OwnerRole && _step == Step.None;
 
     // #10175 (D52-E11) — the viewer has the host's dock on this class (Edit, Message, …): the move of her own booking stays a row of the body, the board of that dock draws no fourth key.
@@ -2512,8 +2370,6 @@ else if (payOptions.Length == 1)
     // only an actual step CHANGE should move the viewport.
     private ElementReference _stepRef;
     // The «Черга» swipe key (#8762 layer 10): the sheet scrolls to its «У черзі» list once that list is drawn.
-    private ElementReference _queueRef;
-    private bool _scrollToQueue;
     private bool _joinOnRender;
     private ElementReference _payControlRef;
     private Step _lastScrolledStep = Step.None;
@@ -2688,7 +2544,6 @@ else if (payOptions.Length == 1)
     // call, same list markup) rather than a second parallel field pair.
     // #6914 — the one sign-up row whose action panel is open (null = none). Keyed by ClientId: a queued
     // row has no BookingId.
-    private Guid? _openActionsClientId;
     private readonly HashSet<Guid> _selectedForTransfer = [];
     private Guid? _selectedTransferSlotId;
     // Null = still picking a target; non-null = the per-participant outcome of a confirmed transfer,
@@ -2700,14 +2555,8 @@ else if (payOptions.Length == 1)
     private bool _conductLoading;
     private bool _conductBusy;
     private FlowOS.Web.Attendance.RosterDto? _roster;
-    // #3111 — the sign-up list, two sections (#3121). Null while loading; an EMPTY view (nobody booked,
-    // nobody queued) is a real answer and must not read as "still loading", so the two are distinguished
-    // by _signUpsLoaded. Null also carries a refusal — the client returns null when the viewer lacks
-    // standing, and the step then shows the refusal notice rather than any list.
-    private FlowOS.Web.Scheduling.SignUpListView? _signUps;
     // #6364 — the sealed class's attendance; null until the class has ended AND its occurrence is sealed.
     private FlowOS.Web.Profile.PastClassDto? _past;
-    private bool _signUpsLoaded;
     // #6709 — the viewer's own face and name, loaded only for a booked viewer who is not the list's audience.
     private FlowOS.Web.Scheduling.MyParticipantView? _myParticipant;
     private bool _canSeeSignUps;
@@ -2726,10 +2575,6 @@ else if (payOptions.Length == 1)
     // #6611 — the first letter a face falls back to when there is no photo/logo (FlowAvatar's own default is
     // a literal "?", which would read as a broken avatar beside a perfectly good name).
 
-    // The empty-list state hides the «Хто записався» heading: a heading over a divider and a placeholder is
-    // the two-line sentence the owner asked to drop (#6611).
-    private bool SignUpsKnownEmpty => _signUpsLoaded && _signUps is { SignedUp.Count: 0, Waitlisted.Count: 0 };
-
     // CSP forbids inline style= (#602) — the meter width is a bucketed class (0..100 by 10) the CSS
     // hooks onto it.
     // #6767 — the participant row of an individual session. The NAME only for the audience that already sees the
@@ -2740,9 +2585,6 @@ else if (payOptions.Length == 1)
     {
         get
         {
-            if (_canSeeSignUps && _signUps is { SignedUp.Count: > 0 } list)
-                return Named(list.SignedUp[0].DisplayName);
-
             return _model is { Booked: > 0 } ? Localizer["Detail.SeatTaken"].Value : Localizer["Detail.SeatFree"].Value;
         }
     }
@@ -2795,7 +2637,6 @@ else if (payOptions.Length == 1)
                 await OpenAddParticipantFromDock();
                 return;
             case EventDetailIntent.Queue:
-                _scrollToQueue = true;
                 return;
             case EventDetailIntent.Join:
                 // The hidden anchor the room opens through is drawn by the render that follows; OnAfterRenderAsync joins once it exists.
@@ -2831,20 +2672,6 @@ else if (payOptions.Length == 1)
             {
                 _joinOnRender = false;
                 await ActivateJoinLinkAsync();
-            }
-        }
-
-        if (_scrollToQueue && _queueRef.Id is not null)
-        {
-            _scrollToQueue = false;
-            try
-            {
-                var module = await StepModuleAsync();
-                await OptionalJsModule.InvokeVoidAsync(module, Logger, "bringIntoView", _queueRef);
-            }
-            catch (JSDisconnectedException)
-            {
-                // Circuit tearing down — nothing left to scroll.
             }
         }
 
@@ -3073,9 +2900,11 @@ else if (payOptions.Length == 1)
             // host that space — asked before the leader's doors below, which are not hers. The client answers null for anyone else, so a refusal leaves the old body.
             // #11584 (boards EventOwnerSoloDraft / Cancelled / Past): a draft, a cancelled and a finished class of hers are drawn by the same view, in their own state.
             _ownClass = false;
+            var ownRosterAsked = false;
             if (model is not null && !_canEdit && _actor is { } soloViewer
                 && (model.TenantId is null ? model.OwnerActorId : model.RentedOwnerActorId) == soloViewer.Value)
             {
+                ownRosterAsked = true;
                 var soloRoster = await OwnRosterClient.GetAsync(SlotId, soloViewer, CancellationToken.None);
                 if (gen != _gen) return; // a newer load superseded this one
                 if (soloRoster is not null)
@@ -3150,20 +2979,9 @@ else if (payOptions.Length == 1)
             if (_offer is not null && CanBookNow && !_offerDismissed && _step == Step.None)
                 _step = Step.TakeSeat;
 
-            // #3298 — the sign-up list auto-loads inline for the audience that may see it (host of this
-            // tenant / the class's instructor), no dock key. Gated by _canSeeSignUps so an ordinary student
-            // triggers NO query; the client still refuses server-side (returns null) for anyone who slips
-            // past — this offer-gate is not the authorization. Re-check the generation after the await: a
-            // fast A→B selection switch reuses this instance, so a stale list must not win over B's.
-            _signUpsLoaded = false;
-            _signUps = null;
-            if (_canSeeSignUps && _signUpViewer is not null && _ownerRoster is null)
-            {
-                var signUps = await SignUps.GetAsync(SlotId, _signUpViewer, CancellationToken.None);
-                if (gen != _gen) return; // a newer load superseded this one
-                _signUps = signUps;
-            }
-            _signUpsLoaded = true;
+            // #12188 layer 6 — nothing else is loaded for the audience: a roster that did not come back is drawn as «Не вдалося завантажити список» (the old «Хто записався» list is gone).
+            // A draft and a cancelled class keep the old body that draws them (its eyebrow and plate), and a viewer whose own-class roster refused keeps the body she had: only a roster that failed for the space's editor or leader is the failure state.
+            _rosterFailed = _canSeeSignUps && _ownerRoster is null && !_ownClass && !ownRosterAsked && !IsDraftClass && model!.Status != "Cancelled";
 
             _myParticipant = !_canSeeSignUps && _myBookingId is not null && _actor is not null
                 ? await Client.GetMyParticipantAsync(_actor.Value, CancellationToken.None)
@@ -4237,6 +4055,9 @@ else if (payOptions.Length == 1)
     private string? _leaderAddRefusal;
     private bool _leaderAddEligible;
 
+    // D52-E10 — the leader of another space's class keeps her «+ Додати» in the «Записані» header when that header is the failed-roster one (boards EventOwnerRosterError, EventDeskRosterError draw the key there); a refusal rides as the notice, as for her own class.
+    private bool LeaderAddOnFailedRoster => _rosterFailed && LeaderAddShown && !CanAddParticipant;
+
     private bool LeaderAddShown => _leaderAddEligible && !_ownClass && _step == Step.None && !IsDraftClass;
 
     // #11698 — who the sheet acts as. Her own class is acted on as a person, with no tenant, whether or not a studio is its venue; every other class under the space it belongs to.
@@ -4596,9 +4417,19 @@ else if (payOptions.Length == 1)
         await OnBookingChanged.InvokeAsync();
     }
 
-    private void ToggleSignUpActions(Guid clientId)
+    // «Оновити» under a roster that did not load (D52-X69): the whole class is read again, so the roster and everything derived from it come back together.
+    private async Task RetryRosterAsync()
     {
-        _openActionsClientId = _openActionsClientId == clientId ? null : clientId;
+        if (_busy) return;
+        _busy = true;
+        try
+        {
+            await LoadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 
     // Opens the target-slot step for the one booking whose row asked — same candidate-loading shape as
@@ -4611,7 +4442,6 @@ else if (payOptions.Length == 1)
         _notice = null;
         _selectedForTransfer.Clear();
         _selectedForTransfer.Add(bookingId);
-        _openActionsClientId = null;
         _selectedTransferSlotId = null;
         _transferResults = null;
         _rescheduleCandidates = [];
@@ -4644,11 +4474,11 @@ else if (payOptions.Length == 1)
     {
         if (_model is null || _selectedTransferSlotId is null || _selectedForTransfer.Count == 0 || _busy) return;
         var newSlot = _selectedTransferSlotId.Value;
-        // The row data the results list names each participant by (BookingId -> the SignUpEntry itself),
-        // captured BEFORE the reload below replaces _signUps with whatever is left after the move.
-        _transferParticipantsByBooking = (_signUps?.SignedUp ?? [])
-            .Where(p => p.BookingId is { } id && _selectedForTransfer.Contains(id))
-            .ToDictionary(p => p.BookingId!.Value);
+        // The row data the results list names each participant by (BookingId -> the roster row itself),
+        // captured BEFORE the reload below replaces the roster with whatever is left after the move.
+        _transferParticipantsByBooking = (_ownerRoster?.Rows ?? [])
+            .Where(r => _selectedForTransfer.Contains(r.BookingId))
+            .ToDictionary(r => r.BookingId);
         var participants = _transferParticipantsByBooking.Select(kv => (BookingId: kv.Key, ClientId: kv.Value.ClientId)).ToList();
 
         _busy = true;
@@ -4663,7 +4493,7 @@ else if (payOptions.Length == 1)
     }
 
     // Captured at ConfirmTransfer time — see its own comment. Null before any transfer has run this visit.
-    private IReadOnlyDictionary<Guid, FlowOS.Web.Scheduling.SignUpEntry>? _transferParticipantsByBooking;
+    private IReadOnlyDictionary<Guid, FlowOS.Web.Booking.ClassRosterRow>? _transferParticipantsByBooking;
 
     // #6223 — the per-participant result line, named honestly: "moved" and "already booked there" and
     // "the target filled" are three different facts a host must act on differently, same reasoning as
@@ -4806,26 +4636,23 @@ else if (payOptions.Length == 1)
         StateHasChanged();
     }
 
-    // After a pre-class phone add the person is a confirmed booking; the inline «Хто записався» list should show them.
+    // After a pre-class phone add the person is a confirmed booking; the roster should show them.
     private async Task ReloadSignUpsAsync()
     {
         // The sheet is reused between classes: a read that lands after another class was loaded is dropped.
         var gen = _gen;
-        if (_canSeeSignUps && _signUpViewer is not null)
-        {
-            var signUps = await SignUps.GetAsync(SlotId, _signUpViewer, CancellationToken.None);
-            if (gen != _gen) return;
-            _signUps = signUps;
-        }
 
         // EventOwnerLeads draws its list from the roster, so a booking added from the sheet must reach it as well. Her own class (#11698) has its own read, which also says what was just paid.
         FlowOS.Web.Booking.ClassRosterView? roster = null;
         if (_ownClass && _actor is { } classOwner)
             roster = await OwnRosterClient.GetAsync(SlotId, classOwner, CancellationToken.None);
-        else if (_ownerRoster is not null && _model?.TenantId is { } rosterTenant && _actor is { } rosterViewer)
+        else if ((_ownerRoster is not null || _rosterFailed) && _model?.TenantId is { } rosterTenant && _actor is { } rosterViewer)
             roster = await RosterClient.GetAsync(rosterTenant, SlotId, rosterViewer, CancellationToken.None);
         if (gen == _gen && roster is not null)
+        {
             _ownerRoster = roster;
+            _rosterFailed = false;
+        }
     }
 
     private void ResetPhoneAdd()
