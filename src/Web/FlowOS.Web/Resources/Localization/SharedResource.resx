@@ -5802,6 +5802,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.Push.Row.learn.changes.Detail" xml:space="preserve">
     <value>time, online, leader, terms</value>
   </data>
+  <data name="Notifications.Push.Row.learn.seekMatch" xml:space="preserve">
+    <value>Classes you were looking for</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.seekMatch.Detail" xml:space="preserve">
+    <value>for your «Looking for» request · once a week</value>
+  </data>
   <data name="Notifications.Push.Row.learn.cancellation" xml:space="preserve">
     <value>Cancellation</value>
   </data>

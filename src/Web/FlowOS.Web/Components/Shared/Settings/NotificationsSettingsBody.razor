@@ -463,6 +463,7 @@ else
     private bool _isLearner;
     private bool _hasPaid;
     private bool _leadsAClass;
+    private bool _hasSeek;
     private readonly HashSet<string> _pushOff = [];
     private readonly HashSet<string> _pushSaving = [];
     private readonly HashSet<string> _saving = [];
@@ -809,6 +810,7 @@ else
         _isLearner = _isLearner || relations.HasBookings;
         _leadsAClass = relations.LeadsAClass;
         _hasPaid = relations.HasPaid;
+        _hasSeek = relations.HasSeek;
         var isStaffTenant = _tenantId != Guid.Empty && !isClient;
         _isPractitioner = isStaffTenant || _holdsTeacher || _holdsHost;
 
@@ -1059,7 +1061,7 @@ else
     {
         get
         {
-            if (_isLearner || _hasPaid) yield return PushSettingsGroup.Learn;
+            if (_isLearner || _hasPaid || _hasSeek) yield return PushSettingsGroup.Learn;
             if (_holdsTeacher || _leadsAClass) yield return PushSettingsGroup.Lead;
             if (_holdsHost) yield return PushSettingsGroup.Space;
             yield return PushSettingsGroup.Conversations;
@@ -1067,7 +1069,11 @@ else
     }
 
     private IEnumerable<PushSettingsRow> VisiblePushRows(PushSettingsGroup group) =>
-        PushSettingsCatalog.Rows.Where(r => r.Group == group && (group != PushSettingsGroup.Learn || _isLearner || PushSettingsCatalog.IsSeenByAnyPayer(r)));
+        PushSettingsCatalog.Rows.Where(r => r.Group == group && (group != PushSettingsGroup.Learn || IsLearnRowSeen(r)));
+
+    // D52-X63r — the «Шукаю» row follows the request, not the bookings; a learner sees every other row, a payer only the payment one.
+    private bool IsLearnRowSeen(PushSettingsRow row) =>
+        PushSettingsCatalog.IsSeekMatch(row) ? _hasSeek : _isLearner || (_hasPaid && PushSettingsCatalog.IsSeenByAnyPayer(row));
 
     private string? PushDetail(PushSettingsRow row)
     {
@@ -1096,6 +1102,20 @@ else
                 }
 
                 if (isEnabled) _pushOff.Remove(key); else _pushOff.Add(key);
+            }
+
+            // D52-X63r — one switch for the notice: the row off holds the e-mail and the Telegram of it too. The e-mail is on by default, so «on» is stored as a choice, not removed.
+            if (PushSettingsCatalog.IsSeekMatch(row))
+            {
+                foreach (var channel in new[] { NotificationChannel.Email, NotificationChannel.Telegram })
+                {
+                    var result = await NotificationsClient.SetPlatformPreferenceAsync(_actorId, row.TemplateKeys[0], channel, isEnabled, CancellationToken.None);
+                    if (result.Kind != NotificationsAdminResultKind.Success)
+                    {
+                        _message = result.Message ?? Shared["Notifications.SaveFailed"];
+                        return;
+                    }
+                }
             }
         }
         finally

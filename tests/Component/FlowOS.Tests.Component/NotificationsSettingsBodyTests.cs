@@ -526,6 +526,24 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Contains("reminders, unfinished payment, gifts", cut.Markup, StringComparison.Ordinal);
     }
 
+    // D52-X63r, board NotifTypesSeek — «Заняття, які ви шукали» follows the «Шукаю» request, not the bookings: it is the only row of «Я вчуся» for someone who only searches,
+    // and a learner without a request does not see it.
+    [Fact]
+    public void ASeeker_SeesTheSeekRowAlone()
+    {
+        _client.Relations = new PushRelations(HasBookings: false, LeadsAClass: false, HasPaid: false, HasSeek: true);
+        var seeker = RenderFor(openTypes: true, teacher: false, isClient: false, scope: NotificationsScope.Account, openChannelMenu: false);
+        Assert.Equal(["learn.seekMatch"], seeker.FindAll("[data-push-row]").Select(r => r.GetAttribute("data-push-row")).Where(id => id!.StartsWith("learn.", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void ALearnerWithoutARequest_DoesNotSeeTheSeekRow()
+    {
+        _client.Relations = new PushRelations(HasBookings: true, LeadsAClass: false, HasPaid: false);
+        var learner = RenderFor(openTypes: true, teacher: false, isClient: false, scope: NotificationsScope.Account, openChannelMenu: false);
+        Assert.DoesNotContain("learn.seekMatch", learner.FindAll("[data-push-row]").Select(r => r.GetAttribute("data-push-row")));
+    }
+
     [Fact]
     public void AStudentWhoHasPaidToo_SeesEveryRowOfIAttend()
     {
@@ -579,6 +597,20 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
         Assert.NotEmpty(cut.FindAll("[data-push-group=Space]"));
         Assert.Empty(cut.FindAll("[data-push-group=Lead]"));
+    }
+
+    // D52-X63r — one switch for the «Шукаю» notice: off holds the push, the e-mail and the Telegram of the same key (the e-mail is on by default, so the choice is stored).
+    [Fact]
+    public void SwitchingTheSeekRowOff_HoldsPushEmailAndTelegramOfTheNotice()
+    {
+        _client.Relations = new PushRelations(HasBookings: false, LeadsAClass: false, HasPaid: false, HasSeek: true);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: false, scope: NotificationsScope.Account, openChannelMenu: false);
+
+        PushRowSwitch(cut, "Classes you were looking for").Click();
+
+        Assert.Equal(
+            [NotificationChannel.WebPush, NotificationChannel.Email, NotificationChannel.Telegram],
+            _client.PlatformSetCalls.Where(c => c.Type == "seek.match" && !c.IsEnabled).Select(c => c.Channel));
     }
 
     // The switch of a row writes the WebPush preference of its key, against the person — also for a cancellation, a receipt whose other channels stay on.

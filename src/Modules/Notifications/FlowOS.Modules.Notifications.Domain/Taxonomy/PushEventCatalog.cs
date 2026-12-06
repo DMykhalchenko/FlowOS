@@ -47,6 +47,9 @@ public static class PushEventCatalog
         // Only the reminder and the final abandonment push; the first abandonment stays in the app and «оплата пройшла» is «Інфо».
         ["payment.client_payment_reminder"] = new(PushEventType.StudentPayment, StudentOnly),
         ["payment.client_checkout_abandoned_final"] = new(PushEventType.StudentPayment, StudentOnly),
+
+        // A class that matches a «Шукаю» request (D52-X63r): told to the person who asked, at most once a week (the sweep keeps the notice).
+        ["seek.match"] = new(PushEventType.SeekMatch, StudentOnly),
     };
 
     public static IReadOnlyCollection<string> PushedKeys { get; } = Catalog.Keys.ToArray();

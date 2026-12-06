@@ -5775,6 +5775,12 @@ Email: {Email}
   <data name="Notifications.Push.Row.learn.changes.Detail" xml:space="preserve">
     <value>час, онлайн, ведучий, умови</value>
   </data>
+  <data name="Notifications.Push.Row.learn.seekMatch" xml:space="preserve">
+    <value>Заняття, які ви шукали</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.seekMatch.Detail" xml:space="preserve">
+    <value>за запитом «Шукаю» · раз на тиждень</value>
+  </data>
   <data name="Notifications.Push.Row.learn.cancellation" xml:space="preserve">
     <value>Скасування</value>
   </data>

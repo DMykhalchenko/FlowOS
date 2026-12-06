@@ -11,4 +11,6 @@ public enum PushEventType
     Cancellation = 5,
     Roster = 6,
     StudentPayment = 7,
+    // D52-X63r (#12147): a class that matches the person's «Шукаю» request.
+    SeekMatch = 8,
 }
