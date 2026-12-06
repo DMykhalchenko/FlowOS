@@ -587,6 +587,8 @@ builder.Services.AddScoped<FlowOS.Web.Relationships.ICollaborationRecommendation
 // #6234 — an unanswered request whose window has passed stops counting against the spam cap.
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.SessionInterestExpiryWorker>(
     "relationships-session-interest-expiry", FlowOS.Web.Relationships.SessionInterestExpiryWorker.SweepInterval);
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.TeacherSeekExpiryWorker>(
+    "relationships-teacher-seek-expiry", FlowOS.Web.Relationships.TeacherSeekExpiryWorker.SweepInterval);
 // #7558 — an announced legal version becomes the one in force at its date.
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Legal.LegalDocumentActivationWorker>(
     "legal-document-activation", FlowOS.Web.Legal.LegalDocumentActivationWorker.SweepInterval);

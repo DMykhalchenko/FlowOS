@@ -1,0 +1,201 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Relationships.Application.Commands;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Relationships.Domain;
+
+// «Шукаю», kind 2 (D52-X63c, #12156): the rules that span rows — one active request per (space, discipline), one response per
+// (request, teacher), the sweep, and that a request of another space is not found.
+public sealed class TeacherSeekHandlersTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 6, 9, 0, 0, TimeSpan.Zero);
+    private static readonly SeekWhen Evenings = new(SeekDays.Tuesday, PartsOfDay.Evening, null);
+
+    private readonly FakeTeacherSeekRepository _repo = new();
+    private readonly TenantId _space = TenantId.New();
+    private readonly PlatformActorId _host = PlatformActorId.New();
+    private readonly PlatformActorId _teacher = PlatformActorId.New();
+    private DateTimeOffset _now = Now;
+
+    private TimeProvider Clock => new FixedClock(() => _now);
+
+    private PublishTeacherSeekRequestCommand Publish(string discipline = "Vinyasa", TenantId? space = null) =>
+        new(space ?? _space, _host, discipline, Evenings, SessionFormat.Group, TeacherSeekArrangement.InSchedule, 5);
+
+    private PublishTeacherSeekRequestHandler Publisher() => new(_repo, new FakeDisciplineTaxonomyReader(), Clock);
+
+    private async Task<TeacherSeekRequestId> PublishedAsync(string discipline = "Vinyasa") =>
+        await Publisher().HandleAsync(Publish(discipline), default);
+
+    private static async Task<string> RefusalAsync(Func<Task> act) => (await Assert.ThrowsAsync<InvalidOperationException>(act)).Message;
+
+    [Fact]
+    public async Task Publish_StoresTheCatalogueSpellingOfTheDiscipline()
+    {
+        var id = await Publisher().HandleAsync(Publish("vinyasa"), default);
+
+        Assert.Equal("Vinyasa", Assert.Single(_repo.Requests, r => r.Id == id).Discipline);
+    }
+
+    [Fact]
+    public async Task Publish_RefusesADisciplineThatIsNotInTheCatalogue()
+    {
+        Assert.Equal(DomainErrorCodes.Relationships.InterestDisciplineUnknown,
+            await RefusalAsync(() => Publisher().HandleAsync(Publish("Basketball"), default)));
+    }
+
+    [Fact]
+    public async Task Publish_RefusesASecondActiveRequestForTheSameDiscipline()
+    {
+        await PublishedAsync();
+
+        Assert.Equal(DomainErrorCodes.Relationships.TeacherSeekAlreadyOpen, await RefusalAsync(() => PublishedAsync()));
+        Assert.Single(_repo.Requests);
+    }
+
+    [Fact]
+    public async Task Publish_AllowsAnotherDiscipline_AndAnotherSpacesSameDiscipline()
+    {
+        await PublishedAsync("Vinyasa");
+
+        await PublishedAsync("Yin");
+        await Publisher().HandleAsync(Publish("Vinyasa", space: TenantId.New()), default);
+
+        Assert.Equal(3, _repo.Requests.Count);
+    }
+
+    [Fact]
+    public async Task Publish_AllowsTheDisciplineAgain_AfterTheFirstWasWithdrawn()
+    {
+        var first = await PublishedAsync();
+        await new WithdrawTeacherSeekRequestHandler(_repo, Clock).HandleAsync(new WithdrawTeacherSeekRequestCommand(_space, first), default);
+
+        var second = await PublishedAsync();
+
+        Assert.NotEqual(first, second);
+    }
+
+    // An Open request past its expiry the sweep has not reached is as good as gone: it is closed and the new one stands.
+    [Fact]
+    public async Task Publish_ClosesAnOpenRequestPastItsExpiry_AndTakesItsPlace()
+    {
+        var old = await PublishedAsync();
+        _now = Now.AddDays(31);
+
+        var fresh = await PublishedAsync();
+
+        Assert.Equal(TeacherSeekRequestStatus.Expired, _repo.Requests.Single(r => r.Id == old).Status);
+        Assert.Equal(TeacherSeekRequestStatus.Open, _repo.Requests.Single(r => r.Id == fresh).Status);
+    }
+
+    [Fact]
+    public async Task Withdraw_OfAnotherSpacesRequest_IsNotFound()
+    {
+        var id = await PublishedAsync();
+
+        var refusal = await RefusalAsync(() =>
+            new WithdrawTeacherSeekRequestHandler(_repo, Clock).HandleAsync(new WithdrawTeacherSeekRequestCommand(TenantId.New(), id), default));
+
+        Assert.Equal(DomainErrorCodes.Relationships.TeacherSeekNotFound, refusal);
+        Assert.Equal(TeacherSeekRequestStatus.Open, _repo.Requests.Single().Status);
+    }
+
+    [Fact]
+    public async Task Respond_RecordsOneResponse_AndASecondOneIsRefused()
+    {
+        var id = await PublishedAsync();
+        var handler = new RespondToTeacherSeekRequestHandler(_repo, Clock);
+
+        await handler.HandleAsync(new RespondToTeacherSeekRequestCommand(id, _teacher), default);
+
+        Assert.Equal(DomainErrorCodes.Relationships.TeacherSeekAlreadyAnswered,
+            await RefusalAsync(() => handler.HandleAsync(new RespondToTeacherSeekRequestCommand(id, _teacher), default)));
+        Assert.Single(_repo.Responses);
+    }
+
+    [Fact]
+    public async Task Respond_AfterDismiss_TurnsTheSameRowIntoAResponse()
+    {
+        var id = await PublishedAsync();
+        await new DismissTeacherSeekRequestHandler(_repo, Clock).HandleAsync(new DismissTeacherSeekRequestCommand(id, _teacher), default);
+
+        await new RespondToTeacherSeekRequestHandler(_repo, Clock).HandleAsync(new RespondToTeacherSeekRequestCommand(id, _teacher), default);
+
+        Assert.Equal(TeacherSeekResponseKind.Responded, Assert.Single(_repo.Responses).Kind);
+    }
+
+    [Fact]
+    public async Task Respond_OfAClosedRequest_IsRefused()
+    {
+        var id = await PublishedAsync();
+        await new WithdrawTeacherSeekRequestHandler(_repo, Clock).HandleAsync(new WithdrawTeacherSeekRequestCommand(_space, id), default);
+
+        Assert.Equal(DomainErrorCodes.Relationships.TeacherSeekNotOpen, await RefusalAsync(() =>
+            new RespondToTeacherSeekRequestHandler(_repo, Clock).HandleAsync(new RespondToTeacherSeekRequestCommand(id, _teacher), default)));
+        Assert.Empty(_repo.Responses);
+    }
+
+    [Fact]
+    public async Task Respond_OfAnUnknownRequest_IsNotFound()
+    {
+        Assert.Equal(DomainErrorCodes.Relationships.TeacherSeekNotFound, await RefusalAsync(() =>
+            new RespondToTeacherSeekRequestHandler(_repo, Clock)
+                .HandleAsync(new RespondToTeacherSeekRequestCommand(TeacherSeekRequestId.New(), _teacher), default)));
+    }
+
+    [Fact]
+    public async Task Dismiss_Twice_IsOneRow_AndAfterAResponseIsRefused()
+    {
+        var id = await PublishedAsync();
+        var dismiss = new DismissTeacherSeekRequestHandler(_repo, Clock);
+
+        await dismiss.HandleAsync(new DismissTeacherSeekRequestCommand(id, _teacher), default);
+        await dismiss.HandleAsync(new DismissTeacherSeekRequestCommand(id, _teacher), default);
+        Assert.Single(_repo.Responses);
+
+        var other = PlatformActorId.New();
+        await new RespondToTeacherSeekRequestHandler(_repo, Clock).HandleAsync(new RespondToTeacherSeekRequestCommand(id, other), default);
+        Assert.Equal(DomainErrorCodes.Relationships.TeacherSeekAlreadyAnswered, await RefusalAsync(() =>
+            dismiss.HandleAsync(new DismissTeacherSeekRequestCommand(id, other), default)));
+    }
+
+    private ExpireTeacherSeekRequestsHandler Sweeper() => new(_repo, NullLogger<ExpireTeacherSeekRequestsHandler>.Instance);
+
+    [Fact]
+    public async Task Sweep_ExpiresOnlyTheRequestsThatAreDue()
+    {
+        var due = await PublishedAsync("Vinyasa");
+        _now = Now.AddDays(10);
+        var later = await PublishedAsync("Yin");
+
+        var expired = await Sweeper().HandleAsync(new ExpireTeacherSeekRequestsCommand(Now.AddDays(30)), default);
+
+        Assert.Equal(1, expired);
+        Assert.Equal(TeacherSeekRequestStatus.Expired, _repo.Requests.Single(r => r.Id == due).Status);
+        Assert.Equal(TeacherSeekRequestStatus.Open, _repo.Requests.Single(r => r.Id == later).Status);
+    }
+
+    [Fact]
+    public async Task Sweep_SkipsARowAnotherWriterGotToFirst_AndStillClosesTheRest()
+    {
+        var raced = await PublishedAsync("Vinyasa");
+        var other = await PublishedAsync("Yin");
+        _repo.LoseRaceOn(raced);
+
+        var expired = await Sweeper().HandleAsync(new ExpireTeacherSeekRequestsCommand(Now.AddDays(31)), default);
+
+        Assert.Equal(1, expired);
+        Assert.NotEqual(raced, other);
+    }
+
+    private sealed class FixedClock(Func<DateTimeOffset> now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now();
+    }
+}

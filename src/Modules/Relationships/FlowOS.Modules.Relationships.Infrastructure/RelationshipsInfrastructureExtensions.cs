@@ -33,6 +33,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<ITeacherStudentInvitationRepository, EfTeacherStudentInvitationRepository>();
         services.AddScoped<ICollaborationRecommendationRepository, EfCollaborationRecommendationRepository>();
         services.AddScoped<IContactRequestRepository, EfContactRequestRepository>();
+        services.AddScoped<ITeacherSeekRepository, EfTeacherSeekRepository>();
 
         services.AddScoped<ProvisionStudentProfileHandler>();
         services.AddScoped<SetEdgeContactDisclosureHandler>();
@@ -84,6 +85,12 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<RenewSessionInterestHandler>();
         services.AddScoped<GetStudentSeekRequestsHandler>();
         services.AddScoped<ExpireSessionInterestRequestsHandler>();
+        // «Шукаю», kind 2 (#12156): a space looks for a teacher.
+        services.AddScoped<PublishTeacherSeekRequestHandler>();
+        services.AddScoped<WithdrawTeacherSeekRequestHandler>();
+        services.AddScoped<ExpireTeacherSeekRequestsHandler>();
+        services.AddScoped<RespondToTeacherSeekRequestHandler>();
+        services.AddScoped<DismissTeacherSeekRequestHandler>();
         services.AddScoped<ScrubLapsedTeacherStudentInvitationsHandler>();
         services.AddScoped<GetPractitionerOpenInterestRequestsHandler>();
         // #7464 / DEC-270 — demand for a space, aggregates from 3 people without names.
@@ -126,6 +133,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<IEmptinessProbe, FollowBlockEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, TeacherStudentEdgeEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, TeacherClientActEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, TeacherSeekEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, TeacherClientProfileEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, SessionInterestRequestEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, SeekMatchNoticeEmptinessProbe>();

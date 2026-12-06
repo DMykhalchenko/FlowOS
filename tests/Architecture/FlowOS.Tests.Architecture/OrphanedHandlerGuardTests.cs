@@ -99,6 +99,10 @@ public sealed class OrphanedHandlerGuardTests
         ["DeclineBookingTransferHandler"] = "#12188 — the person's «Залишити як є» (layer 7 of the same stack) calls it",
         ["WithdrawBookingTransferHandler"] = "#12188 — the host's «Скасувати пропозицію» (layer 8 of the same stack) calls it",
         // #7585 (DEC-321): the platform flag «verified» of a sign-in provider, layer 1 of the stack. Its caller is the «Позначити перевіреним» of /platform/integrations, layer 4 of the same issue — it leaves this list when wired.
+        ["PublishTeacherSeekRequestHandler"] = "#12156 — «Шукаю», kind 2: the host's sheet (layer 2) and the teacher's row (layer 3) call it",
+        ["WithdrawTeacherSeekRequestHandler"] = "#12156 — «Шукаю», kind 2: the host's sheet (layer 2) and the teacher's row (layer 3) call it",
+        ["RespondToTeacherSeekRequestHandler"] = "#12156 — «Шукаю», kind 2: the host's sheet (layer 2) and the teacher's row (layer 3) call it",
+        ["DismissTeacherSeekRequestHandler"] = "#12156 — «Шукаю», kind 2: the host's sheet (layer 2) and the teacher's row (layer 3) call it",
         ["SignInProviderVerificationHandler"] = "#7585 — the «Позначити перевіреним» of /platform/integrations calls it (layer 4 of the same stack)",
         ["MergeClientsHandler"] = "#7486 — the host's «Обʼєднати» (UI layer of the same stack) calls it",
         ["CreateTeacherMembershipPlanHandler"] = "#9266 — the teacher's package form calls it (later layer of the same stack)",

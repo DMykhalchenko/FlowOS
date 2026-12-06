@@ -6,7 +6,8 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 namespace FlowOS.Modules.Relationships.Infrastructure.Persistence;
 
-// Platform-scoped context — no TenantId global filter.
+// Platform-scoped context — no TenantId global filter. TeacherSeekRequest and TeacherSeekResponse are the two ITenantOwned types here (a space's
+// request, #12156): their reads name the tenant in the repository, not in a filter.
 // StudentProfile, TeacherStudentEdge implement IPlatformOwned. The student→teacher follow leg
 // (StudentTeacherEdge) was retired in #2191 — follow converged onto FollowEdge.
 public sealed class RelationshipsDbContext : DbContext
@@ -24,6 +25,8 @@ public sealed class RelationshipsDbContext : DbContext
     public DbSet<TeacherStudentInvitation> TeacherStudentInvitations => Set<TeacherStudentInvitation>();
     public DbSet<CollaborationRecommendation> CollaborationRecommendations => Set<CollaborationRecommendation>();
     public DbSet<ContactRequest> ContactRequests => Set<ContactRequest>();
+    public DbSet<TeacherSeekRequest> TeacherSeekRequests => Set<TeacherSeekRequest>();
+    public DbSet<TeacherSeekResponse> TeacherSeekResponses => Set<TeacherSeekResponse>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -41,5 +44,7 @@ public sealed class RelationshipsDbContext : DbContext
         builder.ApplyConfiguration(new TeacherStudentInvitationConfiguration());
         builder.ApplyConfiguration(new CollaborationRecommendationConfiguration());
         builder.ApplyConfiguration(new ContactRequestConfiguration());
+        builder.ApplyConfiguration(new TeacherSeekRequestConfiguration());
+        builder.ApplyConfiguration(new TeacherSeekResponseConfiguration());
     }
 }
