@@ -26,6 +26,11 @@ internal static class SeekRoutes
 
     public static string DemandCityPath(string citySegment) => $"{DemandPath}/{Uri.EscapeDataString(citySegment)}";
 
+    // The public «Простори шукають викладачів» (#12156 layer 6, boards SpaceSeekPublic): one page, filtered by `?city=` and `?d=`.
+    public const string TeacherSeekSegment = "шукають-викладачів";
+
+    public static readonly string TeacherSeekPath = "/" + Uri.EscapeDataString(TeacherSeekSegment);
+
     public static string PathOf(SeekTargetKind kind, string slug) => kind switch
     {
         SeekTargetKind.Teacher => TeacherPath(slug),

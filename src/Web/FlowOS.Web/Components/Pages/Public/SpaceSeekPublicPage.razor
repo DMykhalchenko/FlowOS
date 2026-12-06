@@ -1,0 +1,144 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/шукають-викладачів"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Relationships
+@using FlowOS.Web.Security
+@inject IReleaseFlagGate ReleaseGate
+@inject IPublicTeacherSeekClient Seeks
+@inject ICityReference Cities
+@inject IDisciplineTaxonomyReader Taxonomy
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> Admin
+
+@* #12156 layer 6 — «Простори шукають викладачів» (D52-X63c; boards SpaceSeekPublic, DeskSpaceSeekPublic): the open requests of spaces, WITH the space's name (a space is a public entity) and never a person. The chips filter by city and by
+   discipline; «Відгукнутися ›» leads a teacher to their own row in «Потребує дії» — the answer is what opens the conversation — and anyone else to «Почати викладати». Dark behind Release.Relationships.SeekTeacher. *@
+
+<PageTitle>@Localizer["SeekTeacher.Title"]</PageTitle>
+
+@if (_cards is { } cards)
+{
+    <section class="sks">
+        <div class="sks-card">
+            <h1 class="sks-title">@Localizer["SeekTeacher.Title"]</h1>
+            <p class="sks-lede">@Localizer["SeekTeacher.Lede"]</p>
+
+            @if (cards.Count == 0)
+            {
+                <div class="sks-empty" data-testid="space-seek-empty">@Localizer["SeekTeacher.Empty"]</div>
+            }
+            else
+            {
+                var places = cards.Select(c => c.CitySlug).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+                if (places.Count > 0)
+                {
+                    <nav class="sks-chips" aria-label="@Localizer["SeekTeacher.Cities"]">
+                        @foreach (var place in places)
+                        {
+                            var on = place == City;
+                            <a class="sks-chip @(on ? "is-on" : null)" aria-current="@(on ? "page" : null)" href="@Href(on ? null : place, Discipline)">@Tick(on)@PlaceName(place)</a>
+                        }
+                    </nav>
+                }
+
+                var inCity = cards.Where(c => City is null || c.CitySlug == City).ToList();
+                var disciplines = inCity.Select(c => c.Discipline).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                <nav class="sks-chips" aria-label="@Localizer["SeekTeacher.Disciplines"]">
+                    <a class="sks-chip @(Discipline is null ? "is-on" : null)" href="@Href(City, null)">@Tick(Discipline is null)@Localizer["SeekTeacher.AllDisciplines"]</a>
+                    @foreach (var name in disciplines)
+                    {
+                        var on = string.Equals(name, Discipline, StringComparison.OrdinalIgnoreCase);
+                        <a class="sks-chip @(on ? "is-on" : null)" aria-current="@(on ? "page" : null)" href="@Href(City, on ? null : name)">@Tick(on)@DisciplineName(name)</a>
+                    }
+                </nav>
+
+                var shown = inCity.Where(c => Discipline is null || string.Equals(c.Discipline, Discipline, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (shown.Count == 0)
+                {
+                    <div class="sks-empty" data-testid="space-seek-empty">@Localizer["SeekTeacher.Empty"]</div>
+                }
+                else
+                {
+                    <ul class="sks-grid">
+                        @foreach (var card in shown)
+                        {
+                            <li class="sks-group" data-testid="space-seek-card">
+                                <div class="sks-group-head">
+                                    <span class="sks-avatar" aria-hidden="true">@Initials(card.SpaceName)</span>
+                                    <span class="sks-space">
+                                        <h2 class="sks-what">@card.SpaceName</h2>
+                                        <span class="sks-line">@(string.IsNullOrEmpty(card.Area) ? Localizer["SeekTeacher.Space"].Value : $"{Localizer["SeekTeacher.Space"].Value} · {card.Area}")</span>
+                                    </span>
+                                </div>
+                                <p class="sks-wanted">@DisciplineName(card.Discipline) · @Admin[$"TeacherSeek.Format.{card.Format}"].Value.ToLower(CultureInfo.CurrentCulture)</p>
+                                <p class="sks-line">@string.Join(" · ", new[] { TeacherSeekTerms.When(card.When, Localizer), Admin[$"TeacherSeek.Arrangement.{card.Arrangement}"].Value.ToLower(CultureInfo.CurrentCulture) }.Where(p => p.Length > 0))</p>
+                                <div class="sks-group-foot">
+                                    <AuthorizeView Policy="@AuthorizationPolicies.PractitionerOrHost">
+                                        <Authorized><a class="sks-run" href="/me/notifications" data-testid="space-seek-respond">@Localizer["SeekTeacher.Respond"] ›</a></Authorized>
+                                        <NotAuthorized><a class="sks-run" href="/activate" data-testid="space-seek-respond">@Localizer["SeekTeacher.Respond"] ›</a></NotAuthorized>
+                                    </AuthorizeView>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            }
+
+            <div class="sks-teach">
+                <h2 class="sks-teach-title">@Localizer["SeekTeacher.Teach.Title"]</h2>
+                <p class="sks-teach-text">@Localizer["SeekTeacher.Teach.Text"]</p>
+                <a class="sks-key" href="/activate">@Localizer["SeekTeacher.Teach.Key"]</a>
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    private IReadOnlyList<PublicTeacherSeekCard>? _cards;
+
+    [SupplyParameterFromQuery(Name = "city")] public string? City { get; set; }
+
+    [SupplyParameterFromQuery(Name = "d")] public string? Discipline { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // The middleware has already answered 404 for a closed flag.
+        if (!ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeekTeacher))
+            return;
+
+        _cards = await Seeks.GetAsync(CancellationToken.None);
+    }
+
+    private static string Href(string? city, string? discipline)
+    {
+        var query = new List<string>();
+        if (city is not null)
+            query.Add($"city={Uri.EscapeDataString(city)}");
+        if (discipline is not null)
+            query.Add($"d={Uri.EscapeDataString(discipline)}");
+        return SeekRoutes.TeacherSeekPath + (query.Count == 0 ? string.Empty : "?" + string.Join("&", query));
+    }
+
+    private string PlaceName(string place) => Cities.TryGetBySlug(place, out var city) ? city.NameUk : place;
+
+    private string DisciplineName(string name)
+    {
+        var entry = Taxonomy.GetAll().FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+        return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk" && !string.IsNullOrWhiteSpace(entry?.NameUk) ? entry.NameUk : name;
+    }
+
+    private static string Initials(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return words.Length == 0 ? string.Empty : string.Concat(words.Take(2).Select(w => char.ToUpperInvariant(w[0])));
+    }
+
+    private static MarkupString Tick(bool on) => on
+        ? new MarkupString("<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 12l5 5 9-10\"/></svg>")
+        : default;
+}
