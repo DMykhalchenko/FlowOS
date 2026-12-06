@@ -120,9 +120,15 @@ public class SocialAuthWebFactory : WebApplicationFactory<Program>
         // The challenge encrypts its correlation/state payload, and the app's configured key ring
         // lives at /var/flowos — not writable from a test run.
         builder.ConfigureTestServices(services =>
+        {
             services.AddDataProtection()
                 .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(_keyRoot, "dp-keys")))
-                .SetApplicationName("FlowOS"));
+                .SetApplicationName("FlowOS");
+
+            // The platform's flag «verified» (DEC-321, #7585) is read from a database; this host points at none, so a door that asks it
+            // would answer 500. These tests are about the door's challenge, not about the flag (SignInProviderVerification* tests are).
+            services.AddSingleton<FlowOS.Web.Account.ISignInProviderAvailability, VerifiedSignInProviderAvailability>();
+        });
     }
 
     protected override void Dispose(bool disposing)
@@ -131,4 +137,10 @@ public class SocialAuthWebFactory : WebApplicationFactory<Program>
         if (disposing && Directory.Exists(_keyRoot))
             Directory.Delete(_keyRoot, recursive: true);
     }
+}
+
+internal sealed class VerifiedSignInProviderAvailability : FlowOS.Web.Account.ISignInProviderAvailability
+{
+    public Task<bool> IsVerifiedAsync(FlowOS.Modules.Platform.Domain.SignInProviders.SignInProviderKind provider, CancellationToken cancellationToken) =>
+        Task.FromResult(true);
 }
