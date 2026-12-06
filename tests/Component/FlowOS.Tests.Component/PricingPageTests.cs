@@ -624,6 +624,27 @@ public sealed class PricingPageTests : FlowOSTestContext
     // digits rather than a separator this test would then be asserting the culture of.
     private static string Digits(string text) => new(text.Where(char.IsDigit).ToArray());
 
+    // D52-X66 / DEC-433 (#12216, layer 11) — the limits are written by number only while the product enforces them.
+    [Fact]
+    public void WithTheLimitsOn_TheFreeColumnNamesEachLimitByNumber_AndProSaysThereIsNone()
+    {
+        WireUp(new PricingCatalogueOptions());
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PlatformProLimits));
+
+        var cut = Render<PricingPage>();
+
+        var free = cut.FindAll(".pr-tier:nth-child(2) .pr-cap").Select(r => r.TextContent).ToList();
+        Assert.Equal(4, free.Count);
+        Assert.Contains(free, r => r.Contains("20 a month"));
+        Assert.Contains(free, r => r.Contains("1 a week") && r.Contains("halls for rent — 1"));
+        Assert.Contains(free, r => r.Contains("3 products") && r.Contains("on 1 site"));
+        var pro = cut.FindAll(".pr-tier-pro .pr-cap").Select(r => r.TextContent).ToList();
+        Assert.Contains(pro, r => r.Contains("no limit"));
+        Assert.Contains("already started always completes", cut.Find(".pr-tier-pro .pr-tier-footnote").TextContent);
+        Assert.DoesNotContain("tariff catalogue — ", cut.Markup);
+    }
+
     private void WireUp(PricingCatalogueOptions options) =>
         Services.AddSingleton<IOptions<PricingCatalogueOptions>>(Options.Create(options));
 }

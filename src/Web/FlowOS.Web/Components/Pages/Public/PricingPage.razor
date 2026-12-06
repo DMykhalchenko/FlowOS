@@ -46,6 +46,7 @@
 @using Microsoft.Extensions.Options
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IOptions<PricingCatalogueOptions> CatalogueOptions
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate Flags
 
 <PageTitle>@Localizer["Pricing.PageTitle"] — FlowOS</PageTitle>
 <PublicPageMeta Title="@($"{Localizer["Pricing.PageTitle"]} — FlowOS")" Description="@Localizer["Pricing.MetaDescription"]" />
@@ -53,7 +54,7 @@
 <section class="pr" aria-labelledby="pr-title">
     <header class="pr-head">
         <h1 id="pr-title" class="pr-title">@Localizer["Pricing.Title"]</h1>
-        <p class="pr-lead">@Localizer["Pricing.Lead"]</p>
+        <p class="pr-lead">@Localizer[_limitsOn ? "Pricing.Limits.Lead" : "Pricing.Lead"]</p>
     </header>
 
     <ul class="pr-tiers">
@@ -202,6 +203,20 @@
 
     private static readonly string[] ProCapabilities = ["Pricing.Pro.CapAll", "Pricing.Pro.CapPayments", "Pricing.Pro.CapUnlimited"];
 
+    // D52-X66 / DEC-433 (#12216, layer 11) — with Release.Platform.ProLimits on the product enforces the limits, so the page may
+    // write them by number (boards Pricing / PricingPhone): 20 online payments a month, 1 online class a week, 1 hall, 3 products,
+    // 1 widget site. With the flag off the older, number-free copy above stays (DEC-309 C5): a page never names a limit the product
+    // does not enforce.
+    private static readonly string[] LimitedFreeCapabilities =
+        ["Pricing.Free.Cap1", "Pricing.Limits.Payments", "Pricing.Limits.Classes", "Pricing.Limits.Shop"];
+
+    private static readonly string[] LimitedProCapabilities = ["Pricing.Pro.CapAll", "Pricing.Limits.ProNone", "Pricing.Limits.ProTrial"];
+
+    private bool _limitsOn;
+
+    protected override void OnInitialized() =>
+        _limitsOn = Flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PlatformProLimits);
+
     // Three columns — Учень · Без Pro · Pro — of which only Pro is priced (one paid subscription, #4402): its amounts are
     // PERIODS inside this one card, from `PricingCatalogueOptions`, never fixed in the markup (D23-R1). The two free columns
     // say «безкоштовно» in words; the catalogue's configured 0 ₴ for the free tier is a fact about the kernel, not a price.
@@ -210,19 +225,19 @@
     // nobody to charge: a checkout exists (#4477) but is in-app and entitlement-aware, so the key leads to the sign-in door and the
     // person finds «Налаштування → Підписка» in the app (owner 2026-10-26). /bring-flowos is the request «bring FlowOS to my space»
     // (DEC-312), not an activation of Pro, so it is not this key's target.
-    private static readonly TierView[] Tiers =
+    private TierView[] Tiers =>
     [
         new("student", "Pricing.Student.Eyebrow", "Pricing.Student.Name", "Pricing.Student.CapsAria", "",
             StudentCapabilities, IsPaid: false, IsAccent: false,
             "Pricing.Student.Cta", "/practitioners?intent=learn", FootnoteKey: null),
 
         new("free", "Pricing.Provider.Eyebrow", "Pricing.Free.Name", "Pricing.Free.CapsAria", "",
-            FreeCapabilities, IsPaid: false, IsAccent: false,
+            _limitsOn ? LimitedFreeCapabilities : FreeCapabilities, IsPaid: false, IsAccent: false,
             "Pricing.Free.Cta", "/account/sign-in?intent=teach", FootnoteKey: null),
 
         new("pro", "Pricing.Provider.Eyebrow", "Pricing.Pro.Name", "Pricing.Pro.CapsAria", "Pricing.Pro.PeriodsAria",
-            ProCapabilities, IsPaid: true, IsAccent: true,
-            "Pricing.Pro.Cta", "/account/sign-in", "Pricing.Pro.Footnote"),
+            _limitsOn ? LimitedProCapabilities : ProCapabilities, IsPaid: true, IsAccent: true,
+            "Pricing.Pro.Cta", "/account/sign-in", _limitsOn ? "Pricing.Limits.Footnote" : "Pricing.Pro.Footnote"),
     ];
 
     private sealed record TierView(
