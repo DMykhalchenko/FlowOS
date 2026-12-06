@@ -90,7 +90,11 @@
                 {
                     @* Boards ChatSupportWelcome / DeskChatSupportWelcome (D52-X60): the founder's welcome is a letter, not an operator's reply — wider, and without the «Данило · » prefix, since it signs itself. *@
                     <div class="ic-msg @(m.FromMySide ? "ic-msg--mine" : "") @(IsWelcome(m) ? "ic-msg--welcome" : "")" id="@MessageDomId(m.Id)">
-                        @if (m.Card is { } card)
+                        @if (m.Card is { Kind: TeacherCardAccess.TeacherKind } teacherCard)
+                        {
+                            <TeacherQuote Card="teacherCard.Teacher" />
+                        }
+                        else if (m.Card is { } card)
                         {
                             <ClassQuote Card="card.Class" />
                         }
@@ -140,6 +144,21 @@
                                 OnClose="CloseTemplates" />
             }
 
+            @if (_attachedCard is { } attached)
+            {
+                <div class="ic-attach" data-testid="seek-response-card">
+                    <span class="ic-attach-avatar" aria-hidden="true">@TeacherQuote.Initials(attached.DisplayName)</span>
+                    <span class="ic-attach-body">
+                        <span class="ic-attach-name">@attached.DisplayName</span>
+                        <span class="ic-attach-line">@TeacherQuote.Line(attached)</span>
+                    </span>
+                    <span class="ic-attach-state">@Localizer["Inbox.Convo.SeekResponse.CardAdded"]</span>
+                    <button type="button" class="ic-attach-remove" data-testid="seek-response-card-remove" aria-label="@Localizer["Inbox.Convo.SeekResponse.CardRemove"]" @onclick="() => _attachedCard = null">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    </button>
+                </div>
+            }
+
             <form class="ic-input" @onsubmit="SendAsync" @onsubmit:preventDefault="true">
                 <button type="button" class="ic-tpl" @onclick="OpenTemplates" aria-expanded="@(_templatesOpen ? "true" : "false")" aria-label="@Localizer["Inbox.Convo.Templates"]">
                     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 13h8M8 17h5" /></svg>
@@ -166,6 +185,10 @@
     // The other direction (#9400 layer 9): a teacher writing to a SPACE they collaborate with, as themselves — `NewWith` and `NewAs` stay empty.
     [Parameter] public Guid? NewWithSpace { get; set; }
 
+    // #12156 layer 5b (board ChatSeekResponse): the teacher answered a space's request — `NewCard` "teacher" attaches their own profile, `NewDiscipline` fills the first line and the note.
+    [Parameter] public string? NewCard { get; set; }
+    [Parameter] public string? NewDiscipline { get; set; }
+
     // DEC-425 (D52-X28): «Підтримка FlowOS» before its first message — the thread of this person, or of the space `NewAs` they act for, with the platform. `NewAs` is a HINT, as above.
     [Parameter] public bool NewSupport { get; set; }
 
@@ -181,9 +204,14 @@
     private string? _loaded;
     private string _draft = string.Empty;
 
+    // The teacher's own profile, offered as the card of the first message while the chip is on the composer (#12156 layer 5b).
+    private TeacherCard? _attachedCard;
+
     // #7505 — what the person typed survives a lost circuit; the key is this person + this screen + this conversation (or the new one's card).
     private const string DraftScreen = "inbox-conversation";
     private string DraftObject => $"{ConversationId}|{NewWith}|{NewAs}|{NewWithSpace}|{NewSupport}";
+
+    private bool OffersTeacherCard => NewWithSpace is not null && NewCard == TeacherCardAccess.TeacherKind;
     private string DraftKey => _actorId is { } actor ? Drafts.FieldKey(actor, DraftScreen, DraftObject) : string.Empty;
     private bool _sending;
     private bool _sendFailed;
@@ -228,6 +256,14 @@
         _loaded = key;
         _markedUpTo = DateTimeOffset.MinValue;
         _draft = await Drafts.LoadAsync(_actorId.Value, DraftScreen, DraftObject) ?? string.Empty;
+        _attachedCard = null;
+        if (OffersTeacherCard && !string.IsNullOrWhiteSpace(NewDiscipline))
+        {
+            _attachedCard = await Conversations.GetOwnTeacherCardAsync(_actorId.Value, CancellationToken.None);
+            if (string.IsNullOrWhiteSpace(_draft))
+                _draft = string.Format(Localizer["Inbox.Convo.SeekResponse.Draft"].Value, NewDiscipline.ToLower(System.Globalization.CultureInfo.CurrentCulture), _attachedCard is null ? string.Empty : Localizer["Inbox.Convo.SeekResponse.ProfileAdded"].Value).Trim();
+        }
+
         _sendFailed = false;
         _refusal = null;
         _state = PaneState.Loading;
@@ -360,7 +396,7 @@
             var result = NewSupport
                 ? await Conversations.SendToSupportAsync(actor, NewAs, _draft, CancellationToken.None)
                 : NewWithSpace is { } space
-                    ? await Conversations.StartWithSpaceAsync(actor, space, _draft, CancellationToken.None)
+                    ? await Conversations.StartWithSpaceAsync(actor, space, _draft, _attachedCard is null ? null : new ConversationContextRef(TeacherCardAccess.TeacherKind, actor), CancellationToken.None)
                     : await Conversations.StartAsync(actor, NewAs, NewWith!.Value, _draft, CancellationToken.None);
             switch (result.Kind)
             {

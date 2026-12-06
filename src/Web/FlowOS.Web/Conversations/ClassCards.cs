@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Online;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Conversations.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Practitioner.Application.Hiding;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Web.Localization;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -24,7 +29,10 @@ public sealed record ClassCard(
 
 // `Class` null is the unavailable-class label: one answer for a class that does not exist, that is a draft, that is by invitation to
 // somebody else, or that this reader has no right to — so the card cannot be used to find out which of those it was.
-public sealed record MessageCard(string Kind, ClassCard? Class);
+public sealed record MessageCard(string Kind, ClassCard? Class, TeacherCard? Teacher = null);
+
+// The teacher a message is about (#12156 layer 5b, board ChatSeekResponse): the profile a teacher attaches when they answer a space's request. `Slug` is null when the profile has no public page.
+public sealed record TeacherCard(string DisplayName, string? Slug, IReadOnlyList<string> Disciplines, string? City);
 
 // What a sender names when they attach a class to a message.
 public sealed record ConversationContextRef(string Kind, Guid Id);
@@ -139,4 +147,34 @@ public static class ClassCardAccess
 
         return string.IsNullOrWhiteSpace(slot.Location) ? null : slot.Location;
     }
+}
+
+// The profile a teacher attaches to their answer to a space's request. Conversations stores the reference ("teacher", the teacher's actor id) and never resolves it; both rules live here, with the profile.
+//
+//  · READER — the card shows what the teacher's public profile shows: a profile that may be linked to and is not hidden. Anything else is the unavailable label, so the card cannot be used to find out why.
+//  · SENDER — only one's own profile: the id must be the author's own, and the profile must itself be showable.
+public static class TeacherCardAccess
+{
+    public const string TeacherKind = "teacher";
+
+    public static async Task<TeacherCard?> ResolveAsync(IServiceProvider sp, Guid teacherActorId, CancellationToken cancellationToken)
+    {
+        var teacher = new PlatformActorId(teacherActorId);
+        var profile = await sp.GetRequiredService<IPractitionerProfileRepository>().FindByActorAsync(teacher, cancellationToken).ConfigureAwait(false);
+        if (profile is null || !profile.IsLinkable)
+            return null;
+
+        var hidden = await sp.GetRequiredService<IPractitionerHiddenActors>().GetAsync(HidingLevels.Everywhere, cancellationToken).ConfigureAwait(false);
+        if (hidden.Hides(profile.ActorId))
+            return null;
+
+        var catalogue = sp.GetRequiredService<IDisciplineTaxonomyReader>().GetAll();
+        return new TeacherCard(
+            profile.DisplayName, profile.Slug.Value,
+            [.. profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, catalogue))],
+            profile.Location?.City);
+    }
+
+    public static async Task<bool> SenderMayAttachAsync(IServiceProvider sp, PlatformActorId author, Guid teacherActorId, CancellationToken cancellationToken) =>
+        author.Value == teacherActorId && await ResolveAsync(sp, teacherActorId, cancellationToken).ConfigureAwait(false) is not null;
 }

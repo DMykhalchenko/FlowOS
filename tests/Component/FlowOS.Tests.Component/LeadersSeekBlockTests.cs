@@ -61,6 +61,18 @@ public sealed class LeadersSeekBlockTests : FlowOSTestContext
     }
 
     [Fact]
+    public void EveryResponder_HasAnEnvelope_ToWriteToThemAsTheSpace_WhateverTheirInvitationState()
+    {
+        var invitable = Teacher("Olena", TeacherInviteState.Invitable);
+        var pending = Teacher("Ira", TeacherInviteState.Pending);
+        var cut = Render(true, [Request()], invitable, pending);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("a[data-testid=leaders-seek-write]").Count));
+        Assert.Equal($"/me/messages/c/new?with={invitable.ActorId}&as={Space.Value}", cut.FindAll("a[data-testid=leaders-seek-write]")[0].GetAttribute("href"));
+        Assert.Equal($"/me/messages/c/new?with={pending.ActorId}&as={Space.Value}", cut.FindAll("a[data-testid=leaders-seek-write]")[1].GetAttribute("href"));
+    }
+
+    [Fact]
     public void WithTheFlagOff_NothingIsDrawn_AndNothingIsRead()
     {
         var cut = Render(false, [Request()], Teacher("Olena", TeacherInviteState.Invitable));
