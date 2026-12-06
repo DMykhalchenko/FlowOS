@@ -199,6 +199,7 @@ builder.Services.AddScoped<FlowOS.Modules.Telegram.Application.IPlatformTelegram
 builder.Services.AddScoped<FlowOS.Modules.Telegram.Application.IPlatformTelegramUpdateHandler,
     FlowOS.Web.Telegram.TelegramSignInHandler>();
 builder.Services.AddScoped<FlowOS.Web.Telegram.ITelegramSignInRegistration, FlowOS.Web.Telegram.TelegramSignInRegistration>();
+builder.Services.AddScoped<FlowOS.Web.Telegram.TelegramOidcSignIn>();
 builder.Services.AddScoped<FlowOS.Web.Telegram.ITelegramKeyAccounts, FlowOS.Web.Telegram.TelegramKeyAccounts>();
 builder.Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient,
     FlowOS.Web.Telegram.PlatformTelegramVerificationClient>();
@@ -2205,7 +2206,19 @@ FlowOS.Web.Embed.BookingDoorEndpoints.MapBookingDoorEndpoints(app);
 app.MapPasskeyEndpoints();
 app.MapPhoneOtpEndpoints();
 app.MapTelegramSignIn();
-app.MapTelegramOidcSpike(); // #12209 spike — staging only, deleted by the build layer
+app.MapGet(FlowOS.Web.Telegram.TelegramOidcSignIn.CallbackPath, (
+        HttpContext ctx,
+        FlowOS.Web.Telegram.TelegramOidcSignIn oidc,
+        IHttpClientFactory http,
+        FlowOS.Web.Telegram.ITelegramKeyAccounts keyAccounts,
+        FlowOS.Modules.Telegram.Application.Ports.IPlatformTelegramBindingRepository bindings,
+        FlowOS.Web.Telegram.ITelegramSignInRegistration registration,
+        Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser> userManager,
+        Microsoft.AspNetCore.Identity.SignInManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser> signInManager,
+        FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate releaseFlags,
+        ILogger<FlowOS.Web.Telegram.TelegramOidcSignIn> logger,
+        CancellationToken ct) =>
+    oidc.CallbackAsync(ctx, http, keyAccounts, bindings, registration, userManager, signInManager, releaseFlags, logger, ct)).AllowAnonymous(); // #12209
 app.MapMetaDataDeletionEndpoints();
 app.MapMetaDeauthorizeEndpoints();
 app.MapConversionEndpoints();
