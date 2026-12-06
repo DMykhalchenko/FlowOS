@@ -85,6 +85,15 @@
     color: var(--take-ink);
 }
 
+/* D52-X66c (board ActualProLimit80): the amber ring of the limit row, the same amber as the «Оплата» card of the limit. */
+.na-disc--limit {
+    color: var(--ouchre-ink);
+}
+
+.na-glyph--ring {
+    font-size: 11px;
+}
+
 .na-disc--neutral {
     color: var(--sumi-2);
 }

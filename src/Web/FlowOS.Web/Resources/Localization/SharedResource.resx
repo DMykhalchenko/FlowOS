@@ -5958,6 +5958,18 @@ Submitted: {SubmittedAt}</value>
   <data name="ProfileChecklist.Progress" xml:space="preserve">
     <value>{0} of {1} done</value>
   </data>
+  <data name="Actual.Limit.Counter" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Actual.Limit.Name" xml:space="preserve">
+    <value>online payments</value>
+  </data>
+  <data name="Actual.Limit.Reached" xml:space="preserve">
+    <value>Used up</value>
+  </data>
+  <data name="Actual.Limit.Tariff" xml:space="preserve">
+    <value>Plan</value>
+  </data>
   <data name="ProfileReminder.Title" xml:space="preserve">
     <value>Profile</value>
   </data>

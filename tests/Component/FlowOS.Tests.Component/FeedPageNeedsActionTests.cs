@@ -21,6 +21,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using NSubstitute;
 using Xunit;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
 
@@ -63,6 +64,22 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ff-pill[data-category='view'], .fd-empty-msg, .fd-item")));
         Assert.Empty(cut.FindAll("[data-testid=needs-action]"));
+    }
+
+    // D52-X66c (#12216, board ActualProLimit80): the feed asks the limit client once and draws what it returns as a row of the block, counted in the title.
+    [Fact]
+    public void TheOnlinePaymentLimitRow_IsDrawnInTheBlock_FromTheClient()
+    {
+        var client = NSubstitute.Substitute.For<FlowOS.Web.Payments.IOnlinePaymentLimitReminderClient>();
+        client.GetAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<FlowOS.Web.Payments.OnlinePaymentLimitReminder>>(
+            [new FlowOS.Web.Payments.OnlinePaymentLimitReminder(FlowOS.Web.Payments.PaymentsSubject.Studio(TenantGuid), 16, 20, false, "/settings/plans")]));
+        Services.AddSingleton(client);
+
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, new StubActionItems([]));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=online-limit-row]")));
+        Assert.Equal("1", cut.Find(".na-title .na-count").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".na-empty"));
     }
 
     // D20-T1 (#12046, board ActualReflect): behind Release.Feed.ReflectionRow the door to «Як пройшло?» is a row of «Потребує дії», and the card leaves the stream.

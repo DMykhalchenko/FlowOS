@@ -56,6 +56,30 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Equal("/settings?place=teach&open=visibility&from=actual", rows[1].QuerySelector("a.na-row")!.GetAttribute("href"));
     }
 
+    // D52-X66c (#12216, board ActualProLimit80): «80% · 16 з 20 · онлайн-оплат · Тариф», and at the limit «Вичерпано · 20 з 20», each counted in the title.
+    [Fact]
+    public void LimitRows_AreDrawnAt80AndAtTheLimit_CountedInTheTitle_AndOpenTheTariff()
+    {
+        Services.AddSingleton<TimeProvider>(new FixedClock(Now));
+        var subject = FlowOS.Web.Payments.PaymentsSubject.Studio(Guid.NewGuid());
+        var cut = Render<NeedsActionBlock>(p => p
+            .Add(x => x.Rows, [])
+            .Add(x => x.LimitRows, [
+                new FlowOS.Web.Payments.OnlinePaymentLimitReminder(subject, 16, 20, false, "/settings/plans"),
+                new FlowOS.Web.Payments.OnlinePaymentLimitReminder(subject, 22, 20, true, "/settings/plans"),
+            ]));
+
+        Assert.Empty(cut.FindAll(".na-empty"));
+        Assert.Equal("2", cut.Find(".na-count").TextContent);
+        var rows = cut.FindAll("[data-testid=online-limit-row]");
+        Assert.Equal(["near", "reached"], rows.Select(r => r.GetAttribute("data-limit-state")));
+        Assert.Equal(["80%", "100%"], rows.Select(r => r.QuerySelector(".na-glyph")!.TextContent));
+        Assert.Equal(["16 of 20", "Used up"], rows.Select(r => r.QuerySelector(".na-when")!.TextContent));
+        Assert.Equal(["online payments", "22 of 20"], rows.Select(r => r.QuerySelector(".na-name")!.TextContent));
+        Assert.All(rows, r => Assert.Equal("Plan", r.QuerySelector(".na-pill")!.TextContent));
+        Assert.All(rows, r => Assert.Equal("/settings/plans", r.QuerySelector("a.na-row")!.GetAttribute("href")));
+    }
+
     [Fact]
     public void ProfileRows_AddToTheActionRows_InTheCount()
     {
