@@ -11555,4 +11555,16 @@
   <data name="MySeek.WithdrawShort" xml:space="preserve">
     <value>Скасувати</value>
   </data>
+  <data name="Audit.Action.platform.integrations.sign_in_verify" xml:space="preserve">
+    <value>Спосіб входу позначено перевіреним</value>
+  </data>
+  <data name="Audit.Action.platform.integrations.sign_in_withdraw" xml:space="preserve">
+    <value>Перевірку способу входу скасовано</value>
+  </data>
+  <data name="Audit.Kind.SignInProvider" xml:space="preserve">
+    <value>Спосіб входу</value>
+  </data>
+  <data name="Audit.Field.sign_in_provider.verified" xml:space="preserve">
+    <value>Перевірено платформою</value>
+  </data>
 </root>
