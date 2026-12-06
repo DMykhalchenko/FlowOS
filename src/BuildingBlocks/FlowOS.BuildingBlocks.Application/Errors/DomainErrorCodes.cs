@@ -845,6 +845,21 @@ public static class DomainErrorCodes
     {
         // D36-K-C1 / DEC-314 (#7576): a page ends in one action. The last block, by order, must be a Cta.
         public const string ClosingActionRequired = "content.closing_action_required";
+        public const string BlocksRequired = "content.blocks_required";
+        public const string TitleRequired = "content.title_required";
+        public const string SlugTaken = "content.slug_taken";
+        public const string SlugInvalid = "content.slug_invalid";
+        public const string InvalidStatusTransition = "content.invalid_status_transition";
+        public const string PageNotFound = "content.page_not_found";
+        public const string NotFound = "content.not_found";
+        public const string BlockUnknownType = "content.block.unknown_type";
+        public const string BlockInvalidHeadingLevel = "content.block.invalid_heading_level";
+        public const string BlockTextTooLong = "content.block.text_too_long";
+        public const string BlockImageAltTooLong = "content.block.image_alt_too_long";
+        public const string BlockImageCaptionTooLong = "content.block.image_caption_too_long";
+        public const string BlockCtaLabelTooLong = "content.block.cta_label_too_long";
+        public const string BlockUrlTooLong = "content.block.url_too_long";
+        public const string BlockCtaLiteralTelForbidden = "content.block.cta_literal_tel_forbidden";
     }
 
     /// <summary>
@@ -868,6 +883,9 @@ public static class DomainErrorCodes
         public const string EffectiveDateInFuture = "legal.effective_date_in_future";
         public const string EffectiveDateTooSoon = "legal.effective_date_too_soon";
         public const string ActivationNotDue = "legal.activation_not_due";
+        public const string LocaleInvalid = "legal.locale_invalid";
+        public const string ReasonRequired = "legal.reason_required";
+        public const string VersionInvalid = "legal.version_invalid";
         public const string AnnouncementPending = "legal.announcement_pending";
 
         // Raised by the TRANSLATION, not by the version — LegalDocumentTranslation.Create/Replace and
