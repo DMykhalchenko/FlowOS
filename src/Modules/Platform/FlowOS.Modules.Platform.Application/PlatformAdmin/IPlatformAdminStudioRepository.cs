@@ -38,6 +38,9 @@ public sealed record StudioOwners(IReadOnlyList<StudioOwner> Items, int Total)
 public sealed record StudioStatusChange(
     string Action, Guid ActorId, string? LegacyActor, string? Reason, DateTimeOffset OccurredAtUtc);
 
+/// <summary>An active studio's id and the free-text locality it gave — what the metrics by city (DEC-316) group on. No name, no owner.</summary>
+public sealed record ActiveStudioLocality(Guid Id, string? Locality);
+
 public sealed record StudioCore(Guid Id, string Name, string Slug, TenantStatus Status);
 
 /// <summary>
@@ -58,6 +61,9 @@ public interface IPlatformAdminStudioRepository
     /// header line, exposed on their own for #5990's metrics page (a current-state snapshot, not a rollup:
     /// <c>Tenant.Create</c> raises no domain event, so this cannot be read from <c>EventRollup</c>).</summary>
     Task<IReadOnlyDictionary<TenantStatus, int>> CountByStatusAsync(CancellationToken cancellationToken);
+
+    /// <summary>Every Active studio's id and locality (#7581). Counts-only standing, like <see cref="CountByStatusAsync"/>: the handler that uses it returns sums, never a studio.</summary>
+    Task<IReadOnlyList<ActiveStudioLocality>> ListActiveLocalitiesAsync(CancellationToken cancellationToken);
 
     Task<StudioCore?> FindAsync(Guid studioId, CancellationToken cancellationToken);
 
