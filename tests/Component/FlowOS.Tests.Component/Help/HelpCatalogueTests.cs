@@ -60,7 +60,7 @@ public sealed class HelpCatalogueTests
         Assert.NotNull(gated.Find("gift-membership"));
         Assert.Equal("sell-gift-membership", gated.ForRoute("/admin/memberships/plans/new")?.Slug);
         Assert.Contains(gated.Search("подарувати"), a => a.Slug == "gift-membership");
-        Assert.Equal(Catalogue.All.Count, gated.All.Count);
+        Assert.Equal(Catalogue.All.Count(a => a.Flag is null or "Release.Memberships.Gift"), gated.All.Count);
     }
 
     [Fact]
