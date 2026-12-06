@@ -38,17 +38,27 @@ public sealed class MetricsByCityTests
     }
 
     [Fact]
-    public void ACityWithTwoSpaces_IsNotNamed_AndFoldsIntoOtherCities()
+    public void ACityWithTwoSpaces_IsNotNamed_AndFoldsIntoOtherCities_WhichAreShownOnceThereAreThree()
     {
-        var rows = MetricsByCity.Fold([Space("Львів", 5, true), Space("Lviv", 3)], new FakeCities());
+        var rows = MetricsByCity.Fold([Space("Львів", 5, true), Space("Lviv", 3), Space(null, 1)], new FakeCities());
 
         var row = Assert.Single(rows);
         Assert.True(row.IsOtherCities);
         Assert.Null(row.CitySlug);
         Assert.Null(row.CityNameUk);
-        Assert.Equal(2, row.Spaces);
-        Assert.Equal(8, row.Bookings);
+        Assert.Equal(3, row.Spaces);
+        Assert.Equal(9, row.Bookings);
         Assert.Equal(1, row.ProSpaces);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void OtherCities_HoldingFewerThanThreeSpaces_IsLeftOut_SoNoRowIsOneSpacesFigures(int smallSpaces)
+    {
+        var spaces = Enumerable.Range(0, smallSpaces).Select(_ => Space("Львів", 5, true)).ToList();
+
+        Assert.Empty(MetricsByCity.Fold(spaces, new FakeCities()));
     }
 
     [Fact]
@@ -71,7 +81,7 @@ public sealed class MetricsByCityTests
         var spaces = new List<SpaceMetricsInput>();
         spaces.AddRange(Enumerable.Repeat(Space("Львів"), 3));
         spaces.AddRange(Enumerable.Repeat(Space("Київ"), 4));
-        spaces.Add(Space(null));
+        spaces.AddRange(Enumerable.Repeat(Space(null), 3));
 
         var rows = MetricsByCity.Fold(spaces, new FakeCities());
 

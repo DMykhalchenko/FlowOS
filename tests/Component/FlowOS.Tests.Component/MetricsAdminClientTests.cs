@@ -158,11 +158,61 @@ public sealed class MetricsAdminClientTests
         Assert.Equal(MetricAccess.Unknown, section.Access);
     }
 
+    [Fact]
+    public async Task ByCity_NeverProjected_IsUnknown_AndReadsNoStudio()
+    {
+        var reader = Substitute.For<IPlatformMetricsAnalyticsReader>();
+        reader.ReadByTenantAsync(default, default, default!, default).ReturnsForAnyArgs(new TenantEventCounts(new Dictionary<Guid, long>(), null));
+        var studios = Substitute.For<IPlatformAdminStudioRepository>();
+
+        var section = await ClientWith(studios: studios, reader: reader).GetByCityAsync(CancellationToken.None);
+
+        Assert.Equal(MetricAccess.Unknown, section.Access);
+        await studios.DidNotReceiveWithAnyArgs().ListActiveLocalitiesAsync(default);
+    }
+
+    [Fact]
+    public async Task ByCity_AFailedRead_IsUnknown_NotAnEmptyTable()
+    {
+        var reader = Substitute.For<IPlatformMetricsAnalyticsReader>();
+        reader.ReadByTenantAsync(default, default, default!, default).ReturnsForAnyArgs<TenantEventCounts>(_ => throw new InvalidOperationException("boom"));
+
+        var section = await ClientWith(reader: reader).GetByCityAsync(CancellationToken.None);
+
+        Assert.Equal(MetricAccess.Unknown, section.Access);
+        Assert.Null(section.Value);
+    }
+
+    [Fact]
+    public async Task ByCity_ReadsTheBookingEventOverTheLastSevenDays_AndFoldsPerCity()
+    {
+        var ids = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).ToArray();
+        var cities = new KyivOnly();
+        var studios = Substitute.For<IPlatformAdminStudioRepository>();
+        studios.ListActiveLocalitiesAsync(default).ReturnsForAnyArgs(ids.Select(i => new ActiveStudioLocality(i, "Київ")).ToList());
+        var reader = Substitute.For<IPlatformMetricsAnalyticsReader>();
+        reader.ReadByTenantAsync(default, default, default!, default).ReturnsForAnyArgs(
+            new TenantEventCounts(new Dictionary<Guid, long> { [ids[0]] = 4, [ids[1]] = 1 }, new DateTimeOffset(2026, 12, 1, 11, 0, 0, TimeSpan.Zero)));
+        var subs = Substitute.For<ISubscriptionRepository>();
+        subs.ListForStudiosAsync(default).ReturnsForAnyArgs([]);
+
+        var section = await ClientWith(studios: studios, subscriptions: subs, reader: reader, cities: cities).GetByCityAsync(CancellationToken.None);
+
+        Assert.Equal(MetricAccess.Ok, section.Access);
+        var row = Assert.Single(section.Value!);
+        Assert.Equal(3, row.Spaces);
+        Assert.Equal(5, row.Bookings);
+        await reader.Received(1).ReadByTenantAsync(
+            Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(),
+            typeof(FlowOS.Modules.Booking.Domain.Events.BookingCreated).FullName!, Arg.Any<CancellationToken>());
+    }
+
     private static MetricsAdminClient ClientWith(
         IPlatformAdminStudioRepository? studios = null,
         ISubscriptionRepository? subscriptions = null,
         IPlatformMetricsAnalyticsReader? reader = null,
-        IPlatformRoleGate? roles = null)
+        IPlatformRoleGate? roles = null,
+        FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference? cities = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton(studios ?? Substitute.For<IPlatformAdminStudioRepository>());
@@ -170,11 +220,30 @@ public sealed class MetricsAdminClientTests
         services.AddSingleton(reader ?? Substitute.For<IPlatformMetricsAnalyticsReader>());
         services.AddScoped<GetStudioStatusCountsQueryHandler>();
         services.AddScoped<GetSubscriptionStatusCountsQueryHandler>();
+        services.AddSingleton(cities ?? Substitute.For<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>());
+        services.AddSingleton<TimeProvider>(new FixedClock());
+        services.AddScoped<GetMetricsByCityQueryHandler>();
         var provider = services.BuildServiceProvider();
         return new MetricsAdminClient(
             provider.GetRequiredService<IServiceScopeFactory>(),
             roles ?? Substitute.For<IPlatformRoleGate>(),
             TimeProvider.System,
             NullLogger<MetricsAdminClient>.Instance);
+    }
+
+    private sealed class KyivOnly : FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference
+    {
+        private static readonly FlowOS.BuildingBlocks.Domain.Catalogue.City Kyiv = new("kyiv", "Київ", "у Києві", []);
+
+        public IReadOnlyList<FlowOS.BuildingBlocks.Domain.Catalogue.City> All { get; } = [Kyiv];
+
+        public bool TryGetBySlug(string slug, out FlowOS.BuildingBlocks.Domain.Catalogue.City city) { city = Kyiv; return slug == "kyiv"; }
+
+        public bool TryResolveLocality(string? locality, out FlowOS.BuildingBlocks.Domain.Catalogue.City city) { city = Kyiv; return locality == "Київ"; }
+    }
+
+    private sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
     }
 }

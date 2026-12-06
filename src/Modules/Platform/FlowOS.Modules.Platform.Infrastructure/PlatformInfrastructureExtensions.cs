@@ -321,6 +321,9 @@ public static class PlatformInfrastructureExtensions
         // #5990 — the metrics page's current-state studio counts, unaudited (no subject named).
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetStudioStatusCountsQueryHandler>();
 
+        // #7581 (DEC-316) — the metrics by city: sums per city, never a studio.
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetMetricsByCityQueryHandler>();
+
         // #5987 — the stuck-outbox-events operator surface: list + Admin-only requeue, atomic with its
         // audit entry (ADR-0022). OutboxRequeueSafetyRegistry is built from every registered
         // IOutboxEventHandler, same grouping OutboxDrainer itself uses.
