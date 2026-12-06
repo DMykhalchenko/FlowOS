@@ -253,15 +253,15 @@ public sealed class RescheduleClient : IRescheduleClient
 
     public Task<RescheduleOutcome> DeclineTransferProposalAsync(PlatformActorId answerActor, Guid proposalId, CancellationToken cancellationToken) =>
         EndTransferProposalAsync(
-            proposalId, cancellationToken,
+            proposalId,
             (sp, id) => sp.GetRequiredService<DeclineBookingTransferHandler>().HandleAsync(new DeclineBookingTransferCommand(answerActor, id), cancellationToken));
 
     public Task<RescheduleOutcome> WithdrawTransferProposalAsync(PlatformActorId hostActor, Guid proposalId, CancellationToken cancellationToken) =>
         EndTransferProposalAsync(
-            proposalId, cancellationToken,
+            proposalId,
             (sp, id) => sp.GetRequiredService<WithdrawBookingTransferHandler>().HandleAsync(new WithdrawBookingTransferCommand(hostActor, id), cancellationToken));
 
-    private async Task<RescheduleOutcome> EndTransferProposalAsync(Guid proposalId, CancellationToken cancellationToken, Func<IServiceProvider, BookingId, Task> end)
+    private async Task<RescheduleOutcome> EndTransferProposalAsync(Guid proposalId, Func<IServiceProvider, BookingId, Task> end)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         try
