@@ -530,6 +530,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(h => h.CatalogueHiddenBy)
              .HasConversion(id => id == null ? (Guid?)null : id.Value.Value, raw => raw == null ? (PlatformActorId?)null : new PlatformActorId(raw.Value))
              .HasColumnName("catalogue_hidden_by");
+            b.Property(h => h.CatalogueDisplayReason).HasMaxLength(FlowOS.Modules.Platform.Domain.Hiding.HidingRules.MaxDisplayReasonLength).HasColumnName("catalogue_display_reason");
             b.Property(h => h.AccountLockedAtUtc).HasColumnName("account_locked_at_utc");
             b.Property(h => h.AccountLockedBy)
              .HasConversion(id => id == null ? (Guid?)null : id.Value.Value, raw => raw == null ? (PlatformActorId?)null : new PlatformActorId(raw.Value))

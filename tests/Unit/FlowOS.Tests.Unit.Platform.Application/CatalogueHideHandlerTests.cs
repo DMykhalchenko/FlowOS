@@ -12,6 +12,7 @@ namespace FlowOS.Tests.Unit.Platform.Application;
 public sealed class CatalogueHideHandlerTests
 {
     private const string Reason = "wrongly public profile, see #4859";
+    private const string DisplayReason = "The photo is not yours. Add your own and we restore the page.";
 
     private static (CatalogueHideHandler Handler, FakeSubjectHidingStore Store, RecordingOperatorAuditRepository Audit) Build()
     {
@@ -26,7 +27,7 @@ public sealed class CatalogueHideHandlerTests
         var (handler, store, audit) = Build();
         var actor = Guid.NewGuid();
 
-        await handler.HideAsync(new HideFromCatalogueCommand(TestOperator.Context, actor, Reason), CancellationToken.None);
+        await handler.HideAsync(new HideFromCatalogueCommand(TestOperator.Context, actor, Reason, DisplayReason), CancellationToken.None);
 
         var row = Assert.Single(store.Rows);
         Assert.True(row.IsCatalogueHidden);
@@ -48,7 +49,7 @@ public sealed class CatalogueHideHandlerTests
     {
         var (handler, store, audit) = Build();
         var actor = Guid.NewGuid();
-        await handler.HideAsync(new HideFromCatalogueCommand(TestOperator.Context, actor, Reason), CancellationToken.None);
+        await handler.HideAsync(new HideFromCatalogueCommand(TestOperator.Context, actor, Reason, DisplayReason), CancellationToken.None);
 
         await handler.ClearAsync(new ClearCatalogueHideCommand(TestOperator.Context, actor, Reason), CancellationToken.None);
 
@@ -62,6 +63,51 @@ public sealed class CatalogueHideHandlerTests
         Assert.Equal((OperatorAuditFields.PractitionerCatalogueHidden, "true", "false"), (cleared.Field, cleared.Before, cleared.After));
     }
 
+    [Fact]
+    public async Task Hide_KeepsTheDisplayReasonApart_FromTheAuditReason_AndRestoreForgetsIt()
+    {
+        var (handler, store, audit) = Build();
+        var actor = Guid.NewGuid();
+
+        await handler.HideAsync(new HideFromCatalogueCommand(TestOperator.Context, actor, Reason, DisplayReason), CancellationToken.None);
+
+        Assert.Equal(DisplayReason, Assert.Single(store.Rows).CatalogueDisplayReason);
+        Assert.Equal(Reason, Assert.Single(audit.Entries).Reason);
+        Assert.NotEqual(DisplayReason, audit.Entries[0].Reason);
+
+        await handler.ClearAsync(new ClearCatalogueHideCommand(TestOperator.Context, actor, Reason), CancellationToken.None);
+
+        Assert.Null(store.Rows[0].CatalogueDisplayReason);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("too short")]
+    public async Task Hide_WithoutADisplayReason_IsRefused_AndChangesNothing(string? displayReason)
+    {
+        var (handler, store, audit) = Build();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HideAsync(new HideFromCatalogueCommand(TestOperator.Context, Guid.NewGuid(), Reason, displayReason!), CancellationToken.None));
+
+        Assert.Equal("hiding.display_reason_required", ex.Message);
+        Assert.Equal(0, store.SaveCount);
+        Assert.Empty(audit.Entries);
+    }
+
+    [Fact]
+    public async Task Hide_WithADisplayReasonOverTheLimit_IsRefused()
+    {
+        var (handler, store, _) = Build();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HideAsync(new HideFromCatalogueCommand(TestOperator.Context, Guid.NewGuid(), Reason, new string('x', 201)), CancellationToken.None));
+
+        Assert.Equal("hiding.display_reason_required", ex.Message);
+        Assert.Equal(0, store.SaveCount);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -72,7 +118,7 @@ public sealed class CatalogueHideHandlerTests
         var (handler, store, audit) = Build();
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            handler.HideAsync(new HideFromCatalogueCommand(TestOperator.Context, Guid.NewGuid(), reason!), CancellationToken.None));
+            handler.HideAsync(new HideFromCatalogueCommand(TestOperator.Context, Guid.NewGuid(), reason!, DisplayReason), CancellationToken.None));
 
         Assert.Equal("hiding.reason_required", ex.Message);
         Assert.Empty(store.Rows);
@@ -97,10 +143,10 @@ public sealed class CatalogueHideHandlerTests
     {
         var (handler, store, audit) = Build();
         var actor = Guid.NewGuid();
-        await handler.HideAsync(new HideFromCatalogueCommand(TestOperator.Context, actor, Reason), CancellationToken.None);
+        await handler.HideAsync(new HideFromCatalogueCommand(TestOperator.Context, actor, Reason, DisplayReason), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            handler.HideAsync(new HideFromCatalogueCommand(TestOperator.Context, actor, Reason), CancellationToken.None));
+            handler.HideAsync(new HideFromCatalogueCommand(TestOperator.Context, actor, Reason, DisplayReason), CancellationToken.None));
 
         Assert.Equal("hiding.catalogue_already_hidden", ex.Message);
         Assert.Single(audit.Entries);
@@ -124,7 +170,7 @@ public sealed class CatalogueHideHandlerTests
     {
         var (handler, store, _) = Build();
         var actor = Guid.NewGuid();
-        await handler.HideAsync(new HideFromCatalogueCommand(TestOperator.Context, actor, Reason), CancellationToken.None);
+        await handler.HideAsync(new HideFromCatalogueCommand(TestOperator.Context, actor, Reason, DisplayReason), CancellationToken.None);
         store.Rows[0].LockAccount(PlatformActorId.New(), DateTimeOffset.UtcNow);
 
         await handler.ClearAsync(new ClearCatalogueHideCommand(TestOperator.Context, actor, Reason), CancellationToken.None);

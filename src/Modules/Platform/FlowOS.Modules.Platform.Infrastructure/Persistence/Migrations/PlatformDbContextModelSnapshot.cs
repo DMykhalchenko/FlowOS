@@ -589,6 +589,11 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("account_locked_by");
 
+                    b.Property<string>("CatalogueDisplayReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("catalogue_display_reason");
+
                     b.Property<DateTimeOffset?>("CatalogueHiddenAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("catalogue_hidden_at_utc");

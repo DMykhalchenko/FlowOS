@@ -7118,6 +7118,15 @@
   <data name="PractDir.Restore.Done" xml:space="preserve">
     <value>Повернуто в каталог: {0}</value>
   </data>
+  <data name="PractDir.Hide.DisplayReason" xml:space="preserve">
+    <value>Для викладача</value>
+  </data>
+  <data name="PractDir.Hide.DisplayReasonHint" xml:space="preserve">
+    <value>Це викладач прочитає в налаштуваннях своєї сторінки. Від {0} до {1} символів.</value>
+  </data>
+  <data name="PractDir.Hide.DisplayReasonRequired" xml:space="preserve">
+    <value>Напишіть для викладача одне-два речення: від 10 до 200 символів.</value>
+  </data>
   <data name="PractDir.Hide.ReasonRequired" xml:space="preserve">
     <value>Опишіть причину — щонайменше кілька слів.</value>
   </data>

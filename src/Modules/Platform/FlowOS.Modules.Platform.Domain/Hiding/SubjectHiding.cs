@@ -20,6 +20,9 @@ public sealed class SubjectHiding : IPlatformOwned, IHasDomainEvents
     public DateTimeOffset? CatalogueHiddenAtUtc { get; private set; }
     public PlatformActorId? CatalogueHiddenBy { get; private set; }
 
+    // DEC-317 — the sentence the teacher reads while the hide is in force; null on a hide made before the field existed and after a restore.
+    public string? CatalogueDisplayReason { get; private set; }
+
     public DateTimeOffset? AccountLockedAtUtc { get; private set; }
     public PlatformActorId? AccountLockedBy { get; private set; }
 
@@ -41,13 +44,18 @@ public sealed class SubjectHiding : IPlatformOwned, IHasDomainEvents
 
     public static SubjectHiding For(PlatformActorId actorId) => new() { ActorId = actorId };
 
-    public void HideFromCatalogue(PlatformActorId by, DateTimeOffset now)
+    public void HideFromCatalogue(PlatformActorId by, DateTimeOffset now, string? displayReason = null)
     {
         if (IsCatalogueHidden)
             throw new InvalidOperationException(HidingErrors.CatalogueAlreadyHidden);
 
+        var trimmed = displayReason?.Trim();
+        if (trimmed is not null && (trimmed.Length < HidingRules.MinDisplayReasonLength || trimmed.Length > HidingRules.MaxDisplayReasonLength))
+            throw new InvalidOperationException(HidingErrors.DisplayReasonRequired);
+
         CatalogueHiddenAtUtc = now;
         CatalogueHiddenBy = by;
+        CatalogueDisplayReason = trimmed;
         Changed(now);
     }
 
@@ -58,6 +66,7 @@ public sealed class SubjectHiding : IPlatformOwned, IHasDomainEvents
 
         CatalogueHiddenAtUtc = null;
         CatalogueHiddenBy = null;
+        CatalogueDisplayReason = null;
         Changed(now);
     }
 

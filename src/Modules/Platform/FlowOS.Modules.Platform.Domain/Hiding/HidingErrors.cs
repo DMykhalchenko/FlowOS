@@ -10,6 +10,7 @@ public static class HidingErrors
     public const string AccountAlreadyLocked = "hiding.account_already_locked";
     public const string AccountNotLocked = "hiding.account_not_locked";
     public const string ReasonRequired = "hiding.reason_required";
+    public const string DisplayReasonRequired = "hiding.display_reason_required";
 
     // Someone changed the same person between this request's read and its write (a lost version race, or a
     // first row inserted by another request). Nothing was applied; the operator reloads and looks again.
