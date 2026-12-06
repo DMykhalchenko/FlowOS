@@ -45,7 +45,7 @@ values the `<title>`/`og:title`/canonical tags already use (#4845), never the ra
 
 ## Header and closing key (#9313, shared component `ContentPageView` since #9322, board `ContentPage`, owner: one board for the space page and the teacher page)
 
-Top row: «‹ <author display name>» back to `/p/{ActorSlug}` and Share. Then the eyebrow «Сторінка викладача», the title in the serif (`--display`, 34 px), and «оновлено <d MMMM> · N хв читання» (`PublicContentPageDto.UpdatedAt`; minutes = words of Heading + RichText blocks at 200 a minute, at least 1 — `ContentReadingTime`). When the **last** block of the page is a `Cta` it is lifted out of the text and pinned as the closing key at the foot of the screen; a page that does not end in a Cta has no key until the closing action is its own mandatory field (#7576, DEC-314).
+Top row: «‹ <author display name>» back to `/p/{ActorSlug}` and Share. Then the eyebrow «Сторінка викладача», the title in the serif (`--display`, 34 px), and «оновлено <d MMMM> · N хв читання» (`PublicContentPageDto.UpdatedAt`; minutes = words of Heading + RichText blocks at 200 a minute, at least 1 — `ContentReadingTime`). When the **last** block of the page is a `Cta` it is lifted out of the text and pinned as the closing key at the foot of the screen; a page that does not end in a Cta **cannot be published** (#7576, DEC-314, D36-K-C1): `ContentPage.Publish` and `PlatformContentPage.Publish` refuse with `content.closing_action_required` unless the last block, by order, is a `Cta`. Pages published before the rule keep their state and simply show no key; the rule is checked at publish, not when a published page is edited.
 
 ## Behaviour
 

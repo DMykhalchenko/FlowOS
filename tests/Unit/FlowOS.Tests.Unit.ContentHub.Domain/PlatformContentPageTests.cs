@@ -12,7 +12,7 @@ public class PlatformContentPageTests
     private static readonly DateTimeOffset Now = new(2026, 6, 17, 12, 0, 0, TimeSpan.Zero);
 
     private static IReadOnlyList<ContentBlock> OneBlock() =>
-        [ContentBlock.CreateRichText(1, new RichTextPayload("Hello."))];
+        [ContentBlock.CreateRichText(1, new RichTextPayload("Hello.")), ContentBlock.CreateCta(2, CtaPayload.Literal("Book a class", "/s/demo/classes"))];
 
     private static PlatformContentPage NewDraft()
         => PlatformContentPage.Create(Actor, Slug.Create("my-page"), "My page", Now);
@@ -36,6 +36,29 @@ public class PlatformContentPageTests
 
         var ex = Assert.Throws<InvalidOperationException>(() => page.Publish(Now));
         Assert.Equal("content.blocks_required", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateContent_MovesUpdatedAt_ToTheMomentOfTheEdit()
+    {
+        var page = NewDraft();
+        var later = Now.AddDays(3);
+
+        page.UpdateContent("My page", OneBlock(), null, later);
+
+        Assert.Equal(later, page.UpdatedAt);
+    }
+
+    [Fact]
+    public void Publish_ThrowsClosingActionRequired_WhenTheLastBlockIsNotACta()
+    {
+        var page = NewDraft();
+        page.UpdateContent("My page", [ContentBlock.CreateRichText(1, new RichTextPayload("Hello."))], null, Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => page.Publish(Now));
+
+        Assert.Equal("content.closing_action_required", ex.Message);
+        Assert.Equal(ContentPageStatus.Draft, page.Status);
     }
 
     [Fact]

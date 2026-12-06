@@ -111,11 +111,11 @@ public sealed class PlatformContentPageBlocksIncludeTests(SharedPostgresContaine
             var repo = new PlatformContentPageRepository(ctx);
 
             var oldPage = PlatformContentPage.Create(actorId, Slug.Create("starsha"), "Старша", older);
-            oldPage.UpdateContent("Старша", [ContentBlock.CreateRichText(0, new RichTextPayload("Перший абзац старшої.\n\nДругий."))], SeoMetadata.Empty, older);
+            oldPage.UpdateContent("Старша", [ContentBlock.CreateRichText(0, new RichTextPayload("Перший абзац старшої.\n\nДругий.")), ContentBlock.CreateCta(9, CtaPayload.Literal("Book a class", "/s/demo/classes"))], SeoMetadata.Empty, older);
             oldPage.Publish(older);
 
             var newPage = PlatformContentPage.Create(actorId, Slug.Create("novisha"), "Новіша", older.AddDays(1));
-            newPage.UpdateContent("Новіша", [ContentBlock.CreateRichText(0, new RichTextPayload("**Новіша** сторінка."))], SeoMetadata.Empty, older.AddDays(1));
+            newPage.UpdateContent("Новіша", [ContentBlock.CreateRichText(0, new RichTextPayload("**Новіша** сторінка.")), ContentBlock.CreateCta(9, CtaPayload.Literal("Book a class", "/s/demo/classes"))], SeoMetadata.Empty, older.AddDays(1));
             newPage.Publish(older.AddDays(1));
 
             var draft = PlatformContentPage.Create(actorId, Slug.Create("chernetka"), "Чернетка", older.AddDays(2));

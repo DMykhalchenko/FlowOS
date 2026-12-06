@@ -111,11 +111,11 @@ public sealed class ContentPageBlocksIncludeTests(SharedPostgresContainer postgr
             var repo = new ContentPageRepository(ctx);
 
             var oldPage = ContentPage.Create(tenantId, Slug.Create("starsha"), "Старша",
-                [ContentBlock.CreateRichText(0, new RichTextPayload("Перший абзац старшої.\n\nДругий."))], older);
+                [ContentBlock.CreateRichText(0, new RichTextPayload("Перший абзац старшої.\n\nДругий.")), ContentBlock.CreateCta(9, CtaPayload.Literal("Book a class", "/s/demo/classes"))], older);
             oldPage.Publish(older);
 
             var newPage = ContentPage.Create(tenantId, Slug.Create("novisha"), "Новіша",
-                [ContentBlock.CreateRichText(0, new RichTextPayload("**Новіша** сторінка."))], older.AddDays(1));
+                [ContentBlock.CreateRichText(0, new RichTextPayload("**Новіша** сторінка.")), ContentBlock.CreateCta(9, CtaPayload.Literal("Book a class", "/s/demo/classes"))], older.AddDays(1));
             newPage.Publish(older.AddDays(1));
 
             var draft = ContentPage.Create(tenantId, Slug.Create("chernetka"), "Чернетка",

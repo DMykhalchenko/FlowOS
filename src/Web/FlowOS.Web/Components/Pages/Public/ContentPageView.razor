@@ -127,8 +127,8 @@
     private IJSObjectReference? _shareModule;
     private bool _justCopied;
 
-    // DEC-314 / D36-C1: the page ends in one action. Until the closing action is its own mandatory
-    // field (#7576), a Cta block that is the last block of the page is that action.
+    // DEC-314 / D36-C1: the page ends in one action — the Cta block that is the last block. Publishing
+    // requires one (#7576); a page published before that rule may have none, and then shows no key.
     private IReadOnlyList<ContentBlockDto> OrderedBlocks => Page.Blocks.OrderBy(b => b.Order).ToList();
 
     private ContentBlockDto? ClosingCta =>

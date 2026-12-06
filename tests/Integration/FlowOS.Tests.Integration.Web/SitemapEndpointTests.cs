@@ -340,12 +340,12 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
         await using (var contentHub = new ContentHubDbContext(world.OptionsFor<ContentHubDbContext>()))
         {
             // Published — and the reason `syntez` is listable at all, since it has no bookable class.
-            var published = ContentPage.Create(syntez, Slug.Create("pro-prostir"), "Про простір", [Block()], now);
+            var published = ContentPage.Create(syntez, Slug.Create("pro-prostir"), "Про простір", [Block(), Closing()], now);
             published.Publish(now);
             contentHub.ContentPages.Add(published);
 
             // Listable by the same rule as syntez (a published page), but with no class in the window.
-            var emptyPage = ContentPage.Create(empty, Slug.Create("pro-prostir"), "Про простір", [Block()], now);
+            var emptyPage = ContentPage.Create(empty, Slug.Create("pro-prostir"), "Про простір", [Block(), Closing()], now);
             emptyPage.Publish(now);
             contentHub.ContentPages.Add(emptyPage);
 
@@ -358,14 +358,14 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
         await using (var platformPages = new ContentHubPlatformDbContext(world.OptionsFor<ContentHubPlatformDbContext>()))
         {
             var published = PlatformContentPage.Create(annaActor, Slug.Create("pro-zasnovnytsyu"), "Про засновницю", now);
-            published.UpdateContent("Про засновницю", [Block()], null, now);
+            published.UpdateContent("Про засновницю", [Block(), Closing()], null, now);
             published.Publish(now);
             platformPages.PlatformContentPages.Add(published);
 
             // Published page, but its author's profile is Draft — so there is no public slug to build a
             // URL from, and the page has no address worth advertising.
             var orphaned = PlatformContentPage.Create(borysActor, Slug.Create("chernetka-avtora"), "Чернетка автора", now);
-            orphaned.UpdateContent("Чернетка автора", [Block()], null, now);
+            orphaned.UpdateContent("Чернетка автора", [Block(), Closing()], null, now);
             orphaned.Publish(now);
             platformPages.PlatformContentPages.Add(orphaned);
 
@@ -394,6 +394,8 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
     }
 
     private static ContentBlock Block() => ContentBlock.CreateHeading(0, new HeadingPayload("Заголовок", 2));
+
+    private static ContentBlock Closing() => ContentBlock.CreateCta(9, CtaPayload.Literal("Book a class", "/s/demo/classes"));
 
     private static readonly string LongBio = new('а', PublicPageIndexing.MinBioLength);
 

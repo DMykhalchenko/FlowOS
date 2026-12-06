@@ -156,7 +156,7 @@ public sealed class PublicSurfaceWorld : IAsyncLifetime
 
         await using (var contentHub = new ContentHubDbContext(Options<ContentHubDbContext>(connectionString)))
         {
-            var published = ContentPage.Create(realTenant, Slug.Create("about"), "Про нас", [Block()], now);
+            var published = ContentPage.Create(realTenant, Slug.Create("about"), "Про нас", [Block(), Closing()], now);
             published.Publish(now);
             contentHub.ContentPages.Add(published);
 
@@ -170,7 +170,7 @@ public sealed class PublicSurfaceWorld : IAsyncLifetime
             new DbContextOptionsBuilder<ContentHubPlatformDbContext>().UseNpgsql(connectionString).Options))
         {
             var page = PlatformContentPage.Create(realPractitionerActor, Slug.Create("about-me"), "About Real Practitioner", now);
-            page.UpdateContent("About Real Practitioner", [Block()], null, now);
+            page.UpdateContent("About Real Practitioner", [Block(), Closing()], null, now);
             page.Publish(now);
             platformPages.PlatformContentPages.Add(page);
 
@@ -179,6 +179,8 @@ public sealed class PublicSurfaceWorld : IAsyncLifetime
     }
 
     private static ContentBlock Block() => ContentBlock.CreateHeading(0, new HeadingPayload("Заголовок", 2));
+
+    private static ContentBlock Closing() => ContentBlock.CreateCta(9, CtaPayload.Literal("Book a class", "/s/demo/classes"));
 
     private static PractitionerProfile ActiveProfile(PlatformActorId actorId, string name, string slug)
     {

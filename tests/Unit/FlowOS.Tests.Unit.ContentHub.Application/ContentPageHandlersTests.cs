@@ -193,5 +193,6 @@ public class ContentPageHandlersTests
             .WithSlug(slug)
             .WithTitle("Title")
             .WithBody("Body")
+            .WithClosingAction()
             .Build();
 }

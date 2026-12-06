@@ -63,7 +63,7 @@ public sealed class PublicContentClientTests
 
         var tenantPage = ContentPage.Create(
             tenant.Id, Slug.Create("about"), "Про студію",
-            [ContentBlock.CreateRichText(0, new RichTextPayload("Текст"))], DateTimeOffset.UtcNow);
+            [ContentBlock.CreateRichText(0, new RichTextPayload("Текст")), ClosingAction()], DateTimeOffset.UtcNow);
         tenantPage.Publish(DateTimeOffset.UtcNow);
 
         var founderPage = PlatformPage("pro-zasnovnytsyu", "Про засновницю");
@@ -81,7 +81,11 @@ public sealed class PublicContentClientTests
     // D52-X36 — the row of a page carries the first line of its text: the first paragraph, without markup, cut by the server.
     private static ContentPage PublishedTenantPage(Tenant tenant, string slug, string title, params ContentBlock[] blocks)
     {
-        var page = ContentPage.Create(tenant.Id, Slug.Create(slug), title, blocks, DateTimeOffset.UtcNow);
+        // A page cannot be published without a closing action (DEC-314), so a helper that publishes supplies one.
+        IReadOnlyList<ContentBlock> closed = blocks.Length > 0 && blocks.MaxBy(b => b.Order)!.BlockType == BlockType.Cta
+            ? blocks
+            : [.. blocks, ClosingAction()];
+        var page = ContentPage.Create(tenant.Id, Slug.Create(slug), title, closed, DateTimeOffset.UtcNow);
         page.Publish(DateTimeOffset.UtcNow);
         return page;
     }
@@ -330,11 +334,14 @@ public sealed class PublicContentClientTests
         => new(tenant, tenantPages, roster, profiles, platformPages, publishedPagesBySlug, hidden);
 
     // A Published actor page with the given text in its one rich-text block (a page cannot be published without a block).
+    private static ContentBlock ClosingAction() =>
+        ContentBlock.CreateCta(99, CtaPayload.Literal("Book a class", "/s/demo/classes"));
+
     private static PlatformContentPage PlatformPage(string slug, string title, string text = "Текст")
     {
         var moment = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
         var page = PlatformContentPage.Create(new PlatformActorId(Guid.NewGuid()), Slug.Create(slug), title, moment);
-        page.UpdateContent(title, [ContentBlock.CreateRichText(0, new RichTextPayload(text))], null, moment);
+        page.UpdateContent(title, [ContentBlock.CreateRichText(0, new RichTextPayload(text)), ClosingAction()], null, moment);
         page.Publish(moment);
         return page;
     }

@@ -73,6 +73,7 @@ public static class DomainErrorFields
     {
         // Tenant
         [DomainErrorCodes.Tenant.Suspended] = Names.General,
+        [DomainErrorCodes.Content.ClosingActionRequired] = Names.General,
         [DomainErrorCodes.LeaderAdd.NotLeader] = Names.General,
         [DomainErrorCodes.LeaderAdd.ClassStarted] = Names.General,
         [DomainErrorCodes.LeaderAdd.ClassCancelled] = Names.General,

@@ -841,6 +841,12 @@ public static class DomainErrorCodes
         public const string CannotBeOwnStudio = "studio_collaboration.cannot_be_own_studio";
     }
 
+    public static class Content
+    {
+        // D36-K-C1 / DEC-314 (#7576): a page ends in one action. The last block, by order, must be a Cta.
+        public const string ClosingActionRequired = "content.closing_action_required";
+    }
+
     /// <summary>
     /// Refusals a legal-document AUTHOR can hit — from the aggregate's own guards, and from the two
     /// conflicts only the database can see (<c>LegalDocumentRepository.SaveChangesAsync</c>).

@@ -14,23 +14,26 @@ public class ContentPageTests
     private static IReadOnlyList<ContentBlock> OneRichTextBlock(string markdown = "Welcome.") =>
         [ContentBlock.CreateRichText(1, new RichTextPayload(markdown))];
 
+    private static ContentBlock ClosingAction(int order = 99) =>
+        ContentBlock.CreateCta(order, CtaPayload.Literal("Book a class", "/s/demo/classes"));
+
     [Fact]
     public void Publish_WithImageBlock_Succeeds()
     {
         var block = ContentBlock.CreateImage(1, new ImagePayload("p.abc.def", "A photo", null));
-        var page = ContentPage.Create(Tenant, Slug.Create("with-image"), "Gallery Test", [block], Now);
+        var page = ContentPage.Create(Tenant, Slug.Create("with-image"), "Gallery Test", [block, ClosingAction()], Now);
 
         page.Publish(Now);
 
         Assert.Equal(ContentPageStatus.Published, page.Status);
-        Assert.Single(page.Blocks);
+        Assert.Equal(2, page.Blocks.Count);
     }
 
     [Fact]
     public void Gallery_EmptyItems_Behavior()
     {
         var block = ContentBlock.CreateGallery(1, new GalleryPayload([]));
-        var page = ContentPage.Create(Tenant, Slug.Create("empty-gal"), "Gallery Test", [block], Now);
+        var page = ContentPage.Create(Tenant, Slug.Create("empty-gal"), "Gallery Test", [block, ClosingAction()], Now);
 
         page.Publish(Now);
 
@@ -54,7 +57,7 @@ public class ContentPageTests
     }
 
     private static ContentPage NewDraft(string title = "About us", IReadOnlyList<ContentBlock>? blocks = null)
-        => ContentPage.Create(Tenant, Slug.Create("about"), title, blocks ?? OneRichTextBlock(), Now);
+        => ContentPage.Create(Tenant, Slug.Create("about"), title, blocks ?? [.. OneRichTextBlock(), ClosingAction()], Now);
 
     [Fact]
     public void Create_StartsAsDraft_AndRaisesCreatedEvent()
@@ -87,6 +90,37 @@ public class ContentPageTests
     }
 
     [Fact]
+    public void Publish_WithoutAClosingAction_Throws()
+    {
+        var page = NewDraft(blocks: OneRichTextBlock());
+
+        var ex = Assert.Throws<InvalidOperationException>(() => page.Publish(Now));
+
+        Assert.Equal("content.closing_action_required", ex.Message);
+        Assert.Equal(ContentPageStatus.Draft, page.Status);
+    }
+
+    [Fact]
+    public void Publish_WhenACtaIsNotTheLastBlock_Throws()
+    {
+        var page = NewDraft(blocks: [ClosingAction(1), ContentBlock.CreateRichText(2, new RichTextPayload("after"))]);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => page.Publish(Now));
+
+        Assert.Equal("content.closing_action_required", ex.Message);
+    }
+
+    [Fact]
+    public void Publish_ReadsTheLastBlockByOrder_NotByPosition()
+    {
+        var page = NewDraft(blocks: [ClosingAction(5), ContentBlock.CreateRichText(1, new RichTextPayload("first"))]);
+
+        page.Publish(Now);
+
+        Assert.Equal(ContentPageStatus.Published, page.Status);
+    }
+
+    [Fact]
     public void Publish_WithOneBlock_Succeeds()
     {
         var page = NewDraft();
@@ -105,6 +139,17 @@ public class ContentPageTests
         page.Publish(Now);
 
         Assert.Contains(page.DomainEvents, e => e is ContentPagePublished);
+    }
+
+    [Fact]
+    public void UpdateContent_MovesUpdatedAt_ToTheMomentOfTheEdit()
+    {
+        var page = NewDraft();
+        var later = Now.AddDays(3);
+
+        page.UpdateContent("About us", OneRichTextBlock("new body"), SeoMetadata.Empty, later);
+
+        Assert.Equal(later, page.UpdatedAt);
     }
 
     [Fact]
