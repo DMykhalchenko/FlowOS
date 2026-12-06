@@ -121,8 +121,12 @@ public interface IConversationsClient
     Task<ConversationsResult<NewConversationView>> PrepareNewWithSpaceAsync(
         Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken);
 
+    // `context` is what the first message is about (the teacher's own profile, when they answer a space's request — #12156): attached under the same sender rule as SendAsync.
     Task<ConversationsResult<Guid>> StartWithSpaceAsync(
-        Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken);
+        Guid actorId, Guid counterpartSpaceId, string? text, ConversationContextRef? context, CancellationToken cancellationToken);
+
+    // The teacher's own profile as the card they would attach; null when they have none that can be shown (#12156 layer 5b).
+    Task<TeacherCard?> GetOwnTeacherCardAsync(Guid actorId, CancellationToken cancellationToken) => Task.FromResult<TeacherCard?>(null);
 
     // DEC-425 (D52-X28) — a person, or the owner or administrator of a space, writes to «Підтримка FlowOS»: the first message makes the thread, later ones
     // go into it. `actingForSpaceId` writes as the space and is checked through the authority every time — a space the reader is not in is NotFound
@@ -225,6 +229,10 @@ public sealed class ConversationsClient : IConversationsClient
             foreach (var classId in shown.Where(m => m.Context is { Kind: ClassCardAccess.ClassKind }).Select(m => m.Context!.Value.Id).Distinct())
                 cards[classId] = await ClassCardAccess.ResolveForReaderAsync(sp, actor, party, classId, cancellationToken).ConfigureAwait(false);
 
+            var teachers = new Dictionary<Guid, TeacherCard?>();
+            foreach (var teacherId in shown.Where(m => m.Context is { Kind: TeacherCardAccess.TeacherKind }).Select(m => m.Context!.Value.Id).Distinct())
+                teachers[teacherId] = await TeacherCardAccess.ResolveAsync(sp, teacherId, cancellationToken).ConfigureAwait(false);
+
             var messages = new List<ConversationMessage>(shown.Count);
             foreach (var m in shown.AsEnumerable().Reverse())
             {
@@ -234,7 +242,7 @@ public sealed class ConversationsClient : IConversationsClient
                     m.OnBehalfOf == party,
                     m.OnBehalfOf.IsSpace ? m.OnBehalfOf.Id : null,
                     m.OnBehalfOf.IsSpace ? await names.SpaceAsync(new TenantId(m.OnBehalfOf.Id)).ConfigureAwait(false) : null,
-                    m.Text, m.IsRedacted, m.SentAt, CardOf(m, cards), m.Kind));
+                    m.Text, m.IsRedacted, m.SentAt, CardOf(m, cards, teachers), m.Kind));
             }
 
             var hasOlder = page.Count > PageSize;
@@ -288,14 +296,9 @@ public sealed class ConversationsClient : IConversationsClient
         MessageContext? about = null;
         if (context is { } named)
         {
-            // Only classes can be attached today, and only by somebody with a right to the class: the sender's own standing decides, here
-            // where classes are known — Conversations stores the reference and never resolves it. A missing class and a class the sender
-            // has no right to are one answer.
-            if (named.Kind != ClassCardAccess.ClassKind || !MessageContext.TryCreate(named.Kind, named.Id, out var made))
-                return ConversationsResult<Guid>.Refused(DomainErrorCodes.Conversations.ContextInvalid);
-
-            if (!await ClassCardAccess.SenderMayAttachAsync(sp, actor, as_, named.Id, cancellationToken).ConfigureAwait(false))
-                return ConversationsResult<Guid>.Refused(DomainErrorCodes.Conversations.ContextNotPermitted);
+            var (made, refusal) = await AttachAsync(sp, actor, as_, named, cancellationToken).ConfigureAwait(false);
+            if (refusal is not null)
+                return ConversationsResult<Guid>.Refused(refusal);
 
             about = made;
         }
@@ -471,7 +474,7 @@ public sealed class ConversationsClient : IConversationsClient
     }
 
     public async Task<ConversationsResult<Guid>> StartWithSpaceAsync(
-        Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken)
+        Guid actorId, Guid counterpartSpaceId, string? text, ConversationContextRef? context, CancellationToken cancellationToken)
     {
         var actor = new PlatformActorId(actorId);
         var counterpart = ConversationParty.Space(new TenantId(counterpartSpaceId));
@@ -479,7 +482,13 @@ public sealed class ConversationsClient : IConversationsClient
         if (await MayActAsync(scope.ServiceProvider, actor, counterpart, cancellationToken).ConfigureAwait(false))
             return ConversationsResult<Guid>.NotFound();
 
-        return await SendFirstAsync(actor, ConversationParty.Person(actor), counterpart, text, cancellationToken).ConfigureAwait(false);
+        return await SendFirstAsync(actor, ConversationParty.Person(actor), counterpart, text, context, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<TeacherCard?> GetOwnTeacherCardAsync(Guid actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await TeacherCardAccess.ResolveAsync(scope.ServiceProvider, actorId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<ConversationsResult<NewConversationView>> PrepareNewSupportAsync(
@@ -517,13 +526,27 @@ public sealed class ConversationsClient : IConversationsClient
     }
 
     private async Task<ConversationsResult<Guid>> SendFirstAsync(
-        PlatformActorId actor, ConversationParty as_, ConversationParty counterpart, string? text, CancellationToken cancellationToken)
+        PlatformActorId actor, ConversationParty as_, ConversationParty counterpart, string? text, CancellationToken cancellationToken) =>
+        await SendFirstAsync(actor, as_, counterpart, text, null, cancellationToken).ConfigureAwait(false);
+
+    private async Task<ConversationsResult<Guid>> SendFirstAsync(
+        PlatformActorId actor, ConversationParty as_, ConversationParty counterpart, string? text, ConversationContextRef? context, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
+        MessageContext? about = null;
+        if (context is { } named)
+        {
+            var (made, refusal) = await AttachAsync(scope.ServiceProvider, actor, as_, named, cancellationToken).ConfigureAwait(false);
+            if (refusal is not null)
+                return ConversationsResult<Guid>.Refused(refusal);
+
+            about = made;
+        }
+
         try
         {
             var sent = await scope.ServiceProvider.GetRequiredService<SendMessageHandler>()
-                .HandleAsync(new SendMessageCommand(actor, as_, counterpart, text), cancellationToken)
+                .HandleAsync(new SendMessageCommand(actor, as_, counterpart, text, about), cancellationToken)
                 .ConfigureAwait(false);
             return ConversationsResult<Guid>.Success(sent.ConversationId.Value);
         }
@@ -537,10 +560,26 @@ public sealed class ConversationsClient : IConversationsClient
         !as_.IsSpace
         || await sp.GetRequiredService<ISpaceAuthority>().IsOwnerOrAdminAsync(actor, new TenantId(as_.Id), cancellationToken).ConfigureAwait(false);
 
-    private static MessageCard? CardOf(MessageView m, IReadOnlyDictionary<Guid, ClassCard?> cards) =>
+    private static MessageCard? CardOf(MessageView m, IReadOnlyDictionary<Guid, ClassCard?> cards, IReadOnlyDictionary<Guid, TeacherCard?> teachers) =>
         m.Context is { } context
-            ? new MessageCard(context.Kind, context.Kind == ClassCardAccess.ClassKind && cards.TryGetValue(context.Id, out var card) ? card : null)
+            ? new MessageCard(
+                context.Kind,
+                context.Kind == ClassCardAccess.ClassKind && cards.TryGetValue(context.Id, out var card) ? card : null,
+                context.Kind == TeacherCardAccess.TeacherKind && teachers.TryGetValue(context.Id, out var teacher) ? teacher : null)
             : null;
+
+    // What a sender names becomes a stored reference only when they have a right to it: a class by the class rule, a teacher's profile only their own. A missing thing and one the sender has no right to are one answer.
+    private static async Task<(MessageContext? About, string? Refusal)> AttachAsync(
+        IServiceProvider sp, PlatformActorId actor, ConversationParty as_, ConversationContextRef named, CancellationToken cancellationToken)
+    {
+        if (!MessageContext.TryCreate(named.Kind, named.Id, out var made) || named.Kind is not (ClassCardAccess.ClassKind or TeacherCardAccess.TeacherKind))
+            return (null, DomainErrorCodes.Conversations.ContextInvalid);
+
+        var allowed = named.Kind == ClassCardAccess.ClassKind
+            ? await ClassCardAccess.SenderMayAttachAsync(sp, actor, as_, named.Id, cancellationToken).ConfigureAwait(false)
+            : !as_.IsSpace && await TeacherCardAccess.SenderMayAttachAsync(sp, actor, named.Id, cancellationToken).ConfigureAwait(false);
+        return allowed ? (made, null) : (null, DomainErrorCodes.Conversations.ContextNotPermitted);
+    }
 
     private static ConversationParty ActingAs(PlatformActorId actor, Guid? spaceId) =>
         spaceId is { } space ? ConversationParty.Space(new TenantId(space)) : ConversationParty.Person(actor);

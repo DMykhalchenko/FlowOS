@@ -93,7 +93,7 @@
         {
             @* A teacher writing to a space they collaborate with (#9400 layer 9): as themselves, to a space. *@
             <div class="ms-detail">
-                <InboxConversation NewWithSpace="withSpace" OnRead="RefreshListAsync" />
+                <InboxConversation NewWithSpace="withSpace" NewCard="Card" NewDiscipline="Discipline" OnRead="RefreshListAsync" />
             </div>
         }
         else if (With is { } with)
@@ -122,6 +122,11 @@
 
     // The fifth form: `/me/messages/c/new?space={spaceId}` — the reader writes, as themselves, to a space they collaborate with.
     [SupplyParameterFromQuery(Name = "space")] private Guid? WithSpace { get; set; }
+
+    // `&card=teacher&d={discipline}` — the teacher answered a space's request (#12156): their profile is attached and the first line prepared.
+    [SupplyParameterFromQuery(Name = "card")] private string? Card { get; set; }
+
+    [SupplyParameterFromQuery(Name = "d")] private string? Discipline { get; set; }
 
     // The fourth form of the address: `/me/messages/c/new?team={spaceId}` — the team chat of a space that has not had its first message.
     [SupplyParameterFromQuery(Name = "team")] private Guid? Team { get; set; }

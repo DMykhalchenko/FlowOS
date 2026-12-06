@@ -1818,7 +1818,7 @@ public abstract class FlowOSTestContext : BunitContext
             Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<Guid>.NotFound());
 
         public Task<FlowOS.Web.Conversations.ConversationsResult<Guid>> StartWithSpaceAsync(
-            Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken) =>
+            Guid actorId, Guid counterpartSpaceId, string? text, FlowOS.Web.Conversations.ConversationContextRef? context, CancellationToken cancellationToken) =>
             Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<Guid>.NotFound());
 
         public Task<FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.NewConversationView>> PrepareNewAsync(

@@ -6,7 +6,11 @@ using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.Conversations.Application.Commands;
 using FlowOS.Modules.Conversations.Domain.ValueObjects;
 using FlowOS.Modules.Conversations.Infrastructure.Persistence;
+using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
@@ -409,13 +413,73 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         Assert.Null(prepared.Value!.ExistingConversationId);
         Assert.Empty((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
 
-        var started = await world_.Client.StartWithSpaceAsync(teacher.Value, world_.Studio.Value, "Добрий день!", default);
+        var started = await world_.Client.StartWithSpaceAsync(teacher.Value, world_.Studio.Value, "Добрий день!", null, default);
 
         Assert.Equal(ConversationsResultKind.Success, started.Kind);
         var seenByHost = Assert.Single((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
         Assert.Equal(started.Value, seenByHost.ConversationId);
         var again = await world_.Client.PrepareNewWithSpaceAsync(teacher.Value, world_.Studio.Value, default);
         Assert.Equal(started.Value, again.Value!.ExistingConversationId);
+    }
+
+    private static async Task SeedProfileAsync(IServiceProvider services, PlatformActorId actor, string name, string slug, bool active)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PractitionerDbContext>();
+        var profile = PractitionerProfile.Create(actor, name);
+        profile.SetSlug(PractitionerSlug.From(slug));
+        if (active)
+        {
+            profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Movement", DisciplineElement.Water));
+            profile.Activate();
+        }
+
+        db.PractitionerProfiles.Add(profile);
+        await db.SaveChangesAsync();
+    }
+
+    // #12156 layer 5b (board ChatSeekResponse): the teacher's profile as the card of the first message. Only their own, only while it can be shown; the host reads it as a card with the name and the public link.
+    [Fact]
+    public async Task ATeacherAttachesOnlyTheirOwnShowableProfile_AndTheHostReadsItAsACard()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var teacher = await SeedLinkedInstructorAsync(world_.Services, world_.Studio);
+        var other = PlatformActorId.New();
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        await SeedProfileAsync(world_.Services, teacher, $"Own{tag}", $"own-{tag}", active: true);
+        await SeedProfileAsync(world_.Services, other, $"Other{tag}", $"other-{tag}", active: true);
+
+        var theirs = await world_.Client.StartWithSpaceAsync(teacher.Value, world_.Studio.Value, "Хай", new ConversationContextRef("teacher", other.Value), default);
+        Assert.Equal(ConversationsResultKind.Refused, theirs.Kind);
+        Assert.Empty((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
+
+        var own = await world_.Client.StartWithSpaceAsync(teacher.Value, world_.Studio.Value, "Відгукуюсь", new ConversationContextRef("teacher", teacher.Value), default);
+        Assert.Equal(ConversationsResultKind.Success, own.Kind);
+
+        var thread = await world_.Client.OpenAsync(world_.Host.Value, [world_.Studio.Value], own.Value, null, default);
+        var card = Assert.Single(thread.Value!.Messages).Card;
+        Assert.Equal("teacher", card!.Kind);
+        Assert.Equal($"Own{tag}", card.Teacher!.DisplayName);
+        Assert.Equal($"own-{tag}", card.Teacher.Slug);
+    }
+
+    [Fact]
+    public async Task AProfileThatCannotBeShown_IsNotAttached_AndOneThatStopsBeingShown_ReadsAsUnavailable()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var teacher = await SeedLinkedInstructorAsync(world_.Services, world_.Studio);
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        await SeedProfileAsync(world_.Services, teacher, $"Draft{tag}", $"draft-{tag}", active: false);
+
+        var refused = await world_.Client.StartWithSpaceAsync(teacher.Value, world_.Studio.Value, "Хай", new ConversationContextRef("teacher", teacher.Value), default);
+        var unknown = await world_.Client.StartWithSpaceAsync(teacher.Value, world_.Studio.Value, "Хай", new ConversationContextRef("pet", teacher.Value), default);
+
+        Assert.Equal(ConversationsResultKind.Refused, refused.Kind);
+        Assert.Equal(ConversationsResultKind.Refused, unknown.Kind);
+        Assert.Empty((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
+        Assert.Null(await world_.Client.GetOwnTeacherCardAsync(teacher.Value, default));
     }
 
     // DEC-425 (D52-X28, #11550 layer 2) — through the REAL host: a space's host writes to «Підтримка FlowOS» as the space, a stranger cannot, the thread is the
@@ -573,8 +637,8 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         var otherSpacesTeacher = await world_.Client.PrepareNewWithSpaceAsync(teacherOfAnotherSpace.Value, world_.Studio.Value, default);
         var hostToOwnSpace = await world_.Client.PrepareNewWithSpaceAsync(world_.Host.Value, world_.Studio.Value, default);
         var missingSpace = await world_.Client.PrepareNewWithSpaceAsync(stranger.Value, Guid.NewGuid(), default);
-        var strangerStarted = await world_.Client.StartWithSpaceAsync(stranger.Value, world_.Studio.Value, "Привіт", default);
-        var hostStarted = await world_.Client.StartWithSpaceAsync(world_.Host.Value, world_.Studio.Value, "Сам собі", default);
+        var strangerStarted = await world_.Client.StartWithSpaceAsync(stranger.Value, world_.Studio.Value, "Привіт", null, default);
+        var hostStarted = await world_.Client.StartWithSpaceAsync(world_.Host.Value, world_.Studio.Value, "Сам собі", null, default);
 
         Assert.All([strangerPrepared.Kind, otherSpacesTeacher.Kind, hostToOwnSpace.Kind, missingSpace.Kind, hostStarted.Kind],
             kind => Assert.Equal(ConversationsResultKind.NotFound, kind));
