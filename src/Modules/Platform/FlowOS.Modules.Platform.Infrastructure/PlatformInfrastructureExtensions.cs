@@ -284,6 +284,8 @@ public static class PlatformInfrastructureExtensions
         // #5975, action A / DEC-137 — the account merge.
         services.AddScoped<FlowOS.Modules.Platform.Application.Merges.IAccountMergeStore,
             FlowOS.Modules.Platform.Infrastructure.Merges.AccountMergeStore>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.SignInProviders.ISignInProviderVerificationStore, FlowOS.Modules.Platform.Infrastructure.SignInProviders.SignInProviderVerificationStore>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.SignInProviders.SignInProviderVerificationHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Hiding.ISubjectHidingStore, FlowOS.Modules.Platform.Infrastructure.Hiding.SubjectHidingStore>();
         services.AddScoped<IPlatformAdminLookupAuditRepository, FlowOS.Modules.Platform.Infrastructure.Audit.PlatformAdminLookupAuditRepository>();
         services.AddScoped<RecordPlatformAdminLookupHandler>();

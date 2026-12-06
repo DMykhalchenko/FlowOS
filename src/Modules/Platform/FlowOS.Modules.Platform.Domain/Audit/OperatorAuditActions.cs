@@ -47,6 +47,10 @@ public static class OperatorAuditActions
     public const string PractitionersCatalogueClear = "platform.practitioners.catalogue_clear";
     public const string PractitionersOwnDisciplineTakedown = "platform.practitioners.own_discipline_takedown";
 
+    // DEC-321 (#7585) — the platform flag «verified» of an outside sign-in provider, set and taken back with a reason.
+    public const string SignInProviderVerify = "platform.integrations.sign_in_verify";
+    public const string SignInProviderWithdraw = "platform.integrations.sign_in_withdraw";
+
     public const string PrivacyComplete = "platform.privacy.complete";
     public const string PrivacyReject = "platform.privacy.reject";
 
