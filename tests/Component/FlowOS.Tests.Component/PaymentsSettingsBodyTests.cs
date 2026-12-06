@@ -552,6 +552,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
             Assert.Contains("ps-quota-card--near", card.ClassName);
             Assert.Equal("16 of 20 online payments used this month", card.QuerySelector(".ps-quota-title")!.TextContent);
             Assert.StartsWith("After 20, until ", card.QuerySelector(".ps-quota-detail")!.TextContent);
+            Assert.Contains("already published with prepayment keep taking payments", card.QuerySelector(".ps-quota-detail")!.TextContent);
             var keys = card.QuerySelectorAll("a");
             Assert.Equal(2, keys.Length);
             Assert.All(keys, a => Assert.Equal("/admin/settings/billing/plans", a.GetAttribute("href")));
@@ -578,7 +579,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
                 var card = cut.Find("[data-testid=online-quota-card]");
                 Assert.Contains("ps-quota-card--reached", card.ClassName);
                 Assert.Equal("Ліміт онлайн-оплат цього місяця вичерпано", card.QuerySelector(".ps-quota-title")!.TextContent);
-                Assert.Equal("До 1 січня учні платять на місці — готівкою чи терміналом. З Pro — без ліміту.", card.QuerySelector(".ps-quota-detail")!.TextContent);
+                Assert.Equal("До 1 січня учні платять на місці. Вже опубліковані заняття з передоплатою приймають оплату далі, нові такі — лише з Pro.", card.QuerySelector(".ps-quota-detail")!.TextContent);
                 Assert.Equal("Спробувати Pro безкоштовно", card.QuerySelector(".ps-quota-try")!.TextContent);
             });
         }
@@ -586,6 +587,30 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         {
             System.Globalization.CultureInfo.CurrentUICulture = before;
             System.Globalization.CultureInfo.CurrentCulture = beforeFormat;
+        }
+    }
+
+    // D52-X66b (2) / X66d (3), board PayProvidersLimitReached: payments that went through past the limit (a payer with no way to pay on site) are counted
+    // and shown as «понад ліміт: N»; the counter itself stops at the limit.
+    [Fact]
+    public void LimitsOn_PastTheLimit_TheCounterStopsAtTheLimit_AndSaysByHowMany()
+    {
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("uk");
+        try
+        {
+            var client = new FakePaymentProviderConnectionsClient([]) { IsPro = false, Quota = new(20, 23, default, new DateOnly(2027, 1, 1)) };
+            var cut = RenderWith(client, tenant: new TenantId(Guid.NewGuid()));
+
+            cut.WaitForAssertion(() =>
+            {
+                Assert.Equal("20 з 20 · понад ліміт: 3 · без Pro", cut.Find("[data-testid=online-quota]").TextContent);
+                Assert.Equal("20", cut.Find("[data-testid=online-quota-card] progress").GetAttribute("value"));
+            });
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = before;
         }
     }
 

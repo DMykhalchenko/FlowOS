@@ -60,8 +60,19 @@ Two zones, in this order, and the order is the product's own pricing line:
    - the accordion's aside reads the month's online payments, «N з 20 цього місяця · без Pro»;
    - from 80 % of the limit, one amber card «Використано N з 20 онлайн-оплат цього місяця» with a bar, what happens
      after the limit and until which day, «Спробувати Pro безкоштовно» and «Тариф ›»;
-   - at the limit, the card «Ліміт онлайн-оплат цього місяця вичерпано» says until which day students pay on site;
-     «Спробувати Pro безкоштовно» is its filled key.
+   - at the limit, the card «Ліміт онлайн-оплат цього місяця вичерпано» says until which day students pay on site,
+     that already published classes with prepayment keep taking payment, and that new ones need Pro;
+     «Спробувати Pro безкоштовно» is its filled key. The 80 % card says the same about published classes (D52-X66d (3));
+   - payments that went through past the limit — a payer with no way to pay on site is never refused (D52-X66b (2)) —
+     are counted: the aside stops at the limit and says by how many, «20 з 20 · понад ліміт: 3 · без Pro»
+     (board `PayProvidersLimitReached`). At exactly the limit, with nothing past it, the aside keeps «N з 20 цього місяця»;
+     the board draws no such state, so that is the reading of it, not a drawn one.
+
+   A teacher's NEW class that can only be paid online (`PaymentTiming.Prepay`, a class she owns herself) is not created once
+   the limit is reached: `INewPrepayClassGate` (answered by Payments, asked by the create, series and edit-to-prepay
+   handlers of Scheduling) refuses it with `platform.quota_exceeded.prepay_class`; a published prepay class is saved as it is.
+   A studio's class takes the studio's own policy, which the gate does not read. The wizard shows the refusal as an ordinary
+   save error: a locked «Передоплата» segment with the explanation and «Спробувати Pro» has no board yet.
 
    Both keys of both cards lead to the plan page (`UpgradeHref`): the trial starts only by the choice made there
    (D52-X66b item 1). A subject with Pro sees no counter and no card. The day is the first of the next month in the

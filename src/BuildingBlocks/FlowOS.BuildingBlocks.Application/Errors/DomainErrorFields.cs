@@ -657,5 +657,6 @@ public static class DomainErrorFields
         [DomainErrorCodes.Platform.QuotaExceededRentableHalls] = Names.General,
         [DomainErrorCodes.Platform.QuotaExceededOnlineClasses] = Names.General,
         [DomainErrorCodes.Platform.QuotaExceededOnlinePayments] = Names.General,
+        [DomainErrorCodes.Platform.QuotaExceededPrepayClass] = Names.General,
     };
 }

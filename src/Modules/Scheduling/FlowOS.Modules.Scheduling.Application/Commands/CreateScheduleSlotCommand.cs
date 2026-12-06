@@ -99,6 +99,7 @@ public sealed class CreateScheduleSlotHandler
     private readonly IConfidentialClassDefaults? _confidentialDefaults;
     private readonly ILeasedHostGrantRepository _grants;
     private readonly IPlanQuotaQuery? _quota;
+    private readonly INewPrepayClassGate? _prepayGate;
     private readonly IScheduleTimeZone? _zone;
     private readonly IHallRentalClosure? _closure;
     private readonly IStudioInstructorRepository? _roster;
@@ -115,8 +116,10 @@ public sealed class CreateScheduleSlotHandler
         IScheduleTimeZone? zone = null,
         IHallRentalClosure? closure = null,
         IStudioInstructorRepository? roster = null,
-        IConfidentialClassDefaults? confidentialDefaults = null)
+        IConfidentialClassDefaults? confidentialDefaults = null,
+        INewPrepayClassGate? prepayGate = null)
     {
+        _prepayGate = prepayGate;
         _confidentialDefaults = confidentialDefaults;
         _roster = roster;
         _closure = closure;
@@ -159,6 +162,11 @@ public sealed class CreateScheduleSlotHandler
             await OnlineClassQuota
                 .EnsureWithinAsync(_quota, _repository, _zone?.Zone ?? TimeZoneInfo.Utc, quotaTenant, quotaActor, [command.StartUtc], cancellationToken)
                 .ConfigureAwait(false);
+
+        // D52-X66b (2) — a teacher's new class that can only be paid online waits for the next month once the limit is used up; a studio's takes its policy.
+        await NewPrepayClassCheck
+            .EnsureAllowedAsync(_prepayGate, quotaTenant is null ? quotaActor : null, command.PaymentTerms ?? PaymentTerms.Default, cancellationToken)
+            .ConfigureAwait(false);
 
         // #2507: required — the aggregate enforces it too, but failing here keeps the error at the
         // boundary the caller can act on. #2093: it must also belong to the declared taxonomy —

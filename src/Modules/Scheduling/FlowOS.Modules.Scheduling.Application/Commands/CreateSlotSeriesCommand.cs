@@ -81,6 +81,7 @@ public sealed class CreateSlotSeriesHandler
     private readonly IConfidentialClassDefaults? _confidentialDefaults;
     private readonly ILeasedHostGrantRepository _grants;
     private readonly IPlanQuotaQuery? _quota;
+    private readonly INewPrepayClassGate? _prepayGate;
     private readonly IScheduleTimeZone? _zone;
     private readonly IHallRentalClosure? _closure;
 
@@ -94,8 +95,10 @@ public sealed class CreateSlotSeriesHandler
         IPlanQuotaQuery? quota = null,
         IScheduleTimeZone? zone = null,
         IHallRentalClosure? closure = null,
-        IConfidentialClassDefaults? confidentialDefaults = null)
+        IConfidentialClassDefaults? confidentialDefaults = null,
+        INewPrepayClassGate? prepayGate = null)
     {
+        _prepayGate = prepayGate;
         _confidentialDefaults = confidentialDefaults;
         _closure = closure;
         _repository = repository;
@@ -251,6 +254,11 @@ public sealed class CreateSlotSeriesHandler
             await ConfidentialDefaultStamp.ApplyAsync(slot, _confidentialDefaults, cancellationToken).ConfigureAwait(false);
             slots.Add(slot);
         }
+
+        // D52-X66b (2) — the same refusal for a teacher's new series that can only be paid online.
+        await NewPrepayClassCheck
+            .EnsureAllowedAsync(_prepayGate, command.TenantId is null ? command.CreatedByActorId : null, command.PaymentTerms ?? PaymentTerms.Default, cancellationToken)
+            .ConfigureAwait(false);
 
         // #7341 / DEC-222 — an online series counts against its OWNER's weekly quota, every week of its window, before anything is written
         // (the series itself is built first only because its occurrences are what the weeks are taken from).

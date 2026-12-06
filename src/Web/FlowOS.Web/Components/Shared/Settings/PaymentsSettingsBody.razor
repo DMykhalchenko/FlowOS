@@ -234,7 +234,10 @@ else if (_actorId != Guid.Empty)
                a limit (Release.Platform.ProLimits on, no Pro). *@
             @if (_quota is { Limit: { } quotaLimit } counted)
             {
-                <span class="ps-quota" data-testid="online-quota">@string.Format(CultureInfo.CurrentCulture, Shared["PaymentsSettings.QuotaCounter"].Value, counted.Used, quotaLimit)</span>
+                @* Board PayProvidersLimitReached: past the limit the counter stops at the limit and says by how many payments it was passed (D52-X66b (2), X66d (3)). *@
+                <span class="ps-quota" data-testid="online-quota">@(counted.Used > quotaLimit
+                    ? string.Format(CultureInfo.CurrentCulture, Shared["PaymentsSettings.QuotaCounterOver"].Value, quotaLimit, counted.Used - quotaLimit)
+                    : string.Format(CultureInfo.CurrentCulture, Shared["PaymentsSettings.QuotaCounter"].Value, counted.Used, quotaLimit))</span>
             }
         </HeaderAside>
         <ChildContent>

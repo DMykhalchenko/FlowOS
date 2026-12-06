@@ -981,6 +981,9 @@ public static class DomainErrorCodes
         // D52-X66 / DEC-433 (#12216) — the payee took its online payments for this month. Raised by Payments at a NEW online order; an order
         // already started stays payable, and paying on site is never limited.
         public const string QuotaExceededOnlinePayments = "platform.quota_exceeded.online_payments";
+
+        // D52-X66b (2) — a NEW class that can only be paid online, asked for after the teacher's online payments of the month were used up. Raised by Scheduling.
+        public const string QuotaExceededPrepayClass = "platform.quota_exceeded.prepay_class";
     }
 
     // D52-X39 (DEC-426) — the error keys of a gift membership.
