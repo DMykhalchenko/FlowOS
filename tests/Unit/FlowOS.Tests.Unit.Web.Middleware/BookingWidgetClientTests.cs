@@ -48,6 +48,9 @@ public sealed class BookingWidgetClientTests
         services.AddSingleton(_settings);
         services.AddSingleton(_pro);
         services.AddSingleton(_schedule);
+        services.AddSingleton(_flags);
+        services.AddSingleton(Substitute.For<FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery>());
+        services.AddScoped<FlowOS.Modules.Booking.Application.Quotas.WidgetSiteQuota>();
         services.AddScoped<GetBookingWidgetSettingsQueryHandler>();
         return new BookingWidgetClient(
             services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), _flags, new FixedClock(Now));
@@ -86,6 +89,16 @@ public sealed class BookingWidgetClientTests
         Assert.Null(await Build().GetAsync(Slug, CancellationToken.None));
         await _schedule.DidNotReceive().GetPublicCalendarAsync(
             Arg.Any<string>(), Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+    }
+
+    // D52-X66 (#12216): with Release.Platform.ProLimits on the widget serves every studio, whatever its plan.
+    [Fact]
+    public async Task AStudioNotOnPro_HasItsWidget_WhileTheLimitsAreOn()
+    {
+        _pro.IsProAsync(_tenant.Id, Arg.Any<CancellationToken>()).Returns(false);
+        _flags.IsEnabled(ReleaseFlags.PlatformProLimits).Returns(true);
+
+        Assert.NotNull(await Build().GetAsync(Slug, CancellationToken.None));
     }
 
     [Fact]

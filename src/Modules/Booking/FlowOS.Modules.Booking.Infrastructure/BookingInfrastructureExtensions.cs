@@ -95,6 +95,7 @@ public static class BookingInfrastructureExtensions
         // #7249 — the booking widget's settings (ADR-0024).
         services.AddScoped<IBookingWidgetSettingsRepository, BookingWidgetSettingsRepository>();
         services.AddScoped<GetBookingWidgetSettingsQueryHandler>();
+        services.AddScoped<FlowOS.Modules.Booking.Application.Quotas.WidgetSiteQuota>();
         services.AddScoped<UpdateBookingWidgetSettingsHandler>();
         // #6092, DEC-137 §4/§6 — the account-merge re-point step.
         services.AddScoped<MoveBookingSubjectsOnMergeHandler>();

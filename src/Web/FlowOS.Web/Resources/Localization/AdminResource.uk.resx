@@ -88,6 +88,21 @@
   <data name="Plans.LimitOnline" xml:space="preserve">
     <value>Онлайн-заняття</value>
   </data>
+  <data name="Plans.NowHeading" xml:space="preserve">
+    <value>Зараз</value>
+  </data>
+  <data name="Plans.LimitShop" xml:space="preserve">
+    <value>Товари в магазині</value>
+  </data>
+  <data name="Plans.LimitWidget" xml:space="preserve">
+    <value>Сайти з віджетом</value>
+  </data>
+  <data name="Plans.WithProList" xml:space="preserve">
+    <value>Онлайн-оплати, онлайн-заняття, зали, товари, сайти</value>
+  </data>
+  <data name="Plans.WithProListTeacher" xml:space="preserve">
+    <value>Онлайн-оплати, онлайн-заняття</value>
+  </data>
   <data name="Plans.UsedOf" xml:space="preserve">
     <value>{0} з {1}</value>
   </data>
@@ -8407,6 +8422,18 @@
   </data>
   <data name="WidgetSettings.SiteDuplicate" xml:space="preserve">
     <value>Цей сайт уже додано</value>
+  </data>
+  <data name="WidgetSettings.QuotaCounter" xml:space="preserve">
+    <value>{0} з {1} · без Pro</value>
+  </data>
+  <data name="WidgetSettings.QuotaText" xml:space="preserve">
+    <value>Без Pro — кнопка на одному сайті. Щоб додати другий, увімкніть Pro.</value>
+  </data>
+  <data name="WidgetSettings.QuotaTryPro" xml:space="preserve">
+    <value>Спробувати Pro безкоштовно</value>
+  </data>
+  <data name="WidgetSettings.QuotaTariff" xml:space="preserve">
+    <value>Тариф ›</value>
   </data>
   <data name="WidgetSettings.SiteLimit" xml:space="preserve">
     <value>Можна додати до п'яти сайтів</value>

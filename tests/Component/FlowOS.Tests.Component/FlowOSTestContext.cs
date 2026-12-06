@@ -421,6 +421,8 @@ public abstract class FlowOSTestContext : BunitContext
         // #6957 — CreateSlotPage reads the studio's default format/link on a create. Default: none stored, so the
         // form opens as it always did — a test about the pre-fill registers its own fake.
         Services.AddScoped<FlowOS.Web.Scheduling.IClassDefaultsClient, NullClassDefaultsClient>();
+        // #12216 — the «Тариф» body reads the shop's product count. Default: no reading (the limits are off).
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Shop.IShopAdminClient>());
         // #7249 — IntegrationsSettingsBody renders the «Віджет запису» group. Default: a studio that is not on
         // Pro, so the group is its one locked row — a test about the group registers its own fake.
         Services.AddScoped<FlowOS.Web.Booking.IBookingWidgetSettingsClient, NullBookingWidgetSettingsClient>();

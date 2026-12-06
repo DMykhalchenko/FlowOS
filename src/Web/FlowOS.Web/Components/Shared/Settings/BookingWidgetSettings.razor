@@ -7,7 +7,9 @@
    docs/ui/components/BookingWidgetSettings/spec.md. *@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using System.Globalization
 @using FlowOS.Modules.Booking.Application.Queries
+@using FlowOS.Modules.Booking.Application.Quotas
 @using FlowOS.Modules.Booking.Domain.ValueObjects
 @using FlowOS.Web.Booking
 @using WidgetAggregate = FlowOS.Modules.Booking.Domain.Entities.BookingWidgetSettings
@@ -65,7 +67,18 @@
                 </p>
             }
 
-            @if (_settings.Origins.Count >= WidgetAggregate.MaxOrigins)
+            @* Board WidgetSettingsLimit (D52-X66d (2)): at the free plan's one site «+ Додати» gives way to an amber row; both keys lead to «Тариф», where only «Спробувати Pro» starts the trial. *@
+            @if (_quota is { IsReached: true })
+            {
+                <div class="bws-quota-card" role="status" data-testid="widget-quota-card">
+                    <div class="bws-quota-text">@Localizer["WidgetSettings.QuotaText"]</div>
+                    <div class="bws-quota-keys">
+                        <a class="bws-quota-try" href="/admin/settings/billing/plans">@Localizer["WidgetSettings.QuotaTryPro"]</a>
+                        <a class="bws-quota-tariff" href="/admin/settings/billing/plans">@Localizer["WidgetSettings.QuotaTariff"]</a>
+                    </div>
+                </div>
+            }
+            else if (_settings.Origins.Count >= WidgetAggregate.MaxOrigins)
             {
                 <p class="bws-state">@Localizer["WidgetSettings.SiteLimit"]</p>
             }
@@ -178,7 +191,13 @@
 @code {
     private RenderFragment SiteList(BookingWidgetSettingsDto settings) =>
         @<text>
-            <p class="bws-label" id="bws-sites">@Localizer["WidgetSettings.Sites"]</p>
+            <div class="bws-sites-head">
+                <p class="bws-label" id="bws-sites">@Localizer["WidgetSettings.Sites"]</p>
+                @if (_quota is { Limit: { } limit } reading)
+                {
+                    <span class="bws-quota" data-testid="widget-quota">@string.Format(CultureInfo.CurrentCulture, Localizer["WidgetSettings.QuotaCounter"].Value, reading.Used, limit)</span>
+                }
+            </div>
             <ul class="bws-list" aria-labelledby="bws-sites">
                 @foreach (var origin in settings.Origins)
                 {
@@ -222,6 +241,7 @@
     private BookingWidgetSettingsDto? _settings;
     private string[] _firstStepLabels = [];
     private string? _slug;
+    private WidgetSiteQuotaReading? _quota;
     private bool _isPro;
     private bool _loading = true;
     private bool _loadFailed;
@@ -270,6 +290,7 @@
             _isPro = view.IsPro;
             _settings = view.Settings;
             _slug = view.Slug;
+            _quota = view.Quota;
             _draftColour = _settings.ColourHex;
         }
         catch
@@ -389,12 +410,20 @@
         try
         {
             _settings = await write(Tenant.Value);
+            _quota = _quota is { Limit: { } max } ? new WidgetSiteQuotaReading(max, _settings.Origins.Count) : _quota;
             return null;
         }
         catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Platform.ProRequired)
         {
             // The plan lapsed while the section was open: show what is true now.
             _isPro = false;
+            return null;
+        }
+        catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Platform.QuotaExceededWidgetSites)
+        {
+            // The limit was reached from another tab: show what is true now.
+            _quota = _quota is { Limit: { } max } ? new WidgetSiteQuotaReading(max, max) : _quota;
+            _adding = false;
             return null;
         }
         catch (InvalidOperationException ex) when (ex.Message.StartsWith("widget.", StringComparison.Ordinal))

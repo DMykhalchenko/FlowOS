@@ -212,3 +212,63 @@
     border-radius: var(--r-md);
     background: var(--paper-1);
 }
+
+.bws-sites-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.bws-quota {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sumi-2);
+    white-space: nowrap;
+}
+
+.bws-quota-card {
+    margin: 14px 0 4px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--ouchre) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ouchre) 35%, transparent);
+}
+
+.bws-quota-text {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+.bws-quota-keys {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.bws-quota-try,
+.bws-quota-tariff {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 13.5px;
+    text-decoration: none;
+}
+
+.bws-quota-try {
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.bws-quota-tariff {
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.bws-quota-try:focus-visible,
+.bws-quota-tariff:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}

@@ -88,6 +88,21 @@
   <data name="Plans.LimitOnline" xml:space="preserve">
     <value>Online classes</value>
   </data>
+  <data name="Plans.NowHeading" xml:space="preserve">
+    <value>Now</value>
+  </data>
+  <data name="Plans.LimitShop" xml:space="preserve">
+    <value>Products in the shop</value>
+  </data>
+  <data name="Plans.LimitWidget" xml:space="preserve">
+    <value>Sites with the widget</value>
+  </data>
+  <data name="Plans.WithProList" xml:space="preserve">
+    <value>Online payments, online classes, halls, products, sites</value>
+  </data>
+  <data name="Plans.WithProListTeacher" xml:space="preserve">
+    <value>Online payments, online classes</value>
+  </data>
   <data name="Plans.UsedOf" xml:space="preserve">
     <value>{0} of {1}</value>
   </data>
@@ -8407,6 +8422,18 @@
   </data>
   <data name="WidgetSettings.SiteDuplicate" xml:space="preserve">
     <value>This site is already added</value>
+  </data>
+  <data name="WidgetSettings.QuotaCounter" xml:space="preserve">
+    <value>{0} of {1} · without Pro</value>
+  </data>
+  <data name="WidgetSettings.QuotaText" xml:space="preserve">
+    <value>Without Pro — the button works on one site. To add a second, turn on Pro.</value>
+  </data>
+  <data name="WidgetSettings.QuotaTryPro" xml:space="preserve">
+    <value>Try Pro for free</value>
+  </data>
+  <data name="WidgetSettings.QuotaTariff" xml:space="preserve">
+    <value>Plan ›</value>
   </data>
   <data name="WidgetSettings.SiteLimit" xml:space="preserve">
     <value>You can add up to five sites</value>
