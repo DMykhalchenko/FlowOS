@@ -362,6 +362,8 @@ Nothing bespoke: no new component enters the closed vocabulary for this page.
 
 ## D35 / D34-W3 delta (DEC-309, owner 2026-10-13)
 
+**With `Release.Platform.ProLimits` on (D52-X66, #12216 layer 11)** the page takes the board's present copy (`Pricing` / `PricingPhone`): the lead «…усе доступне безкоштовно з лімітами; Pro знімає ліміти», the «Без Pro» rows with the limits by number (online payments 20 a month; online classes 1 a week, halls 1; shop 3 products, widget on 1 site), the Pro rows «Усе з «Без Pro»», «…без ліміту», «Спробувати безкоштовно — коли захочете», and the footnote «…Почата оплата завершується завжди; після ліміту до кінця місяця учні платять на місці». Keys `Pricing.Limits.*`; flag off keeps the number-free copy below (`PricingPageTests`). The landing's «з Pro» lines wait for their boards.
+
 Three columns on the canvas board W20-10: Учень · Без Pro · Pro. The amount of Pro stays in `PricingCatalogueOptions`. **The weekly limits are not written on the page** («з лімітами; ліміти й ціна — з каталогу тарифу») until the product enforces them (DEC-231); online card payment is named «з Pro»; `Pricing.Free.Cap6` gains monobank Tap to Phone.
 
 ### Built in #7567

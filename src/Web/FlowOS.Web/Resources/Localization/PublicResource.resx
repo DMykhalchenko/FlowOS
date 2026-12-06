@@ -4690,6 +4690,27 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Pricing.Pro.Footnote" xml:space="preserve">
     <value>Limits and price — from the tariff catalogue. An overrun is visible at once and never blocks anyone already booked.</value>
   </data>
+  <data name="Pricing.Limits.Lead" xml:space="preserve">
+    <value>Students — always free. Teachers and spaces — everything is available free of charge, with limits; Pro lifts the limits.</value>
+  </data>
+  <data name="Pricing.Limits.Payments" xml:space="preserve">
+    <value>Online payment monobank, LiqPay — 20 a month</value>
+  </data>
+  <data name="Pricing.Limits.Classes" xml:space="preserve">
+    <value>Online classes — 1 a week, halls for rent — 1</value>
+  </data>
+  <data name="Pricing.Limits.Shop" xml:space="preserve">
+    <value>Shop — 3 products, booking widget — on 1 site</value>
+  </data>
+  <data name="Pricing.Limits.ProNone" xml:space="preserve">
+    <value>Online payments, online classes, halls, products and sites — no limit</value>
+  </data>
+  <data name="Pricing.Limits.ProTrial" xml:space="preserve">
+    <value>Try it free — whenever you want</value>
+  </data>
+  <data name="Pricing.Limits.Footnote" xml:space="preserve">
+    <value>Limits and price — from the tariff catalogue. A payment already started always completes; after the limit, until the month ends, students pay on site.</value>
+  </data>
   <data name="Pricing.Pro.Growing" xml:space="preserve">
     <value>Pro grows with the product: you pay for what it can do today, and this is where we say so before we say it anywhere else. Some advanced capability will ship as separate modules — outside the Pro price.</value>
   </data>

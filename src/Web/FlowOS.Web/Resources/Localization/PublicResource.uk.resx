@@ -4693,6 +4693,27 @@
   <data name="Pricing.Pro.Footnote" xml:space="preserve">
     <value>Ліміти й ціна — з каталогу тарифу. Перевищення видно одразу, без блокування вже записаних.</value>
   </data>
+  <data name="Pricing.Limits.Lead" xml:space="preserve">
+    <value>Учням — завжди безкоштовно. Викладачам і просторам — усе доступне безкоштовно з лімітами; Pro знімає ліміти.</value>
+  </data>
+  <data name="Pricing.Limits.Payments" xml:space="preserve">
+    <value>Онлайн-оплата monobank, LiqPay — 20 на місяць</value>
+  </data>
+  <data name="Pricing.Limits.Classes" xml:space="preserve">
+    <value>Онлайн-заняття — 1 на тиждень, зали в оренду — 1</value>
+  </data>
+  <data name="Pricing.Limits.Shop" xml:space="preserve">
+    <value>Магазин — 3 товари, віджет — на 1 сайті</value>
+  </data>
+  <data name="Pricing.Limits.ProNone" xml:space="preserve">
+    <value>Онлайн-оплати, онлайн-заняття, зали, товари й сайти — без ліміту</value>
+  </data>
+  <data name="Pricing.Limits.ProTrial" xml:space="preserve">
+    <value>Спробувати безкоштовно — коли захочете</value>
+  </data>
+  <data name="Pricing.Limits.Footnote" xml:space="preserve">
+    <value>Ліміти й ціна — з каталогу тарифу. Почата оплата завершується завжди; після ліміту до кінця місяця учні платять на місці.</value>
+  </data>
   <data name="Pricing.Pro.Growing" xml:space="preserve">
     <value>Pro росте разом із продуктом: ви платите за те, що він уміє сьогодні, і саме тут ми скажемо про зміни раніше, ніж будь-де. Деякі розширені можливості вийдуть окремими модулями — поза ціною Pro.</value>
   </data>
