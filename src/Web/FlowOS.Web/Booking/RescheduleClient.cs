@@ -98,6 +98,12 @@ public interface IRescheduleClient
 
     Task<RescheduleOutcome> WithdrawTransferProposalAsync(PlatformActorId hostActor, Guid proposalId, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
+
+    // D52-X69 (#12188; board EventMoveStudent) — «Запропонувати»: the space offers a booked person with an account a seat in another class and holds it until they answer.
+    // Rescheduled = proposed; NewSlotFull, AlreadyBooked (already on the new class or already proposed), ProposalExpired (less than two hours to the original class) and NotFound say why not.
+    // The money and the original booking are not touched here: they follow the person's «Погодитись».
+    Task<RescheduleOutcome> ProposeTransferAsync(PlatformActorId hostActor, PlatformActorId answerActor, Guid originalBookingId, Guid newSlotId, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
 }
 
 // ADR-0014-native (#2454): every command runs in its own IServiceScopeFactory child scope, so the two
@@ -250,6 +256,49 @@ public sealed class RescheduleClient : IRescheduleClient
         }
 
         return await CancelOriginalAsync(original.SlotId.Value, original.Id.Value, HostTransferReasonCode, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<RescheduleOutcome> ProposeTransferAsync(PlatformActorId hostActor, PlatformActorId answerActor, Guid originalBookingId, Guid newSlotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var original = (await sp.GetRequiredService<IBookingRepository>().GetByIdsAsync([new BookingId(originalBookingId)], cancellationToken).ConfigureAwait(false)).FirstOrDefault();
+        var details = sp.GetRequiredService<GetEventDetailHandler>();
+        var from = original is null ? null : await details.HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(original.SlotId.Value)), cancellationToken).ConfigureAwait(false);
+        var to = await details.HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(newSlotId)), cancellationToken).ConfigureAwait(false);
+        if (original is null || from is null || to is null || to.TenantId is not { } toTenant || from.TenantId != to.TenantId)
+            return RescheduleOutcome.NotFound;
+
+        try
+        {
+            await sp.GetRequiredService<ProposeBookingTransferHandler>().HandleAsync(
+                new ProposeBookingTransferCommand(
+                    hostActor, answerActor, original.Id, from.StartUtc, new TenantId(toTenant), new SlotId(newSlotId), to.Capacity,
+                    AnswerIsNewSlotInstructor: to.InstructorActorId == answerActor.Value,
+                    NewSlotStatusIsBookingOpen: to.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen),
+                    NewSlotStartUtc: to.StartUtc,
+                    NewSlotFormat: FlowOS.Web.Booking.AttendanceModeDefaults.Parse(to.Format)),
+                cancellationToken).ConfigureAwait(false);
+            return RescheduleOutcome.Rescheduled;
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains(DomainErrorCodes.Booking.ClassIsFull, StringComparison.Ordinal))
+        {
+            return RescheduleOutcome.NewSlotFull;
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("booking.duplicate_active_booking", StringComparison.Ordinal)
+            || ex.Message.Contains("booking.transfer_already_proposed", StringComparison.Ordinal))
+        {
+            return RescheduleOutcome.AlreadyBooked;
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("booking.transfer_too_late", StringComparison.Ordinal))
+        {
+            return RescheduleOutcome.ProposalExpired;
+        }
+        catch (InvalidOperationException)
+        {
+            return RescheduleOutcome.NewBookingFailed;
+        }
     }
 
     public Task<RescheduleOutcome> DeclineTransferProposalAsync(PlatformActorId answerActor, Guid proposalId, CancellationToken cancellationToken) =>

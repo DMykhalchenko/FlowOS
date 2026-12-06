@@ -12,6 +12,7 @@ Release.Shell.DesktopRail
 Release.Shell.MenuBoard
 Release.Calendar.MyRequests
 Release.Booking.RouteByOwner
+Release.Booking.TransferProposal
 Release.Scheduling.ClassPlaceItem
 Release.Attendance.WalkInUnmarkedItem
 Release.Scheduling.MinBookingsCancel
