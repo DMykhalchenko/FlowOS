@@ -113,7 +113,9 @@ public sealed class AcceptBookingTransferHandler
             // The proposal's own hold is not counted against it: it is the seat being taken.
             var otherHeld = await InvitationSeats.HeldAsync(_repository, proposal.SlotId, now, ct, command.SlotFormat == ClassFormat.Hybrid).ConfigureAwait(false)
                 - (proposal.IsOpenTransferProposal && now < proposal.InviteExpiresAtUtc ? 1 : 0);
-            proposal.AcceptTransferProposal(command.SlotCapacity - otherHeld, now);
+            var original = (await _repository.GetByIdsAsync([new BookingId(proposal.TransferFromBookingId!.Value)], ct).ConfigureAwait(false)).FirstOrDefault()
+                ?? throw new InvalidOperationException("booking.not_found");
+            proposal.AcceptTransferProposal(original, command.SlotCapacity - otherHeld, now);
             await _repository.SaveChangesAsync(ct).ConfigureAwait(false);
             return 0;
         }, cancellationToken).ConfigureAwait(false);

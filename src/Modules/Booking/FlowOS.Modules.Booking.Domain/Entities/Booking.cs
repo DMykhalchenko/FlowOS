@@ -543,14 +543,27 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
     // The person's «Погодитись»: the held seat in the new class is confirmed (BookingConfirmed, as for any booking). Moving the money and cancelling the original
     // booking is the caller's step, in the same unit of work as this one's outcome is read.
-    public void AcceptTransferProposal(int remainingCapacity, DateTimeOffset nowUtc)
+    public void AcceptTransferProposal(Booking original, int remainingCapacity, DateTimeOffset nowUtc)
     {
         EnsureOpenTransferProposal();
+        if (original.Id.Value != TransferFromBookingId || original.Status != BookingStatus.Confirmed)
+        {
+            throw new InvalidOperationException("booking.transfer_requires_confirmed_booking");
+        }
+
         if (nowUtc >= InviteExpiresAtUtc)
         {
             throw new InvalidOperationException("booking.transfer_expired");
         }
 
+        // A move is the same booking at another time: it keeps the membership it was made against, a trial stays the trial it was (no second «перше заняття», no list price
+        // in place of the discounted one), and where the person came from. The trial's own event is not raised again — it was claimed once, on the original.
+        MembershipId = original.MembershipId;
+        IsTrial = original.IsTrial;
+        IsDiscountedTrial = original.IsDiscountedTrial;
+        Attribution = original.Attribution;
+        BookedThrough = original.BookedThrough;
+        RescheduledFromBookingId = original.Id.Value;
         Confirm(remainingCapacity, duplicateActiveBooking: false, nowUtc);
     }
 
