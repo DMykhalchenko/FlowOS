@@ -57,6 +57,9 @@ public static class RefundOwedReason
     // D52-X39d (#11551) — a gift membership nobody activated passed its date: the prepayment goes back to the buyer. Written only by PaymentRefundOwedOnMembershipGiftExpiredHandler.
     public const string GiftNotActivated = "payment.gift_not_activated";
 
+    // D52-X69a (#12188) — a class moved to a cheaper one: the difference goes back the way it was paid. The row carries the amount owed (RefundOwedKopecks), not the whole charge.
+    public const string TransferDifference = "payment.transfer_difference";
+
     public static readonly IReadOnlyCollection<string> All =
-        [BookingCancelled, ShopOrderCancelled, SettledAfterOrderVoided, LateSettlementAfterFailure, AmountMismatch, SettledAfterPurchaseCancelled, MergeDuplicate, GiftNotActivated];
+        [BookingCancelled, ShopOrderCancelled, SettledAfterOrderVoided, LateSettlementAfterFailure, AmountMismatch, SettledAfterPurchaseCancelled, MergeDuplicate, GiftNotActivated, TransferDifference];
 }

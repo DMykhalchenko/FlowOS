@@ -83,11 +83,11 @@ public sealed class RefundByChosenWayHandler
 
         var settlements = await _payments.GetByOrderAsync(original.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
         var alreadyRefunded = RefundLedger.AlreadyRefunded(original, settlements);
-        var amount = command.AmountKopecks ?? original.AmountKopecks - alreadyRefunded;
+        var amount = command.AmountKopecks ?? original.RefundDueKopecks - alreadyRefunded;
 
         // #11684 — a row already owed back with nothing left of it (the cancellation handlers used to make one of a charge returned in full) is CLOSED, not refused: no sum is
         // returned, and the host's «Потребує дії» item has to be able to end. A sum above what is left, or a return of 0 asked for by name, is refused as SettleRefundHandler does.
-        var remainder = original.AmountKopecks - alreadyRefunded;
+        var remainder = original.RefundDueKopecks - alreadyRefunded;
         if (remainder <= 0 && command.AmountKopecks is null && original.Status is PaymentStatus.RefundOwed)
         {
             order.EnsureActedOnBy(command.ActingParty);
@@ -143,7 +143,7 @@ public sealed class RefundByChosenWayHandler
         }
 
         // The attestation covers the whole row: a part of a payment taken by hand cannot be written down.
-        if (takenByHand && amount != original.AmountKopecks - alreadyRefunded)
+        if (takenByHand && amount != original.RefundDueKopecks - alreadyRefunded)
             throw new InvalidOperationException(DomainErrorCodes.Payment.RefundAmountInvalid);
 
         // Going back the way it came, a hand-taken payment names that way; a cash refund the studio chose names cash.

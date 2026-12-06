@@ -295,4 +295,91 @@ public sealed class RepointOrderSubjectHandlerTests
 
         Assert.Equal(35_000, order.AmountDueKopecks);
     }
+
+    // D52-X69a (#12188) — the person agreed to a cheaper class: the difference goes back the way it was paid, on the newest charge first.
+    [Fact]
+    public async Task Repoint_ReturningTheDifference_MarksTheNewestChargeOwedForTheDifferenceOnly_AndMintsNoCredit()
+    {
+        var orders = new SeedableOrderRepository();
+        var payments = new SeedablePaymentRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: 40_000);
+        var charge = Payment.Create(Tenant, order.Id, Client, "booking-a", 40_000, "class", provider: PaymentProvider.LiqPay);
+        charge.MarkCompleted("{}", Paid);
+        payments.Seed(charge);
+
+        var owed = await new RepointOrderSubjectHandler(orders, payments)
+            .HandleAsync(Command("booking-a", "booking-b", 25_000) with { ReturnDifference = true }, CancellationToken.None);
+
+        var row = Assert.Single(owed);
+        Assert.Equal(15_000, row.OwedKopecks);
+        Assert.True(row.PaidOnline);
+        Assert.Equal(PaymentStatus.RefundOwed, charge.Status);
+        Assert.Equal(15_000, charge.RefundOwedKopecks);
+        Assert.Equal(RefundOwedReason.TransferDifference, charge.RefundReason);
+        Assert.DoesNotContain(await payments.GetByOrderAsync(order.Id, Tenant, CancellationToken.None), p => p.Kind is SettlementKind.CreditOwed);
+    }
+
+    [Fact]
+    public async Task Repoint_ReturningTheDifference_TakesTheNewestFirst_AndTheNextWhenItIsNotEnough()
+    {
+        var orders = new SeedableOrderRepository();
+        var payments = new SeedablePaymentRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: 30_000);
+        var older = Payment.Create(Tenant, order.Id, Client, "booking-a", 20_000, "class", provider: PaymentProvider.LiqPay);
+        older.MarkCompleted("{}", new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
+        var newer = Payment.Create(Tenant, order.Id, Client, "booking-a", 10_000, "class", provider: PaymentProvider.LiqPay);
+        newer.MarkCompleted("{}", new DateTimeOffset(2026, 11, 2, 9, 0, 0, TimeSpan.Zero));
+        payments.Seed(older);
+        payments.Seed(newer);
+
+        var owed = await new RepointOrderSubjectHandler(orders, payments)
+            .HandleAsync(Command("booking-a", "booking-b", 5_000) with { ReturnDifference = true }, CancellationToken.None);
+
+        Assert.Equal([newer.Id, older.Id], owed.Select(o => o.PaymentId));
+        Assert.Equal(10_000, owed[0].OwedKopecks);
+        Assert.Equal(15_000, owed[1].OwedKopecks);
+        Assert.Null(newer.RefundOwedKopecks);
+        Assert.Equal(15_000, older.RefundOwedKopecks);
+    }
+
+    [Fact]
+    public async Task Repoint_WithoutReturningTheDifference_StillMintsTheCredit()
+    {
+        var orders = new SeedableOrderRepository();
+        var payments = new SeedablePaymentRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: 40_000);
+        var charge = Payment.Create(Tenant, order.Id, Client, "booking-a", 40_000, "class");
+        charge.MarkCompleted("{}", Paid);
+        payments.Seed(charge);
+
+        var owed = await new RepointOrderSubjectHandler(orders, payments)
+            .HandleAsync(Command("booking-a", "booking-b", 25_000), CancellationToken.None);
+
+        Assert.Empty(owed);
+        Assert.Equal(PaymentStatus.Completed, charge.Status);
+        Assert.Contains(await payments.GetByOrderAsync(order.Id, Tenant, CancellationToken.None), p => p.Kind is SettlementKind.CreditOwed);
+    }
+
+    // A charge that already had part of it refunded can give only what is left; its owed figure counts what went back too, so the ledger does not call it done early.
+    [Fact]
+    public async Task Repoint_ReturningTheDifference_OnAChargePartlyRefundedBefore_CountsWhatWentBackInTheOwedFigure()
+    {
+        var orders = new SeedableOrderRepository();
+        var payments = new SeedablePaymentRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: 40_000);
+        var charge = Payment.Create(Tenant, order.Id, Client, "booking-a", 40_000, "class", provider: PaymentProvider.LiqPay);
+        charge.MarkCompleted("{}", Paid);
+        var earlier = Payment.CreateRefundAttempt(Tenant, order.Id, charge, 10_000, "refund-1", "booking.cancelled", Paid);
+        earlier.MarkRefundConfirmed(Paid);
+        payments.Seed(charge);
+        payments.Seed(earlier);
+
+        var owed = await new RepointOrderSubjectHandler(orders, payments)
+            .HandleAsync(Command("booking-a", "booking-b", 10_000) with { ReturnDifference = true }, CancellationToken.None);
+
+        var row = Assert.Single(owed);
+        Assert.Equal(20_000, row.OwedKopecks);
+        Assert.Equal(30_000, charge.RefundOwedKopecks);
+        Assert.Equal(20_000, charge.RefundDueKopecks - RefundLedger.AlreadyRefunded(charge, [charge, earlier]));
+    }
 }

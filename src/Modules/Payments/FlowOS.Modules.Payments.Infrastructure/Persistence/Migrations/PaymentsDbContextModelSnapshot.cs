@@ -439,6 +439,10 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("refund_owed_at");
 
+                    b.Property<long?>("RefundOwedKopecks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("refund_owed_kopecks");
+
                     b.Property<string>("RefundProviderTransactionReference")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")

@@ -18,5 +18,5 @@ public static class RefundLedger
     // Call AFTER the just-confirmed attempt has already transitioned to Completed and is included in
     // `settlements` (or after passing its amount via `justConfirmedKopecks` if it is not yet persisted).
     public static bool IsFullyRefunded(Payment original, IEnumerable<Payment> settlements)
-        => AlreadyRefunded(original, settlements) >= original.AmountKopecks;
+        => AlreadyRefunded(original, settlements) >= original.RefundDueKopecks;
 }
