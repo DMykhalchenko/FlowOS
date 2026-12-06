@@ -16,4 +16,6 @@ public enum WriteBasis
     Collaboration = 3,
     // DEC-425 (D52-X28): the pair has the platform on one side — «Підтримка FlowOS». Decided by the policy like the others; nobody is refused support. Appended: the values above are fixed.
     Support = 4,
+    // D52-X63d (1, #12156): a teacher who answered a space's request for a teacher, and that space, while the request is open and 30 days after. Appended: the values above are fixed.
+    RespondedToRequest = 5,
 }

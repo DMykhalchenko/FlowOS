@@ -95,6 +95,39 @@ public sealed class WriteBasisPolicyTests
         Assert.Equal(WriteBasis.Collaboration, await policy.DecideAsync(_teacher, _studio, default));
     }
 
+    // D52-X63d (1) — a teacher who answered the space's request for a teacher.
+    private sealed class FakeResponseBasis(bool answered) : ISpaceResponseWriteBasis
+    {
+        public Task<bool> RespondedToSpaceAsync(TenantId space, PlatformActorId teacher, CancellationToken cancellationToken) => Task.FromResult(answered);
+    }
+
+    [Fact]
+    public async Task SpaceWithPerson_NotAClientNorACollaborator_ButAResponder_IsTheRespondedToRequestBasis_InEitherOrder()
+    {
+        _tenant.Linked = false;
+        var policy = new WriteBasisPolicy(_platform, _tenant, [new FakeTeacherBasis(false)], [new FakeResponseBasis(true)]);
+
+        Assert.Equal(WriteBasis.RespondedToRequest, await policy.DecideAsync(_studio, _teacher, default));
+        Assert.Equal(WriteBasis.RespondedToRequest, await policy.DecideAsync(_teacher, _studio, default));
+    }
+
+    [Fact]
+    public async Task SpaceWithPerson_ACollaboratorWhoAlsoResponded_IsTheCollaborationBasis_AndNoResponderNoBasis()
+    {
+        _tenant.Linked = false;
+
+        Assert.Equal(WriteBasis.Collaboration, await new WriteBasisPolicy(_platform, _tenant, [new FakeTeacherBasis(true)], [new FakeResponseBasis(true)]).DecideAsync(_studio, _teacher, default));
+        Assert.Equal(WriteBasis.None, await new WriteBasisPolicy(_platform, _tenant, [], [new FakeResponseBasis(false)]).DecideAsync(_studio, _teacher, default));
+    }
+
+    [Fact]
+    public async Task APersonWithAPerson_NeverAsksTheResponseBasis()
+    {
+        _platform.State = ChannelState.None;
+
+        Assert.Equal(WriteBasis.None, await new WriteBasisPolicy(_platform, _tenant, [], [new FakeResponseBasis(true)]).DecideAsync(_teacher, _student, default));
+    }
+
     [Fact]
     public async Task SpaceWithPerson_NotAClient_AndNoTeacherBasisHolds_IsNoBasis()
     {

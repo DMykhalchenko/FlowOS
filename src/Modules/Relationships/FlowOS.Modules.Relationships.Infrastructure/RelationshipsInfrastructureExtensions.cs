@@ -34,6 +34,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<ICollaborationRecommendationRepository, EfCollaborationRecommendationRepository>();
         services.AddScoped<IContactRequestRepository, EfContactRequestRepository>();
         services.AddScoped<ITeacherSeekRepository, EfTeacherSeekRepository>();
+        services.AddScoped<ISpaceResponseWriteBasis, SpaceResponseWriteBasis>();
 
         services.AddScoped<ProvisionStudentProfileHandler>();
         services.AddScoped<SetEdgeContactDisclosureHandler>();

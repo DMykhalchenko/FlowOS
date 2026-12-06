@@ -20,6 +20,9 @@ public sealed class TeacherSeekRequest : ITenantOwned, IHasDomainEvents
     // How long a request stays open (D52-X63c): counted from when it was published; no renewal in this decision.
     public static readonly TimeSpan ExpiresAfter = TimeSpan.FromDays(30);
 
+    // D52-X63d (1) — a teacher who answered may write to this space while the request is open and this long after it ends.
+    public static readonly TimeSpan WriteBasisAfterEnd = TimeSpan.FromDays(30);
+
     // The demand count from «Попит» a host may attach; a bounded number, not a claim the aggregate can check.
     public const int MaxDemandCount = 10_000;
 
@@ -126,6 +129,12 @@ public sealed class TeacherSeekRequest : ITenantOwned, IHasDomainEvents
 
     // A request past its ExpiresAtUtc that the sweep has not reached yet is no longer answerable.
     public bool IsOpenAt(DateTimeOffset now) => Status == TeacherSeekRequestStatus.Open && now < ExpiresAtUtc;
+
+    // When the request stopped answering: the day it was withdrawn, otherwise its expiry (not the sweep's later tick, which would stretch the window).
+    public DateTimeOffset EndedAtUtc => Status == TeacherSeekRequestStatus.Withdrawn && ResolvedAtUtc is { } withdrawn && withdrawn < ExpiresAtUtc ? withdrawn : ExpiresAtUtc;
+
+    // The write basis of a teacher who responded: open requests and the 30 days after the end, to the instant.
+    public bool KeepsWriteBasisAt(DateTimeOffset now) => now <= EndedAtUtc + WriteBasisAfterEnd;
 
     // The sweep asks this; the aggregate does not expire itself.
     public bool IsDue(DateTimeOffset now) => Status == TeacherSeekRequestStatus.Open && now >= ExpiresAtUtc;
