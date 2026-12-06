@@ -40,7 +40,7 @@ public sealed record RepointOrderSubjectCommand(
     bool ReturnDifference = false);
 
 // D52-X69a (#12188) — one charge row that now owes part of its amount back because the class moved to a cheaper one.
-public sealed record TransferDifferenceOwed(PaymentId PaymentId, long OwedKopecks, bool PaidOnline);
+public sealed record TransferDifferenceOwed(PaymentId PaymentId, long OwedKopecks, bool PaidOnline, ConnectionOwner Payee);
 
 public sealed class RepointOrderSubjectHandler
 {
@@ -95,15 +95,22 @@ public sealed class RepointOrderSubjectHandler
                 var toCover = credited;
                 foreach (var charge in settlements
                     .Where(p => p.Kind is SettlementKind.Charge or SettlementKind.Cash && p.Status is PaymentStatus.Completed or PaymentStatus.Accepted)
-                    .Where(p => !RefundLedger.IsFullyRefunded(p, settlements))
                     .OrderByDescending(p => p.CompletedAt ?? p.AcceptedAt ?? p.CreatedAt))
                 {
                     if (toCover <= 0)
                         break;
 
-                    var give = Math.Min(toCover, charge.AmountKopecks);
-                    charge.MarkRefundOwed(RefundOwedReason.TransferDifference, now, give < charge.AmountKopecks ? give : null);
-                    owed.Add(new TransferDifferenceOwed(charge.Id, give, charge.Provider is not null && charge.AcceptedMethod is null));
+                    // What this charge can still give is its amount minus what has already gone back, and the row's owed figure counts what went back too:
+                    // the ledger measures «fully refunded» against it from the first kopeck ever returned.
+                    var alreadyRefunded = RefundLedger.AlreadyRefunded(charge, settlements);
+                    var capacity = charge.AmountKopecks - alreadyRefunded;
+                    if (capacity <= 0)
+                        continue;
+
+                    var give = Math.Min(toCover, capacity);
+                    var due = alreadyRefunded + give;
+                    charge.MarkRefundOwed(RefundOwedReason.TransferDifference, now, due < charge.AmountKopecks ? due : null);
+                    owed.Add(new TransferDifferenceOwed(charge.Id, give, charge.Provider is not null && charge.AcceptedMethod is null, order.Payee));
                     toCover -= give;
                 }
 

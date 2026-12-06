@@ -359,4 +359,27 @@ public sealed class RepointOrderSubjectHandlerTests
         Assert.Equal(PaymentStatus.Completed, charge.Status);
         Assert.Contains(await payments.GetByOrderAsync(order.Id, Tenant, CancellationToken.None), p => p.Kind is SettlementKind.CreditOwed);
     }
+
+    // A charge that already had part of it refunded can give only what is left; its owed figure counts what went back too, so the ledger does not call it done early.
+    [Fact]
+    public async Task Repoint_ReturningTheDifference_OnAChargePartlyRefundedBefore_CountsWhatWentBackInTheOwedFigure()
+    {
+        var orders = new SeedableOrderRepository();
+        var payments = new SeedablePaymentRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: 40_000);
+        var charge = Payment.Create(Tenant, order.Id, Client, "booking-a", 40_000, "class", provider: PaymentProvider.LiqPay);
+        charge.MarkCompleted("{}", Paid);
+        var earlier = Payment.CreateRefundAttempt(Tenant, order.Id, charge, 10_000, "refund-1", "booking.cancelled", Paid);
+        earlier.MarkRefundConfirmed(Paid);
+        payments.Seed(charge);
+        payments.Seed(earlier);
+
+        var owed = await new RepointOrderSubjectHandler(orders, payments)
+            .HandleAsync(Command("booking-a", "booking-b", 10_000) with { ReturnDifference = true }, CancellationToken.None);
+
+        var row = Assert.Single(owed);
+        Assert.Equal(20_000, row.OwedKopecks);
+        Assert.Equal(30_000, charge.RefundOwedKopecks);
+        Assert.Equal(20_000, charge.RefundDueKopecks - RefundLedger.AlreadyRefunded(charge, [charge, earlier]));
+    }
 }
