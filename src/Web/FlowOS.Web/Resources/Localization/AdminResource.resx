@@ -7118,6 +7118,15 @@
   <data name="PractDir.Restore.Done" xml:space="preserve">
     <value>Restored to the catalogue: {0}</value>
   </data>
+  <data name="PractDir.Hide.DisplayReason" xml:space="preserve">
+    <value>For the teacher</value>
+  </data>
+  <data name="PractDir.Hide.DisplayReasonHint" xml:space="preserve">
+    <value>The teacher reads this in the settings of their page. {0} to {1} characters.</value>
+  </data>
+  <data name="PractDir.Hide.DisplayReasonRequired" xml:space="preserve">
+    <value>Write one or two sentences for the teacher: 10 to 200 characters.</value>
+  </data>
   <data name="PractDir.Hide.ReasonRequired" xml:space="preserve">
     <value>Give a reason — at least a few words.</value>
   </data>

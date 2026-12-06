@@ -33,7 +33,7 @@ public interface IPractitionersAdminClient
 {
     Task<PractitionersResult<OperatorPractitionerList>> ListAsync(string? term, int skip, string operatorId, CancellationToken cancellationToken);
 
-    Task<PractitionersResult<bool>> HideFromCatalogueAsync(Guid actorId, string reason, string operatorId, CancellationToken cancellationToken);
+    Task<PractitionersResult<bool>> HideFromCatalogueAsync(Guid actorId, string reason, string displayReason, string operatorId, CancellationToken cancellationToken);
 
     Task<PractitionersResult<bool>> RestoreToCatalogueAsync(Guid actorId, string reason, string operatorId, CancellationToken cancellationToken);
 
@@ -110,8 +110,8 @@ public sealed class PractitionersAdminClient : IPractitionersAdminClient
         }
     }
     public Task<PractitionersResult<bool>> HideFromCatalogueAsync(
-        Guid actorId, string reason, string operatorId, CancellationToken cancellationToken) =>
-        ChangeAsync(operatorId, (handler, context) => handler.HideAsync(new HideFromCatalogueCommand(context, actorId, reason), cancellationToken));
+        Guid actorId, string reason, string displayReason, string operatorId, CancellationToken cancellationToken) =>
+        ChangeAsync(operatorId, (handler, context) => handler.HideAsync(new HideFromCatalogueCommand(context, actorId, reason, displayReason), cancellationToken));
 
     public Task<PractitionersResult<bool>> RestoreToCatalogueAsync(
         Guid actorId, string reason, string operatorId, CancellationToken cancellationToken) =>

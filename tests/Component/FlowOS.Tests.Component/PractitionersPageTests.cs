@@ -109,6 +109,8 @@ public sealed class PractitionersPageTests : FlowOSTestContext
         cut.Find("input.chs-fld-in").Input("short");
         Assert.True(cut.Find("button.chs-primary").HasAttribute("disabled"));
         cut.Find("input.chs-fld-in").Input("wrongly public profile");
+        Assert.True(cut.Find("button.chs-primary").HasAttribute("disabled"));
+        cut.FindAll("input.chs-fld-in")[1].Input("The photo is not yours. Add your own.");
         Assert.False(cut.Find("button.chs-primary").HasAttribute("disabled"));
 
         cut.Find("button.chs-primary").Click();
@@ -116,6 +118,7 @@ public sealed class PractitionersPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".chs")));
         var call = Assert.Single(_client.Changes);
         Assert.Equal((target.ActorId, "wrongly public profile", true), (call.ActorId, call.Reason, call.Hide));
+        Assert.Equal("The photo is not yours. Add your own.", Assert.Single(_client.DisplayReasons));
         Assert.Contains("Restore to catalogue", cut.Find("button.pd-act").TextContent, StringComparison.Ordinal);
         Assert.Contains("Hidden from the catalogue: Ірина", cut.Find("p.pd-done").TextContent, StringComparison.Ordinal);
     }
@@ -129,6 +132,7 @@ public sealed class PractitionersPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.pd-act")));
         cut.Find("button.pd-act").Click();
         cut.Find("input.chs-fld-in").Input("wrongly public profile");
+        cut.FindAll("input.chs-fld-in")[1].Input("The photo is not yours. Add your own.");
 
         cut.Find("button.chs-primary").Click();
 
@@ -148,6 +152,7 @@ public sealed class PractitionersPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.pd-act")));
         cut.Find("button.pd-act").Click();
         cut.Find("input.chs-fld-in").Input("wrongly public profile");
+        cut.FindAll("input.chs-fld-in")[1].Input("The photo is not yours. Add your own.");
 
         cut.Find("button.chs-primary").Click();
 
@@ -334,6 +339,7 @@ public sealed class PractitionersPageTests : FlowOSTestContext
         public PractitionersResult<bool> Change { get; set; } = PractitionersResult<bool>.Success(true);
 
         public List<(Guid ActorId, string Reason, bool Hide)> Changes { get; } = [];
+        public List<string> DisplayReasons { get; } = [];
 
         public int ListCalls { get; private set; }
 
@@ -347,8 +353,9 @@ public sealed class PractitionersPageTests : FlowOSTestContext
             return Task.FromResult(List ?? PractitionersResult<OperatorPractitionerList>.Success(new OperatorPractitionerList(Page, Hidden)));
         }
 
-        public Task<PractitionersResult<bool>> HideFromCatalogueAsync(Guid actorId, string reason, string operatorId, CancellationToken cancellationToken)
+        public Task<PractitionersResult<bool>> HideFromCatalogueAsync(Guid actorId, string reason, string displayReason, string operatorId, CancellationToken cancellationToken)
         {
+            DisplayReasons.Add(displayReason);
             Changes.Add((actorId, reason, true));
             return Task.FromResult(Change);
         }
