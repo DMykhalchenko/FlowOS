@@ -21,6 +21,14 @@ public sealed record PlatformMetricsAnalyticsReading(
     DateTimeOffset? ProjectionUpdatedAtUtc);
 
 /// <summary>
+/// Events of one type per tenant over one window (#7581): the sum of <c>EventRollup</c> hourly buckets that START inside
+/// [since, until), keyed by tenant. An event with no tenant (a studio-less class, DEC-364) is in no key. A tenant with
+/// none is absent, which is a zero only when <see cref="ProjectionUpdatedAtUtc"/> is not null — see
+/// <see cref="PlatformMetricsAnalyticsReading.ProjectionUpdatedAtUtc"/>.
+/// </summary>
+public sealed record TenantEventCounts(IReadOnlyDictionary<Guid, long> ByTenant, DateTimeOffset? ProjectionUpdatedAtUtc);
+
+/// <summary>
 /// The reader lives in the shared kernel next to the rollups it reads (<c>AnalyticsDbContext</c> belongs to
 /// no module, for the same reason the outbox context doesn't — see <c>AnalyticsDbContext</c>'s own header).
 /// <paramref name="signupEventType"/> is a <b>parameter</b>, never a constant here: this project must not
@@ -32,4 +40,7 @@ public interface IPlatformMetricsAnalyticsReader
 {
     Task<PlatformMetricsAnalyticsReading> ReadAsync(
         DateTimeOffset sinceUtc, DateTimeOffset untilUtc, string signupEventType, CancellationToken cancellationToken);
+
+    Task<TenantEventCounts> ReadByTenantAsync(
+        DateTimeOffset sinceUtc, DateTimeOffset untilUtc, string eventType, CancellationToken cancellationToken);
 }

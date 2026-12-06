@@ -57,6 +57,37 @@ public sealed class PlatformMetricsAnalyticsReaderTests : IClassFixture<OutboxFi
         Assert.Equal(7, reading.Signups);
     }
 
+    // #7581 — bookings per tenant for the table by city: tenant isolation, an open window at both ends, and an event with no tenant in no key.
+    [Fact]
+    public async Task ReadByTenant_SumsPerTenant_ExcludesOtherTypesAndTheTenantlessAndTheWindowEdges()
+    {
+        const string BookingEvent = "FlowOS.Modules.Booking.Domain.Events.BookingCreated";
+        var now = new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+        var since = AnalyticsTimeBucket.Hourly(now.AddDays(-7));
+        var until = AnalyticsTimeBucket.Hourly(now);
+        var a = new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(Guid.NewGuid());
+        var b = new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(Guid.NewGuid());
+        await using (var db = Analytics())
+        {
+            await StampCursorAsync(db, now);
+            db.EventRollups.Add(EventRollup.Create(a, BookingEvent, since, 3));                              // the first bucket is inside
+            db.EventRollups.Add(EventRollup.Create(a, BookingEvent, since.AddHours(5), 4));
+            db.EventRollups.Add(EventRollup.Create(b, BookingEvent, since.AddHours(9), 2));
+            db.EventRollups.Add(EventRollup.Create(a, BookingEvent, until, 50));                             // the end is open: outside
+            db.EventRollups.Add(EventRollup.Create(a, BookingEvent, since.AddHours(-1), 60));                // before the window
+            db.EventRollups.Add(EventRollup.Create(null, BookingEvent, since.AddHours(2), 70));              // no tenant: in no key
+            db.EventRollups.Add(EventRollup.Create(a, "FlowOS.Modules.Booking.Domain.Events.BookingConfirmed", since.AddHours(3), 80));
+            await db.SaveChangesAsync();
+        }
+
+        var counts = await new PlatformMetricsAnalyticsReader(Analytics()).ReadByTenantAsync(since, until, BookingEvent, default);
+
+        Assert.NotNull(counts.ProjectionUpdatedAtUtc);
+        Assert.Equal(7, counts.ByTenant[a.Value]);
+        Assert.Equal(2, counts.ByTenant[b.Value]);
+        Assert.Equal(2, counts.ByTenant.Count);
+    }
+
     [Fact]
     public async Task SumsTheFunnelOutcomesAcrossProvidersAndTenants_WithinTheWindow()
     {
