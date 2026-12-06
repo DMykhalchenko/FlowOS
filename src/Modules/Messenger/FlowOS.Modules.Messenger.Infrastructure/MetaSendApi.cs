@@ -114,7 +114,7 @@ internal static class MetaSendApi
                 _ => MessengerSendResult.Failed(
                     MessengerSendFailureReason.ProviderError,
                     ClassifyProviderErrorCode(response.StatusCode),
-                    ReadDetail(response.StatusCode, error, root)),
+                    ReadDetail(response.StatusCode, error)),
             };
         }
 
@@ -128,7 +128,7 @@ internal static class MetaSendApi
             : MessengerSendResult.Sent(providerMessageId);
     }
 
-    private static MessengerProviderErrorDetail ReadDetail(HttpStatusCode statusCode, JsonElement error, JsonElement root)
+    private static MessengerProviderErrorDetail ReadDetail(HttpStatusCode statusCode, JsonElement error)
     {
         if (error.ValueKind != JsonValueKind.Object)
             return new MessengerProviderErrorDetail((int)statusCode, null, null, null, null, null);
