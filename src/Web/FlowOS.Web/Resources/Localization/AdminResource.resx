@@ -11555,4 +11555,16 @@
   <data name="MySeek.WithdrawShort" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="Audit.Action.platform.integrations.sign_in_verify" xml:space="preserve">
+    <value>Sign-in provider marked verified</value>
+  </data>
+  <data name="Audit.Action.platform.integrations.sign_in_withdraw" xml:space="preserve">
+    <value>Sign-in provider verification withdrawn</value>
+  </data>
+  <data name="Audit.Kind.SignInProvider" xml:space="preserve">
+    <value>Sign-in provider</value>
+  </data>
+  <data name="Audit.Field.sign_in_provider.verified" xml:space="preserve">
+    <value>Verified by the platform</value>
+  </data>
 </root>
