@@ -11636,4 +11636,25 @@
   <data name="TeacherSeek.PublishFailed" xml:space="preserve">
     <value>The request could not be published. Try again.</value>
   </data>
+  <data name="TeacherSeek.Until" xml:space="preserve">
+    <value>until {0}</value>
+  </data>
+  <data name="TeacherSeek.Responded" xml:space="preserve">
+    <value>Responded · {0}</value>
+  </data>
+  <data name="TeacherSeek.Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="TeacherSeek.Renew" xml:space="preserve">
+    <value>Extend</value>
+  </data>
+  <data name="TeacherSeek.Close" xml:space="preserve">
+    <value>Close the request</value>
+  </data>
+  <data name="TeacherSeek.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="TeacherSeek.ActionFailed" xml:space="preserve">
+    <value>The request could not be changed. Try again.</value>
+  </data>
 </root>

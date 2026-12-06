@@ -25,6 +25,9 @@ public interface ITeacherSeekRepository
 
     Task<TeacherSeekResponse?> FindResponseAsync(TeacherSeekRequestId requestId, PlatformActorId teacher, CancellationToken cancellationToken);
 
+    // The teachers who answered «Відгукнутися» to one request of this space, oldest answer first, read-only; a dismissed row is not one.
+    Task<IReadOnlyList<PlatformActorId>> GetRespondersAsync(TenantId tenantId, TeacherSeekRequestId requestId, CancellationToken cancellationToken);
+
     Task AddAsync(TeacherSeekRequest request, CancellationToken cancellationToken);
 
     Task AddAsync(TeacherSeekResponse response, CancellationToken cancellationToken);

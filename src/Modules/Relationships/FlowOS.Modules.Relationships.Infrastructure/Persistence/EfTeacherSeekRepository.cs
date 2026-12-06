@@ -40,6 +40,13 @@ public sealed class EfTeacherSeekRepository : ITeacherSeekRepository
     public Task<TeacherSeekResponse?> FindResponseAsync(TeacherSeekRequestId requestId, PlatformActorId teacher, CancellationToken cancellationToken)
         => _db.TeacherSeekResponses.FirstOrDefaultAsync(r => r.RequestId == requestId && r.TeacherId == teacher, cancellationToken);
 
+    public async Task<IReadOnlyList<PlatformActorId>> GetRespondersAsync(TenantId tenantId, TeacherSeekRequestId requestId, CancellationToken cancellationToken)
+        => await _db.TeacherSeekResponses.AsNoTracking()
+            .Where(r => r.TenantId == tenantId && r.RequestId == requestId && r.Kind == TeacherSeekResponseKind.Responded)
+            .OrderBy(r => r.AtUtc).ThenBy(r => r.Id)
+            .Select(r => r.TeacherId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public Task AddAsync(TeacherSeekRequest request, CancellationToken cancellationToken)
     {
         _db.TeacherSeekRequests.Add(request);

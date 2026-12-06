@@ -85,6 +85,9 @@
 
     [Parameter] public EventCallback OnPublished { get; set; }
 
+    /// <summary>«Змінити» of «Ведучі»: the open request being changed — the sheet opens on its terms and saves them instead of publishing (the discipline and the 30 days stay).</summary>
+    [Parameter] public FlowOS.Modules.Relationships.Application.Queries.TeacherSeekRequestDto? Existing { get; set; }
+
     private SeekDays _days;
     private PartsOfDay _parts;
     private SessionFormat _format = SessionFormat.Group;
@@ -97,7 +100,20 @@
 
     private bool CanPublish => _days != SeekDays.None && _parts != PartsOfDay.None && TryReadDemand(out _);
 
-    protected override void OnInitialized() => _demand = People is > 0 ? People.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
+    protected override void OnInitialized()
+    {
+        if (Existing is { } existing)
+        {
+            _days = existing.When.Days;
+            _parts = existing.When.Parts;
+            _format = existing.Format;
+            _arrangement = existing.Arrangement;
+            _demand = existing.DemandCount?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+            return;
+        }
+
+        _demand = People is > 0 ? People.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
+    }
 
     private void OnDemandChanged(ChangeEventArgs e) => _demand = (e.Value as string ?? string.Empty).Trim();
 
@@ -122,7 +138,11 @@
         _error = null;
         try
         {
-            await Client.PublishAsync(Actor, Space, Discipline, new SeekWhen(_days, _parts, Time: null), _format, _arrangement, count, CancellationToken.None);
+            var when = new SeekWhen(_days, _parts, Time: null);
+            if (Existing is { } existing)
+                await Client.ChangeAsync(Actor, Space, existing.Id, when, _format, _arrangement, count, CancellationToken.None);
+            else
+                await Client.PublishAsync(Actor, Space, Discipline, when, _format, _arrangement, count, CancellationToken.None);
             await OnPublished.InvokeAsync();
         }
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
@@ -132,7 +152,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Publishing a request for a teacher of {Discipline} failed", Discipline);
-            _error = Localizer["TeacherSeek.PublishFailed"];
+            _error = Localizer[Existing is null ? "TeacherSeek.PublishFailed" : "TeacherSeek.ActionFailed"];
         }
         finally
         {
@@ -148,7 +168,7 @@
             return;
         _dockEnabled = wanted;
 
-        var keys = new List<DockKey> { new(Localizer["TeacherSeek.Publish"].Value, string.Empty, EventCallback.Factory.Create(this, PublishAsync), DockKeyKind.Primary, Enabled: wanted) };
+        var keys = new List<DockKey> { new(Localizer[Existing is null ? "TeacherSeek.Publish" : "TeacherSeek.Save"].Value, string.Empty, EventCallback.Factory.Create(this, PublishAsync), DockKeyKind.Primary, Enabled: wanted) };
         var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
         if (_dockToken != 0)
             Dock.Replace(_dockToken, context);

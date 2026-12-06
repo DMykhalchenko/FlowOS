@@ -34,6 +34,9 @@
     }
     else
     {
+        @* D52-X63c (board LeadersSeek): the space's open «Шукаємо викладача» and who answered it — on top, behind Release.Relationships.SeekTeacher. *@
+        <LeadersSeekBlock Tenant="Tenant" OnChanged="LoadAsync" />
+
         @* «Запити від викладачів» (boards LeadersRequests, DeskLeadersRequest; owner 03.11, #9444): a teacher's request for space from «Знайти простір» arrives here, above «Викладачі» — the one place a space meets teachers. *@
         @if (_requests.Count > 0)
         {
