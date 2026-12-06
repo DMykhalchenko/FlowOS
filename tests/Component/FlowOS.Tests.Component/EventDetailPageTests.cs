@@ -4184,10 +4184,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     private void UseSignUps(params FlowOS.Web.Scheduling.SignUpEntry[] entries)
         => UseSignUpsView(new FlowOS.Web.Scheduling.SignUpListView(entries, []));
 
-    private void UseSignUpsAndWaitlist(
-        FlowOS.Web.Scheduling.SignUpEntry[] signedUp, FlowOS.Web.Scheduling.SignUpEntry[] waitlisted)
-        => UseSignUpsView(new FlowOS.Web.Scheduling.SignUpListView(signedUp, waitlisted));
-
     // #12188 layer 6 (boards EventOwnerRosterError, EventDeskRosterError; D52-X69) — the space's editor whose roster read came back with nothing is drawn the owner view with one line and «Оновити»,
     // never a silently empty list, and never the paid sum or the queue as 0 (only the roster carries them).
     [Fact]
@@ -4478,10 +4474,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Booking.IRescheduleClient>(_ => _rescheduleClient);
     }
 
-    private static FlowOS.Modules.Scheduling.Application.Queries.AvailableSlotDto CandidateSlot(
-        string title, DateTimeOffset startUtc, int available = 5) =>
-        new(Guid.NewGuid(), title, startUtc, startUtc.AddHours(1), 10, available);
-
     // #6914 — «Перенести запис» is an action in the confirmed row's disclosure panel, not a dock key. Its gate is
     // the old key's gate, moved with it: host-only, future-only, and the row must be a confirmed booking.
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderTransferHost(
@@ -4529,9 +4521,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-signup-row--toggle"));
         Assert.DoesNotContain("Transfer booking", cut.Markup);
     }
-
-    private void UseTransferCandidates(params FlowOS.Modules.Scheduling.Application.Queries.AvailableSlotDto[] candidates)
-        => _rescheduleClient!.SetCandidates(candidates);
 
     private sealed class FakeTransferRescheduleClient(
         IReadOnlyList<FlowOS.Modules.Scheduling.Application.Queries.AvailableSlotDto> candidates,
