@@ -31,8 +31,8 @@ public static class PushSettingsCatalog
             "attendance.participant_added_after_close", "attendance.participant_removed_after_close",
         ]),
         new("learn.cancellation", PushSettingsGroup.Learn, ["booking.participant_cancelled"]),
-        new(SeekMatchRowId, PushSettingsGroup.Learn, ["seek.match"]),
         new(PaymentRowId, PushSettingsGroup.Learn, ["payment.client_payment_reminder", "payment.client_checkout_abandoned_final"]),
+        new(SeekMatchRowId, PushSettingsGroup.Learn, ["seek.match"]),
 
         new("lead.reminder", PushSettingsGroup.Lead, ["booking.reminder.leader"]),
         new("lead.bookings", PushSettingsGroup.Lead, ["booking.host_notified", "interest.requested"]),

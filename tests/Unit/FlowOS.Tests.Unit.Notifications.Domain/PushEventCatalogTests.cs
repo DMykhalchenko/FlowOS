@@ -144,6 +144,15 @@ public sealed class PushSettingsCatalogTests
         Assert.All(PushSettingsCatalog.Rows, r => Assert.NotEmpty(r.TemplateKeys));
     }
 
+    // Board NotifTypesSeek: «Заняття, які ви шукали» stands after «Оплата» in «Я вчуся».
+    [Fact]
+    public void TheSeekRow_StandsAfterThePaymentRow_InTheLearnGroup()
+    {
+        var ids = PushSettingsCatalog.Rows.Where(r => r.Group == PushSettingsGroup.Learn).Select(r => r.Id).ToList();
+
+        Assert.Equal(["learn.reminder", "learn.changes", "learn.cancellation", "learn.payment", "learn.seekMatch"], ids);
+    }
+
     [Fact]
     public void TheLeadersReminder_IsItsOwnKey_ApartFromTheStudents()
     {
