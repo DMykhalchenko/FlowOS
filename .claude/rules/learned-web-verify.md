@@ -13,6 +13,11 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 
 ## Entries
 
+### A scratch row seeded `from <table> limit 1` takes ANOTHER tenant's id, and the probe reads the old state
+- **Symptom:** the shop counter stayed «2 з 3» after a third product was inserted (#12216 layer 9).
+- **Cause / check:** the demo seed holds other tenants' rows, so `select …, tenant_id, … from shop.products limit 1` copied a foreign tenant. Read the tenant from `"AspNetUsers".tenant_id` of the signed-in account and write it literally; after the insert `select tenant_id='<T>', name` to see which rows are the stand account's.
+- 2026-12-06 · Tesseract
+
 ### A full-page `cdpshot` of a booking sheet repeats the sheet; a scratch SQL script through `podman exec` without `-i` runs nothing
 - **Cause / check:** the sheet is fixed, so the stitched capture draws it once per viewport; for a sheet shoot the viewport after `scrollIntoView` of the action (`Page.captureScreenshot`, no `captureBeyondViewport`). `podman exec flowos_db_1 psql … <<'E'` reads no stdin without `-i` and prints nothing: read the row back after every scratch write.
 - 2026-12-02 · Tesseract

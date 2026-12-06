@@ -107,8 +107,9 @@ public sealed partial class EmbedFrameAncestors : IEmbedFrameAncestors, IDisposa
         if (tenant is null)
             return Nobody;
 
-        if (!await services.GetRequiredService<IProEntitlementQuery>()
-                .IsProAsync(tenant.Id, cancellationToken).ConfigureAwait(false))
+        // D52-X66 (#12216): with the limits on the widget serves every studio, on every site it has declared; without them, a Pro one.
+        if (!await services.GetRequiredService<FlowOS.Modules.Booking.Application.Quotas.WidgetSiteQuota>()
+                .MayUseAsync(tenant.Id, cancellationToken).ConfigureAwait(false))
             return Nobody;
 
         var settings = await services.GetRequiredService<GetBookingWidgetSettingsQueryHandler>()

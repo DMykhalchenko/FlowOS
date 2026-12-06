@@ -425,7 +425,7 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | Компонент | Телефон | Десктоп | Состояния / связанное | D | Спека | Заметка |
 |---|---|---|---|---|---|---|
 | `BookingSettingsBody` | [`Policies`](canvas/Policies.html) | — | — | — | [spec](../components/BookingSettingsBody/spec.md) | D23 |
-| `BookingWidgetSettings` | [`WidgetSettings`](canvas/WidgetSettings.html) | — | — | — | [spec](../components/BookingWidgetSettings/spec.md) | — |
+| `BookingWidgetSettings` | [`WidgetSettings`](canvas/WidgetSettings.html), ліміт без Pro (D52-X66d): [`WidgetSettingsLimit`](canvas/WidgetSettingsLimit.html) | — | — | — | [spec](../components/BookingWidgetSettings/spec.md) | — |
 | `SpaceBookingSettingsBody` | [`Policies`](canvas/Policies.html) | — | — | — | [spec](../components/SpaceBookingSettingsBody/spec.md) | D23 |
 | `InstructorsSettingsBody` | [`Leaders`](canvas/Leaders.html), [`LeaderSheet`](canvas/LeaderSheet.html) | — | — | — | [spec](../components/InstructorsSettingsBody/spec.md) | — |
 | `NotificationsSettingsBody` | [`NotifSettings`](canvas/NotifSettings.html), [`NotifSettingsMore`](canvas/NotifSettingsMore.html) + [`NotifTypes`](canvas/NotifTypes.html), [`NotifTypesScrolled`](canvas/NotifTypesScrolled.html) (окремі сповіщення на другому рівні, #7460; перемальовано 24.11 за D52-X25/X26: групи «Я вчуся · Я веду · Мій простір», без «обовʼязкове»; ратифіковано 24.11, D52-X27; рядки без значка, підпис, що не вміщається, переноситься на другий рядок — власник 27.11, #11551), [`NotifSettingsTeam`](canvas/NotifSettingsTeam.html), [`QuietHours`](canvas/QuietHours.html), [`PushAsk`](canvas/PushAsk.html) | — | — | — | [spec](../components/NotificationsSettingsBody/spec.md) | — |

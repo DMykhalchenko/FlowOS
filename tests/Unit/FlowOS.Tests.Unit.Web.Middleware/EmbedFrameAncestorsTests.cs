@@ -54,12 +54,13 @@ public sealed class EmbedFrameAncestorsTests
     }
 
     private (EmbedFrameAncestors Resolver, ServiceProvider Services) Build(
-        bool flagOn = true, string environment = "Production", params string[] devAncestors)
+        bool flagOn = true, string environment = "Production", bool limitsOn = false, params string[] devAncestors)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(
             devAncestors.Select((o, i) => new KeyValuePair<string, string?>($"BookingWidget:DevFrameAncestors:{i}", o))).Build();
         var flags = Substitute.For<IReleaseFlagGate>();
         flags.IsEnabled(ReleaseFlags.BookingEmbedWidget).Returns(flagOn);
+        flags.IsEnabled(ReleaseFlags.PlatformProLimits).Returns(limitsOn);
         var env = Substitute.For<IHostEnvironment>();
         env.EnvironmentName.Returns(environment);
 
@@ -67,6 +68,9 @@ public sealed class EmbedFrameAncestorsTests
         services.AddSingleton(_tenants);
         services.AddSingleton(_settings);
         services.AddSingleton(_pro);
+        services.AddSingleton(flags);
+        services.AddSingleton(Substitute.For<FlowOS.BuildingBlocks.Application.Entitlements.IPlanQuotaQuery>());
+        services.AddScoped<FlowOS.Modules.Booking.Application.Quotas.WidgetSiteQuota>();
         services.AddScoped<GetBookingWidgetSettingsQueryHandler>();
         var provider = services.BuildServiceProvider();
         var resolver = new EmbedFrameAncestors(
@@ -170,6 +174,17 @@ public sealed class EmbedFrameAncestorsTests
         var (resolver, _) = Build();
 
         AssertRefused(await HeadersForAsync($"/embed/s/{Slug}", resolver));
+    }
+
+    // D52-X66 (#12216): with Release.Platform.ProLimits on a studio without Pro is framed by the sites it declared.
+    [Fact]
+    public async Task AStudioThatIsNotOnPro_IsFramedByItsSites_WhileTheLimitsAreOn()
+    {
+        _pro.IsProAsync(_tenant.Id, Arg.Any<CancellationToken>()).Returns(false);
+        var (resolver, _) = Build(limitsOn: true);
+
+        var csp = (await HeadersForAsync($"/embed/s/{Slug}", resolver))["Content-Security-Policy"].ToString();
+        Assert.Contains("https://studio.example", csp);
     }
 
     [Fact]

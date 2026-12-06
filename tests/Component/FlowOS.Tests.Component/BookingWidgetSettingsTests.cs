@@ -226,6 +226,54 @@ public sealed class BookingWidgetSettingsTests : FlowOSTestContext
         });
     }
 
+    private IRenderedComponent<WidgetGroup> RenderWithQuota(BookingWidgetSettingsDto settings, int limit, int used)
+    {
+        _client.GetAsync(Tenant, Arg.Any<CancellationToken>())
+            .Returns(new BookingWidgetSettingsView(true, "sintez", settings, new FlowOS.Modules.Booking.Application.Quotas.WidgetSiteQuotaReading(limit, used)));
+        var cut = Render<WidgetGroup>(p => p.Add(c => c.Tenant, Tenant));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".bws-skeleton")));
+        return cut;
+    }
+
+    // Board WidgetSettingsLimit (D52-X66d (2)): without Pro the widget works on one site — the counter stands in the «Сайти» head and, at the limit, «+ Додати» gives way to an amber row.
+    [Fact]
+    public void WithoutProButWithinTheLimit_TheCounterStandsBesideAdd()
+    {
+        var cut = RenderWithQuota(Settings(), limit: 1, used: 0);
+
+        Assert.Equal("0 of 1 · without Pro", cut.Find("[data-testid=widget-quota]").TextContent.Trim());
+        Assert.NotEmpty(cut.FindAll(".bws-add"));
+        Assert.Empty(cut.FindAll("[data-testid=widget-quota-card]"));
+    }
+
+    [Fact]
+    public void AtTheFreeLimit_TheAmberRowReplacesAdd_AndBothKeysLeadToTheTariff()
+    {
+        var cut = RenderWithQuota(Settings(origins: "https://studio.example"), limit: 1, used: 1);
+
+        Assert.Equal("1 of 1 · without Pro", cut.Find("[data-testid=widget-quota]").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".bws-add"));
+        var card = cut.Find("[data-testid=widget-quota-card]");
+        Assert.Contains("Without Pro — the button works on one site", card.TextContent);
+        Assert.All(card.QuerySelectorAll("a"), a => Assert.Equal("/admin/settings/billing/plans", a.GetAttribute("href")));
+        Assert.NotEmpty(cut.FindAll(".bws-chip"));
+    }
+
+    [Fact]
+    public void ASiteRefusedAtTheLimit_ShowsTheAmberRow_NotASaveFailure()
+    {
+        var cut = RenderWithQuota(Settings(origins: "https://studio.example"), limit: 2, used: 1);
+        _client.AddOriginAsync(Tenant, "https://second.example", Arg.Any<CancellationToken>())
+            .Returns<Task<BookingWidgetSettingsDto>>(_ => throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Platform.QuotaExceededWidgetSites));
+
+        cut.Find(".bws-add").Click();
+        cut.Find("input[name=widget-site]").Change("https://second.example");
+        cut.FindAll(".bws-row--edit .bws-key").Last().Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=widget-quota-card]")));
+        Assert.Empty(cut.FindAll(".bws-error"));
+    }
+
     [Fact]
     public void AtTheSiteLimit_TheAddRowBecomesAStateLine()
     {

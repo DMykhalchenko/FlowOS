@@ -76,8 +76,9 @@ public sealed class BookingWidgetClient : IBookingWidgetClient
         if (tenant is null || tenant.Status != TenantStatus.Active || !tenant.IsBookingOpen(now))
             return null;
 
-        if (!await services.GetRequiredService<IProEntitlementQuery>()
-                .IsProAsync(tenant.Id, cancellationToken).ConfigureAwait(false))
+        // D52-X66 (#12216): with the limits on the widget serves every studio, on every site it has declared; without them, a Pro one.
+        if (!await services.GetRequiredService<FlowOS.Modules.Booking.Application.Quotas.WidgetSiteQuota>()
+                .MayUseAsync(tenant.Id, cancellationToken).ConfigureAwait(false))
             return null;
 
         var settings = await services.GetRequiredService<GetBookingWidgetSettingsQueryHandler>()

@@ -987,6 +987,9 @@ public static class DomainErrorCodes
 
         // D52-X66 (#12216) — a studio without Pro already has its three products on sale. Raised by Shop at a NEW product or at putting a discontinued one back.
         public const string QuotaExceededShopProducts = "platform.quota_exceeded.shop_products";
+
+        // D52-X66 (#12216) — a studio without Pro already has its one site that may frame the booking widget. Raised by Booking at adding another.
+        public const string QuotaExceededWidgetSites = "platform.quota_exceeded.widget_sites";
     }
 
     // D52-X39 (DEC-426) — the error keys of a gift membership.

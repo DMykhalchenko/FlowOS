@@ -15,6 +15,8 @@
 @inject FlowOS.Web.Leasing.IRentalTermsClient RentalTerms
 @inject FlowOS.Web.Scheduling.IOnlineWeekQuotaClient OnlineQuota
 @inject FlowOS.Web.Payments.IPaymentProviderConnectionsClient PaymentsClient
+@inject FlowOS.Web.Shop.IShopAdminClient ShopClient
+@inject FlowOS.Web.Booking.IBookingWidgetSettingsClient WidgetClient
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate Flags
 @inject FlowOS.Web.Components.ShellDockState Dock
 @inject TimeProvider Clock
@@ -57,7 +59,7 @@
         </div>
 
         @* D52-X66a / X66b (3), #12216 — the month's online payments, drawn only while Release.Platform.ProLimits is on (the reading is null otherwise, and for a payee with no limit).
-           The shop and the widget have no counters yet: they come with the next layer, so the rows below name only the three limits this page shows. *@
+           The count limits (halls, shop, widget) stand under «Зараз» below, the board's own block. *@
         @if (!_holdsPro && _payments is { Limit: { } payLimit } payments)
         {
             <div class="pc-sec"><span>@Localizer["Plans.MonthHeading"]</span><span>@MonthName(payments)</span></div>
@@ -68,33 +70,47 @@
             </div>
         }
 
-        @* A teacher offers no halls, so she sees the online classes alone (the same split the «Підписка» body makes, D23-R1). *@
-        @if (!_holdsPro && _online is not null && (ForPractitioner || _halls is not null))
+        @if (!_holdsPro && _online is not null)
         {
             <div class="pc-sec"><span>@Localizer["Plans.WeekHeading"]</span><span>@Localizer["Plans.WeekRange"]</span></div>
-            @if (_halls is not null)
-            {
-            <div class="pc-use">
-                <div class="pc-use-row"><span class="pc-use-name">@Localizer["Plans.LimitHalls"]</span><span class="pc-use-num @(Full(_halls.Used, _halls.Limit) ? "pc-use-full" : "")">@UsedOf(_halls.Used, _halls.Limit)</span></div>
-                <progress class="pc-bar @(Full(_halls.Used, _halls.Limit) ? "pc-use-full" : "")" max="100" value="@Percent(_halls.Used, _halls.Limit)" aria-hidden="true"></progress>
-            </div>
-            }
             <div class="pc-use">
                 <div class="pc-use-row"><span class="pc-use-name">@Localizer["Plans.LimitOnline"]</span><span class="pc-use-num @(Full(_online.Used, _online.Limit) ? "pc-use-full" : "")">@UsedOf(_online.Used, _online.Limit)</span></div>
                 <progress class="pc-bar @(Full(_online.Used, _online.Limit) ? "pc-use-full" : "")" max="100" value="@Percent(_online.Used, _online.Limit)" aria-hidden="true"></progress>
             </div>
         }
 
+        @* Board Tariff «Зараз» (D52-X66d): what is held now against the free plan's count limits. A teacher offers no halls, no shop and no widget, so she has no such block. *@
+        @if (!_holdsPro && !ForPractitioner && (_halls is not null || _shop is { Limit: not null } || _widget is { Limit: not null }))
+        {
+            <div class="pc-sec"><span>@Localizer["Plans.NowHeading"]</span><span></span></div>
+            @if (_halls is not null)
+            {
+                @CountRow(Localizer["Plans.LimitHalls"].Value, _halls.Used, _halls.Limit, "plans-halls")
+            }
+            @if (_shop is { Limit: { } shopLimit } shop)
+            {
+                @CountRow(Localizer["Plans.LimitShop"].Value, shop.Used, shopLimit, "plans-shop")
+            }
+            @if (_widget is { Limit: { } widgetLimit } widget)
+            {
+                @CountRow(Localizer["Plans.LimitWidget"].Value, widget.Used, widgetLimit, "plans-widget")
+            }
+        }
+
         <div class="pc-sec"><span>@Localizer["Plans.WithPro"]</span><span></span></div>
-        @if (_payments is { Limit: not null })
+        @if (_limitsOn)
         {
-            <div class="pc-row"><span class="pc-row-name">@Localizer["Plans.LimitPayments"]</span><span class="pc-row-note">@Localizer["Plans.Unlimited"]</span></div>
+            @* Board Tariff: one row names everything Pro lifts — the five limits of a space, the two of a teacher. *@
+            <div class="pc-row" data-testid="plans-with-pro"><span class="pc-row-name">@Localizer[ForPractitioner ? "Plans.WithProListTeacher" : "Plans.WithProList"]</span><span class="pc-row-note">@Localizer["Plans.Unlimited"]</span></div>
         }
-        @if (!ForPractitioner)
+        else
         {
-            <div class="pc-row"><span class="pc-row-name">@Localizer["Plans.LimitHalls"]</span><span class="pc-row-note">@Localizer["Plans.Unlimited"]</span></div>
+            @if (!ForPractitioner)
+            {
+                <div class="pc-row"><span class="pc-row-name">@Localizer["Plans.LimitHalls"]</span><span class="pc-row-note">@Localizer["Plans.Unlimited"]</span></div>
+            }
+            <div class="pc-row"><span class="pc-row-name">@Localizer["Plans.LimitOnline"]</span><span class="pc-row-note">@Localizer["Plans.Unlimited"]</span></div>
         }
-        <div class="pc-row"><span class="pc-row-name">@Localizer["Plans.LimitOnline"]</span><span class="pc-row-note">@Localizer["Plans.Unlimited"]</span></div>
         @if (_limitsOn)
         {
             <p class="pc-limits-note flow-muted">@Localizer["Plans.LimitsNote"]</p>
@@ -290,6 +306,8 @@
     private FlowOS.Modules.Leasing.Application.Queries.RentableHallQuotaDto? _halls;
     private FlowOS.Web.Scheduling.OnlineWeekQuota? _online;
     private FlowOS.Modules.Payments.Application.Quotas.OnlinePaymentQuotaReading? _payments;
+    private FlowOS.Modules.Shop.Application.Quotas.ShopProductQuotaReading? _shop;
+    private FlowOS.Modules.Booking.Application.Quotas.WidgetSiteQuotaReading? _widget;
     // D52-X66b (1) — «Спробувати Pro» is offered only while the flag is on, to a subject that has never had a subscription (Free is the no-row case).
     private bool _limitsOn;
     private bool _trialOffered;
@@ -348,7 +366,7 @@
         if (!_holdsPro)
             await ReloadUseAsync();
         else
-            (_halls, _online, _payments) = (null, null, null);
+            (_halls, _online, _payments, _shop, _widget) = (null, null, null, null, null);
 
         // #4890 — its OWN try, and sequential after the read above. Sequential because both resolve their
         // own child scope but the circuit is still one Blazor Server connection, and overlapping awaits
@@ -371,15 +389,28 @@
                 ? FlowOS.Web.Payments.PaymentsSubject.Studio(studio.Value)
                 : FlowOS.Web.Payments.PaymentsSubject.Practitioner(_actorId!.Value.Value);
             _payments = await PaymentsClient.GetOnlinePaymentQuotaAsync(subject, CancellationToken.None);
+            if (_tenantId is { } space)
+            {
+                _shop = await ShopClient.GetProductQuotaAsync(space, CancellationToken.None);
+                _widget = (await WidgetClient.GetAsync(space, CancellationToken.None)).Quota;
+            }
         }
         catch (Exception ex)
         {
             _halls = null;
             _online = null;
             _payments = null;
+            _shop = null;
+            _widget = null;
             Logger.LogError(ex, "Loading the week's limits failed for tenant {TenantId} / actor {ActorId}", _tenantId, _actorId);
         }
     }
+
+    private RenderFragment CountRow(string name, int used, int? limit, string testId) =>
+        @<div class="pc-use" data-testid="@testId">
+            <div class="pc-use-row"><span class="pc-use-name">@name</span><span class="pc-use-num @(Full(used, limit) ? "pc-use-full" : "")">@UsedOf(used, limit)</span></div>
+            <progress class="pc-bar @(Full(used, limit) ? "pc-use-full" : "")" max="100" value="@Percent(used, limit)" aria-hidden="true"></progress>
+        </div>;
 
     private static bool Full(int used, int? limit) => limit is { } max && used >= max;
 

@@ -35,6 +35,10 @@ It is a group in the existing body, **not a new settings category**: the owner p
    explanation). No language or theme setting (the loader reads them from the host page). No
    statistics. No per-site colour.
 
+## Without Pro (D52-X66d (2), behind `Release.Platform.ProLimits`)
+
+With the limits on the group is open to every studio — no Pro lock — and only the number of sites is limited: «1 з 1 · без Pro» stands in the «Сайти» head; at the limit «+ Додати сайт» gives way to an amber row «Без Pro — кнопка на одному сайті. Щоб додати другий, увімкніть Pro.» with «Спробувати Pro безкоштовно» and «Тариф ›» (both lead to «Тариф»; only «Спробувати Pro» there starts the trial). A studio that declared more sites before keeps them and the widget keeps rendering on each; it may remove one. A second site is refused with `platform.quota_exceeded.widget_sites`. Board: [`WidgetSettingsLimit`](../../redesign/canvas/WidgetSettingsLimit.html) — only its «Сайти» block and amber row are built here; the rest of that board (filters, language, theme, variant) is the board's own later work.
+
 ## Rows
 
 | Row | Label · value · trailing control |

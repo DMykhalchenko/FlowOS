@@ -52,7 +52,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal(["1 of 1", "0 of 1"], cut.FindAll(".pc-use-num").Select(n => n.TextContent.Trim()).ToArray());
+            Assert.Equal(["0 of 1", "1 of 1"], cut.FindAll(".pc-use-num").Select(n => n.TextContent.Trim()).ToArray());
             Assert.Single(cut.FindAll(".pc-use-num.pc-use-full"));
             Assert.Equal(2, cut.FindAll(".pc-row").Count);
             Assert.Equal("Free", cut.Find(".pc-state-name").TextContent.Trim());
@@ -76,7 +76,35 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
             Assert.NotNull(payments.QuerySelector(".pc-use-num.pc-use-near"));
             Assert.Contains("After 20 — only pay on site until 1 January", payments.TextContent);
             Assert.Contains("December", cut.Find(".pc-sec").TextContent);
-            Assert.Equal(3, cut.FindAll(".pc-row").Count);
+            Assert.Equal("Online payments, online classes, halls, products, sites", cut.Find("[data-testid=plans-with-pro] .pc-row-name").TextContent.Trim());
+            Assert.Single(cut.FindAll(".pc-row"));
+        });
+    }
+
+    // Board Tariff «Зараз» (D52-X66d): the held halls, shop products and widget sites against their limits, for a space and never for a teacher.
+    [Fact]
+    public void TheFlagOn_Free_ShowsWhatIsHeldNow_ShopAndWidgetBesideHalls()
+    {
+        UseLimits(new OnlinePaymentQuotaReading(20, 16, new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateOnly(2027, 1, 1)));
+        var shop = Substitute.For<FlowOS.Web.Shop.IShopAdminClient>();
+        shop.GetProductQuotaAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(new FlowOS.Modules.Shop.Application.Quotas.ShopProductQuotaReading(3, 2));
+        Services.AddScoped(_ => shop);
+        var widget = Substitute.For<FlowOS.Web.Booking.IBookingWidgetSettingsClient>();
+        widget.GetAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(new FlowOS.Web.Booking.BookingWidgetSettingsView(
+            true, "s", new FlowOS.Modules.Booking.Application.Queries.BookingWidgetSettingsDto([], "#495e30", FlowOS.Modules.Booking.Domain.ValueObjects.WidgetColour.LightInk, FlowOS.Modules.Booking.Domain.ValueObjects.WidgetFirstStep.Discipline),
+            new FlowOS.Modules.Booking.Application.Quotas.WidgetSiteQuotaReading(1, 1)));
+        Services.AddScoped(_ => widget);
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("1 of 1", cut.Find("[data-testid=plans-halls] .pc-use-num").TextContent.Trim());
+            Assert.Equal("2 of 3", cut.Find("[data-testid=plans-shop] .pc-use-num").TextContent.Trim());
+            Assert.Equal("1 of 1", cut.Find("[data-testid=plans-widget] .pc-use-num").TextContent.Trim());
+            Assert.Contains("pc-use-full", cut.Find("[data-testid=plans-widget] .pc-use-num").ClassName);
+            Assert.DoesNotContain("pc-use-full", cut.Find("[data-testid=plans-shop] .pc-use-num").ClassName);
         });
     }
 
