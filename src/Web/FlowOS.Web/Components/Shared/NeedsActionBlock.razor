@@ -16,7 +16,7 @@
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 <section class="na" aria-labelledby="na-title" data-testid="needs-action">
-    @if (Rows.Count == 0 && ProfileRows.Count == 0 && ReflectionRows.Count == 0 && !PushRowShown && !_offer)
+    @if (Rows.Count == 0 && ProfileRows.Count == 0 && LimitRows.Count == 0 && ReflectionRows.Count == 0 && !PushRowShown && !_offer)
     {
         <p class="na-empty" id="na-title">
             <span class="na-empty-ico" aria-hidden="true"><FlowIcon Name="check" Size="18" /></span>
@@ -26,7 +26,7 @@
     else
     {
         @* Board ActualStudent: the title at the left, the count at the right edge (12px, muted), one line under both. *@
-        <h2 class="na-title" id="na-title"><span>@Shared["Actual.Actions.Title"]</span><span class="na-count">@(Rows.Count + ProfileRows.Count + ReflectionRows.Count + (PushRowShown ? 1 : 0) + (_offer ? 1 : 0))</span></h2>
+        <h2 class="na-title" id="na-title"><span>@Shared["Actual.Actions.Title"]</span><span class="na-count">@(Rows.Count + ProfileRows.Count + LimitRows.Count + ReflectionRows.Count + (PushRowShown ? 1 : 0) + (_offer ? 1 : 0))</span></h2>
         <ul class="na-list">
             @if (PushRowShown)
             {
@@ -91,6 +91,29 @@
                             @Inner(row)
                         </div>
                     }
+                </li>
+            }
+            @foreach (var limit in LimitRows)
+            {
+                @* D52-X66c (#12216, board ActualProLimit80): «80% · 16 з 20 онлайн-оплат · Тариф» — an amber ring with the share of the month's limit, the count, and «Тариф». At the limit
+                   the row says «Вичерпано · 20 з 20» and keeps the same action. It is read, not stored: it goes with the new month and with Pro. *@
+                <li class="na-limit" data-testid="online-limit-row" data-limit-state="@(limit.IsReached ? "reached" : "near")">
+                    <a class="na-row" href="@limit.Href">
+                        <span class="na-disc na-disc--limit" aria-hidden="true"><span class="na-glyph na-glyph--ring">@limit.Percent%</span></span>
+                        <span class="na-what">
+                            @if (limit.IsReached)
+                            {
+                                <span class="na-when">@Shared["Actual.Limit.Reached"]</span>
+                                <span class="na-name">@Shared["Actual.Limit.Counter", limit.Used, limit.Limit]</span>
+                            }
+                            else
+                            {
+                                <span class="na-when">@Shared["Actual.Limit.Counter", limit.Used, limit.Limit]</span>
+                                <span class="na-name">@Shared["Actual.Limit.Name"]</span>
+                            }
+                        </span>
+                        <span class="na-pill">@Shared["Actual.Limit.Tariff"]</span>
+                    </a>
                 </li>
             }
             @foreach (var profile in ProfileRows)
@@ -280,6 +303,9 @@
 
     /// D52-P11: the roles whose profile is not complete and whose reminder the person has not hidden (<see cref="FlowOS.Web.Profile.IProfileReminderClient"/>).
     [Parameter] public IReadOnlyList<FlowOS.Web.Profile.ProfileReminder> ProfileRows { get; set; } = [];
+
+    // D52-X66c (#12216) — the online-payment-limit rows, one per payee of the person at 80 % of its limit or past it.
+    [Parameter] public IReadOnlyList<FlowOS.Web.Payments.OnlinePaymentLimitReminder> LimitRows { get; set; } = [];
 
     // «3 з 5» for the student (the board's row); a teacher's and a space's row put the role before the count, «Викладання · 4 з 6», «Простір Дихання · 3 з 8».
     private string ProfileNote(FlowOS.Web.Profile.ProfileReminder profile)

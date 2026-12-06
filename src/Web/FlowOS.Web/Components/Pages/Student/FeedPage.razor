@@ -41,6 +41,7 @@
 @inject ILogger<FeedPage> Logger
 @inject FlowOS.Web.Notifications.IHiddenBannerClient HiddenBanners
 @inject FlowOS.Web.Profile.IProfileReminderClient ProfileReminders
+@inject FlowOS.Web.Payments.IOnlinePaymentLimitReminderClient LimitReminders
 @inject IPractitionerScheduleClient ScheduleClient
 @inject IHostPaymentClient PaymentClient
 @inject FlowOS.Web.Memberships.IMembershipAdminClient MembershipsAdmin
@@ -229,7 +230,7 @@
         }
         @if (_actionsLoaded)
         {
-            <NeedsActionBlock Rows="NeedsActionRows" ProfileRows="_profileReminders" ReflectionRows="_reflectionRows" OnReflect="(TrustReflectionFeedItem r) => OpenItem(r)" OnOpen="OpenActionAsync" ActorId="@(ViewFacet == AppFacet.Student ? _actorId?.Value : null)" />
+            <NeedsActionBlock Rows="NeedsActionRows" ProfileRows="_profileReminders" LimitRows="_limitReminders" ReflectionRows="_reflectionRows" OnReflect="(TrustReflectionFeedItem r) => OpenItem(r)" OnOpen="OpenActionAsync" ActorId="@(ViewFacet == AppFacet.Student ? _actorId?.Value : null)" />
         }
 
         @* The sheets of a row of «Потребує дії» — an unpaid booking (board ActualHostUnpaidSheet), a teacher's invitation (StudentInviteReceive), a studio's hosting request (HostingRequest) — are the host's (#7350). *@
@@ -2370,6 +2371,19 @@
             StateHasChanged();
     }
 
+    // D52-X66c (#12216, board ActualProLimit80) — the online-payment-limit rows: read once after the first render; empty while Release.Platform.ProLimits is off.
+    private IReadOnlyList<FlowOS.Web.Payments.OnlinePaymentLimitReminder> _limitReminders = [];
+
+    private async Task LoadLimitRemindersAsync()
+    {
+        if (_actorId is not { } actor || AuthenticationStateTask is null)
+            return;
+
+        _limitReminders = await LimitReminders.GetAsync((await AuthenticationStateTask).User, actor, CancellationToken.None);
+        if (_limitReminders.Count > 0)
+            StateHasChanged();
+    }
+
     private async Task LoadHiddenBannersAsync()
     {
         if (_actorId is not { } actor)
@@ -3859,6 +3873,7 @@
             await LoadPeriodPreferenceAsync();
             await LoadHiddenBannersAsync();
             await LoadProfileRemindersAsync();
+            await LoadLimitRemindersAsync();
         }
 
         await LoadSpaceAlarmFactsAsync();

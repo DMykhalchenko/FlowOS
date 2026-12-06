@@ -5931,6 +5931,18 @@ Email: {Email}
   <data name="ProfileChecklist.Progress" xml:space="preserve">
     <value>{0} з {1} готово</value>
   </data>
+  <data name="Actual.Limit.Counter" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="Actual.Limit.Name" xml:space="preserve">
+    <value>онлайн-оплат</value>
+  </data>
+  <data name="Actual.Limit.Reached" xml:space="preserve">
+    <value>Вичерпано</value>
+  </data>
+  <data name="Actual.Limit.Tariff" xml:space="preserve">
+    <value>Тариф</value>
+  </data>
   <data name="ProfileReminder.Title" xml:space="preserve">
     <value>Профіль</value>
   </data>
