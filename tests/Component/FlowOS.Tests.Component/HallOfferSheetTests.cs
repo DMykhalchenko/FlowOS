@@ -34,13 +34,13 @@ public sealed class HallOfferSheetTests : FlowOSTestContext
             .Add(x => x.OnAnswered, EventCallback.Factory.Create(this, () => _answered++)));
     }
 
-    private static HallOfferDto Weekly() => new(
+    private static HallOfferDto Weekly(IReadOnlyList<string>? conditions = null) => new(
         OfferId, "Світлий зал", "Простір Дихання", "Поділ", HallSeekDays.Tuesday | HallSeekDays.Thursday, new TimeOnly(19, 0), HallSeekDuration.OneAndHalfHours,
-        Weekly: true, new DateOnly(2099, 12, 31), Seats: 14, PriceKopecks: 60000);
+        Weekly: true, new DateOnly(2099, 12, 31), Seats: 14, PriceKopecks: 60000, Conditions: conditions);
 
-    private IRenderedComponent<HallOfferSheet> RenderWithKeys()
+    private IRenderedComponent<HallOfferSheet> RenderWithKeys(IReadOnlyList<string>? conditions = null)
     {
-        var cut = Render(Weekly());
+        var cut = Render(Weekly(conditions));
         cut.WaitForAssertion(() => Assert.Equal(2, Dock.Current!.Keys!.Count));
         return cut;
     }
@@ -56,6 +56,23 @@ public sealed class HallOfferSheetTests : FlowOSTestContext
         Assert.Contains("19:00–20:30", cut.Find("[data-testid=hall-offer-when]").TextContent);
         Assert.Equal("14", cut.Find("[data-testid=hall-offer-seats]").TextContent);
         Assert.Contains("600", cut.Find("[data-testid=hall-offer-price]").TextContent);
+    }
+
+    [Fact]
+    public void TheConditionsOfThePlace_AreOneRowOfTheBoard()
+    {
+        var cut = RenderWithKeys(["Укриття", "Килимки"]);
+
+        Assert.Equal("Укриття · Килимки", cut.Find("[data-testid=hall-offer-conditions]").TextContent);
+    }
+
+    [Fact]
+    public void ThePlaceThatStatesNoConditions_HasNoRow_WhileTheOtherFactsAreDrawn()
+    {
+        var cut = RenderWithKeys();
+
+        Assert.Equal("14", cut.Find("[data-testid=hall-offer-seats]").TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=hall-offer-conditions]"));
     }
 
     [Fact]

@@ -43,6 +43,13 @@
                 <span class="hos-label">@Admin["HallOffer.Price"]</span>
                 <span class="hos-value" data-testid="hall-offer-price">@PriceText()</span>
             </div>
+            @if (_offer.Conditions is { Count: > 0 } conditions)
+            {
+                <div class="hos-fact">
+                    <span class="hos-label">@Admin["HallOffer.Conditions"]</span>
+                    <span class="hos-value" data-testid="hall-offer-conditions">@string.Join(" · ", conditions)</span>
+                </div>
+            }
 
             <p class="hos-note">@Admin["HallOffer.Note"]</p>
 

@@ -11906,4 +11906,7 @@
   <data name="HallOffer.WindowTaken" xml:space="preserve">
     <value>Вікно {0} вже зайняте.</value>
   </data>
+  <data name="HallOffer.Conditions" xml:space="preserve">
+    <value>Умови</value>
+  </data>
 </root>

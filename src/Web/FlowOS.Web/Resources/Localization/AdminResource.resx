@@ -11906,4 +11906,7 @@
   <data name="HallOffer.WindowTaken" xml:space="preserve">
     <value>The window on {0} is already taken.</value>
   </data>
+  <data name="HallOffer.Conditions" xml:space="preserve">
+    <value>Conditions</value>
+  </data>
 </root>

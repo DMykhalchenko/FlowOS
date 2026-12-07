@@ -291,7 +291,7 @@ public sealed class ActionItemsClientTests
 
         Assert.Equal("Світлий зал · offer", row.Title);
         Assert.Equal("Tue, Thu 19:00", row.WhenText);
-        Assert.False(row.IsControl);
+        Assert.True(row.IsControl, "since layer 7 the row opens HallOfferSheet");
     }
 
     // #11704 — a practitioner's own row: a person who booked by the actor route is no studio's client, so the row names them from their profile. A space's row does not read profiles.

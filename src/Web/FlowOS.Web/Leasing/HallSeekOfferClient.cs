@@ -16,7 +16,7 @@ namespace FlowOS.Web.Leasing;
 // What the teacher reads of a host's offer (D52-X63b, #12320, board HallOfferSheet): the hall by name, the space and its place, the window on the host's own clock and its price.
 public sealed record HallOfferDto(
     Guid OfferId, string HallName, string SpaceName, string? Place, HallSeekDays Days, TimeOnly Start, HallSeekDuration Duration,
-    bool Weekly, DateOnly Until, int Seats, long PriceKopecks);
+    bool Weekly, DateOnly Until, int Seats, long PriceKopecks, IReadOnlyList<string>? Conditions = null);
 
 // «Забронювати» / «Відхилити» of the teacher's side of one offer. ADR-0014: each operation resolves its handlers from a fresh child scope.
 public interface IHallSeekOfferClient
@@ -30,8 +30,11 @@ public interface IHallSeekOfferClient
     Task DeclineAsync(PlatformActorId teacher, Guid offerId, CancellationToken cancellationToken);
 }
 
-public sealed class HallSeekOfferClient(IServiceScopeFactory scopeFactory, TimeProvider clock) : IHallSeekOfferClient
+public sealed class HallSeekOfferClient(IServiceScopeFactory scopeFactory, TimeProvider clock, ILogger<HallSeekOfferClient> logger) : IHallSeekOfferClient
 {
+    // «Умови» of the board: the place's own amenities as the class sheet's strip reads them (the owner's top ones first); a place that declared nothing has no row.
+    private const int ConditionLimit = 3;
+
     public async Task<HallOfferDto?> GetAsync(PlatformActorId teacher, Guid offerId, CancellationToken cancellationToken)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
@@ -48,7 +51,23 @@ public sealed class HallSeekOfferClient(IServiceScopeFactory scopeFactory, TimeP
 
         return new HallOfferDto(
             offer.Id.Value, hall.Name, studio.Name, studio.AddressLocality, offer.Days, offer.StartTime, offer.Duration,
-            offer.UntilDate > offer.FirstDate, offer.UntilDate, hall.Capacity, offer.QuotedKopecks);
+            offer.UntilDate > offer.FirstDate, offer.UntilDate, hall.Capacity, offer.QuotedKopecks, await ConditionsAsync(sp, offer.TenantId, cancellationToken).ConfigureAwait(false));
+    }
+
+    private async Task<IReadOnlyList<string>> ConditionsAsync(IServiceProvider sp, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var conditions = await sp.GetRequiredService<FlowOS.Modules.Platform.Application.Places.GetPlaceConditionsHandler>().HandleAsync(
+                new FlowOS.Modules.Platform.Application.Places.GetPlaceConditionsQuery(tenantId, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName),
+                cancellationToken).ConfigureAwait(false);
+            return [.. conditions.Badges.Take(ConditionLimit).Select(b => b.Name)];
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Reading the place conditions of tenant {TenantId} for a hall offer failed; the row is omitted.", tenantId);
+            return [];
+        }
     }
 
     public async Task<int> BookAsync(PlatformActorId teacher, Guid offerId, CancellationToken cancellationToken)
@@ -94,10 +113,20 @@ public sealed class HallSeekOfferClient(IServiceScopeFactory scopeFactory, TimeP
     }
 
     // The person's own answer closes their row now, not when the outbox gets to the event.
-    private async Task CloseRowAsync(IServiceProvider sp, PlatformActorId teacher, Guid offerId, bool asDone, CancellationToken cancellationToken) =>
-        await sp.GetRequiredService<ResolveActionItemsHandler>().HandleAsync(
-            new ResolveActionItemsCommand(
-                ActionItemType.HallSeekOffer, ActionItemSubjectKind.HallSeekOffer, offerId, clock.GetUtcNow(),
-                RecipientRef: ActionItemRecipient.From(RecipientRef.ForActor(teacher.Value)).Value, AsExpired: !asDone, ClosedBy: ActionItemClosedBy.Person),
-            cancellationToken).ConfigureAwait(false);
+    // The answer is already committed here: a failure to close the row is logged and left to the outbox handler, which closes it anyway — it must not read as an answer that was not saved.
+    private async Task CloseRowAsync(IServiceProvider sp, PlatformActorId teacher, Guid offerId, bool asDone, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await sp.GetRequiredService<ResolveActionItemsHandler>().HandleAsync(
+                new ResolveActionItemsCommand(
+                    ActionItemType.HallSeekOffer, ActionItemSubjectKind.HallSeekOffer, offerId, clock.GetUtcNow(),
+                    RecipientRef: ActionItemRecipient.From(RecipientRef.ForActor(teacher.Value)).Value, AsExpired: !asDone, ClosedBy: ActionItemClosedBy.Person),
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Closing the row of the hall offer {Offer} after its answer failed; the outbox closes it.", offerId);
+        }
+    }
 }
