@@ -1517,6 +1517,15 @@ TraceId: {TraceId}</value>
   <data name="Notifications.Type.SubscriptionCardMissing" xml:space="preserve">
     <value>There is no card for Pro</value>
   </data>
+  <data name="Email.platform.subscription.ended_without_card.Subject" xml:space="preserve">
+    <value>Pro has ended</value>
+  </data>
+  <data name="Email.platform.subscription.ended_without_card.Body" xml:space="preserve">
+    <value>Your paid FlowOS Pro period has ended and there was no card for the next charge. Your data is kept. You can get Pro back at any time in settings.</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionEndedWithoutCard" xml:space="preserve">
+    <value>Pro has ended</value>
+  </data>
   <data name="Email.platform.subscription.trial_expired.Subject" xml:space="preserve">
     <value>Your trial ended</value>
   </data>

@@ -152,6 +152,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [SubscriptionNotificationTemplateKeys.Suspended] = "Notifications.Type.SubscriptionSuspended",
             [SubscriptionNotificationTemplateKeys.TrialExpired] = "Notifications.Type.SubscriptionTrialExpired",
             [SubscriptionNotificationTemplateKeys.CardMissing] = "Notifications.Type.SubscriptionCardMissing",
+            [SubscriptionNotificationTemplateKeys.EndedWithoutCard] = "Notifications.Type.SubscriptionEndedWithoutCard",
             [SubscriptionNotificationTemplateKeys.DiscountExpired] = "Notifications.Type.SubscriptionDiscountExpired",
 
             // #5985/DEC-140 — the operator lifecycle actions' own notices, registered for the same reason.

@@ -20,6 +20,9 @@ public static class SubscriptionNotificationTemplateKeys
     // #12093 / DEC-429 — the card on record can no longer be charged and Pro ends in three days. One reminder per end date.
     public const string CardMissing = "platform.subscription.card_missing";
 
+    // #12093 — the paid period ended and there was no card to charge. Its own words (owner 07.12): TrialExpired speaks of a trial.
+    public const string EndedWithoutCard = "platform.subscription.ended_without_card";
+
     // A period-limited discount ran out — the next charge resolves at the full list price.
     public const string DiscountExpired = "platform.subscription.discount_expired";
 

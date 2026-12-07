@@ -10,8 +10,8 @@ using Microsoft.Extensions.Logging;
 namespace FlowOS.Web.Billing;
 
 /// <summary>
-/// #12093 / DEC-429 — a paid period ended because the card could no longer be charged. The owner's ruling of 03.12: the notice is the one a
-/// trial without a card gets today, so this sends that template.
+/// #12093 / DEC-429 — a paid period ended because the card could no longer be charged. Sent like the lapsed trial's notice (ruling 03.12),
+/// in its own words (owner 07.12): this period was paid, not a trial.
 /// </summary>
 public sealed class SubscriptionEndedWithoutCardNotificationHandler : SubscriptionSubjectNotificationHandler
 {
@@ -25,7 +25,7 @@ public sealed class SubscriptionEndedWithoutCardNotificationHandler : Subscripti
 
     public override string EventType => typeof(SubscriptionEndedWithoutCard).FullName!;
 
-    protected override string TemplateKey => SubscriptionNotificationTemplateKeys.TrialExpired;
+    protected override string TemplateKey => SubscriptionNotificationTemplateKeys.EndedWithoutCard;
 
     public override async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {

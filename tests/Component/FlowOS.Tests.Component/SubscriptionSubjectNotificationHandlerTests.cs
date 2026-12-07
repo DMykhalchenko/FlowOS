@@ -389,9 +389,9 @@ public sealed class SubscriptionSubjectNotificationHandlerTests
         Assert.All(attempted, a => Assert.Equal($"actor:{actorId.Value}", a.RecipientRef));
     }
 
-    // #12093 / DEC-429 — a paid period that ended for lack of a card sends the lapsed trial's notice (the ruling of 03.12).
+    // #12093 / DEC-429 — a paid period that ended for lack of a card has its own notice (owner 07.12): the lapsed trial's one speaks of a trial.
     [Fact]
-    public async Task EndedWithoutCard_SendsTheLapsedTrialsNotice()
+    public async Task EndedWithoutCard_SendsItsOwnNotice()
     {
         var tenantId = TenantId.New();
         var actorId = PlatformActorId.New();
@@ -413,6 +413,6 @@ public sealed class SubscriptionSubjectNotificationHandlerTests
 
         Assert.Equal(typeof(SubscriptionEndedWithoutCard).FullName, handler.EventType);
         Assert.Equal(3, attempted.Count);
-        Assert.All(attempted, a => Assert.Equal(SubscriptionNotificationTemplateKeys.TrialExpired, a.TemplateKey));
+        Assert.All(attempted, a => Assert.Equal(SubscriptionNotificationTemplateKeys.EndedWithoutCard, a.TemplateKey));
     }
 }

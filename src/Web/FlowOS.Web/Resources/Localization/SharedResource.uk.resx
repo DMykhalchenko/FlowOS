@@ -1509,6 +1509,15 @@ TraceId: {TraceId}</value>
   <data name="Notifications.Type.SubscriptionCardMissing" xml:space="preserve">
     <value>Картки для Pro немає</value>
   </data>
+  <data name="Email.platform.subscription.ended_without_card.Subject" xml:space="preserve">
+    <value>Pro завершився</value>
+  </data>
+  <data name="Email.platform.subscription.ended_without_card.Body" xml:space="preserve">
+    <value>Оплачений період FlowOS Pro завершився, а картки для наступного списання немає. Ваші дані збережено. Повернути Pro можна будь-коли в налаштуваннях.</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionEndedWithoutCard" xml:space="preserve">
+    <value>Pro завершився</value>
+  </data>
   <data name="Email.platform.subscription.trial_expired.Subject" xml:space="preserve">
     <value>Ваш пробний період завершився</value>
   </data>
