@@ -96,6 +96,10 @@ public sealed class LeaderInviteClient : ILeaderInviteClient
 
     public LeaderInviteClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
+    // The row shows the name a person reads («Інь-йога»), not the catalogue key; a key the catalogue does not know stays as it is.
+    private static string Label(IServiceProvider services, string discipline) =>
+        FlowOS.Web.Localization.DisciplineDisplayName.Resolve(discipline, services.GetRequiredService<FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader>().GetAll());
+
     public async Task<IReadOnlyList<TeacherInviteRow>> SearchAsync(TenantId tenantId, string? query, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -129,7 +133,7 @@ public sealed class LeaderInviteClient : ILeaderInviteClient
                 return new TeacherInviteRow(
                     f.ProfileId, f.ActorId, f.DisplayName,
                     faces.GetValueOrDefault(f.ActorId),
-                    [.. f.Disciplines.Select(d => d.Name)],
+                    [.. f.Disciplines.Select(d => Label(services, d.Name))],
                     f.City,
                     LeaderInviteRules.StateOf(c?.Status),
                     c?.Id.Value);
@@ -163,7 +167,7 @@ public sealed class LeaderInviteClient : ILeaderInviteClient
                     var p = byActor[c.PractitionerActorId.Value];
                     return new TeacherInviteRow(
                         p.Id, p.ActorId, p.DisplayName, faces.GetValueOrDefault(p.ActorId),
-                        [.. p.Disciplines.Select(d => d.Name)], p.Location, TeacherInviteState.Pending, c.Id.Value, c.InvitedAt);
+                        [.. p.Disciplines.Select(d => Label(services, d.Name))], p.Location, TeacherInviteState.Pending, c.Id.Value, c.InvitedAt);
                 })
                 .OrderBy(r => r.DisplayName, StringComparer.CurrentCultureIgnoreCase),
         ];
@@ -195,7 +199,7 @@ public sealed class LeaderInviteClient : ILeaderInviteClient
                     var p = byActor[c.PractitionerActorId.Value];
                     return new TeacherInviteRow(
                         p.Id, p.ActorId, p.DisplayName, faces.GetValueOrDefault(p.ActorId),
-                        [.. p.Disciplines.Select(d => d.Name)], p.Location, TeacherInviteState.Pending, c.Id.Value, c.InvitedAt, p.Slug);
+                        [.. p.Disciplines.Select(d => Label(services, d.Name))], p.Location, TeacherInviteState.Pending, c.Id.Value, c.InvitedAt, p.Slug);
                 })
                 .OrderBy(r => r.InvitedAtUtc),
         ];
@@ -254,7 +258,7 @@ public sealed class LeaderInviteClient : ILeaderInviteClient
                     standing.TryGetValue(a.Value, out var c);
                     return new TeacherInviteRow(
                         p.Id, p.ActorId, p.DisplayName, faces.GetValueOrDefault(p.ActorId),
-                        [.. p.Disciplines.Select(d => d.Name)], p.Location, LeaderInviteRules.StateOf(c?.Status), c?.Id.Value, Slug: p.Slug);
+                        [.. p.Disciplines.Select(d => Label(services, d.Name))], p.Location, LeaderInviteRules.StateOf(c?.Status), c?.Id.Value, Slug: p.Slug);
                 }),
         ];
     }

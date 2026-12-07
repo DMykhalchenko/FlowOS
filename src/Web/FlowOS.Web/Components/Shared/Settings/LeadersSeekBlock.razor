@@ -14,6 +14,7 @@
 @using FlowOS.Web.Relationships
 @using FlowOS.Web.Scheduling
 @inject ISpaceTeacherSeekClient Seek
+@inject FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader Taxonomy
 @inject ILeaderInviteClient Invites
 @inject IReleaseFlagGate ReleaseGate
 @inject StudioTime StudioTime
@@ -28,7 +29,7 @@
     var responders = _responders.GetValueOrDefault(row.Id.Value) ?? [];
     <section class="lsk" data-testid="leaders-seek" aria-label="@Admin["TeacherSeek.Title"]">
         <h3 class="lsk-eyebrow"><span>@Admin["TeacherSeek.Title"]</span><span class="lsk-until">@string.Format(Admin["TeacherSeek.Until"].Value, StudioTime.ToDisplay(row.ExpiresAtUtc).ToString("d MMMM", System.Globalization.CultureInfo.CurrentCulture))</span></h3>
-        <p class="lsk-what">@row.Discipline · @Admin[$"TeacherSeek.Format.{row.Format}"].Value.ToLower(System.Globalization.CultureInfo.CurrentCulture)</p>
+        <p class="lsk-what">@Label(row.Discipline) · @Admin[$"TeacherSeek.Format.{row.Format}"].Value.ToLower(System.Globalization.CultureInfo.CurrentCulture)</p>
         <p class="lsk-terms">@Terms(row)</p>
 
         <h3 class="lsk-eyebrow lsk-eyebrow--sub" data-testid="leaders-seek-responded">@string.Format(Admin["TeacherSeek.Responded"].Value, responders.Count)</h3>
@@ -93,11 +94,13 @@
 
 @if (_editing is { } editing && _actor is { } actor && Tenant is { } tenant)
 {
-    <SeekTeacherSheet Discipline="@editing.Discipline" DisciplineLabel="@editing.Discipline" Actor="actor" Space="tenant" Existing="editing"
+    <SeekTeacherSheet Discipline="@editing.Discipline" DisciplineLabel="@Label(editing.Discipline)" Actor="actor" Space="tenant" Existing="editing"
                       OnClose="CloseEditor" OnPublished="EditedAsync" />
 }
 
 @code {
+    private string Label(string discipline) => FlowOS.Web.Localization.DisciplineDisplayName.Resolve(discipline, Taxonomy.GetAll());
+
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     [Parameter] public TenantId? Tenant { get; set; }
