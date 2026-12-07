@@ -12,6 +12,8 @@ public interface IHallSeekClient
 {
     Task<HallSeekRequestDto?> GetOwnAsync(PlatformActorId teacher, CancellationToken cancellationToken);
 
+    Task<HallSeekRequestDto?> GetLatestAsync(PlatformActorId teacher, CancellationToken cancellationToken);
+
     Task PublishAsync(PublishHallSeekRequestCommand command, CancellationToken cancellationToken);
 
     Task WithdrawAsync(PlatformActorId teacher, CancellationToken cancellationToken);
@@ -30,6 +32,13 @@ public sealed class HallSeekClient : IHallSeekClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<GetOwnHallSeekRequestHandler>()
             .HandleAsync(new GetOwnHallSeekRequestQuery(teacher), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<HallSeekRequestDto?> GetLatestAsync(PlatformActorId teacher, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GetOwnHallSeekRequestHandler>()
+            .LatestAsync(new GetOwnHallSeekRequestQuery(teacher), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task PublishAsync(PublishHallSeekRequestCommand command, CancellationToken cancellationToken)

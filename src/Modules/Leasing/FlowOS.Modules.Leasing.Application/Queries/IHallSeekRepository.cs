@@ -15,6 +15,9 @@ public interface IHallSeekRepository
     // other half. A request past its expiry that the sweep has not reached yet still counts as open here.
     Task<HallSeekRequest?> FindOpenAsync(PlatformActorId teacher, CancellationToken cancellationToken);
 
+    // The teacher's most recently published request in any status, not tracked — the form of a new one starts from it (D52-X63t).
+    Task<HallSeekRequest?> FindLatestAsync(PlatformActorId teacher, CancellationToken cancellationToken);
+
     Task AddAsync(HallSeekRequest request, CancellationToken cancellationToken);
 
     // The expiry sweep: Open requests whose expiry has passed, oldest first, bounded. Tracked — the sweep mutates them.

@@ -100,6 +100,19 @@ public sealed class SeekHallSheetTests : FlowOSTestContext
     }
 
     [Fact]
+    public void WithoutAnOpenRequest_TheFormStartsFromTheLastOne()
+    {
+        _client.GetLatestAsync(Teacher, Arg.Any<CancellationToken>()).Returns(Open());
+
+        var cut = Render(null);
+
+        Assert.Equal("7", cut.Find("[name='hall-seek-people']").GetAttribute("value"));
+        Assert.Equal("400", cut.Find("[name='hall-seek-price']").GetAttribute("value"));
+        Assert.Equal("true", cut.Find("[name='hall-seek-day-Tuesday']").GetAttribute("aria-pressed"));
+        Assert.Equal("true", cut.Find("[name='hall-seek-need-comfort.shower']").GetAttribute("aria-pressed"));
+    }
+
+    [Fact]
     public async Task Renew_ExtendsTheOpenRequest()
     {
         var cut = Render(Open());
