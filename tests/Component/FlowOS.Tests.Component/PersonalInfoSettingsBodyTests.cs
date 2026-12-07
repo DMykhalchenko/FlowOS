@@ -231,6 +231,7 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
     [InlineData("м. київ", "Київ")]
     [InlineData("Kyiv, Україна", "Київ")]
     [InlineData("Старе Село", "Старе Село")]
+    [InlineData("Київ, Бориспільський район", "Київ, Бориспільський район")]
     public void ChangingCity_StoresTheCatalogueName_WhenTheCatalogueKnowsIt(string typed, string stored)
     {
         var spyPractitioner = new SpyPractitionerClient

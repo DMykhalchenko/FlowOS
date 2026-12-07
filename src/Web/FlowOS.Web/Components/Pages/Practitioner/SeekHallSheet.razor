@@ -168,6 +168,8 @@
         try
         {
             _open = await Client.GetOwnAsync(Teacher, CancellationToken.None);
+            if (_open is null && await Client.GetLatestAsync(Teacher, CancellationToken.None) is { } last)
+                Prefill(last);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -249,23 +251,25 @@
         var old = _open;
         await Client.WithdrawAsync(Teacher, CancellationToken.None);
         if (old is not null)
-        {
-            _days = old.When.Days;
-            if (old.When.Time is { } time)
-                _time = $"2000-01-03T{time.ToString("HH:mm", CultureInfo.InvariantCulture)}";
-            _duration = old.Duration;
-            _arrangement = old.Arrangement;
-            _city = old.Place.CitySlug;
-            _district = old.Place.DistrictSlug;
-            _price = old.MaxHourPriceKopecks is { } kopecks ? (kopecks / 100).ToString(CultureInfo.InvariantCulture) : string.Empty;
-            _people = old.People.ToString(CultureInfo.InvariantCulture);
-            _needs.Clear();
-            foreach (var need in old.Needs)
-                _needs.Add(need);
-        }
-
+            Prefill(old);
         _open = null;
     });
+
+    private void Prefill(HallSeekRequestDto old)
+    {
+        _days = old.When.Days;
+        if (old.When.Time is { } time)
+            _time = $"2000-01-03T{time.ToString("HH:mm", CultureInfo.InvariantCulture)}";
+        _duration = old.Duration;
+        _arrangement = old.Arrangement;
+        _city = old.Place.CitySlug;
+        _district = old.Place.DistrictSlug;
+        _price = old.MaxHourPriceKopecks is { } kopecks ? (kopecks / 100).ToString(CultureInfo.InvariantCulture) : string.Empty;
+        _people = old.People.ToString(CultureInfo.InvariantCulture);
+        _needs.Clear();
+        foreach (var need in old.Needs)
+            _needs.Add(need);
+    }
 
     private async Task RunAsync(Func<Task> act)
     {

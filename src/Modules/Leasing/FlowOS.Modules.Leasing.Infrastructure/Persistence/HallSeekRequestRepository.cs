@@ -28,6 +28,10 @@ public sealed class HallSeekRequestRepository : IHallSeekRepository
     public Task<HallSeekRequest?> FindOpenAsync(PlatformActorId teacher, CancellationToken cancellationToken)
         => _db.HallSeekRequests.FirstOrDefaultAsync(r => r.TeacherActorId == teacher && r.Status == HallSeekStatus.Open, cancellationToken);
 
+    public Task<HallSeekRequest?> FindLatestAsync(PlatformActorId teacher, CancellationToken cancellationToken)
+        => _db.HallSeekRequests.AsNoTracking().Where(r => r.TeacherActorId == teacher)
+            .OrderByDescending(r => r.PublishedAtUtc).FirstOrDefaultAsync(cancellationToken);
+
     public Task<bool> HasRequestSinceAsync(PlatformActorId teacher, DateTimeOffset since, CancellationToken cancellationToken)
         => _db.HallSeekRequests.AnyAsync(r => r.TeacherActorId == teacher && (r.Status == HallSeekStatus.Open || r.PublishedAtUtc >= since), cancellationToken);
 
