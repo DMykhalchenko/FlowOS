@@ -646,6 +646,8 @@
                             {
                                 <span class="ev-bfact-sub">@Localizer["Detail.Booked.PowerGenerator"]</span>
                             }
+                            @* #12325: the data is a third party's, and the screen says whose. *@
+                            <a class="ev-power-source" href="@FlowOS.Modules.Integrations.Application.PowerSchedule.PowerScheduleSource.Url" target="_blank" rel="noopener noreferrer">@Localizer["PowerOutage.Source"]</a>
                         </span>
                     </div>
                 }

@@ -8422,7 +8422,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     // #10379 (board BookedSheetPower, DEC-409) — the booked class says the planned outage as information, and the generator only when the premises declared one.
     [Fact]
-    public void BookedClass_WithAnOutage_ShowsTheWindowAndTheGenerator_AndNoKey()
+    public void BookedClass_WithAnOutage_ShowsTheWindowTheGeneratorAndTheSource_AndNoKey()
     {
         var start = Upcoming;
         var cut = RenderBooked(new EventDetailViewModel(Guid.NewGuid(), "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія", null, 8, 4, "BookingOpen", null, null,
@@ -8431,7 +8431,13 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var row = cut.Find("[data-testid='ev-power']");
         Assert.Contains("18:00–22:00", row.TextContent);
         Assert.Contains("generator", row.TextContent, StringComparison.OrdinalIgnoreCase);
-        Assert.Empty(row.QuerySelectorAll("button, a"));
+        Assert.Empty(row.QuerySelectorAll("button"));
+        // #12325 (board BookedSheetPower): the one link is the source of the data.
+        var source = Assert.Single(row.QuerySelectorAll("a"));
+        Assert.Equal("https://github.com/uapowerguardkit/outage-data-ua", source.GetAttribute("href"));
+        Assert.Equal("_blank", source.GetAttribute("target"));
+        Assert.Equal("noopener noreferrer", source.GetAttribute("rel"));
+        Assert.Contains("outage-data-ua", source.TextContent);
     }
 
     [Fact]
