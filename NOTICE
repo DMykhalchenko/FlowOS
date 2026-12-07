@@ -57,3 +57,17 @@ Vendored (not loaded from a CDN) so the app's script-src CSP directive can stay
 imagery, served through our own /geo/tile proxy so img-src also stays 'self'
 (ADR-0011 §3, MediaCspImgSrcGuardTests) — see src/Web/FlowOS.Web/Geo/OsmTileProvider.cs.
 © OpenStreetMap contributors, https://www.openstreetmap.org/copyright.
+
+--------------------------------------------------------------------------------
+THIRD-PARTY OPEN DATA
+
+The power-outage information line shows planned outage schedules read at run time
+from the open data set outage-data-ua, licensed under the MIT License. A recorded
+sample of the data is kept as a test fixture.
+
+  outage-data-ua   Copyright (c) 2025 Alexander Tartmin
+      https://github.com/uapowerguardkit/outage-data-ua
+      -> https://github.com/uapowerguardkit/outage-data-ua/blob/main/LICENSE
+
+The data is republished from public sources "as is", with no guarantee of accuracy,
+completeness or timeliness.

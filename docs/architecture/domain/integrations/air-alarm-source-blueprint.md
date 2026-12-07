@@ -163,6 +163,12 @@ A space may see the planned outage window for its address next to the class: «�
 - **Before any code (first slice, no code):** measure which regions are covered (Kyiv city and oblast first), how fresh `lastUpdated` stays over three days, and whether the schema changed between commits. Record it here; a region without data is not built for. **Measured 2026-11-14, see below.**
 - Behind its own default-off flag (working name `Release.Integrations.PowerSchedule`).
 
+### The source since 2026-12-07: `uapowerguardkit/outage-data-ua` (#12325)
+
+The repository measured below, `Baskerville42/outage-data-ua`, answered 404 on 2026-12-07 and prod could not fetch any region. The owner chose `https://github.com/uapowerguardkit/outage-data-ua` the same day, with the source named on screen («Дані: outage-data-ua», a link) and in `NOTICE`.
+
+Measured on 2026-12-07 ~16:10 (Kyiv), branch `main`, `data/*.json`: the four files `kyiv`, `kyiv-region`, `dnipro`, `odesa` answer 200 with `meta.schemaVersion` 1.0.0, today's key in `fact.data`, `lastUpdateStatus` `parsed`; `fact.update` was at most 17 hours old; cell values seen: `yes`, `no`, `first`, `second`. Queues with data today (`fact.data`) against names listed (`preset.sch_names`): Kyiv 60 of 120, Dnipro 18 of 48 (in both only the `.1` sub-queues), Kyiv oblast and Odesa 12 of 12. The premises setting offers only queues with data, so a Kyiv or Dnipro address of a `.2` queue cannot be chosen and has no line. `LICENSE` is MIT. One reading: freshness over days and schema stability were **not** measured for this repository.
+
 ### Measurement of `outage-data-ua` (#10379, layer 1 — no code)
 
 Measured on 2026-11-14 ~15:00 (Kyiv) against `Baskerville42/outage-data-ua`, branch `main`, `data/*.json`, files read at the commit of `pushed_at` 2026-11-14T13:43Z. History window: commits touching `data/kyiv.json` from 2026-11-11T15:00Z to 2026-11-14T13:43Z. One host, one afternoon, one data set — the figures are a first reading, not a promise.
