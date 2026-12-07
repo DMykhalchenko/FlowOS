@@ -25,6 +25,11 @@ public sealed class PowerSchedulePollerTests
 
     private static HttpResponseMessage Ok(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body) };
 
+    // #12325: the source is the owner's choice and NOTICE names it; a change of address is a change of both.
+    [Fact]
+    public void TheDefaultSource_IsTheRepositoryTheOwnerChose() =>
+        Assert.Equal("https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/main/data/", new OutageDataUaOptions().BaseAddress);
+
     [Fact]
     public async Task WithTheFlagOff_NothingIsFetched()
     {
