@@ -21,6 +21,8 @@ public enum TelegramBookingOutcome
     Cancelled,
     // DEC-274 item 2 (#7474): cancelled after the window — allowed, the payment is kept.
     CancelledWithoutRefund,
+    // D52-X70 (#12332): the payment is kept because the booking was moved after the deadline — the reply names that, not the window.
+    CancelledMovedLate,
     ClassFull,
     AlreadyBooked,
     // Left once the class has begun: there is no seat to release.

@@ -60,6 +60,7 @@ public static class TelegramTemplateKeys
     public const string BookingCancelled = "telegram.booking.cancelled";
     public const string BookingCancellationClosed = "telegram.booking.cancellation_closed";
     public const string BookingCancelledWithoutRefund = "telegram.booking.cancelled_without_refund";
+    public const string BookingCancelledMovedLate = "telegram.booking.cancelled_moved_late";
     // #2559 — a seat freed by a cancellation is offered to the queue. The person is TOLD, because a
     // promotion nobody hears about leaves the seat empty anyway, which is the defect being fixed.
     public const string WaitlistPromoted = "telegram.waitlist.promoted";

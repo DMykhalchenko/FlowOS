@@ -260,6 +260,12 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Ваш запис скасовано. Вікно скасування минуло, тому оплата не повертається.",
             ["uk-UA"] = "Ваш запис скасовано. Вікно скасування минуло, тому оплата не повертається.",
         },
+        [TelegramTemplateKeys.BookingCancelledMovedLate] = new()
+        {
+            ["en"] = "Your booking has been cancelled. No refund: the booking was moved after the deadline.",
+            ["uk"] = "Ваш запис скасовано. Без повернення: запис перенесено після терміну.",
+            ["uk-UA"] = "Ваш запис скасовано. Без повернення: запис перенесено після терміну.",
+        },
         [TelegramTemplateKeys.BookingUpcomingList] = new()
         {
             ["en"] = "Your upcoming bookings:",
