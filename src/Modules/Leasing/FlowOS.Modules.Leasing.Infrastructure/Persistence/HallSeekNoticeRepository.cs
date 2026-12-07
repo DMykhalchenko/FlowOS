@@ -35,6 +35,11 @@ public sealed class HallSeekNoticeRepository : IHallSeekNoticeRepository
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: UniqueViolation } pg && pg.ConstraintName == RequestUniqueIndex)
         {
+            // The lost insert stays tracked, and the match service tells several teachers on this scope: left in place it would be
+            // retried (and refused) by every later save, so nobody after it would be told. Drop the notice and its outbox rows.
+            foreach (var added in _db.ChangeTracker.Entries().Where(e => e.State == EntityState.Added).ToList())
+                added.State = EntityState.Detached;
+
             return false;
         }
     }

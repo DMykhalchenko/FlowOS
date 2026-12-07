@@ -37,6 +37,9 @@ internal sealed class HallSeekMatchService(IServiceProvider services)
         var tell = services.GetRequiredService<TellHallSeekHallAvailableHandler>();
         var instructors = services.GetRequiredService<IStudioInstructorRepository>();
 
+        var ownTeachers = (await instructors.GetByLinkedActorIdsAsync([.. requests.Select(r => r.TeacherActorId).Distinct()], cancellationToken).ConfigureAwait(false))
+            .Where(i => i.TenantId == tenant && i.LinkedActorId is not null).Select(i => i.LinkedActorId!.Value).ToHashSet();
+
         var told = 0;
         foreach (var request in requests)
         {
@@ -46,8 +49,7 @@ internal sealed class HallSeekMatchService(IServiceProvider services)
             if (window is { } freed && !HallSeekWindowFit.Holds(request.When, request.Duration, freed.Start, freed.End, now, space.Zone))
                 continue;
 
-            var teaches = await instructors.GetByLinkedActorIdsAsync([request.TeacherActorId], cancellationToken).ConfigureAwait(false);
-            if (teaches.Any(i => i.TenantId == tenant))
+            if (ownTeachers.Contains(request.TeacherActorId))
                 continue;
 
             if (await tell.HandleAsync(new TellHallSeekHallAvailableCommand(HallSeekRequestId.From(request.Id), hallId, trigger, eventAtUtc), cancellationToken).ConfigureAwait(false))
