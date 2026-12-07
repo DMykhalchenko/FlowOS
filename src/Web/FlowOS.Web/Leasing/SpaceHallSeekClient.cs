@@ -144,9 +144,9 @@ public sealed class SpaceHallSeekClient : ISpaceHallSeekClient
     }
 
     // The host's space as the offer reads it: the catalogue city of its address, its zone, and its halls for rent with the terms that price them.
-    private sealed record Space(string CitySlug, string ZoneId, TimeZoneInfo Zone, IReadOnlyList<SeekHall> Halls);
+    internal sealed record Space(string CitySlug, string ZoneId, TimeZoneInfo Zone, IReadOnlyList<SeekHall> Halls);
 
-    private static async Task<Space?> ResolveSpaceAsync(IServiceProvider services, TenantId tenant, CancellationToken cancellationToken)
+    internal static async Task<Space?> ResolveSpaceAsync(IServiceProvider services, TenantId tenant, CancellationToken cancellationToken)
     {
         var studio = await services.GetRequiredService<ITenantRepository>().FindAsync(tenant, cancellationToken).ConfigureAwait(false);
         if (studio is null || !services.GetRequiredService<ICityReference>().TryResolveLocality(studio.AddressLocality, out var city))

@@ -1011,6 +1011,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.TeacherSeekExpiredActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.SeekMatchNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.HallSeekHallAvailableNotificationHandler>();
+builder.Services.AddScoped<FlowOS.Web.Leasing.HallSeekMatchService>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.HallSeekOnHallOpenedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.HallSeekOnRentalCancelledHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.HallSeekOfferMadeNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.SeekMatchBookedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ContactOfferMadeActionItemHandler>();
