@@ -265,6 +265,10 @@ public interface IEventDetailClient
     Task<bool> IsMyBookingActorKeyedAsync(Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken)
         => Task.FromResult(false);
 
+    // D52-X70 (#12332) — whether the viewer's own booking of this class was moved by them after the cancellation deadline: cancelling it returns nothing. A default for doubles.
+    Task<bool> IsMyBookingMovedLateAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+        => Task.FromResult(false);
+
     // #7377 / DEC-233 item 4 — how the viewer attends their own booking of a hybrid class, or null when they hold none. Defaults so a client that knows
     // nothing of the choice — and every existing test double — draws no control.
     Task<AttendanceMode?> GetMyAttendanceModeAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
@@ -1177,6 +1181,18 @@ public sealed class EventDetailClient : IEventDetailClient
 
         // #11737 — a class in a rented hall carries the hall's tenant and is booked as the person's own actor (#7480), so the tenant does not say how the booking is keyed.
         return (await FindMyBookingAsync(sp, detail, slotId, actor, cancellationToken).ConfigureAwait(false))?.Id.Value;
+    }
+
+    public async Task<bool> IsMyBookingMovedLateAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken)
+            .ConfigureAwait(false);
+        return detail is not null
+            && await FindMyBookingAsync(sp, detail, slotId, actor, cancellationToken).ConfigureAwait(false) is { MovedAfterCancellationDeadline: true };
     }
 
     public async Task<bool> IsMyBookingActorKeyedAsync(Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken)

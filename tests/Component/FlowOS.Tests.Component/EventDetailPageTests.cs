@@ -48,6 +48,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // past class — the fixture encoded the defect it should have caught. Relative, so it cannot silently
     // drift into the past the way a fixed date does. No test asserts on the rendered date.
     private static readonly DateTimeOffset Upcoming = DateTimeOffset.UtcNow.AddDays(7);
+    private bool _myBookingMovedLate;
 
     // A class that has long begun: the booked sheet's head and facts (#8301) are for a class ahead, so the student's own row is still drawn here.
     private static readonly DateTimeOffset StartedClass = new(2020, 1, 1, 10, 0, 0, TimeSpan.Zero);
@@ -67,6 +68,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<IEventDetailClient>(_ => _fake = new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial, hasCalendarConflict, trialIsDiscounted)
         {
             LeaderOffer = leaderOffer,
+            BookingMovedLate = () => _myBookingMovedLate,
             MyQueueEntry = myQueueEntry,
             MyOffer = myOffer,
             LeaveQueueThrows = leaveQueueThrows,
@@ -5929,6 +5931,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) =>
             Task.FromResult(Registered && BookingIdAfterRegister is { } booked ? booked : _myBooking);
         public Func<bool> BookingByActor { get; set; } = () => false;
+        public Func<bool> BookingMovedLate { get; set; } = () => false;
+        public Task<bool> IsMyBookingMovedLateAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(BookingMovedLate());
         public Task<bool> IsMyBookingActorKeyedAsync(Guid bookingId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(BookingByActor());
         public Task<FlowOS.Web.Booking.TrialEligibility> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) =>
             _model?.TenantId is null
@@ -7220,6 +7224,74 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Back"));
         Assert.Contains(cut.FindAll(".ev-step-hint"), h => h.TextContent.Contains("the payment moves with the booking"));   // the hint is said on the first step of the move
         Assert.Empty(cut.FindAll("button.ev-row-link"));
+    }
+
+    // D52-X70 (#12332, boards BookedSheetMovedLate, EventMoveOwnLate): a booking the student moved after the deadline returns nothing, though the new class is a week ahead.
+    [Fact]
+    public async Task ABookingMovedAfterTheDeadline_SaysNoRefund_OnTheSheetAndOnTheMoveStep()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000,
+            CancellationWindow: TimeSpan.FromHours(4)), myBooking: Guid.NewGuid());
+        _myBookingMovedLate = true;
+        UseTransfer([]);
+
+        var cut = RenderAsStudent(id);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Cancel without a refund"));
+        var row = cut.Find("[data-testid='ev-booked-cancel']").TextContent;
+        Assert.Contains("No refund: the booking was moved after the deadline", row);
+        Assert.DoesNotContain("free until", row);
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Reschedule").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains("after a move too", cut.Find("[data-testid='ev-move-late']").TextContent));
+    }
+
+    [Theory]
+    [InlineData(4, false)]
+    [InlineData(8 * 24, true)]
+    public async Task TheMoveStep_SaysTheMoneyIsLost_OnlyPastTheDeadline(int windowHours, bool expected)
+    {
+        var id = Guid.NewGuid();
+        // The class is a week ahead, so a window longer than a week has already closed.
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000,
+            CancellationWindow: TimeSpan.FromHours(windowHours)), myBooking: Guid.NewGuid());
+        UseTransfer([]);
+        var cut = RenderAsStudent(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Reschedule"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Reschedule").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-step-hint")));
+        Assert.Equal(expected ? 1 : 0, cut.FindAll("[data-testid='ev-move-late']").Count);
+    }
+
+    [Theory]
+    [InlineData(BookingPaymentMark.Paid, "the payment is not returned")]
+    [InlineData(BookingPaymentMark.Membership, "taken from your membership")]
+    [InlineData(BookingPaymentMark.None, null)]
+    public void TheCancelStepOfABookingMovedLate_NamesNoDeadline(BookingPaymentMark mark, string? expected)
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000,
+            CancellationWindow: TimeSpan.FromHours(4)), myBooking: Guid.NewGuid(),
+            paymentState: new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: false, HasOutstandingDebt: false, Mark: mark));
+        _myBookingMovedLate = true;
+        UseTransfer([]);
+
+        var cut = RenderAsStudentWithIntent(id, EventDetailIntent.Cancel);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-confirm-step]")));
+        var line = cut.Find(".fcs-consequences").TextContent.Trim();
+        Assert.EndsWith("goes to the queue.", line);
+        Assert.DoesNotContain("until", line);
+        if (expected is null)
+            Assert.DoesNotContain("moved", line);
+        else
+            Assert.Contains(expected, line);
     }
 
     // #11737 — a booking made as the actor (a class in a rented hall) has nowhere to move: the sheet keeps cancel and pay and offers no «Reschedule».
