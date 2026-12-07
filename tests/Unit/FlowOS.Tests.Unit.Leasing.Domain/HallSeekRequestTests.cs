@@ -288,4 +288,26 @@ public sealed class HallSeekRequestTests
             typeof(HallSeekRequest).GetProperties(),
             p => p.PropertyType == typeof(TenantId));
     }
+
+    // The teacher booked an offer: the request is answered and the teacher's one open request is free again.
+    [Fact]
+    public void Book_AnswersAnOpenRequest()
+    {
+        var request = Publish();
+
+        request.Book(Now.AddDays(1));
+
+        Assert.Equal(HallSeekStatus.Booked, request.Status);
+        Assert.Equal(Now.AddDays(1), request.ResolvedAtUtc);
+        Assert.False(request.IsOpenAt(Now.AddDays(1)));
+    }
+
+    [Fact]
+    public void Book_IsRefusedOnARequestThatIsNotOpen_OrIsPastItsExpiry()
+    {
+        var withdrawn = Publish();
+        withdrawn.Withdraw(Now.AddDays(1));
+        Refused("hall_seek.not_open", () => withdrawn.Book(Now.AddDays(2)));
+        Refused("hall_seek.not_open", () => Publish().Book(Now.AddDays(31)));
+    }
 }

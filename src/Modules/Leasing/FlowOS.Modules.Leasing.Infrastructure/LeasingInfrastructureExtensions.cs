@@ -50,6 +50,8 @@ public static class LeasingInfrastructureExtensions
         services.AddScoped<ListOpenHallSeekRequestsInCitiesHandler>();
         services.AddScoped<IHallSeekOfferRepository, HallSeekOfferRepository>();
         services.AddScoped<OfferHallToSeekRequestHandler>();
+        services.AddScoped<BookHallSeekOfferHandler>();
+        services.AddScoped<DeclineHallSeekOfferHandler>();
         services.AddScoped<ListHallSeekOffersForHostHandler>();
         services.AddScoped<IEmptinessProbe, HallSeekRequestEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, HallSeekOfferEmptinessProbe>();
