@@ -5,7 +5,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #8254 — the not-booked student's sheet, board Detail: hero with the space chip, serif title with «day · time · hall», the strip of three, the teacher and space rows, conditions, nearby, the cancel line.
+// #8254, D52-X68 (#12260) — the not-booked student's sheet, boards Detail / DeskDetail: the space over the serif title, the date line, then the sections Де · Веде · Ціна · Місця · Скасувати.
 public sealed class EventStudentViewTests : FlowOSTestContext
 {
     private static readonly DateTimeOffset Start = new(2031, 3, 4, 17, 0, 0, TimeSpan.Zero);
@@ -25,7 +25,7 @@ public sealed class EventStudentViewTests : FlowOSTestContext
     }
 
     private AngleSharp.Dom.IElement Draw(
-        string spaceName = "Простір Дихання", int booked = 1, long? price = 35000, bool firstFree = false, bool online = false, string? cover = null,
+        string spaceName = "Простір Дихання", int booked = 1, long? price = 35000, bool firstFree = false, bool online = false, bool payOnSite = false,
         string? profileSlug = "maria", string? address = "вул. Сагайдачного, 12", string? route = "https://maps.example/?q=1",
         IReadOnlyList<string>? conditions = null, string? nearby = null, string? cancelLine = null) =>
         InUk(() =>
@@ -34,7 +34,7 @@ public sealed class EventStudentViewTests : FlowOSTestContext
                 .Add(c => c.Title, "Вечірня віньяса").Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddMinutes(75))
                 .Add(c => c.SpaceName, spaceName).Add(c => c.HallName, "Світлий зал")
                 .Add(c => c.Capacity, 12).Add(c => c.Booked, booked).Add(c => c.PriceKopecks, price)
-                .Add(c => c.FirstFree, firstFree).Add(c => c.IsOnline, online).Add(c => c.CoverImageUrl, cover)
+                .Add(c => c.FirstFree, firstFree).Add(c => c.IsOnline, online).Add(c => c.PayOnSiteOnly, payOnSite)
                 .Add(c => c.TeacherName, "Марія Бондар").Add(c => c.TeacherProfileSlug, profileSlug)
                 .Add(c => c.Address, address).Add(c => c.RouteHref, route)
                 .Add(c => c.Conditions, conditions).Add(c => c.Nearby, nearby).Add(c => c.CancelLine, cancelLine));
@@ -94,95 +94,101 @@ public sealed class EventStudentViewTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheTitle_IsTheClassName_AndTheWhenLineCarriesTimeAndHall()
+    public void TheTitle_IsTheClassName_AndTheWhenLineCarriesTimeOnly()
     {
         var root = Draw();
 
         Assert.Equal("Вечірня віньяса", root.QuerySelector("[data-testid=esv-title]")!.TextContent);
         var when = root.QuerySelector("[data-testid=esv-when]")!.TextContent;
-        Assert.EndsWith("Світлий зал", when);
         Assert.Contains("–", when);
+        Assert.DoesNotContain("Світлий зал", when);
     }
 
     [Fact]
-    public void TheHero_CarriesTheSpaceChip_OnlyWhenThereIsASpace()
+    public void TheSpace_StandsOverTheTitle_OnlyWhenThereIsOne_AndTheSheetHasNoCover()
     {
-        Assert.Contains("Простір Дихання", Draw().QuerySelector("[data-testid=esv-chip]")!.TextContent);
+        var root = Draw();
+        Assert.Contains("Простір Дихання", root.QuerySelector("[data-testid=esv-chip]")!.TextContent);
+        Assert.Empty(root.QuerySelectorAll(".esv-hero, .esv-strip, .esv-dots"));
 
         Assert.Null(Draw(spaceName: string.Empty).QuerySelector("[data-testid=esv-chip]"));
     }
 
     [Fact]
-    public void TheStrip_HasThreeCells_PlacesPriceFormat()
+    public void TheSections_AreWhere_Leads_Price_Seats_InThatOrder()
     {
-        var cells = Draw().QuerySelectorAll(".esv-cell").Select(c => c.TextContent.Trim()).ToList();
+        var heads = Draw(cancelLine: "Без втрат — до 15:00").QuerySelectorAll(".esv-head").Select(h => h.TextContent).ToList();
 
-        Assert.Equal(3, cells.Count);
-        Assert.Contains("11 вільно", cells[0]);
-        Assert.Contains("350", cells[1]);
-        Assert.Contains("у залі", cells[2]);
+        Assert.Equal(["Де", "Веде", "Ціна", "Місця", "Скасувати"], heads);
     }
 
     [Fact]
-    public void AFirstFreeClass_ShowsZeroWithTheThenPrice()
+    public void TheWhereRow_NamesTheSpaceAndHall_AndCarriesAddressConditionsAndNearbyInOneLine()
     {
-        var priceCell = Draw(firstFree: true).QuerySelectorAll(".esv-cell")[1].TextContent;
+        var space = Draw(conditions: ["генератор", "душ"], nearby: "до укриття 3 хв").QuerySelector("[data-testid=esv-space]")!;
 
-        Assert.Contains("0", priceCell);
-        Assert.Contains("перше, далі", priceCell);
-        Assert.Contains("350", priceCell);
-    }
-
-    [Fact]
-    public void AFullClass_SaysThereAreNoPlaces_AndAnOnlineClassSaysOnline()
-    {
-        var cells = Draw(booked: 12, online: true).QuerySelectorAll(".esv-cell").Select(c => c.TextContent.Trim()).ToList();
-
-        Assert.Contains("Місць немає", cells[0]);
-        Assert.Contains("онлайн", cells[2]);
-    }
-
-    [Fact]
-    public void ACoverImage_IsDrawnInTheHero_AndNoCoverDrawsNoImage()
-    {
-        Assert.Equal("/media/cover.jpg", Draw(cover: "/media/cover.jpg").QuerySelector(".esv-hero-img")!.GetAttribute("src"));
-        Assert.Null(Draw().QuerySelector(".esv-hero-img"));
-    }
-
-    [Fact]
-    public void TheTeacherRow_LinksToTheProfile_AndTheSpaceRowCarriesTheAddressAndRoute()
-    {
-        var root = Draw();
-
-        var teacher = root.QuerySelector("[data-testid=esv-teacher]")!;
-        Assert.Equal("/p/maria", teacher.GetAttribute("href"));
-        Assert.Contains("веде заняття", teacher.TextContent);
-
-        var space = root.QuerySelector("[data-testid=esv-space]")!;
-        Assert.Contains("вул. Сагайдачного, 12", space.TextContent);
+        Assert.Contains("Простір Дихання · Світлий зал", space.TextContent);
+        Assert.Equal("вул. Сагайдачного, 12 · генератор, душ · до укриття 3 хв", space.QuerySelector("[data-testid=esv-where-sub]")!.TextContent);
         Assert.Equal("https://maps.example/?q=1", space.QuerySelector("a.esv-route")!.GetAttribute("href"));
+        Assert.Equal("Маршрут", space.QuerySelector("a.esv-route")!.TextContent);
     }
 
     [Fact]
-    public void WithoutAddressOrProfile_NothingDeadIsDrawn()
+    public void AnOnlineClass_SaysOnlineInTheWhereRow()
     {
-        var root = Draw(address: null, route: null, profileSlug: null);
+        var space = Draw(online: true, address: null, route: null).QuerySelector("[data-testid=esv-space]")!;
 
-        Assert.Empty(root.QuerySelectorAll(".esv-route, .esv-chev"));
-        Assert.Null(root.QuerySelector("[data-testid=esv-teacher]")!.GetAttribute("href"));
+        Assert.Contains("Простір Дихання · онлайн", space.TextContent);
+        Assert.Null(space.QuerySelector("[data-testid=esv-where-sub]"));
     }
 
     [Fact]
-    public void ConditionsNearbyAndCancelLine_AreDrawnOnlyWhenGiven()
+    public void ThePrice_IsASumRow_AFirstFreeClassSaysFirstThenPrice_AndOnSiteOnlyIsSaidUnderTheSum()
+    {
+        var plain = Draw().QuerySelector("[data-testid=esv-price]")!;
+        Assert.Contains("350", plain.TextContent);
+        Assert.Null(plain.QuerySelector("[data-testid=esv-pay-onsite]"));
+
+        var first = Draw(firstFree: true).QuerySelector("[data-testid=esv-price]")!.TextContent;
+        Assert.Contains("Перше заняття — 0", first);
+        Assert.Contains("далі 350", first);
+
+        var onSite = Draw(payOnSite: true).QuerySelector("[data-testid=esv-price]")!;
+        Assert.Contains("350", onSite.TextContent);
+        Assert.Equal("оплата на місці", onSite.QuerySelector("[data-testid=esv-pay-onsite]")!.TextContent);
+    }
+
+    [Fact]
+    public void TheSeats_SayFreeOfAll_NeverNames_AndAFullClassSaysThereAreNone()
+    {
+        var seats = Draw().QuerySelector("[data-testid=esv-seats]")!.TextContent;
+        Assert.Contains("Вільно 11 з 12", seats);
+        Assert.Contains("Імен учнів не показуємо.", seats);
+
+        Assert.Contains("Місць немає", Draw(booked: 12).QuerySelector("[data-testid=esv-seats]")!.TextContent);
+    }
+
+    [Fact]
+    public void TheTeacherRow_LinksToTheProfile_WithAChevron_AndNoProfileDrawsNoLink()
+    {
+        var teacher = Draw().QuerySelector("[data-testid=esv-teacher]")!;
+        Assert.Equal("/p/maria", teacher.GetAttribute("href"));
+        Assert.Contains("Марія Бондар", teacher.TextContent);
+        Assert.Contains("викладач", teacher.TextContent);
+        Assert.NotNull(teacher.QuerySelector(".esv-chev"));
+
+        var bare = Draw(address: null, route: null, profileSlug: null);
+        Assert.Empty(bare.QuerySelectorAll(".esv-route, .esv-chev"));
+        Assert.Null(bare.QuerySelector("[data-testid=esv-teacher]")!.GetAttribute("href"));
+    }
+
+    [Fact]
+    public void TheCancelSection_IsDrawnOnlyWithALine()
     {
         var bare = Draw();
-        Assert.Null(bare.QuerySelector("[data-testid=esv-conds]"));
-        Assert.Null(bare.QuerySelector("[data-testid=esv-nearby]"));
         Assert.Null(bare.QuerySelector("[data-testid=esv-cancel]"));
+        Assert.DoesNotContain("Скасувати", bare.QuerySelectorAll(".esv-head").Select(h => h.TextContent));
 
-        var full = Draw(conditions: ["генератор", "душ"], nearby: "Поруч: до укриття 3 хв", cancelLine: "Скасування без втрат — до 15:00");
-        Assert.Equal(["генератор", "душ"], full.QuerySelectorAll(".esv-cond").Select(c => c.TextContent));
-        Assert.Equal("Поруч: до укриття 3 хв", full.QuerySelector("[data-testid=esv-nearby]")!.TextContent);
-        Assert.Equal("Скасування без втрат — до 15:00", full.QuerySelector("[data-testid=esv-cancel]")!.TextContent);
+        Assert.Equal("Без втрат — до 15:00", Draw(cancelLine: "Без втрат — до 15:00").QuerySelector("[data-testid=esv-cancel]")!.TextContent);
     }
 }

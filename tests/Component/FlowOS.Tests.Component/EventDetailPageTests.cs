@@ -3353,7 +3353,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
-        Assert.Equal("Pay at the studio", cut.Find(".ev-pay-fact").TextContent.Trim());
+        Assert.Equal("pay on the spot", cut.Find("[data-testid=esv-pay-onsite]").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".ev-pay-fact"));   // said once, in the price row (D52-X24)
         Assert.DoesNotContain("Pay now", cut.Markup);
         Assert.Contains(dock.AllKeys(), k => k.Label == "Book");
         // Showing the fact books nothing — the tap on the dock key is what does, and it stays a tap.
@@ -9118,7 +9119,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
-        Assert.Contains("Demo space: online payment is turned off", cut.Find(".ev-pay-note").TextContent);
+        // D52-X24 (board DetailPayOnSite, #12260): the price row says «pay on the spot»; the demo explanation is not drawn.
+        Assert.Equal("pay on the spot", cut.Find("[data-testid=esv-pay-onsite]").TextContent);
+        Assert.Empty(cut.FindAll(".ev-pay-note, .ev-pay-fact"));
+        Assert.DoesNotContain("Demo space", cut.Markup);
         Assert.DoesNotContain("Pay now", cut.Markup);
         Assert.Empty(cut.FindAll(".ev-pay input"));
         Assert.Contains(dock.AllKeys(), k => k.Label == "Book");
@@ -9143,7 +9147,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-pay-fact")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=esv-pay-onsite]")));
 
         Assert.DoesNotContain("Demo space", cut.Markup);
     }
@@ -9205,7 +9209,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".esv")));
         Assert.Equal("Інь-йога", cut.Find("[data-testid=esv-title]").TextContent);
-        Assert.Equal(3, cut.FindAll(".esv-cell").Count);
+        Assert.Equal(4, cut.FindAll(".esv-head").Count);   // Where · Led by · Price · Places
         Assert.Contains("Олена Коваль", cut.Find("[data-testid=esv-teacher]").TextContent);
         Assert.Empty(cut.FindAll(".ev-where, .ev-hero, .ev-sdiv"));
     }
