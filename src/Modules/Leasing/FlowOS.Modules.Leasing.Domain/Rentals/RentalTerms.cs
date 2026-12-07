@@ -354,10 +354,11 @@ public sealed class RentalTerms : ITenantOwned, IHasDomainEvents
         OwnScheduleWins = ownScheduleWins;
         _freeFor = freeFor;
         Hours = hours;
+        var becameRentable = isRentable && RentableSince is null;
         RentableSince = isRentable ? RentableSince ?? now : null;
         IsRentable = isRentable;
         UpdatedAt = now;
 
-        _domainEvents.Add(new RentalTermsSet(Id, TenantId, HallId, IsRentable, now));
+        _domainEvents.Add(new RentalTermsSet(Id, TenantId, HallId, IsRentable, now, becameRentable));
     }
 }
