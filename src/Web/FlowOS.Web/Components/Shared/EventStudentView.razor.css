@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* EventStudentView — the board Detail (phone, not booked): hero 128px, serif title 24px, strip of three, 44px-face rows, conditions, nearby, the cancellation line. */
+/* EventStudentView — boards Detail / DeskDetail (not booked, D52-X68): the space over the serif title, the date line, then the sections Де · Веде · Ціна · Місця · Скасувати. */
 
 .esv {
     display: flex;
@@ -7,57 +7,16 @@
     padding-bottom: var(--dock-fade-h);
 }
 
-.esv-hero {
-    position: relative;
-    height: 128px;
-    border-radius: 18px;
-    overflow: hidden;
-    background: linear-gradient(150deg, var(--take-hover) 0%, var(--take) 48%, var(--paper-deep) 100%);
+.esv-eyebrow {
+    font: 700 11px/1.3 var(--sans);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
 }
-
-.esv-ring {
-    position: absolute;
-    border-radius: 50%;
-    border: 1px solid color-mix(in srgb, var(--paper-2) 35%, transparent);
-}
-
-.esv-ring--a { right: -36px; top: -46px; width: 180px; height: 180px; }
-.esv-ring--b { right: 8px; top: -14px; width: 116px; height: 116px; border-color: color-mix(in srgb, var(--paper-2) 25%, transparent); }
-
-.esv-chip {
-    position: absolute;
-    left: 10px;
-    bottom: 10px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 10px 4px 4px;
-    border-radius: 13px;
-    background: color-mix(in srgb, var(--paper-1) 92%, transparent);
-    color: var(--sumi);
-    font: 600 12px/1.2 var(--sans);
-}
-
-.esv-chip-mark {
-    width: 28px;
-    height: 28px;
-    border-radius: 9px;
-    overflow: hidden;
-    background: var(--sumi);
-    color: var(--paper);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font: 600 14px/1 var(--display);
-}
-
-.esv-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-
-.esv-chip-img { width: 100%; height: 100%; object-fit: cover; }
 
 .esv-title {
-    margin: 14px 0 0;
-    font: 600 24px/1.1 var(--display);
+    margin: 4px 0 0;
+    font: 600 28px/1.1 var(--display);
     color: var(--sumi);
 }
 
@@ -67,29 +26,6 @@
     color: var(--sumi-2);
 }
 
-.esv-strip {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    margin-top: 14px;
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-}
-
-.esv-cell { padding: 12px 10px; border-right: 1px solid var(--line); min-width: 0; }
-.esv-cell:first-child { padding-left: 0; }
-.esv-cell:last-child { padding-right: 0; border-right: 0; }
-
-.esv-dots { display: flex; flex-wrap: wrap; gap: 3px; max-width: 96px; }
-.esv-dot { width: 6px; height: 6px; border-radius: 3px; background: var(--line-1); }
-.esv-dot--taken { background: var(--take); }
-
-.esv-cell-main { margin-top: 7px; font: 600 13px/1.3 var(--sans); color: var(--sumi); }
-.esv-price { font: 600 18px/1 var(--sans); color: var(--sumi); }
-.esv-cell-sub { margin-top: 4px; font: 11px/1.3 var(--sans); color: var(--sumi-2); }
-.esv-pin { color: var(--sumi-2); }
-.esv-pin + .esv-cell-main { margin-top: 3px; }
-
 .esv-desc {
     margin: 10px 0 0;
     font: var(--text-sm)/1.55 var(--sans);
@@ -97,63 +33,70 @@
     white-space: pre-line;
 }
 
+.esv-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 14px 0 0;
+    padding-bottom: 5px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    font: 700 13px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
 .esv-row {
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) auto;
-    column-gap: 12px;
+    display: flex;
     align-items: center;
-    min-height: 44px;
-    padding: 10px 0;
+    gap: 10px;
+    min-height: 56px;
     border-bottom: 1px solid var(--line);
     color: var(--sumi);
     text-decoration: none;
 }
 
 .esv-face {
-    width: 40px;
-    height: 40px;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     overflow: hidden;
-    background: linear-gradient(140deg, var(--take-hi), var(--paper-deep));
+    background: color-mix(in srgb, var(--take) 30%, var(--paper));
     color: var(--sumi);
     display: flex;
     align-items: center;
     justify-content: center;
-    font: 600 15px/1 var(--sans);
+    font: 700 12px/1 var(--sans);
 }
 
-.esv-face--sq { border-radius: 12px; background: var(--sumi); color: var(--paper); font: 600 16px/1 var(--display); }
 .esv-face-img { width: 100%; height: 100%; object-fit: cover; }
 
-.esv-row-tx { display: flex; flex-direction: column; min-width: 0; }
-.esv-row-name { font: 600 15px/1.3 var(--sans); }
+.esv-row-tx { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; }
+.esv-row-name { font: 15px/1.3 var(--sans); }
 .esv-row-sub { font: 12px/1.3 var(--sans); color: var(--sumi-2); }
-.esv-chev { color: var(--sumi-2); }
+.esv-chev { flex-shrink: 0; font: 700 13px/1 var(--sans); color: var(--take-ink); }
 
 .esv-route {
-    width: 44px;
-    height: 44px;
-    margin-right: -13px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
-    justify-content: center;
+    min-height: 44px;
+    font: 700 13px/1 var(--sans);
     color: var(--take-ink);
+    text-decoration: none;
 }
 
-.esv-conds { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; padding: 0; list-style: none; font: 13px/1.3 var(--sans); color: var(--sumi-2); }
-.esv-nearby { margin: 6px 0 0; font: 13px/1.4 var(--sans); color: var(--sumi-2); }
-.esv-cancel { margin: 8px 0 0; font: 12px/1.4 var(--sans); color: var(--sumi-2); }
+.esv-route:focus-visible,
+.esv-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.esv-cancel { margin: 8px 0 0; font: 14px/1.45 var(--sans); color: var(--sumi); }
 .esv-contact { margin: 8px 0 0; font: 13px/1.4 var(--sans); color: var(--sumi-2); }
 .esv-contact-change { padding: 0; margin: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--take-ink); cursor: pointer; }
 .esv-contact-phone { margin: 12px 0 0; }
 .esv-contact-phone-label { display: block; font: 12px/1.4 var(--sans); color: var(--sumi-2); }
 .esv-contact-phone-hint { margin: 6px 0 0; font: 12px/1.4 var(--sans); color: var(--sumi-2); }
-
-/* DeskDetail (1440, not booked, #8254): the same body in the glass panel; the title is 30px with the tighter leading the board draws. */
-@media (min-width: 1024px) {
-    .esv-title { font-size: 30px; line-height: 1.05; }
-    .esv-when { margin-top: 6px; }
-}
 
 /* #11012 (boards DetailGateClosed, DeskDetailGateClosed): the line that stands where the booking key would — centred (D52-K20), no plate, no pill. It follows the content and, on a sheet taller than its window, stays at the foot of the scroll; the boards draw it in the dock's / the panel's foot, which the dock engine cannot carry a line for (named in the PR). */
 .esv-gate {

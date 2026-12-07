@@ -229,12 +229,12 @@
         <PageTitle>@_model.Title</PageTitle>
         <EventStudentView Title="@_model.Title"
                           StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
-                          SpaceName="@_model.StudioName" SpaceLogoRef="@_model.StudioLogoRef"
-                          CoverImageUrl="@_model.HeroImageUrl"
+                          SpaceName="@_model.StudioName"
                           HallName="@_model.HallName"
                           Description="@_model.Description"
                           Capacity="@_model.Capacity" Booked="@(_model.IsHybrid ? _model.HallBooked : _model.Booked)"
                           PriceKopecks="@_model.PriceKopecks"
+                          PayOnSiteOnly="@StudentPayOnSiteOnly"
                           FirstFree="@(_trialEligible && !_trialIsDiscounted && _model.PriceKopecks is > 0)"
                           FirstPriceKopecks="@TrialPriceKopecks()"
                           IsOnline="@_model.IsOnline" IsHybrid="@_model.IsHybrid"
@@ -1799,10 +1799,14 @@
         }
     }
 
-    // «Поруч: до укриття 3 хв» — only what the space declared; the walk to a metro stop is not a declared fact, so it is not drawn.
+    // «до укриття 3 хв» — only what the space declared; the walk to a metro stop is not a declared fact, so it is not drawn. It stands in the «Де» row after the address (board Detail).
     private string? StudentNearby => _model?.ShelterMinutes is { } minutes
-        ? string.Format(Localizer["EventStudent.Nearby"].Value, string.Format(PlaceWords["Conditions.Shelter"].Value, minutes))
+        ? string.Format(PlaceWords["Conditions.Shelter"].Value, minutes)
         : null;
+
+    // D52-X24 (board DetailPayOnSite) — the space takes payment on the spot and nothing else: the price row says «оплата на місці» and the pay-timing fact below is not drawn a second time.
+    private bool StudentPayOnSiteOnly => _step == Step.None && CanBookNow && !(_trialEligible && !_trialIsDiscounted)
+        && PayTimings is [{ Timing: BookingPayTiming.PayAfter }];
 
     // #11012 (boards DetailGateClosed, DeskDetailGateClosed) — while the space's booking gate is closed the sheet of a student who has not booked says when booking opens: the board's sentence
     // «Запис відкриється {дата}», the same date the storefront states (Tenant.BookingOpensAtUtc, #3745/#3763). The booking key is withheld below (#3812); this line is its reason.
@@ -1984,7 +1988,7 @@
         <p class="ev-pay-note">@Localizer["Detail.BookingNoPaymentHint"]</p>
     }
 }
-else if (payOptions.Length == 1)
+else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 {
     <p class="ev-pay-fact">@PayFactText(payOptions[0].Timing)</p>
     @if (_isDemoSpace && !_hasMembership)

@@ -8187,7 +8187,7 @@
     <value>Зайнято {0} з {1}</value>
   </data>
   <data name="EventStudent.SeatsFree" xml:space="preserve">
-    <value>{0} вільно</value>
+    <value>Вільно {0} з {1}</value>
   </data>
   <data name="EventStudent.SeatsNone" xml:space="preserve">
     <value>Місць немає</value>
@@ -8208,7 +8208,7 @@
     <value>Завтра</value>
   </data>
   <data name="EventStudent.Leads" xml:space="preserve">
-    <value>веде заняття</value>
+    <value>викладач</value>
   </data>
   <data name="EventStudent.Route" xml:space="preserve">
     <value>Маршрут</value>
@@ -8244,7 +8244,7 @@
     <value>Простір {0}</value>
   </data>
   <data name="EventStudent.CancelFreeUntil" xml:space="preserve">
-    <value>Скасування без втрат — до {0}</value>
+    <value>Без втрат — до {0}</value>
   </data>
   <data name="SpaceDisc.Title" xml:space="preserve">
     <value>Дисципліни простору</value>
@@ -10314,5 +10314,29 @@
   </data>
   <data name="SeekTeacher.Teach.Key" xml:space="preserve">
     <value>Почати викладати</value>
+  </data>
+  <data name="EventStudent.SectionWhere" xml:space="preserve">
+    <value>Де</value>
+  </data>
+  <data name="EventStudent.SectionLeads" xml:space="preserve">
+    <value>Веде</value>
+  </data>
+  <data name="EventStudent.SectionPrice" xml:space="preserve">
+    <value>Ціна</value>
+  </data>
+  <data name="EventStudent.SectionSeats" xml:space="preserve">
+    <value>Місця</value>
+  </data>
+  <data name="EventStudent.SectionCancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="EventStudent.SeatsNoNames" xml:space="preserve">
+    <value>Імен учнів не показуємо.</value>
+  </data>
+  <data name="EventStudent.PriceFirstThen" xml:space="preserve">
+    <value>Перше заняття — {0}, далі {1}</value>
+  </data>
+  <data name="EventStudent.PayOnSite" xml:space="preserve">
+    <value>оплата на місці</value>
   </data>
 </root>

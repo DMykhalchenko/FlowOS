@@ -8184,7 +8184,7 @@ If you did not add this address, you can ignore this letter.</value>
     <value>{0} of {1} places taken</value>
   </data>
   <data name="EventStudent.SeatsFree" xml:space="preserve">
-    <value>{0} free</value>
+    <value>{0} of {1} free</value>
   </data>
   <data name="EventStudent.SeatsNone" xml:space="preserve">
     <value>No places left</value>
@@ -8205,7 +8205,7 @@ If you did not add this address, you can ignore this letter.</value>
     <value>Tomorrow</value>
   </data>
   <data name="EventStudent.Leads" xml:space="preserve">
-    <value>leads the class</value>
+    <value>teacher</value>
   </data>
   <data name="EventStudent.Route" xml:space="preserve">
     <value>Route</value>
@@ -8241,7 +8241,7 @@ If you did not add this address, you can ignore this letter.</value>
     <value>Space {0}</value>
   </data>
   <data name="EventStudent.CancelFreeUntil" xml:space="preserve">
-    <value>Cancel free of charge until {0}</value>
+    <value>Free until {0}</value>
   </data>
   <data name="SpaceDisc.Title" xml:space="preserve">
     <value>Space disciplines</value>
@@ -10311,5 +10311,29 @@ If you did not add this address, you can ignore this letter.</value>
   </data>
   <data name="SeekTeacher.Teach.Key" xml:space="preserve">
     <value>Start teaching</value>
+  </data>
+  <data name="EventStudent.SectionWhere" xml:space="preserve">
+    <value>Where</value>
+  </data>
+  <data name="EventStudent.SectionLeads" xml:space="preserve">
+    <value>Led by</value>
+  </data>
+  <data name="EventStudent.SectionPrice" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="EventStudent.SectionSeats" xml:space="preserve">
+    <value>Places</value>
+  </data>
+  <data name="EventStudent.SectionCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="EventStudent.SeatsNoNames" xml:space="preserve">
+    <value>We do not show who is booked.</value>
+  </data>
+  <data name="EventStudent.PriceFirstThen" xml:space="preserve">
+    <value>First class — {0}, then {1}</value>
+  </data>
+  <data name="EventStudent.PayOnSite" xml:space="preserve">
+    <value>pay on the spot</value>
   </data>
 </root>
