@@ -41,6 +41,29 @@ public sealed class RentalTermsTests
     }
 
     [Fact]
+    public void BecameRentable_IsTrueOnlyWhenTheHallGoesFromNotRentableToRentable()
+    {
+        var terms = Terms(rentable: false);
+        Assert.False(Assert.IsType<RentalTermsSet>(Assert.Single(terms.DomainEvents)).BecameRentable);
+        terms.ClearDomainEvents();
+
+        Update(terms, rentable: true);
+        Assert.True(Assert.IsType<RentalTermsSet>(Assert.Single(terms.DomainEvents)).BecameRentable);
+        terms.ClearDomainEvents();
+
+        Update(terms, rentable: true);
+        Assert.False(Assert.IsType<RentalTermsSet>(Assert.Single(terms.DomainEvents)).BecameRentable);
+        terms.ClearDomainEvents();
+
+        Update(terms, rentable: false);
+        Update(terms, rentable: true);
+        Assert.True(Assert.IsType<RentalTermsSet>(terms.DomainEvents.Last()).BecameRentable);
+    }
+
+    private static void Update(RentalTerms terms, bool rentable) =>
+        terms.Update(35_000, 45_000, new TimeOnly(17, 0), RentalHours.MinutesInDay, false, ConfirmationMode.Manual, 24, [], RentalHours.AllDay, rentable, Now.AddDays(1));
+
+    [Fact]
     public void Update_ReplacesTheWholeForm()
     {
         var terms = Terms();

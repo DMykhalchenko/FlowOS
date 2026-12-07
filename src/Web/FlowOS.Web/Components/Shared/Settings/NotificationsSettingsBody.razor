@@ -464,6 +464,7 @@ else
     private bool _hasPaid;
     private bool _leadsAClass;
     private bool _hasSeek;
+    private bool _hasHallSeek;
     private readonly HashSet<string> _pushOff = [];
     private readonly HashSet<string> _pushSaving = [];
     private readonly HashSet<string> _saving = [];
@@ -811,6 +812,7 @@ else
         _leadsAClass = relations.LeadsAClass;
         _hasPaid = relations.HasPaid;
         _hasSeek = relations.HasSeek;
+        _hasHallSeek = relations.HasHallSeek;
         var isStaffTenant = _tenantId != Guid.Empty && !isClient;
         _isPractitioner = isStaffTenant || _holdsTeacher || _holdsHost;
 
@@ -1062,14 +1064,14 @@ else
         get
         {
             if (_isLearner || _hasPaid || _hasSeek) yield return PushSettingsGroup.Learn;
-            if (_holdsTeacher || _leadsAClass) yield return PushSettingsGroup.Lead;
+            if (_holdsTeacher || _leadsAClass || _hasHallSeek) yield return PushSettingsGroup.Lead;
             if (_holdsHost) yield return PushSettingsGroup.Space;
             yield return PushSettingsGroup.Conversations;
         }
     }
 
     private IEnumerable<PushSettingsRow> VisiblePushRows(PushSettingsGroup group) =>
-        PushSettingsCatalog.Rows.Where(r => r.Group == group && (group != PushSettingsGroup.Learn || IsLearnRowSeen(r)));
+        PushSettingsCatalog.Rows.Where(r => r.Group == group && (group != PushSettingsGroup.Learn || IsLearnRowSeen(r)) && (!PushSettingsCatalog.IsHallSeek(r) || _hasHallSeek));
 
     // D52-X63r — the «Шукаю» row follows the request, not the bookings; a learner sees every other row, a payer only the payment one.
     private bool IsLearnRowSeen(PushSettingsRow row) =>
@@ -1105,11 +1107,12 @@ else
             }
 
             // D52-X63r — one switch for the notice: the row off holds the e-mail and the Telegram of it too. The e-mail is on by default, so «on» is stored as a choice, not removed.
-            if (PushSettingsCatalog.IsSeekMatch(row))
+            if (PushSettingsCatalog.HoldsEmailAndTelegram(row))
             {
+                foreach (var key in row.TemplateKeys)
                 foreach (var channel in new[] { NotificationChannel.Email, NotificationChannel.Telegram })
                 {
-                    var result = await NotificationsClient.SetPlatformPreferenceAsync(_actorId, row.TemplateKeys[0], channel, isEnabled, CancellationToken.None);
+                    var result = await NotificationsClient.SetPlatformPreferenceAsync(_actorId, key, channel, isEnabled, CancellationToken.None);
                     if (result.Kind != NotificationsAdminResultKind.Success)
                     {
                         _message = result.Message ?? Shared["Notifications.SaveFailed"];

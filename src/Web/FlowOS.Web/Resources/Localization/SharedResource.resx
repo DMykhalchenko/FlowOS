@@ -6253,4 +6253,48 @@ If you like, we'll set up your schedule and page together with you. And if you w
   <data name="TransferProposal.Accept" xml:space="preserve">
     <value>Agree</value>
   </data>
+  <data name="Notifications.Push.Row.lead.hallSeek" xml:space="preserve">
+    <value>Halls you looked for</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.hallSeek.Detail" xml:space="preserve">
+    <value>for your «Looking for a hall» request</value>
+  </data>
+  <data name="Notifications.Type.HallSeek" xml:space="preserve">
+    <value>A hall for your request</value>
+  </data>
+  <data name="Notifications.Type.HallSeekOffer" xml:space="preserve">
+    <value>A hall offered to you</value>
+  </data>
+  <data name="Email.seek.hall.Subject" xml:space="preserve">
+    <value>A hall that fits your request</value>
+  </data>
+  <data name="Email.seek.hall.Body" xml:space="preserve">
+    <value>A hall that fits your «Looking for a hall» request is now available.
+Open FlowOS to see the halls and ask for a window.</value>
+  </data>
+  <data name="Email.seek.hall.Cta" xml:space="preserve">
+    <value>Open FlowOS</value>
+  </data>
+  <data name="Email.seek.hall.Footer.Reason" xml:space="preserve">
+    <value>You are getting this because you left a «Looking for a hall» request.</value>
+  </data>
+  <data name="Push.seek.hall.Body" xml:space="preserve">
+    <value>A hall that fits your request is available</value>
+  </data>
+  <data name="Email.seek.hall_offer.Subject" xml:space="preserve">
+    <value>A space offered you a hall</value>
+  </data>
+  <data name="Email.seek.hall_offer.Body" xml:space="preserve">
+    <value>A space offered you a hall for your «Looking for a hall» request.
+Open FlowOS to book it or to say it does not suit you.</value>
+  </data>
+  <data name="Email.seek.hall_offer.Cta" xml:space="preserve">
+    <value>See the offer</value>
+  </data>
+  <data name="Email.seek.hall_offer.Footer.Reason" xml:space="preserve">
+    <value>You are getting this because you left a «Looking for a hall» request.</value>
+  </data>
+  <data name="Push.seek.hall_offer.Body" xml:space="preserve">
+    <value>A space offered you a hall — book it or decline</value>
+  </data>
 </root>

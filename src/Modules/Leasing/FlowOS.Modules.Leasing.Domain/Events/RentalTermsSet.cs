@@ -9,4 +9,5 @@ public sealed record RentalTermsSet(
     TenantId TenantId,
     Guid? HallId,
     bool IsRentable,
-    DateTimeOffset OccurredAt);
+    DateTimeOffset OccurredAt,
+    bool BecameRentable = false);

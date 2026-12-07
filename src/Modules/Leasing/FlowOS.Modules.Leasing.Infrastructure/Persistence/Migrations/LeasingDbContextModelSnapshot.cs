@@ -203,6 +203,44 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekNotice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("HallId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("hall_id");
+
+                    b.Property<DateTimeOffset>("NotifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("notified_at");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<Guid>("TeacherActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("teacher_actor_id");
+
+                    b.Property<int>("Trigger")
+                        .HasColumnType("integer")
+                        .HasColumnName("trigger");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_hall_seek_notices_request");
+
+                    b.HasIndex("TeacherActorId")
+                        .HasDatabaseName("ix_hall_seek_notices_teacher");
+
+                    b.ToTable("hall_seek_notices", "leasing");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekOffer", b =>
                 {
                     b.Property<Guid>("Id")

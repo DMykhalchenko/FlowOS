@@ -56,6 +56,9 @@ public static class LeasingInfrastructureExtensions
         services.AddScoped<ListDeclinedHallSeekRequestsForHostHandler>();
         services.AddScoped<IEmptinessProbe, HallSeekRequestEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, HallSeekOfferEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, HallSeekNoticeEmptinessProbe>();
+        services.AddScoped<IHallSeekNoticeRepository, HallSeekNoticeRepository>();
+        services.AddScoped<TellHallSeekHallAvailableHandler>();
         services.AddScoped<IEmptinessProbe, HostLeaseEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, HallRentalRequestEmptinessProbe>();
         services.AddScoped<ProposeHostLeaseHandler>();

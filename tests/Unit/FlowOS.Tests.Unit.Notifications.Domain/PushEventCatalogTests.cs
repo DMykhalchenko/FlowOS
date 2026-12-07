@@ -164,6 +164,21 @@ public sealed class PushSettingsCatalogTests
         Assert.True(PushEventCatalog.IsPushed(PushSettingsCatalog.SpaceSeekKey));
     }
 
+    // Board NotifTypesHallSeek (D52-X63s): «Зали, які ви шукали» holds the match AND the host's offer in one switch, and both are pushed to the person who asked.
+    [Fact]
+    public void TheHallSeekRow_HoldsTheMatchAndTheOffer_AndBothArePushedToTheLeader()
+    {
+        var row = PushSettingsCatalog.Rows.Single(r => r.Group == PushSettingsGroup.Lead && PushSettingsCatalog.IsHallSeek(r));
+
+        Assert.Equal([PushSettingsCatalog.HallSeekKey, PushSettingsCatalog.HallSeekOfferKey], row.TemplateKeys);
+        Assert.True(PushSettingsCatalog.HoldsEmailAndTelegram(row));
+        foreach (var key in row.TemplateKeys)
+        {
+            Assert.True(PushEventCatalog.IsPushed(key));
+            Assert.True(NotificationTaxonomy.IsRegistered(key));
+        }
+    }
+
     [Fact]
     public void TheLeadersReminder_IsItsOwnKey_ApartFromTheStudents()
     {

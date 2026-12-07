@@ -20,6 +20,7 @@ public sealed class LeasingDbContext : DbContext
     public DbSet<HallRentalRequest> HallRentalRequests => Set<HallRentalRequest>();
     public DbSet<HallSeekRequest> HallSeekRequests => Set<HallSeekRequest>();
     public DbSet<HallSeekOffer> HallSeekOffers => Set<HallSeekOffer>();
+    public DbSet<HallSeekNotice> HallSeekNotices => Set<HallSeekNotice>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -118,6 +119,30 @@ public sealed class LeasingDbContext : DbContext
             b.HasIndex(nameof(HallSeekOffer.TeacherActorId))
              .HasDatabaseName("ix_hall_seek_offers_teacher");
             b.Ignore(o => o.DomainEvents);
+        });
+
+        // The teacher is told once per request (D52-X63u): the unique index on the request is the guarantee, and a handler that loses the race reads it as «already told».
+        builder.Entity<HallSeekNotice>(b =>
+        {
+            b.ToTable("hall_seek_notices", "leasing");
+            b.HasKey(n => n.Id);
+            b.Property(n => n.Id)
+             .HasConversion(id => id.Value, raw => HallSeekNoticeId.From(raw))
+             .HasColumnName("id");
+            b.Property(n => n.RequestId)
+             .HasConversion(id => id.Value, raw => HallSeekRequestId.From(raw))
+             .HasColumnName("request_id");
+            b.Property(n => n.TeacherActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("teacher_actor_id");
+            b.Property(n => n.HallId).HasColumnName("hall_id");
+            // Persisted as an ordinal (append-only, see HallSeekNoticeTrigger).
+            b.Property(n => n.Trigger).HasConversion<int>().HasColumnName("trigger");
+            b.Property(n => n.NotifiedAtUtc).HasColumnName("notified_at");
+            b.Ignore(n => n.ActorId);
+            b.HasIndex(nameof(HallSeekNotice.RequestId)).IsUnique().HasDatabaseName(HallSeekNoticeRepository.RequestUniqueIndex);
+            b.HasIndex(nameof(HallSeekNotice.TeacherActorId)).HasDatabaseName("ix_hall_seek_notices_teacher");
+            b.Ignore(n => n.DomainEvents);
         });
 
         builder.Entity<HostLease>(b =>

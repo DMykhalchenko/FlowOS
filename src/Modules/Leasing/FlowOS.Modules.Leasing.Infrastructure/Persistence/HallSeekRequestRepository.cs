@@ -28,6 +28,9 @@ public sealed class HallSeekRequestRepository : IHallSeekRepository
     public Task<HallSeekRequest?> FindOpenAsync(PlatformActorId teacher, CancellationToken cancellationToken)
         => _db.HallSeekRequests.FirstOrDefaultAsync(r => r.TeacherActorId == teacher && r.Status == HallSeekStatus.Open, cancellationToken);
 
+    public Task<bool> HasRequestSinceAsync(PlatformActorId teacher, DateTimeOffset since, CancellationToken cancellationToken)
+        => _db.HallSeekRequests.AnyAsync(r => r.TeacherActorId == teacher && (r.Status == HallSeekStatus.Open || r.PublishedAtUtc >= since), cancellationToken);
+
     public async Task AddAsync(HallSeekRequest request, CancellationToken cancellationToken)
         => await _db.HallSeekRequests.AddAsync(request, cancellationToken).ConfigureAwait(false);
 

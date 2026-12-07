@@ -212,6 +212,18 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Потрібно повернути оплату платникові. Деталі — у FlowOS.",
             ["uk-UA"] = "Потрібно повернути оплату платникові. Деталі — у FlowOS.",
         },
+        [TelegramTemplateKeys.HallSeek] = new()
+        {
+            ["en"] = "A hall that fits your «Looking for a hall» request is available. Open FlowOS to see it.",
+            ["uk"] = "Зʼявився зал, який підходить під ваш запит «Шукаю зал». Відкрийте FlowOS.",
+            ["uk-UA"] = "Зʼявився зал, який підходить під ваш запит «Шукаю зал». Відкрийте FlowOS.",
+        },
+        [TelegramTemplateKeys.HallSeekOffer] = new()
+        {
+            ["en"] = "A space offered you a hall for your «Looking for a hall» request. Open FlowOS to book it or decline.",
+            ["uk"] = "Простір запропонував вам зал за запитом «Шукаю зал». Відкрийте FlowOS, щоб забронювати або відхилити.",
+            ["uk-UA"] = "Простір запропонував вам зал за запитом «Шукаю зал». Відкрийте FlowOS, щоб забронювати або відхилити.",
+        },
         [TelegramTemplateKeys.SeekMatch] = new()
         {
             ["en"] = "A class you were looking for has appeared.",

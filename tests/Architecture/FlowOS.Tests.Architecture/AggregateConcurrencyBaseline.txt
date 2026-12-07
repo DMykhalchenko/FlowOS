@@ -38,6 +38,7 @@ IntegrationsDbContext.TenantFeedToken	unclassified - no token, no mechanism name
 IntegrationsDbContext.TenantIntegration	unclassified - no token, no mechanism named yet
 LearningPathsDbContext.Enrollment	unclassified - no token, no mechanism named yet
 LeasingDbContext.HallRentalRequest	held by the hall-window lock (ADR-0029 rows 7-8)
+LeasingDbContext.HallSeekNotice	insert-only, never updated: the unique index ux_hall_seek_notices_request holds «told once per request» and the repository reads a lost race as an answer (#12320, D52-X63u)
 LeasingDbContext.HostLease	unclassified - no token, no mechanism named yet
 LeasingDbContext.RentCharge	unclassified - no token, no mechanism named yet
 LeasingDbContext.RentalTerms	held by the rentable-halls advisory lock (ADR-0029 row 9)

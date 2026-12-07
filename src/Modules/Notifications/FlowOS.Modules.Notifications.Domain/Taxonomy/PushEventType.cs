@@ -15,4 +15,6 @@ public enum PushEventType
     SeekMatch = 8,
     // D52-X63d (#12156): a space looks for a teacher of the person's discipline in their city.
     SpaceSeek = 9,
+    // D52-X63u (#12320): a hall that fits the person's «Шукаю зал» request exists, or a host offered one.
+    HallSeek = 10,
 }
