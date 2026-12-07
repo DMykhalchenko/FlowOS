@@ -1703,6 +1703,15 @@ Email: {Email}
   <data name="Subscription.NoCard" xml:space="preserve">
     <value>Спосіб оплати не додано.</value>
   </data>
+  <data name="Subscription.Grace.Plan" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="Subscription.Grace.Term" xml:space="preserve">
+    <value>відстрочка до {0}</value>
+  </data>
+  <data name="Subscription.Grace.Note" xml:space="preserve">
+    <value>Оплата не пройшла. Доступ Pro збережено, поки триває відстрочка.</value>
+  </data>
   <data name="Subscription.State.Free" xml:space="preserve">
     <value>Без Pro</value>
   </data>

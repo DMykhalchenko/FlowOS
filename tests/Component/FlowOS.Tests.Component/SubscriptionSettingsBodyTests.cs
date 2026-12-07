@@ -307,6 +307,29 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #7583, board TariffGrace — while the operator's grace runs the space reads its date, whether the case is still past due or has lapsed;
+    // no failure banner beside it, no cancel row and no key.
+    [Theory]
+    [InlineData(SubscriptionViewState.PastDue)]
+    [InlineData(SubscriptionViewState.Suspended)]
+    public void ARunningGrace_ShowsItsDate_AndNothingToPress(SubscriptionViewState state)
+    {
+        _client.View = new SubscriptionBillingView(
+            state, null, new DateTimeOffset(2099, 1, 8, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50", false, true,
+            GraceRunsUntil: new DateTimeOffset(2099, 1, 22, 12, 0, 0, TimeSpan.Zero));
+
+        var cut = RenderBody(new TenantId(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() => Assert.Equal("grace until 22 January", cut.Find("[data-testid=grace-term]").TextContent));
+        Assert.Equal("Pro", cut.Find(".sub-plan-name").TextContent);
+        Assert.Equal("The payment failed. Pro access is kept while the grace period lasts.", cut.Find(".sub-trial-note").TextContent);
+        Assert.Empty(cut.FindAll(".sub-status-head"));
+        Assert.Empty(cut.FindAll(".sub-banner"));
+        Assert.Empty(cut.FindAll(".sub-cancel-link"));
+        Assert.Contains("•• 50", cut.Markup);
+        Assert.Null(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current);
+    }
+
     [Fact]
     public void PastDue_Renders_FixPayment_Banner_And_No_Cancel_Action()
     {

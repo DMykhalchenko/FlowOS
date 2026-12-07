@@ -405,3 +405,28 @@
     line-height: 1.45;
     color: var(--sumi-2);
 }
+
+/* #7583, board TariffGrace — the plan line: the name in the display face, the date of the grace at the far end. */
+.sub-plan {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line-1);
+    border-bottom: 1px solid var(--line-1);
+}
+
+.sub-plan-name {
+    font-family: var(--display);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--sumi);
+}
+
+.sub-plan-term {
+    font-size: 15px;
+    color: var(--sumi-2);
+    text-align: right;
+}

@@ -1730,6 +1730,15 @@ Submitted: {SubmittedAt}</value>
   <data name="Subscription.NoCard" xml:space="preserve">
     <value>No payment method added.</value>
   </data>
+  <data name="Subscription.Grace.Plan" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="Subscription.Grace.Term" xml:space="preserve">
+    <value>grace until {0}</value>
+  </data>
+  <data name="Subscription.Grace.Note" xml:space="preserve">
+    <value>The payment failed. Pro access is kept while the grace period lasts.</value>
+  </data>
   <data name="Subscription.State.Free" xml:space="preserve">
     <value>Without Pro</value>
   </data>

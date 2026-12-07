@@ -45,18 +45,30 @@ else
     var view = _view!;
     <div class="sub-body">
         <section class="sub-grp" aria-label="@Shared["Subscription.PlanSection"]">
-            <div class="sub-status">
-                <span class="sub-dot sub-dot--@ToneClass(view.State)" aria-hidden="true"></span>
-                <div class="sub-status-txt">
-                    <div class="sub-status-head">
-                        <FlowIcon Name="@StateIcon(view.State)" Size="16" />
-                        <span>@Shared[TitleKey(view.State)]</span>
-                    </div>
-                    <div class="sub-status-meta sub-status-meta--@ToneClass(view.State)">@StateMeta(view)</div>
+            @if (view.GraceRunsUntil is { } graceUntil)
+            {
+                @* #7583, DEC-320, board TariffGrace — while the operator's grace runs, the plan and its date replace the status line and the failure banner. *@
+                <div class="sub-plan">
+                    <span class="sub-plan-name">@Shared["Subscription.Grace.Plan"]</span>
+                    <span class="sub-plan-term" data-testid="grace-term">@string.Format(Shared["Subscription.Grace.Term"].Value, FormatDate(graceUntil))</span>
                 </div>
-            </div>
+                <p class="sub-trial-note">@Shared["Subscription.Grace.Note"]</p>
+            }
+            else
+            {
+                <div class="sub-status">
+                    <span class="sub-dot sub-dot--@ToneClass(view.State)" aria-hidden="true"></span>
+                    <div class="sub-status-txt">
+                        <div class="sub-status-head">
+                            <FlowIcon Name="@StateIcon(view.State)" Size="16" />
+                            <span>@Shared[TitleKey(view.State)]</span>
+                        </div>
+                        <div class="sub-status-meta sub-status-meta--@ToneClass(view.State)">@StateMeta(view)</div>
+                    </div>
+                </div>
+            }
 
-            @if (view.State == SubscriptionViewState.PastDue)
+            @if (view.State == SubscriptionViewState.PastDue && view.GraceRunsUntil is null)
             {
                 <div class="sub-banner" role="status">
                     <FlowIcon Name="warning-triangle" Size="16" />

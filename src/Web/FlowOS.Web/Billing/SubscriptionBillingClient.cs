@@ -144,7 +144,9 @@ public sealed record SubscriptionBillingView(
     bool CanBuyDuringTrial = false,
     // #11972 (owner, 02.12) — any live Pro that may buy a period in advance (Subscription.CanExtend): a trial, with or without a
     // card, or a paid subscription. The paid-subscription surfaces read it (boards TariffExtend, TariffExtendBuy).
-    bool CanExtend = false);
+    bool CanExtend = false,
+    // #7583 — the running grace of an unpaid case (Subscription.RunningGraceUntil), board TariffGrace.
+    DateTimeOffset? GraceRunsUntil = null);
 
 // Flat projection of Subscription.SignerIdentity (SigningIdentity) for the «Особа, що підписує» section —
 // pre-fills the form so a second save is an edit, never a blind re-entry (#6084).
@@ -299,7 +301,8 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
                 ? new SignerIdentityView(signer.FullName, signer.Role, signer.TaxIdentifier)
                 : null,
             subscription.CanBuyDuringTrial(now),
-            subscription.CanExtend(now));
+            subscription.CanExtend(now),
+            GraceRunsUntil: subscription.RunningGraceUntil(now));
     }
 
     public Task<SignerIdentityResult> SetSignerIdentityForPractitionerAsync(
