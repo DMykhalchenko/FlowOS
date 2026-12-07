@@ -4528,6 +4528,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         : FlowOS.Web.Booking.IRescheduleClient
     {
         public List<(Guid OriginalSlotId, Guid NewSlotId, IReadOnlyList<(Guid BookingId, Guid ClientId)> Participants)> TransferCalls { get; } = [];
+        public List<(Guid Answer, Guid BookingId, Guid NewSlotId)> ProposeCalls { get; } = [];
+
+        public Task<FlowOS.Web.Booking.RescheduleOutcome> ProposeTransferAsync(
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId hostActor, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId answerActor, Guid originalBookingId, Guid newSlotId, CancellationToken cancellationToken)
+        {
+            ProposeCalls.Add((answerActor.Value, originalBookingId, newSlotId));
+            return Task.FromResult(FlowOS.Web.Booking.RescheduleOutcome.Rescheduled);
+        }
 
         private IReadOnlyList<FlowOS.Modules.Scheduling.Application.Queries.AvailableSlotDto> _candidates = candidates;
         public void SetCandidates(IReadOnlyList<FlowOS.Modules.Scheduling.Application.Queries.AvailableSlotDto> value) => _candidates = value;
@@ -9539,6 +9547,72 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal([roster.Rows[1].BookingId], client.Cancelled));
         cut.WaitForAssertion(() => Assert.Equal(2, client.Calls));
+    }
+
+    // D52-X69 (#12188; boards EventMoveStudent, EventStudentActions) — «Перенести» on a booked row: a person with an account is PROPOSED a class (the seat is held, they answer), a client typed in is
+    // moved at once, and with the release flag off the row has no such key at all.
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, Guid Account, Guid Typed) RenderMoveHost(bool flagOn)
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var account = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        var roster = OwnerLeadsRoster();
+        roster = roster with { Rows = [roster.Rows[0] with { ActorId = account }, roster.Rows[1]] };
+        UseOwnerLeadsDetail(LeadsOwnClass, roster);
+        UseTransfer([new FlowOS.Modules.Scheduling.Application.Queries.AvailableSlotDto(Guid.NewGuid(), "Вечірня віньяса", Upcoming.AddDays(3), Upcoming.AddDays(3).AddHours(1), 12, 6, PriceKopecks: 35000)]);
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            flagOn ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingTransferProposal) : new OffReleaseFlagGate());
+        var cut = RenderAsHost(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=eov-row-open]").Count));
+        return (cut, account, roster.Rows[1].BookingId);
+    }
+
+    [Fact]
+    public async Task MovingARowOfAPersonWithAnAccount_ProposesTheClass_AndMovesNothingAtOnce()
+    {
+        var (cut, account, _) = RenderMoveHost(flagOn: true);
+
+        cut.FindAll("[data-testid=eov-row-open]")[0].Click();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=eov-act-move]"));
+        cut.Find("[data-testid=eov-act-move]").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-resched-opt")));
+        Assert.Contains("extra", cut.Find(".ev-resched-opt").TextContent);
+        cut.Find(".ev-resched-opt").Click();
+        await PressDockKeyAsync(cut, "Propose");
+
+        cut.WaitForAssertion(() => Assert.Single(_rescheduleClient!.ProposeCalls));
+        Assert.Equal(account, _rescheduleClient!.ProposeCalls[0].Answer);
+        Assert.Empty(_rescheduleClient.TransferCalls);
+    }
+
+    [Fact]
+    public async Task MovingARowOfAClientTypedIn_KeepsTheImmediateMove_AfterAskingWhetherItWasAgreed()
+    {
+        var (cut, _, typed) = RenderMoveHost(flagOn: true);
+
+        cut.FindAll("[data-testid=eov-row-open]")[1].Click();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=eov-act-move]"));
+        cut.Find("[data-testid=eov-act-move]").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-resched-opt")));
+        Assert.Contains("Have you agreed it with the client?", cut.Find(".ev-step-hint").TextContent);
+        cut.Find(".ev-resched-opt").Click();
+        await PressDockKeyAsync(cut, "Transfer here");
+
+        cut.WaitForAssertion(() => Assert.Single(_rescheduleClient!.TransferCalls));
+        Assert.Equal(typed, _rescheduleClient!.TransferCalls[0].Participants[0].BookingId);
+        Assert.Empty(_rescheduleClient.ProposeCalls);
+    }
+
+    [Fact]
+    public void WithTheReleaseFlagOff_ARowHasNoMoveKey()
+    {
+        var (cut, _, _) = RenderMoveHost(flagOn: false);
+
+        cut.FindAll("[data-testid=eov-row-open]")[0].Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=eov-act-cancel]")));
+
+        Assert.Empty(cut.FindAll("[data-testid=eov-act-move]"));
     }
 
     // #12188 layer 4 (D52-X65 item 6, D52-P1; board EventDesk) — «Відмітити оплату на місці» in the 1440 menu of an unpaid seat opens «Прийняти оплату» for THAT booking, with what it owes.

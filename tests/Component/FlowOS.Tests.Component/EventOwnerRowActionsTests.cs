@@ -33,6 +33,8 @@ public sealed class EventOwnerRowActionsTests : FlowOSTestContext
     private readonly List<Guid> _written = [];
     private readonly List<ClassRosterRow> _cancelled = [];
     private readonly List<ClassRosterRow> _paid = [];
+    private readonly List<ClassRosterRow> _moved = [];
+    private readonly List<ClassRosterRow> _withdrawn = [];
 
     private IRenderedComponent<EventOwnerView> Draw(ClassRosterContact? contact, bool actions = true, bool canCancel = true, Guid? ownBooking = null, params ClassRosterRow[] rows)
         => Render<EventOwnerView>(p => p
@@ -54,6 +56,8 @@ public sealed class EventOwnerRowActionsTests : FlowOSTestContext
             .Add(c => c.OnWrite, EventCallback.Factory.Create<Guid>(this, a => _written.Add(a)))
             .Add(c => c.OnCancelSeat, EventCallback.Factory.Create<ClassRosterRow>(this, r => _cancelled.Add(r)))
             .Add(c => c.PriceKopecks, 30000)
+            .Add(c => c.OnMove, EventCallback.Factory.Create<ClassRosterRow>(this, r => _moved.Add(r)))
+            .Add(c => c.OnWithdrawMove, EventCallback.Factory.Create<ClassRosterRow>(this, r => _withdrawn.Add(r)))
             .Add(c => c.OnTakePayment, EventCallback.Factory.Create<ClassRosterRow>(this, r => _paid.Add(r))));
 
     [Fact]
@@ -201,7 +205,7 @@ public sealed class EventOwnerRowActionsTests : FlowOSTestContext
         cut.FindAll("[data-testid=eov-more-key]")[1].Click();
 
         var items = cut.FindAll(".eov-acts--menu .eov-act").Select(e => e.GetAttribute("data-testid")).ToList();
-        Assert.Equal(["eov-act-call", "eov-act-pay", "eov-act-cancel"], items);
+        Assert.Equal(["eov-act-call", "eov-act-pay", "eov-act-move", "eov-act-cancel"], items);
         Assert.Contains("150 ₴ · cash or terminal", cut.Find("[data-testid=eov-act-pay]").TextContent.Replace(" ", " "));
 
         cut.Find("[data-testid=eov-act-pay]").Click();
@@ -239,5 +243,50 @@ public sealed class EventOwnerRowActionsTests : FlowOSTestContext
 
         Assert.Single(phone.FindAll("[data-testid=eov-acts]"));
         Assert.Empty(phone.FindAll("[data-testid=eov-act-pay]"));
+    }
+
+    // D52-X69 (#12188; board EventMoveStudent) — «Перенести» on a booked row: for a person with an account it says the person answers, for a client typed in it says it is at once.
+    [Fact]
+    public void ARowOffersToMove_ForAPersonWithAnAccountTheyAnswer_ForATypedInClientAtOnce()
+    {
+        var cut = Draw(new ClassRosterContact(null, false, IrynaActor));
+
+        cut.FindAll("[data-testid=eov-row-open]")[0].Click();
+        Assert.Contains("the person answers", cut.Find("[data-testid=eov-act-move]").TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=eov-act-withdraw-move]"));
+        cut.Find("[data-testid=eov-act-move]").Click();
+        Assert.Equal([Iryna], _moved);
+
+        cut.FindAll("[data-testid=eov-row-open]")[1].Click();
+        Assert.Contains("at once", cut.Find("[data-testid=eov-act-move]").TextContent);
+    }
+
+    [Fact]
+    public void ARowThatWaitsForAnAnswer_OffersToWithdrawTheProposal_NotToMoveAgain()
+    {
+        var waiting = Iryna with { TransferProposalId = Guid.NewGuid() };
+        var cut = Draw(new ClassRosterContact(null, false, IrynaActor), rows: [waiting]);
+
+        cut.FindAll("[data-testid=eov-row-open]")[0].Click();
+
+        Assert.Empty(cut.FindAll("[data-testid=eov-act-move]"));
+        cut.Find("[data-testid=eov-act-withdraw-move]").Click();
+        Assert.Equal([waiting], _withdrawn);
+        Assert.Empty(_moved);
+    }
+
+    [Fact]
+    public void WithoutAMoveHandler_NoMoveKeyIsDrawn()
+    {
+        var cut = Render<EventOwnerView>(p => p
+            .Add(c => c.Title, "Вечірня віньяса").Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
+            .Add(c => c.SpaceName, "Простір Дихання").Add(c => c.LeaderName, "Олена Коваль").Add(c => c.YouLead, true)
+            .Add(c => c.Roster, Roster(Iryna)).Add(c => c.OnAdd, EventCallback.Empty)
+            .Add(c => c.RowActions, true).Add(c => c.CanCancelSeat, true)
+            .Add(c => c.LoadContact, _ => Task.FromResult<ClassRosterContact?>(null)));
+
+        cut.FindAll("[data-testid=eov-row-open]")[0].Click();
+
+        Assert.Empty(cut.FindAll("[data-testid=eov-act-move], [data-testid=eov-act-withdraw-move]"));
     }
 }

@@ -10225,6 +10225,60 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Detail.SeriesMore" xml:space="preserve">
     <value>{0} more</value>
   </data>
+  <data name="EventOwner.RowActions.Move" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="EventOwner.RowActions.MoveSub" xml:space="preserve">
+    <value>to another class · the person answers</value>
+  </data>
+  <data name="EventOwner.RowActions.MoveSubNow" xml:space="preserve">
+    <value>to another class · at once</value>
+  </data>
+  <data name="EventOwner.RowActions.WithdrawMove" xml:space="preserve">
+    <value>Withdraw the proposal</value>
+  </data>
+  <data name="EventOwner.RowActions.WithdrawMoveSub" xml:space="preserve">
+    <value>waiting for the answer · stays as it was</value>
+  </data>
+  <data name="Detail.MoveProposeHint" xml:space="preserve">
+    <value>Move: {0}. The nearest classes with seats · the payment of {1} carries over. Until they answer the seat is held in both classes; no answer — it stays as it was.</value>
+  </data>
+  <data name="Detail.MovePriceFree" xml:space="preserve">
+    <value>0 ₴</value>
+  </data>
+  <data name="Detail.MoveClientHint" xml:space="preserve">
+    <value>Have you agreed it with the client? The seat of {0} will be moved at once, with no confirmation.</value>
+  </data>
+  <data name="Detail.MoveProposeKey" xml:space="preserve">
+    <value>Propose</value>
+  </data>
+  <data name="Detail.MoveSeats" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Detail.MoveExtra" xml:space="preserve">
+    <value>another price — {0} extra</value>
+  </data>
+  <data name="Detail.MoveBack" xml:space="preserve">
+    <value>another price — {0} goes back</value>
+  </data>
+  <data name="Detail.MoveProposed" xml:space="preserve">
+    <value>Proposal sent: {0}. The seat is held in both classes until the answer.</value>
+  </data>
+  <data name="Detail.MoveFull" xml:space="preserve">
+    <value>This class has no seats left.</value>
+  </data>
+  <data name="Detail.MoveAlready" xml:space="preserve">
+    <value>{0} is already booked on this class, or a proposal was already sent.</value>
+  </data>
+  <data name="Detail.MoveTooLate" xml:space="preserve">
+    <value>Less than two hours to the class — it can no longer be moved.</value>
+  </data>
+  <data name="Detail.MoveFailed" xml:space="preserve">
+    <value>The move could not be proposed. Try again.</value>
+  </data>
+  <data name="Detail.MoveWithdrawn" xml:space="preserve">
+    <value>The proposal is withdrawn; the booking stays as it was.</value>
+  </data>
   <data name="SeekTeacher.Title" xml:space="preserve">
     <value>Spaces looking for teachers</value>
   </data>

@@ -83,6 +83,7 @@ is added or removed, so read the files when the two differ.
 |---|---|---|
 | `Release.Delivery.ReleaseNotifications` | on | **on** — the one flag `appsettings.Production.json` names as `true` |
 | `Release.Booking.EmbedWidget` | on — `true` in `appsettings.Staging.json` and, at the owner's ruling, also on through the compose environment; keep it; the task to switch it off is cancelled | **on** since 2026-11-08 (`secrets/prod.sops.env`, flowos-ops#2699) — was: off |
+| `Release.Booking.TransferProposal` | on — `true` in `appsettings.Staging.json`; the flowos-ops `release-flags.txt` line and compose keys follow (#12188, D52-X69) | off — until it is walked on staging with the real action (propose, agree, decline, lapse, withdraw) and the owner says so |
 | `Release.Scheduling.EventWizard` | on | **on** since 2026-11-08 (`secrets/prod.sops.env`, flowos-ops#2699) — was: off |
 | `Release.Scheduling.EventWizardSelf` | on | **on** since 2026-11-08 (`secrets/prod.sops.env`, flowos-ops#2699) — was: off — built in slices (#7431), on the owner's word when «Веде», «Де», the terms and their lock are done |
 | `Release.Scheduling.ClassPlaceItem` | on (owner rule 2026-10-18, everything behind a flag is on at staging) — `true` in `appsettings.Staging.json`; the flowos-ops `release-flags.txt` line follows | **on** since 2026-11-08 (`secrets/prod.sops.env`, flowos-ops#2699) — was: off — the item «Додайте адресу заняття» (#8950, INV-SCH-020) has its row in layer 4, by the board; the owner says when |

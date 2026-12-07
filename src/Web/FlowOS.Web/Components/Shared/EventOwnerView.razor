@@ -416,6 +416,11 @@
     // The host (EventDetail) decides who gets it; the payment client decides whether the money may be taken.
     [Parameter] public EventCallback<ClassRosterRow> OnTakePayment { get; set; }
 
+    // D52-X69 (#12188; board EventMoveStudent) — «Перенести»: the host offers this booked person another class. A row that already waits for the person's answer shows «Скасувати пропозицію» instead.
+    // The host (EventDetail) decides who gets it (the flag, the host's own role, a class that has not begun) and what each press does.
+    [Parameter] public EventCallback<ClassRosterRow> OnMove { get; set; }
+    [Parameter] public EventCallback<ClassRosterRow> OnWithdrawMove { get; set; }
+
     private Guid? _openRow;
     private ClassRosterContact? _contact;
     private bool _contactRead;
@@ -523,6 +528,18 @@
         _ => null,
     };
 
+    private async Task MoveAsync(ClassRosterRow row)
+    {
+        CloseRow();
+        await OnMove.InvokeAsync(row);
+    }
+
+    private async Task WithdrawMoveAsync(ClassRosterRow row)
+    {
+        CloseRow();
+        await OnWithdrawMove.InvokeAsync(row);
+    }
+
     private async Task TakePaymentAsync(ClassRosterRow row)
     {
         CloseRow();
@@ -559,6 +576,20 @@
             <button type="button" class="eov-act" disabled="@Busy" data-testid="eov-act-pay" @onclick="() => TakePaymentAsync(row)">
                 <span class="eov-act-ic" aria-hidden="true"><FlowIcon Name="cash" Size="18" Decorative="true" /></span>
                 <span class="eov-act-tx"><span class="eov-act-t">@Localizer["EventOwner.RowActions.Pay"]</span><span class="eov-act-s">@Localizer["EventOwner.RowActions.PaySub", Money(owed)]</span></span>
+            </button>
+        }
+        @if (row.TransferProposalId is not null && OnWithdrawMove.HasDelegate)
+        {
+            <button type="button" class="eov-act" disabled="@Busy" data-testid="eov-act-withdraw-move" @onclick="() => WithdrawMoveAsync(row)">
+                <span class="eov-act-ic" aria-hidden="true"><FlowIcon Name="cancel" Size="18" Decorative="true" /></span>
+                <span class="eov-act-tx"><span class="eov-act-t">@Localizer["EventOwner.RowActions.WithdrawMove"]</span><span class="eov-act-s">@Localizer["EventOwner.RowActions.WithdrawMoveSub"]</span></span>
+            </button>
+        }
+        else if (OnMove.HasDelegate)
+        {
+            <button type="button" class="eov-act" disabled="@Busy" data-testid="eov-act-move" @onclick="() => MoveAsync(row)">
+                <span class="eov-act-ic" aria-hidden="true"><FlowIcon Name="swap" Size="18" Decorative="true" /></span>
+                <span class="eov-act-tx"><span class="eov-act-t">@Localizer["EventOwner.RowActions.Move"]</span><span class="eov-act-s">@Localizer[row.ActorId is null ? "EventOwner.RowActions.MoveSubNow" : "EventOwner.RowActions.MoveSub"]</span></span>
             </button>
         }
         @if (CanCancelSeat && OnCancelSeat.HasDelegate)

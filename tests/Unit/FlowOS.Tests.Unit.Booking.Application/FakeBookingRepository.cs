@@ -123,6 +123,10 @@ internal sealed class FakeBookingRepository : IBookingRepository
     public Task<BookingAggregate?> FindOpenTransferProposalForBookingAsync(BookingId fromBookingId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
         => Task.FromResult(_store.FirstOrDefault(b => b.TransferFromBookingId == fromBookingId.Value && b.Status == BookingStatus.Requested && b.InviteExpiresAtUtc > nowUtc));
 
+    public Task<IReadOnlyList<BookingAggregate>> GetOpenTransferProposalsForBookingsAsync(IReadOnlyCollection<BookingId> fromBookingIds, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<BookingAggregate>>(
+            _store.Where(b => b.TransferFromBookingId is { } f && fromBookingIds.Any(id => id.Value == f) && b.Status == BookingStatus.Requested && b.InviteExpiresAtUtc > nowUtc).ToList());
+
     public Task<IReadOnlyList<BookingAggregate>> GetDueInvitationsAsync(DateTimeOffset nowUtc, int take, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<BookingAggregate>>(
             _store.Where(b => (b.IsOpenInvitation || b.IsOpenTransferProposal) && b.InviteExpiresAtUtc <= nowUtc).Take(take).ToList());

@@ -192,6 +192,8 @@
                              OnWrite="@WriteToRow"
                              OnCancelSeat="@CancelSeatAsync"
                              OnTakePayment="@RowTakePayment"
+                             OnMove="@RowMove"
+                             OnWithdrawMove="@RowWithdrawMove"
                              OwnClass="@_ownClass"
                              SeatsPaidByOrder="@(_ownClass && _model.TenantId is not null)"
                              Phase="@OwnPhase"
@@ -1433,7 +1435,18 @@
                 }
                 else
                 {
-                    <p class="ev-step-hint">@Localizer["Detail.TransferHint", _selectedForTransfer.Count]</p>
+                    @if (ProposingMove)
+                    {
+                        <p class="ev-step-hint">@Localizer["Detail.MoveProposeHint", MoveName, _model?.PriceKopecks is > 0 ? Money((long)_model.PriceKopecks) : Localizer["Detail.MovePriceFree"].Value]</p>
+                    }
+                    else if (_moveRow is not null)
+                    {
+                        <p class="ev-step-hint">@Localizer["Detail.MoveClientHint", MoveName]</p>
+                    }
+                    else
+                    {
+                        <p class="ev-step-hint">@Localizer["Detail.TransferHint", _selectedForTransfer.Count]</p>
+                    }
                     @if (_rescheduleLoading)
                     {
                         <p class="ev-step-hint">@Localizer["Detail.RescheduleLoading"]</p>
@@ -1453,6 +1466,10 @@
                                         @onclick="@(() => SelectTransferSlot(slot.Id))">
                                     <span class="ev-resched-title">@slot.Title</span>
                                     <span class="ev-resched-when">@StudioTime.ToDisplay(slot.StartUtc).ToString("ddd, d MMM · HH:mm")</span>
+                                    @if (ProposingMove)
+                                    {
+                                        <span class="ev-resched-when">@MoveOptionNote(slot)</span>
+                                    }
                                 </button>
                             }
                         </div>
@@ -3187,7 +3204,7 @@ else if (payOptions.Length == 1)
                 // leaves the result on screen until the host chooses to leave it.
                 if (_transferResults is null)
                 {
-                    keys.Add(new DockKey(Localizer["Detail.TransferHere"].Value, "schedule", EventCallback.Factory.Create(this, ConfirmTransfer), DockKeyKind.Primary,
+                    keys.Add(new DockKey(ProposingMove ? Localizer["Detail.MoveProposeKey"].Value : Localizer["Detail.TransferHere"].Value, "schedule", EventCallback.Factory.Create(this, ConfirmTransfer), DockKeyKind.Primary,
                         Enabled: _selectedTransferSlotId is not null && !_busy));
                 }
             }
@@ -4436,10 +4453,11 @@ else if (payOptions.Length == 1)
     // OpenRescheduleFromDock above (same GetCandidateSlotsAsync call, same excluded-original rule), since
     // a transfer target is exactly the same kind of thing a self-service reschedule target is: a future,
     // bookable slot in this tenant with room for the move.
-    private async Task OpenTransferTargetStep(Guid bookingId)
+    private async Task OpenTransferTargetStep(Guid bookingId, FlowOS.Web.Booking.ClassRosterRow? row = null)
     {
         if (_busy || _model is null) return;
         _notice = null;
+        _moveRow = row;
         _selectedForTransfer.Clear();
         _selectedForTransfer.Add(bookingId);
         _selectedTransferSlotId = null;
@@ -4474,6 +4492,12 @@ else if (payOptions.Length == 1)
     {
         if (_model is null || _selectedTransferSlotId is null || _selectedForTransfer.Count == 0 || _busy) return;
         var newSlot = _selectedTransferSlotId.Value;
+        if (ProposingMove && _actor is { } host && _moveRow is { ActorId: { } answer } proposedRow)
+        {
+            await ProposeMoveAsync(host, new PlatformActorId(answer), proposedRow, newSlot);
+            return;
+        }
+
         // The row data the results list names each participant by (BookingId -> the roster row itself),
         // captured BEFORE the reload below replaces the roster with whatever is left after the move.
         _transferParticipantsByBooking = (_ownerRoster?.Rows ?? [])
@@ -4490,6 +4514,82 @@ else if (payOptions.Length == 1)
 
         await LoadAsync();
         await OnBookingChanged.InvokeAsync();
+    }
+
+    // D52-X69 (#12188; board EventMoveStudent) — the row being moved, set only when the step was opened from a «Записані» row; null for the older entry points.
+    private FlowOS.Web.Booking.ClassRosterRow? _moveRow;
+
+    // The immediate move stays only for a client without an account (the host has agreed it with them); a person with an account answers a proposal, behind the release flag.
+    private bool ProposingMove => _moveRow is { ActorId: not null } && MoveProposalOn;
+
+    private bool MoveProposalOn => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingTransferProposal);
+
+    private string MoveName => string.IsNullOrWhiteSpace(_moveRow?.Name) ? Localizer["Detail.UnnamedParticipant"].Value : _moveRow!.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
+
+    // «6 з 12» and, when the price differs, what the move changes in money, from the two LIST prices (the same figure the person's sheet shows).
+    private string MoveOptionNote(FlowOS.Modules.Scheduling.Application.Queries.AvailableSlotDto slot)
+    {
+        var seats = Localizer["Detail.MoveSeats", slot.Capacity - slot.Available, slot.Capacity].Value;
+        var difference = (slot.PriceKopecks ?? 0) - (_model?.PriceKopecks ?? 0);
+        return difference == 0
+            ? seats
+            : $"{seats} · {Localizer[difference > 0 ? "Detail.MoveExtra" : "Detail.MoveBack", Money(Math.Abs(difference))].Value}";
+    }
+
+    private static string Money(long kopecks)
+        => (kopecks / 100m).ToString("#,0.##", new System.Globalization.NumberFormatInfo { NumberGroupSeparator = " ", NumberDecimalSeparator = "," }) + " ₴";
+
+    // A row's «Перенести»: only the space's host, only for a class that has not begun.
+    private EventCallback<FlowOS.Web.Booking.ClassRosterRow> RowMove => !RowActionsShown || !CanCancelSeat || !MoveProposalOn ? default
+        : EventCallback.Factory.Create<FlowOS.Web.Booking.ClassRosterRow>(this, row => OpenTransferTargetStep(row.BookingId, row));
+
+    private EventCallback<FlowOS.Web.Booking.ClassRosterRow> RowWithdrawMove => !RowActionsShown || !MoveProposalOn ? default
+        : EventCallback.Factory.Create<FlowOS.Web.Booking.ClassRosterRow>(this, WithdrawMoveAsync);
+
+    private async Task ProposeMoveAsync(PlatformActorId host, PlatformActorId answer, FlowOS.Web.Booking.ClassRosterRow row, Guid newSlot)
+    {
+        _busy = true;
+        RefreshDock();
+        StateHasChanged();
+        var outcome = await Reschedule.ProposeTransferAsync(host, answer, row.BookingId, newSlot, CancellationToken.None);
+        _busy = false;
+        _notice = outcome switch
+        {
+            RescheduleOutcome.Rescheduled => Localizer["Detail.MoveProposed", MoveName].Value,
+            RescheduleOutcome.NewSlotFull => Localizer["Detail.MoveFull"].Value,
+            RescheduleOutcome.AlreadyBooked => Localizer["Detail.MoveAlready", MoveName].Value,
+            RescheduleOutcome.ProposalExpired => Localizer["Detail.MoveTooLate"].Value,
+            _ => Localizer["Detail.MoveFailed"].Value,
+        };
+        if (outcome is RescheduleOutcome.Rescheduled)
+        {
+            _step = Step.None;
+            _moveRow = null;
+            _selectedForTransfer.Clear();
+            await LoadAsync();
+            await OnBookingChanged.InvokeAsync();
+        }
+
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    private async Task WithdrawMoveAsync(FlowOS.Web.Booking.ClassRosterRow row)
+    {
+        if (_busy || _actor is not { } host || row.TransferProposalId is not { } proposal)
+            return;
+
+        _busy = true;
+        RefreshDock();
+        StateHasChanged();
+        var outcome = await Reschedule.WithdrawTransferProposalAsync(host, proposal, CancellationToken.None);
+        _busy = false;
+        // A proposal already answered or lapsed is the state the host asked for; the reload shows what it is now.
+        _notice = outcome is RescheduleOutcome.Rescheduled ? Localizer["Detail.MoveWithdrawn"].Value : null;
+        await LoadAsync();
+        await OnBookingChanged.InvokeAsync();
+        RefreshDock();
+        StateHasChanged();
     }
 
     // Captured at ConfirmTransfer time — see its own comment. Null before any transfer has run this visit.

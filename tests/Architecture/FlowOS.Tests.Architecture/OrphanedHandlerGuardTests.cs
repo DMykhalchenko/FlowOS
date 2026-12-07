@@ -92,9 +92,6 @@ public sealed class OrphanedHandlerGuardTests
         // StudioLessOccurrence flag, #7393), which are the later layers of this same issue — they leave this list when wired.
         // #7486 (DEC-277 item 5): the merge of two clients, layer 2 of the stack. Its caller is the host's «Обʼєднати» on the student card and the import row, layer 4 of the same issue (needs a board) — it leaves this list when wired.
         // #12147 (D52-X63e): «Шукаю», layer 2b of the stack. Its caller is the public form /s/{slug}/шукаю, layer 3 of the same issue.
-        // #12188 (D52-X69): «Перенести» as a proposal. The commands move the held seat; the person's «Погодитись» is wired (RescheduleClient); the others wait for the host's sheet, the person's
-        // answer and the sweep of the money (later layers of the same issue) — they leave this list when wired.
-        ["ProposeBookingTransferHandler"] = "#12188 — the host's «Запропонувати» (a later layer of the same stack) calls it",
         // #7585 (DEC-321): the platform flag «verified» of a sign-in provider, layer 1 of the stack. Its caller is the «Позначити перевіреним» of /platform/integrations, layer 4 of the same issue — it leaves this list when wired.
         ["SignInProviderVerificationHandler"] = "#7585 — the «Позначити перевіреним» of /platform/integrations calls it (layer 4 of the same stack)",
         ["MergeClientsHandler"] = "#7486 — the host's «Обʼєднати» (UI layer of the same stack) calls it",

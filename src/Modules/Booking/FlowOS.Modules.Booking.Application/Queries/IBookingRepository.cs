@@ -137,6 +137,10 @@ public interface IBookingRepository
     Task<BookingAggregate?> FindOpenTransferProposalForBookingAsync(BookingId fromBookingId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
         => throw new NotSupportedException("FindOpenTransferProposalForBookingAsync must be implemented by the real repository.");
 
+    // The proposals still open that would move any of these bookings — one read for a whole roster (the space's «Записані» shows which rows already wait for an answer).
+    Task<IReadOnlyList<BookingAggregate>> GetOpenTransferProposalsForBookingsAsync(IReadOnlyCollection<BookingId> fromBookingIds, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        => throw new NotSupportedException("GetOpenTransferProposalsForBookingsAsync must be implemented by the real repository.");
+
     Task<IReadOnlyList<BookingAggregate>> GetDueInvitationsAsync(DateTimeOffset nowUtc, int take, CancellationToken cancellationToken)
         => throw new NotSupportedException("GetDueInvitationsAsync must be implemented by the real repository.");
 
