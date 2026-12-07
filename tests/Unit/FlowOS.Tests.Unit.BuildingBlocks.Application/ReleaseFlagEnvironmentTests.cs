@@ -15,6 +15,7 @@ public sealed class ReleaseFlagEnvironmentTests
     // change that turns the flag on.
     private static readonly IReadOnlyDictionary<string, string> NotYetOnAtStaging = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["Release.Leasing.SeekHall"] = "owner 2026-12-07 (#12320, D52-X63b): off at staging until the last layer of the kind 3 stack is merged — a request no host can see or answer means nothing",
         ["Release.Account.TelegramSignIn"] = "owner 2026-10-30 (#9154): Telegram is not an entry point; the bot is not needed",
         ["Release.Integrations.GoogleMeetLink"] = "owner 2026-11-14 (#10259, DEC-406): off at staging until the walk of the Meet link with a real account is recorded in google-integrations-setup.md; switched on for the walk and then on for good",
     };

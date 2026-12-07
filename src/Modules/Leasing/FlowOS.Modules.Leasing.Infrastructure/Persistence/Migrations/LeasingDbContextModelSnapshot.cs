@@ -203,6 +203,107 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Arrangement")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("arrangement");
+
+                    b.Property<string>("CitySlug")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("city_slug");
+
+                    b.Property<string>("Discipline")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("discipline");
+
+                    b.Property<string>("DistrictSlug")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("district_slug");
+
+                    b.Property<int>("Duration")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_minutes");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<long?>("MaxHourPriceKopecks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("max_hour_price_kopecks");
+
+                    b.Property<int>("People")
+                        .HasColumnType("integer")
+                        .HasColumnName("people");
+
+                    b.Property<DateTimeOffset>("PublishedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<DateTimeOffset?>("ResolvedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TeacherActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("teacher_actor_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("WhenDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("when_days");
+
+                    b.Property<int>("WhenParts")
+                        .HasColumnType("integer")
+                        .HasColumnName("when_parts");
+
+                    b.Property<TimeOnly?>("WhenTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("when_time");
+
+                    b.PrimitiveCollection<List<string>>("_needs")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("needs");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TeacherActorId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_hall_seek_requests_open_teacher")
+                        .HasFilter("status = 'Open'");
+
+                    b.HasIndex("Status", "CitySlug")
+                        .HasDatabaseName("ix_hall_seek_requests_status_city");
+
+                    b.HasIndex("Status", "ExpiresAtUtc")
+                        .HasDatabaseName("ix_hall_seek_requests_status_expires");
+
+                    b.ToTable("hall_seek_requests", "leasing");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Leasing.Domain.HostLeases.HostLease", b =>
                 {
                     b.Property<Guid>("Id")

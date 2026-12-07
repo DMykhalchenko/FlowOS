@@ -594,6 +594,9 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.SessionInterestExpi
     "relationships-session-interest-expiry", FlowOS.Web.Relationships.SessionInterestExpiryWorker.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.TeacherSeekExpiryWorker>(
     "relationships-teacher-seek-expiry", FlowOS.Web.Relationships.TeacherSeekExpiryWorker.SweepInterval);
+// #12320 — a teacher's «Шукаю зал» request nobody withdrew stops showing to hosts after its 30 days.
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Leasing.HallSeekExpiryWorker>(
+    "leasing-hall-seek-expiry", FlowOS.Web.Leasing.HallSeekExpiryWorker.SweepInterval);
 // #7558 — an announced legal version becomes the one in force at its date.
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Legal.LegalDocumentActivationWorker>(
     "legal-document-activation", FlowOS.Web.Legal.LegalDocumentActivationWorker.SweepInterval);
