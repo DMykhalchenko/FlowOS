@@ -1,0 +1,174 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Запропонувати зал» (D52-X63b, board OfferHallSheet, #12320 layer 4) — the host answers a teacher's request: the request on top, the hall (one of the space's halls for rent that fits), the window
+   (the asked start, or the half hour after it), once or every week until the end of this month or the next, the price per class and «одразу — ви пропонуєте саме це вікно». «Надіслати пропозицію» is the
+   sheet's dock key. The teacher's answer is the next layer. *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Leasing
+@implements IDisposable
+@inject ISpaceHallSeekClient Client
+@inject FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader Catalogue
+@inject ShellDockState Dock
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<OfferHallSheet> Logger
+
+<FlowSheet Label="@Localizer["HallSeek.Offer.Title"].Value" OnClose="OnClose" CssClass="ohs">
+    <div class="ohs-body" data-testid="hall-seek-offer">
+        <h2 class="ohs-title">@Localizer["HallSeek.Offer.Title"]</h2>
+        <p class="ohs-lead">@Row.TeacherName · @SpaceHallSeekText.When(Row, Localizer) · @SpaceHallSeekText.Meta(Row, Localizer, Catalogue, CultureInfo.CurrentCulture)</p>
+
+        <span class="ohs-label" id="ohs-hall">@Localizer["HallSeek.Offer.Hall"]</span>
+        <div class="ohs-chips" role="radiogroup" aria-labelledby="ohs-hall">
+            @foreach (var hall in Row.Halls)
+            {
+                <button type="button" role="radio" class="ohs-chip" disabled="@hall.Offered" aria-checked="@(_hall == hall.HallId ? "true" : "false")" name="hall-seek-offer-hall"
+                        @onclick="() => ChooseHall(hall)">@hall.Name · @string.Format(CultureInfo.CurrentCulture, Localizer["HallSeek.Offer.Seats"].Value, hall.Capacity)</button>
+            }
+        </div>
+
+        <span class="ohs-label ohs-label--gap" id="ohs-window">@Localizer["HallSeek.Offer.Window"]</span>
+        <div class="ohs-chips" role="radiogroup" aria-labelledby="ohs-window">
+            @foreach (var start in StartsOfHall)
+            {
+                <button type="button" role="radio" class="ohs-chip" aria-checked="@(_start == start ? "true" : "false")" name="hall-seek-offer-start"
+                        @onclick="() => _start = start">@WindowText(start)</button>
+            }
+        </div>
+        @if (_weekly)
+        {
+            <div class="ohs-chips ohs-chips--gap">
+                <span class="ohs-chip ohs-chip--fixed" name="hall-seek-offer-weekly">@Localizer["HallSeek.Offer.Weekly"]</span>
+                <span class="ohs-chip ohs-chip--fixed" name="hall-seek-offer-until">@string.Format(CultureInfo.CurrentCulture, Localizer["HallSeek.Offer.Until"].Value, EndOfMonth.ToString("d MMMM", CultureInfo.CurrentCulture))</span>
+            </div>
+        }
+
+        <div class="ohs-facts">
+            <div class="ohs-fact"><span class="ohs-fact-label">@Localizer["HallSeek.Offer.Price"]</span><span class="ohs-fact-value" data-testid="hall-seek-offer-price">@PriceText</span></div>
+            <div class="ohs-fact"><span class="ohs-fact-label">@Localizer["HallSeek.Offer.Confirmation"]</span><span class="ohs-fact-value">@Localizer["HallSeek.Offer.ConfirmationValue"]</span></div>
+        </div>
+
+        @if (_error is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+        }
+    </div>
+    <FlowPanelActions />
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public TenantId Tenant { get; set; }
+
+    [Parameter, EditorRequired] public SpaceHallSeekRow Row { get; set; } = null!;
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    // Raised after the offer was saved, so the host's list can be read again.
+    [Parameter] public EventCallback OnOffered { get; set; }
+
+    private Guid _hall;
+    private TimeOnly _start;
+    private bool _weekly;
+    private bool _busy;
+    private string? _error;
+    private int _dockToken;
+    private bool? _dockEnabled;
+
+    // The end of the month the series begins in: the board's «до 31 грудня». A one-off request offers its one date and has no series.
+    private DateOnly EndOfMonth => new(Row.FirstDate.Year, Row.FirstDate.Month, DateTime.DaysInMonth(Row.FirstDate.Year, Row.FirstDate.Month));
+
+    // Only the starts the teacher's ceiling reaches in the chosen hall: a later window can cross into the evening tariff.
+    private IEnumerable<TimeOnly> StartsOfHall => Row.Halls.FirstOrDefault(h => h.HallId == _hall)?.QuotedKopecks.Keys.Order().AsEnumerable() ?? Enumerable.Empty<TimeOnly>();
+
+    private bool CanSend => !_busy && _hall != Guid.Empty && StartsOfHall.Contains(_start);
+
+    protected override void OnInitialized()
+    {
+        _weekly = Row.Arrangement == FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekArrangement.Regular;
+        ChooseHall(Row.Halls.FirstOrDefault(h => !h.Offered));
+    }
+
+    private void ChooseHall(SpaceHallSeekHall? hall)
+    {
+        _hall = hall?.HallId ?? Guid.Empty;
+        if (hall is not null && !hall.QuotedKopecks.ContainsKey(_start))
+            _start = hall.QuotedKopecks.Keys.Order().FirstOrDefault();
+    }
+
+    private string WindowText(TimeOnly start)
+    {
+        var end = start.AddMinutes((int)Row.Duration);
+        // A one-off request is offered for one date, and that date is what the chip says; a series says its days.
+        var days = _weekly ? SpaceHallSeekText.Days(Row, Localizer) : Row.FirstDate.ToString("ddd, d MMMM", CultureInfo.CurrentCulture);
+        return $"{days} {start.ToString("HH:mm", CultureInfo.InvariantCulture)}–{end.ToString("HH:mm", CultureInfo.InvariantCulture)}";
+    }
+
+    private string PriceText
+    {
+        get
+        {
+            var hall = Row.Halls.FirstOrDefault(h => h.HallId == _hall);
+            if (hall is null || !hall.QuotedKopecks.TryGetValue(_start, out var kopecks))
+                return string.Empty;
+
+            var price = string.Format(CultureInfo.CurrentCulture, Localizer["HallSeek.Offer.PriceValue"].Value, FoundHallText.Sum(kopecks, CultureInfo.CurrentCulture), SpaceHallSeekText.Hours(Row, Localizer, CultureInfo.CurrentCulture));
+            return kopecks > hall.FlatKopecks && hall.FlatKopecks > 0 ? price + " · " + Localizer["HallSeek.Offer.EveningTariff"].Value : price;
+        }
+    }
+
+    private async Task SendAsync()
+    {
+        if (!CanSend)
+            return;
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Client.OfferAsync(Tenant, new SpaceHallSeekOfferChoice(Row.RequestId, _hall, _start, _weekly, _weekly ? EndOfMonth : null), CancellationToken.None);
+            await OnOffered.InvokeAsync();
+            await OnClose.InvokeAsync();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _error = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Offering a hall to a teacher's request failed");
+            _error = Localizer["HallSeek.Offer.Failed"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // The dock key follows what enables it; kept in step after every render because the chips change that inside the body.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var wanted = CanSend;
+        if (wanted == _dockEnabled)
+            return;
+        _dockEnabled = wanted;
+
+        var keys = new List<DockKey>
+        {
+            new(Localizer["HallSeek.Offer.Submit"].Value, string.Empty, EventCallback.Factory.Create(this, SendAsync), DockKeyKind.Primary, Enabled: wanted),
+        };
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        if (_dockToken == 0)
+            return;
+        Dock.Exit(_dockToken);
+        _dockToken = 0;
+    }
+}

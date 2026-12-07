@@ -13,6 +13,11 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 
 ## Entries
 
+### A scratch request that «stopped being listed» was the evening tariff, not a regression
+- **Symptom:** the host's «Шукають зал» block vanished after a rebuild though the probe fixture was unchanged (#12320 layer 4).
+- **Cause / check:** the request (19:00, ceiling 400 ₴) is read against `RentalTerms.PriceOf`, and the demo hall's evening price is 600 ₴ from 18:00 — correct since the layer-3 pricing fix. Before debugging the page, set `max_hour_price_kopecks = null`: if the block returns, the fit rule is the answer. Also a fixed dock key matches `button` text (`/Надіслати/` with width > 0), not `.fpa-key`.
+- 2026-12-07 · Tesseract
+
 ### A scratch row seeded `from <table> limit 1` takes ANOTHER tenant's id, and the probe reads the old state
 - **Symptom:** the shop counter stayed «2 з 3» after a third product was inserted (#12216 layer 9).
 - **Cause / check:** the demo seed holds other tenants' rows, so `select …, tenant_id, … from shop.products limit 1` copied a foreign tenant. Read the tenant from `"AspNetUsers".tenant_id` of the signed-in account and write it literally; after the insert `select tenant_id='<T>', name` to see which rows are the stand account's.

@@ -210,6 +210,17 @@ public static class DomainErrorCodes
         public const string NotYetExpirable = "hall_seek.not_yet_expirable";
     }
 
+    // #12320 / D52-X63b — the refusals of a host's «Запропонувати зал» a person can meet; the aggregate's programmer errors are not here.
+    public static class HallSeekOffer
+    {
+        public const string AlreadyOffered = "hall_seek_offer.already_offered";
+        public const string DaysNotAsked = "hall_seek_offer.days_not_asked";
+        public const string UntilBeforeFirst = "hall_seek_offer.until_before_first";
+        public const string OccurrencesInvalid = "hall_seek_offer.occurrences_invalid";
+        public const string CityMismatch = "hall_seek_offer.city_mismatch";
+        public const string HallDoesNotFit = "hall_seek_offer.hall_does_not_fit";
+    }
+
     // #7422 / DEC-249 D21-K1 — the refusals of a teacher's request to run a class in a foreign studio that a user
     // can meet. The programmer errors of the aggregate (an empty requester, a blank reason, an invalid party) are
     // not here: nothing a user does reaches them — same convention as HallRental above.

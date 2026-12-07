@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Domain.HallSeeks;
+
+namespace FlowOS.Modules.Leasing.Application.Queries;
+
+// «Запропонувати зал» (D52-X63b, #12320). An offer belongs to the host, so every read names the tenant.
+public interface IHallSeekOfferRepository
+{
+    // The host's live offer of this hall to this request, or null — the application half of «one live offer per (request, hall)»; the partial unique index is the other.
+    Task<HallSeekOffer?> FindLiveAsync(TenantId host, HallSeekRequestId requestId, Guid hallId, CancellationToken cancellationToken);
+
+    // The host's live offers to these requests, not tracked — what the host's list marks as «запропоновано».
+    Task<IReadOnlyList<HallSeekOffer>> ListLiveAsync(TenantId host, IReadOnlyCollection<HallSeekRequestId> requestIds, CancellationToken cancellationToken);
+
+    Task AddAsync(HallSeekOffer offer, CancellationToken cancellationToken);
+
+    // Raises hall_seek_offer.already_offered when the unique index refuses the write (a lost race).
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}

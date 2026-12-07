@@ -23,6 +23,9 @@ public interface IHallSeekRepository
     // The host side: Open requests not past their expiry in the given catalogue cities, newest first, bounded. Not tracked — a host only reads.
     Task<IReadOnlyList<HallSeekRequest>> ListOpenInCitiesAsync(IReadOnlyCollection<string> citySlugs, DateTimeOffset now, int take, CancellationToken cancellationToken);
 
+    // A request by id, whoever sent it, not tracked — a host answering it reads it and writes only its own offer. Null when it does not exist.
+    Task<HallSeekRequest?> FindByIdAsync(HallSeekRequestId id, CancellationToken cancellationToken);
+
     // Commits ONE request's transition and answers false when another writer resolved the same row first (its xmin no longer matches).
     Task<bool> TrySaveConcurrentlyAsync(HallSeekRequest request, CancellationToken cancellationToken);
 

@@ -19,6 +19,7 @@ public sealed class LeasingDbContext : DbContext
     public DbSet<RentalTerms> RentalTerms => Set<RentalTerms>();
     public DbSet<HallRentalRequest> HallRentalRequests => Set<HallRentalRequest>();
     public DbSet<HallSeekRequest> HallSeekRequests => Set<HallSeekRequest>();
+    public DbSet<HallSeekOffer> HallSeekOffers => Set<HallSeekOffer>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -76,6 +77,46 @@ public sealed class LeasingDbContext : DbContext
             b.Ignore(r => r.Needs);
             b.Ignore(r => r.ActorId);
             b.Ignore(r => r.DomainEvents);
+        });
+
+        builder.Entity<HallSeekOffer>(b =>
+        {
+            b.ToTable("hall_seek_offers", "leasing");
+            b.HasKey(o => o.Id);
+            b.Property(o => o.Id)
+             .HasConversion(id => id.Value, raw => HallSeekOfferId.From(raw))
+             .HasColumnName("id");
+            // The HOST: the offer is its act and its data (ITenantOwned).
+            b.Property(o => o.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(o => o.RequestId)
+             .HasConversion(id => id.Value, raw => HallSeekRequestId.From(raw))
+             .HasColumnName("request_id");
+            b.Property(o => o.TeacherActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("teacher_actor_id");
+            b.Property(o => o.HallId).HasColumnName("hall_id");
+            b.Property(o => o.Days).HasConversion<int>().HasColumnName("days");
+            b.Property(o => o.StartTime).HasColumnName("start_time");
+            b.Property(o => o.Duration).HasConversion<int>().HasColumnName("duration_minutes");
+            b.Property(o => o.FirstDate).HasColumnName("first_date");
+            b.Property(o => o.UntilDate).HasColumnName("until_date");
+            b.Property(o => o.QuotedKopecks).HasColumnName("quoted_kopecks");
+            b.Property(o => o.Status).HasConversion<string>().HasMaxLength(16).HasColumnName("status");
+            b.Property(o => o.OfferedAtUtc).HasColumnName("offered_at");
+
+            // xmin-backed optimistic concurrency (ADR-0029): the teacher's answer (next layer) and a request closing race on the same row.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+
+            b.HasIndex(nameof(HallSeekOffer.RequestId), nameof(HallSeekOffer.HallId))
+             .IsUnique()
+             .HasFilter($"status = '{nameof(HallSeekOfferStatus.Offered)}'")
+             .HasDatabaseName(HallSeekOfferRepository.LiveOfferUniqueIndex);
+            b.HasIndex(nameof(HallSeekOffer.TenantId), nameof(HallSeekOffer.Status))
+             .HasDatabaseName("ix_hall_seek_offers_tenant_status");
+            b.HasIndex(nameof(HallSeekOffer.TeacherActorId))
+             .HasDatabaseName("ix_hall_seek_offers_teacher");
         });
 
         builder.Entity<HostLease>(b =>

@@ -119,6 +119,14 @@
                                 <a class="sh-seek-who" href="@("/p/" + Uri.EscapeDataString(seek.ProfileSlug))">@seek.TeacherName</a>
                                 <span class="sh-seek-meta">@SpaceHallSeekText.Meta(seek, AdminLocalizer, Catalogue, CultureInfo.CurrentCulture)</span>
                             </div>
+                            @if (seek.Halls.All(h => h.Offered))
+                            {
+                                <span class="sh-seek-done" data-testid="hall-seek-offered">@AdminLocalizer["HallSeek.Offer.Offered"]</span>
+                            }
+                            else
+                            {
+                                <button type="button" class="sh-req-confirm" name="hall-seek-offer" @onclick="() => _offerFor = seek">@AdminLocalizer["HallSeek.Offer.Key"]</button>
+                            }
                         </div>
                     }
                 </section>
@@ -136,6 +144,11 @@
             }
         </div>
         </div>
+
+        @if (_offerFor is { } offering)
+        {
+            <OfferHallSheet Tenant="Tenant" Row="offering" OnClose="CloseOffer" OnOffered="OnOffered" />
+        }
 
         @if (_rulesOpen && _rules is { } openRules)
         {
@@ -156,6 +169,7 @@
     private IReadOnlyList<SpaceHallSeekRow> _seeks = [];
     private RentalTermsDto? _rules;
     private bool _rulesOpen;
+    private SpaceHallSeekRow? _offerFor;
     private Guid? _confirming;
     private readonly Dictionary<Guid, string> _refused = [];
     private DateOnly _selected;
@@ -239,6 +253,11 @@
     private void OnRulesSaved(RentalTermsDto saved) => _rules = saved;
 
     private void CloseRules() => _rulesOpen = false;
+
+    private void CloseOffer() => _offerFor = null;
+
+    // The row's state («Запропоновано») comes from the store, so the list is read again after an offer.
+    private async Task OnOffered() => _seeks = await ReadSeeksAsync(Tenant);
 
     private void Select(DateOnly date) => _selected = date;
 

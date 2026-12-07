@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.HallSeeks;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Leasing;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,9 +48,11 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
         return Render<SpaceHallsView>(p => p.Add(x => x.Tenant, Tenant));
     }
 
-    private static SpaceHallSeekRow Seek() => new(
+    private static SpaceHallSeekRow Seek(HallSeekArrangement arrangement = HallSeekArrangement.Regular) => new(
         Guid.NewGuid(), "Maria Bondar", "maria-bondar", new HallSeekWhen(HallSeekDays.Tuesday | HallSeekDays.Thursday, HallSeekPartsOfDay.None, new TimeOnly(19, 0)),
-        HallSeekDuration.OneAndHalfHours, HallSeekArrangement.Regular, 40_000, 12, ["safety.shelter"], null);
+        HallSeekDuration.OneAndHalfHours, arrangement, 40_000, 12, ["safety.shelter"], null,
+        [new SpaceHallSeekHall(Guid.NewGuid(), "Camera", 14, false, new Dictionary<TimeOnly, long> { [new TimeOnly(19, 0)] = 75_000, [new TimeOnly(19, 30)] = 75_000 })],
+        new DateOnly(2026, 12, 15));
 
     // D52-X63b (#12320 layer 3): «Шукають зал» sits beside the halls, with the teacher's name as the link to their public profile.
     [Fact]
@@ -66,6 +69,89 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
         Assert.Equal("/p/maria-bondar", link.GetAttribute("href"));
         Assert.Contains("1.5 h", cut.Find(".sh-seek-meta").TextContent);
         Assert.Contains("up to 12", cut.Find(".sh-seek-meta").TextContent);
+    }
+
+    // D52-X63b (#12320 layer 4): «Запропонувати» opens the sheet on the first hall that is not offered yet, at the asked start, weekly for a regular request.
+    [Fact]
+    public async Task TheOfferKey_OpensTheSheet_AndTheDockKeySendsTheChoice()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LeasingSeekHall));
+        var seek = Seek();
+        var client = new FakeSpaceHallSeekClient(seek);
+        Services.AddSingleton<ISpaceHallSeekClient>(client);
+
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[name='hall-seek-offer']")));
+        cut.Find("[name='hall-seek-offer']").Click();
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=hall-seek-offer]")));
+        Assert.Contains("750", cut.Find("[data-testid=hall-seek-offer-price]").TextContent);
+        cut.WaitForAssertion(() => Assert.True(dock.Current!.Keys![0].Enabled));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys![0].OnClick.InvokeAsync());
+
+        var offer = Assert.Single(client.Offers);
+        Assert.Equal(seek.RequestId, offer.RequestId);
+        Assert.Equal(seek.Halls[0].HallId, offer.HallId);
+        Assert.Equal(new TimeOnly(19, 0), offer.Start);
+        Assert.True(offer.Weekly);
+        Assert.Equal(new DateOnly(2026, 12, 31), offer.Until);
+    }
+
+    [Fact]
+    public async Task ChoosingTheLaterWindowOfAOneOffRequest_SendsOneDate_WithoutASeries()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LeasingSeekHall));
+        var client = new FakeSpaceHallSeekClient(Seek(HallSeekArrangement.OneOff));
+        Services.AddSingleton<ISpaceHallSeekClient>(client);
+
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[name='hall-seek-offer']")));
+        cut.Find("[name='hall-seek-offer']").Click();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=hall-seek-offer]")));
+        cut.FindAll("[name='hall-seek-offer-start']")[1].Click();
+        Assert.Empty(cut.FindAll("[name='hall-seek-offer-weekly']"));
+        Assert.Contains("15", cut.FindAll("[name='hall-seek-offer-start']")[1].TextContent);
+        cut.WaitForAssertion(() => Assert.True(dock.Current!.Keys![0].Enabled));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys![0].OnClick.InvokeAsync());
+
+        var offer = Assert.Single(client.Offers);
+        Assert.Equal(new TimeOnly(19, 30), offer.Start);
+        Assert.False(offer.Weekly);
+        Assert.Null(offer.Until);
+    }
+
+    // The teacher's ceiling is read for every window the host can pick: a later one that crosses into the evening tariff is not drawn.
+    [Fact]
+    public void AWindowThePriceCeilingDoesNotReach_IsNotDrawn_AndTheEveningTariffIsNamed()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LeasingSeekHall));
+        var seek = Seek();
+        var hall = seek.Halls[0] with { QuotedKopecks = new Dictionary<TimeOnly, long> { [new TimeOnly(19, 0)] = 90_000 }, FlatKopecks = 60_000 };
+        Services.AddSingleton<ISpaceHallSeekClient>(new FakeSpaceHallSeekClient(seek with { Halls = [hall] }));
+
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[name='hall-seek-offer']")));
+        cut.Find("[name='hall-seek-offer']").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[name='hall-seek-offer-start']")));
+        Assert.Contains("evening rate", cut.Find("[data-testid=hall-seek-offer-price]").TextContent);
+    }
+
+    [Fact]
+    public void ARequestWhoseEveryHallIsOffered_ShowsTheStateAndNoKey()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LeasingSeekHall));
+        var seek = Seek();
+        Services.AddSingleton<ISpaceHallSeekClient>(new FakeSpaceHallSeekClient(seek with { Halls = [seek.Halls[0] with { Offered = true }] }));
+
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=hall-seek-offered]")));
+        Assert.Empty(cut.FindAll("[name='hall-seek-offer']"));
     }
 
     [Fact]
