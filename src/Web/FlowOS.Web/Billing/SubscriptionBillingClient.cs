@@ -146,7 +146,9 @@ public sealed record SubscriptionBillingView(
     // card, or a paid subscription. The paid-subscription surfaces read it (boards TariffExtend, TariffExtendBuy).
     bool CanExtend = false,
     // #12093 — the day Pro ends because the card on record can no longer be charged; null when it will not.
-    DateTimeOffset? EndsForLackOfCardAt = null);
+    DateTimeOffset? EndsForLackOfCardAt = null,
+    // #7583 — the running grace of an unpaid case (Subscription.RunningGraceUntil), board TariffGrace.
+    DateTimeOffset? GraceRunsUntil = null);
 
 // Flat projection of Subscription.SignerIdentity (SigningIdentity) for the «Особа, що підписує» section —
 // pre-fills the form so a second save is an edit, never a blind re-entry (#6084).
@@ -302,7 +304,8 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
                 : null,
             subscription.CanBuyDuringTrial(now),
             subscription.CanExtend(now),
-            subscription.EndsForLackOfCardAt(cardChargeable: brand is not null, now));
+            subscription.EndsForLackOfCardAt(cardChargeable: brand is not null, now),
+            GraceRunsUntil: subscription.RunningGraceUntil(now));
     }
 
     public Task<SignerIdentityResult> SetSignerIdentityForPractitionerAsync(

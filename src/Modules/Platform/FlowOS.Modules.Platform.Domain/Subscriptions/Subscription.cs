@@ -809,6 +809,13 @@ public sealed class Subscription : IHasDomainEvents
         _ => false,
     };
 
+    // #7583 — the date the space is shown as «відстрочка до …»: the running grace of the open case, null once it passed, the case ended or the
+    // operator suspended the row.
+    public DateTimeOffset? RunningGraceUntil(DateTimeOffset now) =>
+        Status is SubscriptionStatus.PastDue or SubscriptionStatus.Suspended && !SuspendedByOperator && GraceUntil is { } until && now <= until
+            ? until
+            : null;
+
     // The tier-rank sibling of GrantsPro (#4476) — same status logic (a subscription must currently be
     // granting access at all), plus a price-rank check on Plan via SubscriptionTierRank rather than the
     // enum's own ordinal. GrantsPro's callers are untouched: this is a new capability, not a replacement.

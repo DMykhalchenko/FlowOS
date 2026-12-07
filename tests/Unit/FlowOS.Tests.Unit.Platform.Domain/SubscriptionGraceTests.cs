@@ -142,6 +142,36 @@ public sealed class SubscriptionGraceTests
         Assert.Throws<InvalidOperationException>(() => cancelled.GrantGrace(3, Now));
     }
 
+    // #7583 — the date the space is shown: only while the grace runs, in either state of the case.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RunningGraceUntil_IsTheDate_UntilItPasses(bool suspended)
+    {
+        var sub = suspended ? SuspendedForNonPayment() : PastDue();
+        Assert.Null(sub.RunningGraceUntil(Now));
+
+        sub.GrantGrace(3, Now);
+
+        Assert.Equal(Now.AddDays(3), sub.RunningGraceUntil(Now.AddDays(3)));
+        Assert.Null(sub.RunningGraceUntil(Now.AddDays(3).AddMinutes(1)));
+    }
+
+    [Fact]
+    public void RunningGraceUntil_IsNothing_OnceAPaymentRecoveredTheRow_OrTheOperatorSuspendedIt()
+    {
+        var recovered = PastDue();
+        recovered.GrantGrace(7, Now);
+        recovered.Renew(Now.AddDays(1), Now.AddDays(31), Now.AddDays(31));
+
+        var stopped = PastDue();
+        stopped.GrantGrace(7, Now);
+        stopped.SuspendByOperator(Now.AddDays(1));
+
+        Assert.Null(recovered.RunningGraceUntil(Now.AddDays(2)));
+        Assert.Null(stopped.RunningGraceUntil(Now.AddDays(2)));
+    }
+
     [Fact]
     public void AnOperatorSuspensionThatIsThenGranted_ForgetsTheMarkerAndTheCase()
     {
