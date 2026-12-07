@@ -827,7 +827,9 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("payment.refund_owed_amount_invalid");
 
         // #12298 — the one thing a row already owed can still become: owed as a WHOLE while it was owed for the difference only (the booking is cancelled before it went back).
-        var widens = owedKopecks is null && IsWidenedBy(reason);
+        var widens = (owedKopecks is null && IsWidenedBy(reason))
+            // #12298 — a second cheaper move before the first difference went back: the same charge now owes both.
+            || (reason == RefundOwedReason.TransferDifference && IsOwedInPart && (owedKopecks ?? AmountKopecks) > RefundDueKopecks);
         if (Status is PaymentStatus.RefundOwed && !widens)
             return;
 
