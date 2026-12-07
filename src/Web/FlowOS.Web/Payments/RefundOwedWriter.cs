@@ -37,7 +37,7 @@ internal static class RefundOwedWriter
 
         switch (current.Status)
         {
-            case PaymentStatus.RefundOwed when !current.IsOwedInPart:
+            case PaymentStatus.RefundOwed when !current.IsWidenedBy(reason):
                 logger.LogInformation(
                     "Payment {PaymentId} (tenant {TenantId}) was already RefundOwed when the {Reason} write lost its race; the obligation is recorded.",
                     current.Id, current.TenantId.Value, reason);

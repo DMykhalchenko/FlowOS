@@ -69,4 +69,20 @@ public sealed class PaymentRefundOwedPartialTests
         Assert.Equal(40_000, charge.RefundDueKopecks);
         Assert.Equal(RefundOwedReason.BookingCancelled, charge.RefundReason);
     }
+
+    // #12298 — only the cancellation widens the debt: a late duplicate, void or amount report on the same row stays the no-op it was.
+    [Theory]
+    [InlineData(RefundOwedReason.MergeDuplicate)]
+    [InlineData(RefundOwedReason.SettledAfterOrderVoided)]
+    [InlineData(RefundOwedReason.AmountMismatch)]
+    public void AnotherReasonWithoutAnAmount_LeavesTheDifferenceOwedAsItWas(string reason)
+    {
+        var charge = SettledCharge();
+        charge.MarkRefundOwed(RefundOwedReason.TransferDifference, Now, 15_000);
+
+        charge.MarkRefundOwed(reason, Now);
+
+        Assert.Equal(15_000, charge.RefundDueKopecks);
+        Assert.Equal(RefundOwedReason.TransferDifference, charge.RefundReason);
+    }
 }

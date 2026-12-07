@@ -14,6 +14,7 @@ using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Notifications;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -43,7 +44,8 @@ public sealed class PaymentRefundOwedHostAlertHandlerTests
     };
 
     // teacher: the order's payee is this practitioner (a renter's class in the studio's hall); without one the order is the studio's.
-    private static Built Build(Route route, Payment? payment, PlatformActorId? host, bool telegramBound = true, PlatformActorId? teacher = null)
+    private static Built Build(Route route, Payment? payment, PlatformActorId? host, bool telegramBound = true, PlatformActorId? teacher = null,
+        bool emailOn = true, ILogger<PaymentRefundOwedNotificationHandler>? logger = null)
     {
         var attempted = new List<(NotificationChannel, string, string, string, IReadOnlyDictionary<string, string>)>();
 
@@ -78,8 +80,8 @@ public sealed class PaymentRefundOwedHostAlertHandlerTests
 
         var request = new RequestNotificationHandler(
             notifications,
-            ExplicitEmailOptIn.Preferences(),
-            ExplicitEmailOptIn.PlatformPreferences(),
+            emailOn ? ExplicitEmailOptIn.Preferences() : Substitute.For<INotificationPreferenceRepository>(),
+            emailOn ? ExplicitEmailOptIn.PlatformPreferences() : Substitute.For<IPlatformNotificationPreferenceRepository>(),
             Substitute.For<IQuietHoursRepository>(),
             Substitute.For<IDigestPreferenceRepository>(),
             Substitute.For<ITenantNotificationDefaultsRepository>(),
@@ -95,7 +97,7 @@ public sealed class PaymentRefundOwedHostAlertHandlerTests
         {
             Route.BookingCancellation => new PaymentRefundOwedNotificationHandler(
                 payments, orders, hostResolver, reachability, request, clients, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
-                NullLogger<PaymentRefundOwedNotificationHandler>.Instance),
+                logger ?? NullLogger<PaymentRefundOwedNotificationHandler>.Instance),
             Route.MonobankLateSuccess => new MonobankPaymentSettledAfterFailureHostAlertHandler(
                 payments, orders, hostResolver, reachability, request, clients, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
                 NullLogger<MonobankPaymentSettledAfterFailureHostAlertHandler>.Instance),
@@ -157,7 +159,7 @@ public sealed class PaymentRefundOwedHostAlertHandlerTests
     [InlineData(Route.BookingCancellation)]
     [InlineData(Route.MonobankLateSuccess)]
     [InlineData(Route.LiqPayLateSuccess)]
-    public async Task HandleAsync_EveryRoute_NotifiesTheHostOnBothChannels(Route route)
+    public async Task HandleAsync_EveryRoute_NotifiesTheHostOnEveryChannel(Route route)
     {
         var tenantId = TenantId.New();
         var actorId = new PlatformActorId(Guid.NewGuid());
@@ -168,11 +170,12 @@ public sealed class PaymentRefundOwedHostAlertHandlerTests
         await built.Handler.HandleAsync(
             ARefundOwedMessage(route, tenantId, payment.Id.Value), CancellationToken.None);
 
-        Assert.Equal(2, built.Attempted.Count);
+        Assert.Equal(3, built.Attempted.Count);
         Assert.All(built.Attempted, a => Assert.Equal($"actor:{actorId.Value}", a.RecipientRef));
         Assert.All(built.Attempted, a => Assert.Equal("payment.host_refund_owed", a.TemplateKey));
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Email);
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Telegram);
+        Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.InApp);
     }
 
     // #11704 — a practitioner payee owes it back: they are told on every route and the studio is not, whether or not the studio has a host account.
@@ -191,7 +194,7 @@ public sealed class PaymentRefundOwedHostAlertHandlerTests
 
         await built.Handler.HandleAsync(ARefundOwedMessage(route, tenantId, payment.Id.Value), CancellationToken.None);
 
-        Assert.Equal(2, built.Attempted.Count);
+        Assert.Equal(3, built.Attempted.Count);
         Assert.All(built.Attempted, a => Assert.Equal($"actor:{teacher.Value}", a.RecipientRef));
     }
 
@@ -214,7 +217,7 @@ public sealed class PaymentRefundOwedHostAlertHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_HostWithNoTelegramBinding_RequestsEmailOnly()
+    public async Task HandleAsync_HostWithNoTelegramBinding_RequestsNoTelegram()
     {
         var tenantId = TenantId.New();
         var payment = ARefundOwedPayment(tenantId, Route.BookingCancellation);
@@ -224,8 +227,7 @@ public sealed class PaymentRefundOwedHostAlertHandlerTests
         await built.Handler.HandleAsync(
             ARefundOwedMessage(Route.BookingCancellation, tenantId, payment.Id.Value), CancellationToken.None);
 
-        var only = Assert.Single(built.Attempted);
-        Assert.Equal(NotificationChannel.Email, only.Channel);
+        Assert.Equal([NotificationChannel.Email, NotificationChannel.InApp], built.Attempted.Select(a => a.Channel));
     }
 
     [Fact]
@@ -302,5 +304,40 @@ public sealed class PaymentRefundOwedHostAlertHandlerTests
         Assert.NotEmpty(built.Attempted);
         Assert.All(built.Attempted, a => Assert.Equal("Олена Коваль", a.Parameters["Name"]));
         Assert.All(built.Attempted, a => Assert.Equal("500\u00A0₴", a.Parameters["Price"]));
+    }
+
+    // #12318 — a host who never switched the letter on (DEC-336) and has no Telegram is still told, in «Вхідні», and nothing pages.
+    [Fact]
+    public async Task WithNoLetterAndNoTelegram_ThePayeeIsStillTold_InTheInbox()
+    {
+        var tenantId = TenantId.New();
+        var payment = ARefundOwedPayment(tenantId, Route.BookingCancellation);
+        var host = new PlatformActorId(Guid.NewGuid());
+        var logger = new ErrorCounter();
+        var built = Build(Route.BookingCancellation, payment, host, telegramBound: false, emailOn: false, logger: logger);
+
+        await built.Handler.HandleAsync(
+            ARefundOwedMessage(Route.BookingCancellation, tenantId, payment.Id.Value), CancellationToken.None);
+
+        var told = Assert.Single(built.Attempted);
+        Assert.Equal(NotificationChannel.InApp, told.Channel);
+        Assert.Equal($"actor:{host.Value}", told.RecipientRef);
+        Assert.Equal(0, logger.Errors);
+    }
+
+    private sealed class ErrorCounter : ILogger<PaymentRefundOwedNotificationHandler>
+    {
+        public int Errors { get; private set; }
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Error)
+                Errors++;
+        }
     }
 }
