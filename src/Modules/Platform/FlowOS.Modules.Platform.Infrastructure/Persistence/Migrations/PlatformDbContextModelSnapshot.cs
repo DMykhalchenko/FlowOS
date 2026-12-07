@@ -1436,6 +1436,12 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("trial_extended");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Discount", "FlowOS.Modules.Platform.Domain.Subscriptions.Subscription.Discount#SubscriptionDiscount", b1 =>
                         {
                             b1.Property<int>("PercentOff")

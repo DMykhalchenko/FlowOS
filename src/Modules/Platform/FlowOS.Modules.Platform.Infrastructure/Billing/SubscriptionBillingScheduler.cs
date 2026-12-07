@@ -22,10 +22,8 @@ namespace FlowOS.Modules.Platform.Infrastructure.Billing;
 //    race-guarded (no card ⇒ not armed) and the per-item handler re-checks after re-load, so a trial that
 //    acquired a card between query and apply is never lapsed out from under an in-flight convert charge (#3214).
 //
-// Assumes a SINGLE scheduler instance (one web host in the modular monolith). If a future deploy runs two,
-// two sweeps could both arm the same row between load and save; BeginCharge's persist-before-POST narrows
-// but does not fully close that — an xmin concurrency token on Subscription would; deferred with the
-// multi-instance deploy that would need it.
+// A sweep that loses a row to a webhook, an operator or a second instance is refused by the row version (#12370); the item is
+// logged and judged again on the next tick.
 internal sealed class SubscriptionBillingScheduler : PeriodicWorker
 {
     internal static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(5);
