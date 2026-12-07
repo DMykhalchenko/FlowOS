@@ -18,7 +18,7 @@ public sealed class BillingOrderReferenceTests
     [InlineData(BillingChargePurpose.Renewal)]
     public void RoundTrips_ThroughOrderId_ForAStudio(BillingChargePurpose purpose)
     {
-        var reference = BillingOrderReference.New(purpose, Studio);
+        var reference = BillingOrderReference.New(purpose, Studio, BillingPeriod.Month);
 
         Assert.True(BillingOrderReference.TryParse(reference.ToOrderId(), out var parsed));
         Assert.Equal(reference, parsed);
@@ -29,7 +29,7 @@ public sealed class BillingOrderReferenceTests
     [Fact]
     public void RoundTrips_ForAPractitioner()
     {
-        var reference = BillingOrderReference.New(BillingChargePurpose.Renewal, Practitioner);
+        var reference = BillingOrderReference.New(BillingChargePurpose.Renewal, Practitioner, BillingPeriod.Month);
 
         Assert.True(BillingOrderReference.TryParse(reference.ToOrderId(), out var parsed));
         Assert.Equal(Practitioner, parsed.Subject);
@@ -38,11 +38,31 @@ public sealed class BillingOrderReferenceTests
     [Fact]
     public void New_ProducesADistinctNonce_PerCharge()
     {
-        var a = BillingOrderReference.New(BillingChargePurpose.Renewal, Studio);
-        var b = BillingOrderReference.New(BillingChargePurpose.Renewal, Studio);
+        var a = BillingOrderReference.New(BillingChargePurpose.Renewal, Studio, BillingPeriod.Month);
+        var b = BillingOrderReference.New(BillingChargePurpose.Renewal, Studio, BillingPeriod.Month);
 
         // Same purpose + subject, different order_id — so two charges never share a dedup key.
         Assert.NotEqual(a.ToOrderId(), b.ToOrderId());
+    }
+
+    // #12368 — the priced period survives the round trip; an order issued before it was carried still parses, without one.
+    [Theory]
+    [InlineData(BillingPeriod.Month)]
+    [InlineData(BillingPeriod.SixMonth)]
+    [InlineData(BillingPeriod.Year)]
+    public void RoundTrips_ThePricedPeriod(BillingPeriod period)
+    {
+        Assert.True(BillingOrderReference.TryParse(
+            BillingOrderReference.New(BillingChargePurpose.Capture, Studio, period).ToOrderId(), out var parsed));
+        Assert.Equal(period, parsed.Period);
+    }
+
+    [Fact]
+    public void ParsesAnOrderIssuedWithoutAPeriod()
+    {
+        Assert.True(BillingOrderReference.TryParse("plat:capture:studio:00000000000000000000000000000000:n", out var parsed));
+        Assert.Null(parsed.Period);
+        Assert.Equal("plat:capture:studio:00000000000000000000000000000000:n", parsed.ToOrderId());
     }
 
     [Theory]
@@ -55,6 +75,8 @@ public sealed class BillingOrderReferenceTests
     [InlineData("plat:teleport:studio:00000000000000000000000000000000:n")] // unknown purpose
     [InlineData("plat:capture:galaxy:00000000000000000000000000000000:n")]  // unknown subject kind
     [InlineData("plat:capture:studio:00000000000000000000000000000000:")]   // empty nonce
+    [InlineData("plat:capture:studio:00000000000000000000000000000000:n:century")] // unknown period
+    [InlineData("plat:capture:studio:00000000000000000000000000000000:n:7")]       // a number that is no period
     public void Rejects_MalformedOrForeignOrderIds(string? orderId)
     {
         Assert.False(BillingOrderReference.TryParse(orderId, out _));

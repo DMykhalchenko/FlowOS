@@ -84,8 +84,10 @@ public sealed class Subscription : IHasDomainEvents
     public BillingPaymentMethodId? PaymentMethodId { get; private set; }
 
     // #11972 — the period a subject chose when it bought Pro while Pro was live (owner, 02.12: «якщо Pro діє, його можна
-    // продовжити»). Set by BeginExtension, read and cleared by CompleteExtension when the capture succeeds. The period is not
+    // продовжити»). Set by BeginExtension and cleared by CompleteExtension when the capture succeeds. The period is not
     // applied before the money arrives, so an abandoned checkout never changes what the next renewal charges.
+    // #12368 — it holds the LAST checkout opened, so it is not what a success grants: the paid order carries its own period,
+    // and this is read only for an order issued before it did.
     public BillingPeriod? PendingExtensionPeriod { get; private set; }
 
     // The in-flight-charge marker (#3212). A recurring charge is ISSUED by the scheduler but its
@@ -254,11 +256,13 @@ public sealed class Subscription : IHasDomainEvents
     // Payment succeeded (trial converted, past-due recovered, or a lapsed subject resubscribed). Sets the
     // paid period end. Refuses only an already-Active subscription — activating what is active is a caller
     // bug, not an idempotent no-op.
-    public void Activate(DateTimeOffset now, DateTimeOffset currentPeriodEndsAt)
+    // paidPeriod is the period of the order that was paid (#12368): the row takes it, whatever a later checkout wrote.
+    public void Activate(DateTimeOffset now, DateTimeOffset currentPeriodEndsAt, BillingPeriod? paidPeriod = null)
     {
         if (Status == SubscriptionStatus.Active)
             throw new InvalidOperationException("platform.subscription.invalid_transition");
 
+        Period = paidPeriod ?? Period;
         Status = SubscriptionStatus.Active;
         TrialEndsAt = null;
         PendingExtensionPeriod = null;
@@ -317,12 +321,12 @@ public sealed class Subscription : IHasDomainEvents
     // (the trial end, or CurrentPeriodEndsAt), never earlier than now: if a renewal or the trial conversion landed while
     // the checkout was open, both periods are paid and both are kept. The next charge moves to the new end, and a
     // scheduled cancellation is removed — the subject has just paid to stay (ruling 2).
-    public void CompleteExtension(DateTimeOffset now)
+    public void CompleteExtension(DateTimeOffset now, BillingPeriod? paidPeriod = null)
     {
         if (Status is not (SubscriptionStatus.Trialing or SubscriptionStatus.Active))
             throw new InvalidOperationException("platform.subscription.invalid_transition");
 
-        var period = PendingExtensionPeriod ?? Period;
+        var period = paidPeriod ?? PendingExtensionPeriod ?? Period;
         var newEnd = NextPeriodStart(now).AddMonths(period.Months());
         Period = period;
         PendingExtensionPeriod = null;

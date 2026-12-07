@@ -112,7 +112,7 @@ public sealed class ResolveStuckChargeHandlerTests
         var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, DateTimeOffset.UtcNow.AddDays(-40), TimeSpan.FromDays(14));
         sub.AttachPaymentMethod(method.Id, DateTimeOffset.UtcNow.AddDays(-35));
         sub.Activate(DateTimeOffset.UtcNow.AddDays(-31), DateTimeOffset.UtcNow.AddDays(-1)); // Active
-        var orderId = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject).ToOrderId();
+        var orderId = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month).ToOrderId();
         sub.BeginCharge(orderId, BillingChargePurpose.Renewal, DateTimeOffset.UtcNow.AddHours(-1)); // in flight, stuck
         return (sub, orderId);
     }
@@ -125,7 +125,7 @@ public sealed class ResolveStuckChargeHandlerTests
         var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, DateTimeOffset.UtcNow.AddDays(-40), TimeSpan.FromDays(14));
         sub.AttachPaymentMethod(method.Id, DateTimeOffset.UtcNow.AddDays(-35));
         sub.Activate(DateTimeOffset.UtcNow.AddDays(-31), DateTimeOffset.UtcNow.AddDays(-1)); // Active
-        var orderId = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject).ToOrderId();
+        var orderId = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month).ToOrderId();
         sub.BeginCharge(orderId, BillingChargePurpose.Renewal, DateTimeOffset.UtcNow.AddHours(-1)); // in flight, stuck
         if (acquirerReference is not null)
             sub.RecordAcquirerReference(acquirerReference);

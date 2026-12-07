@@ -111,10 +111,13 @@ public sealed class ReconcileBillingWebhookHandler
         BillingOrderReference order, BillingCallbackResult result,
         Subscription subscription, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var periodEnd = now.AddMonths(subscription.Period.Months());
+        // #12368 — the length granted is the one the paid order was priced for. Only an order issued before it carried the
+        // period falls back to the row.
+        var paidMonths = (order.Period ?? subscription.Period).Months();
+        var periodEnd = now.AddMonths(paidMonths);
         // #11972 (review of #11985) — a scheduler charge whose success lands AFTER an extension was completed adds its period after
         // the time already paid (NextPeriodStart), never from now: otherwise two charges would buy one period.
-        var stackedEnd = subscription.NextPeriodStart(now).AddMonths(subscription.Period.Months());
+        var stackedEnd = subscription.NextPeriodStart(now).AddMonths(paidMonths);
 
         switch (order.Purpose)
         {
@@ -128,7 +131,7 @@ public sealed class ReconcileBillingWebhookHandler
                 var methodId = await SavePaymentMethodAsync(order.Subject, result, now, cancellationToken).ConfigureAwait(false);
                 subscription.AttachPaymentMethod(methodId, now);
                 if (subscription.Status != SubscriptionStatus.Active)
-                    subscription.Activate(now, periodEnd);
+                    subscription.Activate(now, periodEnd, order.Period);
                 break;
 
             // #11972 — an extension bought while Pro was live: save the card, then the new period starts where the current one
@@ -138,7 +141,7 @@ public sealed class ReconcileBillingWebhookHandler
                 && subscription.Status is SubscriptionStatus.Trialing or SubscriptionStatus.Active:
                 var extensionCard = await SavePaymentMethodAsync(order.Subject, result, now, cancellationToken).ConfigureAwait(false);
                 subscription.AttachPaymentMethod(extensionCard, now);
-                subscription.CompleteExtension(now);
+                subscription.CompleteExtension(now, order.Period);
                 break;
 
             // A renewal success advances the paid period; a failure enters dunning. Both accept only an

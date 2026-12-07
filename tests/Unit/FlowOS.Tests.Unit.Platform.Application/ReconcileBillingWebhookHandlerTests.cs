@@ -24,7 +24,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
     {
         var sub = ActiveSubscription();
         var env = Env(sub, signatureValid: false);
-        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             env.Handler.HandleAsync(Command(order, "success"), CancellationToken.None));
@@ -53,7 +53,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
     {
         var sub = TrialingSubscription();
         var env = Env(sub);
-        var order = BillingOrderReference.New(BillingChargePurpose.Capture, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Capture, Subject, BillingPeriod.Month);
 
         // LiqPay's sender_card_mask2 discloses only the last TWO digits: "473118*50".
         await env.Handler.HandleAsync(
@@ -74,7 +74,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
     {
         var sub = TrialingSubscription();
         var env = Env(sub);
-        var order = BillingOrderReference.New(BillingChargePurpose.Capture, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Capture, Subject, BillingPeriod.Month);
 
         await env.Handler.HandleAsync(Command(order, "failure"), CancellationToken.None);
 
@@ -93,7 +93,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
     {
         var sub = TrialingSubscription();
         var env = Env(sub);
-        var order = BillingOrderReference.New(BillingChargePurpose.Capture, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Capture, Subject, BillingPeriod.Month);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             env.Handler.HandleAsync(Command(order, "success"), CancellationToken.None)); // no token: arg
@@ -112,7 +112,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
     {
         var sub = ActiveSubscription();
         var env = Env(sub);
-        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
 
         await env.Handler.HandleAsync(Command(order, "success"), CancellationToken.None);
 
@@ -123,13 +123,28 @@ public sealed class ReconcileBillingWebhookHandlerTests
 
     // #4531 (DEC-093) — the period-end regression: a Year subscription's renewal must advance
     // CurrentPeriodEndsAt by twelve months, not the platform-wide one-month default.
+    // #12368 — an order issued before it carried its period is still reconciled, by the period of the row.
+    [Fact]
+    public async Task RenewalSuccess_ForAnOrderWithoutAPeriod_UsesThePeriodOfTheSubscription()
+    {
+        var periodEnd = new DateTimeOffset(2099, 6, 1, 9, 0, 0, TimeSpan.Zero);
+        var subscription = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Year, periodEnd.AddYears(-1), TimeSpan.FromDays(14));
+        subscription.Activate(periodEnd.AddMonths(-1), periodEnd);
+        var env = Env(subscription);
+        var order = new BillingOrderReference(BillingChargePurpose.Renewal, Subject, "issued-before", Period: null);
+
+        await env.Handler.HandleAsync(Command(order, "success"), CancellationToken.None);
+
+        Assert.Equal(periodEnd.AddMonths(12), subscription.CurrentPeriodEndsAt);
+    }
+
     [Fact]
     public async Task RenewalSuccess_OnAYearSubscription_AdvancesThePeriodByTwelveMonths()
     {
         var trial = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Year, DateTimeOffset.UtcNow.AddYears(-1), TimeSpan.FromDays(14));
         trial.Activate(KnownPeriodEnd.AddDays(-30), KnownPeriodEnd);
         var env = Env(trial);
-        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Year);
 
         var before = DateTimeOffset.UtcNow;
         await env.Handler.HandleAsync(Command(order, "success"), CancellationToken.None);
@@ -143,7 +158,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
     {
         var sub = ActiveSubscription();
         var env = Env(sub);
-        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
 
         await env.Handler.HandleAsync(Command(order, "failure"), CancellationToken.None);
 
@@ -158,7 +173,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
     {
         var sub = TrialingSubscription();
         var env = Env(sub);
-        var order = BillingOrderReference.New(BillingChargePurpose.Conversion, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Conversion, Subject, BillingPeriod.Month);
 
         await env.Handler.HandleAsync(Command(order, "success"), CancellationToken.None);
 
@@ -171,7 +186,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
     {
         var sub = TrialEndedSubscription();
         var env = Env(sub);
-        var order = BillingOrderReference.New(BillingChargePurpose.Conversion, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Conversion, Subject, BillingPeriod.Month);
 
         await env.Handler.HandleAsync(Command(order, "failure"), CancellationToken.None);
 
@@ -185,7 +200,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
     {
         var sub = ActiveSubscription();
         var env = Env(sub);
-        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
         env.Callbacks.Seed(order.ToOrderId(), "success"); // already processed once
 
         await env.Handler.HandleAsync(Command(order, "success"), CancellationToken.None);
@@ -200,7 +215,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
     {
         var sub = ActiveSubscription();
         var env = Env(sub);
-        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
 
         await env.Handler.HandleAsync(Command(order, "processing"), CancellationToken.None);
 
@@ -217,7 +232,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
     {
         var sub = CancelledSubscription();
         var env = Env(sub);
-        var order = BillingOrderReference.New(BillingChargePurpose.Capture, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Capture, Subject, BillingPeriod.Month);
 
         await env.Handler.HandleAsync(Command(order, "success", token: "card_tok_1"), CancellationToken.None);
 
@@ -232,7 +247,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
     {
         var sub = TrialingSubscription();
         var env = Env(sub);
-        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
 
         await env.Handler.HandleAsync(Command(order, "success"), CancellationToken.None);
 
@@ -250,7 +265,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
         var otherSubject = SubscriptionSubject.Studio(new TenantId(Guid.NewGuid()));
         var otherSub = Subscription.StartTrial(otherSubject, SubscriptionPlan.Pro, BillingPeriod.Month, DateTimeOffset.UtcNow, TimeSpan.FromDays(14));
         var env = Env(otherSub);
-        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
 
         await env.Handler.HandleAsync(Command(order, "success"), CancellationToken.None); // must NOT throw
 
@@ -265,7 +280,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
     {
         var sub = ActiveSubscription();
         var env = Env(sub, allowSandbox: false); // prod default
-        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
 
         await env.Handler.HandleAsync(Command(order, "sandbox"), CancellationToken.None);
 
@@ -278,7 +293,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
     {
         var sub = ActiveSubscription();
         var env = Env(sub, allowSandbox: true); // non-prod
-        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
 
         await env.Handler.HandleAsync(Command(order, "sandbox"), CancellationToken.None);
 

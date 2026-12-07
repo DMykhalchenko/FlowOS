@@ -85,7 +85,7 @@ public sealed class StartSubscriptionPurchaseHandler
         // Minted before the acquirer is asked and the row saved, so the acceptance and the order it settles under commit
         // together — the record must be able to say WHICH payment concluded the contract, not merely that one was started.
         var orderId = BillingOrderReference.New(
-            extends ? BillingChargePurpose.Extension : BillingChargePurpose.Capture, command.Subject).ToOrderId();
+            extends ? BillingChargePurpose.Extension : BillingChargePurpose.Capture, command.Subject, command.Period).ToOrderId();
 
         // #11995 — the acquirer is asked BEFORE anything is saved. A first purchase's row starts on a bridge trial, which
         // grants Pro; saved first, a refused or unconfigured acquirer left the subject a day of Pro for a sale that never

@@ -310,7 +310,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
 
         await Handler(subs, provider).HandleAsync(
             new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), periodEnd.AddDays(-1), CancellationToken.None);
-        var renewalOrder = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject).ToOrderId();
+        var renewalOrder = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month).ToOrderId();
         existing.BeginCharge(renewalOrder, BillingChargePurpose.Renewal, periodEnd);
 
         await Capture(subs, provider);
@@ -334,7 +334,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
 
         await Handler(subs, provider).HandleAsync(
             new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), periodEnd.AddDays(-1), CancellationToken.None);
-        var renewalOrder = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject).ToOrderId();
+        var renewalOrder = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month).ToOrderId();
         existing.BeginCharge(renewalOrder, BillingChargePurpose.Renewal, periodEnd);
 
         await Capture(subs, provider);
@@ -359,7 +359,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
 
         await Handler(subs, provider).HandleAsync(
             new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), trialEnd.AddHours(-1), CancellationToken.None);
-        var conversionOrder = BillingOrderReference.New(BillingChargePurpose.Conversion, Subject).ToOrderId();
+        var conversionOrder = BillingOrderReference.New(BillingChargePurpose.Conversion, Subject, BillingPeriod.Month).ToOrderId();
         existing.BeginCharge(conversionOrder, BillingChargePurpose.Conversion, trialEnd);
 
         await Capture(subs, provider);
@@ -367,6 +367,87 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         await Callback(subs, conversionOrder, BillingChargeOutcome.Success);
 
         Assert.Equal(trialEnd.AddMonths(2), existing.CurrentPeriodEndsAt);
+    }
+
+    // #12368 — two checkouts open at once: what is granted is the period of the order that was PAID, not of the one opened last.
+    [Theory]
+    [InlineData(BillingPeriod.Month, BillingPeriod.Year)]
+    [InlineData(BillingPeriod.Year, BillingPeriod.Month)]
+    public async Task AnExtensionGrantsThePeriodOfThePaidOrder_NotOfTheLastOneOpened(BillingPeriod paid, BillingPeriod openedAfter)
+    {
+        var periodEnd = new DateTimeOffset(2099, 6, 1, 9, 0, 0, TimeSpan.Zero);
+        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.SixMonth, periodEnd.AddMonths(-2), TimeSpan.FromDays(14));
+        existing.Activate(periodEnd.AddMonths(-1), periodEnd);
+        var subs = new FakeSubscriptionRepository(existing);
+        var provider = new RecordingProvider();
+
+        await Handler(subs, provider).HandleAsync(
+            new StartSubscriptionPurchaseCommand(Subject, paid, null, Shown), periodEnd.AddDays(-2), CancellationToken.None);
+        var paidOrder = provider.CapturedContext!.OrderId;
+        await Handler(subs, provider).HandleAsync(
+            new StartSubscriptionPurchaseCommand(Subject, openedAfter, null, Shown), periodEnd.AddDays(-1), CancellationToken.None);
+
+        await Pay(subs, paidOrder);
+
+        Assert.Equal(periodEnd.AddMonths(paid.Months()), existing.CurrentPeriodEndsAt);
+        Assert.Equal(paid, existing.Period);
+    }
+
+    [Theory]
+    [InlineData(BillingPeriod.Month, BillingPeriod.Year)]
+    [InlineData(BillingPeriod.Year, BillingPeriod.Month)]
+    public async Task AResubscriptionGrantsThePeriodOfThePaidOrder(BillingPeriod paid, BillingPeriod openedAfter)
+    {
+        var past = new DateTimeOffset(2020, 1, 1, 9, 0, 0, TimeSpan.Zero);
+        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, past, TimeSpan.FromDays(14));
+        existing.ExpireTrial(past.AddDays(15));
+        var subs = new FakeSubscriptionRepository(existing);
+        var provider = new RecordingProvider();
+
+        await Handler(subs, provider).HandleAsync(
+            new StartSubscriptionPurchaseCommand(Subject, paid, null, Shown), past.AddDays(20), CancellationToken.None);
+        var paidOrder = provider.CapturedContext!.OrderId;
+        await Handler(subs, provider).HandleAsync(
+            new StartSubscriptionPurchaseCommand(Subject, openedAfter, null, Shown), past.AddDays(21), CancellationToken.None);
+
+        await Pay(subs, paidOrder);
+
+        Assert.Equal(SubscriptionStatus.Active, existing.Status);
+        Assert.Equal(paid, existing.Period);
+    }
+
+    // The scheduler priced the renewal by the monthly period; a yearly extension lands first. The renewal's money buys one month.
+    [Fact]
+    public async Task ARenewalGrantsThePeriodItWasPricedFor_AfterAnExtensionChangedTheRow()
+    {
+        var periodEnd = new DateTimeOffset(2099, 6, 1, 9, 0, 0, TimeSpan.Zero);
+        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, periodEnd.AddMonths(-2), TimeSpan.FromDays(14));
+        existing.Activate(periodEnd.AddMonths(-1), periodEnd);
+        existing.AttachPaymentMethod(BillingPaymentMethodId.New(), periodEnd.AddMonths(-1));
+        var subs = new FakeSubscriptionRepository(existing);
+        var provider = new RecordingProvider();
+
+        await Handler(subs, provider).HandleAsync(
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Year, null, Shown), periodEnd.AddDays(-1), CancellationToken.None);
+        var renewalOrder = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month).ToOrderId();
+        existing.BeginCharge(renewalOrder, BillingChargePurpose.Renewal, periodEnd);
+
+        await Capture(subs, provider);
+        await Callback(subs, renewalOrder, BillingChargeOutcome.Success);
+
+        Assert.Equal(periodEnd.AddMonths(13), existing.CurrentPeriodEndsAt);
+        Assert.Equal(BillingPeriod.Year, existing.Period);
+    }
+
+    private static async Task Pay(FakeSubscriptionRepository subs, string orderId)
+    {
+        var reconcile = new ReconcileBillingWebhookHandler(
+            new AcceptAllSignatureVerifier(),
+            new LiqPayBillingCallbackTranslator(new BillingReconcileOptions(AllowSandboxSuccess: false)),
+            new StubTokenHasher(), subs, new FakeBillingPaymentMethodRepository(), new FakeCallbackLog());
+        await reconcile.ReconcileResultAsync(
+            new BillingCallbackResult(orderId, "success", BillingChargeOutcome.Success, "tok_paid", "50", "Visa"),
+            CancellationToken.None);
     }
 
     private static async Task Callback(FakeSubscriptionRepository subs, string orderId, BillingChargeOutcome outcome)
