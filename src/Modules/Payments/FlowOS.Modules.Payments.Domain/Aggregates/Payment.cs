@@ -70,10 +70,10 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
 
     public long RefundDueKopecks => RefundOwedKopecks ?? AmountKopecks;
 
-    // #12298 — owed back for the difference only: returning it leaves the rest of the charge paying for the class, so the row is never Refunded as a whole.
     // #12298 — only the cancelled booking turns a difference still owed into the whole charge; any other report on such a row changes nothing.
     public bool IsWidenedBy(string reason) => IsOwedInPart && reason == RefundOwedReason.BookingCancelled;
 
+    // #12298 — owed back for the difference only: returning it leaves the rest of the charge paying for the class, so the row is never Refunded as a whole.
     public bool IsOwedInPart => Status is PaymentStatus.RefundOwed && RefundDueKopecks < AmountKopecks;
 
     // D52-X17 / #11261 — when the host kept a late settlement (RefundOwed → Completed through CreditLateSettlement); null for every other row. The marker that makes the credit idempotent.
