@@ -76,7 +76,7 @@ public sealed class HallSeekRequest : IPlatformOwned, IHasDomainEvents
     {
         when.Validate();
 
-        var city = place.CitySlug?.Trim();
+        var city = place.CitySlug.Trim();
         if (string.IsNullOrEmpty(city))
             throw new InvalidOperationException("hall_seek.city_required");
 
@@ -129,7 +129,7 @@ public sealed class HallSeekRequest : IPlatformOwned, IHasDomainEvents
     private static List<string> NormalizeNeeds(IReadOnlyList<string> needs)
     {
         var distinct = needs
-            .Select(n => n?.Trim() ?? string.Empty)
+            .Select(n => n.Trim())
             .Where(n => n.Length > 0)
             .Distinct(StringComparer.Ordinal)
             .ToList();
