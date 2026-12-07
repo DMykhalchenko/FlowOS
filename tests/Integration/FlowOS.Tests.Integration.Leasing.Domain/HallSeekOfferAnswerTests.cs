@@ -53,12 +53,12 @@ public sealed class HallSeekOfferAnswerTests(SharedPostgresContainer postgres) :
     private DbContextOptions<LeasingDbContext> Options() =>
         new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(_connectionString).Options;
 
-    private async Task SetTermsAsync(Guid? row, bool rentable)
+    private async Task SetTermsAsync(Guid? row, bool rentable, long hourKopecks = 30_000)
     {
         await using var ctx = new LeasingDbContext(Options());
         await new SetRentalTermsHandler(new RentalTermsRepository(ctx), new Plan(), new Halls(), TimeProvider.System).HandleAsync(
             new SetRentalTermsCommand(
-                Host, row, 30_000, 30_000, RentalTerms.DefaultEveningFrom, RentalHours.MinutesInDay, false, ConfirmationMode.Manual, 24, [], RentalHours.AllDay,
+                Host, row, hourKopecks, hourKopecks, RentalTerms.DefaultEveningFrom, RentalHours.MinutesInDay, false, ConfirmationMode.Manual, 24, [], RentalHours.AllDay,
                 IsRentable: rentable),
             CancellationToken.None);
     }
@@ -140,6 +140,21 @@ public sealed class HallSeekOfferAnswerTests(SharedPostgresContainer postgres) :
         // The hall lock was handed back: the same offer books once the window is free again.
         _availability.RefuseOn = null;
         Assert.Equal(3, await BookAsync(offer));
+    }
+
+    [Fact]
+    public async Task WhenTheHostRaisedThePriceAfterTheOffer_NothingIsBooked_AndTheOfferStaysOpen()
+    {
+        var (request, offer) = await SeedAsync(Hall);
+        await SetTermsAsync(Hall, rentable: true, hourKopecks: 40_000);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => BookAsync(offer));
+
+        Assert.Equal(DomainErrorCodes.HallSeekOffer.PriceRaised, ex.Message);
+        await using var read = new LeasingDbContext(Options());
+        Assert.Equal(0, await read.HallRentalRequests.AsNoTracking().CountAsync(r => r.RequesterActorId == _teacher));
+        Assert.Equal(HallSeekOfferStatus.Offered, (await read.HallSeekOffers.SingleAsync(o => o.Id == offer)).Status);
+        Assert.Equal(HallSeekStatus.Open, (await read.HallSeekRequests.SingleAsync(r => r.Id == request)).Status);
     }
 
     [Fact]

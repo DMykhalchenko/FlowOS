@@ -81,6 +81,10 @@ public sealed class BookHallSeekOfferHandler
                 if (!terms.Hours.Covers(start, end, zone))
                     throw new InvalidOperationException(DomainErrorCodes.HallRental.WindowOutsideRentableHours);
 
+                // The teacher saw QuotedKopecks (the dearest occurrence) and is booked at the terms in force now (D18-C1): a host who raised the price since the offer does not get a series the teacher never saw.
+                if (terms.PriceOf(start, end, zone) > offer.QuotedKopecks)
+                    throw new InvalidOperationException(DomainErrorCodes.HallSeekOffer.PriceRaised);
+
                 var rental = HallRentalRequest.Request(
                     offer.TenantId, command.TeacherActorId, offer.HallId, start, end, terms.FreeCancelHours, now, zone, terms.MinimumMinutes);
                 await _requests.AddAsync(rental, cancellationToken).ConfigureAwait(false);
