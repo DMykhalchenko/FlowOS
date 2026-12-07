@@ -140,6 +140,20 @@ public sealed class HallSeekOfferHandlersTests
     }
 
     [Fact]
+    public async Task ListDeclinedForHost_AnswersTheRequestsTheTeacherDeclined()
+    {
+        var offer = HallSeekOffer.Offer(_host, _request.Id, _request.TeacherActorId, _hall, HallSeekDays.Tuesday, new TimeOnly(19, 0), HallSeekDuration.OneHour,
+            new DateOnly(2026, 12, 15), new DateOnly(2026, 12, 15), 50_000, Now);
+        offer.Decline(Now);
+        _offers.ListDeclinedAsync(_host, Arg.Any<IReadOnlyCollection<HallSeekRequestId>>(), Arg.Any<CancellationToken>()).Returns([offer]);
+
+        var declined = await new ListDeclinedHallSeekRequestsForHostHandler(_offers)
+            .HandleAsync(new ListHallSeekOffersForHostQuery(_host, [_request.Id.Value]), CancellationToken.None);
+
+        Assert.Equal(_request.Id.Value, Assert.Single(declined));
+    }
+
+    [Fact]
     public async Task ListForHost_AnswersTheHostsLiveOffers()
     {
         var offer = HallSeekOffer.Offer(_host, _request.Id, _request.TeacherActorId, _hall, HallSeekDays.Tuesday, new TimeOnly(19, 0), HallSeekDuration.OneHour,

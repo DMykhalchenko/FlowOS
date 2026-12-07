@@ -14,6 +14,9 @@ public interface IHallSeekOfferRepository
     // The host's live offers to these requests, not tracked — what the host's list marks as «запропоновано».
     Task<IReadOnlyList<HallSeekOffer>> ListLiveAsync(TenantId host, IReadOnlyCollection<HallSeekRequestId> requestIds, CancellationToken cancellationToken);
 
+    // The host's declined offers to these requests, not tracked — what the host's list answers with the quiet line «Викладач відхилив пропозицію» (D52-X63t).
+    Task<IReadOnlyList<HallSeekOffer>> ListDeclinedAsync(TenantId host, IReadOnlyCollection<HallSeekRequestId> requestIds, CancellationToken cancellationToken);
+
     // The teacher's own offer, tracked, whichever host made it — the one cross-tenant read, and why it takes the teacher: another person's id finds nothing.
     Task<HallSeekOffer?> FindForTeacherAsync(PlatformActorId teacher, HallSeekOfferId id, CancellationToken cancellationToken);
 

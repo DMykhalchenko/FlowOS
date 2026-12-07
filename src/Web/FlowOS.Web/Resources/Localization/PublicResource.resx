@@ -10357,4 +10357,37 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Detail.CancelBookingNoRefundKey" xml:space="preserve">
     <value>Cancel without a refund</value>
   </data>
+  <data name="HallDemand.Title" xml:space="preserve">
+    <value>Halls teachers are looking for</value>
+  </data>
+  <data name="HallDemand.Lede" xml:space="preserve">
+    <value>Teachers who need a hall by the hour. Only spaces on FlowOS see their names.</value>
+  </data>
+  <data name="HallDemand.Cities" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="HallDemand.Districts" xml:space="preserve">
+    <value>District</value>
+  </data>
+  <data name="HallDemand.AllDistricts" xml:space="preserve">
+    <value>all districts</value>
+  </data>
+  <data name="HallDemand.Empty" xml:space="preserve">
+    <value>Nobody is looking for a hall yet. Check back later.</value>
+  </data>
+  <data name="HallDemand.Teacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="HallDemand.Offer" xml:space="preserve">
+    <value>Offer a hall</value>
+  </data>
+  <data name="HallDemand.Rent.Title" xml:space="preserve">
+    <value>Do you have a hall?</value>
+  </data>
+  <data name="HallDemand.Rent.Text" xml:space="preserve">
+    <value>Rent it out by the hour: teachers book free windows, and you see the schedule and the payment in one place.</value>
+  </data>
+  <data name="HallDemand.Rent.Key" xml:space="preserve">
+    <value>Rent out a hall on FlowOS</value>
+  </data>
 </root>

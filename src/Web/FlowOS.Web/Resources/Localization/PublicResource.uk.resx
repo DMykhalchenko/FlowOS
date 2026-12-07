@@ -10360,4 +10360,37 @@
   <data name="Detail.CancelBookingNoRefundKey" xml:space="preserve">
     <value>Скасувати без повернення</value>
   </data>
+  <data name="HallDemand.Title" xml:space="preserve">
+    <value>Шукають зал</value>
+  </data>
+  <data name="HallDemand.Lede" xml:space="preserve">
+    <value>Викладачі, яким потрібен зал на годину. Імена бачать лише простори у FlowOS.</value>
+  </data>
+  <data name="HallDemand.Cities" xml:space="preserve">
+    <value>Місто</value>
+  </data>
+  <data name="HallDemand.Districts" xml:space="preserve">
+    <value>Район</value>
+  </data>
+  <data name="HallDemand.AllDistricts" xml:space="preserve">
+    <value>усі райони</value>
+  </data>
+  <data name="HallDemand.Empty" xml:space="preserve">
+    <value>Поки що ніхто не шукає зал. Загляньте пізніше.</value>
+  </data>
+  <data name="HallDemand.Teacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="HallDemand.Offer" xml:space="preserve">
+    <value>Запропонувати зал</value>
+  </data>
+  <data name="HallDemand.Rent.Title" xml:space="preserve">
+    <value>У вас є зал?</value>
+  </data>
+  <data name="HallDemand.Rent.Text" xml:space="preserve">
+    <value>Здайте його погодинно: викладачі бронюють вільні вікна, ви бачите розклад і оплату в одному місці.</value>
+  </data>
+  <data name="HallDemand.Rent.Key" xml:space="preserve">
+    <value>Здати зал в оренду у FlowOS</value>
+  </data>
 </root>
