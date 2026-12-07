@@ -70,7 +70,11 @@ public sealed class ReconcileBillingWebhookHandler
     // Nothing below names an acquirer: the outcome arrives classified, and the status word is carried only
     // as the opaque second half of the dedup key. That is what lets a second acquirer ship as an adapter
     // rather than an edit here.
-    public async Task ReconcileResultAsync(BillingCallbackResult result, CancellationToken cancellationToken)
+    // #12370 — a callback that loses the row to another writer is applied again against the winner's state.
+    public Task ReconcileResultAsync(BillingCallbackResult result, CancellationToken cancellationToken)
+        => SubscriptionConflict.RunAsync(() => ReconcileOnceAsync(result, cancellationToken));
+
+    private async Task ReconcileOnceAsync(BillingCallbackResult result, CancellationToken cancellationToken)
     {
         if (!BillingOrderReference.TryParse(result.OrderId, out var order))
             throw new InvalidOperationException("platform.billing.order_unrecognized");

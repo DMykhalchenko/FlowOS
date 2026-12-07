@@ -411,6 +411,37 @@ public sealed class ReconcileBillingWebhookHandlerTests
         return sub;
     }
 
+    // #12370 — the loser of a concurrent write applies the paid callback to the row the winner committed.
+    [Fact]
+    public async Task ACallbackThatLosesTheRow_IsAppliedToTheWinnersState()
+    {
+        var env = Env(ActiveSubscription());
+        var winner = ActiveSubscription();
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
+        env.Subs.LoseNextSaveTo(winner, env.Callbacks.Recorded.Clear);
+
+        await env.Handler.HandleAsync(Command(order, "success"), CancellationToken.None);
+
+        Assert.True(winner.CurrentPeriodEndsAt > KnownPeriodEnd);
+        Assert.Equal(1, env.Subs.SaveCount);
+        Assert.True(env.Callbacks.IsRecorded(order.ToOrderId(), "success"));
+    }
+
+    [Fact]
+    public async Task ASecondLostSave_IsReported_SoTheProviderRetries()
+    {
+        var env = Env(ActiveSubscription());
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
+        env.Subs.LoseNextSaveTo(ActiveSubscription(), env.Callbacks.Recorded.Clear);
+        env.Subs.LoseNextSaveTo(ActiveSubscription(), env.Callbacks.Recorded.Clear);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            env.Handler.HandleAsync(Command(order, "success"), CancellationToken.None));
+
+        Assert.Equal(SubscriptionConflict.Code, ex.Message);
+        Assert.Empty(env.Callbacks.Recorded);
+    }
+
     private static ReconcileBillingWebhookCommand Command(
         BillingOrderReference order, string status, string? token = null, string? mask = null, string? brand = null)
         => new(EncodeData(order.ToOrderId(), status, token, mask, brand), "sig");

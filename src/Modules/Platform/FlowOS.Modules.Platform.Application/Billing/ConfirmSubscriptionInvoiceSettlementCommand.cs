@@ -30,8 +30,10 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandler
         _audit = audit;
     }
 
-    public async Task HandleAsync(
-        ConfirmSubscriptionInvoiceSettlementCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+    public Task HandleAsync(ConfirmSubscriptionInvoiceSettlementCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+        => SubscriptionConflict.RunAsync(() => HandleOnceAsync(command, now, cancellationToken));
+
+    private async Task HandleOnceAsync(ConfirmSubscriptionInvoiceSettlementCommand command, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var reason = SubscriptionOperatorActionRules.RequireReason(command.Reason);
         var subscription = await _subscriptions.FindBySubjectAsync(command.Subject, cancellationToken).ConfigureAwait(false)

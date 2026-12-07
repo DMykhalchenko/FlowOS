@@ -68,7 +68,6 @@ PlatformDbContext.DocumentSigningRequest	unclassified - no token, no mechanism n
 PlatformDbContext.PlaceCharacteristics	unclassified - no token, no mechanism named yet
 PlatformDbContext.PrivacyRequest	unclassified - no token, no mechanism named yet
 PlatformDbContext.ReleasePublication	unclassified - no token, no mechanism named yet
-PlatformDbContext.Subscription	unclassified - no token, no mechanism named yet
 PlatformDbContext.Tenant	unclassified - no token, no mechanism named yet
 PractitionerDbContext.DisciplineMastery	unclassified - no token, no mechanism named yet
 PractitionerDbContext.HostFacetActivation	unclassified - no token, no mechanism named yet
