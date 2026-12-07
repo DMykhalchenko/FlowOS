@@ -22,7 +22,7 @@ internal sealed class PaymentRefundedManuallyActionItemHandler : ActionItemOutbo
     protected override async Task HandleAsync(PaymentRefundedManually domainEvent, CancellationToken cancellationToken)
     {
         await _resolve.HandleAsync(
-            new ResolveActionItemsCommand(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, domainEvent.PaymentId.Value, _time.GetUtcNow()),
+            new ResolveActionItemsCommand(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, domainEvent.PaymentId.Value, _time.GetUtcNow(), ArisenUpToUtc: domainEvent.OccurredAt),
             cancellationToken).ConfigureAwait(false);
     }
 }
