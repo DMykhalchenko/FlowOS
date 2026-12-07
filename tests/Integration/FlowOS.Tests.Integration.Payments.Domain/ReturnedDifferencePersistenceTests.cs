@@ -89,7 +89,7 @@ public sealed class ReturnedDifferencePersistenceTests(SharedPostgresContainer p
         {
             await using var ctx = Context();
             await new RepointOrderSubjectHandler(new OrderRepository(ctx), new PaymentRepository(ctx)).HandleAsync(
-                new RepointOrderSubjectCommand(tenant, from, to, price, "class", ReturnDifference: true), CancellationToken.None);
+                new RepointOrderSubjectCommand(tenant, from, to, price, "class"), CancellationToken.None);
         }
 
         await using (var ctx = Context())
