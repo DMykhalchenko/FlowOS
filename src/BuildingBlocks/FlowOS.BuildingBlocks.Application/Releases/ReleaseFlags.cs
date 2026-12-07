@@ -170,6 +170,16 @@ public static class ReleaseFlags
         purpose: "A booking of a practitioner's class in a studio's hall belongs to the student's actor under the hall's tenant (#7480, DEC-276). Dark until every "
             + "call point routes by the slot's owner and the flow is verified on staging; then the old per-call-point tenant condition goes with the flag.");
 
+    /// <summary>«Перенести» as a proposal the person answers (D52-X69, #12188): the space's «Перенести» on a booked row of a person with an account offers a seat in another
+    /// class and holds it until the person answers «Погодитись» or «Залишити як є» — the immediate move stays only for a client without an account. It merges dark so the
+    /// whole chain (the held seat, the person's row and sheet, the money line, the lapse) is walked on staging with the real action before a real person receives a proposal.</summary>
+    public static readonly ReleaseFlag BookingTransferProposal = new(
+        name: "Release.Booking.TransferProposal",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "The space's «Перенести» as a proposal the person confirms (#12188, D52-X69). Dark in production until it is walked on staging with the real action "
+            + "(propose, agree, decline, lapse, withdraw); then the old immediate move for a person with an account goes with the flag.");
+
     /// <summary>«Додайте адресу заняття» (INV-SCH-020, #8950): the item that asks a practitioner for the place of an in-person class with no studio made before the
     /// rule. The clock opens it (layer 3); its row in «Потребує дії» and the wizard's «Де» step that takes the place are layer 4, by the boards. It merges dark so
     /// the feed never draws an item that the board has not yet given a row.</summary>
@@ -412,5 +422,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The metrics by city on /platform/metrics (#7581, DEC-316): spaces, the week's bookings and Pro spaces per city with a floor of 3, and the week's SMS estimate. Dark in production until it is walked on staging; then the flag goes.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity];
 }

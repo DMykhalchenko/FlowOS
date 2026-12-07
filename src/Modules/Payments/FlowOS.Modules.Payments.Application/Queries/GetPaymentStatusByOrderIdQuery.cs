@@ -137,10 +137,14 @@ public sealed class GetPaymentStatusByOrderIdQueryHandler
         var reported = settlements.LastOrDefault(p => p.Status is PaymentStatus.Completed or PaymentStatus.Accepted)
                        ?? settlements.LastOrDefault();
 
+        // D52-X69a (#12188) — a charge owed back for only PART of its amount (a class moved to a cheaper one returns the difference) is still a paid seat: the rest of it stays with the class.
+        // Reading it as RefundOwed would show the whole seat «Повернено» on the space's roster and the person's card while only the difference is going back.
+        var reportedStatus = reported is { Status: PaymentStatus.RefundOwed } && reported.RefundDueKopecks < reported.AmountKopecks ? PaymentStatus.Completed : reported?.Status;
+
         // An order with no settlement row at all still answers "nothing settled", but it can state what is
         // owed — the caller asked about money, and the amount due is the knowable part.
         return reported is null
             ? new PaymentStatusView(null, order.AmountDueKopecks, null, outstanding, attemptUnderThisRef, order.AmountDueKopecks, order.PayByUtc, failedInvoiceLive, lastAttempt?.Provider)
-            : new PaymentStatusView(reported.Status, reported.AmountKopecks, reported.FailureCode, outstanding, attemptUnderThisRef, order.AmountDueKopecks, order.PayByUtc, failedInvoiceLive, lastAttempt?.Provider);
+            : new PaymentStatusView(reportedStatus, reported.AmountKopecks, reported.FailureCode, outstanding, attemptUnderThisRef, order.AmountDueKopecks, order.PayByUtc, failedInvoiceLive, lastAttempt?.Provider);
     }
 }

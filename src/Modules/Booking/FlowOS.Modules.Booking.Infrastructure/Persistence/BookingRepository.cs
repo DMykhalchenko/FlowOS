@@ -234,6 +234,18 @@ public sealed class BookingRepository : IBookingRepository
         => _db.Bookings.FirstOrDefaultAsync(
             b => b.TransferFromBookingId == fromBookingId.Value && b.Status == Domain.Entities.BookingStatus.Requested && b.InviteExpiresAtUtc > nowUtc, cancellationToken);
 
+    public async Task<IReadOnlyList<BookingAggregate>> GetOpenTransferProposalsForBookingsAsync(IReadOnlyCollection<BookingId> fromBookingIds, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+    {
+        if (fromBookingIds.Count == 0)
+            return [];
+
+        var from = fromBookingIds.Select(id => id.Value).ToList();
+        return await _db.Bookings
+            .Where(b => b.TransferFromBookingId != null && from.Contains(b.TransferFromBookingId.Value) && b.Status == Domain.Entities.BookingStatus.Requested && b.InviteExpiresAtUtc > nowUtc)
+            .OrderBy(b => b.RequestedAtUtc).ThenBy(b => b.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<IReadOnlyList<BookingAggregate>> GetDueInvitationsAsync(DateTimeOffset nowUtc, int take, CancellationToken cancellationToken)
         => await _db.Bookings
             .Where(b => b.InvitedByActorId != null && b.Status == Domain.Entities.BookingStatus.Requested && b.InviteExpiresAtUtc <= nowUtc)
