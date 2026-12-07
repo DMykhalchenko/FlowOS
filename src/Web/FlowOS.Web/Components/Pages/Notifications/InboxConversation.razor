@@ -12,6 +12,7 @@
 @using FlowOS.Web.Conversations
 @using FlowOS.Web.Notifications
 @inject IConversationsClient Conversations
+@inject FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader Taxonomy
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -261,7 +262,7 @@
         {
             _attachedCard = await Conversations.GetOwnTeacherCardAsync(_actorId.Value, CancellationToken.None);
             if (string.IsNullOrWhiteSpace(_draft))
-                _draft = string.Format(Localizer["Inbox.Convo.SeekResponse.Draft"].Value, NewDiscipline.ToLower(System.Globalization.CultureInfo.CurrentCulture), _attachedCard is null ? string.Empty : Localizer["Inbox.Convo.SeekResponse.ProfileAdded"].Value).Trim();
+                _draft = string.Format(Localizer["Inbox.Convo.SeekResponse.Draft"].Value, FlowOS.Web.Localization.DisciplineDisplayName.Resolve(NewDiscipline, Taxonomy.GetAll()).ToLower(System.Globalization.CultureInfo.CurrentCulture), _attachedCard is null ? string.Empty : Localizer["Inbox.Convo.SeekResponse.ProfileAdded"].Value).Trim();
         }
 
         _sendFailed = false;

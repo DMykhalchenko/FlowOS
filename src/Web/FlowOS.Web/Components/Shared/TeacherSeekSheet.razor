@@ -8,6 +8,7 @@
 @using FlowOS.Web.Relationships
 @implements IDisposable
 @inject ITeacherSeekInboxClient Client
+@inject FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader Taxonomy
 @inject ShellDockState Dock
 @inject NavigationManager Nav
 @inject IStringLocalizer<AdminResource> Admin
@@ -35,7 +36,7 @@
 
             <div class="tss-fact">
                 <span class="tss-label">@Admin["TeacherSeek.Discipline"]</span>
-                <span class="tss-value" data-testid="teacher-seek-discipline">@_offer.Discipline · @Admin[$"TeacherSeek.Format.{_offer.Format}"].Value.ToLower(System.Globalization.CultureInfo.CurrentCulture)</span>
+                <span class="tss-value" data-testid="teacher-seek-discipline">@FlowOS.Web.Localization.DisciplineDisplayName.Resolve(_offer.Discipline, Taxonomy.GetAll()) · @Admin[$"TeacherSeek.Format.{_offer.Format}"].Value.ToLower(System.Globalization.CultureInfo.CurrentCulture)</span>
             </div>
             <div class="tss-fact">
                 <span class="tss-label">@Admin["TeacherSeek.When"]</span>

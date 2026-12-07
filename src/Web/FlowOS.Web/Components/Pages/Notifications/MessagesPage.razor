@@ -93,7 +93,7 @@
         {
             @* A teacher writing to a space they collaborate with (#9400 layer 9): as themselves, to a space. *@
             <div class="ms-detail">
-                <InboxConversation NewWithSpace="withSpace" NewCard="Card" NewDiscipline="Discipline" OnRead="RefreshListAsync" />
+                <InboxConversation NewWithSpace="withSpace" NewCard="@Card" NewDiscipline="@Discipline" OnRead="RefreshListAsync" />
             </div>
         }
         else if (With is { } with)

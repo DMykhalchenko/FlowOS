@@ -96,6 +96,21 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
         Assert.DoesNotContain("ms-shell--pick", cut.Find(".ms-shell").ClassName, StringComparison.Ordinal);
     }
 
+    // #12156: the address a teacher lands on after «Відгукнутися» carries `card` and `d`; the page must hand their VALUES on (it handed on the words «Card» and «Discipline» until this was found live).
+    [Fact]
+    public void TheAddressAfterAnsweringARequest_HandsTheCardAndTheDisciplineOn_SoTheProfileChipAndTheFirstLineAreThere()
+    {
+        _conversations.PrepareWithSpace = ConversationsResult<NewConversationView>.Success(new NewConversationView(null, "Простір Дихання", null));
+        _conversations.OwnCard = new TeacherCard("Олена Коваль", "olena", ["Звукотерапія"], "Київ");
+        Nav.NavigateTo($"/me/messages/c/new?space={Space}&card=teacher&d=Звукотерапія");
+
+        var cut = RenderPage<MessagesPage>();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=seek-response-card]")));
+        var field = cut.Find("textarea.ic-field");
+        Assert.Contains("звукотерапія", field.GetAttribute("value") ?? field.TextContent);
+    }
+
     [Fact]
     public void AnOpenConversation_IsMarkedOnTheShell_SoAPhoneShowsItInsteadOfTheList()
     {
@@ -314,8 +329,14 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
         public Task<ConversationsResult<IReadOnlyList<NewChatCandidate>>> ListNewChatCandidatesAsync(Guid actorId, IReadOnlyCollection<Guid> spaceIds, CancellationToken cancellationToken) =>
             Task.FromResult(ConversationsResult<IReadOnlyList<NewChatCandidate>>.Success(Candidates));
 
+        public ConversationsResult<NewConversationView> PrepareWithSpace { get; set; } = ConversationsResult<NewConversationView>.NotFound();
+
+        public TeacherCard? OwnCard { get; set; }
+
         public Task<ConversationsResult<NewConversationView>> PrepareNewWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken) =>
-            Task.FromResult(ConversationsResult<NewConversationView>.NotFound());
+            Task.FromResult(PrepareWithSpace);
+
+        public Task<TeacherCard?> GetOwnTeacherCardAsync(Guid actorId, CancellationToken cancellationToken) => Task.FromResult(OwnCard);
 
         public Task<ConversationsResult<NewConversationView>> PrepareNewSupportAsync(Guid actorId, Guid? actingForSpaceId, CancellationToken cancellationToken) =>
             Task.FromResult(ConversationsResult<NewConversationView>.NotFound());
