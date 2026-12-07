@@ -10351,4 +10351,7 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Detail.CancelBookingMovedLatePlanConsequence" xml:space="preserve">
     <value>The booking was moved after the deadline, so the class is taken from your membership. Your place goes to the queue.</value>
   </data>
+  <data name="Detail.CancelBookingNoRefundKey" xml:space="preserve">
+    <value>Cancel without a refund</value>
+  </data>
 </root>

@@ -2166,6 +2166,10 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     private DockKey? CancelBookingDockKey() =>
         CanCancelBooking
             ? new DockKey(Localizer[CancelIsWithoutRefund ? "Detail.CancelBookingNoRefund" : "Detail.CancelBooking"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelFromDock), DockKeyKind.Danger, Enabled: !_busy)
+            {
+                // D52-X71 (#12339): on two lines in a row of three, broken only after the verb (a no-break space); the accessible name stays plain.
+                VisibleLabel = CancelIsWithoutRefund ? Localizer["Detail.CancelBookingNoRefundKey"].Value : null,
+            }
             : null;
 
     // #8301 — the booked student's head: the class, not the teacher.

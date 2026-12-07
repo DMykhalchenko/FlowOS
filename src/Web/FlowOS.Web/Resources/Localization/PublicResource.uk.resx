@@ -10354,4 +10354,7 @@
   <data name="Detail.CancelBookingMovedLatePlanConsequence" xml:space="preserve">
     <value>Запис перенесено після терміну — заняття спишеться з абонемента. Місце звільниться для черги.</value>
   </data>
+  <data name="Detail.CancelBookingNoRefundKey" xml:space="preserve">
+    <value>Скасувати без повернення</value>
+  </data>
 </root>
