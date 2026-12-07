@@ -1,0 +1,14 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Перенести заняття?» (board EventMoveReceive): the class as an eyebrow, the title, who proposes, the two classes «Було / Стане», the money, the seat held until the deadline. Tokens only. */
+.tps { display: flex; flex-direction: column; gap: 4px; padding: 8px 20px 96px; }
+.tps-muted { margin: 0; color: var(--sumi-2); }
+.tps-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sumi-3); }
+.tps-title { margin: 4px 0 0; font: 600 28px/1.1 var(--display); color: var(--sumi); }
+.tps-who { margin: 4px 0 8px; font-size: 14px; color: var(--sumi-2); }
+.tps-facts { margin: 0; }
+.tps-row { display: flex; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--line-row); }
+.tps-row dt { width: 64px; flex: none; font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--sumi-3); }
+.tps-row dd { flex: 1 1 0; min-width: 0; margin: 0; }
+.tps-when { display: block; font-size: 15.5px; font-weight: 700; color: var(--sumi); }
+.tps-sub { display: block; font-size: 12.5px; color: var(--sumi-3); }
+.tps-hold { margin: 12px 0 0; font-size: 13px; line-height: 1.45; color: var(--sumi-2); }

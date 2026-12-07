@@ -143,6 +143,7 @@ public sealed class ActionItemSheetHostTests : FlowOSTestContext
     public void AnInvitation_OpensTheAnswer_EvenWithoutAClass()
     {
         Assert.Equal(ActionItemSheetKind.ClassInvitation, ActionItemSheets.KindOf(Row(ActionItemType.ClassInvitation, ActionItemSubjectKind.Booking)));
+        Assert.Equal(ActionItemSheetKind.TransferProposal, ActionItemSheets.KindOf(Row(ActionItemType.BookingTransferProposal, ActionItemSubjectKind.Booking)));
     }
 
     [Fact]

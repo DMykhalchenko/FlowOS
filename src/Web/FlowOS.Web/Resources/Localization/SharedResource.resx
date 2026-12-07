@@ -6166,4 +6166,43 @@ If you like, we'll set up your schedule and page together with you. And if you w
   <data name="Inbox.Card.TeacherUnavailable" xml:space="preserve">
     <value>Profile unavailable</value>
   </data>
+  <data name="TransferProposal.Title" xml:space="preserve">
+    <value>Move the class?</value>
+  </data>
+  <data name="TransferProposal.Who" xml:space="preserve">
+    <value>{0} proposes</value>
+  </data>
+  <data name="TransferProposal.UnnamedHost" xml:space="preserve">
+    <value>The space</value>
+  </data>
+  <data name="TransferProposal.Was" xml:space="preserve">
+    <value>Was</value>
+  </data>
+  <data name="TransferProposal.Becomes" xml:space="preserve">
+    <value>Becomes</value>
+  </data>
+  <data name="TransferProposal.Seats" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="TransferProposal.MoneySame" xml:space="preserve">
+    <value>The payment moves with you.</value>
+  </data>
+  <data name="TransferProposal.MoneyDearer" xml:space="preserve">
+    <value>The new class costs more: you pay the extra {0} ₴.</value>
+  </data>
+  <data name="TransferProposal.MoneyCheaper" xml:space="preserve">
+    <value>The new class costs less: the difference of {0} ₴ goes back the way you paid.</value>
+  </data>
+  <data name="TransferProposal.Hold" xml:space="preserve">
+    <value>Your seat is held in both classes until the answer. If you do not answer by {0}, you stay in the first one.</value>
+  </data>
+  <data name="TransferProposal.Gone" xml:space="preserve">
+    <value>This proposal is no longer open.</value>
+  </data>
+  <data name="TransferProposal.Decline" xml:space="preserve">
+    <value>Keep as is</value>
+  </data>
+  <data name="TransferProposal.Accept" xml:space="preserve">
+    <value>Agree</value>
+  </data>
 </root>

@@ -1,0 +1,193 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Booking
+@using FlowOS.Web.Components
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject ShellDockState Dock
+@inject ITransferProposalClient Proposals
+@inject IRescheduleClient Reschedule
+@inject IStringLocalizer<SharedResource> Shared
+@inject StudioTime StudioTime
+@inject ILogger<TransferProposalSheet> Logger
+
+@* «Перенести заняття?» (board EventMoveReceive, D52-X69, #12188): the person's answer to a space's proposal to move their booking — who proposes, the class it was and the class it would be, what
+   happens to the money, and the text dock «Залишити як є · Погодитись». The seat in the new class is held until the answer; an answer that is no longer possible (answered, withdrawn, lapsed)
+   says so and offers nothing. The host's optional message of the board is not part of the proposal yet: nothing stores it. *@
+<FlowSheet Label="@Shared["TransferProposal.Title"].Value" OnClose="CloseAsync">
+    <div class="tps">
+        @if (_loading)
+        {
+            <p class="tps-muted" role="status">@Shared["Common.Loading"]</p>
+        }
+        else if (_view is not { } view)
+        {
+            <p class="tps-muted" role="status" data-testid="transfer-proposal-gone">@Shared["TransferProposal.Gone"]</p>
+        }
+        else
+        {
+            <div class="tps-eyebrow">@view.To.Title</div>
+            <h2 class="tps-title">@Shared["TransferProposal.Title"]</h2>
+            <p class="tps-who">@string.Format(Shared["TransferProposal.Who"].Value, HostName(view))</p>
+            <dl class="tps-facts">
+                <div class="tps-row">
+                    <dt>@Shared["TransferProposal.Was"]</dt>
+                    <dd>
+                        <span class="tps-when" data-testid="transfer-proposal-from">@WhenText(view.From)</span>
+                        <span class="tps-sub">@view.From.PlaceName</span>
+                    </dd>
+                </div>
+                <div class="tps-row">
+                    <dt>@Shared["TransferProposal.Becomes"]</dt>
+                    <dd>
+                        <span class="tps-when" data-testid="transfer-proposal-to">@WhenText(view.To)</span>
+                        <span class="tps-sub">@PlaceText(view)</span>
+                    </dd>
+                </div>
+            </dl>
+            <p class="tps-hold" data-testid="transfer-proposal-money">@MoneyText(view)</p>
+            <p class="tps-hold" data-testid="transfer-proposal-hold">@string.Format(Shared["TransferProposal.Hold"].Value, DeadlineText(view))</p>
+            @if (_failed)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="transfer-proposal-error">@Shared["Common.UnexpectedError"]</p>
+            }
+        }
+    </div>
+    @* From 768 px the dock is not drawn: the keys are the foot of the panel (#11653; an EnterOver sheet brings its own). *@
+    <FlowPanelActions />
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter, EditorRequired] public Guid ProposalId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The person answered (agreed or kept the booking): the page takes the row off its list and closes the sheet.</summary>
+    [Parameter] public EventCallback OnAnswered { get; set; }
+
+    private TransferProposalView? _view;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _failed;
+    private int _dockToken;
+
+    protected override async Task OnInitializedAsync()
+    {
+        RefreshDock();
+        try
+        {
+            _view = await Proposals.GetAsync(Actor, ProposalId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading the proposal to move a booking failed");
+            _view = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        RefreshDock();
+    }
+
+    private string HostName(TransferProposalView view) => string.IsNullOrWhiteSpace(view.HostName) ? Shared["TransferProposal.UnnamedHost"].Value : view.HostName;
+
+    private string WhenText(TransferProposalClassView cls)
+    {
+        var start = StudioTime.ToDisplay(cls.StartUtc);
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        return $"{start.ToString("ddd, d MMMM", culture)} · {start.ToString("HH:mm", culture)}";
+    }
+
+    // «Світлий зал · 6 з 12» — the place when the new class has one, then the seats taken of all.
+    private string PlaceText(TransferProposalView view)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(view.To.PlaceName))
+            parts.Add(view.To.PlaceName);
+        if (view.Capacity > 0)
+            parts.Add(string.Format(Shared["TransferProposal.Seats"].Value, view.SeatsTaken, view.Capacity));
+        return string.Join(" · ", parts);
+    }
+
+    private string MoneyText(TransferProposalView view)
+    {
+        var amount = (view.DifferenceKopecks / 100m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        return view.PriceChange switch
+        {
+            TransferPriceChange.Dearer => string.Format(Shared["TransferProposal.MoneyDearer"].Value, amount),
+            TransferPriceChange.Cheaper => string.Format(Shared["TransferProposal.MoneyCheaper"].Value, amount),
+            _ => Shared["TransferProposal.MoneySame"].Value,
+        };
+    }
+
+    private string DeadlineText(TransferProposalView view) => StudioTime.ToDisplay(view.ExpiresAtUtc).ToString("ddd, HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+
+    // The board's dock is text only: «Залишити як є · Погодитись», no «Назад» (a sheet closes by swipe, scrim, Esc or system back).
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>();
+        if (_view is not null)
+        {
+            keys.Add(new DockKey(Shared["TransferProposal.Decline"].Value, string.Empty, EventCallback.Factory.Create(this, DeclineAsync), Enabled: !_busy));
+            keys.Add(new DockKey(Shared["TransferProposal.Accept"].Value, string.Empty, EventCallback.Factory.Create(this, AcceptAsync), DockKeyKind.Primary, Enabled: !_busy));
+        }
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+
+        StateHasChanged();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task AcceptAsync() => AnswerAsync(() => Reschedule.AcceptTransferProposalAsync(Actor, ProposalId, CancellationToken.None));
+
+    private Task DeclineAsync() => AnswerAsync(() => Reschedule.DeclineTransferProposalAsync(Actor, ProposalId, CancellationToken.None));
+
+    // An answer that finds the proposal gone (NotFound / ProposalExpired / the class filled) leaves the sheet open saying so; only a done answer closes it.
+    private async Task AnswerAsync(Func<Task<RescheduleOutcome>> answer)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _failed = false;
+        RefreshDock();
+        try
+        {
+            if (await answer() is RescheduleOutcome.Rescheduled)
+                await OnAnswered.InvokeAsync();
+            else
+            {
+                _view = null;
+                _failed = false;
+            }
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            Logger.LogInformation("The proposal to move a booking was not answered: {Code}", ex.Message);
+            _failed = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Answering the proposal to move a booking failed");
+            _failed = true;
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}
