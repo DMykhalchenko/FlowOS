@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
@@ -88,6 +89,40 @@ public sealed class ActionItemUniquenessTests(SharedPostgresContainer postgres) 
         Assert.True(await AddAsync(MarkAttendance(null, Teacher)));
 
         Assert.Equal(2, await CountAsync());
+    }
+
+    // #12322 — through the handler on a real server: the replaced row leaves the unique index free, and the time read back
+    // (cut to microseconds) still matches a redelivery of the event that made it.
+    [Fact]
+    public async Task ALaterRefundObligation_ReplacesTheReturnedItem_AndItsRedeliveryChangesNothing()
+    {
+        var tenant = TenantId.New();
+        var payment = Guid.NewGuid();
+        var later = Now.AddDays(1).AddTicks(7);
+        CreateActionItemCommand Refund(DateTimeOffset owedAt) => new(
+            tenant, ActionItemRecipient.ForSpace(tenant), ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, payment,
+            owedAt, null, null, owedAt);
+        async Task<bool> CreateAsync(DateTimeOffset owedAt)
+        {
+            await using var ctx = new NotificationsDbContext(Options());
+            return await new CreateActionItemHandler(new ActionItemRepository(ctx)).HandleAsync(Refund(owedAt), CancellationToken.None);
+        }
+
+        async Task ReturnedAsync()
+        {
+            await using var ctx = new NotificationsDbContext(Options());
+            await new ResolveActionItemsHandler(new ActionItemRepository(ctx)).HandleAsync(
+                new ResolveActionItemsCommand(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, payment, Now.AddMinutes(5)),
+                CancellationToken.None);
+        }
+
+        Assert.True(await CreateAsync(Now));
+        await ReturnedAsync();
+        Assert.True(await CreateAsync(later));
+        await ReturnedAsync();
+        Assert.False(await CreateAsync(later));
+
+        Assert.Equal(1, await CountAsync());
     }
 
     [Fact]

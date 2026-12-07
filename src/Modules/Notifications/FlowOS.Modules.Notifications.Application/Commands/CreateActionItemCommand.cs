@@ -8,7 +8,9 @@ namespace FlowOS.Modules.Notifications.Application.Commands;
 // Raised by a Web-composed outbox handler for the event that makes something a person has to do. Delivery is
 // at-least-once, so this is idempotent: an item that already exists for the same (tenant, recipient, type, subject)
 // is left as it is, whatever its status — a closed item never reopens, so a redelivered creating event arriving
-// AFTER the resolution must not bring it back.
+// AFTER the resolution must not bring it back. One exception of kind, not of that rule (#12322): the same charge can owe
+// money back a second time (the difference of a move, then the rest on a cancellation), and for RefundOwed the item's
+// VisibleFromUtc is when its obligation arose. A LATER obligation replaces the closed item with a new one.
 public sealed record CreateActionItemCommand(
     TenantId? TenantId,
     ActionItemRecipient Recipient,
@@ -22,6 +24,9 @@ public sealed record CreateActionItemCommand(
 
 public sealed class CreateActionItemHandler
 {
+    // An event's time carries ticks PostgreSQL cuts off, so «the same obligation» is anything within a millisecond.
+    private static readonly TimeSpan SameObligation = TimeSpan.FromMilliseconds(1);
+
     private readonly IActionItemRepository _items;
 
     public CreateActionItemHandler(IActionItemRepository items) => _items = items;
@@ -33,7 +38,14 @@ public sealed class CreateActionItemHandler
             .FindAsync(command.TenantId, command.Recipient.Value, command.Type, command.SubjectKind, command.SubjectId, cancellationToken)
             .ConfigureAwait(false);
         if (existing is not null)
-            return false;
+        {
+            if (!IsAboutAnEarlierObligation(existing, command))
+                return false;
+
+            // Saved before the add: the unique index holds one row per key. A failure in between is healed by redelivery.
+            await _items.RemoveAsync(existing, cancellationToken).ConfigureAwait(false);
+            await _items.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
 
         var item = ActionItem.Create(
             command.TenantId, command.Recipient, command.Type, command.SubjectKind, command.SubjectId,
@@ -43,4 +55,9 @@ public sealed class CreateActionItemHandler
         // decides, and losing is the same outcome as finding it.
         return await _items.TryAddAsync(item, cancellationToken).ConfigureAwait(false);
     }
+
+    private static bool IsAboutAnEarlierObligation(ActionItem existing, CreateActionItemCommand command) =>
+        existing.Type == ActionItemType.RefundOwed
+        && !existing.IsOpen
+        && command.VisibleFromUtc - existing.VisibleFromUtc > SameObligation;
 }

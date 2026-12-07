@@ -22,11 +22,11 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // different identity space than the order it corrects, mid-lifecycle. The order already knows who it
 // bills; nothing else needs to say it again.
 //
-// D52-X69a (#12188) — ReturnDifference: a move the person agreed to returns the difference the way it was paid, instead of a credit. The
-// settled charges are taken newest first, each for what it can give, until the difference is covered; each is marked RefundOwed for THAT
+// D52-X69 item 4 (#12188, #12298) — every move to a cheaper class returns the difference the way it was paid, a late own move too (owner,
+// 07.12). The settled charges are taken newest first, each for what it can give, until the difference is covered; each is marked RefundOwed for THAT
 // amount (RefundOwedKopecks), so the ledger's «fully refunded» means the difference returned, not the whole charge. «Online» = a provider
 // took the money and nobody marked it by hand; the caller starts the card refund for those, and the rest stay as a «Повернути» row for
-// whoever received the money. The default is the credit every other caller relies on.
+// whoever received the money. Only a part no charge can give back is recorded as a credit.
 //
 // #9044 — a booking sold on special terms (a discounted trial) keeps them through a move. The caller says the
 // LIST price the order's old subject had (PriorSubjectListPriceKopecks); the order then moves by the DIFFERENCE
@@ -36,8 +36,7 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 public sealed record RepointOrderSubjectCommand(
     TenantId TenantId, string FromSubjectRef, string ToSubjectRef,
     long NewAmountDueKopecks, string NewDescription,
-    long? PriorSubjectListPriceKopecks = null,
-    bool ReturnDifference = false);
+    long? PriorSubjectListPriceKopecks = null);
 
 // D52-X69a (#12188) — one charge row that now owes part of its amount back because the class moved to a cheaper one.
 public sealed record TransferDifferenceOwed(PaymentId PaymentId, long OwedKopecks, bool PaidOnline, ConnectionOwner Payee);
@@ -64,6 +63,39 @@ public sealed class RepointOrderSubjectHandler
         if (order is null)
             return [];
 
+        // #12311 — the new booking's confirmation can drain before this runs and provision an order of its own. The lock is the one that
+        // provisioning takes (OrderProvisioner.EnsureAsync), so one of the two is first: either it then finds this order, or this finds its.
+        try
+        {
+            await _orders.LockSubjectAsync(command.TenantId, command.ToSubjectRef, cancellationToken).ConfigureAwait(false);
+            return await RepointAsync(order, command, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await _orders.AbandonUnitOfWorkAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private const string MovedBookingVoidReason = "booking.moved";
+
+    // An order standing for the new booking alone, holding no money, is the same debt twice: it is voided (the merge step does the same with a duplicate's).
+    // One that already holds money is left as it is - voiding it would lose the record of that money.
+    private async Task VoidSecondOrderAsync(Order order, RepointOrderSubjectCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var second = await _orders.FindBySubjectRefAsync(command.TenantId, command.ToSubjectRef, cancellationToken).ConfigureAwait(false);
+        if (second is null || second.Id == order.Id)
+            return;
+
+        var rows = await _payments.GetByOrderAsync(second.Id, command.TenantId, cancellationToken).ConfigureAwait(false);
+        if (rows.Any(p => p.Status is PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed))
+            return;
+
+        second.Void(rows.Select(SettlementLine.From), MovedBookingVoidReason, now);
+    }
+
+    private async Task<IReadOnlyList<TransferDifferenceOwed>> RepointAsync(Order order, RepointOrderSubjectCommand command, CancellationToken cancellationToken)
+    {
         var settlements = await _payments
             .GetByOrderAsync(order.Id, command.TenantId, cancellationToken)
             .ConfigureAwait(false);
@@ -75,6 +107,7 @@ public sealed class RepointOrderSubjectHandler
             ? Math.Max(0, order.AmountDueKopecks + command.NewAmountDueKopecks - priorList)
             : command.NewAmountDueKopecks;
         var owed = new List<TransferDifferenceOwed>();
+        await VoidSecondOrderAsync(order, command, now, cancellationToken).ConfigureAwait(false);
         var result = order.RepointSubject(command.ToSubjectRef, newAmountDue, command.NewDescription, now);
 
         // A cheaper class: whatever the studio is holding beyond the NEW price is money it now owes back, and it must be recorded rather than absorbed.
@@ -94,7 +127,7 @@ public sealed class RepointOrderSubjectHandler
                 .Sum(p => p.RefundDueKopecks - RefundLedger.AlreadyRefunded(p, settlements));
             var credited = heldBeyondPrice - alreadyCredited - alreadyOwedBack;
 
-            if (credited > 0 && command.ReturnDifference)
+            if (credited > 0)
             {
                 var toCover = credited;
                 foreach (var charge in settlements
@@ -122,10 +155,6 @@ public sealed class RepointOrderSubjectHandler
                 {
                     await AddCreditAsync(toCover).ConfigureAwait(false);
                 }
-            }
-            else if (credited > 0)
-            {
-                await AddCreditAsync(credited).ConfigureAwait(false);
             }
 
             async Task AddCreditAsync(long amount)
