@@ -1,0 +1,108 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* D52-X63b (#12320) — board SeekHallSheet: the serif title 26 px, the lead 14 px, rows with a 12 px label over a 16 px value, chips 36 px high for days, length, city, district and what matters,
+   the count and the price as one-line fields. «Залишити запит» is the sheet's dock key, not a body button. Tokens only. */
+
+.hss-body {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 8px;
+}
+
+.hss-title {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+
+.hss-lead {
+    margin: 6px 0 12px;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+.hss-fact {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.hss-label {
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.hss-label--gap {
+    margin-top: 14px;
+}
+
+.hss-value {
+    margin-top: 2px;
+    font-size: 16px;
+    color: var(--sumi);
+}
+
+.hss-input {
+    height: 46px;
+    margin-top: 2px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-soft);
+    background: transparent;
+    font: inherit;
+    font-size: 16px;
+    color: var(--sumi);
+}
+
+.hss-visible {
+    margin: 16px 0 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+.hss-input:focus-visible {
+    outline: 2px solid var(--sumi);
+    outline-offset: 2px;
+}
+
+.hss-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.hss-chips--gap {
+    margin-top: 12px;
+}
+
+.hss-chip {
+    min-width: 40px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--line-soft);
+    border-radius: 18px;
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.hss-chip[aria-pressed="true"],
+.hss-chip[aria-checked="true"] {
+    border-color: var(--take-ink);
+    color: var(--take-ink);
+    font-weight: 600;
+}
+
+.hss-chip:focus-visible {
+    outline: 2px solid var(--sumi);
+    outline-offset: 2px;
+}

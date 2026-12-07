@@ -210,7 +210,21 @@
             <button type="button" class="fh-link fh-more" @onclick="ShowMoreAsync">@Localizer["FindHall.ShowMore"]</button>
         }
     }
+
+    @if (_seekEnabled && _searcher is not null && _state is FindHallState.Ready)
+    {
+        @* D52-X63b (board FindHallSeek): under the results, «Не знайшли?» — the request carries the teacher to the sheet «Шукаю зал». *@
+        <div class="fh-seek" data-testid="hall-seek-entry">
+            <p class="fh-seek-lead">@Localizer["HallSeek.Entry.Lead"]</p>
+            <button type="button" class="fh-link fh-seek-key" name="fh-open-seek" @onclick="() => _seekOpen = true">@Localizer["HallSeek.Entry.Key"]</button>
+        </div>
+    }
     </div>
+
+    @if (_seekOpen && _searcher is { } seeker)
+    {
+        <SeekHallSheet Teacher="seeker" OnClose="() => _seekOpen = false" />
+    }
 
     @if (_selected is { } selected && _selectedStart is { } start && _searcher is { } searcher)
     {
@@ -261,11 +275,14 @@
     private string HallCount => FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "FindHall.Count", _halls.Count);
 
     private bool _enabled;
+    private bool _seekEnabled;
+    private bool _seekOpen;
 
     protected override async Task OnInitializedAsync()
     {
         // Dark behind Release.Leasing.FindHall (#8008): the page answers as an unknown address while the flag is off.
         _enabled = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall);
+        _seekEnabled = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingSeekHall);
         if (!_enabled)
         {
             Nav.NavigateTo("/error/404");
