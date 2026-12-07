@@ -1,0 +1,50 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* D52-X63b (#12320) — board HallOfferSheet: the serif title 26 px, the lead 14 px, the facts as a 12 px label over a 16 px value, the note 13 px. «Забронювати» and «Відхилити» are the sheet's dock keys (D52-K20), not body buttons. Tokens only. */
+
+.hos-body {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 8px;
+}
+
+.hos-title {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+
+.hos-lead {
+    margin: 6px 0 12px;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+.hos-fact {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.hos-label {
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.hos-value {
+    margin-top: 2px;
+    font-size: 16px;
+    color: var(--sumi);
+}
+
+.hos-note {
+    margin: 14px 0 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--sumi-3);
+}

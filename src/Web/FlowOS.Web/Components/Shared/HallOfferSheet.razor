@@ -1,0 +1,186 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Світлий зал · пропозиція» (D52-X63b, #12320, board HallOfferSheet) — the sheet the row of «Потребує дії» opens: the hall by name, the space and its place, the window (the days and the time on the host's own clock),
+   the places and the price of one class. «Забронювати» confirms every occurrence at once, all or none — a taken window fails the whole booking and is named by its date; «Відхилити» ends the offer and leaves the request open
+   for other halls. Both are the sheet's dock keys (D52-K20). The offer is the item's subject; the client answers only the teacher it names, so an id taken from elsewhere reads as gone. *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Leasing.Application.Commands
+@using FlowOS.Modules.Leasing.Domain.HallSeeks
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Leasing
+@implements IDisposable
+@inject IHallSeekOfferClient Client
+@inject ShellDockState Dock
+@inject IStringLocalizer<AdminResource> Admin
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<HallOfferSheet> Logger
+
+<FlowSheet Label="@Admin["HallOffer.Label"].Value" OnClose="OnClose" CssClass="hos">
+    @if (_loading)
+    {
+        <p role="status">@Shared["Common.Loading"]</p>
+    }
+    else if (_offer is null)
+    {
+        <p role="status" data-testid="hall-offer-gone">@Admin["HallOffer.Gone"]</p>
+    }
+    else
+    {
+        <div class="hos-body">
+            <h2 class="hos-title" data-testid="hall-offer-title">@_offer.HallName</h2>
+            <p class="hos-lead" data-testid="hall-offer-lead">@string.Format(CultureInfo.CurrentCulture, Admin["HallOffer.Lead"].Value, _offer.SpaceName, _offer.Place ?? string.Empty).Replace(" ·  ·", " ·")</p>
+
+            <div class="hos-fact">
+                <span class="hos-label">@Admin["HallOffer.When"]</span>
+                <span class="hos-value" data-testid="hall-offer-when">@WhenText()</span>
+            </div>
+            <div class="hos-fact">
+                <span class="hos-label">@Admin["HallOffer.Seats"]</span>
+                <span class="hos-value" data-testid="hall-offer-seats">@_offer.Seats</span>
+            </div>
+            <div class="hos-fact">
+                <span class="hos-label">@Admin["HallOffer.Price"]</span>
+                <span class="hos-value" data-testid="hall-offer-price">@PriceText()</span>
+            </div>
+
+            <p class="hos-note">@Admin["HallOffer.Note"]</p>
+
+            @if (_error is not null)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="hall-offer-error">@_error</p>
+            }
+        </div>
+        <FlowPanelActions />
+    }
+</FlowSheet>
+
+@code {
+    private static readonly HallSeekDays[] WeekDays =
+    [
+        HallSeekDays.Monday, HallSeekDays.Tuesday, HallSeekDays.Wednesday, HallSeekDays.Thursday,
+        HallSeekDays.Friday, HallSeekDays.Saturday, HallSeekDays.Sunday,
+    ];
+
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter, EditorRequired] public Guid OfferId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [Parameter] public EventCallback OnAnswered { get; set; }
+
+    private HallOfferDto? _offer;
+    private bool _loading = true;
+    private bool _busy;
+    private string? _error;
+    private Guid _loadedId;
+    private int _dockToken;
+    private bool? _dockEnabled;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (OfferId == _loadedId)
+            return;
+
+        _loadedId = OfferId;
+        _loading = true;
+        try
+        {
+            _offer = await Client.GetAsync(Actor, OfferId, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Reading the hall offer for a teacher {Offer} failed", OfferId);
+            _offer = null;
+        }
+
+        _loading = false;
+    }
+
+    // «вт, чт 19:00–20:30 · щотижня» for a series, «чт, 21 грудня 19:00–20:30» for one date.
+    private string WhenText()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var from = _offer!.Start;
+        var to = from.AddMinutes((int)_offer.Duration);
+        var time = $"{from.ToString("HH:mm", CultureInfo.InvariantCulture)}–{to.ToString("HH:mm", CultureInfo.InvariantCulture)}";
+        if (!_offer.Weekly)
+            return $"{_offer.Until.ToString("ddd, d MMMM", culture)} {time}";
+
+        var days = string.Join(", ", WeekDays.Where(d => _offer.Days.HasFlag(d)).Select(d => Admin[$"HallSeek.Day.{d}"].Value));
+        return $"{days} {time} · {Admin["HallSeek.Offer.Weekly"].Value}";
+    }
+
+    private string PriceText()
+    {
+        var minutes = (int)_offer!.Duration;
+        var hours = string.Format(CultureInfo.CurrentCulture, Admin["HallSeek.Hours"].Value, minutes % 60 == 0 ? minutes / 60 : (minutes / 60.0).ToString("0.#", CultureInfo.CurrentCulture));
+        return string.Format(CultureInfo.CurrentCulture, Admin["HallOffer.PriceValue"].Value, ClassMoneyText.Sum(_offer.PriceKopecks, CultureInfo.CurrentCulture), hours);
+    }
+
+    private Task BookAsync() => AnswerAsync(() => Client.BookAsync(Actor, OfferId, CancellationToken.None));
+
+    private Task DeclineAsync() => AnswerAsync(() => Client.DeclineAsync(Actor, OfferId, CancellationToken.None));
+
+    private async Task AnswerAsync(Func<Task> act)
+    {
+        if (_busy || _offer is null)
+            return;
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await act();
+            await OnAnswered.InvokeAsync();
+        }
+        catch (HallSeekWindowTakenException ex)
+        {
+            _error = string.Format(CultureInfo.CurrentCulture, Admin["HallOffer.WindowTaken"].Value, ex.Date.ToString("ddd, d MMMM", CultureInfo.CurrentCulture));
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _error = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Answering the hall offer for a teacher {Offer} failed", OfferId);
+            _error = Admin["HallOffer.Failed"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // The two keys are on the dock while the sheet shows an offer; they are kept in step after every render, because a busy answer disables them.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var wanted = _offer is not null && !_busy;
+        if (_offer is null && _dockToken == 0)
+            return;
+        if (wanted == _dockEnabled)
+            return;
+        _dockEnabled = wanted;
+
+        var keys = new List<DockKey>
+        {
+            new(Admin["HallOffer.Book"].Value, string.Empty, EventCallback.Factory.Create(this, BookAsync), DockKeyKind.Primary, Enabled: wanted),
+            new(Admin["HallOffer.Decline"].Value, string.Empty, EventCallback.Factory.Create(this, DeclineAsync), DockKeyKind.Default, Enabled: wanted),
+        };
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
+    public void Dispose()
+    {
+        if (_dockToken == 0)
+            return;
+        Dock.Exit(_dockToken);
+        _dockToken = 0;
+    }
+}

@@ -11870,4 +11870,40 @@
   <data name="HallSeek.Offer.Failed" xml:space="preserve">
     <value>Пропозицію не надіслано. Спробуйте ще раз.</value>
   </data>
+  <data name="HallOffer.Label" xml:space="preserve">
+    <value>Пропозиція залу</value>
+  </data>
+  <data name="HallOffer.Gone" xml:space="preserve">
+    <value>Ця пропозиція вже не діє.</value>
+  </data>
+  <data name="HallOffer.Failed" xml:space="preserve">
+    <value>Відповідь не збережено. Спробуйте ще раз.</value>
+  </data>
+  <data name="HallOffer.Lead" xml:space="preserve">
+    <value>{0} · {1} · пропонує на ваш запит</value>
+  </data>
+  <data name="HallOffer.When" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="HallOffer.Seats" xml:space="preserve">
+    <value>Місць</value>
+  </data>
+  <data name="HallOffer.Price" xml:space="preserve">
+    <value>Ціна</value>
+  </data>
+  <data name="HallOffer.PriceValue" xml:space="preserve">
+    <value>{0} ₴ за {1}</value>
+  </data>
+  <data name="HallOffer.Note" xml:space="preserve">
+    <value>Простір запропонував саме це вікно, тож оренду буде підтверджено одразу.</value>
+  </data>
+  <data name="HallOffer.Book" xml:space="preserve">
+    <value>Забронювати</value>
+  </data>
+  <data name="HallOffer.Decline" xml:space="preserve">
+    <value>Відхилити</value>
+  </data>
+  <data name="HallOffer.WindowTaken" xml:space="preserve">
+    <value>Вікно {0} вже зайняте.</value>
+  </data>
 </root>

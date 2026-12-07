@@ -128,9 +128,10 @@ public sealed class HallSeekOfferAnswerTests(SharedPostgresContainer postgres) :
         var (request, offer) = await SeedAsync(Hall);
         _availability.RefuseOn = FirstMonday().AddDays(7);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => BookAsync(offer));
+        var ex = await Assert.ThrowsAsync<HallSeekWindowTakenException>(() => BookAsync(offer));
 
-        Assert.Equal("hall_rental.window_taken", ex.Message);
+        Assert.Equal("hall_seek_offer.window_taken", ex.Message);
+        Assert.Equal(FirstMonday().AddDays(7), ex.Date);
         await using var read = new LeasingDbContext(Options());
         Assert.Equal(0, await read.HallRentalRequests.AsNoTracking().CountAsync(r => r.RequesterActorId == _teacher));
         Assert.Equal(0, await read.HostLeases.AsNoTracking().CountAsync(l => l.HallId == Hall));
