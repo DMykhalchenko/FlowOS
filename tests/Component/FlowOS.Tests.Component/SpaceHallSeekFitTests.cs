@@ -83,4 +83,17 @@ public sealed class SpaceHallSeekFitTests
         Assert.True(SpaceHallSeekClient.Fits(Request(10, 40_000, HallSeekDays.Monday | HallSeekDays.Wednesday), halls, Kyiv));
         Assert.False(SpaceHallSeekClient.Fits(Request(10, 40_000, HallSeekDays.Monday | HallSeekDays.Saturday), halls, Kyiv));
     }
+
+    // The host may also offer the half hour after the asked start, which can cross into the evening tariff: asked 17:00 for 1.5 h with the evening from 18:00,
+    // the 17:00 window has 30 evening minutes (55 000), the 17:30 one has 60 (65 000).
+    [Fact]
+    public void ALaterWindowThatCrossesIntoTheEveningTariff_CanBeAboveTheCeilingTheAskedOneReaches()
+    {
+        var hall = Hall(12, 30_000, 50_000);
+        var request = Request(10, 36_667, HallSeekDays.Tuesday, new TimeOnly(17, 0), duration: HallSeekDuration.OneAndHalfHours);
+
+        Assert.True(SpaceHallSeekClient.Fits(request, [hall], Kyiv));
+        Assert.True(SpaceHallSeekClient.WithinCeilingAt(hall.Terms, request, new TimeOnly(17, 0), Kyiv));
+        Assert.False(SpaceHallSeekClient.WithinCeilingAt(hall.Terms, request, new TimeOnly(17, 30), Kyiv));
+    }
 }

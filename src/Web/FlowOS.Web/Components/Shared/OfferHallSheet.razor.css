@@ -1,0 +1,100 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* D52-X63b (#12320) — board OfferHallSheet: the serif title 26 px, the lead 14 px, a 12 px label over chips 34 px high for the hall, the window, the weekly series and its end date, two rows
+   (price, confirmation) of 44 px, and «Надіслати пропозицію» as the sheet's dock key. Tokens only. */
+
+.ohs-body {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 8px;
+}
+
+.ohs-title {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1.1;
+    color: var(--sumi);
+}
+
+.ohs-lead {
+    margin: 6px 0 12px;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+.ohs-label {
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.ohs-label--gap {
+    margin-top: 14px;
+}
+
+.ohs-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.ohs-chips--gap {
+    margin-top: 6px;
+}
+
+.ohs-chip {
+    min-width: 40px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--line-soft);
+    border-radius: 17px;
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.ohs-chip[aria-checked="true"],
+.ohs-chip--fixed {
+    border-color: var(--take-ink);
+    color: var(--take-ink);
+    font-weight: 600;
+}
+
+.ohs-chip:focus-visible {
+    outline: 2px solid var(--sumi);
+    outline-offset: 2px;
+}
+
+.ohs-facts {
+    margin-top: 10px;
+    border-top: 1px solid var(--line-soft);
+}
+
+.ohs-fact {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 15px;
+}
+
+.ohs-fact-label {
+    color: var(--sumi-3);
+}
+
+.ohs-fact-value {
+    text-align: right;
+    color: var(--sumi);
+}
+
+.ohs-chip--fixed {
+    display: inline-flex;
+    align-items: center;
+    cursor: default;
+}

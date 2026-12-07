@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.HallSeeks;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace FlowOS.Modules.Leasing.Infrastructure.Persistence;
+
+public sealed class HallSeekOfferRepository : IHallSeekOfferRepository
+{
+    // Named so the repository recognises ITS violation and no other: one live offer per (request, hall).
+    internal const string LiveOfferUniqueIndex = "ux_hall_seek_offers_live_request_hall";
+
+    private const string UniqueViolation = "23505";
+
+    private readonly LeasingDbContext _db;
+
+    public HallSeekOfferRepository(LeasingDbContext db) => _db = db;
+
+    public Task<HallSeekOffer?> FindLiveAsync(TenantId host, HallSeekRequestId requestId, Guid hallId, CancellationToken cancellationToken)
+        => _db.HallSeekOffers.FirstOrDefaultAsync(
+            o => o.TenantId == host && o.RequestId == requestId && o.HallId == hallId && o.Status == HallSeekOfferStatus.Offered, cancellationToken);
+
+    public async Task<IReadOnlyList<HallSeekOffer>> ListLiveAsync(
+        TenantId host, IReadOnlyCollection<HallSeekRequestId> requestIds, CancellationToken cancellationToken)
+        => requestIds.Count == 0
+            ? []
+            : await _db.HallSeekOffers
+                .AsNoTracking()
+                .Where(o => o.TenantId == host && o.Status == HallSeekOfferStatus.Offered && requestIds.Contains(o.RequestId))
+                .OrderBy(o => o.OfferedAtUtc)
+                .ThenBy(o => o.Id)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+    public async Task AddAsync(HallSeekOffer offer, CancellationToken cancellationToken)
+        => await _db.HallSeekOffers.AddAsync(offer, cancellationToken).ConfigureAwait(false);
+
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (
+            ex.InnerException is PostgresException { SqlState: UniqueViolation } pg &&
+            pg.ConstraintName == LiveOfferUniqueIndex)
+        {
+            throw new InvalidOperationException(DomainErrorCodes.HallSeekOffer.AlreadyOffered, ex);
+        }
+    }
+}
