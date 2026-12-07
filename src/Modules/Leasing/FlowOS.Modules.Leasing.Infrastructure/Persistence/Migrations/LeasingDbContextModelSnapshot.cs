@@ -203,6 +203,84 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekOffer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Days")
+                        .HasColumnType("integer")
+                        .HasColumnName("days");
+
+                    b.Property<int>("Duration")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_minutes");
+
+                    b.Property<DateOnly>("FirstDate")
+                        .HasColumnType("date")
+                        .HasColumnName("first_date");
+
+                    b.Property<Guid>("HallId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("hall_id");
+
+                    b.Property<DateTimeOffset>("OfferedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("offered_at");
+
+                    b.Property<long>("QuotedKopecks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("quoted_kopecks");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("start_time");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TeacherActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("teacher_actor_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateOnly>("UntilDate")
+                        .HasColumnType("date")
+                        .HasColumnName("until_date");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TeacherActorId")
+                        .HasDatabaseName("ix_hall_seek_offers_teacher");
+
+                    b.HasIndex("RequestId", "HallId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_hall_seek_offers_live_request_hall")
+                        .HasFilter("status = 'Offered'");
+
+                    b.HasIndex("TenantId", "Status")
+                        .HasDatabaseName("ix_hall_seek_offers_tenant_status");
+
+                    b.ToTable("hall_seek_offers", "leasing");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekRequest", b =>
                 {
                     b.Property<Guid>("Id")
