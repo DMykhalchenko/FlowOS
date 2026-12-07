@@ -27,10 +27,14 @@ public sealed class OrderRepository : IOrderRepository
     // The subject list is a PostgreSQL text[] mapped from the aggregate's private backing field, so the
     // match is `<value> = ANY(subject_refs)` and is served by the GIN index on that column. Addressed
     // through EF.Property because the aggregate exposes the list read-only and EF maps the field.
+    // #12311 — a moved booking can have a second order, voided at the repoint: the one that still stands answers.
     public Task<Order?> FindBySubjectRefAsync(TenantId tenantId, string subjectRef, CancellationToken cancellationToken)
-        => _db.Orders.FirstOrDefaultAsync(
-            o => o.TenantId == tenantId && EF.Property<List<string>>(o, "_subjectRefs").Contains(subjectRef),
-            cancellationToken);
+        => _db.Orders
+            .Where(o => o.TenantId == tenantId && EF.Property<List<string>>(o, "_subjectRefs").Contains(subjectRef))
+            .OrderBy(o => o.VoidedAt != null)
+            .ThenBy(o => o.CreatedAt)
+            .ThenBy(o => o.Id)
+            .FirstOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Order>> GetByTenantInWindowAsync(
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)

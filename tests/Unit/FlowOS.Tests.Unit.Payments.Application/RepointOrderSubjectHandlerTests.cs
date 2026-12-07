@@ -382,4 +382,27 @@ public sealed class RepointOrderSubjectHandlerTests
         Assert.Equal(30_000, charge.RefundOwedKopecks);
         Assert.Equal(20_000, charge.RefundDueKopecks - RefundLedger.AlreadyRefunded(charge, [charge, earlier]));
     }
+
+    // #12311 — a second order that took no money is the same debt twice; one that holds money is a record and stays.
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task Repoint_WithASecondOrderOnTheNewSubject_VoidsItOnlyWhenItHoldsNoMoney(bool paid, bool voided)
+    {
+        var orders = new SeedableOrderRepository();
+        var payments = new SeedablePaymentRepository();
+        SeedOrder(orders, "booking-a");
+        var second = SeedOrder(orders, "booking-b");
+        if (paid)
+        {
+            var charge = Payment.Create(Tenant, second.Id, Client, "booking-b", 10_000, "class");
+            charge.MarkCompleted("{}", Paid);
+            payments.Seed(charge);
+        }
+
+        await new RepointOrderSubjectHandler(orders, payments)
+            .HandleAsync(Command("booking-a", "booking-b", 10_000), CancellationToken.None);
+
+        Assert.Equal(voided, second.IsVoided);
+    }
 }
