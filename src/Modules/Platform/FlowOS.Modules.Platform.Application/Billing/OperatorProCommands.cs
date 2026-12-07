@@ -25,7 +25,10 @@ public sealed class OperatorProHandler
         _audit = audit;
     }
 
-    public async Task GrantAsync(GrantProByOperatorCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+    public Task GrantAsync(GrantProByOperatorCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+        => SubscriptionConflict.RunAsync(() => GrantOnceAsync(command, now, cancellationToken));
+
+    private async Task GrantOnceAsync(GrantProByOperatorCommand command, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var reason = SubscriptionOperatorActionRules.RequireReason(command.Reason);
         var existing = await _subscriptions.FindBySubjectAsync(command.Subject, cancellationToken).ConfigureAwait(false);
@@ -44,7 +47,10 @@ public sealed class OperatorProHandler
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task SuspendAsync(SuspendProByOperatorCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+    public Task SuspendAsync(SuspendProByOperatorCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+        => SubscriptionConflict.RunAsync(() => SuspendOnceAsync(command, now, cancellationToken));
+
+    private async Task SuspendOnceAsync(SuspendProByOperatorCommand command, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var reason = SubscriptionOperatorActionRules.RequireReason(command.Reason);
         var subscription = await _subscriptions.FindBySubjectAsync(command.Subject, cancellationToken).ConfigureAwait(false)

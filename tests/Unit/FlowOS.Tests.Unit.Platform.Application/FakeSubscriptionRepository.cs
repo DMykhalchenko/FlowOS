@@ -66,8 +66,21 @@ internal sealed class FakeSubscriptionRepository : ISubscriptionRepository
         return Task.CompletedTask;
     }
 
+    // #12370 — the next saves are refused as the real repository refuses a lost race: nothing staged survives, and the next load
+    // returns the row the winner committed.
+    private readonly Queue<(Subscription Winner, Action? RollBack)> _conflicts = new();
+
+    public void LoseNextSaveTo(Subscription winner, Action? rollBack = null) => _conflicts.Enqueue((winner, rollBack));
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
     {
+        if (_conflicts.TryDequeue(out var conflict))
+        {
+            _stored[_stored.FindIndex(s => s.Subject == conflict.Winner.Subject)] = conflict.Winner;
+            conflict.RollBack?.Invoke();
+            throw new InvalidOperationException(SubscriptionConflict.Code);
+        }
+
         SaveCount++;
         return Task.CompletedTask;
     }

@@ -214,4 +214,14 @@ public sealed class HallSeekRequestHandlersTests
 
         Assert.Null(dto);
     }
+
+    [Fact]
+    public async Task Latest_ReturnsTheLastRequest_EvenOneThatIsNoLongerLive()
+    {
+        _repo.FindLatestAsync(_teacher, Arg.Any<CancellationToken>()).Returns(Open(Now.AddDays(-31)));
+
+        var dto = await new GetOwnHallSeekRequestHandler(_repo, _clock).LatestAsync(new GetOwnHallSeekRequestQuery(_teacher), CancellationToken.None);
+
+        Assert.Equal("kyiv", dto?.Place.CitySlug);
+    }
 }

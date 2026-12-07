@@ -37,8 +37,15 @@ public sealed class GetOwnHallSeekRequestHandler
         if (request is null || !request.IsOpenAt(_clock.GetUtcNow()))
             return null;
 
-        return new HallSeekRequestDto(
+        return ToDto(request);
+    }
+
+    // The last request whatever became of it: what a new form is filled with. Not a live request.
+    public async Task<HallSeekRequestDto?> LatestAsync(GetOwnHallSeekRequestQuery query, CancellationToken cancellationToken)
+        => await _requests.FindLatestAsync(query.TeacherActorId, cancellationToken).ConfigureAwait(false) is { } latest ? ToDto(latest) : null;
+
+    private static HallSeekRequestDto ToDto(HallSeekRequest request) =>
+        new(
             request.Id.Value, request.When, request.Place, request.Duration, request.Arrangement,
             request.MaxHourPriceKopecks, request.People, [.. request.Needs], request.Discipline, request.ExpiresAtUtc);
-    }
 }

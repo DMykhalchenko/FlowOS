@@ -28,8 +28,10 @@ public sealed class SubscriptionOperatorActionHandler
         _audit = audit;
     }
 
-    public async Task ExtendTrialAsync(
-        ExtendSubscriptionTrialCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+    public Task ExtendTrialAsync(ExtendSubscriptionTrialCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+        => SubscriptionConflict.RunAsync(() => ExtendTrialOnceAsync(command, now, cancellationToken));
+
+    private async Task ExtendTrialOnceAsync(ExtendSubscriptionTrialCommand command, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var reason = RequireReason(command.Reason);
         var subscription = await FindAsync(command.Subject, cancellationToken).ConfigureAwait(false);
@@ -39,8 +41,10 @@ public sealed class SubscriptionOperatorActionHandler
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task GrantGraceAsync(
-        GrantSubscriptionGraceCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+    public Task GrantGraceAsync(GrantSubscriptionGraceCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+        => SubscriptionConflict.RunAsync(() => GrantGraceOnceAsync(command, now, cancellationToken));
+
+    private async Task GrantGraceOnceAsync(GrantSubscriptionGraceCommand command, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var reason = RequireReason(command.Reason);
         var subscription = await FindAsync(command.Subject, cancellationToken).ConfigureAwait(false);
@@ -50,8 +54,10 @@ public sealed class SubscriptionOperatorActionHandler
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task RetryChargeAsync(
-        RetrySubscriptionChargeCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+    public Task RetryChargeAsync(RetrySubscriptionChargeCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+        => SubscriptionConflict.RunAsync(() => RetryChargeOnceAsync(command, now, cancellationToken));
+
+    private async Task RetryChargeOnceAsync(RetrySubscriptionChargeCommand command, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var reason = RequireReason(command.Reason);
         var subscription = await FindAsync(command.Subject, cancellationToken).ConfigureAwait(false);
@@ -61,8 +67,10 @@ public sealed class SubscriptionOperatorActionHandler
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task StopDunningAsync(
-        StopSubscriptionDunningCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+    public Task StopDunningAsync(StopSubscriptionDunningCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+        => SubscriptionConflict.RunAsync(() => StopDunningOnceAsync(command, now, cancellationToken));
+
+    private async Task StopDunningOnceAsync(StopSubscriptionDunningCommand command, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var reason = RequireReason(command.Reason);
         var subscription = await FindAsync(command.Subject, cancellationToken).ConfigureAwait(false);
@@ -72,8 +80,10 @@ public sealed class SubscriptionOperatorActionHandler
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task RestartDunningAsync(
-        RestartSubscriptionDunningCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+    public Task RestartDunningAsync(RestartSubscriptionDunningCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+        => SubscriptionConflict.RunAsync(() => RestartDunningOnceAsync(command, now, cancellationToken));
+
+    private async Task RestartDunningOnceAsync(RestartSubscriptionDunningCommand command, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var reason = RequireReason(command.Reason);
         var subscription = await FindAsync(command.Subject, cancellationToken).ConfigureAwait(false);
@@ -83,8 +93,10 @@ public sealed class SubscriptionOperatorActionHandler
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task CancelAsync(
-        CancelSubscriptionByOperatorCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+    public Task CancelAsync(CancelSubscriptionByOperatorCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+        => SubscriptionConflict.RunAsync(() => CancelOnceAsync(command, now, cancellationToken));
+
+    private async Task CancelOnceAsync(CancelSubscriptionByOperatorCommand command, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var reason = RequireReason(command.Reason);
         var subscription = await FindAsync(command.Subject, cancellationToken).ConfigureAwait(false);
