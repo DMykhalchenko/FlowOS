@@ -860,6 +860,7 @@ public sealed class PlatformDbContext : IdentityDbContext<
         {
             b.ToTable("subscriptions", "platform");
             b.HasKey(s => s.Id);
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion(); // ADR-0029 / #12370
             b.Property(s => s.Id)
              .HasConversion(id => id.Value, raw => new SubscriptionId(raw))
              .HasColumnName("id");

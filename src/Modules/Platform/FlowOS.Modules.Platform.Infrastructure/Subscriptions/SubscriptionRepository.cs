@@ -15,9 +15,9 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
     // deliberate choice for them, not EF's default by omission. The join returns AcceptedTerms x Invoices
     // rows per subscription — two documents per contract times one invoice per bank-transfer period —
     // which stays in the low hundreds even for a subscriber invoiced monthly for years.
-    // What a split load would cost instead is the snapshot: this is the money aggregate, it carries no
-    // row version, and a settlement confirmed between the split statements could hand a caller a
-    // subscription whose Status predates the invoice it is looking at.
+    // What a split load would cost instead is the snapshot: this is the money aggregate, and a settlement
+    // confirmed between the split statements could hand a caller a subscription whose Status predates the
+    // invoice it is looking at. The row version (#12370) refuses such a caller's save, not its read.
     private IQueryable<Subscription> Aggregates => _db.Subscriptions.AsSingleQuery();
 
     // Query by the subject's components, not by VO equality: EF translates the two comparisons to the
@@ -99,8 +99,20 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
         return Task.CompletedTask;
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken)
-        => _db.SaveChangesAsync(cancellationToken);
+    // ADR-0029 / #12370 — the loser of a race on one subscription is refused by its row version, and everything staged with it (audit
+    // entry, card, callback dedup row) rolls back too; the tracker is cleared so a retry reloads the winner's state.
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateConcurrencyException ex) when (ex.Entries.Any(e => e.Entity is Subscription))
+        {
+            _db.ChangeTracker.Clear();
+            throw new InvalidOperationException(SubscriptionConflict.Code, ex);
+        }
+    }
 
     // ExecuteUpdateAsync compiles to ONE SQL UPDATE with the WHERE clause below — the guard and the write
     // are atomic, unlike load-mutate-SaveChangesAsync on a tracked instance loaded before the caller's POST
