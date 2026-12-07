@@ -221,6 +221,7 @@ public static class DomainErrorCodes
         public const string HallDoesNotFit = "hall_seek_offer.hall_does_not_fit";
         public const string NotOffered = "hall_seek_offer.not_offered";
         public const string PriceRaised = "hall_seek_offer.price_raised";
+        public const string WindowTaken = "hall_seek_offer.window_taken";
     }
 
     // #7422 / DEC-249 D21-K1 — the refusals of a teacher's request to run a class in a foreign studio that a user

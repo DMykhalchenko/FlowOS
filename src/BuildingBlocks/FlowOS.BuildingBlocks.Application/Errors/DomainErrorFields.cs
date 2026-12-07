@@ -299,6 +299,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.HallSeekOffer.HallDoesNotFit] = Names.General,
         [DomainErrorCodes.HallSeekOffer.NotOffered] = Names.General,
         [DomainErrorCodes.HallSeekOffer.PriceRaised] = Names.General,
+        [DomainErrorCodes.HallSeekOffer.WindowTaken] = Names.General,
         [DomainErrorCodes.HallRental.NotFound] = Names.General,
         [DomainErrorCodes.HallRental.NotPending] = Names.General,
         [DomainErrorCodes.HallRental.AlreadyTerminal] = Names.General,
