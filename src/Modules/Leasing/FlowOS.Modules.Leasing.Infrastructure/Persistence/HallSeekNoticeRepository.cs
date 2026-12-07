@@ -20,7 +20,7 @@ public sealed class HallSeekNoticeRepository : IHallSeekNoticeRepository
     public async Task<IReadOnlySet<Guid>> ListNoticedAsync(IReadOnlyCollection<HallSeekRequestId> requestIds, CancellationToken cancellationToken)
         => requestIds.Count == 0
             ? new HashSet<Guid>()
-            : (await _db.HallSeekNotices.AsNoTracking().Where(n => requestIds.Contains(n.RequestId)).Select(n => n.RequestId).ToListAsync(cancellationToken).ConfigureAwait(false))
+            : (await _db.HallSeekNotices.AsNoTracking().Where(n => requestIds.Contains(n.RequestId)).OrderBy(n => n.RequestId).Select(n => n.RequestId).ToListAsync(cancellationToken).ConfigureAwait(false))
                 .Select(id => id.Value).ToHashSet();
 
     public async Task AddAsync(HallSeekNotice notice, CancellationToken cancellationToken)

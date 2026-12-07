@@ -126,3 +126,4 @@ OperatorLinkSupportTaskHandler	platform-scope
 AttachFeedbackSupportThreadHandler	id-addressed
 GetFeedbackForSupportThreadHandler	id-addressed
 ListOpenHallSeekRequestsInCitiesHandler	platform-scope
+TellHallSeekHallAvailableHandler	id-addressed
