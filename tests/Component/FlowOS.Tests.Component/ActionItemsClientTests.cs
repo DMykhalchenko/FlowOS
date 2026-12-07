@@ -138,8 +138,14 @@ public sealed class ActionItemsClientTests
         IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset>? starts = null,
         FlowOS.Modules.Payments.Domain.Aggregates.Order? order = null, IReadOnlyList<FlowOS.Modules.Payments.Domain.Aggregates.Payment>? settlements = null,
         Action<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>? configurePayments = null, FlowOS.Web.Student.IStudentClient? students = null,
-        FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekOffer? hallOffer = null, string? hallName = null)
+        FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekOffer? hallOffer = null, string? hallName = null,
+        FlowOS.Modules.Relationships.Domain.Aggregates.TeacherSeekRequest? teacherSeek = null)
     {
+        var seeks = Substitute.For<FlowOS.Modules.Relationships.Application.Queries.ITeacherSeekRepository>();
+        if (teacherSeek is not null)
+            seeks.FindRequestForAnswerAsync(teacherSeek.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<FlowOS.Modules.Relationships.Domain.Aggregates.TeacherSeekRequest?>(teacherSeek));
+        var taxonomy = Substitute.For<FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader>();
+        taxonomy.GetAll().Returns([new FlowOS.BuildingBlocks.Domain.Taxonomy.DisciplineTaxonomyEntry("Vinyasa", "Wood", "Віньяса")]);
         var orderRepository = Substitute.For<FlowOS.Modules.Payments.Application.Queries.IOrderRepository>();
         var paymentRepository = Substitute.For<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>();
         configurePayments?.Invoke(paymentRepository);
@@ -188,9 +194,35 @@ public sealed class ActionItemsClientTests
             .AddScoped(_ => students ?? Substitute.For<FlowOS.Web.Student.IStudentClient>())
             .AddScoped(_ => offers)
             .AddScoped(_ => hallNames)
+            .AddScoped(_ => seeks)
+            .AddScoped(_ => taxonomy)
+            .AddScoped(_ => Substitute.For<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>())
             .BuildServiceProvider();
 
         return (new ActionItemsClient(provider.GetRequiredService<IServiceScopeFactory>(), new FixedTime(Now)), titleLookup, occurrenceLookup);
+    }
+
+    // #12375 — a space's request for a teacher names the discipline in Ukrainian, not by its taxonomy key.
+    [Fact]
+    public async Task ATeacherSeekRow_NamesTheDisciplineInUkrainian()
+    {
+        var request = FlowOS.Modules.Relationships.Domain.Aggregates.TeacherSeekRequest.Publish(
+            new TenantId(Guid.NewGuid()), PlatformActorId.New(), "Vinyasa",
+            new FlowOS.Modules.Relationships.Domain.ValueObjects.SeekWhen(FlowOS.Modules.Relationships.Domain.ValueObjects.SeekDays.Tuesday, FlowOS.Modules.Relationships.Domain.ValueObjects.PartsOfDay.Evening, null),
+            FlowOS.Modules.Relationships.Domain.Aggregates.SessionInterestRequest.DefaultFormat, FlowOS.Modules.Relationships.Domain.ValueObjects.TeacherSeekArrangement.InSchedule, null, Now);
+        var item = ForActor(ActionItemType.TeacherSeekRequest, ActionItemSubjectKind.TeacherSeekRequest, request.Id.Value);
+        var (client, _, _) = Arrange([item], [], teacherSeek: request);
+
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("uk");
+        try
+        {
+            Assert.Equal("Віньяса", Assert.Single(await client.GetOpenAsync(Actor, CancellationToken.None)).Title);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = before;
+        }
     }
 
     // Bug #9021 (D52-R16) — the row of an unpaid booking begins with the time of the CLASS, not the pay-by deadline: the item the client hands over carries the class's start.

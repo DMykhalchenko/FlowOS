@@ -54,6 +54,29 @@ public sealed class SeekTeacherDemandTests : FlowOSTestContext
         Assert.Contains("discipline=Hatha", cut.Find("a[data-testid=demand-create]").GetAttribute("href"));
     }
 
+    // #12375 — the row, the panel and the sheet read the discipline in Ukrainian; the taxonomy key stays what is matched and linked.
+    [Fact]
+    public void InUkrainian_TheDisciplineIsNamed_AndTheKeyStaysInTheLink()
+    {
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("uk");
+        try
+        {
+            var cut = RenderPage(ledDisciplines: ["Hatha"]);
+
+            cut.WaitForAssertion(() => Assert.Equal(["Віньяса", "Хатха"], cut.FindAll(".dem-name").Select(e => e.TextContent.Trim())));
+            Assert.Equal("Віньяса", cut.Find(".dgp-title").TextContent.Trim());
+            Assert.Contains("discipline=Hatha", cut.Find("a[data-testid=demand-create]").GetAttribute("href"));
+
+            cut.Find("button[data-testid=demand-seek-teacher]").Click();
+            cut.WaitForAssertion(() => Assert.Contains("Віньяса", cut.Find("[data-testid=seek-teacher-discipline]").TextContent));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = before;
+        }
+    }
+
     [Fact]
     public void WithTheFlagOff_NoRowOffersTheSeekKey()
     {

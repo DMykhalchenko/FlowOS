@@ -38,6 +38,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.Web.Profile.IPersonAvatarClient PersonAvatar
+@inject FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference Cities
 @inject IJSRuntime JS
 @inject FlowOS.Web.Components.ShellDockState Dock
 @implements IAsyncDisposable
@@ -363,6 +364,9 @@
     private async Task OnLocationChangedAsync(string value)
     {
         var city = value.Trim();
+        // #12375 (D52-X63d(2)) — a city the catalogue knows is stored under its catalogue name, so a space looking for a teacher matches it; anything else stays as typed.
+        if (Cities.TryResolveLocality(city, out var known))
+            city = known.NameUk;
         _location = city;
         _message = null;
 

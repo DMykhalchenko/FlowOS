@@ -226,6 +226,30 @@ public sealed class PersonalInfoSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #12375 — a space's request for a teacher is matched by the city's catalogue name, so a known city is stored under it; an unknown one is kept as typed (the control).
+    [Theory]
+    [InlineData("м. київ", "Київ")]
+    [InlineData("Kyiv, Україна", "Київ")]
+    [InlineData("Старе Село", "Старе Село")]
+    public void ChangingCity_StoresTheCatalogueName_WhenTheCatalogueKnowsIt(string typed, string stored)
+    {
+        var spyPractitioner = new SpyPractitionerClient
+        {
+            Profile = new PractitionerProfileDto(
+                Guid.NewGuid(), Guid.NewGuid(), "Someone", "slug", "Active", [], [], null, null, DateTimeOffset.UnixEpoch),
+        };
+        WireUp(FlowOSUser.CreatePlatformUser(SeedPhones.For("someone@studio.test"), "someone@studio.test"), practitionerClient: spyPractitioner);
+        Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>(FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCityReference.FromJson(
+            """{ "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [ "Kyiv" ] } ] }"""));
+
+        var cut = Render<PersonalInfoSettingsBody>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='Location']")));
+
+        cut.Find("input[name='Location']").Change(typed);
+
+        cut.WaitForAssertion(() => Assert.Equal(stored, spyPractitioner.LastLocation));
+    }
+
     // Neither facet exists (NullPractitionerClient/NullStudentClient both answer no profile): the row
     // still renders — same posture as the display-name row — but a commit reports the same "no profile
     // yet" degrade, not a silent no-op and not a write to nothing.

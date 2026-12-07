@@ -680,6 +680,7 @@ public sealed class ActionItemsClient : IActionItemsClient
         var requests = sp.GetRequiredService<FlowOS.Modules.Relationships.Application.Queries.ITeacherSeekRepository>();
         var tenants = sp.GetRequiredService<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>();
         var localizer = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
+        var taxonomy = sp.GetRequiredService<FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader>().GetAll();
         foreach (var item in asks)
         {
             var request = await requests.FindRequestForAnswerAsync(new FlowOS.Modules.Relationships.Domain.ValueObjects.TeacherSeekRequestId(item.SubjectId), cancellationToken).ConfigureAwait(false);
@@ -687,7 +688,7 @@ public sealed class ActionItemsClient : IActionItemsClient
                 continue;
 
             var space = await tenants.FindAsync(request.TenantId, cancellationToken).ConfigureAwait(false);
-            result[item.Id] = (request.Discipline, space is null ? null : string.Format(localizer["Actual.Actions.TeacherSeek"].Value, space.Name));
+            result[item.Id] = (FlowOS.Web.Localization.DisciplineDisplayName.Resolve(request.Discipline, taxonomy), space is null ? null : string.Format(localizer["Actual.Actions.TeacherSeek"].Value, space.Name));
         }
 
         return result;
