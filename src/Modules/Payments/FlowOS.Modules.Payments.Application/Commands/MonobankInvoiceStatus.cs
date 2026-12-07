@@ -46,6 +46,11 @@ public enum MonobankStatusOutcome
     /// dashboard, and the payment was recorded as Refunded (#5890).
     /// </summary>
     ReversedAfterSettlement,
+
+    /// <summary>
+    /// `success` or `reversed` for a checkout the host has since accepted by hand — the row records the hand-taken money and was left as it is (#12365).
+    /// </summary>
+    AcceptedByHand,
 }
 
 // #5053 — the invoice-status vocabulary, in ONE place, because two paths now read it.
@@ -86,6 +91,11 @@ public static class MonobankInvoiceStatus
         // explicitly rather than left to the unrecognised branch, and an unknown word leaves the payment
         // UNCHANGED. Guessing "failed" from a word nobody recognises is the one answer that cannot be
         // walked back.
+        // #12365 — a word about the invoice of a checkout the host has since accepted by hand: `success` is a SECOND sum for the same order, and `reversed` returns that
+        // second sum, never the receipt this row records.
+        if (status is "success" or "reversed" && payment.IsAcceptedByHandOverOnlineCheckout)
+            return MonobankStatusOutcome.AcceptedByHand;
+
         switch (status)
         {
             case "success":

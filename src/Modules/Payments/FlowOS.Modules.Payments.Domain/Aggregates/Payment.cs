@@ -271,6 +271,14 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // payment. One predicate, asked in both places.
     public bool IsSettleable => Status is PaymentStatus.Pending or PaymentStatus.Expired;
 
+    // #12365 — the host took the money by hand while the online page was still open (the #6442 escape): the row holds THAT receipt, so nothing the provider
+    // says about its own invoice describes it. «online» is the one method that means the host confirmed the provider's own money.
+    public bool IsAcceptedByHandOverOnlineCheckout =>
+        Kind is SettlementKind.Charge
+        && Provider is PaymentProvider.Monobank or PaymentProvider.LiqPay
+        && AcceptedAt is not null
+        && AcceptedMethod is not "online";
+
     // #3417 — the in-flight window ran out with no callback. Pending is transient, not absorbing
     // (INV-PAY-016): until this existed, an abandoned checkout, a provider outage or a swallowed webhook
     // left a row Pending forever, and RotatePaymentProviderCredentialHandler's Pending count (INV-PAY-012,
@@ -752,7 +760,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(callbackData);
 
-        if (Status is PaymentStatus.Refunded)
+        if (Status is PaymentStatus.Refunded || IsAcceptedByHandOverOnlineCheckout)
             return;
 
         if (Status is not (PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed))

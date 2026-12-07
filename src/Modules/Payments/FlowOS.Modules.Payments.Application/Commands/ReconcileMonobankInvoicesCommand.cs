@@ -450,6 +450,13 @@ public sealed class ReconcileMonobankInvoicesHandler
         var retryOutcome = MonobankInvoiceStatus.Apply(reloaded, result.Status, result.FailureCode, result.RawBody, now);
         FlagReportedAmount(retryOutcome, reloaded, result.RawBody, invoiceId, now);
 
+        if (retryOutcome is MonobankStatusOutcome.AcceptedByHand)
+        {
+            // #12365 — the writer that won the race was the host's manual accept.
+            AcceptedByHandWarning.Log(_logger, reloaded, result.Status, invoiceId.Value);
+            return 0;
+        }
+
         if (retryOutcome is MonobankStatusOutcome.AlreadySettled)
         {
             _logger.LogInformation(

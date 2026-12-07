@@ -371,6 +371,21 @@ public sealed class PaymentTests
     }
 
     // D52-X17 / #11261 — «Зарахувати»: the host keeps a payment that arrived after a refusal. RefundOwed (for exactly that reason) becomes Completed, the owed-back marks leave, one event says so, and a replay is silent.
+    // #12365 — only a receipt taken by hand over an online checkout is deaf to `reversed`; «online» is the host confirming the provider's own money.
+    [Theory]
+    [InlineData("cash", PaymentStatus.Accepted)]
+    [InlineData("pos", PaymentStatus.Accepted)]
+    [InlineData("online", PaymentStatus.Refunded)]
+    public void MarkReversedByProvider_OnAHandAcceptedOnlineCheckout_KeepsTheReceipt(string method, PaymentStatus expected)
+    {
+        var p = Payment.Create(Tenant, OrderId.New(), Client, "ref-hand", 10000, "Class", provider: PaymentProvider.LiqPay);
+        p.Accept(method, Now);
+
+        p.MarkReversedByProvider("{}", Now);
+
+        Assert.Equal(expected, p.Status);
+    }
+
     private static Payment LateSettled()
     {
         var p = Pending();
