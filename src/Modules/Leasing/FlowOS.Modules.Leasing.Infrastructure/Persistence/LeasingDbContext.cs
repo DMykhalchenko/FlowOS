@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Leasing.Domain.HallSeeks;
 using FlowOS.Modules.Leasing.Domain.HostLeases;
 using FlowOS.Modules.Leasing.Domain.RentCharges;
 using FlowOS.Modules.Leasing.Domain.Rentals;
@@ -17,12 +18,65 @@ public sealed class LeasingDbContext : DbContext
     public DbSet<HostLease> HostLeases => Set<HostLease>();
     public DbSet<RentalTerms> RentalTerms => Set<RentalTerms>();
     public DbSet<HallRentalRequest> HallRentalRequests => Set<HallRentalRequest>();
+    public DbSet<HallSeekRequest> HallSeekRequests => Set<HallSeekRequest>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
 
         builder.AddOutbox(ownsMigration: false);
+
+        builder.Entity<HallSeekRequest>(b =>
+        {
+            b.ToTable("hall_seek_requests", "leasing");
+            b.HasKey(r => r.Id);
+            b.Property(r => r.Id)
+             .HasConversion(id => id.Value, raw => HallSeekRequestId.From(raw))
+             .HasColumnName("id");
+            // The OWNER is a person: a platform actor, never a TenantId (IPlatformOwned).
+            b.Property(r => r.TeacherActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("teacher_actor_id");
+
+            // The day and part sets are stored as their NUMBERS (flag enums with explicit bits) and the duration as its MINUTES (explicit
+            // values); the arrangement and the status as STRINGS, whose numbers carry no storage meaning.
+            b.Property(r => r.WhenDays).HasConversion<int>().HasColumnName("when_days");
+            b.Property(r => r.WhenParts).HasConversion<int>().HasColumnName("when_parts");
+            b.Property(r => r.WhenTime).HasColumnName("when_time");
+            b.Property(r => r.CitySlug).HasMaxLength(64).HasColumnName("city_slug");
+            b.Property(r => r.DistrictSlug).HasMaxLength(64).HasColumnName("district_slug");
+            b.Property(r => r.Duration).HasConversion<int>().HasColumnName("duration_minutes");
+            b.Property(r => r.Arrangement).HasConversion<string>().HasMaxLength(16).HasColumnName("arrangement");
+            b.Property(r => r.MaxHourPriceKopecks).HasColumnName("max_hour_price_kopecks");
+            b.Property(r => r.People).HasColumnName("people");
+            b.Property<List<string>>("_needs").HasColumnName("needs");
+            b.Property(r => r.Discipline).HasMaxLength(HallSeekRequest.MaxDisciplineLength).HasColumnName("discipline");
+
+            b.Property(r => r.Status).HasConversion<string>().HasMaxLength(16).HasColumnName("status");
+            b.Property(r => r.PublishedAtUtc).HasColumnName("published_at");
+            b.Property(r => r.ExpiresAtUtc).HasColumnName("expires_at");
+            b.Property(r => r.ResolvedAtUtc).HasColumnName("resolved_at");
+
+            // xmin-backed optimistic concurrency (ADR-0029): the expiry sweep and a teacher's withdrawal can load the SAME Open row in
+            // separate scopes; the second writer's SaveChanges throws instead of overwriting the first.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+
+            b.HasIndex(nameof(HallSeekRequest.TeacherActorId))
+             .IsUnique()
+             .HasFilter($"status = '{nameof(HallSeekStatus.Open)}'")
+             .HasDatabaseName(HallSeekRequestRepository.OpenTeacherUniqueIndex);
+            b.HasIndex(nameof(HallSeekRequest.Status), nameof(HallSeekRequest.ExpiresAtUtc))
+             .HasDatabaseName("ix_hall_seek_requests_status_expires");
+            // The host's read by city arrives with layer 3.
+            b.HasIndex(nameof(HallSeekRequest.Status), nameof(HallSeekRequest.CitySlug))
+             .HasDatabaseName("ix_hall_seek_requests_status_city");
+
+            b.Ignore(r => r.When);
+            b.Ignore(r => r.Place);
+            b.Ignore(r => r.Needs);
+            b.Ignore(r => r.ActorId);
+            b.Ignore(r => r.DomainEvents);
+        });
 
         builder.Entity<HostLease>(b =>
         {
