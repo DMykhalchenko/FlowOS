@@ -559,6 +559,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - a recipient and a subject are required (`action_item.recipient_required`, `action_item.subject_required`)
   - the deadline is not before the moment the item becomes visible (`action_item.deadline_before_visible`)
   - a closed item never reopens: `Done` and `Expired` are terminal, closing twice changes nothing
+  - for `RefundOwed` only, `VisibleFrom` is when the obligation arose, and a later obligation on the same payment replaces the closed item with a new one (#12322): the old row is removed, never reopened, and a redelivery of the same or an earlier obligation changes nothing
 - Behaviors:
   - create; resolve (the resolution event arrived); expire (the deadline passed); is visible at a moment (`VisibleFrom` reached and still open)
   - reassign the recipient — only the account merge does it: the retired account's items move to the survivor, and one the survivor already holds is removed instead (DEC-137 §4, DEC-388)

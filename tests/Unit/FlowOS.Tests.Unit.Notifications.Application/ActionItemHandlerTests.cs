@@ -75,6 +75,55 @@ public sealed class ActionItemHandlerTests
         Assert.Empty(await OpenAsync(ReaderOf(Teacher), Now.AddDays(1)));
     }
 
+    private CreateActionItemCommand Refund(Guid payment, DateTimeOffset owedAt) =>
+        new(Space, ActionItemRecipient.ForSpace(Space), ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, payment, owedAt, null, null, owedAt);
+
+    private Task ReturnedAsync(Guid payment, DateTimeOffset at) =>
+        new ResolveActionItemsHandler(_items).HandleAsync(
+            new ResolveActionItemsCommand(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, payment, at), default);
+
+    // #12322 — the same charge can owe twice: the difference of a move, then the rest when the booking is cancelled.
+    [Fact]
+    public async Task ALaterRefundObligation_AfterTheFirstWasReturned_GivesANewOpenItem()
+    {
+        var payment = Guid.NewGuid();
+        await CreateAsync(Refund(payment, Now));
+        await ReturnedAsync(payment, Now.AddMinutes(5));
+
+        Assert.True(await CreateAsync(Refund(payment, Now.AddDays(1))));
+
+        var item = Assert.Single(_items.All);
+        Assert.Equal(ActionItemStatus.Open, item.Status);
+        Assert.Equal(Now.AddDays(1), item.VisibleFromUtc);
+    }
+
+    // The stored time comes back from PostgreSQL cut to microseconds, so the same event is a hair «later» than its own item.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(7)]
+    [InlineData(-36_000_000_000)]
+    public async Task ARedeliveredRefundObligation_OrAnEarlierOne_DoesNotReopenTheReturnedItem(long ticksAfter)
+    {
+        var payment = Guid.NewGuid();
+        await CreateAsync(Refund(payment, Now));
+        await ReturnedAsync(payment, Now.AddMinutes(5));
+
+        Assert.False(await CreateAsync(Refund(payment, Now.AddTicks(ticksAfter))));
+
+        Assert.Equal(ActionItemStatus.Done, Assert.Single(_items.All).Status);
+    }
+
+    [Fact]
+    public async Task ALaterRefundObligation_WhileTheItemIsStillOpen_ChangesNothing()
+    {
+        var payment = Guid.NewGuid();
+        await CreateAsync(Refund(payment, Now));
+
+        Assert.False(await CreateAsync(Refund(payment, Now.AddDays(1))));
+
+        Assert.Equal(Now, Assert.Single(_items.All).VisibleFromUtc);
+    }
+
     [Fact]
     public async Task Resolve_ClosesTheItemOfEveryRecipientOfTheSubject_AndNoOtherSubject()
     {
