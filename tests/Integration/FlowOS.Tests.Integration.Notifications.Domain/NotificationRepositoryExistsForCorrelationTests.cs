@@ -67,6 +67,7 @@ public sealed class NotificationRepositoryExistsForCorrelationTests
     [InlineData("payment.client_checkout_abandoned")]
     [InlineData("payment.client_checkout_abandoned_final")]
     [InlineData("booking.terms_changed")]   // #8129: a replay of the outbox message after the first e-mail was SENT must not send a second
+    [InlineData("platform.subscription.card_missing")]   // #12093: swept hourly for three days; without this the e-mail went out every hour
     public async Task OneShotReminderTemplate_SentRow_IsStillADuplicate(string templateKey)
     {
         using var db = CreateDb();

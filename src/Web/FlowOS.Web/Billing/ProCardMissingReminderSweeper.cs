@@ -69,9 +69,10 @@ public sealed class ProCardMissingReminderSweeper
                             cancellationToken).ConfigureAwait(false);
                         requested++;
                     }
-                    catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
+                    catch (InvalidOperationException ex) when (ex.Message is DomainErrorCodes.Notification.DuplicateRequest
+                        or DomainErrorCodes.Notification.ChannelNotConfigured)
                     {
-                        // Already reminded for this end date.
+                        // Already reminded for this end date, or this host has no such channel: neither is news on an hourly sweep.
                     }
                     catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
                     {

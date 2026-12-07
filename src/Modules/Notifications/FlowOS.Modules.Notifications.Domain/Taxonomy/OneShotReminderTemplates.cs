@@ -25,6 +25,8 @@ public static class OneShotReminderTemplates
         // #8129 — not a sweeper, but the same need: the e-mail dedup index covers only a Requested row, so after the first notice was SENT a replay of the outbox message
         // would send a second one. The correlation key is {bookingId}:{changeId}, so "any existing row" is exactly "this person was already told of this edit".
         "booking.terms_changed",
+        // #12093 — ProCardMissingReminderSweeper: hourly over the same three days, one reminder per subscription and end date.
+        "platform.subscription.card_missing",
     };
 
     public static bool Contains(string templateKey) => Keys.Contains(templateKey);

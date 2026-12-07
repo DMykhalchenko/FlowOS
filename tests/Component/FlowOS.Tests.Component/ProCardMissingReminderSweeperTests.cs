@@ -32,6 +32,8 @@ public sealed class ProCardMissingReminderSweeperTests
         var sweeper = Sweeper(SubscriptionSubject.Studio(TenantId.New()), owner, administrator);
 
         var first = await sweeper.SweepAsync(CancellationToken.None);
+        // The dispatcher has sent them by the next hourly tick: only a one-shot template stays a duplicate then (#5719).
+        _requested.ForEach(r => r.MarkSent("attempt-1", "msg-1", Now));
         var second = await sweeper.SweepAsync(CancellationToken.None);
 
         Assert.Equal(6, first);
@@ -74,10 +76,13 @@ public sealed class ProCardMissingReminderSweeperTests
         notifications.ExistsForCorrelationAsync(
             Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<NotificationChannel>(),
             Arg.Any<string>(), Arg.Any<CancellationToken>())
+            // Mirrors NotificationRepository.ExistsForCorrelationAsync: any row of a one-shot template, otherwise only one still Requested.
             .Returns(call => _requested.Any(r =>
                 r.RecipientRef == call.ArgAt<string>(1)
                 && r.CorrelationKey == call.ArgAt<string>(2)
-                && r.Channel == call.ArgAt<NotificationChannel>(3)));
+                && r.Channel == call.ArgAt<NotificationChannel>(3)
+                && (r.Channel == NotificationChannel.InApp || OneShotReminderTemplates.Contains(call.ArgAt<string>(4))
+                    || r.Status == NotificationDeliveryStatus.Requested)));
         notifications.TryAddAsync(Arg.Any<NotificationRequest>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
