@@ -35,6 +35,11 @@ public interface ISubscriptionRepository
     // construction: ScheduleCancellation refuses that status, so a PastDue+CancelRequested row cannot exist.
     Task<IReadOnlyList<Subscription>> FindDueForCancellationAsync(DateTimeOffset now, CancellationToken cancellationToken);
 
+    // #12093 — subscriptions with a card on record whose paid period (Active) or trial (Trialing) ends after `from` and no later than `to`;
+    // the caller judges whether that card can still be charged. Default member for the same reason as ListForStudiosAsync.
+    Task<IReadOnlyList<Subscription>> FindCardedEndingBetweenAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => throw new NotSupportedException("FindCardedEndingBetweenAsync must be implemented by the real repository.");
+
     // The operator ledger's whole read (#4571): every subscription, newest first, bounded. Unfiltered by
     // design — the comp surface must show subjects WITHOUT a discount too, since those are the ones an
     // operator comes to grant one to.

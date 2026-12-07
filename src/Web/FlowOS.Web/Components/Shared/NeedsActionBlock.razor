@@ -5,6 +5,7 @@
    the number lives in this title, the unread counter lives on «Вхідні». *@
 @using FlowOS.Modules.Notifications.Application.Queries
 @using FlowOS.Modules.Notifications.Domain.ActionItems
+@using FlowOS.Web.Billing
 @using FlowOS.Web.Notifications.ActionItems
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
@@ -16,7 +17,7 @@
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 <section class="na" aria-labelledby="na-title" data-testid="needs-action">
-    @if (Rows.Count == 0 && ProfileRows.Count == 0 && LimitRows.Count == 0 && ReflectionRows.Count == 0 && !PushRowShown && !_offer)
+    @if (Rows.Count == 0 && ProfileRows.Count == 0 && LimitRows.Count == 0 && ReflectionRows.Count == 0 && CardMissing is null && !PushRowShown && !_offer)
     {
         <p class="na-empty" id="na-title">
             <span class="na-empty-ico" aria-hidden="true"><FlowIcon Name="check" Size="18" /></span>
@@ -26,7 +27,7 @@
     else
     {
         @* Board ActualStudent: the title at the left, the count at the right edge (12px, muted), one line under both. *@
-        <h2 class="na-title" id="na-title"><span>@Shared["Actual.Actions.Title"]</span><span class="na-count">@(Rows.Count + ProfileRows.Count + LimitRows.Count + ReflectionRows.Count + (PushRowShown ? 1 : 0) + (_offer ? 1 : 0))</span></h2>
+        <h2 class="na-title" id="na-title"><span>@Shared["Actual.Actions.Title"]</span><span class="na-count">@(Rows.Count + ProfileRows.Count + LimitRows.Count + ReflectionRows.Count + (CardMissing is null ? 0 : 1) + (PushRowShown ? 1 : 0) + (_offer ? 1 : 0))</span></h2>
         <ul class="na-list">
             @if (PushRowShown)
             {
@@ -91,6 +92,20 @@
                             @Inner(row)
                         </div>
                     }
+                </li>
+            }
+            @if (CardMissing is { } cardMissing)
+            {
+                @* #12093 (board ActualProNoCard): «Картки для Pro немає · додати до 14 січня · Тариф» — an amber ring with a card. Read, not stored: it goes with a new card or with Pro. *@
+                <li class="na-card-missing" data-testid="pro-card-missing-row">
+                    <a class="na-row" href="@cardMissing.Href">
+                        <span class="na-disc na-disc--limit" aria-hidden="true"><FlowIcon Name="card" Size="18" /></span>
+                        <span class="na-what na-what--caption">
+                            <span class="na-name na-name--whole na-name--lead">@Shared["Actual.CardMissing.Title"]</span>
+                            <span class="na-caption">@Shared["Actual.CardMissing.Until", cardMissing.EndsAt.ToString("d MMMM", System.Globalization.CultureInfo.CurrentCulture)]</span>
+                        </span>
+                        <span class="na-pill">@Shared["Actual.Limit.Tariff"]</span>
+                    </a>
                 </li>
             }
             @foreach (var limit in LimitRows)
@@ -303,6 +318,9 @@
 
     /// D52-P11: the roles whose profile is not complete and whose reminder the person has not hidden (<see cref="FlowOS.Web.Profile.IProfileReminderClient"/>).
     [Parameter] public IReadOnlyList<FlowOS.Web.Profile.ProfileReminder> ProfileRows { get; set; } = [];
+
+    /// #12093 — the space's Pro will end for lack of a card; null when there is nothing to say.
+    [Parameter] public ProCardMissingRow? CardMissing { get; set; }
 
     // D52-X66c (#12216) — the online-payment-limit rows, one per payee of the person at 80 % of its limit or past it.
     [Parameter] public IReadOnlyList<FlowOS.Web.Payments.OnlinePaymentLimitReminder> LimitRows { get; set; } = [];

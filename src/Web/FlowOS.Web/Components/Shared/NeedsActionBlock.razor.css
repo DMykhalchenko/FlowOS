@@ -90,6 +90,11 @@
     color: var(--ouchre-ink);
 }
 
+/* Board ActualProNoCard: the title of the card-missing row is 15px / 600 and is never cut. */
+.na-card-missing .na-name {
+    font-weight: 600;
+}
+
 .na-glyph--ring {
     font-size: 11px;
 }

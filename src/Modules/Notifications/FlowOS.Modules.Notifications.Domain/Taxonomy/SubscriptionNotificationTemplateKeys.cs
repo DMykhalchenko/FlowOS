@@ -17,6 +17,9 @@ public static class SubscriptionNotificationTemplateKeys
     // The trial ended with no confirmed payment method — nobody chose to leave, it simply lapsed.
     public const string TrialExpired = "platform.subscription.trial_expired";
 
+    // #12093 / DEC-429 — the card on record can no longer be charged and Pro ends in three days. One reminder per end date.
+    public const string CardMissing = "platform.subscription.card_missing";
+
     // A period-limited discount ran out — the next charge resolves at the full list price.
     public const string DiscountExpired = "platform.subscription.discount_expired";
 

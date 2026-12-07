@@ -97,4 +97,55 @@ public sealed class SubscriptionEndWithoutCardTests
 
         Assert.True(sub.GrantsPro(PeriodEnd.AddDays(3)));
     }
+
+    // #12093 layer 2 — the date the space is told about, before the sweep ends anything.
+    [Fact]
+    public void ACardThatCannotBeCharged_NamesThePeriodsEnd()
+        => Assert.Equal(PeriodEnd, Active().EndsForLackOfCardAt(cardChargeable: false, Now.AddDays(1)));
+
+    [Fact]
+    public void AChargeableCard_NamesNoEnd()
+        => Assert.Null(Active().EndsForLackOfCardAt(cardChargeable: true, Now.AddDays(1)));
+
+    [Fact]
+    public void ATrialWhoseCardIsGone_NamesTheTrialsEnd()
+    {
+        var sub = Subscription.StartTrial(SubscriptionSubject.Studio(TenantId.New()), SubscriptionPlan.Pro, BillingPeriod.Month, Now, TimeSpan.FromDays(14));
+        sub.AttachPaymentMethod(BillingPaymentMethodId.New(), Now);
+
+        Assert.Equal(Now.AddDays(14), sub.EndsForLackOfCardAt(cardChargeable: false, Now.AddDays(1)));
+    }
+
+    // A subscription that never had a card (a trial before buying, an operator's grant) is not «a card that is gone».
+    [Fact]
+    public void WithoutAnyCardOnRecord_NamesNoEnd()
+    {
+        var sub = Subscription.StartTrial(SubscriptionSubject.Studio(TenantId.New()), SubscriptionPlan.Pro, BillingPeriod.Month, Now, TimeSpan.FromDays(14));
+
+        Assert.Null(sub.EndsForLackOfCardAt(cardChargeable: false, Now.AddDays(1)));
+    }
+
+    // Leaving is already the subject's own choice, and a full comp never needs a card.
+    [Fact]
+    public void AScheduledCancellationOrAFullComp_NamesNoEnd()
+    {
+        var leaving = Active();
+        leaving.ScheduleCancellation(Now.AddDays(1));
+        var comped = Active();
+        comped.GrantDiscount(100, "related party", validForPeriods: null, Now);
+
+        Assert.Null(leaving.EndsForLackOfCardAt(cardChargeable: false, Now.AddDays(2)));
+        Assert.Null(comped.EndsForLackOfCardAt(cardChargeable: false, Now.AddDays(2)));
+    }
+
+    // Past the end, and in dunning, there is no date left to act before.
+    [Fact]
+    public void OncePaidTimeIsOver_NamesNoEnd()
+    {
+        var pastDue = Active();
+        pastDue.RecordChargeFailure(PeriodEnd, Dunning);
+
+        Assert.Null(Active().EndsForLackOfCardAt(cardChargeable: false, PeriodEnd));
+        Assert.Null(pastDue.EndsForLackOfCardAt(cardChargeable: false, PeriodEnd.AddDays(1)));
+    }
 }

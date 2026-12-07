@@ -553,6 +553,7 @@ builder.Services.AddScoped<FlowOS.Web.Practitioner.ITeacherVisibilityClient, Flo
 builder.Services.AddScoped<FlowOS.Web.Profile.IStudentProfileChecklistClient, FlowOS.Web.Profile.StudentProfileChecklistClient>();
 builder.Services.AddScoped<FlowOS.Web.Profile.IProfileReminderClient, FlowOS.Web.Profile.ProfileReminderClient>();
 builder.Services.AddScoped<FlowOS.Web.Payments.IOnlinePaymentLimitReminderClient, FlowOS.Web.Payments.OnlinePaymentLimitReminderClient>();
+builder.Services.AddScoped<FlowOS.Web.Billing.IProCardMissingRowClient, FlowOS.Web.Billing.ProCardMissingRowClient>();
 builder.Services.AddScoped<IPractitionerDisciplineDetailClient>(sp => (PractitionerClient)sp.GetRequiredService<IPractitionerClient>());
 builder.Services.AddScoped<ITeacherActivationClient, TeacherActivationClient>();
 builder.Services.AddScoped<IPractitionerBookingPolicyClient, PractitionerBookingPolicyClient>();
@@ -1586,6 +1587,11 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.WalkInOwnPay
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionChargeFailedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionSuspendedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionTrialExpiredNotificationHandler>();
+// #12093 — a paid period that ended for lack of a card says what a lapsed trial says; three days before, the space is reminded once.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionEndedWithoutCardNotificationHandler>();
+builder.Services.AddScoped<FlowOS.Web.Billing.ProCardMissingReminderSweeper>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Billing.ProCardMissingReminderService>(
+    "platform-pro-card-missing-reminder", FlowOS.Web.Billing.ProCardMissingReminderService.SweepInterval);
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionDiscountExpiredNotificationHandler>();
 // #5985/DEC-140 — the operator lifecycle actions' own notices, same SubscriptionSubjectNotificationHandler
 // shape as the four above. CancellationScheduled also covers the pre-existing self-service cancel path

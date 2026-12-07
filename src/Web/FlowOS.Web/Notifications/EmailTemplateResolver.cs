@@ -109,6 +109,7 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // #5985/DEC-140 — the operator lifecycle actions' own three parameterized keys. ChargeRetryRequested/
         // DunningStopped/DunningRestarted are not here, same reason as Suspended/TrialExpired/DiscountExpired
         // above: no `.Body.Templated` exists for them, so no entry belongs here either.
+        [SubscriptionNotificationTemplateKeys.CardMissing] = ["EndsAt"],
         [SubscriptionNotificationTemplateKeys.TrialExtended] = ["Days", "NewTrialEndsAt"],
         [SubscriptionNotificationTemplateKeys.GraceGranted] = ["Days", "GraceUntil"],
         [SubscriptionNotificationTemplateKeys.CancellationScheduled] = ["EffectiveAt"],

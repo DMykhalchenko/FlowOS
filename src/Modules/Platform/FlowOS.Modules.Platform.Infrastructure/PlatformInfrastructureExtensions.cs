@@ -440,6 +440,8 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.IBillingReceiptEmailResolver,
             FlowOS.Modules.Platform.Infrastructure.Billing.BillingReceiptEmailResolver>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.InitiateSubscriptionChargeHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.GetCardlessProEndHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.ListCardlessProEndsHandler>();
         // #3216 (3180g) — the stuck-in-flight recovery handler the scheduler's status-recheck sweep drives.
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.ResolveStuckChargeHandler>();
         // #4477 — the Старт/Бізнес purchase path: creates the subject's Subscription row and the hosted-
