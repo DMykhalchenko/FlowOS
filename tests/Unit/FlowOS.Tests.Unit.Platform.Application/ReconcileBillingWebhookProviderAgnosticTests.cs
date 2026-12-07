@@ -24,7 +24,7 @@ public sealed class ReconcileBillingWebhookProviderAgnosticTests
     {
         var sub = ActiveSubscription();
         var env = Env(sub);
-        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
 
         await env.Handler.HandleAsync(Payload(order, "SETTLED"), CancellationToken.None);
 
@@ -39,7 +39,7 @@ public sealed class ReconcileBillingWebhookProviderAgnosticTests
     {
         var sub = TrialingSubscription();
         var env = Env(sub);
-        var order = BillingOrderReference.New(BillingChargePurpose.Capture, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Capture, Subject, BillingPeriod.Month);
 
         // This acquirer discloses FOUR digits, unlike LiqPay's two. The core must store what it is given:
         // the two-digit rule is LiqPay's mask format, and applying it here would render "•• 42" for a card
@@ -61,7 +61,7 @@ public sealed class ReconcileBillingWebhookProviderAgnosticTests
     {
         var sub = ActiveSubscription();
         var env = Env(sub);
-        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
 
         await env.Handler.HandleAsync(Payload(order, "DECLINED"), CancellationToken.None);
 
@@ -76,7 +76,7 @@ public sealed class ReconcileBillingWebhookProviderAgnosticTests
     {
         var sub = ActiveSubscription();
         var env = Env(sub);
-        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
 
         await env.Handler.HandleAsync(Payload(order, "IN_REVIEW"), CancellationToken.None);
 

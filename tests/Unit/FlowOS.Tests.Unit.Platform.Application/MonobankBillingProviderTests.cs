@@ -247,7 +247,7 @@ public sealed class MonobankBillingProviderTests
         => new(
             Amount: Money.FromUah(1500),
             Description: "FlowOS Pro",
-            OrderId: orderId ?? new BillingOrderReference(BillingChargePurpose.Capture, Studio, "n1").ToOrderId(),
+            OrderId: orderId ?? new BillingOrderReference(BillingChargePurpose.Capture, Studio, "n1", BillingPeriod.Month).ToOrderId(),
             ServerCallbackUrl: "https://flowos.in.ua/platform/billing/callback",
             ResultUrl: "https://flowos.in.ua/admin/settings/billing");
 

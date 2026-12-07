@@ -98,7 +98,7 @@ public sealed class InitiateSubscriptionChargeHandler
             return ChargeInitiationOutcome.EndedWithoutCard;
         }
 
-        var orderId = BillingOrderReference.New(chargePurpose, command.Subject).ToOrderId();
+        var orderId = BillingOrderReference.New(chargePurpose, command.Subject, subscription.Period).ToOrderId();
 
         // Resolved BEFORE the in-flight marker is armed and persisted: this is a DB read, and a failure here
         // must leave the subscription untouched so the next sweep tick retries cleanly. Doing it after
