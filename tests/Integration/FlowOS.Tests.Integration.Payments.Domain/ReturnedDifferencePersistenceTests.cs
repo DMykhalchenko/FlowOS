@@ -66,4 +66,38 @@ public sealed class ReturnedDifferencePersistenceTests(SharedPostgresContainer p
             Assert.Equal(0, stored.OutstandingKopecks(rows.Select(SettlementLine.From)));
         }
     }
+
+    // Two cheaper moves before anything went back: the second one reads the first one's figure from the database and raises it, with no credit row beside it.
+    [Fact]
+    public async Task ASecondCheaperMove_RaisesTheStoredFigure_AndWritesNoCredit()
+    {
+        var tenant = TenantId.New();
+        var client = PaymentClientId.ForCrmClient(Guid.NewGuid());
+        var order = Order.Create(tenant, ConnectionOwner.Studio(tenant), client, "booking-a", 40_000, "class", Now);
+        var charge = Payment.Create(tenant, order.Id, client, "booking-a", 40_000, "class", SettlementKind.Cash);
+        charge.Accept("cash", Now);
+
+        await using (var ctx = Context())
+        {
+            await ctx.Database.MigrateAsync();
+            ctx.Orders.Add(order);
+            ctx.Payments.Add(charge);
+            await ctx.SaveChangesAsync();
+        }
+
+        foreach (var (from, to, price) in new[] { ("booking-a", "booking-b", 30_000L), ("booking-b", "booking-c", 25_000L) })
+        {
+            await using var ctx = Context();
+            await new RepointOrderSubjectHandler(new OrderRepository(ctx), new PaymentRepository(ctx)).HandleAsync(
+                new RepointOrderSubjectCommand(tenant, from, to, price, "class", ReturnDifference: true), CancellationToken.None);
+        }
+
+        await using (var ctx = Context())
+        {
+            var rows = await new PaymentRepository(ctx).GetByOrderAsync(order.Id, tenant, CancellationToken.None);
+            var stored = Assert.Single(rows);
+            Assert.Equal(PaymentStatus.RefundOwed, stored.Status);
+            Assert.Equal(15_000, stored.RefundOwedKopecks);
+        }
+    }
 }

@@ -122,13 +122,17 @@ public sealed class RepointOrderSubjectHandler
             var alreadyCredited = settlements
                 .Where(p => p.Kind is SettlementKind.CreditOwed && p.Status is PaymentStatus.Accepted or PaymentStatus.Completed)
                 .Sum(p => p.AmountKopecks);
-            var credited = heldBeyondPrice - alreadyCredited;
+            // #12298 — money an earlier move already marked to go back is still counted as held until it is returned.
+            var alreadyOwedBack = settlements
+                .Where(p => p.Kind is SettlementKind.Charge or SettlementKind.Cash && p.Status is PaymentStatus.RefundOwed)
+                .Sum(p => p.RefundDueKopecks - RefundLedger.AlreadyRefunded(p, settlements));
+            var credited = heldBeyondPrice - alreadyCredited - alreadyOwedBack;
 
             if (credited > 0 && command.ReturnDifference)
             {
                 var toCover = credited;
                 foreach (var charge in settlements
-                    .Where(p => p.Kind is SettlementKind.Charge or SettlementKind.Cash && p.Status is PaymentStatus.Completed or PaymentStatus.Accepted)
+                    .Where(p => p.Kind is SettlementKind.Charge or SettlementKind.Cash && (p.Status is PaymentStatus.Completed or PaymentStatus.Accepted || p.IsOwedInPart))
                     .OrderByDescending(p => p.CompletedAt ?? p.AcceptedAt ?? p.CreatedAt))
                 {
                     if (toCover <= 0)
@@ -136,13 +140,13 @@ public sealed class RepointOrderSubjectHandler
 
                     // What this charge can still give is its amount minus what has already gone back, and the row's owed figure counts what went back too:
                     // the ledger measures «fully refunded» against it from the first kopeck ever returned.
-                    var alreadyRefunded = RefundLedger.AlreadyRefunded(charge, settlements);
-                    var capacity = charge.AmountKopecks - alreadyRefunded;
+                    var promised = charge.IsOwedInPart ? charge.RefundDueKopecks : RefundLedger.AlreadyRefunded(charge, settlements);
+                    var capacity = charge.AmountKopecks - promised;
                     if (capacity <= 0)
                         continue;
 
                     var give = Math.Min(toCover, capacity);
-                    var due = alreadyRefunded + give;
+                    var due = promised + give;
                     charge.MarkRefundOwed(RefundOwedReason.TransferDifference, now, due < charge.AmountKopecks ? due : null);
                     owed.Add(new TransferDifferenceOwed(charge.Id, give, charge.Provider is not null && charge.AcceptedMethod is null, order.Payee));
                     toCover -= give;

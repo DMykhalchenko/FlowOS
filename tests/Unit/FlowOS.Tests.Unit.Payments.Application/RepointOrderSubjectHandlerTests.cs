@@ -405,4 +405,43 @@ public sealed class RepointOrderSubjectHandlerTests
 
         Assert.Equal(voided, second.IsVoided);
     }
+
+    // #12298 — a second cheaper move before the first difference went back: the same charge owes both, and nothing is counted twice or left as a credit.
+    [Fact]
+    public async Task Repoint_AgainWhileTheDifferenceIsStillOwed_RaisesWhatTheChargeOwes_AndMintsNoCredit()
+    {
+        var orders = new SeedableOrderRepository();
+        var payments = new SeedablePaymentRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: 40_000);
+        var charge = Payment.Create(Tenant, order.Id, Client, "booking-a", 40_000, "class", provider: PaymentProvider.LiqPay);
+        charge.MarkCompleted("{}", Paid);
+        payments.Seed(charge);
+        var handler = new RepointOrderSubjectHandler(orders, payments);
+        await handler.HandleAsync(Command("booking-a", "booking-b", 30_000) with { ReturnDifference = true }, CancellationToken.None);
+
+        var owed = await handler.HandleAsync(Command("booking-b", "booking-c", 25_000) with { ReturnDifference = true }, CancellationToken.None);
+
+        Assert.Equal(5_000, Assert.Single(owed).OwedKopecks);
+        Assert.Equal(15_000, charge.RefundDueKopecks);
+        Assert.DoesNotContain(await payments.GetByOrderAsync(order.Id, Tenant, CancellationToken.None), p => p.Kind is SettlementKind.CreditOwed);
+    }
+
+    // A move that keeps the difference (no ReturnDifference) records only what is not already owed back on a charge.
+    [Fact]
+    public async Task Repoint_KeepingTheDifference_AfterAnOwedOne_CreditsOnlyTheNewPart()
+    {
+        var orders = new SeedableOrderRepository();
+        var payments = new SeedablePaymentRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: 40_000);
+        var charge = Payment.Create(Tenant, order.Id, Client, "booking-a", 40_000, "class", provider: PaymentProvider.LiqPay);
+        charge.MarkCompleted("{}", Paid);
+        payments.Seed(charge);
+        var handler = new RepointOrderSubjectHandler(orders, payments);
+        await handler.HandleAsync(Command("booking-a", "booking-b", 30_000) with { ReturnDifference = true }, CancellationToken.None);
+
+        await handler.HandleAsync(Command("booking-b", "booking-c", 25_000), CancellationToken.None);
+
+        var credit = Assert.Single(await payments.GetByOrderAsync(order.Id, Tenant, CancellationToken.None), p => p.Kind is SettlementKind.CreditOwed);
+        Assert.Equal(5_000, credit.AmountKopecks);
+    }
 }

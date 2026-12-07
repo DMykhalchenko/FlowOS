@@ -9,9 +9,12 @@ using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Payments;
+using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
@@ -365,7 +368,7 @@ public sealed class RescheduleClient : IRescheduleClient
 
         return await CreateBookingOnResolvedSlotAsync(
                 sp, tenantId, detail, originalBookingId, newSlotId, crmClientId.Value,
-                bookerIsSlotInstructor: detail.InstructorActorId == actor.Value, cancellationToken)
+                bookerIsSlotInstructor: detail.InstructorActorId == actor.Value, hostMoves: false, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -392,7 +395,7 @@ public sealed class RescheduleClient : IRescheduleClient
         var tenantId = new TenantId(newTenantIdValue);
 
         return await CreateBookingOnResolvedSlotAsync(
-                sp, tenantId, detail, originalBookingId, newSlotId, clientId, bookerIsSlotInstructor, cancellationToken)
+                sp, tenantId, detail, originalBookingId, newSlotId, clientId, bookerIsSlotInstructor, hostMoves: true, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -400,7 +403,7 @@ public sealed class RescheduleClient : IRescheduleClient
     // CreateBookingCommand, the capacity/duplicate-booking branches, and the order repoint.
     private async Task<RescheduleOutcome> CreateBookingOnResolvedSlotAsync(
         IServiceProvider sp, TenantId tenantId, EventDetailDto detail, Guid originalBookingId, Guid newSlotId,
-        Guid crmClientId, bool bookerIsSlotInstructor, CancellationToken cancellationToken)
+        Guid crmClientId, bool bookerIsSlotInstructor, bool hostMoves, CancellationToken cancellationToken)
     {
         // #3096 — null means pay-per-class, not a failure.
         var membershipId = await sp.GetRequiredService<UsableMembershipLookup>()
@@ -488,8 +491,13 @@ public sealed class RescheduleClient : IRescheduleClient
             priorListPriceKopecks = originalSlot?.PriceKopecks ?? detail.PriceKopecks ?? 0;
         }
 
+        // #12298 / D52-X69 item 4 — the difference of a cheaper class goes back the way it was paid: always on a host's move, and on a person's own move made while the
+        // class could still be cancelled free. A later own move keeps the credit line, so a move cannot get round «cancelled late, nothing back».
+        var returnDifference = hostMoves
+            || (original is not null && await IsStillFreeToCancelAsync(sp, original.SlotId.Value, cancellationToken).ConfigureAwait(false));
+
         await RepointOrderToNewBookingAsync(
-                sp, tenantId, originalBookingId, created.Id, detail.PriceKopecks ?? 0, detail.Title, priorListPriceKopecks, cancellationToken)
+                sp, tenantId, originalBookingId, created.Id, detail.PriceKopecks ?? 0, detail.Title, priorListPriceKopecks, cancellationToken, returnDifference)
             .ConfigureAwait(false);
 
         return RescheduleOutcome.Rescheduled;
@@ -546,14 +554,45 @@ public sealed class RescheduleClient : IRescheduleClient
     {
         try
         {
-            await sp.GetRequiredService<RefundByChosenWayHandler>().HandleAsync(
-                new RefundByChosenWayCommand(tenantId, row.Payee, row.PaymentId, row.OwedKopecks, RefundOwedReason.TransferDifference, row.Payee.Id.ToString()),
+            // The way it was paid, whatever the studio's «Куди повертаємо» says: a card charge goes back to the card, never recorded as returned in cash.
+            await sp.GetRequiredService<SettleRefundHandler>().HandleAsync(
+                new SettleRefundCommand(tenantId, row.Payee, row.PaymentId, row.OwedKopecks, RefundOwedReason.TransferDifference),
                 cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex)
         {
             _logger.LogWarning(ex, "The card refund of {OwedKopecks} kopecks for the moved booking could not be started on payment {PaymentId}; it stays owed.", row.OwedKopecks, row.PaymentId.Value);
         }
+    }
+
+    // The class being left, read with its OWNER's window: the practitioner's own for a practitioner's class, the studio's otherwise. A class that cannot be read is
+    // treated as late — the money then stays recorded as a credit instead of being sent on a guess.
+    private static async Task<bool> IsStillFreeToCancelAsync(IServiceProvider sp, Guid originalSlotId, CancellationToken cancellationToken)
+    {
+        var slot = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(originalSlotId)), cancellationToken)
+            .ConfigureAwait(false);
+        if (slot?.TenantId is not { } tenantIdValue)
+            return false;
+
+        int? practitionerHours = null;
+        int? studioHours = null;
+        if (slot.Owner.Kind == SlotOwnerKind.Practitioner)
+        {
+            var profile = await sp.GetRequiredService<IPractitionerProfileRepository>()
+                .FindByActorAsync(new PlatformActorId(slot.Owner.Id), cancellationToken)
+                .ConfigureAwait(false);
+            practitionerHours = profile?.CancellationWindowHours;
+        }
+        else
+        {
+            studioHours = await sp.GetRequiredService<ITenantStatusQuery>()
+                .GetCancellationWindowHoursAsync(new TenantId(tenantIdValue), cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        var window = SlotOwnerCancellationWindow.Resolve(slot.Owner.Kind, practitionerHours, studioHours);
+        return sp.GetRequiredService<TimeProvider>().GetUtcNow() <= slot.StartUtc - window;
     }
 
     private async Task<RescheduleOutcome> CancelOriginalAsync(

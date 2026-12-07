@@ -8,6 +8,7 @@ using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -282,10 +283,69 @@ public sealed class RescheduleClientTests
         Assert.Equal(15_000, Assert.Single(payments.Orders.Store).AmountDueKopecks);
     }
 
-    // #3447 — the mirror ruling: a paid original moved onto a CHEAPER class must not let the studio keep
-    // the difference in silence. An explicit credit line records it.
+    // #12298 — a card charge goes back to the card: the move asks the provider itself, not the studio's «Куди повертаємо».
     [Fact]
-    public async Task Reschedule_OriginalWasPaid_MovesToACheaperClass_RecordsAnExplicitCreditLine()
+    public async Task AHostMoveOfACardPaidBooking_AsksTheProviderForTheDifference()
+    {
+        var tenantId = TenantId.New();
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot, priceKopecks: 4_000));
+        var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot));
+        var payments = new FakePayments();
+        payments.Seed(tenantId, BookingPaymentOrderId.For(originalBookingId.Value), PaymentStatus.Completed, amountKopecks: 10_000, provider: PaymentProvider.LiqPay);
+        var provider = NSubstitute.Substitute.For<IRefundProvider>();
+        provider.Provider.Returns(PaymentProvider.LiqPay);
+        provider.RefundAsync(NSubstitute.Arg.Any<RefundReference>(), NSubstitute.Arg.Any<long>(), NSubstitute.Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
+        var client = BuildClient(slots, bookings, new FakeClients(), payments, refundProvider: provider);
+
+        await client.TransferAsync(originalSlot.Value, originalBookingId.Value, newSlot.Value, Guid.NewGuid(), CancellationToken.None);
+
+        await provider.Received(1).RefundAsync(NSubstitute.Arg.Any<RefundReference>(), 6_000, NSubstitute.Arg.Any<CancellationToken>());
+    }
+
+    // #12298 — the window is the class OWNER's: 12 hours before a practitioner who asks for 24 is late, even where the studio of the hall asks for no notice at all.
+    // A host's move returns the difference however late it is.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task ALateMoveToACheaperClass_ReturnsTheDifferenceOnlyWhenTheHostMoves(bool hostMoves, bool returned)
+    {
+        var tenantId = TenantId.New();
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        var profile = FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile.Create(teacher, "Olena");
+        profile.SetCancellationWindowHours(24);
+
+        var slots = new FakeSlots(
+            SeedSlot(tenantId, originalSlot, startOffset: TimeSpan.FromHours(12), owner: SlotOwner.Practitioner(teacher)),
+            SeedSlot(tenantId, newSlot, priceKopecks: 4_000));
+        var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot));
+        var payments = new FakePayments();
+        payments.Seed(tenantId, BookingPaymentOrderId.For(originalBookingId.Value), PaymentStatus.Completed, amountKopecks: 10_000);
+        var client = BuildClient(slots, bookings, new FakeClients(), payments, studioWindowHours: 0, teacher: profile);
+
+        var outcome = hostMoves
+            ? await client.TransferAsync(originalSlot.Value, originalBookingId.Value, newSlot.Value, Guid.NewGuid(), CancellationToken.None)
+            : await client.RescheduleAsync(originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
+        var charge = payments.Seeded(tenantId, BookingPaymentOrderId.For(originalBookingId.Value));
+        Assert.Equal(returned ? PaymentStatus.RefundOwed : PaymentStatus.Completed, charge.Status);
+    }
+
+    // #12298 / D52-X69 item 4 — a paid booking moved by its own person, in time, onto a CHEAPER class: the difference goes back the way it was paid.
+    // After the free-cancellation deadline the move keeps the credit line of #3447 (open question for the owner on #12298).
+    [Theory]
+    [InlineData(48, true)]
+    [InlineData(1, false)]
+    public async Task Reschedule_OriginalWasPaid_MovesToACheaperClass_ReturnsTheDifferenceOnlyInTime(int hoursToClass, bool returned)
     {
         var tenantId = TenantId.New();
         var actor = new PlatformActorId(Guid.NewGuid());
@@ -293,7 +353,8 @@ public sealed class RescheduleClientTests
         var newSlot = ScheduleSlotId.New();
         var originalBookingId = BookingId.New();
 
-        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot, priceKopecks: 4_000));
+        var slots = new FakeSlots(
+            SeedSlot(tenantId, originalSlot, startOffset: TimeSpan.FromHours(hoursToClass)), SeedSlot(tenantId, newSlot, priceKopecks: 4_000));
         var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot));
         var payments = new FakePayments();
         payments.Seed(tenantId, BookingPaymentOrderId.For(originalBookingId.Value), PaymentStatus.Completed, amountKopecks: 10_000);
@@ -307,12 +368,12 @@ public sealed class RescheduleClientTests
         var order = Assert.Single(payments.Orders.Store);
         Assert.Equal(4_000, order.AmountDueKopecks);
 
-        var credit = Assert.Single(payments.Added);
-        Assert.Equal(SettlementKind.CreditOwed, credit.Kind);
-        Assert.Equal(6_000, credit.AmountKopecks);
+        var charge = payments.Seeded(tenantId, BookingPaymentOrderId.For(originalBookingId.Value));
+        Assert.Equal(returned ? PaymentStatus.RefundOwed : PaymentStatus.Completed, charge.Status);
+        Assert.Equal(returned ? 6_000 : null, charge.RefundOwedKopecks);
+        Assert.Equal(returned ? 0 : 1, payments.Added.Count(p => p.Kind is SettlementKind.CreditOwed));
 
-        // The order still reads as settled — the credit line documents the obligation, it does not itself
-        // turn a paid order into an outstanding one.
+        // The order still reads as settled — what is owed back does not turn a paid order into an outstanding one.
         var settlements = await payments.GetByOrderAsync(order.Id, tenantId, CancellationToken.None);
         Assert.True(order.IsSettled(settlements.Select(SettlementLine.From)));
     }
@@ -747,7 +808,8 @@ public sealed class RescheduleClientTests
         Assert.Equal(RescheduleOutcome.ProposalExpired, await client.DeclineTransferProposalAsync(answer, proposal.Id.Value, CancellationToken.None));
     }
 
-    private static RescheduleClient BuildClient(FakeSlots slots, FakeBookings bookings, FakeClients clients, FakePayments? payments = null, bool routeByOwner = false)
+    private static RescheduleClient BuildClient(FakeSlots slots, FakeBookings bookings, FakeClients clients, FakePayments? payments = null, bool routeByOwner = false, int studioWindowHours = 4, IRefundProvider? refundProvider = null,
+        FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile? teacher = null)
     {
         payments ??= new FakePayments();
 
@@ -775,6 +837,21 @@ public sealed class RescheduleClientTests
         var flags = NSubstitute.Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
         flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingRouteByOwner).Returns(routeByOwner);
         services.AddScoped(_ => new ActorSlotBooker(null!, null!, flags));
+        // #12298 — whether an own move is still inside the free-cancellation window: no stored value, so the owner's default.
+        var tenantStatus = NSubstitute.Substitute.For<FlowOS.Modules.Platform.Application.Tenants.ITenantStatusQuery>();
+        tenantStatus.GetCancellationWindowHoursAsync(NSubstitute.Arg.Any<TenantId>(), NSubstitute.Arg.Any<CancellationToken>()).Returns(studioWindowHours);
+        services.AddSingleton(tenantStatus);
+        var profiles = NSubstitute.Substitute.For<FlowOS.Modules.Practitioner.Application.Queries.IPractitionerProfileRepository>();
+        if (teacher is not null)
+            profiles.FindByActorAsync(teacher.ActorId, NSubstitute.Arg.Any<CancellationToken>()).Returns(teacher);
+        services.AddSingleton(profiles);
+        services.AddSingleton(TimeProvider.System);
+        if (refundProvider is not null)
+        {
+            services.AddScoped(sp => new SettleRefundHandler(
+                sp.GetRequiredService<IPaymentRepository>(), sp.GetRequiredService<IOrderRepository>(), new RefundProviderRegistry([refundProvider])));
+        }
+
         services.AddScoped(sp => new RepointOrderSubjectHandler(sp.GetRequiredService<IOrderRepository>(), sp.GetRequiredService<IPaymentRepository>()));
 
         // #3096 — the reschedulers here hold no memberships, so the lookup answers null: pay-per-class.
@@ -1028,12 +1105,14 @@ public sealed class RescheduleClientTests
         public List<Payment> Added { get; } = [];
         public FakeOrders Orders { get; } = new();
 
-        public void Seed(TenantId tenantId, string orderId, PaymentStatus status, long amountKopecks)
+        public Payment Seeded(TenantId tenantId, string orderId) => _byOrderId[(tenantId, orderId)];
+
+        public void Seed(TenantId tenantId, string orderId, PaymentStatus status, long amountKopecks, PaymentProvider? provider = null)
         {
             var clientId = PaymentClientId.ForCrmClient(Guid.NewGuid());
             var order = Order.Create(tenantId, ConnectionOwner.Studio(tenantId), clientId, orderId, amountKopecks, "seed", DateTimeOffset.UtcNow);
             Orders.Store.Add(order);
-            var payment = Payment.Create(tenantId, order.Id, clientId, orderId, amountKopecks, "seed");
+            var payment = Payment.Create(tenantId, order.Id, clientId, orderId, amountKopecks, "seed", provider: provider);
             if (status is PaymentStatus.Completed)
                 payment.MarkCompleted("seed-callback", DateTimeOffset.UtcNow);
             else if (status is PaymentStatus.Accepted)
@@ -1041,7 +1120,8 @@ public sealed class RescheduleClientTests
             _byOrderId[(tenantId, orderId)] = payment;
         }
 
-        public Task<Payment?> FindAsync(PaymentId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<Payment?> FindAsync(PaymentId id, TenantId tenantId, CancellationToken ct)
+            => Task.FromResult(_byOrderId.Values.Concat(Added).FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
 
         public Task<Payment?> FindByProviderOrderRefAsync(TenantId tenantId, string providerOrderRef, CancellationToken ct)
         {
