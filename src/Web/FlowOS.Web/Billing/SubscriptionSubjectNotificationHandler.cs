@@ -35,8 +35,10 @@ public abstract class SubscriptionSubjectNotificationHandler : IOutboxEventHandl
     // checks. All three, unlike the Email/InApp-only host-alert family (#3782): those alerts have a screen
     // to fall back to (the studio's own Payments/Orders feed cell), a subscription lapse does not — Settings
     // is not a queue anyone browses, so the push IS the only surface until the subject looks for it.
-    private static readonly NotificationChannel[] Channels =
+    internal static readonly NotificationChannel[] Channels =
         [NotificationChannel.Email, NotificationChannel.Telegram, NotificationChannel.InApp];
+
+    internal const string StudioRoute = "/admin/settings?active=subscription";
 
     private readonly ITenantHostResolver _hostResolver;
     private readonly RequestNotificationHandler _requestNotification;
@@ -96,7 +98,7 @@ public abstract class SubscriptionSubjectNotificationHandler : IOutboxEventHandl
         // #4139 — the destination the dispatching handler already resolved, since the two subject kinds
         // land on different Settings pages and the template key alone cannot say which.
         var route = subject.Kind == SubscriptionSubjectKind.Studio
-            ? "/admin/settings?active=subscription"
+            ? StudioRoute
             : "/practitioner/settings?active=subscription";
         var withTarget = new Dictionary<string, string>(parameters) { [NotificationParameterKeys.TargetRoute] = route };
 

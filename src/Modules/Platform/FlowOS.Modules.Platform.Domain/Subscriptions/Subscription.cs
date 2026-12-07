@@ -481,6 +481,23 @@ public sealed class Subscription : IHasDomainEvents
         _domainEvents.Add(new SubscriptionEndedWithoutCard(Id, Subject, now));
     }
 
+    // #12093 / DEC-429 — the date Pro will end because the card on record can no longer be charged, while there is still time to act;
+    // null when there is no such date. Whether the card is chargeable is BillingPaymentMethod's fact, so the caller supplies it. No card on
+    // record at all is not this state (a trial before buying, an operator's grant); nor is a scheduled cancellation or a full comp.
+    public DateTimeOffset? EndsForLackOfCardAt(bool cardChargeable, DateTimeOffset now)
+    {
+        if (cardChargeable || PaymentMethodId is null || CancelRequested || ChargeInitiatedAt is not null || Discount is { IsFullComp: true })
+            return null;
+
+        var end = Status switch
+        {
+            SubscriptionStatus.Active => CurrentPeriodEndsAt,
+            SubscriptionStatus.Trialing => TrialEndsAt,
+            _ => null,
+        };
+        return end > now ? end : null;
+    }
+
     // #5985/DEC-140 item 4 — an operator, in the subject's favour, without being asked, gives a trialing
     // subscription more runway. Refuses a second call outright (the DEC's "once" is not merely a UI
     // convention) and caps the length at 14 days — the length of the standard trial itself, so an operator

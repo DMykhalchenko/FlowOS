@@ -135,6 +135,12 @@ else
                         <span class="sub-card-tail">•• @last</span>
                     </div>
                 }
+                else if (view.EndsForLackOfCardAt is { } stops)
+                {
+                    @* Board TariffNoCard (#12093): the card on record can no longer be charged; extending is how a new one is added. *@
+                    <div class="sub-trial-card" data-testid="card-missing">@Shared["Subscription.Trial.NoCard"]</div>
+                    <p class="sub-trial-note" data-testid="card-missing-note">@string.Format(Shared["Subscription.CardMissing.Hint"].Value, DayMonth(stops))</p>
+                }
                 else if (BuysDuringTrial(view) && view.TrialEndsAt is { } trialEnds)
                 {
                     @* Board TariffTrial (#11972, owner choice 02.12): the trial can buy now, and the paid period starts where it ends. *@
@@ -145,7 +151,7 @@ else
                 {
                     <p class="sub-muted">@Shared["Subscription.NoCard"]</p>
                 }
-                @if (Extends(view) && ExtendFrom(view) is { } extendFrom)
+                @if (view.EndsForLackOfCardAt is null && Extends(view) && ExtendFrom(view) is { } extendFrom)
                 {
                     @* Board TariffExtend (#11972, owner 02.12: «якщо Pro діє, його можна продовжити»): a live Pro buys the next period in advance. *@
                     <p class="sub-trial-note" data-testid="extend-note">@string.Format(Shared["Subscription.Extend.Hint"].Value, DayMonth(extendFrom))</p>
@@ -298,7 +304,8 @@ else
     private string UpgradeHref => Tenant is null ? FlowOS.Web.Components.Shared.Settings.PlanComparisonBody.PractitionerRoute : "/admin/settings/billing/plans";
 
     // #11972 — a running no-card trial may buy Pro now (board TariffTrial); a teacher's too since her plans page exists (#11976).
-    private bool BuysDuringTrial(SubscriptionBillingView view) => view.CanBuyDuringTrial && view.CardLast is null;
+    private bool BuysDuringTrial(SubscriptionBillingView view)
+        => view.CanBuyDuringTrial && view.CardLast is null && view.EndsForLackOfCardAt is null; // #12093: a card that is gone is «extend», not «buy».
 
     // #11972 (owner, 02.12) — any other live Pro that may buy a period in advance (board TariffExtend; a teacher too, #11976): a paid subscription,
     // a carded trial, Pro granted for a term. Not PastDue and not a grant free for good — the view's CanExtend already says so.
@@ -491,6 +498,10 @@ else
                 ? string.Format(Shared["Subscription.CancelScheduled.Meta"].Value, FormatDate(until))
                 : Shared["Subscription.CancelScheduled.MetaNoDate"];
         }
+
+        // #12093 (board TariffNoCard) — nothing will be charged, so the line must not announce a renewal or a trial's conversion.
+        if (view.EndsForLackOfCardAt is { } stops)
+            return string.Format(Shared["Subscription.CardMissing.Meta"].Value, DayMonth(stops));
 
         return view.State switch
         {

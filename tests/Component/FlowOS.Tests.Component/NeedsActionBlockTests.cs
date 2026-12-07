@@ -80,6 +80,25 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.All(rows, r => Assert.Equal("/settings/plans", r.QuerySelector("a.na-row")!.GetAttribute("href")));
     }
 
+    // #12093 (board ActualProNoCard): «Картки для Pro немає · додати до 14 січня · Тариф», counted in the title.
+    [Fact]
+    public void TheCardMissingRow_SaysUntilWhen_IsCounted_AndOpensTheSubscription()
+    {
+        Services.AddSingleton<TimeProvider>(new FixedClock(Now));
+        var cut = Render<NeedsActionBlock>(p => p
+            .Add(x => x.Rows, [])
+            .Add(x => x.CardMissing, new FlowOS.Web.Billing.ProCardMissingRow(
+                new DateTimeOffset(2027, 1, 14, 8, 0, 0, TimeSpan.Zero), "/admin/settings?active=subscription")));
+
+        Assert.Empty(cut.FindAll(".na-empty"));
+        Assert.Equal("1", cut.Find(".na-count").TextContent);
+        var row = cut.Find("[data-testid=pro-card-missing-row]");
+        Assert.Equal("There is no card for Pro", row.QuerySelector(".na-name")!.TextContent);
+        Assert.Equal("add one by 14 January", row.QuerySelector(".na-caption")!.TextContent);
+        Assert.Equal("Plan", row.QuerySelector(".na-pill")!.TextContent);
+        Assert.Equal("/admin/settings?active=subscription", row.QuerySelector("a.na-row")!.GetAttribute("href"));
+    }
+
     [Fact]
     public void ProfileRows_AddToTheActionRows_InTheCount()
     {

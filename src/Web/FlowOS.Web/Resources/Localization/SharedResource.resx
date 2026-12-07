@@ -1505,6 +1505,27 @@ TraceId: {TraceId}</value>
   <data name="Email.platform.subscription.suspended.Body" xml:space="preserve">
     <value>Your FlowOS Pro subscription has been suspended after a failed charge. Your data is preserved — reactivate any time in Settings.</value>
   </data>
+  <data name="Email.platform.subscription.card_missing.Subject" xml:space="preserve">
+    <value>There is no card for Pro</value>
+  </data>
+  <data name="Email.platform.subscription.card_missing.Body" xml:space="preserve">
+    <value>There is no card for Pro. Extend Pro so that it does not stop.</value>
+  </data>
+  <data name="Email.platform.subscription.card_missing.Body.Templated" xml:space="preserve">
+    <value>There is no card for Pro. Extend Pro so that it does not stop on {EndsAt}.</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionCardMissing" xml:space="preserve">
+    <value>There is no card for Pro</value>
+  </data>
+  <data name="Email.platform.subscription.ended_without_card.Subject" xml:space="preserve">
+    <value>Pro has ended</value>
+  </data>
+  <data name="Email.platform.subscription.ended_without_card.Body" xml:space="preserve">
+    <value>Your paid FlowOS Pro period has ended and there was no card for the next charge. Your data is kept. You can get Pro back at any time in settings.</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionEndedWithoutCard" xml:space="preserve">
+    <value>Pro has ended</value>
+  </data>
   <data name="Email.platform.subscription.trial_expired.Subject" xml:space="preserve">
     <value>Your trial ended</value>
   </data>
@@ -1804,6 +1825,18 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Subscription.CancelScheduled.MetaNoDate" xml:space="preserve">
     <value>Moves to the free plan at period end.</value>
+  </data>
+  <data name="Actual.CardMissing.Title" xml:space="preserve">
+    <value>There is no card for Pro</value>
+  </data>
+  <data name="Actual.CardMissing.Until" xml:space="preserve">
+    <value>add one by {0}</value>
+  </data>
+  <data name="Subscription.CardMissing.Meta" xml:space="preserve">
+    <value>Pro works until {0}.</value>
+  </data>
+  <data name="Subscription.CardMissing.Hint" xml:space="preserve">
+    <value>Extend Pro to add a card. Without one Pro stops on {0}. The new period starts the same day.</value>
   </data>
   <data name="Subscription.CancelAction" xml:space="preserve">
     <value>Cancel subscription</value>

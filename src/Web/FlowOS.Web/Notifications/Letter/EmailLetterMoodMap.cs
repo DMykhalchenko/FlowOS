@@ -73,6 +73,8 @@ internal static class EmailLetterMoodMap
         // shape at lower stakes (price only, not access).
         [SubscriptionNotificationTemplateKeys.Suspended] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.TrialExpired] = EmailLetterMood.Movement,
+        [SubscriptionNotificationTemplateKeys.CardMissing] = EmailLetterMood.Movement,
+        [SubscriptionNotificationTemplateKeys.EndedWithoutCard] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.DiscountExpired] = EmailLetterMood.Movement,
         // DEC-336 (#7621) — the operator's lifecycle notices on a subscription. They were classified nowhere and so had no mood: a letter with no mood silently
         // falls back to plain text. Each is something about the subject's OWN account that moved (Movement, a call to Settings), except the receipt, which has

@@ -388,4 +388,31 @@ public sealed class SubscriptionSubjectNotificationHandlerTests
         Assert.All(attempted, a => Assert.Equal(SubscriptionNotificationTemplateKeys.GraceGranted, a.TemplateKey));
         Assert.All(attempted, a => Assert.Equal($"actor:{actorId.Value}", a.RecipientRef));
     }
+
+    // #12093 / DEC-429 — a paid period that ended for lack of a card has its own notice (owner 07.12): the lapsed trial's one speaks of a trial.
+    [Fact]
+    public async Task EndedWithoutCard_SendsItsOwnNotice()
+    {
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var (attempted, request) = BuildRequestHandler();
+        var handler = new SubscriptionEndedWithoutCardNotificationHandler(
+            HostResolver(actorId), request, NullLogger<SubscriptionEndedWithoutCardNotificationHandler>.Instance);
+
+        await handler.HandleAsync(
+            AMessage(
+                typeof(SubscriptionEndedWithoutCard).FullName!,
+                tenantId,
+                new
+                {
+                    SubscriptionId = new { Value = Guid.NewGuid() },
+                    Subject = new { Kind = SubscriptionSubjectKind.Studio, Id = tenantId.Value },
+                    At,
+                }),
+            CancellationToken.None);
+
+        Assert.Equal(typeof(SubscriptionEndedWithoutCard).FullName, handler.EventType);
+        Assert.Equal(3, attempted.Count);
+        Assert.All(attempted, a => Assert.Equal(SubscriptionNotificationTemplateKeys.EndedWithoutCard, a.TemplateKey));
+    }
 }

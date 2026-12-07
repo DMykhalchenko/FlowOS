@@ -288,6 +288,8 @@ public static class NotificationTaxonomy
         [SubscriptionNotificationTemplateKeys.ChargeFailed] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.Suspended] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.TrialExpired] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [SubscriptionNotificationTemplateKeys.CardMissing] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [SubscriptionNotificationTemplateKeys.EndedWithoutCard] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.DiscountExpired] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         // The operator's lifecycle actions on a subscription (#5985, DEC-140): each notifies the owner (item 10), and each changes what they pay or whether Pro runs,
         // so each is Transactional like the four above. They were left out of the catalogue and so fell to the Operational default — a mute switch on a billing notice.

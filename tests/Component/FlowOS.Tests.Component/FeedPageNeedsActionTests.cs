@@ -82,6 +82,21 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".na-empty"));
     }
 
+    // #12093 (board ActualProNoCard): the feed asks for the card-missing row and draws what it gets.
+    [Fact]
+    public void TheCardMissingRow_IsDrawnInTheBlock_FromTheClient()
+    {
+        var client = NSubstitute.Substitute.For<FlowOS.Web.Billing.IProCardMissingRowClient>();
+        client.GetAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<FlowOS.Web.Billing.ProCardMissingRow?>(
+            new FlowOS.Web.Billing.ProCardMissingRow(new DateTimeOffset(2099, 1, 14, 8, 0, 0, TimeSpan.Zero), "/admin/settings?active=subscription")));
+        Services.AddSingleton(client);
+
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, new StubActionItems([]));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=pro-card-missing-row]")));
+        Assert.Equal("1", cut.Find(".na-title .na-count").TextContent.Trim());
+    }
+
     // D20-T1 (#12046, board ActualReflect): behind Release.Feed.ReflectionRow the door to «Як пройшло?» is a row of «Потребує дії», and the card leaves the stream.
     private static TrustReflectionFeedItem Reflection() =>
         new(Guid.NewGuid(), Guid.NewGuid(), "Вечірня віньяса", "Студія", StudioClock.FromWallClock(StudioClock.Today.AddHours(8)));

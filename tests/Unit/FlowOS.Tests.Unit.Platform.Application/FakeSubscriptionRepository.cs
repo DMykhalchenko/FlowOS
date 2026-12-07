@@ -36,6 +36,13 @@ internal sealed class FakeSubscriptionRepository : ISubscriptionRepository
                 && s.PaymentMethodId is null && s.ChargeInitiatedAt is null)
             .ToList());
 
+    public Task<IReadOnlyList<Subscription>> FindCardedEndingBetweenAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<Subscription>>(_stored
+            .Where(s => s.PaymentMethodId is not null
+                && ((s.Status == SubscriptionStatus.Active && s.CurrentPeriodEndsAt > from && s.CurrentPeriodEndsAt <= to)
+                    || (s.Status == SubscriptionStatus.Trialing && s.TrialEndsAt > from && s.TrialEndsAt <= to)))
+            .ToList());
+
     public Task<IReadOnlyList<Subscription>> FindDueForCancellationAsync(DateTimeOffset now, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<Subscription>>(_stored
             .Where(s => s.CancelRequested

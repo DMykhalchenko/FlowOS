@@ -42,6 +42,7 @@
 @inject FlowOS.Web.Notifications.IHiddenBannerClient HiddenBanners
 @inject FlowOS.Web.Profile.IProfileReminderClient ProfileReminders
 @inject FlowOS.Web.Payments.IOnlinePaymentLimitReminderClient LimitReminders
+@inject FlowOS.Web.Billing.IProCardMissingRowClient CardMissingRows
 @inject IPractitionerScheduleClient ScheduleClient
 @inject IHostPaymentClient PaymentClient
 @inject FlowOS.Web.Memberships.IMembershipAdminClient MembershipsAdmin
@@ -230,7 +231,7 @@
         }
         @if (_actionsLoaded)
         {
-            <NeedsActionBlock Rows="NeedsActionRows" ProfileRows="_profileReminders" LimitRows="_limitReminders" ReflectionRows="_reflectionRows" OnReflect="(TrustReflectionFeedItem r) => OpenItem(r)" OnOpen="OpenActionAsync" ActorId="@(ViewFacet == AppFacet.Student ? _actorId?.Value : null)" />
+            <NeedsActionBlock Rows="NeedsActionRows" ProfileRows="_profileReminders" LimitRows="_limitReminders" CardMissing="_cardMissing" ReflectionRows="_reflectionRows" OnReflect="(TrustReflectionFeedItem r) => OpenItem(r)" OnOpen="OpenActionAsync" ActorId="@(ViewFacet == AppFacet.Student ? _actorId?.Value : null)" />
         }
 
         @* The sheets of a row of «Потребує дії» — an unpaid booking (board ActualHostUnpaidSheet), a teacher's invitation (StudentInviteReceive), a studio's hosting request (HostingRequest) — are the host's (#7350). *@
@@ -2384,6 +2385,19 @@
             StateHasChanged();
     }
 
+    // #12093 (board ActualProNoCard) — read once after the first render, like the limit rows.
+    private FlowOS.Web.Billing.ProCardMissingRow? _cardMissing;
+
+    private async Task LoadCardMissingRowAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return;
+
+        _cardMissing = await CardMissingRows.GetAsync((await AuthenticationStateTask).User, CancellationToken.None);
+        if (_cardMissing is not null)
+            StateHasChanged();
+    }
+
     private async Task LoadHiddenBannersAsync()
     {
         if (_actorId is not { } actor)
@@ -3876,6 +3890,7 @@
             await LoadHiddenBannersAsync();
             await LoadProfileRemindersAsync();
             await LoadLimitRemindersAsync();
+            await LoadCardMissingRowAsync();
         }
 
         await LoadSpaceAlarmFactsAsync();

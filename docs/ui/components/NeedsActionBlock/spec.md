@@ -96,3 +96,8 @@ The row is a link to the checklist the role card opens, with `from=actual`: `/se
 ## The door to «Як пройшло?» (D20-T1, #12046, board `ActualReflect`) — behind `Release.Feed.ReflectionRow`
 
 «вчора 19:00 · Вечірня віньяса · як пройшло? · Відповісти»: an olive disc with ✓ (the class is done, only the answer is asked), the time the class started (today the bare time, yesterday «вчора HH:mm», otherwise the weekday), the title with «як пройшло?», and the pill «Відповісти». There is one row per class whose reflection window is still open (48 h, D20-T5). The rows count in the title's number. The press opens the sheet `Reflect` over the feed. «Ні» stores nothing, so the row stays until the window closes. While the flag is off, the door is the card in the stream («Чи змінило заняття вашу довіру?»), as before.
+
+## «Картки для Pro немає» (#12093, DEC-429, board `ActualProNoCard`)
+
+«Картки для Pro немає / додати до 14 січня · Тариф»: an amber ring with the card glyph, the title (15px, 600, never cut), the day under it, and the pill «Тариф», which opens the space's subscription (`/admin/settings?active=subscription`, board `TariffNoCard`). Shown to a space's owner and administrators (the Host facet) while the card on record can no longer be charged and Pro has not ended yet (`Subscription.EndsForLackOfCardAt`). It is read, not stored (`ProCardMissingRowClient`, once after the first render), counts in the title's number, and goes by itself when a new card is added or Pro ends. A subscription that never had a card (a trial before buying, a grant), a scheduled cancellation and a full comp draw nothing.
+
