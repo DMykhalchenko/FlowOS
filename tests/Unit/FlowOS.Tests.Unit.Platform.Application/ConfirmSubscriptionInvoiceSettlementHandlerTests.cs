@@ -155,4 +155,40 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandlerTests
 
         Assert.Equal("platform.subscription.not_found", ex.Message);
     }
+
+    // #12376 — the invoice carries the period it was priced for, whatever the row held, and confirming it grants that period.
+    [Theory]
+    [InlineData(BillingPeriod.Month, BillingPeriod.Year, true)]
+    [InlineData(BillingPeriod.Year, BillingPeriod.Month, true)]
+    [InlineData(BillingPeriod.Month, BillingPeriod.Year, false)]
+    public async Task AnInvoiceForAnotherPeriod_GrantsThePeriodItWasPricedFor(BillingPeriod rowPeriod, BillingPeriod invoiced, bool active)
+    {
+        var subscription = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, rowPeriod, Now.AddDays(-1), TimeSpan.FromDays(14));
+        var heldUntil = subscription.TrialEndsAt!.Value;
+        if (active)
+        {
+            heldUntil = Now.AddDays(5);
+            subscription.Activate(Now.AddDays(-1), heldUntil);
+        }
+
+        var subs = new FakeSubscriptionRepository(subscription);
+        var audit = new OperatorAuditTrail(new RecordingOperatorAuditRepository());
+        var terms = new AcceptedTermsEdition[] { };
+        var invoiceId = await new IssueSubscriptionInvoiceHandler(subs, new NoTermsResolver(), audit).HandleAsync(
+            new IssueSubscriptionInvoiceCommand(Subject, invoiced, "INV-P", terms, TestOperator.Context), Now, CancellationToken.None);
+
+        await new ConfirmSubscriptionInvoiceSettlementHandler(subs, audit).HandleAsync(
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context, "paid per bank statement"), Now, CancellationToken.None);
+
+        Assert.Equal(invoiced, Assert.Single(subscription.Invoices).Period);
+        Assert.Equal(heldUntil.AddMonths(invoiced.Months()), subscription.CurrentPeriodEndsAt);
+        Assert.Equal(invoiced, subscription.Period);
+    }
+
+    // An existing subscription never asks for the terms in force.
+    private sealed class NoTermsResolver : IAcceptedTermsResolver
+    {
+        public Task<IReadOnlyList<AcceptedLegalDocument>> ResolveInForceAsync(CancellationToken cancellationToken)
+            => throw new InvalidOperationException("test.terms_not_expected");
+    }
 }

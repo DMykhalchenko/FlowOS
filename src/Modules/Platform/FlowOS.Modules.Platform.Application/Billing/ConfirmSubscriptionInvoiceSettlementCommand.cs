@@ -48,7 +48,7 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandler
 
         // Marks the invoice itself confirmed FIRST — its own guard (refuses a repeat confirmation) fires
         // before any period is advanced, so a double-submit can never activate or renew twice.
-        subscription.ConfirmInvoiceSettlement(command.InvoiceId, command.ConfirmedBy, now);
+        var paidPeriod = subscription.ConfirmInvoiceSettlement(command.InvoiceId, command.ConfirmedBy, now);
 
         // The SAME door ReconcileBillingWebhookHandler.ApplyAsync uses for the acquirer path (its Capture
         // and Renewal success branches), guarded by the same Cancelled exclusion above — no second way to
@@ -57,11 +57,11 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandler
         // is still running ends first.
         // That includes the one-day bridge trial of a first hosted purchase, which the capture path does not keep: on this path an
         // operator confirms money that arrived by invoice, and the at most one day it adds is the subject's, deliberately.
-        var periodEnd = subscription.NextPeriodStart(now).AddMonths(subscription.Period.Months());
+        var periodEnd = subscription.NextPeriodStart(now).AddMonths(paidPeriod.Months());
         if (subscription.Status != SubscriptionStatus.Active)
-            subscription.Activate(now, periodEnd);
+            subscription.Activate(now, periodEnd, paidPeriod);
         else
-            subscription.Renew(now, periodEnd, periodEnd);
+            subscription.Renew(now, periodEnd, periodEnd, paidPeriod);
 
         _audit.StageSubscriptionChange(command.Operator, OperatorAuditActions.SubscriptionsInvoiceConfirm, command.Subject, reason);
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
