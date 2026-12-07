@@ -104,4 +104,8 @@ public enum ActionItemType
     // by the deadline (two hours before the original class). Addressed to the person; the subject is the PROPOSAL booking that holds the seat in the new class. Opened by BookingTransferProposed,
     // closed by the person's answer (BookingConfirmed / BookingTransferDeclined), the space withdrawing it, or the lapse of the deadline (BookingTransferExpired). Appended — the type is persisted.
     BookingTransferProposal,
+
+    // «Світлий зал · пропозиція · Переглянути» (D52-X63b, #12320, board HallOfferSheet): a host offered a hall to the teacher's request for one. Addressed to the person, no tenant; the subject is the HALL SEEK OFFER.
+    // No deadline: the offer ends when the teacher answers it, when the request is booked through another offer, withdrawn or expired. Opened by HallSeekOfferMade. Appended — the type is persisted.
+    HallSeekOffer,
 }

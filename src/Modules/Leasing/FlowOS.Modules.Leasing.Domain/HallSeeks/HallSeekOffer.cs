@@ -1,18 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Events;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Domain.Events;
 
 namespace FlowOS.Modules.Leasing.Domain.HallSeeks;
 
 // «Запропонувати зал» (D52-X63b, #12320): a host's answer to a teacher's HallSeekRequest — ONE of its halls, on the days and at the time
 // the host names, from a first date to an end date, at the price quoted when it was made. The host is the owner (ITenantOwned): the offer is
-// the host's act and its data; the teacher is only named so the teacher's side can find it. It carries no event yet: the teacher's action item,
-// which reads one, arrives with the layer after the answer, and an event nobody consumes would be a gap the consumer census guards against.
+// the host's act and its data; the teacher is only named so the teacher's side can find it. Its four events (made, booked, declined, closed) are
+// consumed by the teacher's action item (Web, ActionItemOutboxHandler): made opens the row, the other three close it.
 //
 // «Одразу — ви пропонуєте саме це вікно»: the offer IS the window. Booking it confirms a rental for every occurrence at once, so
 // it takes no second confirmation from the host, whatever the hall's confirmation mode says.
-public sealed class HallSeekOffer : ITenantOwned
+public sealed class HallSeekOffer : ITenantOwned, IHasDomainEvents
 {
+    private readonly List<object> _domainEvents = [];
+
     // A series is a day or two a week for as long as a rental may reach (six months); the cap keeps «all or none» a bounded piece of work.
     public const int MaxOccurrences = 60;
 
@@ -40,6 +44,10 @@ public sealed class HallSeekOffer : ITenantOwned
 
     public HallSeekOfferStatus Status { get; private set; }
     public DateTimeOffset OfferedAtUtc { get; private set; }
+
+    public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     private HallSeekOffer() { }
 
@@ -92,16 +100,29 @@ public sealed class HallSeekOffer : ITenantOwned
         if (count is 0 or > MaxOccurrences)
             throw new InvalidOperationException("hall_seek_offer.occurrences_invalid");
 
+        offer._domainEvents.Add(new HallSeekOfferMade(offer.Id, requestId, teacherActorId, now));
         return offer;
     }
 
     // The teacher's answer. Booked: the rent of every occurrence was confirmed in the same unit of work (the application layer does that); Declined: the teacher
     // wants nothing of it, and the request stays open for other halls; Closed: the request was booked through another offer or has ended.
-    public void Book() => Answer(HallSeekOfferStatus.Booked);
+    public void Book(DateTimeOffset now)
+    {
+        Answer(HallSeekOfferStatus.Booked);
+        _domainEvents.Add(new HallSeekOfferBooked(Id, RequestId, TeacherActorId, now));
+    }
 
-    public void Decline() => Answer(HallSeekOfferStatus.Declined);
+    public void Decline(DateTimeOffset now)
+    {
+        Answer(HallSeekOfferStatus.Declined);
+        _domainEvents.Add(new HallSeekOfferDeclined(Id, RequestId, TeacherActorId, now));
+    }
 
-    public void Close() => Answer(HallSeekOfferStatus.Closed);
+    public void Close(DateTimeOffset now)
+    {
+        Answer(HallSeekOfferStatus.Closed);
+        _domainEvents.Add(new HallSeekOfferClosed(Id, RequestId, TeacherActorId, now));
+    }
 
     private void Answer(HallSeekOfferStatus answer)
     {

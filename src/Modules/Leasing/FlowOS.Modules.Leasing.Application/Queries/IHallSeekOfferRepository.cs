@@ -20,6 +20,9 @@ public interface IHallSeekOfferRepository
     // Every live offer to this request, tracked — what booking one closes.
     Task<IReadOnlyList<HallSeekOffer>> ListLiveForRequestAsync(HallSeekRequestId requestId, CancellationToken cancellationToken);
 
+    // These offers, not tracked, whichever host made them — what the teacher's row in «Потребує дії» names (the hall, the days and the time). The item itself is addressed to the teacher, so no other person reaches an id.
+    Task<IReadOnlyList<HallSeekOffer>> ListByIdsAsync(IReadOnlyCollection<HallSeekOfferId> ids, CancellationToken cancellationToken);
+
     Task AddAsync(HallSeekOffer offer, CancellationToken cancellationToken);
 
     // Raises hall_seek_offer.already_offered when the unique index refuses the write (a lost race).

@@ -137,7 +137,8 @@ public sealed class ActionItemsClientTests
         IReadOnlyDictionary<HallRentalRequestId, PlatformActorId>? requestRequesters = null, IReadOnlyDictionary<Guid, string>? practitionerNames = null,
         IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset>? starts = null,
         FlowOS.Modules.Payments.Domain.Aggregates.Order? order = null, IReadOnlyList<FlowOS.Modules.Payments.Domain.Aggregates.Payment>? settlements = null,
-        Action<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>? configurePayments = null, FlowOS.Web.Student.IStudentClient? students = null)
+        Action<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>? configurePayments = null, FlowOS.Web.Student.IStudentClient? students = null,
+        FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekOffer? hallOffer = null, string? hallName = null)
     {
         var orderRepository = Substitute.For<FlowOS.Modules.Payments.Application.Queries.IOrderRepository>();
         var paymentRepository = Substitute.For<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>();
@@ -159,6 +160,13 @@ public sealed class ActionItemsClientTests
         var titleLookup = new CountingTitles(titles ?? new Dictionary<ScheduleSlotId, string>());
         var occurrenceLookup = new CountingOccurrences(occurrences ?? new Dictionary<ActOccurrenceId, Guid>());
 
+        var offers = Substitute.For<IHallSeekOfferRepository>();
+        offers.ListByIdsAsync(Arg.Any<IReadOnlyCollection<FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekOfferId>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekOffer>>(hallOffer is null ? [] : [hallOffer]));
+        var hallNames = Substitute.For<IHallNameLookup>();
+        hallNames.GetNamesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyDictionary<Guid, string>>(hallOffer is null || hallName is null ? new Dictionary<Guid, string>() : new Dictionary<Guid, string> { [hallOffer.HallId] = hallName }));
+
         var provider = new ServiceCollection()
             .AddLogging()
             .AddLocalization(o => o.ResourcesPath = "Resources")
@@ -178,6 +186,8 @@ public sealed class ActionItemsClientTests
             .AddScoped<IHallRentalRequestHallLookup>(_ => new RequestHalls(requestHalls ?? new Dictionary<HallRentalRequestId, Guid>(), requestRequesters))
             .AddScoped(_ => PractitionersNamed(practitionerNames ?? new Dictionary<Guid, string>()))
             .AddScoped(_ => students ?? Substitute.For<FlowOS.Web.Student.IStudentClient>())
+            .AddScoped(_ => offers)
+            .AddScoped(_ => hallNames)
             .BuildServiceProvider();
 
         return (new ActionItemsClient(provider.GetRequiredService<IServiceScopeFactory>(), new FixedTime(Now)), titleLookup, occurrenceLookup);
@@ -264,6 +274,24 @@ public sealed class ActionItemsClientTests
         Assert.Equal("Абонемент", row.Title);
         Assert.Equal(50000, row.OverpaidKopecks);
         Assert.True(row.IsControl);
+    }
+
+    // D52-X63b (#12320, board HallOfferSheet) — the teacher's row of a host's offer reads «<hall> · пропозиція» and the days and time of the series, and opens no sheet yet (layer 7).
+    [Fact]
+    public async Task AHallOffer_NamesTheHall_TheDaysAndTheTime()
+    {
+        var offer = FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekOffer.Offer(
+            TenantId.New(), FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekRequestId.New(), new PlatformActorId(Actor), Guid.NewGuid(),
+            FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekDays.Tuesday | FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekDays.Thursday, new TimeOnly(19, 0),
+            FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekDuration.OneAndHalfHours, new DateOnly(2026, 11, 3), new DateOnly(2026, 11, 26), 45_000, Now.AddDays(-1));
+        var item = ForActor(ActionItemType.HallSeekOffer, ActionItemSubjectKind.HallSeekOffer, offer.Id.Value);
+        var (client, _, _) = Arrange([item], [], hallOffer: offer, hallName: "Світлий зал");
+
+        var row = Assert.Single(await client.GetOpenAsync(Actor, CancellationToken.None));
+
+        Assert.Equal("Світлий зал · offer", row.Title);
+        Assert.Equal("Tue, Thu 19:00", row.WhenText);
+        Assert.False(row.IsControl);
     }
 
     // #11704 — a practitioner's own row: a person who booked by the actor route is no studio's client, so the row names them from their profile. A space's row does not read profiles.

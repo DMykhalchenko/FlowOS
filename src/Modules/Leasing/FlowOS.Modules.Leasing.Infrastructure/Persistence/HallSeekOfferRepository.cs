@@ -39,6 +39,9 @@ public sealed class HallSeekOfferRepository : IHallSeekOfferRepository
     public Task<HallSeekOffer?> FindForTeacherAsync(PlatformActorId teacher, HallSeekOfferId id, CancellationToken cancellationToken)
         => _db.HallSeekOffers.FirstOrDefaultAsync(o => o.Id == id && o.TeacherActorId == teacher, cancellationToken);
 
+    public async Task<IReadOnlyList<HallSeekOffer>> ListByIdsAsync(IReadOnlyCollection<HallSeekOfferId> ids, CancellationToken cancellationToken)
+        => await _db.HallSeekOffers.AsNoTracking().Where(o => ids.Contains(o.Id)).OrderBy(o => o.OfferedAtUtc).ThenBy(o => o.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public async Task<IReadOnlyList<HallSeekOffer>> ListLiveForRequestAsync(HallSeekRequestId requestId, CancellationToken cancellationToken)
         => await _db.HallSeekOffers
             .Where(o => o.RequestId == requestId && o.Status == HallSeekOfferStatus.Offered)
