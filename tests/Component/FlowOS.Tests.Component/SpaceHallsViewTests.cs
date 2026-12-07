@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.HallSeeks;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Leasing;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,6 +45,38 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
     {
         Services.AddSingleton<ISpaceHallsClient>(client);
         return Render<SpaceHallsView>(p => p.Add(x => x.Tenant, Tenant));
+    }
+
+    private static SpaceHallSeekRow Seek() => new(
+        Guid.NewGuid(), "Maria Bondar", "maria-bondar", new HallSeekWhen(HallSeekDays.Tuesday | HallSeekDays.Thursday, HallSeekPartsOfDay.None, new TimeOnly(19, 0)),
+        HallSeekDuration.OneAndHalfHours, HallSeekArrangement.Regular, 40_000, 12, ["safety.shelter"], null);
+
+    // D52-X63b (#12320 layer 3): «Шукають зал» sits beside the halls, with the teacher's name as the link to their public profile.
+    [Fact]
+    public void WhenTheFlagIsOn_TeachersLookingForAHall_AreListedWithTheirNameAsALinkToTheProfile()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LeasingSeekHall));
+        Services.AddSingleton<ISpaceHallSeekClient>(new FakeSpaceHallSeekClient(Seek()));
+
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=hall-seeks]")));
+        var link = cut.Find(".sh-seek-who");
+        Assert.Equal("Maria Bondar", link.TextContent.Trim());
+        Assert.Equal("/p/maria-bondar", link.GetAttribute("href"));
+        Assert.Contains("1.5 h", cut.Find(".sh-seek-meta").TextContent);
+        Assert.Contains("up to 12", cut.Find(".sh-seek-meta").TextContent);
+    }
+
+    [Fact]
+    public void WhenTheFlagIsOff_NoTeacherRequestIsReadOrShown()
+    {
+        Services.AddSingleton<ISpaceHallSeekClient>(new FakeSpaceHallSeekClient(Seek()));
+
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-day").Count));
+        Assert.Empty(cut.FindAll("[data-testid=hall-seeks]"));
     }
 
     [Fact]

@@ -8,6 +8,9 @@
 @using FlowOS.Web.Localization
 @inject ISpaceHallsClient Halls
 @inject IRentalTermsClient RentalTerms
+@inject ISpaceHallSeekClient HallSeeks
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
+@inject FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader Catalogue
 @inject IStringLocalizer<SharedResource> Localizer
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject ILogger<SpaceHallsView> Logger
@@ -103,6 +106,24 @@
                 </section>
             }
 
+            @if (_seeks.Count > 0)
+            {
+                <section class="sh-reqs sh-seek" aria-label="@AdminLocalizer["HallSeek.Host.Title"]" data-testid="hall-seeks">
+                    <h3 class="sh-reqs-title">@AdminLocalizer["HallSeek.Host.Title"] <span class="sh-reqs-count">@_seeks.Count</span></h3>
+                    @foreach (var seek in _seeks)
+                    {
+                        <div class="sh-req sh-seek-row">
+                            <span class="sh-seek-ava" aria-hidden="true">@SpaceHallSeekText.Initial(seek.TeacherName)</span>
+                            <div class="sh-req-main">
+                                <span class="sh-req-when">@SpaceHallSeekText.When(seek, AdminLocalizer)</span>
+                                <a class="sh-seek-who" href="@("/p/" + Uri.EscapeDataString(seek.ProfileSlug))">@seek.TeacherName</a>
+                                <span class="sh-seek-meta">@SpaceHallSeekText.Meta(seek, AdminLocalizer, Catalogue, CultureInfo.CurrentCulture)</span>
+                            </div>
+                        </div>
+                    }
+                </section>
+            }
+
             @if (_rules is { } rules)
             {
                 <button type="button" class="sh-rules" name="open-rules" @onclick="() => _rulesOpen = true">
@@ -132,6 +153,7 @@
     private ViewState _state = ViewState.Loading;
     private SpaceHallsOverview? _overview;
     private IReadOnlyList<HallRequestRow> _requests = [];
+    private IReadOnlyList<SpaceHallSeekRow> _seeks = [];
     private RentalTermsDto? _rules;
     private bool _rulesOpen;
     private Guid? _confirming;
@@ -159,12 +181,14 @@
             var overview = await Halls.GetAsync(tenant, CancellationToken.None);
             var requests = await Halls.PendingRequestsAsync(tenant, CancellationToken.None);
             var rules = await ReadRulesAsync(tenant);
+            var seeks = await ReadSeeksAsync(tenant);
             if (generation != _generation)
                 return;
 
             _overview = overview;
             _requests = requests;
             _rules = rules;
+            _seeks = seeks;
             _rulesOpen = false;
             _refused.Clear();
             _loadedFor = tenant;
@@ -192,6 +216,23 @@
         {
             Logger.LogWarning(ex, "Loading the rental rules of {Tenant} failed", tenant);
             return null;
+        }
+    }
+
+    // Teachers' requests are a block beside the halls, behind the release flag: a failed read leaves it off the page rather than failing the halls.
+    private async Task<IReadOnlyList<SpaceHallSeekRow>> ReadSeeksAsync(TenantId tenant)
+    {
+        if (!ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingSeekHall))
+            return [];
+
+        try
+        {
+            return await HallSeeks.ListAsync(tenant, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Loading the hall requests of teachers for {Tenant} failed", tenant);
+            return [];
         }
     }
 

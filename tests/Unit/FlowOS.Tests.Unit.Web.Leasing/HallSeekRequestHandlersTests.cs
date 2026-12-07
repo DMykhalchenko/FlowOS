@@ -121,6 +121,22 @@ public sealed class HallSeekRequestHandlersTests
     }
 
     [Fact]
+    public async Task ListInCities_AnswersTheRepositorysRows_WithTheTeacherAndTheRequest()
+    {
+        var request = Open(Now);
+        _repo.ListOpenInCitiesAsync(Arg.Any<IReadOnlyCollection<string>>(), Now, ListOpenHallSeekRequestsInCitiesHandler.MaxRows, Arg.Any<CancellationToken>())
+            .Returns([request]);
+
+        var rows = await new ListOpenHallSeekRequestsInCitiesHandler(_repo, _clock)
+            .HandleAsync(new ListOpenHallSeekRequestsInCitiesQuery(["kyiv"]), CancellationToken.None);
+
+        var row = Assert.Single(rows);
+        Assert.Equal(request.Id.Value, row.Id);
+        Assert.Equal(_teacher, row.TeacherActorId);
+        Assert.Equal("kyiv", row.Place.CitySlug);
+    }
+
+    [Fact]
     public async Task Withdraw_ClosesTheOpenRequest()
     {
         var request = Open(Now.AddDays(-1));
