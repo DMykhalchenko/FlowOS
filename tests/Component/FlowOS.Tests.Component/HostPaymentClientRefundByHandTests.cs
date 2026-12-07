@@ -25,13 +25,33 @@ public sealed class HostPaymentClientRefundByHandTests
     [InlineData("cash", 20000, HostSettleRefundResult.ConfirmedInCash)] // #11670 — a part was recorded as returned earlier: only the rest goes back now.
     public async Task UnderTheSameWay_AHandTakenPayment_IsConfirmed_AndNamesCashOnlyWhenItWasCash(string takenBy, long returnedEarlier, HostSettleRefundResult expected)
     {
+        var (result, status) = await SettleAsync(takenBy, returnedEarlier, owedPart: null);
+
+        Assert.Equal(new HostSettleRefund(expected, 50000 - returnedEarlier), result);
+        Assert.Equal(PaymentStatus.Refunded, status);
+    }
+
+    // #12298 — the difference of a move to a cheaper class: the charge stays paid, and the host is still told the return is recorded, not «awaiting verification».
+    [Theory]
+    [InlineData("cash", HostSettleRefundResult.ConfirmedInCash)]
+    [InlineData("pos", HostSettleRefundResult.Confirmed)]
+    public async Task TheDifference_TakenByHand_IsConfirmed_AndTheChargeStaysPaid(string takenBy, HostSettleRefundResult expected)
+    {
+        var (result, status) = await SettleAsync(takenBy, returnedEarlier: 0, owedPart: 15000);
+
+        Assert.Equal(new HostSettleRefund(expected, 15000), result);
+        Assert.Equal(PaymentStatus.Accepted, status);
+    }
+
+    private static async Task<(HostSettleRefund Result, PaymentStatus Status)> SettleAsync(string takenBy, long returnedEarlier, long? owedPart)
+    {
         var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), PaymentClientId.ForCrmClient(Guid.NewGuid()), $"booking-{Guid.NewGuid():N}", 50000, "Йога", Moment);
         var payment = Payment.Create(Tenant, order.Id, order.ClientId, $"order-{Guid.NewGuid():N}", 50000, "Йога", kind: SettlementKind.Cash);
         payment.Accept(takenBy, Moment);
         List<Payment> ledger = [payment];
         if (returnedEarlier > 0)
             ledger.Add(Payment.CreateRecordedRefund(Tenant, order.Id, payment, returnedEarlier, $"{payment.ProviderOrderRef}:refund:earlier", "host_recorded", "host-1", Moment));
-        payment.MarkRefundOwed("booking.cancelled", Moment);
+        payment.MarkRefundOwed(owedPart is null ? RefundOwedReason.BookingCancelled : RefundOwedReason.TransferDifference, Moment, owedPart);
 
         var payments = Substitute.For<IPaymentRepository>();
         payments.FindAsync(payment.Id, Tenant, Arg.Any<CancellationToken>()).Returns(payment);
@@ -53,7 +73,6 @@ public sealed class HostPaymentClientRefundByHandTests
 
         var result = await client.SettleRefundAsync(Tenant.Value, payment.Id.Value, amountKopecks: null, "host_settled", "host-1", CancellationToken.None);
 
-        Assert.Equal(new HostSettleRefund(expected, 50000 - returnedEarlier), result);
-        Assert.Equal(PaymentStatus.Refunded, payment.Status);
+        return (result, payment.Status);
     }
 }

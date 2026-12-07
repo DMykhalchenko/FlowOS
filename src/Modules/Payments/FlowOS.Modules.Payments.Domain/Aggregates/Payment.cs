@@ -70,6 +70,9 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
 
     public long RefundDueKopecks => RefundOwedKopecks ?? AmountKopecks;
 
+    // #12298 — owed back for the difference only: returning it leaves the rest of the charge paying for the class, so the row is never Refunded as a whole.
+    public bool IsOwedInPart => Status is PaymentStatus.RefundOwed && RefundDueKopecks < AmountKopecks;
+
     // D52-X17 / #11261 — when the host kept a late settlement (RefundOwed → Completed through CreditLateSettlement); null for every other row. The marker that makes the credit idempotent.
     public DateTimeOffset? CreditedAt { get; private set; }
     public DateTimeOffset? ExpiredAt { get; private set; }
@@ -721,10 +724,18 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         if (Status is not (PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed))
             throw new InvalidOperationException("payment.refund_requires_completed");
 
-        Status = PaymentStatus.Refunded;
-        RefundReason = reason;
-        RefundedAt = now;
-        RefundSourceKind = RefundSource.Provider;
+        if (IsOwedInPart)
+        {
+            KeepTheRest();
+        }
+        else
+        {
+            Status = PaymentStatus.Refunded;
+            RefundReason = reason;
+            RefundedAt = now;
+            RefundSourceKind = RefundSource.Provider;
+        }
+
         _events.Add(new PaymentRefunded(TenantId, Id, ProviderOrderRef, reason, now));
     }
 
@@ -767,13 +778,31 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         if (Status is not (PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed))
             throw new InvalidOperationException("payment.refund_requires_completed");
 
-        Status = PaymentStatus.Refunded;
-        RefundReason = reason;
-        RefundedAt = now;
-        RefundSourceKind = RefundSource.ManualReconciliation;
-        RefundActorId = actorId;
-        RefundProviderTransactionReference = providerTransactionReference;
+        // #12298 — a part attested by hand leaves the charge standing; the caller records the part that went back as its own Refund row.
+        if (IsOwedInPart)
+        {
+            KeepTheRest();
+        }
+        else
+        {
+            Status = PaymentStatus.Refunded;
+            RefundReason = reason;
+            RefundedAt = now;
+            RefundSourceKind = RefundSource.ManualReconciliation;
+            RefundActorId = actorId;
+            RefundProviderTransactionReference = providerTransactionReference;
+        }
+
         _events.Add(new PaymentRefundedManually(TenantId, Id, ProviderOrderRef, reason, actorId, providerTransactionReference, now));
+    }
+
+    // #12298 — back to what the charge was before the difference was owed. What went back stays on its own Refund rows, so the balance and any later refund count it.
+    private void KeepTheRest()
+    {
+        Status = CompletedAt is null ? PaymentStatus.Accepted : PaymentStatus.Completed;
+        RefundOwedKopecks = null;
+        RefundOwedAt = null;
+        RefundReason = null;
     }
 
     // DEC-069 — cancelling the booking this payment funded records the obligation; it makes no
@@ -794,13 +823,15 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         if (owedKopecks is <= 0 || owedKopecks > AmountKopecks)
             throw new InvalidOperationException("payment.refund_owed_amount_invalid");
 
-        if (Status is PaymentStatus.RefundOwed)
+        // #12298 — the one thing a row already owed can still become: owed as a WHOLE while it was owed for the difference only (the booking is cancelled before it went back).
+        var widens = IsOwedInPart && owedKopecks is null;
+        if (Status is PaymentStatus.RefundOwed && !widens)
             return;
 
         if (!RefundOwedReason.All.Contains(reason))
             throw new InvalidOperationException("payment.refund_owed_reason_not_recognised");
 
-        if (Status is not (PaymentStatus.Completed or PaymentStatus.Accepted))
+        if (!widens && Status is not (PaymentStatus.Completed or PaymentStatus.Accepted))
             throw new InvalidOperationException("payment.refund_owed_requires_completed");
 
         Status = PaymentStatus.RefundOwed;

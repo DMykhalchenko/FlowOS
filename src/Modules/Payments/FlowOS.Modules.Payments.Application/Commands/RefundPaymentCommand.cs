@@ -34,7 +34,9 @@ public sealed class RefundPaymentHandler
             ?? throw new InvalidOperationException(DomainErrorCodes.Payment.OrderNotFoundForRefund);
         order.EnsureActedOnBy(command.ActingParty);
 
-        payment.MarkRefundedManually(command.Reason, command.ActorId, command.ProviderTransactionReference, DateTimeOffset.UtcNow);
+        var settlements = await _repository.GetByOrderAsync(payment.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
+        await RefundAttestation.AttestAsync(
+            _repository, payment, settlements, command.Reason, command.ActorId, command.ProviderTransactionReference, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
 
         // #5064 — a host attesting a refund is a human assertion about a row they are looking at RIGHT
         // NOW, same reasoning as AcceptPaymentHandler: a lost race against another writer surfaces rather

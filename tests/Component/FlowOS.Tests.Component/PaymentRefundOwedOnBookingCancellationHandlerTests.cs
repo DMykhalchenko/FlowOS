@@ -467,4 +467,21 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
 
         await orders.DidNotReceiveWithAnyArgs().FindBySubjectRefAsync(default, default!, default);
     }
+
+    // #12298 — cancelled while the difference of a cheaper class is still owed: the whole charge is owed now, and the order is not voided under it.
+    [Fact]
+    public async Task ACancellationWhileTheDifferenceIsStillOwed_OwesTheWholeCharge()
+    {
+        var payment = CompletedPayment();
+        payment.MarkRefundOwed(RefundOwedReason.TransferDifference, Settled, 4000);
+        var (payments, orders) = RepositoriesReturning(payment);
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+            .HandleAsync(CancellationMessage(), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
+        Assert.Equal(10000, payment.RefundDueKopecks);
+        Assert.False(_order.IsVoided);
+        await payments.Received(1).TrySaveConcurrentlyAsync(payment, Arg.Any<CancellationToken>());
+    }
 }
