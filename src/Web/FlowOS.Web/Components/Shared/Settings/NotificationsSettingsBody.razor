@@ -27,6 +27,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.Web.Components.ActiveFacetRoles FacetRoles
 @inject Microsoft.JSInterop.IJSRuntime JS
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 @if (_loading)
 {
@@ -1071,7 +1072,8 @@ else
     }
 
     private IEnumerable<PushSettingsRow> VisiblePushRows(PushSettingsGroup group) =>
-        PushSettingsCatalog.Rows.Where(r => r.Group == group && (group != PushSettingsGroup.Learn || IsLearnRowSeen(r)) && (!PushSettingsCatalog.IsHallSeek(r) || _hasHallSeek));
+        PushSettingsCatalog.Rows.Where(r => r.Group == group && (group != PushSettingsGroup.Learn || IsLearnRowSeen(r)) && (!PushSettingsCatalog.IsHallSeek(r) || _hasHallSeek)
+            && (!PushSettingsCatalog.IsSpaceSeek(r) || ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeekTeacher)));
 
     // D52-X63r — the «Шукаю» row follows the request, not the bookings; a learner sees every other row, a payer only the payment one.
     private bool IsLearnRowSeen(PushSettingsRow row) =>

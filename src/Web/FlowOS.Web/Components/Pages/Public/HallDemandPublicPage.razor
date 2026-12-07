@@ -76,7 +76,7 @@
                                 <p class="hdp-wanted">@WhenLine(card, city)</p>
                                 <p class="hdp-line">@WishLine(card)</p>
                                 <div class="hdp-group-foot">
-                                    <AuthorizeView Policy="@AuthorizationPolicies.SpaceOwner">
+                                    <AuthorizeView Policy="@AuthorizationPolicies.StudioStaff">
                                         <Authorized><a class="hdp-run" href="/me/feed?group=studio&view=halls" data-testid="hall-demand-offer">@Localizer["HallDemand.Offer"] ›</a></Authorized>
                                         <NotAuthorized><a class="hdp-run" href="/activate" data-testid="hall-demand-offer">@Localizer["HallDemand.Offer"] ›</a></NotAuthorized>
                                     </AuthorizeView>

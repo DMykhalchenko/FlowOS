@@ -71,6 +71,8 @@ public static class PushSettingsCatalog
 
     public static bool IsHallSeek(PushSettingsRow row) => row.Id == HallSeekRowId;
 
+    public static bool IsSpaceSeek(PushSettingsRow row) => row.Id == SpaceSeekRowId;
+
     // The rows whose one switch also holds the e-mail and the Telegram of every key on them, and whose e-mail is on until the person switches the row off.
     public static bool HoldsEmailAndTelegram(PushSettingsRow row) => IsSeekMatch(row) || IsHallSeek(row);
 }
