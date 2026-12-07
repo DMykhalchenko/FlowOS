@@ -8,4 +8,5 @@ public enum HallSeekStatus
     Open = 1,
     Withdrawn = 2,
     Expired = 3,
+    Booked = 4,
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Domain.HallSeeks;
 
@@ -12,6 +13,12 @@ public interface IHallSeekOfferRepository
 
     // The host's live offers to these requests, not tracked — what the host's list marks as «запропоновано».
     Task<IReadOnlyList<HallSeekOffer>> ListLiveAsync(TenantId host, IReadOnlyCollection<HallSeekRequestId> requestIds, CancellationToken cancellationToken);
+
+    // The teacher's own offer, tracked, whichever host made it — the one cross-tenant read, and why it takes the teacher: another person's id finds nothing.
+    Task<HallSeekOffer?> FindForTeacherAsync(PlatformActorId teacher, HallSeekOfferId id, CancellationToken cancellationToken);
+
+    // Every live offer to this request, tracked — what booking one closes.
+    Task<IReadOnlyList<HallSeekOffer>> ListLiveForRequestAsync(HallSeekRequestId requestId, CancellationToken cancellationToken);
 
     Task AddAsync(HallSeekOffer offer, CancellationToken cancellationToken);
 

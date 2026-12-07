@@ -42,6 +42,38 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
             Hall("Chamber hall", rentable: false, "ooo............", "...............", 0, 0),
         ]);
 
+    // Owner ruling 7 Dec: a weekly offer runs to the end of the month, or of the next when fewer than three dates of the asked days remain.
+    [Theory]
+    [InlineData(2026, 12, 15, 2026, 12, 31)]
+    [InlineData(2026, 12, 22, 2026, 12, 31)]
+    [InlineData(2026, 12, 29, 2027, 1, 31)]
+    [InlineData(2026, 12, 24, 2026, 12, 31)]
+    [InlineData(2026, 12, 25, 2027, 1, 31)]
+    public void ASeriesEndsWithTheMonth_OrTheNextWhenFewerThanThreeDatesRemain(int y, int m, int d, int ey, int em, int ed)
+    {
+        var end = SpaceHallSeekClient.SeriesEnd(HallSeekDays.Tuesday | HallSeekDays.Thursday, new DateOnly(y, m, d));
+
+        Assert.Equal(new DateOnly(ey, em, ed), end);
+    }
+
+    [Fact]
+    public async Task ALateMonthSeries_IsSentToTheEndOfTheNextMonth()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LeasingSeekHall));
+        var seek = Seek() with { FirstDate = new DateOnly(2026, 12, 29) };
+        var client = new FakeSpaceHallSeekClient(seek);
+        Services.AddSingleton<ISpaceHallSeekClient>(client);
+
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[name='hall-seek-offer']")));
+        cut.Find("[name='hall-seek-offer']").Click();
+        cut.WaitForAssertion(() => Assert.True(dock.Current!.Keys![0].Enabled));
+        await cut.InvokeAsync(() => dock.Current!.Keys![0].OnClick.InvokeAsync());
+
+        Assert.Equal(new DateOnly(2027, 1, 31), Assert.Single(client.Offers).Until);
+    }
+
     private IRenderedComponent<SpaceHallsView> RenderView(FakeSpaceHallsClient client)
     {
         Services.AddSingleton<ISpaceHallsClient>(client);

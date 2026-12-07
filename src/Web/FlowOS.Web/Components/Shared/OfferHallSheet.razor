@@ -74,8 +74,8 @@
     private int _dockToken;
     private bool? _dockEnabled;
 
-    // The end of the month the series begins in: the board's «до 31 грудня». A one-off request offers its one date and has no series.
-    private DateOnly EndOfMonth => new(Row.FirstDate.Year, Row.FirstDate.Month, DateTime.DaysInMonth(Row.FirstDate.Year, Row.FirstDate.Month));
+    // The board's «до 31 грудня»: the end of the month the series begins in, or of the next when fewer than three dates remain (SpaceHallSeekClient.SeriesEnd). A one-off request offers its one date and has no series.
+    private DateOnly EndOfMonth => SpaceHallSeekClient.SeriesEnd(Row.When.Days, Row.FirstDate);
 
     // Only the starts the teacher's ceiling reaches in the chosen hall: a later window can cross into the evening tariff.
     private IEnumerable<TimeOnly> StartsOfHall => Row.Halls.FirstOrDefault(h => h.HallId == _hall)?.QuotedKopecks.Keys.Order().AsEnumerable() ?? Enumerable.Empty<TimeOnly>();

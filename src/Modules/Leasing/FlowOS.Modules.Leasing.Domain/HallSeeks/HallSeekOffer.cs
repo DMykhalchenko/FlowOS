@@ -6,10 +6,10 @@ namespace FlowOS.Modules.Leasing.Domain.HallSeeks;
 
 // «Запропонувати зал» (D52-X63b, #12320): a host's answer to a teacher's HallSeekRequest — ONE of its halls, on the days and at the time
 // the host names, from a first date to an end date, at the price quoted when it was made. The host is the owner (ITenantOwned): the offer is
-// the host's act and its data; the teacher is only named so the teacher's side can find it. It carries no event yet: the teacher's side, which
-// reads it, arrives with the next layer, and an event nobody consumes would be a gap the consumer census guards against.
+// the host's act and its data; the teacher is only named so the teacher's side can find it. It carries no event yet: the teacher's action item,
+// which reads one, arrives with the layer after the answer, and an event nobody consumes would be a gap the consumer census guards against.
 //
-// «Одразу — ви пропонуєте саме це вікно»: the offer IS the window. Booking it (next layer) confirms a rental for every occurrence at once, so
+// «Одразу — ви пропонуєте саме це вікно»: the offer IS the window. Booking it confirms a rental for every occurrence at once, so
 // it takes no second confirmation from the host, whatever the hall's confirmation mode says.
 public sealed class HallSeekOffer : ITenantOwned
 {
@@ -93,6 +93,22 @@ public sealed class HallSeekOffer : ITenantOwned
             throw new InvalidOperationException("hall_seek_offer.occurrences_invalid");
 
         return offer;
+    }
+
+    // The teacher's answer. Booked: the rent of every occurrence was confirmed in the same unit of work (the application layer does that); Declined: the teacher
+    // wants nothing of it, and the request stays open for other halls; Closed: the request was booked through another offer or has ended.
+    public void Book() => Answer(HallSeekOfferStatus.Booked);
+
+    public void Decline() => Answer(HallSeekOfferStatus.Declined);
+
+    public void Close() => Answer(HallSeekOfferStatus.Closed);
+
+    private void Answer(HallSeekOfferStatus answer)
+    {
+        if (Status != HallSeekOfferStatus.Offered)
+            throw new InvalidOperationException("hall_seek_offer.not_offered");
+
+        Status = answer;
     }
 
     // Every date of the series on one of the offered days, first to last. A range that holds none of them is empty, and Offer refuses it.
