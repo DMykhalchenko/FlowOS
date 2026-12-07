@@ -367,6 +367,19 @@ public sealed class RefundByChosenWayTests
     }
 
     // #12298 — the host's own attestation («повернув у кабінеті») of a difference writes the part that went back, not the whole charge.
+    // #12298 — the owed figure counts what had gone back before it, so the attested row is only the rest: 1000 returned earlier, 4000 owed in all, 3000 now.
+    [Fact]
+    public async Task AnAttestedDifference_AfterAnEarlierReturn_RecordsOnlyTheRest()
+    {
+        var f = new Fixture(RefundDestination.SameWay, cashAccepted: true, takenBy: "cash", handRow: true, returnedEarlier: 1000, owedPart: 4000);
+
+        await f.RefundAsync();
+
+        Assert.Equal(PaymentStatus.Accepted, f.Original.Status);
+        Assert.Equal(4000, RefundLedger.AlreadyRefunded(f.Original, f.Ledger));
+        Assert.Equal(6000, f.HeldKopecks);
+    }
+
     [Fact]
     public async Task AnAttestedDifference_WritesTheReturnedPart_AndKeepsTheRestPaid()
     {

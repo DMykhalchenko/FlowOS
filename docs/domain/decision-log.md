@@ -2444,6 +2444,9 @@ code-anchor) and are removed from that file as they are formalized.
   reference.
 - Impacted Docs: `docs/domain/invariants.md` (INV-PAY-017 note on `CreditOwed`, new INV-PAY-019);
   `.tmp/flowos/diagrams/modules/Payments.mmd` (regenerated).
+- Amendment (2026-12-07, #12298; D52-X69 item 4): the downward difference is now **returned** the way it was paid on a host's move, an accepted
+  proposal and an own move inside the free-cancellation window — a partial `MarkRefundOwed`, not a `CreditOwed` row. A late own move keeps the
+  credit row; whether it should return the money too is an open question on #12298.
 - Risks if Delayed: every differently-priced reschedule keeps silently transferring money one direction or
   the other between studio and student, with no record either side can point to.
 - Next Action: #3447 implements variant 1 against the `Order`/`SettlementKind` shapes DEC-072 introduced.

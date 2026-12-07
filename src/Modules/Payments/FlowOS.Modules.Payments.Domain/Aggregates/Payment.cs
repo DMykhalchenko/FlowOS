@@ -70,6 +70,9 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
 
     public long RefundDueKopecks => RefundOwedKopecks ?? AmountKopecks;
 
+    // #12298 — only the cancelled booking turns a difference still owed into the whole charge; any other report on such a row changes nothing.
+    public bool IsWidenedBy(string reason) => IsOwedInPart && reason == RefundOwedReason.BookingCancelled;
+
     // #12298 — owed back for the difference only: returning it leaves the rest of the charge paying for the class, so the row is never Refunded as a whole.
     public bool IsOwedInPart => Status is PaymentStatus.RefundOwed && RefundDueKopecks < AmountKopecks;
 
@@ -824,7 +827,9 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("payment.refund_owed_amount_invalid");
 
         // #12298 — the one thing a row already owed can still become: owed as a WHOLE while it was owed for the difference only (the booking is cancelled before it went back).
-        var widens = IsOwedInPart && owedKopecks is null;
+        var widens = (owedKopecks is null && IsWidenedBy(reason))
+            // #12298 — a second cheaper move before the first difference went back: the same charge now owes both.
+            || (reason == RefundOwedReason.TransferDifference && IsOwedInPart && (owedKopecks ?? AmountKopecks) > RefundDueKopecks);
         if (Status is PaymentStatus.RefundOwed && !widens)
             return;
 
