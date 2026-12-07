@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* D52-X63b (#12320) — board SeekHallSheet: the serif title 26 px, the lead 14 px, the rows' label 12 px over a 16 px value, the format three underlined cells 46 px,
-   «Як працюватимемо» three rows 48 px with a radio mark, the count a one-line field. «Опублікувати запит» is the sheet's dock key (D52-K20), not a body button. Tokens only. */
+/* D52-X63b (#12320) — board SeekHallSheet: the serif title 26 px, the lead 14 px, rows with a 12 px label over a 16 px value, chips 36 px high for days, length, city, district and what matters,
+   the count and the price as one-line fields. «Залишити запит» is the sheet's dock key, not a body button. Tokens only. */
 
 .hss-body {
     display: flex;
@@ -47,68 +47,6 @@
     color: var(--sumi);
 }
 
-.hss-block {
-    padding: 14px 0 0;
-}
-
-.hss-cells {
-    display: flex;
-}
-
-.hss-cell {
-    flex: 1 1 0;
-    height: 46px;
-    border: 0;
-    border-bottom: 1px solid var(--line-soft);
-    background: transparent;
-    font: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--sumi-2);
-    cursor: pointer;
-}
-
-.hss-cell[aria-checked="true"] {
-    border-bottom: 2px solid var(--take-ink);
-    color: var(--take-ink);
-}
-
-.hss-options {
-    display: flex;
-    flex-direction: column;
-}
-
-.hss-option {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 48px;
-    padding: 0;
-    border: 0;
-    border-bottom: 1px solid var(--line-soft);
-    background: transparent;
-    font: inherit;
-    font-size: 16px;
-    color: var(--sumi);
-    text-align: left;
-    cursor: pointer;
-}
-
-.hss-option::before {
-    content: "";
-    flex: none;
-    width: 18px;
-    height: 18px;
-    border: 1.5px solid var(--sumi-3);
-    border-radius: 50%;
-    box-sizing: border-box;
-}
-
-.hss-option[aria-checked="true"]::before {
-    border-color: var(--take-ink);
-    background: radial-gradient(circle, var(--take-ink) 0 4px, transparent 5px);
-}
-
 .hss-input {
     height: 46px;
     margin-top: 2px;
@@ -121,12 +59,6 @@
     color: var(--sumi);
 }
 
-.hss-hint {
-    margin-top: 4px;
-    font-size: 12px;
-    color: var(--sumi-3);
-}
-
 .hss-visible {
     margin: 16px 0 0;
     font-size: 13px;
@@ -134,8 +66,6 @@
     color: var(--sumi-2);
 }
 
-.hss-cell:focus-visible,
-.hss-option:focus-visible,
 .hss-input:focus-visible {
     outline: 2px solid var(--sumi);
     outline-offset: 2px;
