@@ -11831,6 +11831,9 @@
   <data name="HallSeek.Offer.Offered" xml:space="preserve">
     <value>Offered</value>
   </data>
+  <data name="HallSeek.Offer.Declined" xml:space="preserve">
+    <value>The teacher declined the offer</value>
+  </data>
   <data name="HallSeek.Offer.Title" xml:space="preserve">
     <value>Offer a hall</value>
   </data>

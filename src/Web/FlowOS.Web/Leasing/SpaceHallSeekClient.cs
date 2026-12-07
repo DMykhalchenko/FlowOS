@@ -29,7 +29,8 @@ public sealed record SpaceHallSeekRow(
     IReadOnlyList<string> Needs,
     string? Discipline,
     IReadOnlyList<SpaceHallSeekHall> Halls,
-    DateOnly FirstDate);
+    DateOnly FirstDate,
+    bool Declined = false);
 
 // One hall of the space the request fits, with what its rent would be at each start the host may offer (the dearest of the asked days, per occurrence).
 // A start whose price passes the teacher's ceiling is the only one quoted; FlatKopecks is the same window at the hall's plain hour price, so a dearer quote reads as a tariff.
@@ -70,6 +71,10 @@ public sealed class SpaceHallSeekClient : ISpaceHallSeekClient
         var offers = await services.GetRequiredService<ListHallSeekOffersForHostHandler>()
             .HandleAsync(new ListHallSeekOffersForHostQuery(tenant, requests.Select(r => r.Id).ToList()), cancellationToken).ConfigureAwait(false);
 
+        // A teacher's «Не підходить» ends only that offer: the request stays here with its key, and a quiet line says it was declined (D52-X63t).
+        var declined = await services.GetRequiredService<ListDeclinedHallSeekRequestsForHostHandler>()
+            .HandleAsync(new ListHallSeekOffersForHostQuery(tenant, requests.Select(r => r.Id).ToList()), cancellationToken).ConfigureAwait(false);
+
         var profiles = services.GetRequiredService<IPractitionerProfileRepository>();
         var hidden = await services.GetRequiredService<IPractitionerHiddenActors>().GetAsync(HidingLevels.Everywhere, cancellationToken).ConfigureAwait(false);
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(services.GetRequiredService<TimeProvider>().GetUtcNow(), space.Zone).Date);
@@ -98,7 +103,7 @@ public sealed class SpaceHallSeekClient : ISpaceHallSeekClient
             rows.Add(new SpaceHallSeekRow(
                 request.Id, profile.DisplayName.Trim(), profile.Slug.Value, request.When, request.Duration, request.Arrangement,
                 request.MaxHourPriceKopecks, request.People, request.Needs, request.Discipline, offerHalls,
-                FirstDateOf(request.When.Days, today)));
+                FirstDateOf(request.When.Days, today), declined.Contains(request.Id)));
         }
 
         return rows;

@@ -1,0 +1,170 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/шукають-зал"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.Web.Leasing
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Relationships
+@using FlowOS.Web.Security
+@inject IReleaseFlagGate ReleaseGate
+@inject IPublicHallDemandClient Demand
+@inject ICityReference Cities
+@inject ICatalogueReader Catalogue
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> Admin
+
+@* #12320 layer 8 — «Шукають зал» (D52-X63b; boards HallDemandPublic, DeskHallDemandPublic): the open hall requests of teachers WITHOUT names — a person is not a public entity here, so a card says when, how long, where, the ceiling, the people and what matters, and
+   never who. The chips filter by city and by district. «Запропонувати зал ›» leads a host to «Зали» of its space, where the request waits with its «Запропонувати», and anyone else to «Почати» as a space. Dark behind Release.Leasing.SeekHall. *@
+
+<PageTitle>@Localizer["HallDemand.Title"]</PageTitle>
+
+@if (_cards is { } cards)
+{
+    <section class="hdp">
+        <div class="hdp-card">
+            <h1 class="hdp-title">@Localizer["HallDemand.Title"]</h1>
+            <p class="hdp-lede">@Localizer["HallDemand.Lede"]</p>
+
+            @{
+                var places = cards.Select(c => c.CitySlug).Distinct(StringComparer.Ordinal).ToList();
+                var city = places.Contains(City ?? string.Empty, StringComparer.Ordinal) ? City : places.FirstOrDefault();
+                var inCity = cards.Where(c => c.CitySlug == city).ToList();
+                var districts = inCity.Select(c => c.DistrictSlug).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+                var shown = inCity.Where(c => District is null || c.DistrictSlug == District).ToList();
+            }
+
+            @if (cards.Count == 0)
+            {
+                <div class="hdp-empty" data-testid="hall-demand-empty">@Localizer["HallDemand.Empty"]</div>
+            }
+            else
+            {
+                <nav class="hdp-chips" aria-label="@Localizer["HallDemand.Cities"]">
+                    @foreach (var place in places)
+                    {
+                        var on = place == city;
+                        <a class="hdp-chip @(on ? "is-on" : null)" aria-current="@(on ? "page" : null)" href="@Href(place, null)">@Tick(on)@PlaceName(place)</a>
+                    }
+                </nav>
+
+                @if (districts.Count > 0)
+                {
+                    <nav class="hdp-chips" aria-label="@Localizer["HallDemand.Districts"]">
+                        <a class="hdp-chip @(District is null ? "is-on" : null)" href="@Href(city, null)">@Tick(District is null)@Localizer["HallDemand.AllDistricts"]</a>
+                        @foreach (var slug in districts)
+                        {
+                            var on = slug == District;
+                            <a class="hdp-chip @(on ? "is-on" : null)" aria-current="@(on ? "page" : null)" href="@Href(city, on ? null : slug)">@Tick(on)@DistrictName(city, slug)</a>
+                        }
+                    </nav>
+                }
+
+                if (shown.Count == 0)
+                {
+                    <div class="hdp-empty" data-testid="hall-demand-empty">@Localizer["HallDemand.Empty"]</div>
+                }
+                else
+                {
+                    <ul class="hdp-grid">
+                        @foreach (var card in shown)
+                        {
+                            <li class="hdp-group" data-testid="hall-demand-card">
+                                <h2 class="hdp-what">@Wanted(card)</h2>
+                                <p class="hdp-wanted">@WhenLine(card, city)</p>
+                                <p class="hdp-line">@WishLine(card)</p>
+                                <div class="hdp-group-foot">
+                                    <AuthorizeView Policy="@AuthorizationPolicies.SpaceOwner">
+                                        <Authorized><a class="hdp-run" href="/me/feed?group=studio&view=halls" data-testid="hall-demand-offer">@Localizer["HallDemand.Offer"] ›</a></Authorized>
+                                        <NotAuthorized><a class="hdp-run" href="/activate" data-testid="hall-demand-offer">@Localizer["HallDemand.Offer"] ›</a></NotAuthorized>
+                                    </AuthorizeView>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            }
+
+            <div class="hdp-teach">
+                <h2 class="hdp-teach-title">@Localizer["HallDemand.Rent.Title"]</h2>
+                <p class="hdp-teach-text">@Localizer["HallDemand.Rent.Text"]</p>
+                <a class="hdp-key" href="/activate">@Localizer["HallDemand.Rent.Key"]</a>
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    private IReadOnlyList<PublicHallDemandCard>? _cards;
+
+    [SupplyParameterFromQuery(Name = "city")] public string? City { get; set; }
+
+    [SupplyParameterFromQuery(Name = "district")] public string? District { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // The middleware has already answered 404 for a closed flag.
+        if (!ReleaseGate.IsEnabled(ReleaseFlags.LeasingSeekHall))
+            return;
+
+        _cards = await Demand.GetAsync(CancellationToken.None);
+    }
+
+    private static string Href(string? city, string? district)
+    {
+        var query = new List<string>();
+        if (city is not null)
+            query.Add($"city={Uri.EscapeDataString(city)}");
+        if (district is not null)
+            query.Add($"district={Uri.EscapeDataString(district)}");
+        return SeekRoutes.HallDemandPath + (query.Count == 0 ? string.Empty : "?" + string.Join("&", query));
+    }
+
+    private string PlaceName(string place) => Cities.TryGetBySlug(place, out var city) ? city.NameUk : place;
+
+    private string DistrictName(string? place, string slug)
+        => place is not null && Cities.TryGetBySlug(place, out var city) && city.TryGetDistrict(slug, out var district) ? district.NameUk : slug;
+
+    // «Викладач · інь-йога»: the profile holds no gender, so the card does not guess one; the discipline is the catalogue's own name.
+    private string Wanted(PublicHallDemandCard card)
+    {
+        var teacher = Localizer["HallDemand.Teacher"].Value;
+        return card.Discipline is { } key && Catalogue.TryGet(CatalogueKind.Discipline, key, out var entry)
+            ? $"{teacher} · {(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk" ? entry.NameUk : entry.NameEn).ToLower(CultureInfo.CurrentCulture)}"
+            : teacher;
+    }
+
+    // «вт, чт · 19:00 · 1,5 год · Поділ».
+    private string WhenLine(PublicHallDemandCard card, string? city)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var parts = new List<string> { SpaceHallSeekText.Days(card.When, Admin) };
+        if (card.When.Time is { } time)
+            parts.Add(time.ToString("HH:mm", CultureInfo.InvariantCulture));
+
+        parts.Add(SpaceHallSeekText.Hours(card.Duration, Admin, culture));
+        if (card.DistrictSlug is { } district)
+            parts.Add(DistrictName(city, district));
+
+        return string.Join(" · ", parts);
+    }
+
+    // «до 400 ₴/год · до 12 людей · укриття».
+    private string WishLine(PublicHallDemandCard card)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var parts = new List<string>();
+        if (SpaceHallSeekText.Price(card.MaxHourPriceKopecks, Admin, culture) is { } price)
+            parts.Add(price);
+
+        parts.Add(SpaceHallSeekText.People(card.People, Admin, culture));
+        parts.AddRange(SpaceHallSeekText.Needs(card.Needs, Admin));
+        return string.Join(" · ", parts);
+    }
+
+    private static MarkupString Tick(bool on) => on
+        ? new MarkupString("<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 12l5 5 9-10\"/></svg>")
+        : default;
+}

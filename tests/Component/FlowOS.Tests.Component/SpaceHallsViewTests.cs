@@ -186,6 +186,45 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[name='hall-seek-offer']"));
     }
 
+    // D52-X63t (board HallsSeekDeclined): a declined offer leaves the key AND a quiet line; an offer made again reads «Запропоновано» and the line goes.
+    [Fact]
+    public void ADeclinedRequest_KeepsItsKey_AndShowsTheQuietLine()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LeasingSeekHall));
+        Services.AddSingleton<ISpaceHallSeekClient>(new FakeSpaceHallSeekClient(Seek() with { Declined = true }));
+
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=hall-seek-declined]")));
+        Assert.Equal("The teacher declined the offer", cut.Find("[data-testid=hall-seek-declined]").TextContent);
+        Assert.Single(cut.FindAll("[name='hall-seek-offer']"));
+    }
+
+    [Fact]
+    public void ADeclinedRequestOfferedAgain_ShowsTheStateAndNoLine()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LeasingSeekHall));
+        var seek = Seek() with { Declined = true };
+        Services.AddSingleton<ISpaceHallSeekClient>(new FakeSpaceHallSeekClient(seek with { Halls = [seek.Halls[0] with { Offered = true }] }));
+
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=hall-seek-offered]")));
+        Assert.Empty(cut.FindAll("[data-testid=hall-seek-declined]"));
+    }
+
+    [Fact]
+    public void ARequestNobodyDeclined_HasNoQuietLine()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LeasingSeekHall));
+        Services.AddSingleton<ISpaceHallSeekClient>(new FakeSpaceHallSeekClient(Seek()));
+
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[name='hall-seek-offer']")));
+        Assert.Empty(cut.FindAll("[data-testid=hall-seek-declined]"));
+    }
+
     [Fact]
     public void WhenTheFlagIsOff_NoTeacherRequestIsReadOrShown()
     {

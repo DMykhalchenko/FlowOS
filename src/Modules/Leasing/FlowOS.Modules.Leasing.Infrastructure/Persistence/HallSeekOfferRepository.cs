@@ -36,6 +36,18 @@ public sealed class HallSeekOfferRepository : IHallSeekOfferRepository
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<HallSeekOffer>> ListDeclinedAsync(
+        TenantId host, IReadOnlyCollection<HallSeekRequestId> requestIds, CancellationToken cancellationToken)
+        => requestIds.Count == 0
+            ? []
+            : await _db.HallSeekOffers
+                .AsNoTracking()
+                .Where(o => o.TenantId == host && o.Status == HallSeekOfferStatus.Declined && requestIds.Contains(o.RequestId))
+                .OrderBy(o => o.OfferedAtUtc)
+                .ThenBy(o => o.Id)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+
     public Task<HallSeekOffer?> FindForTeacherAsync(PlatformActorId teacher, HallSeekOfferId id, CancellationToken cancellationToken)
         => _db.HallSeekOffers.FirstOrDefaultAsync(o => o.Id == id && o.TeacherActorId == teacher, cancellationToken);
 

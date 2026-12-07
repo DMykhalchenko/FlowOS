@@ -56,6 +56,7 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         ["SeekFormPage.razor"] = "→ /s/{slug}/classes (space) or /p/{slug} (teacher), in the form and after sending",
         // #12147 layer 14 — «Попит» hands on to the request form and to «Почати викладати» in every state (PublicDemandWebTests).
         ["SpaceSeekPublicPage.razor"] = "→ /activate (answer or start teaching), /me/notifications (a teacher's own row)",
+        ["HallDemandPublicPage.razor"] = "→ /activate (offer a hall or rent one out), /me/feed (an owner's own halls)",
         ["DemandPublicPage.razor"] = "→ /шукаю (leave a request), /activate (start teaching)",
         ["MembershipPurchasePage.razor"] = "→ /s/{slug} (the studio's name, rendered in every state), /s/{slug}/classes (the next move after a settled purchase)",
     };

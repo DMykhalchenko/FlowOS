@@ -31,6 +31,11 @@ internal static class SeekRoutes
 
     public static readonly string TeacherSeekPath = "/" + Uri.EscapeDataString(TeacherSeekSegment);
 
+    // The public «Шукають зал» (#12320 layer 8, boards HallDemandPublic): teachers' open hall requests WITHOUT names, one page filtered by `?city=` and `?district=`.
+    public const string HallDemandSegment = "шукають-зал";
+
+    public static readonly string HallDemandPath = "/" + Uri.EscapeDataString(HallDemandSegment);
+
     public static string PathOf(SeekTargetKind kind, string slug) => kind switch
     {
         SeekTargetKind.Teacher => TeacherPath(slug),

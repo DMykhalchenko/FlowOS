@@ -544,6 +544,7 @@ builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ISeekFormClient, FlowOS.Web.Relationships.SeekFormClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IPublicDemandClient, FlowOS.Web.Relationships.PublicDemandClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IPublicTeacherSeekClient, FlowOS.Web.Relationships.PublicTeacherSeekClient>();
+builder.Services.AddScoped<FlowOS.Web.Leasing.IPublicHallDemandClient, FlowOS.Web.Leasing.PublicHallDemandClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.SeekMatchSweep>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IMySeekRequestsClient, FlowOS.Web.Relationships.MySeekRequestsClient>();
 // #12147 layer 20 — «Усі дати ›» of a class of a series (boards DetailSeries, DetailSeriesDates).

@@ -11831,6 +11831,9 @@
   <data name="HallSeek.Offer.Offered" xml:space="preserve">
     <value>Запропоновано</value>
   </data>
+  <data name="HallSeek.Offer.Declined" xml:space="preserve">
+    <value>Викладач відхилив пропозицію</value>
+  </data>
   <data name="HallSeek.Offer.Title" xml:space="preserve">
     <value>Запропонувати зал</value>
   </data>

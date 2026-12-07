@@ -126,3 +126,19 @@ public sealed class ListHallSeekOffersForHostHandler
             .ToList();
     }
 }
+
+// The requests this host made an offer to that the teacher declined (D52-X63t): the host's list answers each with a quiet line, never a push. A declined offer does not close the request.
+public sealed class ListDeclinedHallSeekRequestsForHostHandler
+{
+    private readonly IHallSeekOfferRepository _offers;
+
+    public ListDeclinedHallSeekRequestsForHostHandler(IHallSeekOfferRepository offers) => _offers = offers;
+
+    public async Task<IReadOnlySet<Guid>> HandleAsync(ListHallSeekOffersForHostQuery query, CancellationToken cancellationToken)
+    {
+        var offers = await _offers
+            .ListDeclinedAsync(query.HostTenantId, query.RequestIds.Select(HallSeekRequestId.From).ToList(), cancellationToken)
+            .ConfigureAwait(false);
+        return offers.Select(o => o.RequestId.Value).ToHashSet();
+    }
+}

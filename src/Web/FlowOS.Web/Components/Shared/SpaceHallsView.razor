@@ -127,6 +127,10 @@
                             {
                                 <button type="button" class="sh-req-confirm" name="hall-seek-offer" @onclick="() => _offerFor = seek">@AdminLocalizer["HallSeek.Offer.Key"]</button>
                             }
+                            @if (seek.Declined && !seek.Halls.All(h => h.Offered))
+                            {
+                                <span class="sh-seek-declined" data-testid="hall-seek-declined">@AdminLocalizer["HallSeek.Offer.Declined"]</span>
+                            }
                         </div>
                     }
                 </section>
