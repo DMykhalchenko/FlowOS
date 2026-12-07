@@ -254,7 +254,7 @@ public sealed class RescheduleClient : IRescheduleClient
                 priorListPriceKopecks = originalSlot?.PriceKopecks ?? detail.PriceKopecks ?? 0;
             }
 
-            await RepointOrderToNewBookingAsync(sp, tenantId, original.Id.Value, proposal.Id.Value, detail.PriceKopecks ?? 0, detail.Title, priorListPriceKopecks, cancellationToken, returnDifference: true)
+            await RepointOrderToNewBookingAsync(sp, tenantId, original.Id.Value, proposal.Id.Value, detail.PriceKopecks ?? 0, detail.Title, priorListPriceKopecks, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -368,7 +368,7 @@ public sealed class RescheduleClient : IRescheduleClient
 
         return await CreateBookingOnResolvedSlotAsync(
                 sp, tenantId, detail, originalBookingId, newSlotId, crmClientId.Value,
-                bookerIsSlotInstructor: detail.InstructorActorId == actor.Value, hostMoves: false, cancellationToken)
+                bookerIsSlotInstructor: detail.InstructorActorId == actor.Value, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -395,7 +395,7 @@ public sealed class RescheduleClient : IRescheduleClient
         var tenantId = new TenantId(newTenantIdValue);
 
         return await CreateBookingOnResolvedSlotAsync(
-                sp, tenantId, detail, originalBookingId, newSlotId, clientId, bookerIsSlotInstructor, hostMoves: true, cancellationToken)
+                sp, tenantId, detail, originalBookingId, newSlotId, clientId, bookerIsSlotInstructor, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -403,7 +403,7 @@ public sealed class RescheduleClient : IRescheduleClient
     // CreateBookingCommand, the capacity/duplicate-booking branches, and the order repoint.
     private async Task<RescheduleOutcome> CreateBookingOnResolvedSlotAsync(
         IServiceProvider sp, TenantId tenantId, EventDetailDto detail, Guid originalBookingId, Guid newSlotId,
-        Guid crmClientId, bool bookerIsSlotInstructor, bool hostMoves, CancellationToken cancellationToken)
+        Guid crmClientId, bool bookerIsSlotInstructor, CancellationToken cancellationToken)
     {
         // #3096 — null means pay-per-class, not a failure.
         var membershipId = await sp.GetRequiredService<UsableMembershipLookup>()
@@ -491,13 +491,8 @@ public sealed class RescheduleClient : IRescheduleClient
             priorListPriceKopecks = originalSlot?.PriceKopecks ?? detail.PriceKopecks ?? 0;
         }
 
-        // #12298 / D52-X69 item 4 — the difference of a cheaper class goes back the way it was paid: always on a host's move, and on a person's own move made while the
-        // class could still be cancelled free. A later own move keeps the credit line, so a move cannot get round «cancelled late, nothing back».
-        var returnDifference = hostMoves
-            || (original is not null && await IsStillFreeToCancelAsync(sp, original.SlotId.Value, cancellationToken).ConfigureAwait(false));
-
         await RepointOrderToNewBookingAsync(
-                sp, tenantId, originalBookingId, created.Id, detail.PriceKopecks ?? 0, detail.Title, priorListPriceKopecks, cancellationToken, returnDifference)
+                sp, tenantId, originalBookingId, created.Id, detail.PriceKopecks ?? 0, detail.Title, priorListPriceKopecks, cancellationToken)
             .ConfigureAwait(false);
 
         return RescheduleOutcome.Rescheduled;
@@ -516,7 +511,7 @@ public sealed class RescheduleClient : IRescheduleClient
     // booking.
     private async Task RepointOrderToNewBookingAsync(
         IServiceProvider sp, TenantId tenantId, Guid originalBookingId, Guid newBookingId,
-        long newPriceKopecks, string newTitle, long? priorListPriceKopecks, CancellationToken cancellationToken, bool returnDifference = false)
+        long newPriceKopecks, string newTitle, long? priorListPriceKopecks, CancellationToken cancellationToken)
     {
         try
         {
@@ -530,11 +525,10 @@ public sealed class RescheduleClient : IRescheduleClient
                     BookingPaymentOrderId.For(newBookingId),
                     newPriceKopecks,
                     newTitle,
-                    priorListPriceKopecks,
-                    returnDifference),
+                    priorListPriceKopecks),
                 cancellationToken).ConfigureAwait(false);
 
-            // D52-X69a — the card refund starts the moment the person agrees. A refusal or no answer from the provider leaves the row owed (its «Повернути» row stays); an
+            // D52-X69a — the card refund starts with the move itself. A refusal or no answer from the provider leaves the row owed (its «Повернути» row stays); an
             // on-site payment is never started here: it stays owed to whoever received the money.
             foreach (var row in owed.Where(o => o.PaidOnline))
             {
@@ -563,36 +557,6 @@ public sealed class RescheduleClient : IRescheduleClient
         {
             _logger.LogWarning(ex, "The card refund of {OwedKopecks} kopecks for the moved booking could not be started on payment {PaymentId}; it stays owed.", row.OwedKopecks, row.PaymentId.Value);
         }
-    }
-
-    // The class being left, read with its OWNER's window: the practitioner's own for a practitioner's class, the studio's otherwise. A class that cannot be read is
-    // treated as late — the money then stays recorded as a credit instead of being sent on a guess.
-    private static async Task<bool> IsStillFreeToCancelAsync(IServiceProvider sp, Guid originalSlotId, CancellationToken cancellationToken)
-    {
-        var slot = await sp.GetRequiredService<GetEventDetailHandler>()
-            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(originalSlotId)), cancellationToken)
-            .ConfigureAwait(false);
-        if (slot?.TenantId is not { } tenantIdValue)
-            return false;
-
-        int? practitionerHours = null;
-        int? studioHours = null;
-        if (slot.Owner.Kind == SlotOwnerKind.Practitioner)
-        {
-            var profile = await sp.GetRequiredService<IPractitionerProfileRepository>()
-                .FindByActorAsync(new PlatformActorId(slot.Owner.Id), cancellationToken)
-                .ConfigureAwait(false);
-            practitionerHours = profile?.CancellationWindowHours;
-        }
-        else
-        {
-            studioHours = await sp.GetRequiredService<ITenantStatusQuery>()
-                .GetCancellationWindowHoursAsync(new TenantId(tenantIdValue), cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        var window = SlotOwnerCancellationWindow.Resolve(slot.Owner.Kind, practitionerHours, studioHours);
-        return sp.GetRequiredService<TimeProvider>().GetUtcNow() <= slot.StartUtc - window;
     }
 
     private async Task<RescheduleOutcome> CancelOriginalAsync(
