@@ -44,7 +44,8 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
 {
     public const string TemplateKey = "payment.host_refund_owed";
 
-    private static readonly NotificationChannel[] Channels = [NotificationChannel.Email, NotificationChannel.Telegram];
+    // #12318 — «Вхідні» always (DEC-336 item 1), like the over-settled sibling: a letter about this is off until the person switches it on and Telegram may be unbound.
+    private static readonly NotificationChannel[] Channels = [NotificationChannel.Email, NotificationChannel.Telegram, NotificationChannel.InApp];
 
     private readonly IPaymentRepository _payments;
     private readonly IOrderRepository _orders;
