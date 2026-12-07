@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Leasing.Domain.HallSeeks;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace FlowOS.Modules.Leasing.Infrastructure.Persistence;
+
+public sealed class HallSeekNoticeRepository : IHallSeekNoticeRepository
+{
+    // Named so the repository recognises ITS violation and no other: one notice per request.
+    internal const string RequestUniqueIndex = "ux_hall_seek_notices_request";
+
+    private const string UniqueViolation = "23505";
+
+    private readonly LeasingDbContext _db;
+
+    public HallSeekNoticeRepository(LeasingDbContext db) => _db = db;
+
+    public async Task<IReadOnlySet<Guid>> ListNoticedAsync(IReadOnlyCollection<HallSeekRequestId> requestIds, CancellationToken cancellationToken)
+        => requestIds.Count == 0
+            ? new HashSet<Guid>()
+            : (await _db.HallSeekNotices.AsNoTracking().Where(n => requestIds.Contains(n.RequestId)).Select(n => n.RequestId).ToListAsync(cancellationToken).ConfigureAwait(false))
+                .Select(id => id.Value).ToHashSet();
+
+    public async Task AddAsync(HallSeekNotice notice, CancellationToken cancellationToken)
+        => await _db.HallSeekNotices.AddAsync(notice, cancellationToken).ConfigureAwait(false);
+
+    public async Task<bool> TrySaveAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: UniqueViolation } pg && pg.ConstraintName == RequestUniqueIndex)
+        {
+            return false;
+        }
+    }
+}
