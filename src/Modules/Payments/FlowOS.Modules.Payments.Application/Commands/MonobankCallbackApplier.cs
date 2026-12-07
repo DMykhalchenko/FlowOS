@@ -45,7 +45,9 @@ public static class MonobankCallbackApplier
                 "Monobank invoice {InvoiceId} completed {SinceFailure} after payment {PaymentId} was marked Failed with {FailureCode}; the failure grace window had not elapsed, so the payment is Completed.",
                 invoiceId, failedAt is null ? null : now - failedAt, payment.Id, payment.FailureCode);
 
-        if (outcome is MonobankStatusOutcome.NonTerminal)
+        if (outcome is MonobankStatusOutcome.AcceptedByHand)
+            AcceptedByHandWarning.Log(logger, payment, status, invoiceId);
+        else if (outcome is MonobankStatusOutcome.NonTerminal)
             logger.LogInformation(
                 "Monobank callback for invoice {InvoiceId} reported non-terminal status {Status}; payment left pending.",
                 invoiceId, status);

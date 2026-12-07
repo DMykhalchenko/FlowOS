@@ -2645,6 +2645,47 @@ public sealed class PaymentApplicationTests
         Assert.Equal(RefundSource.ReportedByProvider, payment.RefundSourceKind);
     }
 
+    // #12365 — the host accepted cash while the online page was still open: the provider's `reversed` returns the online sum, never the cash receipt.
+    [Theory]
+    [InlineData("success")]
+    [InlineData("reversed")]
+    public async Task ProcessCallback_AfterTheHostAcceptedByHand_LeavesTheReceiptAlone(string status)
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-liqpay-hand");
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-liqpay-hand", CancellationToken.None);
+        payment!.Accept("cash", DateTimeOffset.UnixEpoch);
+
+        var dto = await LiqPayCallback(repo, sig, Connections()).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "{}", "sig", "order-liqpay-hand", status, null), CancellationToken.None);
+
+        Assert.Equal(nameof(PaymentStatus.Accepted), dto.Status);
+        Assert.Null(payment.RefundedAt);
+    }
+
+    [Theory]
+    [InlineData("success")]
+    [InlineData("reversed")]
+    public async Task ProcessMonobankCallback_AfterTheHostAcceptedByHand_LeavesTheReceiptAlone(string status)
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_hand" };
+        var orderRepo = new FakeOrderRepository();
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-hand", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_hand"), CancellationToken.None);
+        payment!.Accept("pos", DateTimeOffset.UnixEpoch);
+
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), new FakeMonobankSignatureService(), saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance)
+            .HandleAsync(new ProcessMonobankCallbackCommand("inv_hand", status, null, "{}", "sig"), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Accepted, payment.Status);
+        Assert.Null(payment.RefundedAt);
+    }
+
     // #5901 — the anonymous callback must not 500 when the payee's credential cannot be resolved; the
     // callback is ignored and the payment reported as it stands.
     [Fact]

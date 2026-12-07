@@ -184,6 +184,12 @@ public sealed class ProcessLiqPayCallbackHandler
         // Monobank rail). Before this, IsSettleable's blanket false swallowed it here — no event, no log
         // line, nothing (the "mirror gap" the bug names). ApplyPaymentStatusAsync now routes this shape to
         // MarkCompletedByLiqPayAfterFailure instead of the generic MarkCompleted.
+        if (payment.IsAcceptedByHandOverOnlineCheckout && command.Status is "success" or "sandbox" or "reversed")
+        {
+            AcceptedByHandWarning.Log(_logger, payment, command.Status, command.OrderId);
+            return PaymentDto.From(payment);
+        }
+
         if (!payment.IsSettleable && !IsLateSuccessAfterFailure(payment, command) && !IsReversalOfSettled(payment, command))
         {
             _logger.LogInformation(
@@ -227,6 +233,10 @@ public sealed class ProcessLiqPayCallbackHandler
 
             if (reloaded is null)
                 return PaymentDto.From(payment); // gone by the time we retried — report what we last knew.
+
+            // #12365 — the writer that won the race was the host's manual accept.
+            if (reloaded.IsAcceptedByHandOverOnlineCheckout && command.Status is "success" or "sandbox")
+                AcceptedByHandWarning.Log(_logger, reloaded, command.Status, command.OrderId);
 
             if (reloaded.IsSettleable || IsLateSuccessAfterFailure(reloaded, command) || IsReversalOfSettled(reloaded, command))
                 await ApplyPaymentStatusAsync(reloaded, command, now, cancellationToken).ConfigureAwait(false);
@@ -306,6 +316,7 @@ public sealed class ProcessLiqPayCallbackHandler
     // IsSettleable guard above used to swallow it, leaving the order paid after the money had left.
     private static bool IsReversalOfSettled(Payment payment, ProcessLiqPayCallbackCommand command) =>
         command.Status is "reversed"
+        && !payment.IsAcceptedByHandOverOnlineCheckout
         && payment.Status is PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed;
 
     private async Task ApplyPaymentStatusAsync(
