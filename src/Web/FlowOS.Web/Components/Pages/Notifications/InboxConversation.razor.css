@@ -154,6 +154,7 @@
     border: 1px solid var(--line-soft);
     border-radius: 22px;
     resize: none;
+    field-sizing: content;
     font: 400 16px/1.35 var(--sans);
     color: var(--sumi);
 }
