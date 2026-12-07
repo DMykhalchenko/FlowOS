@@ -11750,16 +11750,16 @@
   <data name="HallSeek.Needs" xml:space="preserve">
     <value>Що важливо · необовʼязково</value>
   </data>
-  <data name="HallSeek.Need.shelter" xml:space="preserve">
+  <data name="HallSeek.Need.safety.shelter" xml:space="preserve">
     <value>укриття</value>
   </data>
-  <data name="HallSeek.Need.shower" xml:space="preserve">
+  <data name="HallSeek.Need.comfort.shower" xml:space="preserve">
     <value>душ</value>
   </data>
-  <data name="HallSeek.Need.mats" xml:space="preserve">
+  <data name="HallSeek.Need.props.mats" xml:space="preserve">
     <value>килимки</value>
   </data>
-  <data name="HallSeek.Need.power" xml:space="preserve">
+  <data name="HallSeek.Need.power.generator" xml:space="preserve">
     <value>живлення</value>
   </data>
   <data name="HallSeek.Day.Monday" xml:space="preserve">

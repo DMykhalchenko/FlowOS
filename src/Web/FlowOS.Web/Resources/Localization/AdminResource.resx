@@ -11750,16 +11750,16 @@
   <data name="HallSeek.Needs" xml:space="preserve">
     <value>What matters · optional</value>
   </data>
-  <data name="HallSeek.Need.shelter" xml:space="preserve">
+  <data name="HallSeek.Need.safety.shelter" xml:space="preserve">
     <value>shelter</value>
   </data>
-  <data name="HallSeek.Need.shower" xml:space="preserve">
+  <data name="HallSeek.Need.comfort.shower" xml:space="preserve">
     <value>shower</value>
   </data>
-  <data name="HallSeek.Need.mats" xml:space="preserve">
+  <data name="HallSeek.Need.props.mats" xml:space="preserve">
     <value>mats</value>
   </data>
-  <data name="HallSeek.Need.power" xml:space="preserve">
+  <data name="HallSeek.Need.power.generator" xml:space="preserve">
     <value>power</value>
   </data>
   <data name="HallSeek.Day.Monday" xml:space="preserve">

@@ -36,7 +36,7 @@ public sealed class SeekHallSheetTests : FlowOSTestContext
 
     private static HallSeekRequestDto Open() =>
         new(Guid.NewGuid(), new HallSeekWhen(HallSeekDays.Tuesday, HallSeekPartsOfDay.None, new TimeOnly(19, 0)), new HallSeekPlace("lviv", null), HallSeekDuration.TwoHours,
-            HallSeekArrangement.OneOff, 40_000, 7, ["shower"], null, new DateTimeOffset(2026, 12, 17, 9, 0, 0, TimeSpan.Zero));
+            HallSeekArrangement.OneOff, 40_000, 7, ["comfort.shower"], null, new DateTimeOffset(2026, 12, 17, 9, 0, 0, TimeSpan.Zero));
 
     [Fact]
     public void WithoutAnOpenRequest_TheFormShows_AndTheKeyIsOffUntilDayCityAndPeopleAreGiven()
@@ -63,7 +63,7 @@ public sealed class SeekHallSheetTests : FlowOSTestContext
         cut.FindAll("[name='hall-seek-city']")[1].Click();
         cut.Find("[name='hall-seek-people']").Change("12");
         cut.Find("[name='hall-seek-price']").Change("400");
-        cut.Find("[name='hall-seek-need-shower']").Click();
+        cut.Find("[name='hall-seek-need-comfort.shower']").Click();
         cut.WaitForAssertion(() => Assert.True(Dock.Current!.Keys![0].Enabled));
 
         await cut.InvokeAsync(() => Dock.Current!.Keys![0].OnClick.InvokeAsync());
@@ -71,7 +71,7 @@ public sealed class SeekHallSheetTests : FlowOSTestContext
         await _client.Received(1).PublishAsync(
             Arg.Is<PublishHallSeekRequestCommand>(c => c.TeacherActorId == Teacher
                 && c.When.Days == (HallSeekDays.Monday | HallSeekDays.Wednesday) && c.When.Time == new TimeOnly(19, 0)
-                && c.Place.CitySlug == "lviv" && c.MaxHourPriceKopecks == 40_000 && c.People == 12 && c.Needs.SequenceEqual(new[] { "shower" })),
+                && c.Place.CitySlug == "lviv" && c.MaxHourPriceKopecks == 40_000 && c.People == 12 && c.Needs.SequenceEqual(new[] { "comfort.shower" })),
             Arg.Any<CancellationToken>());
     }
 

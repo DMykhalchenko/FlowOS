@@ -122,7 +122,8 @@
 
     private static readonly HallSeekDuration[] Durations = [HallSeekDuration.OneHour, HallSeekDuration.OneAndHalfHours, HallSeekDuration.TwoHours];
     private static readonly HallSeekArrangement[] Arrangements = [HallSeekArrangement.Regular, HallSeekArrangement.OneOff];
-    private static readonly string[] NeedKeys = ["shelter", "shower", "mats", "power"];
+    // Keys of the space-amenities catalogue (config/catalogues/amenities.json): the host side reads them back through it.
+    private static readonly string[] NeedKeys = ["safety.shelter", "comfort.shower", "props.mats", "power.generator"];
 
     [Parameter, EditorRequired] public PlatformActorId Teacher { get; set; }
 
