@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Domain.Events;
 using FlowOS.Modules.Leasing.Domain.HallSeeks;
 using Xunit;
 
@@ -96,10 +97,49 @@ public sealed class HallSeekOfferTests
         Answer(offer, first);
 
         Assert.Equal(first, offer.Status);
-        Refused("hall_seek_offer.not_offered", offer.Book);
-        Refused("hall_seek_offer.not_offered", offer.Decline);
-        Refused("hall_seek_offer.not_offered", offer.Close);
+        Refused("hall_seek_offer.not_offered", () => offer.Book(Now));
+        Refused("hall_seek_offer.not_offered", () => offer.Decline(Now));
+        Refused("hall_seek_offer.not_offered", () => offer.Close(Now));
         Assert.Equal(first, offer.Status);
+    }
+
+    [Fact]
+    public void MakingAnOffer_RaisesOneEvent_NamingTheTeacher()
+    {
+        var offer = Offer();
+
+        var made = Assert.IsType<HallSeekOfferMade>(Assert.Single(offer.DomainEvents));
+        Assert.Equal(offer.Id, made.OfferId);
+        Assert.Equal(offer.RequestId, made.RequestId);
+        Assert.Equal(Teacher, made.TeacherActorId);
+        Assert.Equal(Now, made.OccurredAtUtc);
+    }
+
+    [Theory]
+    [InlineData(HallSeekOfferStatus.Booked)]
+    [InlineData(HallSeekOfferStatus.Declined)]
+    [InlineData(HallSeekOfferStatus.Closed)]
+    public void AnAnswer_RaisesItsOwnEvent_OnceAfterTheMadeEvent(HallSeekOfferStatus status)
+    {
+        var offer = Offer();
+        var later = Now.AddHours(2);
+
+        switch (status)
+        {
+            case HallSeekOfferStatus.Booked: offer.Book(later); break;
+            case HallSeekOfferStatus.Declined: offer.Decline(later); break;
+            default: offer.Close(later); break;
+        }
+
+        Assert.Equal(2, offer.DomainEvents.Count);
+        var answered = offer.DomainEvents.Last();
+        Assert.Equal(status, answered switch
+        {
+            HallSeekOfferBooked => HallSeekOfferStatus.Booked,
+            HallSeekOfferDeclined => HallSeekOfferStatus.Declined,
+            HallSeekOfferClosed => HallSeekOfferStatus.Closed,
+            _ => HallSeekOfferStatus.Offered,
+        });
     }
 
     private static void Answer(HallSeekOffer offer, HallSeekOfferStatus status)
@@ -107,13 +147,13 @@ public sealed class HallSeekOfferTests
         switch (status)
         {
             case HallSeekOfferStatus.Booked:
-                offer.Book();
+                offer.Book(Now);
                 break;
             case HallSeekOfferStatus.Declined:
-                offer.Decline();
+                offer.Decline(Now);
                 break;
             default:
-                offer.Close();
+                offer.Close(Now);
                 break;
         }
     }

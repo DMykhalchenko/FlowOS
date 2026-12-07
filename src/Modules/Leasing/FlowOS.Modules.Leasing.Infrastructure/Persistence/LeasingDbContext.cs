@@ -117,6 +117,7 @@ public sealed class LeasingDbContext : DbContext
              .HasDatabaseName("ix_hall_seek_offers_tenant_status");
             b.HasIndex(nameof(HallSeekOffer.TeacherActorId))
              .HasDatabaseName("ix_hall_seek_offers_teacher");
+            b.Ignore(o => o.DomainEvents);
         });
 
         builder.Entity<HostLease>(b =>

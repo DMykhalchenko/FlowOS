@@ -136,6 +136,7 @@ public sealed class ActionItemsClient : IActionItemsClient
         var contactAskOf = await ResolveContactAskTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var sessionRequestOf = await ResolveSessionRequestsAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var teacherSeekOf = await ResolveTeacherSeekRequestsAsync(sp, items, cancellationToken).ConfigureAwait(false);
+        var hallOfferOf = await ResolveHallSeekOffersAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var leaderNeededOf = await ResolveLeaderNeededTitlesAsync(sp, items, slotOf, cancellationToken).ConfigureAwait(false);
         var spaceNameOf = await ResolveAlarmSpaceNamesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var alarmSinceOf = await ResolveAlarmSinceAsync(sp, items, cancellationToken).ConfigureAwait(false);
@@ -196,6 +197,10 @@ public sealed class ActionItemsClient : IActionItemsClient
             // D52-X63c (board SpaceSeekTeacherSheet) — «Звукотерапія» over «Простір Дихання шукає»: the discipline asked for and who asks.
             if (teacherSeekOf.TryGetValue(item.Id, out var teacherSeek))
                 return row with { Title = teacherSeek.Discipline, Note = teacherSeek.Asks };
+
+            // D52-X63b (board HallOfferSheet) — «вт, чт 19:00  Світлий зал · пропозиція»: «Світлий зал · пропозиція» and when; the host's name and the price are the sheet's.
+            if (hallOfferOf.TryGetValue(item.Id, out var hallOffer))
+                return row with { Title = hallOffer.Title, WhenText = hallOffer.When };
 
             // D52-V4 (board ActualContact): «Ваші контакти закриті» — the offer names nobody, it is about the person's own contact.
             if (item.Type == ActionItemType.ContactOffer)
@@ -683,6 +688,39 @@ public sealed class ActionItemsClient : IActionItemsClient
 
             var space = await tenants.FindAsync(request.TenantId, cancellationToken).ConfigureAwait(false);
             result[item.Id] = (request.Discipline, space is null ? null : string.Format(localizer["Actual.Actions.TeacherSeek"].Value, space.Name));
+        }
+
+        return result;
+    }
+
+    // D52-X63b (#12320, board HallOfferSheet) — the hall a host offered, and the days and time offered (the host's own clock, as the offer stores them). An offer or a hall that cannot be read leaves the bare row.
+    private static async Task<Dictionary<Guid, (string Title, string When)>> ResolveHallSeekOffersAsync(IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var offered = items.Where(i => i is { Type: ActionItemType.HallSeekOffer, SubjectKind: ActionItemSubjectKind.HallSeekOffer }).ToList();
+        var result = new Dictionary<Guid, (string, string)>();
+        if (offered.Count == 0)
+            return result;
+
+        var offers = await sp.GetRequiredService<FlowOS.Modules.Leasing.Application.Queries.IHallSeekOfferRepository>()
+            .ListByIdsAsync([.. offered.Select(i => FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekOfferId.From(i.SubjectId))], cancellationToken).ConfigureAwait(false);
+        var names = await sp.GetRequiredService<FlowOS.Modules.Scheduling.Application.Queries.IHallNameLookup>()
+            .GetNamesAsync([.. offers.Select(o => o.HallId).Distinct()], cancellationToken).ConfigureAwait(false);
+        var admin = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.AdminResource>>();
+        var shared = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
+        var weekDays = new[]
+        {
+            FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekDays.Monday, FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekDays.Tuesday, FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekDays.Wednesday,
+            FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekDays.Thursday, FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekDays.Friday, FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekDays.Saturday,
+            FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekDays.Sunday,
+        };
+        foreach (var item in offered)
+        {
+            var offer = offers.FirstOrDefault(o => o.Id.Value == item.SubjectId);
+            if (offer is null)
+                continue;
+
+            var days = string.Join(", ", weekDays.Where(d => offer.Days.HasFlag(d)).Select(d => admin[$"HallSeek.Day.{d}"].Value));
+            result[item.Id] = (string.Format(shared["Actual.Actions.HallSeekOffer"].Value, names.GetValueOrDefault(offer.HallId) ?? string.Empty).TrimStart(' ', '·'), $"{days} {offer.StartTime.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}");
         }
 
         return result;

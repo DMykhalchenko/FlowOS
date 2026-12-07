@@ -93,11 +93,11 @@ public sealed class BookHallSeekOfferHandler
                     .ConfigureAwait(false);
             }
 
-            offer.Book();
+            offer.Book(now);
             seek.Book(now);
             foreach (var other in await _offers.ListLiveForRequestAsync(offer.RequestId, cancellationToken).ConfigureAwait(false))
                 if (other.Id != offer.Id)
-                    other.Close();
+                    other.Close(now);
         }
         catch
         {
@@ -115,8 +115,13 @@ public sealed class BookHallSeekOfferHandler
 public sealed class DeclineHallSeekOfferHandler
 {
     private readonly IHallSeekOfferRepository _offers;
+    private readonly TimeProvider _clock;
 
-    public DeclineHallSeekOfferHandler(IHallSeekOfferRepository offers) => _offers = offers;
+    public DeclineHallSeekOfferHandler(IHallSeekOfferRepository offers, TimeProvider clock)
+    {
+        _offers = offers;
+        _clock = clock;
+    }
 
     public async Task HandleAsync(DeclineHallSeekOfferCommand command, CancellationToken cancellationToken)
     {
@@ -124,7 +129,7 @@ public sealed class DeclineHallSeekOfferHandler
         if (offer is null)
             throw new InvalidOperationException(DomainErrorCodes.HallSeekOffer.NotOffered);
 
-        offer.Decline();
+        offer.Decline(_clock.GetUtcNow());
         await _offers.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }
