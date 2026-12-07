@@ -279,6 +279,61 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         && AcceptedAt is not null
         && AcceptedMethod is not "online";
 
+    // #12365 — the provider confirms the online money of a checkout the host had accepted by hand: two sums for one order. The ONLINE money stays on this row (it holds the
+    // provider's reference, so its refund goes to the provider) and is owed back; everything the row said about the hand-taken money — accepted, owed back, returned — moves
+    // to the cash row this returns, which the caller saves in the same unit of work. No second PaymentAccepted: that receipt was announced when the host took it.
+    [ExemptFromMoneyTransitionCoverage("moves an already announced hand receipt to its own row and records the provider's second sum as owed back; never a first settlement of what the order asked for")]
+    public Payment SplitOffHandReceipt(string callbackData, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(callbackData);
+
+        if (!IsAcceptedByHandOverOnlineCheckout)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        const string suffix = "-cash";
+        var cashRef = ProviderOrderRef[..Math.Min(ProviderOrderRef.Length, 128 - suffix.Length)] + suffix;
+        var cash = new Payment(PaymentId.New(), TenantId, OrderId, cashRef, SettlementKind.Cash, ClientId, AmountKopecks, Description,
+            ClientDisplayName, provider: null, refundOfPaymentId: null, AcceptedAt!.Value)
+        {
+            Status = Status,
+            AcceptedAt = AcceptedAt,
+            AcceptedMethod = AcceptedMethod,
+            RefundReason = RefundReason,
+            RefundOwedAt = RefundOwedAt,
+            RefundOwedKopecks = RefundOwedKopecks,
+            RefundedAt = RefundedAt,
+            RefundSourceKind = RefundSourceKind,
+            RefundActorId = RefundActorId,
+            RefundProviderTransactionReference = RefundProviderTransactionReference,
+        };
+        // The refund still owed on the hand money is now this row's, so the host's item has to point at it.
+        if (cash.Status is PaymentStatus.RefundOwed)
+            cash._events.Add(new PaymentRefundOwed(TenantId, cash.Id, cash.ProviderOrderRef, cash.RefundReason ?? RefundOwedReason.BookingCancelled, now, ClientId.AsPlatformActorId));
+
+        Status = PaymentStatus.RefundOwed;
+        CallbackData = callbackData;
+        CompletedAt = now;
+        AcceptedAt = null;
+        AcceptedMethod = null;
+        RefundReason = RefundOwedReason.PaidTwice;
+        RefundOwedAt = now;
+        RefundOwedKopecks = null;
+        RefundedAt = null;
+        RefundSourceKind = null;
+        RefundActorId = null;
+        RefundProviderTransactionReference = null;
+        _events.Add(new PaymentRefundOwed(TenantId, Id, ProviderOrderRef, RefundOwedReason.PaidTwice, now, ClientId.AsPlatformActorId));
+        return cash;
+    }
+
+    // #12365 — a refund already made against the hand-taken money follows it to its cash row.
+    [ExemptFromMoneyTransitionCoverage("re-points the charge a refund row reverses; touches no money state")]
+    public void FollowHandReceipt(PaymentId onlineRow, PaymentId cashRow)
+    {
+        if (Kind is SettlementKind.Refund && RefundOfPaymentId == onlineRow)
+            RefundOfPaymentId = cashRow;
+    }
+
     // #3417 — the in-flight window ran out with no callback. Pending is transient, not absorbing
     // (INV-PAY-016): until this existed, an abandoned checkout, a provider outage or a swallowed webhook
     // left a row Pending forever, and RotatePaymentProviderCredentialHandler's Pending count (INV-PAY-012,

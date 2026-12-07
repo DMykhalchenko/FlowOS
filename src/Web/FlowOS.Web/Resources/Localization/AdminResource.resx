@@ -3026,6 +3026,9 @@
   <data name="Payments.RefundReason.GiftNotActivated" xml:space="preserve">
     <value>Gift not activated</value>
   </data>
+  <data name="Payments.RefundReason.PaidTwice" xml:space="preserve">
+    <value>paid twice: online and by hand</value>
+  </data>
   <data name="Payments.RefundReason.TransferDifference" xml:space="preserve">
     <value>Difference after a move to a cheaper class</value>
   </data>

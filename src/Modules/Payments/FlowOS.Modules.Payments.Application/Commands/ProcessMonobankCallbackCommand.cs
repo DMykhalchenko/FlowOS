@@ -156,7 +156,7 @@ public sealed class ProcessMonobankCallbackHandler
         }
 
         var hasPaymentStatus = !string.IsNullOrEmpty(command.Status);
-        MonobankCallbackApplier.ApplyPaymentStatus(payment, command.Status, command.FailureCode, command.RawBody, hasPaymentStatus, now, _logger, command.InvoiceId);
+        var outcome = MonobankCallbackApplier.ApplyPaymentStatus(payment, command.Status, command.FailureCode, command.RawBody, hasPaymentStatus, now, _logger, command.InvoiceId);
 
         // An empty Status is legitimate only for a wallet-creation ping. A callback that carries neither
         // a payment status nor a wallet-created event is genuinely unexpected — a malformed payload or a
@@ -188,7 +188,8 @@ public sealed class ProcessMonobankCallbackHandler
                 return; // gone by the time we retried — nothing left to apply the transition to.
             }
 
-            MonobankCallbackApplier.ApplyPaymentStatus(reloaded, command.Status, command.FailureCode, command.RawBody, hasPaymentStatus, now, _logger, command.InvoiceId);
+            if (MonobankCallbackApplier.ApplyPaymentStatus(reloaded, command.Status, command.FailureCode, command.RawBody, hasPaymentStatus, now, _logger, command.InvoiceId) is MonobankStatusOutcome.AcceptedByHand && command.Status is "success")
+                await PaidTwice.RecordAsync(_repository, reloaded, command.RawBody, now, _logger, cancellationToken).ConfigureAwait(false);
 
             if (!await _repository.TrySaveConcurrentlyAsync(reloaded, cancellationToken).ConfigureAwait(false))
                 // Bounded to one retry. A third writer squeezing into this exact window is left to
@@ -198,6 +199,10 @@ public sealed class ProcessMonobankCallbackHandler
                 _logger.LogWarning(
                     "Monobank callback for invoice {InvoiceId} (status {Status}, payment {PaymentId}, tenant {TenantId}) lost the concurrency race twice; left for monobank's own retry delivery or the reconcile sweep.",
                     command.InvoiceId, command.Status, payment.Id, payment.TenantId.Value);
+        }
+        else if (outcome is MonobankStatusOutcome.AcceptedByHand && command.Status is "success")
+        {
+            await PaidTwice.RecordAsync(_repository, payment, command.RawBody, now, _logger, cancellationToken).ConfigureAwait(false);
         }
     }
 

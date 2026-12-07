@@ -17,12 +17,12 @@ public static class MonobankCallbackApplier
     // MonobankInvoiceStatus so the live callback and the reconcile/replay sweeps all read the same
     // whitelist. A saveCardData invoice's tokenization ping can carry no payment status of its own —
     // only run the transition when one is actually present.
-    public static void ApplyPaymentStatus(
+    public static MonobankStatusOutcome? ApplyPaymentStatus(
         Payment payment, string status, string? failureCode, string rawBody, bool hasPaymentStatus,
         DateTimeOffset now, ILogger logger, string invoiceId)
     {
         if (!hasPaymentStatus)
-            return;
+            return null;
 
         var previous = payment.Status;
         var failedAt = payment.FailedAt;
@@ -45,7 +45,8 @@ public static class MonobankCallbackApplier
                 "Monobank invoice {InvoiceId} completed {SinceFailure} after payment {PaymentId} was marked Failed with {FailureCode}; the failure grace window had not elapsed, so the payment is Completed.",
                 invoiceId, failedAt is null ? null : now - failedAt, payment.Id, payment.FailureCode);
 
-        if (outcome is MonobankStatusOutcome.AcceptedByHand)
+        // A `success` here is recorded by the caller (PaidTwice); a `reversed` returns that second sum and leaves the hand receipt alone.
+        if (outcome is MonobankStatusOutcome.AcceptedByHand && status is not "success")
             AcceptedByHandWarning.Log(logger, payment, status, invoiceId);
         else if (outcome is MonobankStatusOutcome.NonTerminal)
             logger.LogInformation(
@@ -63,6 +64,8 @@ public static class MonobankCallbackApplier
             logger.LogWarning(
                 "Monobank callback for invoice {InvoiceId} carried an unrecognised payment status {Status}; payment left unchanged.",
                 invoiceId, status);
+
+        return outcome;
     }
 
     // maskedPan format "444403******1902" — brand from the BIN (shared CardBrand.FromBin), last4
