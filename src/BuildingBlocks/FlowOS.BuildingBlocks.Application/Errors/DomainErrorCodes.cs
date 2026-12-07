@@ -976,6 +976,7 @@ public static class DomainErrorCodes
         // published while the page sat open). User-facing: the buyer must be shown the new edition and
         // accept THAT, so this asks them to look again rather than reporting a fault.
         public const string TermsChanged = "platform.subscription.terms_changed";
+        public const string ChargeAlreadyInFlight = "platform.subscription.charge_already_in_flight";
 
         // Caller-bug guard, not user-facing: RequestSubscriptionCancellationHandler is only ever reached
         // from a surface that already loaded a subscription, so "no row" here means a stale UI call, not a

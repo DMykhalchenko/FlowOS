@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FlowOS.Modules.Platform.Application.Billing;
 
@@ -27,6 +29,7 @@ public sealed class ReconcileBillingWebhookHandler
     private readonly ISubscriptionRepository _subscriptions;
     private readonly IBillingPaymentMethodRepository _paymentMethods;
     private readonly IBillingCallbackLog _callbackLog;
+    private readonly ILogger _logger;
 
     public ReconcileBillingWebhookHandler(
         IBillingSignatureVerifier signature,
@@ -34,7 +37,8 @@ public sealed class ReconcileBillingWebhookHandler
         IBillingTokenHasher tokenHasher,
         ISubscriptionRepository subscriptions,
         IBillingPaymentMethodRepository paymentMethods,
-        IBillingCallbackLog callbackLog)
+        IBillingCallbackLog callbackLog,
+        ILogger<ReconcileBillingWebhookHandler>? logger = null)
     {
         _signature = signature;
         _callbacks = callbacks;
@@ -42,6 +46,7 @@ public sealed class ReconcileBillingWebhookHandler
         _subscriptions = subscriptions;
         _paymentMethods = paymentMethods;
         _callbackLog = callbackLog;
+        _logger = logger ?? NullLogger<ReconcileBillingWebhookHandler>.Instance;
     }
 
     public async Task HandleAsync(ReconcileBillingWebhookCommand command, CancellationToken cancellationToken)
@@ -86,6 +91,9 @@ public sealed class ReconcileBillingWebhookHandler
             // An orphaned result — no subscription for this subject (a stale/foreign order that still parsed).
             // ACKNOWLEDGE it (dedup + 200) rather than throw, which would 500 the webhook and make the provider
             // retry the doomed callback forever — the out-of-state-callback policy the transitions follow (#3210).
+            if (result.Outcome == BillingChargeOutcome.Success)
+                _logger.LogError("Billing order {OrderId} was paid but no subscription exists for its subject; nothing was granted.", result.OrderId);
+
             await _callbackLog.RecordAsync(result.OrderId, result.StatusKey, now, cancellationToken).ConfigureAwait(false);
             await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return;
@@ -106,7 +114,8 @@ public sealed class ReconcileBillingWebhookHandler
     // in-flight capture, a renewal for a no-longer-Active subject) is ACKNOWLEDGED — deduped and 200'd by
     // the caller — not thrown. A throw here would 500 the webhook, and because the dedup row is written
     // only after this returns, the provider would retry the same doomed callback forever. So every branch
-    // is guarded by the exact precondition the aggregate enforces; an out-of-state callback is a no-op.
+    // is guarded by the exact precondition the aggregate enforces. An out-of-state FAILURE is a no-op; an
+    // out-of-state SUCCESS is money taken, so it is recorded on the subscription and logged (#12369).
     private async Task ApplyAsync(
         BillingOrderReference order, BillingCallbackResult result,
         Subscription subscription, DateTimeOffset now, CancellationToken cancellationToken)
@@ -119,64 +128,86 @@ public sealed class ReconcileBillingWebhookHandler
         // the time already paid (NextPeriodStart), never from now: otherwise two charges would buy one period.
         var stackedEnd = subscription.NextPeriodStart(now).AddMonths(paidMonths);
 
+        // #12369 — a failure speaks only about the charge now in flight: the late word of an older order must not clear a newer
+        // charge's marker or count against it.
+        var isPendingCharge = result.OrderId == subscription.PendingChargeOrderId;
+
         switch (order.Purpose)
         {
-            // The hosted capture IS the first real charge: a success saves the card and, unless the subject
-            // is already Active (a card replacement), converts the trial / recovers past-due / resubscribes
-            // a suspended subject to Active. A Cancelled subject cannot attach a card (AttachPaymentMethod
-            // refuses it — they must resubscribe first), so an out-of-order capture on one is acknowledged
-            // without transitioning rather than looping the provider's retries.
+            // The hosted capture IS the first real charge: a success saves the card and converts the trial / recovers
+            // past-due / resubscribes a suspended subject. A Cancelled subject cannot attach a card (AttachPaymentMethod
+            // refuses it), so a capture on one falls to the unapplied record below.
             case BillingChargePurpose.Capture when result.Outcome == BillingChargeOutcome.Success
                 && subscription.Status != SubscriptionStatus.Cancelled:
-                var methodId = await SavePaymentMethodAsync(order.Subject, result, now, cancellationToken).ConfigureAwait(false);
-                subscription.AttachPaymentMethod(methodId, now);
+                await AttachCardAsync(subscription, order.Subject, result, now, cancellationToken).ConfigureAwait(false);
                 if (subscription.Status != SubscriptionStatus.Active)
                     subscription.Activate(now, periodEnd, order.Period);
+                else
+                    subscription.CompleteExtension(now, order.Period); // #12369 — a second paid checkout buys its own period
                 break;
 
-            // #11972 — an extension bought while Pro was live: save the card, then the new period starts where the current one
-            // ends at this moment (CompleteExtension). Only a Trialing or Active row; anything else is acknowledged without a
-            // transition, like every out-of-state callback here. A failed extension changes nothing: Pro stays as it was.
+            // #11972 — an extension bought while Pro was live: the new period starts where the current one ends at this moment
+            // (CompleteExtension). A failed extension changes nothing: Pro stays as it was.
             case BillingChargePurpose.Extension when result.Outcome == BillingChargeOutcome.Success
                 && subscription.Status is SubscriptionStatus.Trialing or SubscriptionStatus.Active:
-                var extensionCard = await SavePaymentMethodAsync(order.Subject, result, now, cancellationToken).ConfigureAwait(false);
-                subscription.AttachPaymentMethod(extensionCard, now);
+                await AttachCardAsync(subscription, order.Subject, result, now, cancellationToken).ConfigureAwait(false);
                 subscription.CompleteExtension(now, order.Period);
                 break;
 
-            // A renewal success advances the paid period; a failure enters dunning. Both accept only an
-            // Active or PastDue subscription — a renewal callback for any other state is a late/out-of-order
-            // event, acknowledged without transitioning.
+            // #12369 — paid after the row left Trialing/Active (trial swept, renewal failed): the period starts now. A
+            // suspension by the operator is not undone by a payment (DEC-415), so it is recorded as unapplied.
+            case BillingChargePurpose.Extension when result.Outcome == BillingChargeOutcome.Success
+                && subscription.Status is SubscriptionStatus.PastDue or SubscriptionStatus.Suspended
+                && !subscription.SuspendedByOperator:
+                await AttachCardAsync(subscription, order.Subject, result, now, cancellationToken).ConfigureAwait(false);
+                subscription.Activate(now, periodEnd, order.Period);
+                break;
+
+            // A renewal success advances the paid period; a failure of the pending charge enters dunning. Only an Active
+            // or PastDue subscription takes either.
             case BillingChargePurpose.Renewal when subscription.Status
                 is SubscriptionStatus.Active or SubscriptionStatus.PastDue:
                 if (result.Outcome == BillingChargeOutcome.Success)
                     subscription.Renew(now, stackedEnd, stackedEnd);
-                else
+                else if (isPendingCharge)
                     subscription.RecordChargeFailure(now, Dunning);
                 break;
 
-            // The scheduler's trial-convert token charge (#3212), Trialing only. Success converts the trial
-            // to Active; a failure lapses it to Suspended (owner ruling A: a never-paid card earns no paid
-            // grace). ExpireTrial's trial-ended precondition holds because the scheduler only fires a
-            // conversion charge once TrialEndsAt<=now.
+            // The scheduler's trial-convert token charge (#3212). Success converts the trial to Active; a failure lapses it
+            // to Suspended (owner ruling A: a never-paid card earns no paid grace). ExpireTrial's trial-ended precondition
+            // holds because the scheduler only fires a conversion charge once TrialEndsAt<=now.
             case BillingChargePurpose.Conversion when subscription.Status == SubscriptionStatus.Trialing:
                 if (result.Outcome == BillingChargeOutcome.Success)
                     subscription.Activate(now, stackedEnd);
-                else
+                else if (isPendingCharge)
                     subscription.ExpireTrial(now);
                 break;
 
             // #11972 (review of #11985) — the conversion was in flight while an extension of the same trial completed and made the
-            // row Active. The conversion charge was taken, so its period is granted after the extended one; a failed one changes
-            // nothing (the extension already paid).
+            // row Active. The conversion charge was taken, so its period is granted after the extended one.
             case BillingChargePurpose.Conversion when subscription.Status == SubscriptionStatus.Active
                 && result.Outcome == BillingChargeOutcome.Success:
                 subscription.Renew(now, stackedEnd, stackedEnd);
                 break;
 
-                // A failed capture (trial untouched, subject can retry the convert-CTA) and any out-of-state
-                // callback fall through here: no transition, but still deduped so retries are no-ops.
+            case var _ when result.Outcome == BillingChargeOutcome.Success:
+                subscription.RecordUnappliedPayment(result.OrderId, order.Purpose, now);
+                _logger.LogError(
+                    "Billing order {OrderId} ({Purpose}) was paid but the subscription {SubscriptionId} is {Status}; nothing was granted.",
+                    result.OrderId, order.Purpose, subscription.Id, subscription.Status);
+                break;
+
+                // A failed capture or extension (the subject can retry) and an out-of-state failure fall through: no
+                // transition, but still deduped so retries are no-ops.
         }
+    }
+
+    private async Task AttachCardAsync(
+        Subscription subscription, SubscriptionSubject subject, BillingCallbackResult result, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var methodId = await SavePaymentMethodAsync(subject, result, now, cancellationToken).ConfigureAwait(false);
+        subscription.AttachPaymentMethod(methodId, now);
     }
 
     // Saves the captured card-on-file. Replay-safety is the (order_id, status) dedup's job, not this

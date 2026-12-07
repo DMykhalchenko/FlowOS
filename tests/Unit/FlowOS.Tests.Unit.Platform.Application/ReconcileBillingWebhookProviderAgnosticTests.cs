@@ -62,6 +62,7 @@ public sealed class ReconcileBillingWebhookProviderAgnosticTests
         var sub = ActiveSubscription();
         var env = Env(sub);
         var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
+        Arm(sub, order);
 
         await env.Handler.HandleAsync(Payload(order, "DECLINED"), CancellationToken.None);
 
@@ -89,6 +90,13 @@ public sealed class ReconcileBillingWebhookProviderAgnosticTests
     private static ReconcileBillingWebhookCommand Payload(
         BillingOrderReference order, string status, string? token = null, string? last = null, string? brand = null)
         => new(string.Join('|', order.ToOrderId(), status, token ?? "", last ?? "", brand ?? ""), "sig");
+
+    // The scheduler arms the charge before it posts it, so a real result always finds its order pending.
+    private static void Arm(Subscription sub, BillingOrderReference order)
+    {
+        sub.AttachPaymentMethod(BillingPaymentMethodId.New(), sub.StartedAt);
+        sub.BeginCharge(order.ToOrderId(), order.Purpose, sub.StartedAt);
+    }
 
     private static Subscription TrialingSubscription()
         => Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, DateTimeOffset.UtcNow, TimeSpan.FromDays(14));

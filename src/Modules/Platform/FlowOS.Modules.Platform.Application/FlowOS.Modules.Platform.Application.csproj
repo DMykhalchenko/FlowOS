@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FlowOS.Modules.Platform.Domain\FlowOS.Modules.Platform.Domain.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <ProjectReference Include="..\..\..\BuildingBlocks\FlowOS.BuildingBlocks.Application\FlowOS.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\FlowOS.BuildingBlocks.Domain\FlowOS.BuildingBlocks.Domain.csproj" />
   </ItemGroup>

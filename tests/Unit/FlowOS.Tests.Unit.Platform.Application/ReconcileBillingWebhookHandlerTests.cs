@@ -105,6 +105,78 @@ public sealed class ReconcileBillingWebhookHandlerTests
         Assert.False(env.Callbacks.IsRecorded(order.ToOrderId(), "success")); // never deduped — throw precedes RecordAsync
     }
 
+    // --- #12369: money the provider confirms is applied, or recorded ---
+
+    // A second paid checkout on a row the first one already made Active buys its own period after the first.
+    [Fact]
+    public async Task CaptureSuccess_OnAnActiveSubscription_GrantsThePaidPeriodAfterTheCurrentOne()
+    {
+        var periodEnd = new DateTimeOffset(2099, 6, 1, 9, 0, 0, TimeSpan.Zero);
+        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, periodEnd.AddMonths(-2), TimeSpan.FromDays(14));
+        sub.Activate(periodEnd.AddMonths(-1), periodEnd);
+        var env = Env(sub);
+        var order = BillingOrderReference.New(BillingChargePurpose.Capture, Subject, BillingPeriod.Month);
+
+        await env.Handler.HandleAsync(Command(order, "success", token: "card_tok_2"), CancellationToken.None);
+
+        Assert.Equal(periodEnd.AddMonths(1), sub.CurrentPeriodEndsAt);
+    }
+
+    [Fact]
+    public async Task ExtensionSuccess_AfterTheTrialWasSwept_ActivatesThePaidPeriod()
+    {
+        var sub = TrialingSubscription();
+        sub.ExpireTrial(sub.TrialEndsAt!.Value);
+        var env = Env(sub);
+        var order = BillingOrderReference.New(BillingChargePurpose.Extension, Subject, BillingPeriod.Year);
+
+        await env.Handler.HandleAsync(Command(order, "success", token: "card_tok_3"), CancellationToken.None);
+
+        Assert.Equal(SubscriptionStatus.Active, sub.Status);
+        Assert.Equal(BillingPeriod.Year, sub.Period);
+    }
+
+    [Theory]
+    [InlineData(BillingChargePurpose.Capture)]
+    [InlineData(BillingChargePurpose.Extension)]
+    [InlineData(BillingChargePurpose.Renewal)]
+    [InlineData(BillingChargePurpose.Conversion)]
+    public async Task ASuccessThatCannotBeApplied_IsRecordedOnTheSubscription(BillingChargePurpose purpose)
+    {
+        var sub = ActiveSubscription();
+        sub.Cancel(KnownPeriodEnd.AddDays(-1));
+        var env = Env(sub);
+        var order = BillingOrderReference.New(purpose, Subject, BillingPeriod.Month);
+
+        await env.Handler.HandleAsync(Command(order, "success", token: "card_tok_4"), CancellationToken.None);
+
+        Assert.Equal(SubscriptionStatus.Cancelled, sub.Status);
+        var recorded = Assert.Single(sub.DomainEvents.OfType<SubscriptionPaymentUnapplied>());
+        Assert.Equal(order.ToOrderId(), recorded.OrderId);
+        Assert.Equal(purpose, recorded.Purpose);
+    }
+
+    // The word of an older order says nothing about the charge now in flight.
+    [Theory]
+    [InlineData(BillingChargePurpose.Renewal)]
+    [InlineData(BillingChargePurpose.Conversion)]
+    public async Task AFailureOfAnotherOrder_LeavesTheChargeInFlightAlone(BillingChargePurpose purpose)
+    {
+        var sub = purpose == BillingChargePurpose.Renewal ? ActiveSubscription() : TrialingSubscription();
+        var status = sub.Status;
+        sub.AttachPaymentMethod(BillingPaymentMethodId.New(), KnownPeriodEnd.AddDays(-2));
+        var pending = BillingOrderReference.New(purpose, Subject, BillingPeriod.Month).ToOrderId();
+        sub.BeginCharge(pending, purpose, KnownPeriodEnd.AddDays(-1));
+        var env = Env(sub);
+
+        await env.Handler.HandleAsync(
+            Command(BillingOrderReference.New(purpose, Subject, BillingPeriod.Month), "failure"), CancellationToken.None);
+
+        Assert.Equal(status, sub.Status);
+        Assert.Equal(pending, sub.PendingChargeOrderId);
+        Assert.Equal(0, sub.DunningAttempt);
+    }
+
     // --- renewal (recurring charge) ---
 
     [Fact]
@@ -159,6 +231,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
         var sub = ActiveSubscription();
         var env = Env(sub);
         var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month);
+        Arm(sub, order);
 
         await env.Handler.HandleAsync(Command(order, "failure"), CancellationToken.None);
 
@@ -187,6 +260,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
         var sub = TrialEndedSubscription();
         var env = Env(sub);
         var order = BillingOrderReference.New(BillingChargePurpose.Conversion, Subject, BillingPeriod.Month);
+        Arm(sub, order);
 
         await env.Handler.HandleAsync(Command(order, "failure"), CancellationToken.None);
 
@@ -301,6 +375,13 @@ public sealed class ReconcileBillingWebhookHandlerTests
     }
 
     // --- helpers ---
+
+    // The scheduler arms the charge before it posts it, so a real result always finds its order pending.
+    private static void Arm(Subscription sub, BillingOrderReference order)
+    {
+        sub.AttachPaymentMethod(BillingPaymentMethodId.New(), sub.StartedAt);
+        sub.BeginCharge(order.ToOrderId(), order.Purpose, sub.StartedAt);
+    }
 
     private static Subscription TrialingSubscription()
         => Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, DateTimeOffset.UtcNow, TimeSpan.FromDays(14));
