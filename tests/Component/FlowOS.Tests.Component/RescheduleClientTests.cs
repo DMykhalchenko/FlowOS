@@ -282,10 +282,12 @@ public sealed class RescheduleClientTests
         Assert.Equal(15_000, Assert.Single(payments.Orders.Store).AmountDueKopecks);
     }
 
-    // #3447 — the mirror ruling: a paid original moved onto a CHEAPER class must not let the studio keep
-    // the difference in silence. An explicit credit line records it.
-    [Fact]
-    public async Task Reschedule_OriginalWasPaid_MovesToACheaperClass_RecordsAnExplicitCreditLine()
+    // #12298 / D52-X69 item 4 — a paid booking moved by its own person, in time, onto a CHEAPER class: the difference goes back the way it was paid.
+    // After the free-cancellation deadline the move keeps the credit line of #3447 (open question for the owner on #12298).
+    [Theory]
+    [InlineData(48, true)]
+    [InlineData(1, false)]
+    public async Task Reschedule_OriginalWasPaid_MovesToACheaperClass_ReturnsTheDifferenceOnlyInTime(int hoursToClass, bool returned)
     {
         var tenantId = TenantId.New();
         var actor = new PlatformActorId(Guid.NewGuid());
@@ -293,7 +295,8 @@ public sealed class RescheduleClientTests
         var newSlot = ScheduleSlotId.New();
         var originalBookingId = BookingId.New();
 
-        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot, priceKopecks: 4_000));
+        var slots = new FakeSlots(
+            SeedSlot(tenantId, originalSlot, startsIn: TimeSpan.FromHours(hoursToClass)), SeedSlot(tenantId, newSlot, priceKopecks: 4_000));
         var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot));
         var payments = new FakePayments();
         payments.Seed(tenantId, BookingPaymentOrderId.For(originalBookingId.Value), PaymentStatus.Completed, amountKopecks: 10_000);
@@ -307,12 +310,12 @@ public sealed class RescheduleClientTests
         var order = Assert.Single(payments.Orders.Store);
         Assert.Equal(4_000, order.AmountDueKopecks);
 
-        var credit = Assert.Single(payments.Added);
-        Assert.Equal(SettlementKind.CreditOwed, credit.Kind);
-        Assert.Equal(6_000, credit.AmountKopecks);
+        var charge = payments.Seeded(tenantId, BookingPaymentOrderId.For(originalBookingId.Value));
+        Assert.Equal(returned ? PaymentStatus.RefundOwed : PaymentStatus.Completed, charge.Status);
+        Assert.Equal(returned ? 6_000 : null, charge.RefundOwedKopecks);
+        Assert.Equal(returned ? 0 : 1, payments.Added.Count(p => p.Kind is SettlementKind.CreditOwed));
 
-        // The order still reads as settled — the credit line documents the obligation, it does not itself
-        // turn a paid order into an outstanding one.
+        // The order still reads as settled — what is owed back does not turn a paid order into an outstanding one.
         var settlements = await payments.GetByOrderAsync(order.Id, tenantId, CancellationToken.None);
         Assert.True(order.IsSettled(settlements.Select(SettlementLine.From)));
     }
@@ -1027,6 +1030,8 @@ public sealed class RescheduleClientTests
             => Task.FromResult<IReadOnlyList<Payment>>([]);
         public List<Payment> Added { get; } = [];
         public FakeOrders Orders { get; } = new();
+
+        public Payment Seeded(TenantId tenantId, string orderId) => _byOrderId[(tenantId, orderId)];
 
         public void Seed(TenantId tenantId, string orderId, PaymentStatus status, long amountKopecks)
         {
