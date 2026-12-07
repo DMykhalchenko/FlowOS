@@ -580,6 +580,7 @@ a.ev-hero-studio:focus-visible,
 }
 
 .ev-step-hint { font-size: 12px; color: var(--sumi-3); margin: 0 0 8px; }
+.ev-step-late { font-size: 13px; line-height: 1.4; font-weight: 600; color: var(--ouchre-ink); margin: -4px 0 12px; }
 
 /* #6705 — the pay step's one line: larger and centred. */
 .ev-pay-line { font-size: 16px; line-height: 1.4; color: var(--sumi-2); text-align: center; margin: var(--space-2) 0; }

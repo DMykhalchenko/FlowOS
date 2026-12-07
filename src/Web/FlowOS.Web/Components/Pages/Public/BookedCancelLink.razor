@@ -53,7 +53,8 @@
             return;
 
         var freeUntil = detail.StartUtc - detail.CancellationWindow;
-        if (now >= freeUntil)
+        // D52-X70 (#12332): a signed-in person's booking moved after the deadline returns nothing, however early.
+        if (now >= freeUntil || await IsMovedLateAsync())
         {
             _label = Localizer["Detail.CancelBookingNoRefund"].Value;
             return;
@@ -63,6 +64,21 @@
         var sameDay = local.Date == StudioTime.ToDisplay(now).Date;
         var when = local.ToString(sameDay ? "HH:mm" : "d MMM, HH:mm", System.Globalization.CultureInfo.CurrentUICulture);
         _label = Localizer["Booking.CancelFreeUntil", when].Value;
+    }
+
+    private async Task<bool> IsMovedLateAsync() =>
+        Token is null && await ActorAsync() is { } actor
+        && await EventDetail.IsMyBookingMovedLateAsync(SlotId, actor, CancellationToken.None);
+
+    private async Task<PlatformActorId?> ActorAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return null;
+
+        var auth = await AuthenticationStateTask;
+        var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
+            ?? auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return Guid.TryParse(actorRaw, out var actorGuid) ? new PlatformActorId(actorGuid) : null;
     }
 
     private async Task CancelAsync()
@@ -115,13 +131,10 @@
 
     private async Task<(CancelOutcome? Outcome, DomainRejection? Rejection, long? PaidKopecks)> CancelAsActorAsync()
     {
-        var auth = await AuthenticationStateTask!;
-        var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
-            ?? auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (actorRaw is null || !Guid.TryParse(actorRaw, out var actorGuid))
+        if (await ActorAsync() is not { } actor)
             return (null, null, null);
 
-        var bookingId = await EventDetail.GetMyBookingIdAsync(SlotId, new PlatformActorId(actorGuid), CancellationToken.None);
+        var bookingId = await EventDetail.GetMyBookingIdAsync(SlotId, actor, CancellationToken.None);
         if (bookingId is not { } booking)
             return (null, null, null);
 

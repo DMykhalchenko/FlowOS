@@ -855,21 +855,17 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             return;
         }
 
-        var withoutRefund = false;
-        var cancellationDeadline = classStartUtc - cancellationWindow;
-        if (nowUtc > cancellationDeadline)
+        var pastDeadline = nowUtc > classStartUtc - cancellationWindow;
+        if (pastDeadline && !allowAfterWindowWithoutRefund)
         {
-            if (!allowAfterWindowWithoutRefund)
-            {
-                throw new InvalidOperationException("booking.cancellation_window_expired");
-            }
+            throw new InvalidOperationException("booking.cancellation_window_expired");
+        }
 
-            if (nowUtc >= classStartUtc)
-            {
-                throw new InvalidOperationException("booking.class_already_started");
-            }
-
-            withoutRefund = true;
+        // D52-X70 (#12332): the participant's own cancel of a booking they moved after the deadline keeps the payment however early it is.
+        var withoutRefund = allowAfterWindowWithoutRefund && (pastDeadline || MovedAfterCancellationDeadline);
+        if (withoutRefund && nowUtc >= classStartUtc)
+        {
+            throw new InvalidOperationException("booking.class_already_started");
         }
 
         Status = BookingStatus.Cancelled;

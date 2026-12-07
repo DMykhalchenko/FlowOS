@@ -10339,4 +10339,19 @@
   <data name="EventStudent.PayOnSite" xml:space="preserve">
     <value>оплата на місці</value>
   </data>
+  <data name="Detail.RescheduleAfterDeadline" xml:space="preserve">
+    <value>Після терміну скасування — гроші за це заняття не повертаються, і після перенесення теж</value>
+  </data>
+  <data name="Detail.Booked.CancelMovedLate" xml:space="preserve">
+    <value>Без повернення: запис перенесено після терміну</value>
+  </data>
+  <data name="Detail.Booked.CancelMovedLateSub" xml:space="preserve">
+    <value>місце піде першому в черзі</value>
+  </data>
+  <data name="Detail.CancelBookingMovedLateConsequence" xml:space="preserve">
+    <value>Запис перенесено після терміну — оплата не повернеться. Місце звільниться для черги.</value>
+  </data>
+  <data name="Detail.CancelBookingMovedLatePlanConsequence" xml:space="preserve">
+    <value>Запис перенесено після терміну — заняття спишеться з абонемента. Місце звільниться для черги.</value>
+  </data>
 </root>

@@ -10336,4 +10336,19 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="EventStudent.PayOnSite" xml:space="preserve">
     <value>pay on the spot</value>
   </data>
+  <data name="Detail.RescheduleAfterDeadline" xml:space="preserve">
+    <value>After the cancellation deadline the money for this class is not returned, after a move too</value>
+  </data>
+  <data name="Detail.Booked.CancelMovedLate" xml:space="preserve">
+    <value>No refund: the booking was moved after the deadline</value>
+  </data>
+  <data name="Detail.Booked.CancelMovedLateSub" xml:space="preserve">
+    <value>the seat goes to the first in the queue</value>
+  </data>
+  <data name="Detail.CancelBookingMovedLateConsequence" xml:space="preserve">
+    <value>The booking was moved after the deadline, so the payment is not returned. Your place goes to the queue.</value>
+  </data>
+  <data name="Detail.CancelBookingMovedLatePlanConsequence" xml:space="preserve">
+    <value>The booking was moved after the deadline, so the class is taken from your membership. Your place goes to the queue.</value>
+  </data>
 </root>
