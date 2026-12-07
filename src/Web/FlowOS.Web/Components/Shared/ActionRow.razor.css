@@ -29,6 +29,7 @@
 .ar--one .ar-label {
     max-width: none;
     overflow: visible;
+    white-space: nowrap;
 }
 
 .ar-key {
@@ -76,7 +77,9 @@
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+    /* D52-X71 (#12339, boards BookedSheetLate, BookedSheetMovedLate): in a row of three keys a long label stands on two lines, never cut. */
+    white-space: normal;
+    text-align: center;
     color: var(--sumi-2);
 }
 

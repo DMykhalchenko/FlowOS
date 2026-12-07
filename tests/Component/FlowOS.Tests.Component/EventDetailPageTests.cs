@@ -8290,6 +8290,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var expectedKeyLabel = hoursFromNow is > 0 and < 24 ? "Cancel without a refund" : "Cancel booking";
         cut.WaitForAssertion(() => Assert.Equal(
             expectKey, dock.AllKeys().Any(k => k.Label == expectedKeyLabel)));
+        // D52-X71 (#12339): only the no-refund key carries its own two-line text.
+        Assert.Equal(
+            expectKey && expectedKeyLabel == "Cancel without a refund",
+            dock.AllKeys().Any(k => k.VisibleLabel == "Cancel without\u00a0a\u00a0refund"));
 
         // #8251 — the board draws a booked student's dock without «Назад»; it stays only where nothing else is offered (a class that has happened), so the dock is never empty.
         // #8251 — «Перенести» is a row of the body now, so a class ahead with the window closed has nothing on the dock but «Назад».
