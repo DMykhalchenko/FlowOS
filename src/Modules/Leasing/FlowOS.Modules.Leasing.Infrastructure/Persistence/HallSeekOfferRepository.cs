@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.HallSeeks;
@@ -34,6 +35,17 @@ public sealed class HallSeekOfferRepository : IHallSeekOfferRepository
                 .ThenBy(o => o.Id)
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
+
+    public Task<HallSeekOffer?> FindForTeacherAsync(PlatformActorId teacher, HallSeekOfferId id, CancellationToken cancellationToken)
+        => _db.HallSeekOffers.FirstOrDefaultAsync(o => o.Id == id && o.TeacherActorId == teacher, cancellationToken);
+
+    public async Task<IReadOnlyList<HallSeekOffer>> ListLiveForRequestAsync(HallSeekRequestId requestId, CancellationToken cancellationToken)
+        => await _db.HallSeekOffers
+            .Where(o => o.RequestId == requestId && o.Status == HallSeekOfferStatus.Offered)
+            .OrderBy(o => o.OfferedAtUtc)
+            .ThenBy(o => o.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
     public async Task AddAsync(HallSeekOffer offer, CancellationToken cancellationToken)
         => await _db.HallSeekOffers.AddAsync(offer, cancellationToken).ConfigureAwait(false);

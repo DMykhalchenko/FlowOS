@@ -234,7 +234,26 @@ public sealed class SpaceHallSeekClient : ISpaceHallSeekClient
         return later > first ? [first, later] : [first];
     }
 
+    // The last date of a weekly offer (owner ruling 7 Dec): the end of the month the series begins in, but when fewer than three dates of the asked days remain
+    // until it, the end of the next month — a series of one or two classes is not a series.
+    public static DateOnly SeriesEnd(HallSeekDays days, DateOnly first)
+    {
+        var monthEnd = new DateOnly(first.Year, first.Month, DateTime.DaysInMonth(first.Year, first.Month));
+        var dates = 0;
+        for (var date = first; date <= monthEnd; date = date.AddDays(1))
+            if ((days & Days[((int)date.DayOfWeek + 6) % 7].Day) != 0)
+                dates++;
+
+        if (dates >= MinimumSeriesDates)
+            return monthEnd;
+
+        var next = monthEnd.AddDays(1);
+        return new DateOnly(next.Year, next.Month, DateTime.DaysInMonth(next.Year, next.Month));
+    }
+
     // The first date after today that falls on one of the asked days: a rental cannot begin on a day that has started.
+    private const int MinimumSeriesDates = 3;
+
     internal static DateOnly FirstDateOf(HallSeekDays days, DateOnly today)
     {
         for (var date = today.AddDays(1); ; date = date.AddDays(1))

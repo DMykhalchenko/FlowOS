@@ -84,4 +84,37 @@ public sealed class HallSeekOfferTests
     [Fact]
     public void ANegativeQuote_IsRefused() =>
         Refused("hall_seek_offer.price_invalid", () => Offer(quote: -1));
+
+    // The teacher's answer is final: only an offer still Offered can be booked, declined or closed.
+    [Theory]
+    [InlineData(HallSeekOfferStatus.Booked)]
+    [InlineData(HallSeekOfferStatus.Declined)]
+    [InlineData(HallSeekOfferStatus.Closed)]
+    public void AnAnsweredOffer_TakesNoSecondAnswer(HallSeekOfferStatus first)
+    {
+        var offer = Offer();
+        Answer(offer, first);
+
+        Assert.Equal(first, offer.Status);
+        Refused("hall_seek_offer.not_offered", offer.Book);
+        Refused("hall_seek_offer.not_offered", offer.Decline);
+        Refused("hall_seek_offer.not_offered", offer.Close);
+        Assert.Equal(first, offer.Status);
+    }
+
+    private static void Answer(HallSeekOffer offer, HallSeekOfferStatus status)
+    {
+        switch (status)
+        {
+            case HallSeekOfferStatus.Booked:
+                offer.Book();
+                break;
+            case HallSeekOfferStatus.Declined:
+                offer.Decline();
+                break;
+            default:
+                offer.Close();
+                break;
+        }
+    }
 }

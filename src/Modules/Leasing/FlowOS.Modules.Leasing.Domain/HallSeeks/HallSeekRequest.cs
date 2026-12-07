@@ -163,6 +163,15 @@ public sealed class HallSeekRequest : IPlatformOwned, IHasDomainEvents
         _domainEvents.Add(new HallSeekRequestWithdrawn(Id, TeacherActorId, now));
     }
 
+    // The teacher booked an offer made to it: the request is answered, and the teacher's one open request is free again.
+    public void Book(DateTimeOffset now)
+    {
+        if (!IsOpenAt(now))
+            throw new InvalidOperationException("hall_seek.not_open");
+
+        Resolve(HallSeekStatus.Booked, now);
+    }
+
     // Only a request past its ExpiresAtUtc can expire: a sweep running early must not close one a host can still answer.
     public void Expire(DateTimeOffset now)
     {
