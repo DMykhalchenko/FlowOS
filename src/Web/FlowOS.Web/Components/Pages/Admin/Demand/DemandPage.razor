@@ -19,6 +19,7 @@
 @inject IReleaseFlagGate ReleaseGate
 @inject ShellNotices Notices
 @inject ILogger<DemandPage> Logger
+@inject FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader Taxonomy
 
 <PageTitle>@Localizer["Demand.PageTitle"] — FlowOS</PageTitle>
 
@@ -74,7 +75,7 @@
 
 @if (_seekFor is { } seeking && _actor is { } seekActor && _space is { } seekSpace)
 {
-    <SeekTeacherSheet Discipline="@seeking.Title" DisciplineLabel="@seeking.Title" Actor="seekActor" Space="seekSpace" People="seeking.People"
+    <SeekTeacherSheet Discipline="@seeking.Title" DisciplineLabel="@seeking.Label" Actor="seekActor" Space="seekSpace" People="seeking.People"
                       OnClose="CloseSeek" OnPublished="SeekPublishedAsync" />
 }
 
@@ -123,7 +124,8 @@
         try
         {
             var demand = await DemandClient.GetAsync(actor.Value, new TenantId(space), StudioTime.Id, CancellationToken.None);
-            _groups = DemandGroup.From(demand);
+            var taxonomy = Taxonomy.GetAll();
+            _groups = DemandGroup.From(demand, key => FlowOS.Web.Localization.DisciplineDisplayName.Resolve(key, taxonomy));
             _selectedId = _groups.FirstOrDefault()?.Id;
             await LoadSeekAsync();
         }
@@ -208,7 +210,7 @@
                     <li class="dem-row" aria-current="@(id == _selectedId ? "true" : null)">
                         <button type="button" class="dem-main" name="demand-choose" data-testid="demand-row" @onclick="() => Choose(id)">
                             <span class="dem-body">
-                                <span class="dem-name">@group.Title</span>
+                                <span class="dem-name">@group.Label</span>
                                 <span class="dem-caption">@(group.Sub ?? Localizer["Demand.InterestSub"].Value)</span>
                             </span>
                             <span class="dem-count@(kind == DemandGroupKind.Discipline ? " dem-count--interest" : null)">@PeopleText(group.People)</span>

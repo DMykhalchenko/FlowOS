@@ -54,6 +54,7 @@ authenticator. The split line is the owner's own: **authenticators, password, se
 - **Row order is deliberate hierarchy, not append-at-the-end.** Name (primary identity) first, then the
   student-only social link (#4789, already sat here before city arrived), then city last — the field
   the owner's #5602 report was actually about, and the most recently added, closes the row.
+- **City (#12375)** — a city the catalogue (`cities.json`) knows is stored under its catalogue name; any other text is stored as typed.
 - **City (#5602)** — a [`PlaceSuggestField`](../PlaceSuggestField/spec.md) (locality-only Places/Photon
   suggestion entry, #3886's shared mechanism), same instant-apply row law as every other row here:
   `ValueChanged` fires on commit or a suggestion pick and writes immediately, no dock. Moved here from

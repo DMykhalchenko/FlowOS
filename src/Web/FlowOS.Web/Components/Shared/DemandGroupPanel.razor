@@ -5,11 +5,11 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject NavigationManager Navigation
 
-<aside class="dgp-panel" aria-label="@Group.Title">
+<aside class="dgp-panel" aria-label="@Group.Label">
     <button type="button" class="dgp-close" aria-label="@Shared["Common.Close"]" name="demand-close" @onclick="OnClose"><FlowIcon Name="close" Size="20" Decorative="true" /></button>
     <div class="dgp-body">
         <div class="dgp-kicker">@Admin[IsRequest ? "Demand.PanelRequestKicker" : "Demand.PanelInterestKicker"]</div>
-        <h2 class="dgp-title">@Group.Title</h2>
+        <h2 class="dgp-title">@Group.Label</h2>
         <p class="dgp-lead">@string.Format(Admin[IsRequest ? "Demand.PanelRequestLead" : "Demand.PanelInterestLead"].Value, People)</p>
 
         <div class="dgp-facts">
@@ -20,7 +20,7 @@
             }
             else
             {
-                <div class="dgp-fact"><span class="dgp-k">@Admin["Demand.FactDiscipline"]</span><span class="dgp-v">@Group.Title</span></div>
+                <div class="dgp-fact"><span class="dgp-k">@Admin["Demand.FactDiscipline"]</span><span class="dgp-v">@Group.Label</span></div>
             }
             <div class="dgp-fact"><span class="dgp-k">@Admin["Demand.FactHowMany"]</span><span class="dgp-v">@People<span class="dgp-s">@Admin["Demand.FactNoNames"]</span></span></div>
         </div>
