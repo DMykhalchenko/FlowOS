@@ -130,4 +130,40 @@ public sealed class OrderRepointPersistenceTests(SharedPostgresContainer postgre
             Assert.False(view.HasAttemptUnderThisRef);
         }
     }
+
+    // #12311 — the confirmation drained first and the new booking got an order of its own. After the repoint the old order answers for the new booking and the second is voided.
+    [Fact]
+    public async Task ASecondOrderProvisionedBeforeTheRepoint_IsVoided_AndTheOldOrderAnswersForTheNewBooking()
+    {
+        await using (var ctx = new PaymentsDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var tenant = TenantId.New();
+        var client = PaymentClientId.ForCrmClient(Guid.NewGuid());
+        const string from = "booking-55555555-5555-5555-5555-555555555555";
+        const string to = "booking-66666666-6666-6666-6666-666666666666";
+        var createdAt = new DateTimeOffset(2026, 12, 7, 9, 0, 0, TimeSpan.Zero);
+        var old = Order.Create(tenant, ConnectionOwner.Studio(tenant), client, from, 35000, "Хатха", createdAt);
+        var second = Order.Create(tenant, ConnectionOwner.Studio(tenant), client, to, 35000, "Хатха", createdAt.AddMinutes(1));
+
+        await using (var ctx = new PaymentsDbContext(Options()))
+        {
+            ctx.Orders.Add(old);
+            ctx.Orders.Add(second);
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var ctx = new PaymentsDbContext(Options()))
+        {
+            await new RepointOrderSubjectHandler(new OrderRepository(ctx), new PaymentRepository(ctx))
+                .HandleAsync(new RepointOrderSubjectCommand(tenant, from, to, 35000, "Хатха"), CancellationToken.None);
+        }
+
+        await using var read = new PaymentsDbContext(Options());
+        var standing = await new OrderRepository(read).FindBySubjectRefAsync(tenant, to, CancellationToken.None);
+
+        Assert.Equal(old.Id, standing!.Id);
+        Assert.False(standing.IsVoided);
+        Assert.True((await read.Orders.SingleAsync(o => o.Id == second.Id)).IsVoided);
+    }
 }

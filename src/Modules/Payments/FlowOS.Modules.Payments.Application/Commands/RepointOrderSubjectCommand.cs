@@ -64,6 +64,39 @@ public sealed class RepointOrderSubjectHandler
         if (order is null)
             return [];
 
+        // #12311 — the new booking's confirmation can drain before this runs and provision an order of its own. The lock is the one that
+        // provisioning takes (OrderProvisioner.EnsureAsync), so one of the two is first: either it then finds this order, or this finds its.
+        try
+        {
+            await _orders.LockSubjectAsync(command.TenantId, command.ToSubjectRef, cancellationToken).ConfigureAwait(false);
+            return await RepointAsync(order, command, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await _orders.AbandonUnitOfWorkAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private const string MovedBookingVoidReason = "booking.moved";
+
+    // An order standing for the new booking alone, holding no money, is the same debt twice: it is voided (the merge step does the same with a duplicate's).
+    // One that already holds money is left as it is - voiding it would lose the record of that money.
+    private async Task VoidSecondOrderAsync(Order order, RepointOrderSubjectCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var second = await _orders.FindBySubjectRefAsync(command.TenantId, command.ToSubjectRef, cancellationToken).ConfigureAwait(false);
+        if (second is null || second.Id == order.Id)
+            return;
+
+        var rows = await _payments.GetByOrderAsync(second.Id, command.TenantId, cancellationToken).ConfigureAwait(false);
+        if (rows.Any(p => p.Status is PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed))
+            return;
+
+        second.Void(rows.Select(SettlementLine.From), MovedBookingVoidReason, now);
+    }
+
+    private async Task<IReadOnlyList<TransferDifferenceOwed>> RepointAsync(Order order, RepointOrderSubjectCommand command, CancellationToken cancellationToken)
+    {
         var settlements = await _payments
             .GetByOrderAsync(order.Id, command.TenantId, cancellationToken)
             .ConfigureAwait(false);
@@ -75,6 +108,7 @@ public sealed class RepointOrderSubjectHandler
             ? Math.Max(0, order.AmountDueKopecks + command.NewAmountDueKopecks - priorList)
             : command.NewAmountDueKopecks;
         var owed = new List<TransferDifferenceOwed>();
+        await VoidSecondOrderAsync(order, command, now, cancellationToken).ConfigureAwait(false);
         var result = order.RepointSubject(command.ToSubjectRef, newAmountDue, command.NewDescription, now);
 
         // A cheaper class: whatever the studio is holding beyond the NEW price is money it now owes back, and it must be recorded rather than absorbed.
