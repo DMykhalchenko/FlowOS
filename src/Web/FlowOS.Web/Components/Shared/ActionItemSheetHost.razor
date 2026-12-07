@@ -57,6 +57,10 @@
             @* D52-X63c (#12156, board SpaceSeekTeacherSheet) — a space looks for a teacher: «Відгукнутися» or «Не цікаво». The request is the item's subject. *@
             <TeacherSeekSheet Actor="Actor" RequestId="row.Item.SubjectId" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />
             break;
+        case ActionItemSheetKind.HallSeekOffer when Pane == ActionItemSheetPane.Sheet:
+            @* D52-X63b (#12320, board HallOfferSheet) — a host's hall for the person's request: «Забронювати» or «Відхилити». The offer is the item's subject. *@
+            <HallOfferSheet Actor="Actor" OfferId="row.Item.SubjectId" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />
+            break;
         case ActionItemSheetKind.HallRentalRequest when Pane == ActionItemSheetPane.Sheet && row.Item.TenantId is { } landlord:
             @* #11641 (board RentRequest) — a teacher's request for a hall of the space: «Підтвердити». The studio is the item's own tenant. *@
             <HallRentalRequestSheet StudioTenantId="landlord" RequestId="row.Item.SubjectId" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />

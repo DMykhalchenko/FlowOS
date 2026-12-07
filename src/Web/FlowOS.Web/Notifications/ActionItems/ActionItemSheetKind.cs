@@ -65,6 +65,9 @@ public enum ActionItemSheetKind
 
     /// <summary>«Простір Дихання шукає» (D52-X63c, #12156, board SpaceSeekTeacherSheet): a space looks for a teacher of the person's discipline in their city — «Відгукнутися» or «Не цікаво».</summary>
     TeacherSeekRequest,
+
+    /// <summary>«Світлий зал · пропозиція» (D52-X63b, #12320, board HallOfferSheet): a host offered the person a hall for their request — «Забронювати» or «Відхилити».</summary>
+    HallSeekOffer,
 }
 
 // Which half of a page a host instance stands in: over the page, or as the detail of its master-detail.
@@ -92,6 +95,7 @@ public static class ActionItemSheets
         { Item: { Type: ActionItemType.ContactOffer, SubjectKind: ActionItemSubjectKind.StudentProfile } } => ActionItemSheetKind.ContactOffer,
         { Item: { Type: ActionItemType.SessionRequest, SubjectKind: ActionItemSubjectKind.SessionInterestRequest } } => ActionItemSheetKind.SessionRequest,
         { Item: { Type: ActionItemType.TeacherSeekRequest, SubjectKind: ActionItemSubjectKind.TeacherSeekRequest } } => ActionItemSheetKind.TeacherSeekRequest,
+        { Item: { Type: ActionItemType.HallSeekOffer, SubjectKind: ActionItemSubjectKind.HallSeekOffer } } => ActionItemSheetKind.HallSeekOffer,
         { Item: { Type: ActionItemType.SpaceAccessInvitation, TenantId: not null } } => ActionItemSheetKind.SpaceInvitation,
         { RequestId: not null, Item: { Type: ActionItemType.SubstitutionRequest, TenantId: not null } } => ActionItemSheetKind.SubstitutionRequest,
         { SlotId: not null, Item: { Type: ActionItemType.LeaderNeeded, TenantId: not null } } => ActionItemSheetKind.LeaderNeeded,

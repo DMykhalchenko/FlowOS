@@ -54,6 +54,14 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
                 && s.ChargeInitiatedAt == null)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<Subscription>> FindCardedEndingBetweenAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => await Aggregates
+            .Where(s => s.PaymentMethodId != null
+                && ((s.Status == SubscriptionStatus.Active && s.CurrentPeriodEndsAt > from && s.CurrentPeriodEndsAt <= to)
+                    || (s.Status == SubscriptionStatus.Trialing && s.TrialEndsAt > from && s.TrialEndsAt <= to)))
+            .OrderBy(s => s.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public async Task<IReadOnlyList<Subscription>> FindDueForCancellationAsync(DateTimeOffset now, CancellationToken cancellationToken)
         => await Aggregates
             .Where(s => s.CancelRequested

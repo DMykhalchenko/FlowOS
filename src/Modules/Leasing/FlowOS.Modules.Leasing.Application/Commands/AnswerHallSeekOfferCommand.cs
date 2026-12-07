@@ -88,9 +88,16 @@ public sealed class BookHallSeekOfferHandler
                 var rental = HallRentalRequest.Request(
                     offer.TenantId, command.TeacherActorId, offer.HallId, start, end, terms.FreeCancelHours, now, zone, terms.MinimumMinutes);
                 await _requests.AddAsync(rental, cancellationToken).ConfigureAwait(false);
-                await HallRentalConfirmation
-                    .ConfirmAsync(rental, _requests, _terms, _leases, _availability, _directory, _quota, now, zone, cancellationToken)
-                    .ConfigureAwait(false);
+                try
+                {
+                    await HallRentalConfirmation
+                        .ConfirmAsync(rental, _requests, _terms, _leases, _availability, _directory, _quota, now, zone, cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                catch (InvalidOperationException ex) when (ex.Message is DomainErrorCodes.HallRental.WindowTaken or "schedule.hall_unavailable")
+                {
+                    throw new HallSeekWindowTakenException(date);
+                }
             }
 
             offer.Book(now);

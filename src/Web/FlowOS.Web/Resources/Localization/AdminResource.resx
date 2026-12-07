@@ -11870,4 +11870,43 @@
   <data name="HallSeek.Offer.Failed" xml:space="preserve">
     <value>The offer was not sent. Try again.</value>
   </data>
+  <data name="HallOffer.Label" xml:space="preserve">
+    <value>A hall for your request</value>
+  </data>
+  <data name="HallOffer.Gone" xml:space="preserve">
+    <value>This offer is no longer open.</value>
+  </data>
+  <data name="HallOffer.Failed" xml:space="preserve">
+    <value>Could not save your answer. Try again.</value>
+  </data>
+  <data name="HallOffer.Lead" xml:space="preserve">
+    <value>{0} · {1} · offers it for your request</value>
+  </data>
+  <data name="HallOffer.When" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="HallOffer.Seats" xml:space="preserve">
+    <value>Places</value>
+  </data>
+  <data name="HallOffer.Price" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="HallOffer.PriceValue" xml:space="preserve">
+    <value>{0} ₴ for {1}</value>
+  </data>
+  <data name="HallOffer.Note" xml:space="preserve">
+    <value>The space offered exactly this window, so the rental will be confirmed at once.</value>
+  </data>
+  <data name="HallOffer.Book" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="HallOffer.Decline" xml:space="preserve">
+    <value>Decline</value>
+  </data>
+  <data name="HallOffer.WindowTaken" xml:space="preserve">
+    <value>The window on {0} is already taken.</value>
+  </data>
+  <data name="HallOffer.Conditions" xml:space="preserve">
+    <value>Conditions</value>
+  </data>
 </root>

@@ -63,6 +63,7 @@ LinkFeedbackSubmissionIssueHandler	platform-scope
 ListOperatorAuditEntriesHandler	platform-scope
 ListStuckOutboxMessagesQueryHandler	platform-scope
 ListSubscriptionsQueryHandler	platform-scope
+ListCardlessProEndsHandler	platform-scope
 MarkFeedbackSubmitterNotifiedHandler	platform-scope
 MarkPrivacyRequestAlertedHandler	platform-scope
 MarkPrivacyRequestEscalatedHandler	platform-scope

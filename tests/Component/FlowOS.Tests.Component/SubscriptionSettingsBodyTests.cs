@@ -239,6 +239,49 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         Assert.EndsWith("/admin/settings/billing/plans", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
+    // #12093 (board TariffNoCard): the card can no longer be charged. The page says until when Pro works, that there is no card, and what to
+    // do; the key is still «Extend Pro», which is how a card is added.
+    [Fact]
+    public async Task AProWhoseCardIsGone_SaysUntilWhenItWorks_AndHowToKeepIt()
+    {
+        var periodEnd = new DateTimeOffset(2099, 1, 14, 12, 0, 0, TimeSpan.Zero);
+        _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Active, null, periodEnd, null, null, null, false, true, CanExtend: true, EndsForLackOfCardAt: periodEnd);
+
+        var cut = RenderBody(new TenantId(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() => Assert.Equal("Pro works until 14 January.", cut.Find(".sub-status-meta").TextContent.Trim()));
+        Assert.Equal("No card added", cut.Find("[data-testid=card-missing]").TextContent.Trim());
+        Assert.Equal(
+            "Extend Pro to add a card. Without one Pro stops on 14 January. The new period starts the same day.",
+            cut.Find("[data-testid=card-missing-note]").TextContent.Trim());
+        Assert.Empty(cut.FindAll("[data-testid=extend-note]"));
+        Assert.Single(cut.FindAll("[data-unlimited=online-payments]"));
+        Assert.Single(cut.FindAll(".sub-cancel-link"));
+
+        var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
+        Assert.Equal("Extend Pro", Assert.Single(dock.Current!.Keys!).Label);
+        await cut.InvokeAsync(() => Task.CompletedTask);
+    }
+
+    // #12093 — a trial whose card is gone says the same and offers the same key: the text asks to extend, so the key must not say «buy».
+    [Fact]
+    public void ATrialWhoseCardIsGone_AlsoOffersTheExtendKey()
+    {
+        var trialEnd = new DateTimeOffset(2099, 1, 14, 12, 0, 0, TimeSpan.Zero);
+        _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Trialing, trialEnd, null, null, null, null, false, true,
+            CanBuyDuringTrial: true, CanExtend: true, EndsForLackOfCardAt: trialEnd);
+
+        var cut = RenderBody(new TenantId(Guid.NewGuid()));
+
+        var dock = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
+        Assert.Equal("Extend Pro", Assert.Single(dock.Current!.Keys!).Label);
+        Assert.Empty(cut.FindAll("[data-testid=trial-no-card]"));
+    }
+
     // A live Pro that may not extend (PastDue, a grant free for good — the view says CanExtend false) gets no note and no key.
     [Fact]
     public void ALiveProThatMayNotExtend_HasNoNote_AndNoKey()

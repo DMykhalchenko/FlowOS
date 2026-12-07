@@ -145,6 +145,8 @@ public sealed record SubscriptionBillingView(
     // #11972 (owner, 02.12) — any live Pro that may buy a period in advance (Subscription.CanExtend): a trial, with or without a
     // card, or a paid subscription. The paid-subscription surfaces read it (boards TariffExtend, TariffExtendBuy).
     bool CanExtend = false,
+    // #12093 — the day Pro ends because the card on record can no longer be charged; null when it will not.
+    DateTimeOffset? EndsForLackOfCardAt = null,
     // #7583 — the running grace of an unpaid case (Subscription.RunningGraceUntil), board TariffGrace.
     DateTimeOffset? GraceRunsUntil = null);
 
@@ -302,6 +304,7 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
                 : null,
             subscription.CanBuyDuringTrial(now),
             subscription.CanExtend(now),
+            subscription.EndsForLackOfCardAt(cardChargeable: brand is not null, now),
             GraceRunsUntil: subscription.RunningGraceUntil(now));
     }
 

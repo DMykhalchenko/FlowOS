@@ -146,4 +146,9 @@ public sealed class NotificationTaxonomyTests
     [Fact]
     public void TheTermsChangedKey_IsOneShot_SoAReplayAfterTheFirstEmailWasSentStaysADuplicate()
         => Assert.True(OneShotReminderTemplates.Contains("booking.terms_changed"));
+
+    // #12093 — the sweeper keeps no reminder state of its own and looks at the same three days every hour.
+    [Fact]
+    public void TheCardMissingReminder_IsOneShot_SoASentEmailIsNotRepeatedOnTheNextSweep()
+        => Assert.True(OneShotReminderTemplates.Contains(SubscriptionNotificationTemplateKeys.CardMissing));
 }
