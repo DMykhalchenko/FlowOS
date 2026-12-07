@@ -14,7 +14,10 @@ namespace FlowOS.Modules.Notifications.Application.Commands;
 // `ClosedBy` says whether a person did it in the product (the host ending an alarm, clearing an unpaid booking) or the world moved (D52-T1, #11005).
 public sealed record ResolveActionItemsCommand(
     ActionItemType Type, ActionItemSubjectKind SubjectKind, Guid SubjectId, DateTimeOffset Now,
-    string? RecipientRef = null, bool AsExpired = false, ActionItemClosedBy ClosedBy = ActionItemClosedBy.Event);
+    string? RecipientRef = null, bool AsExpired = false, ActionItemClosedBy ClosedBy = ActionItemClosedBy.Event,
+    // #12331 — when the event happened, for a subject that can owe more than once (a refund): an item that became visible
+    // after it is about a later obligation and stays open, however late or often the event is delivered.
+    DateTimeOffset? ArisenUpToUtc = null);
 
 public sealed class ResolveActionItemsHandler
 {
@@ -28,7 +31,8 @@ public sealed class ResolveActionItemsHandler
             .GetOpenBySubjectAsync(command.Type, command.SubjectKind, command.SubjectId, command.RecipientRef, cancellationToken)
             .ConfigureAwait(false);
 
-        var closed = open.Count(item => command.AsExpired ? item.CloseAsExpired(command.Now, command.ClosedBy) : item.Resolve(command.Now, command.ClosedBy));
+        var due = command.ArisenUpToUtc is { } upTo ? open.Where(item => item.VisibleFromUtc <= upTo) : open;
+        var closed = due.Count(item => command.AsExpired ? item.CloseAsExpired(command.Now, command.ClosedBy) : item.Resolve(command.Now, command.ClosedBy));
         if (closed > 0)
             await _items.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

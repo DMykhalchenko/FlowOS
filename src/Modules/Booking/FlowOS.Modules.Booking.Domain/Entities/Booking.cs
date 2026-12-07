@@ -855,21 +855,17 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             return;
         }
 
-        var withoutRefund = false;
-        var cancellationDeadline = classStartUtc - cancellationWindow;
-        if (nowUtc > cancellationDeadline)
+        var pastDeadline = nowUtc > classStartUtc - cancellationWindow;
+        if (pastDeadline && !allowAfterWindowWithoutRefund)
         {
-            if (!allowAfterWindowWithoutRefund)
-            {
-                throw new InvalidOperationException("booking.cancellation_window_expired");
-            }
+            throw new InvalidOperationException("booking.cancellation_window_expired");
+        }
 
-            if (nowUtc >= classStartUtc)
-            {
-                throw new InvalidOperationException("booking.class_already_started");
-            }
-
-            withoutRefund = true;
+        // D52-X70 (#12332): the participant's own cancel of a booking they moved after the deadline keeps the payment however early it is.
+        var withoutRefund = allowAfterWindowWithoutRefund && (pastDeadline || MovedAfterCancellationDeadline);
+        if (withoutRefund && nowUtc >= classStartUtc)
+        {
+            throw new InvalidOperationException("booking.class_already_started");
         }
 
         Status = BookingStatus.Cancelled;
@@ -1135,6 +1131,8 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // reports who the slot's owner is and the aggregate decides — the same split Cancel already makes for
     // the class start and the window. The deadline itself is Cancel's, unchanged: the window is the
     // owner's own setting (PractitionerProfile.CancellationWindowHours), passed in like the studio's is.
+    // D52-X70: a venue-less booking is never marked as moved late today (no move without a studio). If such a move appears, this
+    // owner's cancel must not inherit the mark's «no refund»: that rule is for the participant's own cancellation only.
     public void CancelAsSlotOwner(
         PlatformActorId actingActorId,
         PlatformActorId? slotOwnerActorId,
