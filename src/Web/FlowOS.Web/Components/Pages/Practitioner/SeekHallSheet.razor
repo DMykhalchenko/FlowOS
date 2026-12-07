@@ -1,0 +1,331 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Шукаю зал» (D52-X63b, boards FindHallSeek / SeekHallSheet, #12320 layer 2) — a teacher's request for a hall: days and from what time, how long, regular or once, where (city, district),
+   up to what price per hour, how many people, what matters. «Залишити запит» is the sheet's dock key. While a request is open the sheet shows it with «Продовжити» and «Скасувати» (no «Змінити»):
+   cancelling reopens the form with the old fields. The teacher is the session's person, passed in by the page from the claims. *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Leasing.Application.Commands
+@using FlowOS.Modules.Leasing.Domain.HallSeeks
+@using FlowOS.Web.Leasing
+@implements IDisposable
+@inject IHallSeekClient Client
+@inject ICityReference Cities
+@inject ShellDockState Dock
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<SeekHallSheet> Logger
+
+<FlowSheet Label="@Localizer["HallSeek.Title"].Value" OnClose="OnClose" CssClass="hss">
+    @if (_loading)
+    {
+        <p role="status">@Localizer["HallSeek.Loading"]</p>
+    }
+    else if (_open is { } open)
+    {
+        <div class="hss-body" data-testid="hall-seek-open">
+            <h2 class="hss-title">@Localizer["HallSeek.Open.Title"]</h2>
+            <p class="hss-lead">@string.Format(CultureInfo.CurrentCulture, Localizer["HallSeek.Open.Until"].Value, StudioTime.ToDisplay(open.ExpiresAtUtc).ToString("d MMM", CultureInfo.CurrentCulture))</p>
+            <div class="hss-fact"><span class="hss-label">@Localizer["HallSeek.Where"]</span><span class="hss-value">@PlaceText(open.Place)</span></div>
+            <div class="hss-fact"><span class="hss-label">@Localizer["HallSeek.When"]</span><span class="hss-value">@DaysText(open.When.Days)@(open.When.Time is { } t ? " · " + string.Format(CultureInfo.CurrentCulture, Localizer["HallSeek.From"].Value, t.ToString("HH:mm", CultureInfo.InvariantCulture)) : string.Empty)</span></div>
+            <div class="hss-fact"><span class="hss-label">@Localizer["HallSeek.Duration"]</span><span class="hss-value">@HoursText((int)open.Duration) · @Localizer[$"HallSeek.Arrangement.{open.Arrangement}"].Value.ToLower(CultureInfo.CurrentCulture)</span></div>
+            @if (_error is not null)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+            }
+        </div>
+        <FlowPanelActions />
+    }
+    else
+    {
+        <div class="hss-body" data-testid="hall-seek-form">
+            <h2 class="hss-title">@Localizer["HallSeek.Title"]</h2>
+            <p class="hss-lead">@Localizer["HallSeek.Lead"]</p>
+
+            <span class="hss-label" id="hss-when">@Localizer["HallSeek.When"]</span>
+            <div class="hss-chips" role="group" aria-labelledby="hss-when">
+                @foreach (var day in Week)
+                {
+                    <button type="button" class="hss-chip hss-day" aria-pressed="@(_days.HasFlag(day) ? "true" : "false")" name="hall-seek-day-@day"
+                            @onclick="() => _days ^= day">@Localizer[$"HallSeek.Day.{day}"]</button>
+                }
+            </div>
+            <FlowDateTimeField Name="hall-seek-time" Label="@Localizer["HallSeek.StartsAt"]" TimeOnlyMode="true" MinuteStep="30" @bind-Value="Time" />
+
+            <span class="hss-label hss-label--gap" id="hss-duration">@Localizer["HallSeek.Duration"]</span>
+            <div class="hss-chips" role="radiogroup" aria-labelledby="hss-duration">
+                @foreach (var duration in Durations)
+                {
+                    <button type="button" role="radio" class="hss-chip" aria-checked="@(_duration == duration ? "true" : "false")" name="hall-seek-duration"
+                            @onclick="() => _duration = duration">@HoursText((int)duration)</button>
+                }
+            </div>
+            <div class="hss-chips hss-chips--gap" role="radiogroup" aria-label="@Localizer["HallSeek.Arrangement"]">
+                @foreach (var arrangement in Arrangements)
+                {
+                    <button type="button" role="radio" class="hss-chip" aria-checked="@(_arrangement == arrangement ? "true" : "false")" name="hall-seek-arrangement"
+                            @onclick="() => _arrangement = arrangement">@Localizer[$"HallSeek.Arrangement.{arrangement}"]</button>
+                }
+            </div>
+
+            <span class="hss-label hss-label--gap" id="hss-city">@Localizer["HallSeek.City"]</span>
+            <div class="hss-chips" role="radiogroup" aria-labelledby="hss-city">
+                @foreach (var city in Cities.All)
+                {
+                    <button type="button" role="radio" class="hss-chip" aria-checked="@(_city == city.Slug ? "true" : "false")" name="hall-seek-city"
+                            @onclick="() => PickCity(city.Slug)">@city.NameUk</button>
+                }
+            </div>
+            @if (CurrentCity is { Districts.Count: > 0 } current)
+            {
+                <span class="hss-label hss-label--gap" id="hss-district">@Localizer["HallSeek.District"]</span>
+                <div class="hss-chips" role="radiogroup" aria-labelledby="hss-district">
+                    @foreach (var district in current.Districts)
+                    {
+                        <button type="button" role="radio" class="hss-chip" aria-checked="@(_district == district.Slug ? "true" : "false")" name="hall-seek-district"
+                                @onclick="() => _district = _district == district.Slug ? null : district.Slug">@district.NameUk</button>
+                    }
+                </div>
+            }
+
+            <label class="hss-label hss-label--gap" for="hss-price">@Localizer["HallSeek.Price"]</label>
+            <input id="hss-price" class="hss-input" type="text" inputmode="numeric" autocomplete="off" maxlength="6" name="hall-seek-price" value="@_price" @onchange="e => _price = (e.Value as string ?? string.Empty).Trim()" />
+            <label class="hss-label hss-label--gap" for="hss-people">@Localizer["HallSeek.People"]</label>
+            <input id="hss-people" class="hss-input" type="text" inputmode="numeric" autocomplete="off" maxlength="3" name="hall-seek-people" value="@_people" @onchange="e => _people = (e.Value as string ?? string.Empty).Trim()" />
+
+            <span class="hss-label hss-label--gap" id="hss-needs">@Localizer["HallSeek.Needs"]</span>
+            <div class="hss-chips" role="group" aria-labelledby="hss-needs">
+                @foreach (var need in NeedKeys)
+                {
+                    <button type="button" class="hss-chip" aria-pressed="@(_needs.Contains(need) ? "true" : "false")" name="hall-seek-need-@need"
+                            @onclick="() => ToggleNeed(need)">@Localizer[$"HallSeek.Need.{need}"]</button>
+                }
+            </div>
+
+            <p class="hss-visible">@Localizer["HallSeek.Visible"]</p>
+
+            @if (_error is not null)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+            }
+        </div>
+        <FlowPanelActions />
+    }
+</FlowSheet>
+
+@code {
+    private static readonly HallSeekDays[] Week =
+    [
+        HallSeekDays.Monday, HallSeekDays.Tuesday, HallSeekDays.Wednesday, HallSeekDays.Thursday, HallSeekDays.Friday, HallSeekDays.Saturday, HallSeekDays.Sunday,
+    ];
+
+    private static readonly HallSeekDuration[] Durations = [HallSeekDuration.OneHour, HallSeekDuration.OneAndHalfHours, HallSeekDuration.TwoHours];
+    private static readonly HallSeekArrangement[] Arrangements = [HallSeekArrangement.Regular, HallSeekArrangement.OneOff];
+    private static readonly string[] NeedKeys = ["shelter", "shower", "mats", "power"];
+
+    [Parameter, EditorRequired] public PlatformActorId Teacher { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private HallSeekRequestDto? _open;
+    private bool _loading = true;
+    private bool _busy;
+    private string? _error;
+    private HallSeekDays _days;
+    private string _time = "2000-01-03T19:00";
+    private HallSeekDuration _duration = HallSeekDuration.OneAndHalfHours;
+    private HallSeekArrangement _arrangement = HallSeekArrangement.Regular;
+    private string? _city;
+    private string? _district;
+    private string _price = string.Empty;
+    private string _people = string.Empty;
+    private readonly HashSet<string> _needs = [];
+    private int _dockToken;
+    private string? _dockMode;
+    private bool? _dockEnabled;
+
+    private string Time
+    {
+        get => _time;
+        set
+        {
+            // A cleared field is not a new answer: keep the last valid time.
+            if (!string.IsNullOrWhiteSpace(value))
+                _time = value;
+        }
+    }
+
+    private City? CurrentCity => _city is { } slug && Cities.TryGetBySlug(slug, out var city) ? city : null;
+
+    private bool CanPublish => _days != HallSeekDays.None && _city is not null && TryReadPrice(out _) && TryReadPeople(out _);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _open = await Client.GetOwnAsync(Teacher, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Reading the teacher's own hall request failed");
+        }
+
+        _loading = false;
+    }
+
+    private void PickCity(string slug)
+    {
+        if (_city != slug)
+            _district = null;
+        _city = slug;
+    }
+
+    private void ToggleNeed(string need)
+    {
+        if (!_needs.Remove(need))
+            _needs.Add(need);
+    }
+
+    private bool TryReadPrice(out long? kopecks)
+    {
+        kopecks = null;
+        if (_price.Length == 0)
+            return true;
+        if (!long.TryParse(_price, NumberStyles.None, CultureInfo.InvariantCulture, out var hryvnias) || hryvnias is < 1 or > 100_000)
+            return false;
+        kopecks = hryvnias * 100;
+        return true;
+    }
+
+    private bool TryReadPeople(out int people)
+    {
+        people = 0;
+        return int.TryParse(_people, NumberStyles.None, CultureInfo.InvariantCulture, out people) && people is >= 1 and <= HallSeekRequest.MaxPeople;
+    }
+
+    private string PlaceText(HallSeekPlace place)
+    {
+        if (!Cities.TryGetBySlug(place.CitySlug, out var city))
+            return place.CitySlug;
+        return place.DistrictSlug is { } slug && city.TryGetDistrict(slug, out var district) ? $"{city.NameUk} · {district.NameUk}" : city.NameUk;
+    }
+
+    private string DaysText(HallSeekDays days) => string.Join(" ", Week.Where(d => days.HasFlag(d)).Select(d => Localizer[$"HallSeek.Day.{d}"].Value));
+
+    private string HoursText(int minutes) => minutes % 60 == 0
+        ? string.Format(CultureInfo.CurrentCulture, Localizer["HallSeek.Hours"].Value, minutes / 60)
+        : string.Format(CultureInfo.CurrentCulture, Localizer["HallSeek.Hours"].Value, (minutes / 60.0).ToString("0.#", CultureInfo.CurrentCulture));
+
+    private async Task PublishAsync()
+    {
+        if (_busy || !CanPublish || _city is null)
+            return;
+
+        TryReadPrice(out var price);
+        TryReadPeople(out var people);
+        var time = TimeOnly.ParseExact(_time[^5..], "HH:mm", CultureInfo.InvariantCulture);
+        await RunAsync(async () =>
+        {
+            await Client.PublishAsync(new PublishHallSeekRequestCommand(
+                Teacher, new HallSeekWhen(_days, HallSeekPartsOfDay.None, time), new HallSeekPlace(_city, _district), _duration, _arrangement, price, people, [.. _needs], null),
+                CancellationToken.None);
+            _open = await Client.GetOwnAsync(Teacher, CancellationToken.None);
+        });
+    }
+
+    private Task RenewAsync() => RunAsync(async () =>
+    {
+        await Client.RenewAsync(Teacher, CancellationToken.None);
+        _open = await Client.GetOwnAsync(Teacher, CancellationToken.None);
+    });
+
+    // «Скасувати» reopens the form with the old fields (D52-X63t): there is no «Змінити», a new request starts from the last one.
+    private Task WithdrawAsync() => RunAsync(async () =>
+    {
+        var old = _open;
+        await Client.WithdrawAsync(Teacher, CancellationToken.None);
+        if (old is not null)
+        {
+            _days = old.When.Days;
+            if (old.When.Time is { } time)
+                _time = $"2000-01-03T{time.ToString("HH:mm", CultureInfo.InvariantCulture)}";
+            _duration = old.Duration;
+            _arrangement = old.Arrangement;
+            _city = old.Place.CitySlug;
+            _district = old.Place.DistrictSlug;
+            _price = old.MaxHourPriceKopecks is { } kopecks ? (kopecks / 100).ToString(CultureInfo.InvariantCulture) : string.Empty;
+            _people = old.People.ToString(CultureInfo.InvariantCulture);
+            _needs.Clear();
+            foreach (var need in old.Needs)
+                _needs.Add(need);
+        }
+
+        _open = null;
+    });
+
+    private async Task RunAsync(Func<Task> act)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await act();
+            await OnChanged.InvokeAsync();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _error = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Changing the teacher's hall request failed");
+            _error = Localizer["HallSeek.Failed"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // The dock keys follow the mode and what enables them; kept in step after every render because the chips change that inside the body.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_loading)
+            return;
+
+        var mode = _open is null ? "form" : "open";
+        var wanted = !_busy && (_open is not null || CanPublish);
+        if (mode == _dockMode && wanted == _dockEnabled)
+            return;
+        _dockMode = mode;
+        _dockEnabled = wanted;
+
+        var keys = _open is null
+            ? new List<DockKey> { new(Localizer["HallSeek.Submit"].Value, string.Empty, EventCallback.Factory.Create(this, PublishAsync), DockKeyKind.Primary, Enabled: wanted) }
+            : new List<DockKey>
+            {
+                new(Localizer["HallSeek.Renew"].Value, string.Empty, EventCallback.Factory.Create(this, RenewAsync), DockKeyKind.Primary, Enabled: wanted),
+                new(Localizer["HallSeek.Cancel"].Value, string.Empty, EventCallback.Factory.Create(this, WithdrawAsync), DockKeyKind.Default, Enabled: wanted),
+            };
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        if (_dockToken == 0)
+            return;
+        Dock.Exit(_dockToken);
+        _dockToken = 0;
+    }
+}

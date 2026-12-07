@@ -11699,4 +11699,121 @@
   <data name="TeacherSeek.Responder.Write" xml:space="preserve">
     <value>Написати</value>
   </data>
+  <data name="HallSeek.Title" xml:space="preserve">
+    <value>Шукаю зал</value>
+  </data>
+  <data name="HallSeek.Loading" xml:space="preserve">
+    <value>Завантажуємо…</value>
+  </data>
+  <data name="HallSeek.Lead" xml:space="preserve">
+    <value>Простори із залами в оренду побачать запит і запропонують зал.</value>
+  </data>
+  <data name="HallSeek.When" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="HallSeek.StartsAt" xml:space="preserve">
+    <value>Початок</value>
+  </data>
+  <data name="HallSeek.From" xml:space="preserve">
+    <value>з {0}</value>
+  </data>
+  <data name="HallSeek.Duration" xml:space="preserve">
+    <value>На скільки</value>
+  </data>
+  <data name="HallSeek.Hours" xml:space="preserve">
+    <value>{0} год</value>
+  </data>
+  <data name="HallSeek.Arrangement" xml:space="preserve">
+    <value>Як часто</value>
+  </data>
+  <data name="HallSeek.Arrangement.Regular" xml:space="preserve">
+    <value>Регулярно</value>
+  </data>
+  <data name="HallSeek.Arrangement.OneOff" xml:space="preserve">
+    <value>Разово</value>
+  </data>
+  <data name="HallSeek.City" xml:space="preserve">
+    <value>Місто</value>
+  </data>
+  <data name="HallSeek.District" xml:space="preserve">
+    <value>Район · необовʼязково</value>
+  </data>
+  <data name="HallSeek.Where" xml:space="preserve">
+    <value>Де</value>
+  </data>
+  <data name="HallSeek.Price" xml:space="preserve">
+    <value>До якої ціни за годину, ₴ · необовʼязково</value>
+  </data>
+  <data name="HallSeek.People" xml:space="preserve">
+    <value>Скільки людей</value>
+  </data>
+  <data name="HallSeek.Needs" xml:space="preserve">
+    <value>Що важливо · необовʼязково</value>
+  </data>
+  <data name="HallSeek.Need.shelter" xml:space="preserve">
+    <value>укриття</value>
+  </data>
+  <data name="HallSeek.Need.shower" xml:space="preserve">
+    <value>душ</value>
+  </data>
+  <data name="HallSeek.Need.mats" xml:space="preserve">
+    <value>килимки</value>
+  </data>
+  <data name="HallSeek.Need.power" xml:space="preserve">
+    <value>живлення</value>
+  </data>
+  <data name="HallSeek.Day.Monday" xml:space="preserve">
+    <value>пн</value>
+  </data>
+  <data name="HallSeek.Day.Tuesday" xml:space="preserve">
+    <value>вт</value>
+  </data>
+  <data name="HallSeek.Day.Wednesday" xml:space="preserve">
+    <value>ср</value>
+  </data>
+  <data name="HallSeek.Day.Thursday" xml:space="preserve">
+    <value>чт</value>
+  </data>
+  <data name="HallSeek.Day.Friday" xml:space="preserve">
+    <value>пт</value>
+  </data>
+  <data name="HallSeek.Day.Saturday" xml:space="preserve">
+    <value>сб</value>
+  </data>
+  <data name="HallSeek.Day.Sunday" xml:space="preserve">
+    <value>нд</value>
+  </data>
+  <data name="HallSeek.Visible" xml:space="preserve">
+    <value>Простори із залами в оренду бачать ваше імʼя й профіль. На публічній сторінці — без імені. Запит діє 30 днів.</value>
+  </data>
+  <data name="HallSeek.Submit" xml:space="preserve">
+    <value>Залишити запит</value>
+  </data>
+  <data name="HallSeek.Renew" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
+  <data name="HallSeek.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="HallSeek.Failed" xml:space="preserve">
+    <value>Не вдалося зберегти запит. Спробуйте ще раз.</value>
+  </data>
+  <data name="HallSeek.Open.Title" xml:space="preserve">
+    <value>Ваш запит діє</value>
+  </data>
+  <data name="HallSeek.Open.Until" xml:space="preserve">
+    <value>Діє до {0}</value>
+  </data>
+  <data name="HallSeek.Entry.Lead" xml:space="preserve">
+    <value>Не знайшли? Залиште запит — простори з вільними залами побачать його</value>
+  </data>
+  <data name="HallSeek.Entry.Key" xml:space="preserve">
+    <value>Залишити запит</value>
+  </data>
+  <data name="HallSeek.Entry.Open" xml:space="preserve">
+    <value>Ваш запит діє</value>
+  </data>
+  <data name="HallSeek.Entry.Manage" xml:space="preserve">
+    <value>Відкрити</value>
+  </data>
 </root>

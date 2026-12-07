@@ -11699,4 +11699,121 @@
   <data name="TeacherSeek.Responder.Write" xml:space="preserve">
     <value>Write</value>
   </data>
+  <data name="HallSeek.Title" xml:space="preserve">
+    <value>Looking for a hall</value>
+  </data>
+  <data name="HallSeek.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="HallSeek.Lead" xml:space="preserve">
+    <value>Spaces with halls for rent will see the request and offer a hall.</value>
+  </data>
+  <data name="HallSeek.When" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="HallSeek.StartsAt" xml:space="preserve">
+    <value>Starts at</value>
+  </data>
+  <data name="HallSeek.From" xml:space="preserve">
+    <value>from {0}</value>
+  </data>
+  <data name="HallSeek.Duration" xml:space="preserve">
+    <value>For how long</value>
+  </data>
+  <data name="HallSeek.Hours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="HallSeek.Arrangement" xml:space="preserve">
+    <value>How often</value>
+  </data>
+  <data name="HallSeek.Arrangement.Regular" xml:space="preserve">
+    <value>Regularly</value>
+  </data>
+  <data name="HallSeek.Arrangement.OneOff" xml:space="preserve">
+    <value>Once</value>
+  </data>
+  <data name="HallSeek.City" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="HallSeek.District" xml:space="preserve">
+    <value>District · optional</value>
+  </data>
+  <data name="HallSeek.Where" xml:space="preserve">
+    <value>Where</value>
+  </data>
+  <data name="HallSeek.Price" xml:space="preserve">
+    <value>Up to what price per hour, ₴ · optional</value>
+  </data>
+  <data name="HallSeek.People" xml:space="preserve">
+    <value>How many people</value>
+  </data>
+  <data name="HallSeek.Needs" xml:space="preserve">
+    <value>What matters · optional</value>
+  </data>
+  <data name="HallSeek.Need.shelter" xml:space="preserve">
+    <value>shelter</value>
+  </data>
+  <data name="HallSeek.Need.shower" xml:space="preserve">
+    <value>shower</value>
+  </data>
+  <data name="HallSeek.Need.mats" xml:space="preserve">
+    <value>mats</value>
+  </data>
+  <data name="HallSeek.Need.power" xml:space="preserve">
+    <value>power</value>
+  </data>
+  <data name="HallSeek.Day.Monday" xml:space="preserve">
+    <value>Mon</value>
+  </data>
+  <data name="HallSeek.Day.Tuesday" xml:space="preserve">
+    <value>Tue</value>
+  </data>
+  <data name="HallSeek.Day.Wednesday" xml:space="preserve">
+    <value>Wed</value>
+  </data>
+  <data name="HallSeek.Day.Thursday" xml:space="preserve">
+    <value>Thu</value>
+  </data>
+  <data name="HallSeek.Day.Friday" xml:space="preserve">
+    <value>Fri</value>
+  </data>
+  <data name="HallSeek.Day.Saturday" xml:space="preserve">
+    <value>Sat</value>
+  </data>
+  <data name="HallSeek.Day.Sunday" xml:space="preserve">
+    <value>Sun</value>
+  </data>
+  <data name="HallSeek.Visible" xml:space="preserve">
+    <value>Spaces with halls for rent see your name and profile. The public page does not show a name. The request is valid for 30 days.</value>
+  </data>
+  <data name="HallSeek.Submit" xml:space="preserve">
+    <value>Leave a request</value>
+  </data>
+  <data name="HallSeek.Renew" xml:space="preserve">
+    <value>Extend</value>
+  </data>
+  <data name="HallSeek.Cancel" xml:space="preserve">
+    <value>Cancel request</value>
+  </data>
+  <data name="HallSeek.Failed" xml:space="preserve">
+    <value>The request could not be saved. Try again.</value>
+  </data>
+  <data name="HallSeek.Open.Title" xml:space="preserve">
+    <value>Your request is open</value>
+  </data>
+  <data name="HallSeek.Open.Until" xml:space="preserve">
+    <value>Valid until {0}</value>
+  </data>
+  <data name="HallSeek.Entry.Lead" xml:space="preserve">
+    <value>Not found? Leave a request — spaces with free halls will see it</value>
+  </data>
+  <data name="HallSeek.Entry.Key" xml:space="preserve">
+    <value>Leave a request</value>
+  </data>
+  <data name="HallSeek.Entry.Open" xml:space="preserve">
+    <value>Your request is open</value>
+  </data>
+  <data name="HallSeek.Entry.Manage" xml:space="preserve">
+    <value>Open</value>
+  </data>
 </root>
