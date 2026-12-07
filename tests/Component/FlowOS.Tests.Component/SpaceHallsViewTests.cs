@@ -214,6 +214,21 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ADeclinedRequestWithOneHallOfferedAgain_HasNoLineAndKeepsTheOtherKey()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LeasingSeekHall));
+        var seek = Seek() with { Declined = true };
+        var second = seek.Halls[0] with { HallId = Guid.NewGuid(), Name = "Second hall", Offered = false };
+        Services.AddSingleton<ISpaceHallSeekClient>(new FakeSpaceHallSeekClient(seek with { Halls = [seek.Halls[0] with { Offered = true }, second] }));
+
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[name='hall-seek-offer']")));
+        Assert.Empty(cut.FindAll("[data-testid=hall-seek-declined]"));
+        Assert.NotEmpty(cut.FindAll("[name='hall-seek-offer']"));
+    }
+
+    [Fact]
     public void ARequestNobodyDeclined_HasNoQuietLine()
     {
         Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LeasingSeekHall));
