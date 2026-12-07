@@ -563,7 +563,8 @@ public sealed class Subscription : IHasDomainEvents
     // A recurring charge succeeded — advance the paid period, arm the next charge, and clear dunning.
     // Distinct from Activate (first activation / trial-convert / resubscribe): Renew is the ongoing
     // success path on a subscription that is already Active or recovering from PastDue.
-    public void Renew(DateTimeOffset now, DateTimeOffset currentPeriodEndsAt, DateTimeOffset nextChargeAt)
+    public void Renew(
+        DateTimeOffset now, DateTimeOffset currentPeriodEndsAt, DateTimeOffset nextChargeAt, BillingPeriod? paidPeriod = null)
     {
         if (Status is not (SubscriptionStatus.Active or SubscriptionStatus.PastDue))
             throw new InvalidOperationException("platform.subscription.invalid_transition");
@@ -572,6 +573,7 @@ public sealed class Subscription : IHasDomainEvents
         if (Discount is { IsFullComp: true })
             throw new InvalidOperationException("platform.subscription.comped_subscription_no_charge");
 
+        Period = paidPeriod ?? Period;
         Status = SubscriptionStatus.Active;
         CurrentPeriodEndsAt = currentPeriodEndsAt;
         NextChargeAt = nextChargeAt;
@@ -727,14 +729,16 @@ public sealed class Subscription : IHasDomainEvents
     // (ADR-0020: no signature, no callback, no synchronous response — the money moves outside any API
     // this platform touches). Refuses a second open invoice: one must be confirmed before another is
     // issued, so there is never more than one pending settlement fact to resolve.
-    public SubscriptionInvoiceId IssueInvoice(string reference, long amountKopecks, DateTimeOffset now)
+    public SubscriptionInvoiceId IssueInvoice(string reference, long amountKopecks, DateTimeOffset now, BillingPeriod? period = null)
     {
         if (_invoices.Any(i => i.Status == SubscriptionInvoiceStatus.Issued))
             throw new InvalidOperationException("platform.subscription.invoice_already_open");
 
-        var invoice = SubscriptionInvoice.Issue(reference, amountKopecks, Period, now);
+        // #12376 — the invoice carries the period its amount was priced for; the row takes it only when the money is confirmed.
+        var invoicedPeriod = period ?? Period;
+        var invoice = SubscriptionInvoice.Issue(reference, amountKopecks, invoicedPeriod, now);
         _invoices.Add(invoice);
-        _domainEvents.Add(new SubscriptionInvoiceIssued(Id, Subject, invoice.Id, reference, amountKopecks, Period, now));
+        _domainEvents.Add(new SubscriptionInvoiceIssued(Id, Subject, invoice.Id, reference, amountKopecks, invoicedPeriod, now));
         return invoice.Id;
     }
 
@@ -744,13 +748,14 @@ public sealed class Subscription : IHasDomainEvents
     // acquirer's ReconcileBillingWebhookHandler uses, so this path can never grant Pro through a second
     // mechanism. Kept as two calls (like ReconcileBillingWebhookHandler's AttachPaymentMethod+Activate)
     // rather than one, so the period-end computation stays the caller's, not duplicated here.
-    public void ConfirmInvoiceSettlement(SubscriptionInvoiceId invoiceId, string confirmedBy, DateTimeOffset now)
+    public BillingPeriod ConfirmInvoiceSettlement(SubscriptionInvoiceId invoiceId, string confirmedBy, DateTimeOffset now)
     {
         var invoice = _invoices.FirstOrDefault(i => i.Id == invoiceId)
             ?? throw new InvalidOperationException("platform.subscription.invoice_not_found");
 
         invoice.Confirm(confirmedBy, now);
         _domainEvents.Add(new SubscriptionInvoiceSettlementConfirmed(Id, Subject, invoiceId, confirmedBy, now));
+        return invoice.Period;
     }
 
     // Records the card-on-file the renewal will charge (#3180b) — the convert-CTA supplies it near the end

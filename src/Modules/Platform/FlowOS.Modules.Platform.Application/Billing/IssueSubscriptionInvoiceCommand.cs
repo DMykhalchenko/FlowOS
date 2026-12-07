@@ -69,7 +69,7 @@ public sealed class IssueSubscriptionInvoiceHandler
             await _subscriptions.AddAsync(subscription, cancellationToken).ConfigureAwait(false);
         }
 
-        var invoiceId = subscription.IssueInvoice(command.Reference, amount.Kopecks, now);
+        var invoiceId = subscription.IssueInvoice(command.Reference, amount.Kopecks, now, command.Period);
         _audit.StageSubscriptionChange(command.Operator, OperatorAuditActions.SubscriptionsInvoiceIssue, command.Subject, command.Reference);
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return invoiceId;
