@@ -2665,6 +2665,8 @@ public sealed class PaymentApplicationTests
         Assert.Equal((PaymentStatus.RefundOwed, RefundOwedReason.PaidTwice), (payment.Status, payment.RefundReason));
         var cash = Assert.Single(rows, r => r.Kind is SettlementKind.Cash);
         Assert.Equal((PaymentStatus.Accepted, "cash", payment.AmountKopecks), (cash.Status, cash.AcceptedMethod, cash.AmountKopecks));
+        // Every consumer reads the subject from the reference: a returned cash row must still be recognised as this booking, gift or order.
+        Assert.Equal("order-liqpay-twice", LiqPayAttemptReference.SubjectRefOf(cash.ProviderOrderRef));
     }
 
     // #12365 — `reversed` returns the online sum, never the cash receipt.

@@ -617,9 +617,9 @@ public sealed class PaymentTests
         var before = payment.Status;
         payment.ClearDomainEvents();
 
-        var cash = payment.SplitOffHandReceipt("{}", DateTimeOffset.UnixEpoch.AddHours(1));
+        var cash = payment.SplitOffHandReceipt("subject:desk:1", "{}", DateTimeOffset.UnixEpoch.AddHours(1));
 
-        Assert.Equal((SettlementKind.Cash, before, "cash", "ref-twice-cash"), (cash.Kind, cash.Status, cash.AcceptedMethod, cash.ProviderOrderRef));
+        Assert.Equal((SettlementKind.Cash, before, "cash", "subject:desk:1"), (cash.Kind, cash.Status, cash.AcceptedMethod, cash.ProviderOrderRef));
         Assert.Null(cash.Provider);
         Assert.Equal((PaymentStatus.RefundOwed, RefundOwedReason.PaidTwice), (payment.Status, payment.RefundReason));
         Assert.Null(payment.AcceptedAt);

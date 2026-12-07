@@ -283,16 +283,15 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // provider's reference, so its refund goes to the provider) and is owed back; everything the row said about the hand-taken money — accepted, owed back, returned — moves
     // to the cash row this returns, which the caller saves in the same unit of work. No second PaymentAccepted: that receipt was announced when the host took it.
     [ExemptFromMoneyTransitionCoverage("moves an already announced hand receipt to its own row and records the provider's second sum as owed back; never a first settlement of what the order asked for")]
-    public Payment SplitOffHandReceipt(string callbackData, DateTimeOffset now)
+    public Payment SplitOffHandReceipt(string cashOrderRef, string callbackData, DateTimeOffset now)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(cashOrderRef);
         ArgumentException.ThrowIfNullOrWhiteSpace(callbackData);
 
         if (!IsAcceptedByHandOverOnlineCheckout)
             throw new InvalidOperationException("payment.invalid_transition");
 
-        const string suffix = "-cash";
-        var cashRef = ProviderOrderRef[..Math.Min(ProviderOrderRef.Length, 128 - suffix.Length)] + suffix;
-        var cash = new Payment(PaymentId.New(), TenantId, OrderId, cashRef, SettlementKind.Cash, ClientId, AmountKopecks, Description,
+        var cash = new Payment(PaymentId.New(), TenantId, OrderId, cashOrderRef, SettlementKind.Cash, ClientId, AmountKopecks, Description,
             ClientDisplayName, provider: null, refundOfPaymentId: null, AcceptedAt!.Value)
         {
             Status = Status,

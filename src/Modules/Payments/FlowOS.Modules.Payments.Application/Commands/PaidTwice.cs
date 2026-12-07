@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -18,10 +19,12 @@ internal static class PaidTwice
         var current = payment;
         for (var attempt = 0; attempt < 2 && current is { IsAcceptedByHandOverOnlineCheckout: true }; attempt++)
         {
-            var refunds = (await payments.GetByOrderAsync(current.OrderId, current.TenantId, cancellationToken).ConfigureAwait(false))
-                .Where(p => p.RefundOfPaymentId == current.Id)
-                .ToList();
-            var cash = current.SplitOffHandReceipt(evidence, now);
+            var rows = await payments.GetByOrderAsync(current.OrderId, current.TenantId, cancellationToken).ConfigureAwait(false);
+            var refunds = rows.Where(p => p.RefundOfPaymentId == current.Id).ToList();
+            // The cash row is a desk settlement of the same subject, so every reader of its reference still finds the booking, gift or order it paid for.
+            var subjectRef = LiqPayAttemptReference.SubjectRefOf(current.ProviderOrderRef);
+            var cashRef = LiqPayAttemptReference.DeskRef(subjectRef, rows.Count(p => LiqPayAttemptReference.IsDeskRefUnder(p.ProviderOrderRef, subjectRef)));
+            var cash = current.SplitOffHandReceipt(cashRef, evidence, now);
             foreach (var refund in refunds)
                 refund.FollowHandReceipt(current.Id, cash.Id);
 
