@@ -645,6 +645,22 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Null(howWasIt.QuerySelector("[role=switch]"));
     }
 
+    // #12375 — «Запити просторів» belongs to «Простір шукає викладача»: with its release flag off nothing can send it, so the row is not offered.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheSpaceRequestsRow_FollowsTheSeekTeacherFlag(bool flagOn)
+    {
+        if (flagOn)
+            Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeekTeacher));
+
+        var cut = RenderFor(openTypes: true, teacher: true, isClient: false, scope: NotificationsScope.Account, openChannelMenu: false);
+
+        var rows = cut.FindAll("[data-push-row]").Select(r => r.GetAttribute("data-push-row")).ToList();
+        Assert.Contains("lead.reminder", rows);
+        Assert.Equal(flagOn, rows.Contains("lead.spaceSeek"));
+    }
+
     private static AngleSharp.Dom.IElement PushRowSwitch(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string title) =>
         cut.FindAll("[data-push-list] .asr").Single(r => r.QuerySelector(".asr-title")?.TextContent == title).QuerySelector("[role=switch]")!;
 

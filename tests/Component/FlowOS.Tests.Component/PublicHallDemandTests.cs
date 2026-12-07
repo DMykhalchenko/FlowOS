@@ -56,6 +56,23 @@ public sealed class PublicHallDemandTests : FlowOSTestContext
         Assert.Equal(2, cut.FindAll("nav.hdp-chips").Count);
     }
 
+    // #12375 — board HallDemandPublic: «sign-in as a space». An administrator of a space is signed in as the space too, not only its owner.
+    [Fact]
+    public void ASpaceAdministratorsKey_LeadsToTheSpacesHallRequests()
+    {
+        Services.AddSingleton(Cities);
+        Services.AddSingleton(Catalogue);
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LeasingSeekHall));
+        Services.AddSingleton<IPublicHallDemandClient>(new FakeDemand(Card("kyiv", "podil")));
+        var auth = this.AddAuthorization();
+        auth.SetAuthorized("admin");
+        auth.SetPolicies(FlowOS.Web.Security.AuthorizationPolicies.StudioStaff);
+
+        var cut = Render<HallDemandPublicPage>();
+
+        Assert.Equal("/me/feed?group=studio&view=halls", cut.Find("[data-testid=hall-demand-offer]").GetAttribute("href"));
+    }
+
     [Fact]
     public void TheDistrictChip_NarrowsTheCards()
     {
