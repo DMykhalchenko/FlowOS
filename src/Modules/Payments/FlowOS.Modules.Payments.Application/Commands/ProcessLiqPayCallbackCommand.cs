@@ -186,7 +186,10 @@ public sealed class ProcessLiqPayCallbackHandler
         // MarkCompletedByLiqPayAfterFailure instead of the generic MarkCompleted.
         if (payment.IsAcceptedByHandOverOnlineCheckout && command.Status is "success" or "sandbox" or "reversed")
         {
-            AcceptedByHandWarning.Log(_logger, payment, command.Status, command.OrderId);
+            if (command.Status is "reversed")
+                AcceptedByHandWarning.Log(_logger, payment, command.Status, command.OrderId);
+            else
+                await PaidTwice.RecordAsync(_repository, payment, command.Data, now, _logger, cancellationToken).ConfigureAwait(false);
             return PaymentDto.From(payment);
         }
 
@@ -236,7 +239,7 @@ public sealed class ProcessLiqPayCallbackHandler
 
             // #12365 — the writer that won the race was the host's manual accept.
             if (reloaded.IsAcceptedByHandOverOnlineCheckout && command.Status is "success" or "sandbox")
-                AcceptedByHandWarning.Log(_logger, reloaded, command.Status, command.OrderId);
+                await PaidTwice.RecordAsync(_repository, reloaded, command.Data, now, _logger, cancellationToken).ConfigureAwait(false);
 
             if (reloaded.IsSettleable || IsLateSuccessAfterFailure(reloaded, command) || IsReversalOfSettled(reloaded, command))
                 await ApplyPaymentStatusAsync(reloaded, command, now, cancellationToken).ConfigureAwait(false);

@@ -600,4 +600,46 @@ public sealed class PaymentTests
 
         Assert.Single(p.DomainEvents.OfType<MonobankPaymentCompleted>());
     }
+
+    // #12365 — whatever had already happened to the hand-taken money happens on its cash row; the online row starts clean and owed.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void SplitOffHandReceipt_CarriesTheStateOfTheHandMoney(bool owedBack, bool returned)
+    {
+        var payment = Payment.Create(TenantId.New(), OrderId.New(), Client, "ref-twice", 35000, "Yin", provider: PaymentProvider.LiqPay);
+        payment.Accept("cash", DateTimeOffset.UnixEpoch);
+        if (owedBack)
+            payment.MarkRefundOwed(RefundOwedReason.BookingCancelled, DateTimeOffset.UnixEpoch);
+        if (returned)
+            payment.MarkRefunded("host_settled", DateTimeOffset.UnixEpoch);
+        var before = payment.Status;
+        payment.ClearDomainEvents();
+
+        var cash = payment.SplitOffHandReceipt("subject:desk:1", "{}", DateTimeOffset.UnixEpoch.AddHours(1));
+
+        Assert.Equal((SettlementKind.Cash, before, "cash", "subject:desk:1"), (cash.Kind, cash.Status, cash.AcceptedMethod, cash.ProviderOrderRef));
+        Assert.Null(cash.Provider);
+        Assert.Equal((PaymentStatus.RefundOwed, RefundOwedReason.PaidTwice), (payment.Status, payment.RefundReason));
+        Assert.Null(payment.AcceptedAt);
+        Assert.Null(payment.RefundedAt);
+        Assert.False(payment.IsAcceptedByHandOverOnlineCheckout);
+        Assert.Single(payment.DomainEvents.OfType<PaymentRefundOwed>());
+        Assert.Equal(before is PaymentStatus.RefundOwed ? 1 : 0, cash.DomainEvents.Count);
+    }
+
+    [Fact]
+    public void FollowHandReceipt_MovesOnlyARefundOfThatRow()
+    {
+        var charge = Payment.Create(TenantId.New(), OrderId.New(), Client, "ref-follow", 35000, "Yin", provider: PaymentProvider.LiqPay);
+        charge.Accept("cash", DateTimeOffset.UnixEpoch);
+        var refund = Payment.CreateRefundAttempt(charge.TenantId, charge.OrderId, charge, 10000, "ref-follow-r", "host", DateTimeOffset.UnixEpoch);
+        var cash = PaymentId.New();
+
+        refund.FollowHandReceipt(PaymentId.New(), cash);
+        Assert.Equal(charge.Id, refund.RefundOfPaymentId);
+        refund.FollowHandReceipt(charge.Id, cash);
+        Assert.Equal(cash, refund.RefundOfPaymentId);
+    }
 }

@@ -2645,9 +2645,32 @@ public sealed class PaymentApplicationTests
         Assert.Equal(RefundSource.ReportedByProvider, payment.RefundSourceKind);
     }
 
-    // #12365 — the host accepted cash while the online page was still open: the provider's `reversed` returns the online sum, never the cash receipt.
+    // #12365 — the provider took the money on top of the cash the host accepted: the online sum is owed back on its own row, the cash receipt on another.
+    [Fact]
+    public async Task ProcessCallback_SuccessAfterTheHostAcceptedByHand_RecordsBothSums_Once()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-liqpay-twice");
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-liqpay-twice", CancellationToken.None);
+        payment!.Accept("cash", DateTimeOffset.UnixEpoch);
+        var handler = LiqPayCallback(repo, sig, Connections());
+        var success = new ProcessLiqPayCallbackCommand(Tenant, "{}", "sig", "order-liqpay-twice", "success", null);
+
+        await handler.HandleAsync(success, CancellationToken.None);
+        await handler.HandleAsync(success, CancellationToken.None);
+
+        var rows = await repo.GetByOrderAsync(payment.OrderId, Tenant, CancellationToken.None);
+        Assert.Equal(2, rows.Count);
+        Assert.Equal((PaymentStatus.RefundOwed, RefundOwedReason.PaidTwice), (payment.Status, payment.RefundReason));
+        var cash = Assert.Single(rows, r => r.Kind is SettlementKind.Cash);
+        Assert.Equal((PaymentStatus.Accepted, "cash", payment.AmountKopecks), (cash.Status, cash.AcceptedMethod, cash.AmountKopecks));
+        // Every consumer reads the subject from the reference: a returned cash row must still be recognised as this booking, gift or order.
+        Assert.Equal("order-liqpay-twice", LiqPayAttemptReference.SubjectRefOf(cash.ProviderOrderRef));
+    }
+
+    // #12365 — `reversed` returns the online sum, never the cash receipt.
     [Theory]
-    [InlineData("success")]
     [InlineData("reversed")]
     public async Task ProcessCallback_AfterTheHostAcceptedByHand_LeavesTheReceiptAlone(string status)
     {
@@ -2665,9 +2688,9 @@ public sealed class PaymentApplicationTests
     }
 
     [Theory]
-    [InlineData("success")]
-    [InlineData("reversed")]
-    public async Task ProcessMonobankCallback_AfterTheHostAcceptedByHand_LeavesTheReceiptAlone(string status)
+    [InlineData("success", PaymentStatus.RefundOwed, 2)]
+    [InlineData("reversed", PaymentStatus.Accepted, 1)]
+    public async Task ProcessMonobankCallback_AfterTheHostAcceptedByHand_KeepsTheReceipt(string status, PaymentStatus online, int expectedRows)
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_hand" };
@@ -2682,8 +2705,10 @@ public sealed class PaymentApplicationTests
         await new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), new FakeMonobankSignatureService(), saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance)
             .HandleAsync(new ProcessMonobankCallbackCommand("inv_hand", status, null, "{}", "sig"), CancellationToken.None);
 
-        Assert.Equal(PaymentStatus.Accepted, payment.Status);
-        Assert.Null(payment.RefundedAt);
+        var rows = await repo.GetByOrderAsync(payment.OrderId, Tenant, CancellationToken.None);
+        Assert.Equal(expectedRows, rows.Count);
+        Assert.Equal(online, payment.Status);
+        Assert.Single(rows, r => r.Status is PaymentStatus.Accepted && r.AcceptedMethod == "pos");
     }
 
     // #5901 — the anonymous callback must not 500 when the payee's credential cannot be resolved; the

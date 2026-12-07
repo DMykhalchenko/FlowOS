@@ -382,6 +382,10 @@ public sealed class ReconcileMonobankInvoicesHandler
                 FlagReportedAmount(outcome, payment, result.RawBody, invoiceId, now);
                 return await CommitSettlementAsync(payment, previous, invoiceId, result, trigger, now, cancellationToken).ConfigureAwait(false);
 
+            case MonobankStatusOutcome.AcceptedByHand:
+                await RecordIfPaidTwiceAsync(payment, result, invoiceId, now, cancellationToken).ConfigureAwait(false);
+                return 0;
+
             case MonobankStatusOutcome.AlreadySettled:
                 // Another path settled this row between the batch read and now. Not an error, and not a
                 // settlement THIS sweep made, so it is not counted.
@@ -406,6 +410,15 @@ public sealed class ReconcileMonobankInvoicesHandler
                     trigger, invoiceId.Value, result.Status, payment.Id, payment.TenantId.Value);
                 return 0;
         }
+    }
+
+    private async Task RecordIfPaidTwiceAsync(
+        Payment payment, MonobankInvoiceStatusResult result, MonobankInvoiceId invoiceId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (result.Status is "success")
+            await PaidTwice.RecordAsync(_payments, payment, result.RawBody, now, _logger, cancellationToken).ConfigureAwait(false);
+        else
+            AcceptedByHandWarning.Log(_logger, payment, result.Status, invoiceId.Value);
     }
 
     // #10905 (audit B9) — the live callback and the replay flag a settlement whose reported amount differs from what the row was minted for
@@ -453,7 +466,7 @@ public sealed class ReconcileMonobankInvoicesHandler
         if (retryOutcome is MonobankStatusOutcome.AcceptedByHand)
         {
             // #12365 — the writer that won the race was the host's manual accept.
-            AcceptedByHandWarning.Log(_logger, reloaded, result.Status, invoiceId.Value);
+            await RecordIfPaidTwiceAsync(reloaded, result, invoiceId, now, cancellationToken).ConfigureAwait(false);
             return 0;
         }
 
@@ -631,7 +644,8 @@ public sealed class ReconcileMonobankInvoicesHandler
             "Replaying queued Monobank callback {QueuedId} for invoice {InvoiceId}: status {Status}, errCode {ErrCode}, payment {PaymentId} (order {OrderId}, tenant {TenantId}) is {PaymentStatus}, queued {QueuedAt}.",
             queued.Id, queued.MonobankInvoiceId.Value, payload.Status, payload.FailureCode, payment.Id, payment.OrderId, payment.TenantId.Value, payment.Status, queued.ReceivedAt);
 
-        MonobankCallbackApplier.ApplyPaymentStatus(payment, payload.Status, payload.FailureCode, rawBody, hasPaymentStatus, now, _logger, queued.MonobankInvoiceId.Value);
+        var outcome = MonobankCallbackApplier.ApplyPaymentStatus(payment, payload.Status, payload.FailureCode, rawBody, hasPaymentStatus, now, _logger, queued.MonobankInvoiceId.Value);
+        var applied = payment;
 
         var committed = await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false);
         if (!committed)
@@ -651,7 +665,8 @@ public sealed class ReconcileMonobankInvoicesHandler
                 return 0;
             }
 
-            MonobankCallbackApplier.ApplyPaymentStatus(reloaded, payload.Status, payload.FailureCode, rawBody, hasPaymentStatus, now, _logger, queued.MonobankInvoiceId.Value);
+            outcome = MonobankCallbackApplier.ApplyPaymentStatus(reloaded, payload.Status, payload.FailureCode, rawBody, hasPaymentStatus, now, _logger, queued.MonobankInvoiceId.Value);
+            applied = reloaded;
             committed = await _payments.TrySaveConcurrentlyAsync(reloaded, cancellationToken).ConfigureAwait(false);
 
             if (!committed)
@@ -669,6 +684,11 @@ public sealed class ReconcileMonobankInvoicesHandler
                 return 0;
             }
         }
+
+        // #12365 — the queued body is the only copy of this `success`: it stays pending until the second sum is on the ledger.
+        if (outcome is MonobankStatusOutcome.AcceptedByHand && payload.Status is "success"
+            && !await PaidTwice.RecordAsync(_payments, applied, rawBody, now, _logger, cancellationToken).ConfigureAwait(false))
+            return 0;
 
         queued.MarkReplayed(now);
         await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

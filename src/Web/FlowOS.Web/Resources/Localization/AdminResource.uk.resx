@@ -3026,6 +3026,9 @@
   <data name="Payments.RefundReason.GiftNotActivated" xml:space="preserve">
     <value>Подарунок не активовано</value>
   </data>
+  <data name="Payments.RefundReason.PaidTwice" xml:space="preserve">
+    <value>оплачено двічі: онлайн і вручну</value>
+  </data>
   <data name="Payments.RefundReason.TransferDifference" xml:space="preserve">
     <value>Різниця після перенесення на дешевше заняття</value>
   </data>

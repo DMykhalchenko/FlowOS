@@ -60,6 +60,9 @@ public static class RefundOwedReason
     // D52-X69a (#12188) — a class moved to a cheaper one: the difference goes back the way it was paid. The row carries the amount owed (RefundOwedKopecks), not the whole charge.
     public const string TransferDifference = "payment.transfer_difference";
 
+    // #12365 — the host accepted a checkout by hand while its online page was still open, and the page was then paid too: the online money is owed back. Written only by Payment.SplitOffHandReceipt.
+    public const string PaidTwice = "payment.paid_twice";
+
     public static readonly IReadOnlyCollection<string> All =
-        [BookingCancelled, ShopOrderCancelled, SettledAfterOrderVoided, LateSettlementAfterFailure, AmountMismatch, SettledAfterPurchaseCancelled, MergeDuplicate, GiftNotActivated, TransferDifference];
+        [BookingCancelled, ShopOrderCancelled, SettledAfterOrderVoided, LateSettlementAfterFailure, AmountMismatch, SettledAfterPurchaseCancelled, MergeDuplicate, GiftNotActivated, TransferDifference, PaidTwice];
 }
