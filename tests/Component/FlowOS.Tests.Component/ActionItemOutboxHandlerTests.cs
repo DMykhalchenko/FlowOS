@@ -314,6 +314,27 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
         Assert.All(await AllAsync(), item => Assert.Equal(ActionItemStatus.Done, item.Status));
     }
 
+    // #12331 — delivery is at-least-once: a return of the first obligation that arrives again must not close the item of the second.
+    [Fact]
+    public async Task ARedeliveredReturnOfAnEarlierObligation_LeavesTheLaterOneOpen_AndItsOwnReturnClosesIt()
+    {
+        var charge = PaymentId.New();
+        var firstReturn = new PaymentRefunded(Studio, charge, "order-1", "booking.cancelled", Now.AddMinutes(5));
+        await SendAsync(RefundOwedItems(), new PaymentRefundOwed(Studio, charge, "order-1", "booking.cancelled", Now));
+        await SendAsync(new PaymentRefundedActionItemHandler(Resolve(), _time), firstReturn);
+        await SendAsync(RefundOwedItems(), new PaymentRefundOwed(Studio, charge, "order-1", "booking.cancelled", Now.AddDays(1)));
+
+        await SendAsync(new PaymentRefundedActionItemHandler(Resolve(), _time), firstReturn);
+        await SendAsync(new PaymentRefundedManuallyActionItemHandler(Resolve(), _time), new PaymentRefundedManually(Studio, charge, "order-1", "booking.cancelled", "actor", "ref-1", Now.AddMinutes(5)));
+        await SendAsync(new LateSettlementCreditedActionItemHandler(Resolve(), _time), new LateSettlementCredited(Studio, charge, "order-1", Now.AddMinutes(5)));
+
+        Assert.True(Assert.Single(await AllAsync()).IsOpen);
+
+        await SendAsync(new PaymentRefundedActionItemHandler(Resolve(), _time), new PaymentRefunded(Studio, charge, "order-1", "booking.cancelled", Now.AddDays(2)));
+
+        Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
+    }
+
     // #10901 — a late success on either rail lands the row in RefundOwed and raises only its own event, never PaymentRefundOwed.
     [Fact]
     public async Task ALateSettlementAfterFailure_OnEitherRail_IsARefundOwedItemForTheSpace_ClosedByTheRefund()
