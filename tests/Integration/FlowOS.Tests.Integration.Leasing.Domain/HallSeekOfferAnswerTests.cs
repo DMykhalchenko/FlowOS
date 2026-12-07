@@ -185,7 +185,7 @@ public sealed class HallSeekOfferAnswerTests(SharedPostgresContainer postgres) :
         var (_, other) = await SeedAsync(OtherHall, requestId: request);
 
         await using (var ctx = new LeasingDbContext(Options()))
-            await new DeclineHallSeekOfferHandler(new HallSeekOfferRepository(ctx))
+            await new DeclineHallSeekOfferHandler(new HallSeekOfferRepository(ctx), Clock)
                 .HandleAsync(new DeclineHallSeekOfferCommand(_teacher, offer.Value), CancellationToken.None);
 
         await using var read = new LeasingDbContext(Options());
