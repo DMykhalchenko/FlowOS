@@ -439,7 +439,7 @@ public sealed class EventDetailClient : IEventDetailClient
     // #7475 (DEC-274 item 3, DEC-094) — the cancellation window is the slot OWNER's: a practitioner's own setting
     // for a slot with no studio and for a class they rent a hall for, the studio's for a studio's own slot.
     // The same value gates the key and prints «безкоштовно до HH:mm», so the sheet and CancelAsync both read it here.
-    private static async Task<TimeSpan> OwnerCancellationWindowAsync(
+    internal static async Task<TimeSpan> OwnerCancellationWindowAsync(
         IServiceProvider sp, EventDetailDto detail, int? studioHours, CancellationToken cancellationToken)
     {
         if (detail.Owner.Kind == SlotOwnerKind.Practitioner)

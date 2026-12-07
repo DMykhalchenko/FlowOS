@@ -100,6 +100,22 @@ public sealed class BookingTransferProposalTests
         Assert.Contains(booking.DomainEvents, e => e is BookingConfirmed);
     }
 
+    // D52-X70 (#12332) — a move the space proposed is not the person's doing: the new booking keeps its own deadline, whatever the booking it replaces had missed.
+    [Fact]
+    public void AcceptingAProposal_DoesNotInheritAMissedDeadline()
+    {
+        var original = Modules.Booking.Domain.Entities.Booking.Create(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            OriginalStart, Now, movedAfterCancellationDeadline: true);
+        original.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, Now);
+        var (_, booking) = ProposeFrom(original);
+
+        booking.AcceptTransferProposal(original, remainingCapacity: 1, Now.AddHours(1));
+
+        Assert.True(original.MovedAfterCancellationDeadline);
+        Assert.False(booking.MovedAfterCancellationDeadline);
+    }
+
     [Fact]
     public void AnAnswerAfterTheDeadline_IsRefused()
     {
