@@ -360,6 +360,9 @@ public sealed class Subscription : IHasDomainEvents
     {
         if (GrantsPro(now))
             throw new InvalidOperationException("platform.subscription.already_exists");
+        // #12369 — the marker is the only thing that ties the unanswered charge to this row, and a second checkout would take the money twice.
+        if (ChargeInitiatedAt is not null)
+            throw new InvalidOperationException("platform.subscription.charge_already_in_flight");
 
         Status = SubscriptionStatus.Suspended;
         Period = period;
@@ -375,6 +378,11 @@ public sealed class Subscription : IHasDomainEvents
         ClearInFlightCharge();
         _domainEvents.Add(new SubscriptionResubscriptionStarted(Id, Subject, Plan, period, now));
     }
+
+    // #12369 — the acquirer confirms money that no transition of this row can take (cancelled meanwhile, and the like). Nothing changes;
+    // the event is the durable record of what was paid and not granted.
+    public void RecordUnappliedPayment(string orderId, BillingChargePurpose purpose, DateTimeOffset now)
+        => _domainEvents.Add(new SubscriptionPaymentUnapplied(Id, Subject, orderId, purpose, Status, now));
 
     // A renewal charge failed — enter the dunning grace (billing-ux). Only an Active subscription can go
     // past-due; a trial that is not paid simply lapses, it does not become PastDue.

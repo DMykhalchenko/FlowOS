@@ -416,6 +416,24 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         Assert.Equal(paid, existing.Period);
     }
 
+    // #12369 — a trial that ended with its conversion charge unanswered: buying again would drop the marker and charge twice.
+    [Fact]
+    public async Task AResubscriptionIsRefused_WhileAChargeIsInFlight()
+    {
+        var past = new DateTimeOffset(2020, 1, 1, 9, 0, 0, TimeSpan.Zero);
+        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, past, TimeSpan.FromDays(14));
+        existing.AttachPaymentMethod(BillingPaymentMethodId.New(), past);
+        existing.BeginCharge("plat:conversion:pending", BillingChargePurpose.Conversion, past.AddDays(14));
+        var provider = new RecordingProvider();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Handler(new FakeSubscriptionRepository(existing), provider)
+            .HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), past.AddDays(20), CancellationToken.None));
+
+        Assert.Equal("platform.subscription.charge_already_in_flight", ex.Message);
+        Assert.Null(provider.CapturedContext); // no checkout was opened at the acquirer
+        Assert.Equal("plat:conversion:pending", existing.PendingChargeOrderId);
+    }
+
     // The scheduler priced the renewal by the monthly period; a yearly extension lands first. The renewal's money buys one month.
     [Fact]
     public async Task ARenewalGrantsThePeriodItWasPricedFor_AfterAnExtensionChangedTheRow()

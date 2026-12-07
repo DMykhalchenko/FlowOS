@@ -65,6 +65,9 @@ public sealed class StartSubscriptionPurchaseHandler
         var extends = existing is not null && existing.CanExtend(now);
         if (existing is not null && existing.GrantsPro(now) && !extends)
             throw new InvalidOperationException("platform.subscription.already_exists");
+        // #12369 — asked here as well as in BeginResubscription, so no checkout is opened at the acquirer for a purchase that will be refused.
+        if (existing is { ChargeInitiatedAt: not null } && !extends)
+            throw new InvalidOperationException("platform.subscription.charge_already_in_flight");
 
         // #4890 — resolved BEFORE the row is created, so a purchase can never be committed without the
         // evidence of what was accepted. Refused rather than sold under unnameable terms: the offer is the

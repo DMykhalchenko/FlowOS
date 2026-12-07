@@ -184,3 +184,8 @@ public sealed record SubscriptionSignerIdentitySet(
               .Field("set_at", At);
     }
 }
+
+// #12369 — money the acquirer took for this subscription that bought nothing. An operator returns it or grants by hand.
+public sealed record SubscriptionPaymentUnapplied(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, string OrderId, BillingChargePurpose Purpose,
+    SubscriptionStatus Status, DateTimeOffset ReceivedAt);
