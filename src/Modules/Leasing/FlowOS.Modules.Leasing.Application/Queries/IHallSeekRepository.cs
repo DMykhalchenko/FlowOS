@@ -26,6 +26,9 @@ public interface IHallSeekRepository
     // A request by id, whoever sent it, not tracked — a host answering it reads it and writes only its own offer. Null when it does not exist.
     Task<HallSeekRequest?> FindByIdAsync(HallSeekRequestId id, CancellationToken cancellationToken);
 
+    // Whether the teacher has a request open now or sent since `since` (a withdrawn one still counts inside the window) — what shows them the switch «Зали, які ви шукали» (D52-X63s).
+    Task<bool> HasRequestSinceAsync(PlatformActorId teacher, DateTimeOffset since, CancellationToken cancellationToken);
+
     // Commits ONE request's transition and answers false when another writer resolved the same row first (its xmin no longer matches).
     Task<bool> TrySaveConcurrentlyAsync(HallSeekRequest request, CancellationToken cancellationToken);
 

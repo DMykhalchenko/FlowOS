@@ -563,7 +563,12 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
         var hasSeek = seeking.Any(r => r.Status == FlowOS.Modules.Relationships.Domain.ValueObjects.RequestStatus.Open
             || r.RequestedAtUtc >= now - FlowOS.Modules.Relationships.Domain.Aggregates.SessionInterestRequest.ExpiresAfter);
 
-        return new PushRelations(HasBookings: bookings.Count > 0, LeadsAClass: instructors.Count > 0, HasPaid: payments.Count > 0, HasSeek: hasSeek);
+        // D52-X63s — «Зали, які ви шукали» follows the same window for a «Шукаю зал» request, and is not read while its flag is off.
+        var hasHallSeek = (scope.ServiceProvider.GetService<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>()?.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingSeekHall) ?? false)
+            && await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Leasing.Application.Queries.IHallSeekRepository>()
+                .HasRequestSinceAsync(actor, now - FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekRequest.ExpiresAfter, cancellationToken).ConfigureAwait(false);
+
+        return new PushRelations(HasBookings: bookings.Count > 0, LeadsAClass: instructors.Count > 0, HasPaid: payments.Count > 0, HasSeek: hasSeek, HasHallSeek: hasHallSeek);
     }
 
     // #2862 — read the person's digest cadence; a person who never set one reads back Off. Repository read.
@@ -774,4 +779,4 @@ public enum NotificationsAdminResultKind
 }
 
 // D52-X27 — see GetPushRelationsAsync.
-public sealed record PushRelations(bool HasBookings, bool LeadsAClass, bool HasPaid, bool HasSeek = false);
+public sealed record PushRelations(bool HasBookings, bool LeadsAClass, bool HasPaid, bool HasSeek = false, bool HasHallSeek = false);

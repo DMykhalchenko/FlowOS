@@ -105,6 +105,9 @@ internal static class EmailLetterMoodMap
         [SessionInterestRequestedNotificationHandler.TemplateKey] = EmailLetterMood.Window,
         // D52-X63q — a class that appeared; the letter's point is «Записатися».
         [SeekMatchNotificationHandler.TemplateKey] = EmailLetterMood.Window,
+        // D52-X63u — a hall that fits the teacher's request / a host's offer of one; the letter's point is the CTA back to the answer, so ВІКНО.
+        [HallSeekHallAvailableNotificationHandler.Key] = EmailLetterMood.Window,
+        [HallSeekOfferMadeNotificationHandler.Key] = EmailLetterMood.Window,
         // #6796 — the answer to that request; the letter's point is the CTA back to the session it leads to, so ВІКНО.
         [SessionInterestAcknowledgedNotificationHandler.TemplateKey] = EmailLetterMood.Window,
         // #6777 — a suggestion to consider a collaboration; the letter's point is the CTA back to act on it, so

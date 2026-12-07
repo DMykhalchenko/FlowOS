@@ -39,6 +39,9 @@ public static class TelegramTemplateKeys
     public const string BookingHostCancelled = "telegram.booking.host_cancelled";
     public const string BookingHostSeatReleased = "telegram.booking.host_seat_released";
     public const string SeekMatch = "seek.match";
+    // D52-X63u (#12320) — the Telegram of a «Шукаю зал» request: a fitting hall exists / a host offered one. Same strings as the push keys they share a switch with.
+    public const string HallSeek = "seek.hall";
+    public const string HallSeekOffer = "seek.hall_offer";
     // #6553 — the participant's own half of BookingCancelled: told when someone ELSE (a studio or a
     // venue-less event's teacher) cancels a booking that was theirs. Distinct from BookingCancelled below,
     // which is the CLIENT's own confirmation that THEIR OWN cancellation went through.
