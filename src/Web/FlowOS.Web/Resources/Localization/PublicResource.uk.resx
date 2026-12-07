@@ -8920,6 +8920,9 @@
   <data name="Detail.Booked.PowerGenerator" xml:space="preserve">
     <value>у приміщенні генератор</value>
   </data>
+  <data name="PowerOutage.Source" xml:space="preserve">
+    <value>Дані: outage-data-ua</value>
+  </data>
   <data name="EventOwner.PowerOutage" xml:space="preserve">
     <value>За графіком світла не буде {0}</value>
   </data>
