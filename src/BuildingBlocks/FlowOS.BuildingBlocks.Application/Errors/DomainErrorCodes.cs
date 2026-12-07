@@ -192,6 +192,24 @@ public static class DomainErrorCodes
         public const string LandlordCannotMoveOnline = "hall_rental.landlord_cannot_move_online";
     }
 
+    // #12320 / D52-X63b — the refusals of a teacher's «Шукаю зал» request a person can meet. The programmer errors of the aggregate are
+    // not here: nothing a user does reaches them — same convention as HallRental above.
+    public static class HallSeek
+    {
+        public const string WhenRequired = "hall_seek.when_required";
+        public const string WhenAmbiguous = "hall_seek.when_ambiguous";
+        public const string CityRequired = "hall_seek.city_required";
+        public const string DurationInvalid = "hall_seek.duration_invalid";
+        public const string ArrangementUnknown = "hall_seek.arrangement_unknown";
+        public const string PriceInvalid = "hall_seek.price_invalid";
+        public const string PeopleInvalid = "hall_seek.people_invalid";
+        public const string NeedsInvalid = "hall_seek.needs_invalid";
+        public const string DisciplineInvalid = "hall_seek.discipline_invalid";
+        public const string AlreadyOpen = "hall_seek.already_open";
+        public const string NotOpen = "hall_seek.not_open";
+        public const string NotYetExpirable = "hall_seek.not_yet_expirable";
+    }
+
     // #7422 / DEC-249 D21-K1 — the refusals of a teacher's request to run a class in a foreign studio that a user
     // can meet. The programmer errors of the aggregate (an empty requester, a blank reason, an invalid party) are
     // not here: nothing a user does reaches them — same convention as HallRental above.

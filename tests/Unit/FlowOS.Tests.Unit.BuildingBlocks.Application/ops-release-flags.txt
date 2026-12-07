@@ -39,6 +39,7 @@ Release.Gamification.OwnerRules
 Release.Conversations.FounderWelcome
 Release.Relationships.Seek
 Release.Relationships.SeekTeacher
+Release.Leasing.SeekHall
 Release.Account.KeyWithoutPhone
 Release.Account.TelegramOidc
 Release.Platform.ProLimits

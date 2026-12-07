@@ -80,6 +80,14 @@ public static class ReleaseFlags
         purpose: "The «Знайти зал» tile, page and rental sheet (#7361, slices 2–3). On at staging; dark in production until #8008 (duplicate "
             + "Pending request, server-side practitioner check) is merged and the owner says so.");
 
+    /// <summary>«Шукаю» kind 3 (D52-X63b, #12320): a teacher looks for a hall — the request from «Знайти зал» and «Викладання», «Шукають зал» at the host, «Запропонувати зал» and
+    /// «Забронювати», the public «Шукають зал» and the match notice. Built as a stack of layers and dark until they are merged and walked: a request no host can see or answer means nothing.</summary>
+    public static readonly ReleaseFlag LeasingSeekHall = new(
+        name: "Release.Leasing.SeekHall",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "«Шукаю» kind 3 (#12320, D52-X63b): a teacher's hall request, the host's offer and the public page. Dark in production until the whole path is walked on staging; then the flag goes.");
+
     /// <summary>The one-line class row of the feed and the calendar (D13-R1…R7 = DEC-201, #7315): one state, at most two marks, an alert line only when someone must
     /// act, in place of the person-focus row for a class. It is built in slices — the row, then the alerts that need order data, then the calendar's day list — and
     /// each slice merges dark: a half-built row must never replace the row a studio and its students read today. Flipped on by the owner once the slices are done and
@@ -422,5 +430,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The metrics by city on /platform/metrics (#7581, DEC-316): spaces, the week's bookings and Pro spaces per city with a floor of 3, and the week's SMS estimate. Dark in production until it is walked on staging; then the flag goes.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity];
 }

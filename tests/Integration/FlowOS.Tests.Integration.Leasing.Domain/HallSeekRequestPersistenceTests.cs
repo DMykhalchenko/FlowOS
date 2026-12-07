@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Leasing.Application.Commands;
+using FlowOS.Modules.Leasing.Domain.HallSeeks;
+using FlowOS.Modules.Leasing.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Leasing.Domain;
+
+// «Шукаю», kind 3 (D52-X63b, #12320) against real PostgreSQL: the migration creates the table, a request survives a round-trip whole
+// (the needs array too), the partial unique index holds «one open request per teacher» with the handler's own code, the xmin token two
+// sweeps race on, and the sweep touches only what is due.
+[Trait("Category", "RequiresContainer")]
+[Collection(LeasingPostgresCollection.Name)]
+public sealed class HallSeekRequestPersistenceTests(SharedPostgresContainer postgres) : IAsyncLifetime
+{
+    private static readonly DateTimeOffset Sent = new(2026, 12, 7, 9, 0, 0, TimeSpan.Zero);
+
+    private string _connectionString = "";
+
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"leasing_seek_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+
+        await using var ctx = new LeasingDbContext(Options());
+        await ctx.Database.MigrateAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private DbContextOptions<LeasingDbContext> Options() =>
+        new DbContextOptionsBuilder<LeasingDbContext>().UseNpgsql(_connectionString).Options;
+
+    private static HallSeekRequest NewRequest(PlatformActorId teacher, DateTimeOffset? at = null) =>
+        HallSeekRequest.Publish(
+            teacher,
+            new HallSeekWhen(HallSeekDays.Tuesday | HallSeekDays.Thursday, HallSeekPartsOfDay.None, new TimeOnly(19, 30)),
+            new HallSeekPlace("kyiv", "podil"),
+            HallSeekDuration.TwoHours,
+            HallSeekArrangement.Regular,
+            45000,
+            12,
+            ["mats", "shower"],
+            "yoga",
+            at ?? Sent);
+
+    private async Task SaveAsync(HallSeekRequest request)
+    {
+        await using var db = new LeasingDbContext(Options());
+        var repo = new HallSeekRequestRepository(db);
+        await repo.AddAsync(request, default);
+        await repo.SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task ARequest_RoundTripsWhole_WithItsNeedsAndItsTimeOfDay()
+    {
+        var teacher = PlatformActorId.New();
+        var request = NewRequest(teacher);
+        await SaveAsync(request);
+
+        await using var db = new LeasingDbContext(Options());
+        var stored = await new HallSeekRequestRepository(db).FindAsync(teacher, request.Id, default);
+
+        Assert.NotNull(stored);
+        Assert.Equal(request.When, stored.When);
+        Assert.Equal(new HallSeekPlace("kyiv", "podil"), stored.Place);
+        Assert.Equal(HallSeekDuration.TwoHours, stored.Duration);
+        Assert.Equal(HallSeekArrangement.Regular, stored.Arrangement);
+        Assert.Equal(45000, stored.MaxHourPriceKopecks);
+        Assert.Equal(12, stored.People);
+        Assert.Equal(["mats", "shower"], stored.Needs);
+        Assert.Equal("yoga", stored.Discipline);
+        Assert.Equal(HallSeekStatus.Open, stored.Status);
+        Assert.Equal(Sent.AddDays(30), stored.ExpiresAtUtc);
+    }
+
+    [Fact]
+    public async Task ARequestWithNoNeedsNoPriceAndNoDiscipline_RoundTripsAsEmptyAndNull()
+    {
+        var teacher = PlatformActorId.New();
+        var request = HallSeekRequest.Publish(
+            teacher, new HallSeekWhen(HallSeekDays.Monday, HallSeekPartsOfDay.Day, null), new HallSeekPlace("lviv", null),
+            HallSeekDuration.OneHour, HallSeekArrangement.OneOff, null, 1, [], null, Sent);
+        await SaveAsync(request);
+
+        await using var db = new LeasingDbContext(Options());
+        var stored = await new HallSeekRequestRepository(db).FindAsync(teacher, request.Id, default);
+
+        Assert.NotNull(stored);
+        Assert.Empty(stored.Needs);
+        Assert.Null(stored.MaxHourPriceKopecks);
+        Assert.Null(stored.Discipline);
+        Assert.Null(stored.DistrictSlug);
+        Assert.Null(stored.WhenTime);
+    }
+
+    [Fact]
+    public async Task ASecondOpenRequestOfTheSameTeacher_IsRefusedByTheIndexWithTheHandlersOwnCode()
+    {
+        var teacher = PlatformActorId.New();
+        await SaveAsync(NewRequest(teacher));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => SaveAsync(NewRequest(teacher)));
+
+        Assert.Equal(DomainErrorCodes.HallSeek.AlreadyOpen, ex.Message);
+    }
+
+    [Fact]
+    public async Task ANewRequestIsAllowed_OnceTheOldOneIsWithdrawn_AndAnotherTeacherIsNeverBlocked()
+    {
+        var teacher = PlatformActorId.New();
+        var first = NewRequest(teacher);
+        await SaveAsync(first);
+        await SaveAsync(NewRequest(PlatformActorId.New()));
+
+        await using (var db = new LeasingDbContext(Options()))
+        {
+            var repo = new HallSeekRequestRepository(db);
+            var loaded = await repo.FindOpenAsync(teacher, default);
+            Assert.NotNull(loaded);
+            loaded.Withdraw(Sent.AddDays(1));
+            await repo.SaveChangesAsync(default);
+        }
+
+        await SaveAsync(NewRequest(teacher, Sent.AddDays(2)));
+
+        await using var read = new LeasingDbContext(Options());
+        Assert.Equal(2, await read.HallSeekRequests.CountAsync(r => r.TeacherActorId == teacher));
+        Assert.Equal(1, await read.HallSeekRequests.CountAsync(r => r.TeacherActorId == teacher && r.Status == HallSeekStatus.Open));
+    }
+
+    [Fact]
+    public async Task ARequestOfAnotherTeacher_IsNotFound()
+    {
+        var owner = PlatformActorId.New();
+        var request = NewRequest(owner);
+        await SaveAsync(request);
+
+        await using var db = new LeasingDbContext(Options());
+        var repo = new HallSeekRequestRepository(db);
+
+        Assert.Null(await repo.FindAsync(PlatformActorId.New(), request.Id, default));
+        Assert.Null(await repo.FindOpenAsync(PlatformActorId.New(), default));
+    }
+
+    [Fact]
+    public async Task TwoSweepsRacingOnOneRow_OneWins_AndTheOtherLeavesItAlone()
+    {
+        var teacher = PlatformActorId.New();
+        var request = NewRequest(teacher);
+        await SaveAsync(request);
+        var due = request.ExpiresAtUtc;
+
+        await using var first = new LeasingDbContext(Options());
+        await using var second = new LeasingDbContext(Options());
+        var firstRepo = new HallSeekRequestRepository(first);
+        var secondRepo = new HallSeekRequestRepository(second);
+        var a = Assert.Single(await firstRepo.GetOpenDueAsync(due, 10, default));
+        var b = Assert.Single(await secondRepo.GetOpenDueAsync(due, 10, default));
+        a.Expire(due);
+        b.Expire(due);
+
+        Assert.True(await firstRepo.TrySaveConcurrentlyAsync(a, default));
+        Assert.False(await secondRepo.TrySaveConcurrentlyAsync(b, default));
+
+        await using var read = new LeasingDbContext(Options());
+        Assert.Equal(HallSeekStatus.Expired, (await read.HallSeekRequests.SingleAsync(r => r.Id == request.Id)).Status);
+    }
+
+    [Fact]
+    public async Task TheSweep_ExpiresOnlyTheRequestsThatAreDue_AndKeepsTheOthersOpen()
+    {
+        var dueTeacher = PlatformActorId.New();
+        var freshTeacher = PlatformActorId.New();
+        var due = NewRequest(dueTeacher, Sent.AddDays(-40));
+        var fresh = NewRequest(freshTeacher, Sent);
+        await SaveAsync(due);
+        await SaveAsync(fresh);
+
+        await using (var db = new LeasingDbContext(Options()))
+        {
+            var sweeper = new ExpireHallSeekRequestsHandler(new HallSeekRequestRepository(db), NullLogger<ExpireHallSeekRequestsHandler>.Instance);
+            Assert.Equal(1, await sweeper.HandleAsync(new ExpireHallSeekRequestsCommand(Sent), default));
+        }
+
+        await using var read = new LeasingDbContext(Options());
+        Assert.Equal(HallSeekStatus.Expired, (await read.HallSeekRequests.SingleAsync(r => r.Id == due.Id)).Status);
+        Assert.Equal(HallSeekStatus.Open, (await read.HallSeekRequests.SingleAsync(r => r.Id == fresh.Id)).Status);
+    }
+}
