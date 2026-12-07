@@ -193,4 +193,31 @@ public sealed class HallSeekRequestPersistenceTests(SharedPostgresContainer post
         Assert.Equal(HallSeekStatus.Expired, (await read.HallSeekRequests.SingleAsync(r => r.Id == due.Id)).Status);
         Assert.Equal(HallSeekStatus.Open, (await read.HallSeekRequests.SingleAsync(r => r.Id == fresh.Id)).Status);
     }
+
+    // Layer 3: a host reads the open requests of ITS city, newest first, and never one past its expiry or in another city.
+    [Fact]
+    public async Task ListOpenInCities_AnswersOnlyOpenUnexpiredRequestsOfThoseCities_NewestFirst()
+    {
+        var older = NewRequest(PlatformActorId.New(), Sent);
+        var newer = NewRequest(PlatformActorId.New(), Sent.AddHours(1));
+        var lviv = HallSeekRequest.Publish(
+            PlatformActorId.New(), new HallSeekWhen(HallSeekDays.Monday, HallSeekPartsOfDay.None, new TimeOnly(19, 0)), new HallSeekPlace("lviv", null),
+            HallSeekDuration.OneHour, HallSeekArrangement.OneOff, null, 4, [], null, Sent);
+        var withdrawn = NewRequest(PlatformActorId.New(), Sent);
+        withdrawn.Withdraw(Sent.AddMinutes(5));
+        var expired = NewRequest(PlatformActorId.New(), Sent.AddDays(-31));
+
+        await using (var ctx = new LeasingDbContext(Options()))
+        {
+            ctx.HallSeekRequests.AddRange(older, newer, lviv, withdrawn, expired);
+            await ctx.SaveChangesAsync();
+        }
+
+        await using var read = new LeasingDbContext(Options());
+        var kyiv = await new HallSeekRequestRepository(read).ListOpenInCitiesAsync(["kyiv"], Sent.AddHours(2), 10, CancellationToken.None);
+        var none = await new HallSeekRequestRepository(read).ListOpenInCitiesAsync([], Sent.AddHours(2), 10, CancellationToken.None);
+
+        Assert.Equal([newer.Id, older.Id], kyiv.Select(r => r.Id));
+        Assert.Empty(none);
+    }
 }

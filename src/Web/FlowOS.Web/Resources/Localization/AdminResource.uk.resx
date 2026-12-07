@@ -11816,4 +11816,13 @@
   <data name="HallSeek.Entry.Manage" xml:space="preserve">
     <value>Відкрити</value>
   </data>
+  <data name="HallSeek.Host.Title" xml:space="preserve">
+    <value>Шукають зал</value>
+  </data>
+  <data name="HallSeek.Host.People" xml:space="preserve">
+    <value>до {0}</value>
+  </data>
+  <data name="HallSeek.Host.Price" xml:space="preserve">
+    <value>до {0}</value>
+  </data>
 </root>

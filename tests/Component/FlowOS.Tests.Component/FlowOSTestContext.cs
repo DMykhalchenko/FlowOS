@@ -549,6 +549,7 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<FlowOS.Web.Notifications.ActionItems.IClassMoneyClient, NullClassMoneyClient>();
         Services.TryAddSingleton<TimeProvider>(TimeProvider.System);
         // #9976 4d — the links into the class catalogue: none unless a test says so, so no page draws a «Ще йога у Києві» line.
+        Services.TryAddSingleton<FlowOS.Web.Leasing.ISpaceHallSeekClient>(new FakeSpaceHallSeekClient());
         Services.TryAddScoped<FlowOS.Web.ClassCatalogue.IClassCatalogueLinks, NullClassCatalogueLinks>();
         // #10318 — the block «Інші викладачі напряму …» and the held-class line of /p: none unless a test says so.
         Services.TryAddScoped<FlowOS.Web.ClassCatalogue.IClassCataloguePeers, NullClassCataloguePeers>();

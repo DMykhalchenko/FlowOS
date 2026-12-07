@@ -36,6 +36,19 @@ public sealed class HallSeekRequestRepository : IHallSeekRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<HallSeekRequest>> ListOpenInCitiesAsync(
+        IReadOnlyCollection<string> citySlugs, DateTimeOffset now, int take, CancellationToken cancellationToken)
+        => citySlugs.Count == 0
+            ? []
+            : await _db.HallSeekRequests
+                .AsNoTracking()
+                .Where(r => r.Status == HallSeekStatus.Open && r.ExpiresAtUtc > now && citySlugs.Contains(r.CitySlug))
+                .OrderByDescending(r => r.PublishedAtUtc)
+                .ThenBy(r => r.Id)
+                .Take(take)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+
     public async Task<bool> TrySaveConcurrentlyAsync(HallSeekRequest request, CancellationToken cancellationToken)
     {
         var before = new HashSet<object>(
