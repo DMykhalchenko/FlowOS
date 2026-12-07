@@ -53,6 +53,10 @@ public static class PushEventCatalog
 
         // A space looks for a teacher of the person's discipline in their city (D52-X63c/X63d, #12156): the row of «Потребує дії» only for now; the key is the switch the person holds it by.
         [PushSettingsCatalog.SpaceSeekKey] = new(PushEventType.SpaceSeek, [EventRelation.Leads]),
+
+        // A hall fitting a teacher's «Шукаю зал» request exists, and a host's offer of one (D52-X63u, #12320): told to the person who asked.
+        [PushSettingsCatalog.HallSeekKey] = new(PushEventType.HallSeek, [EventRelation.Leads]),
+        [PushSettingsCatalog.HallSeekOfferKey] = new(PushEventType.HallSeek, [EventRelation.Leads]),
     };
 
     public static IReadOnlyCollection<string> PushedKeys { get; } = Catalog.Keys.ToArray();

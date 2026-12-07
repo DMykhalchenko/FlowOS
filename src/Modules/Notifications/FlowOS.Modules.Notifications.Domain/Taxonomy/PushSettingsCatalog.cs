@@ -27,6 +27,14 @@ public static class PushSettingsCatalog
 
     private const string SpaceSeekRowId = "lead.spaceSeek";
 
+    // D52-X63s/X63u (#12320, board NotifTypesHallSeek) — «Зали, які ви шукали»: first in «Я веду», seen only by a teacher with a «Шукаю зал» request now or in the last 30 days, on by default.
+    // One switch holds the push, the e-mail and the Telegram of BOTH keys: the match (one per request) and every host's offer. The «Потребує дії» row of an offer stays when it is off.
+    public const string HallSeekKey = "seek.hall";
+
+    public const string HallSeekOfferKey = "seek.hall_offer";
+
+    private const string HallSeekRowId = "lead.hallSeek";
+
     public static IReadOnlyList<PushSettingsRow> Rows { get; } =
     [
         new("learn.reminder", PushSettingsGroup.Learn, ["booking.reminder.upcoming"]),
@@ -40,6 +48,7 @@ public static class PushSettingsCatalog
         new(SeekMatchRowId, PushSettingsGroup.Learn, ["seek.match"]),
 
         new(SpaceSeekRowId, PushSettingsGroup.Lead, [SpaceSeekKey]),
+        new(HallSeekRowId, PushSettingsGroup.Lead, [HallSeekKey, HallSeekOfferKey]),
         new("lead.reminder", PushSettingsGroup.Lead, ["booking.reminder.leader"]),
         new("lead.bookings", PushSettingsGroup.Lead, ["booking.host_notified", "interest.requested"]),
         new("lead.roster", PushSettingsGroup.Lead,
@@ -59,4 +68,9 @@ public static class PushSettingsCatalog
     public static bool IsSeenByAnyPayer(PushSettingsRow row) => row.Id == PaymentRowId;
 
     public static bool IsSeekMatch(PushSettingsRow row) => row.Id == SeekMatchRowId;
+
+    public static bool IsHallSeek(PushSettingsRow row) => row.Id == HallSeekRowId;
+
+    // The rows whose one switch also holds the e-mail and the Telegram of every key on them, and whose e-mail is on until the person switches the row off.
+    public static bool HoldsEmailAndTelegram(PushSettingsRow row) => IsSeekMatch(row) || IsHallSeek(row);
 }

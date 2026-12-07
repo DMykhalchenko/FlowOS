@@ -8,10 +8,14 @@ namespace FlowOS.Tests.Unit.Notifications.Domain;
 public sealed class EmailOnByDefaultTests
 {
     [Fact]
-    public void OnlyTheSeekMatchLetter_IsOnWithoutBeingSwitchedOn()
+    public void OnlyTheSeekLetters_AreOnWithoutBeingSwitchedOn()
     {
         Assert.False(NotificationTaxonomy.IsOffByDefault("seek.match", NotificationChannel.Email));
         Assert.True(NotificationTaxonomy.IsOffByDefault("interest.acknowledged", NotificationChannel.Email));
-        Assert.Equal(["seek.match"], NotificationTaxonomy.RegisteredKeys.Where(NotificationTaxonomy.IsEmailOnByDefault));
+        Assert.False(NotificationTaxonomy.IsOffByDefault(PushSettingsCatalog.HallSeekKey, NotificationChannel.Email));
+        Assert.False(NotificationTaxonomy.IsOffByDefault(PushSettingsCatalog.HallSeekOfferKey, NotificationChannel.Email));
+        Assert.Equal(
+            new[] { "seek.match", PushSettingsCatalog.HallSeekKey, PushSettingsCatalog.HallSeekOfferKey }.Order(),
+            NotificationTaxonomy.RegisteredKeys.Where(NotificationTaxonomy.IsEmailOnByDefault).Order());
     }
 }

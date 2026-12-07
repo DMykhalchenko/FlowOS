@@ -158,6 +158,10 @@ public static class NotificationTaxonomy
         // D52-X63c/X63d (#12156) — a space looks for a teacher of your discipline in your city: an offer with no deadline of its own, mutable. Today it is the «Потребує дії» row only; the key is the switch the person holds it by.
         [PushSettingsCatalog.SpaceSeekKey] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // D52-X63u (#12320) — a hall fitting your «Шукаю зал» request exists / a host offered you one: news you asked for, mutable. The offer's «Потребує дії» row stays when the switch is off.
+        [PushSettingsCatalog.HallSeekKey] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        [PushSettingsCatalog.HallSeekOfferKey] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // #6777 — a student recommends a studio to you (or a practitioner to your studio). A third party's
         // suggestion that grants nothing and asks for nothing by a deadline, so Operational (opt-out-able) at Normal
         // urgency — the same classification as interest.requested directly above, which it follows in shape.
@@ -309,7 +313,8 @@ public static class NotificationTaxonomy
 
     // D52-X63r (owner 05.12) — the one exception to DEC-336: the «Шукаю» match e-mail is on until the person switches the row
     // «Заняття, які ви шукали» off; the person asked for exactly this letter by leaving the request.
-    public static bool IsEmailOnByDefault(string templateKey) => templateKey is "seek.match";
+    public static bool IsEmailOnByDefault(string templateKey) =>
+        templateKey is "seek.match" or PushSettingsCatalog.HallSeekKey or PushSettingsCatalog.HallSeekOfferKey;
 
     /// <summary>Whether a channel is off until the person switches it on: asked by the delivery gate and by the settings screen, so they cannot disagree.</summary>
     public static bool IsOffByDefault(string templateKey, NotificationChannel channel) =>
