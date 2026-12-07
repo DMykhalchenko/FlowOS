@@ -307,7 +307,7 @@ public sealed class RescheduleClientTests
         await provider.Received(1).RefundAsync(NSubstitute.Arg.Any<RefundReference>(), 6_000, NSubstitute.Arg.Any<CancellationToken>());
     }
 
-    // #12298 — the window is the class OWNER's: a practitioner's class is late by the practitioner's default even where the studio of the hall asks for no notice at all.
+    // #12298 — the window is the class OWNER's: 12 hours before a practitioner who asks for 24 is late, even where the studio of the hall asks for no notice at all.
     // A host's move returns the difference however late it is.
     [Theory]
     [InlineData(false, false)]
@@ -319,14 +319,17 @@ public sealed class RescheduleClientTests
         var originalSlot = ScheduleSlotId.New();
         var newSlot = ScheduleSlotId.New();
         var originalBookingId = BookingId.New();
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        var profile = FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile.Create(teacher, "Olena");
+        profile.SetCancellationWindowHours(24);
 
         var slots = new FakeSlots(
-            SeedSlot(tenantId, originalSlot, startOffset: TimeSpan.FromHours(1), owner: SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid()))),
+            SeedSlot(tenantId, originalSlot, startOffset: TimeSpan.FromHours(12), owner: SlotOwner.Practitioner(teacher)),
             SeedSlot(tenantId, newSlot, priceKopecks: 4_000));
         var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot));
         var payments = new FakePayments();
         payments.Seed(tenantId, BookingPaymentOrderId.For(originalBookingId.Value), PaymentStatus.Completed, amountKopecks: 10_000);
-        var client = BuildClient(slots, bookings, new FakeClients(), payments, studioWindowHours: 0);
+        var client = BuildClient(slots, bookings, new FakeClients(), payments, studioWindowHours: 0, teacher: profile);
 
         var outcome = hostMoves
             ? await client.TransferAsync(originalSlot.Value, originalBookingId.Value, newSlot.Value, Guid.NewGuid(), CancellationToken.None)
@@ -805,7 +808,8 @@ public sealed class RescheduleClientTests
         Assert.Equal(RescheduleOutcome.ProposalExpired, await client.DeclineTransferProposalAsync(answer, proposal.Id.Value, CancellationToken.None));
     }
 
-    private static RescheduleClient BuildClient(FakeSlots slots, FakeBookings bookings, FakeClients clients, FakePayments? payments = null, bool routeByOwner = false, int studioWindowHours = 4, IRefundProvider? refundProvider = null)
+    private static RescheduleClient BuildClient(FakeSlots slots, FakeBookings bookings, FakeClients clients, FakePayments? payments = null, bool routeByOwner = false, int studioWindowHours = 4, IRefundProvider? refundProvider = null,
+        FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile? teacher = null)
     {
         payments ??= new FakePayments();
 
@@ -837,7 +841,10 @@ public sealed class RescheduleClientTests
         var tenantStatus = NSubstitute.Substitute.For<FlowOS.Modules.Platform.Application.Tenants.ITenantStatusQuery>();
         tenantStatus.GetCancellationWindowHoursAsync(NSubstitute.Arg.Any<TenantId>(), NSubstitute.Arg.Any<CancellationToken>()).Returns(studioWindowHours);
         services.AddSingleton(tenantStatus);
-        services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Modules.Practitioner.Application.Queries.IPractitionerProfileRepository>());
+        var profiles = NSubstitute.Substitute.For<FlowOS.Modules.Practitioner.Application.Queries.IPractitionerProfileRepository>();
+        if (teacher is not null)
+            profiles.FindByActorAsync(teacher.ActorId, NSubstitute.Arg.Any<CancellationToken>()).Returns(teacher);
+        services.AddSingleton(profiles);
         services.AddSingleton(TimeProvider.System);
         if (refundProvider is not null)
         {
