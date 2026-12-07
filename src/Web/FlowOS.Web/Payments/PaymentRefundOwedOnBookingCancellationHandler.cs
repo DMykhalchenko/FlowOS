@@ -86,7 +86,8 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
         // the obligation entirely: void it rather than leaving a debt behind that no live checkout can
         // settle and no client owes. `Void` mirrors this same check, so it never refuses here; it is itself
         // idempotent, so a replay is safe.
-        var everSettled = settlements.Any(p => p.Status is PaymentStatus.Completed or PaymentStatus.Accepted);
+        // #12298 — a charge owed back for the difference only still pays for this booking: it counts as settled, and the rest of it becomes owed below.
+        var everSettled = settlements.Any(p => p.Status is PaymentStatus.Completed or PaymentStatus.Accepted || p.IsOwedInPart);
         if (!everSettled)
         {
             order.Void(settlements.Select(SettlementLine.From), "booking.cancelled", now);
@@ -141,7 +142,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
         // This also makes the handler safe under at-least-once delivery: a replay finds each row already
         // RefundOwed (or since moved on to Refunded/Failed by a later action) and the guard skips it.
         var owed = settlements
-            .Where(p => p.Status is PaymentStatus.Completed or PaymentStatus.Accepted
+            .Where(p => (p.Status is PaymentStatus.Completed or PaymentStatus.Accepted || p.IsOwedInPart)
                      && p.Kind is SettlementKind.Charge or SettlementKind.Cash)
             .Where(p => !RefundLedger.IsFullyRefunded(p, settlements))
             .ToList();

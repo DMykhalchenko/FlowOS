@@ -37,7 +37,7 @@ internal static class RefundOwedWriter
 
         switch (current.Status)
         {
-            case PaymentStatus.RefundOwed:
+            case PaymentStatus.RefundOwed when !current.IsOwedInPart:
                 logger.LogInformation(
                     "Payment {PaymentId} (tenant {TenantId}) was already RefundOwed when the {Reason} write lost its race; the obligation is recorded.",
                     current.Id, current.TenantId.Value, reason);
@@ -50,6 +50,7 @@ internal static class RefundOwedWriter
                 return null;
 
             case PaymentStatus.Completed or PaymentStatus.Accepted:
+            case PaymentStatus.RefundOwed:
                 current.MarkRefundOwed(reason, at);
                 if (await payments.TrySaveConcurrentlyAsync(current, cancellationToken).ConfigureAwait(false))
                 {

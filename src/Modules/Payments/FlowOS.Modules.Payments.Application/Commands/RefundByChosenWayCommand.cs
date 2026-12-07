@@ -94,7 +94,8 @@ public sealed class RefundByChosenWayHandler
             if (settlements.Any(p => p.Kind is SettlementKind.Refund && p.Status is PaymentStatus.Pending))
                 throw new InvalidOperationException(DomainErrorCodes.Payment.RefundAlreadyPending);
 
-            original.MarkRefundedManually(command.Reason, command.ActorId, original.AcceptedMethod ?? CashReference, _clock.GetUtcNow());
+            await RefundAttestation.AttestAsync(
+                _payments, original, settlements, command.Reason, command.ActorId, original.AcceptedMethod ?? CashReference, _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
             if (!await _payments.TrySaveConcurrentlyAsync(original, cancellationToken).ConfigureAwait(false))
                 throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);
 
@@ -148,7 +149,7 @@ public sealed class RefundByChosenWayHandler
 
         // Going back the way it came, a hand-taken payment names that way; a cash refund the studio chose names cash.
         var reference = way.Way is RefundDestination.Cash ? CashReference : original.AcceptedMethod ?? CashReference;
-        original.MarkRefundedManually(command.Reason, command.ActorId, reference, _clock.GetUtcNow());
+        await RefundAttestation.AttestAsync(_payments, original, settlements, command.Reason, command.ActorId, reference, _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
 
         if (!await _payments.TrySaveConcurrentlyAsync(original, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);

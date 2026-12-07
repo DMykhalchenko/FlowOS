@@ -23,10 +23,12 @@ public sealed class RefundByChosenWayTests
         public IRefundProvider Provider { get; } = Substitute.For<IRefundProvider>();
         public Order Order { get; }
         public Payment Original { get; }
+        public IReadOnlyList<Payment> Ledger { get; }
+        public long HeldKopecks => Order.AmountDueKopecks - Order.OutstandingKopecks(Ledger.Select(SettlementLine.From));
         public RefundByChosenWayHandler Handler { get; }
 
         // takenBy: how the host took the money by hand («cash», «pos», «online»); null — the provider settled it. handRow — the host recorded it with no provider named.
-        public Fixture(RefundDestination? chosen, bool cashAccepted, string? takenBy = null, bool handRow = false, long returnedEarlier = 0, ConnectionOwner? payee = null)
+        public Fixture(RefundDestination? chosen, bool cashAccepted, string? takenBy = null, bool handRow = false, long returnedEarlier = 0, ConnectionOwner? payee = null, long? owedPart = null)
         {
             Order = Order.Create(Tenant, payee ?? ConnectionOwner.Studio(Tenant), Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
             Original = handRow
@@ -41,7 +43,12 @@ public sealed class RefundByChosenWayTests
             List<Payment> ledger = [Original];
             if (returnedEarlier > 0)
                 ledger.Add(Payment.CreateRecordedRefund(Tenant, Order.Id, Original, returnedEarlier, $"{Original.ProviderOrderRef}:refund:earlier", "host_recorded", "host-1", Now));
-            Original.MarkRefundOwed("booking.cancelled", Now);
+            if (owedPart is null)
+                Original.MarkRefundOwed("booking.cancelled", Now);
+            else
+                Original.MarkRefundOwed(RefundOwedReason.TransferDifference, Now, owedPart);
+            Ledger = ledger;
+            Payments.When(p => p.AddAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>())).Do(call => ledger.Add(call.Arg<Payment>()));
 
             Payments.FindAsync(Original.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Original);
             Payments.FindOrderIdAsync(Original.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Order.Id);
@@ -339,5 +346,38 @@ public sealed class RefundByChosenWayTests
         Assert.Equal(expected, way.Way);
         Assert.Equal(reason, way.FallbackReason);
         Assert.Equal(reason is not null, way.IsFallback);
+    }
+
+    // #12298 — a class moved to a cheaper one owes only the difference back: once it has gone, the rest of the charge is still paid for the new class, whichever way it went.
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("cash", true)]
+    [InlineData("pos", true)]
+    public async Task TheDifferenceReturned_KeepsTheRestOfTheChargePaid(string? takenBy, bool handRow)
+    {
+        var f = new Fixture(RefundDestination.SameWay, cashAccepted: true, takenBy, handRow, owedPart: 4000);
+
+        var result = await f.RefundAsync();
+
+        Assert.Equal(4000, result.ReturnedKopecks);
+        Assert.Equal(takenBy is null ? PaymentStatus.Completed : PaymentStatus.Accepted, f.Original.Status);
+        Assert.Null(f.Original.RefundOwedKopecks);
+        Assert.Equal(6000, f.HeldKopecks);
+        Assert.Equal(4000, RefundLedger.AlreadyRefunded(f.Original, f.Ledger));
+    }
+
+    // #12298 — the host's own attestation («повернув у кабінеті») of a difference writes the part that went back, not the whole charge.
+    [Fact]
+    public async Task AnAttestedDifference_WritesTheReturnedPart_AndKeepsTheRestPaid()
+    {
+        var f = new Fixture(RefundDestination.SameWay, cashAccepted: true, takenBy: "cash", handRow: true, owedPart: 4000);
+        var orders = Substitute.For<IOrderRepository>();
+        orders.FindAsync(f.Order.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(f.Order);
+
+        await new RefundPaymentHandler(f.Payments, orders).HandleAsync(
+            new RefundPaymentCommand(Tenant, f.Order.Payee, f.Original.Id, "host_settled", "host-1", "dashboard-1"), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Accepted, f.Original.Status);
+        Assert.Equal(6000, f.HeldKopecks);
     }
 }

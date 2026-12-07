@@ -783,7 +783,8 @@ public sealed class HostPaymentClient : IHostPaymentClient
 
         return result.Refund.Status switch
         {
-            PaymentStatus.Completed or PaymentStatus.Refunded => result.FallbackReason switch
+            // Accepted — a part of a hand-taken payment went back and the charge stays paid (#12298); a refund attempt row is never Accepted.
+            PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.Refunded => result.FallbackReason switch
             {
                 RefundWay.CashNotAccepted => HostSettleRefundResult.ConfirmedSameWayCashOff,
                 RefundWay.CashCoversWholePaymentOnly => HostSettleRefundResult.ConfirmedSameWayPartial,

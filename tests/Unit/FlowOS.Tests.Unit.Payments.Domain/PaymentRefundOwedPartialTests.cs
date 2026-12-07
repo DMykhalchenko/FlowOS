@@ -41,4 +41,32 @@ public sealed class PaymentRefundOwedPartialTests
 
         Assert.Equal("payment.refund_owed_amount_invalid", Assert.Throws<InvalidOperationException>(() => charge.MarkRefundOwed(RefundOwedReason.TransferDifference, Now, owed)).Message);
     }
+
+    // #12298 — the difference has gone back: the charge stays paid for the class, nothing is owed on it any more.
+    [Fact]
+    public void ReturningTheDifference_LeavesTheChargePaid_NotRefunded()
+    {
+        var charge = SettledCharge();
+        charge.MarkRefundOwed(RefundOwedReason.TransferDifference, Now, 15_000);
+
+        charge.MarkRefunded(RefundOwedReason.TransferDifference, Now);
+
+        Assert.Equal(PaymentStatus.Completed, charge.Status);
+        Assert.Null(charge.RefundOwedKopecks);
+        Assert.Null(charge.RefundOwedAt);
+        Assert.Null(charge.RefundedAt);
+    }
+
+    // #12298 — the whole charge becomes owed (the booking is cancelled) while the difference has not gone back yet.
+    [Fact]
+    public void OwingTheWholeOfAChargeOwedInPart_WidensIt()
+    {
+        var charge = SettledCharge();
+        charge.MarkRefundOwed(RefundOwedReason.TransferDifference, Now, 15_000);
+
+        charge.MarkRefundOwed(RefundOwedReason.BookingCancelled, Now);
+
+        Assert.Equal(40_000, charge.RefundDueKopecks);
+        Assert.Equal(RefundOwedReason.BookingCancelled, charge.RefundReason);
+    }
 }
