@@ -208,9 +208,15 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
             .Add(c => c.OnAdd, EventCallback.Empty)));
 
         var line = cut.Find("[data-testid='eov-power']");
-        Assert.Equal("За графіком світла не буде 12:00–16:00", line.TextContent.Trim());
+        Assert.Equal("За графіком світла не буде 12:00–16:00", line.QuerySelector(".eov-power-line")!.TextContent.Trim());
         Assert.Equal("status", line.GetAttribute("role"));
-        Assert.Empty(line.QuerySelectorAll("button, a"));
+        Assert.Empty(line.QuerySelectorAll("button"));
+        // #12325 (board SlotPower): the one link is the source of the data.
+        var source = Assert.Single(line.QuerySelectorAll("a"));
+        Assert.Equal("Дані: outage-data-ua", source.TextContent.Trim());
+        Assert.Equal("https://github.com/uapowerguardkit/outage-data-ua", source.GetAttribute("href"));
+        Assert.Equal("_blank", source.GetAttribute("target"));
+        Assert.Equal("noopener noreferrer", source.GetAttribute("rel"));
     }
 
     [Fact]

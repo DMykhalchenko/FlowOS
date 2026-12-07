@@ -8917,6 +8917,9 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Detail.Booked.PowerGenerator" xml:space="preserve">
     <value>the premises has a generator</value>
   </data>
+  <data name="PowerOutage.Source" xml:space="preserve">
+    <value>Data: outage-data-ua</value>
+  </data>
   <data name="EventOwner.PowerOutage" xml:space="preserve">
     <value>On schedule there will be no power {0}</value>
   </data>

@@ -31,7 +31,10 @@
         @* #10379 (DEC-409; board SlotPower) — one quiet line under the time: the planned outage inside this class, as information. No status, no rule, no key. *@
         <div class="eov-power" role="status" data-testid="eov-power">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/><path d="M4 4l16 16"/></svg>
-            <span>@string.Format(Localizer["EventOwner.PowerOutage"].Value, power.Windows)</span>
+            <span>
+                <span class="eov-power-line">@string.Format(Localizer["EventOwner.PowerOutage"].Value, power.Windows)</span>
+                <a class="eov-power-source" href="@FlowOS.Modules.Integrations.Application.PowerSchedule.PowerScheduleSource.Url" target="_blank" rel="noopener noreferrer">@Localizer["PowerOutage.Source"]</a>
+            </span>
         </div>
     }
     @if (!string.IsNullOrEmpty(Description))
