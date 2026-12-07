@@ -30,11 +30,11 @@ public sealed record SpaceHallSeekRow(
     string? Discipline,
     IReadOnlyList<SpaceHallSeekHall> Halls,
     IReadOnlyList<TimeOnly> StartOptions,
-    DateOnly FirstDate,
-    bool Offered);
+    DateOnly FirstDate);
 
 // One hall of the space the request fits, with what its rent would be at each start the host may offer (the dearest of the asked days, per occurrence).
-public sealed record SpaceHallSeekHall(Guid HallId, string Name, int Capacity, bool Offered, IReadOnlyDictionary<TimeOnly, long> QuotedKopecks);
+// A start whose price passes the teacher's ceiling is the only one quoted; FlatKopecks is the same window at the hall's plain hour price, so a dearer quote reads as a tariff.
+public sealed record SpaceHallSeekHall(Guid HallId, string Name, int Capacity, bool Offered, IReadOnlyDictionary<TimeOnly, long> QuotedKopecks, long FlatKopecks = 0);
 
 // What the host chose in «Запропонувати зал»: a hall, the start (one of the row's options), once or every week, and the last day of a weekly series.
 public sealed record SpaceHallSeekOfferChoice(Guid RequestId, Guid HallId, TimeOnly Start, bool Weekly, DateOnly? Until);
@@ -91,13 +91,15 @@ public sealed class SpaceHallSeekClient : ISpaceHallSeekClient
             var offerHalls = fitting
                 .Select(h => new SpaceHallSeekHall(
                     h.HallId, h.Name, h.Capacity, offered.Contains(h.HallId),
-                    starts.ToDictionary(start => start, start => DearestPrice(h.Terms, request.When, start, (int)request.Duration, space.Zone))))
+                    starts.Where(start => WithinCeilingAt(h.Terms, request, start, space.Zone))
+                        .ToDictionary(start => start, start => DearestPrice(h.Terms, request.When, start, (int)request.Duration, space.Zone)),
+                    h.Terms.HourPriceKopecks * (int)request.Duration / 60))
                 .ToList();
 
             rows.Add(new SpaceHallSeekRow(
                 request.Id, profile.DisplayName.Trim(), profile.Slug.Value, request.When, request.Duration, request.Arrangement,
                 request.MaxHourPriceKopecks, request.People, request.Needs, request.Discipline, offerHalls, starts,
-                FirstDateOf(request.When.Days, today), offered.Count > 0));
+                FirstDateOf(request.When.Days, today)));
         }
 
         return rows;
@@ -118,8 +120,15 @@ public sealed class SpaceHallSeekClient : ISpaceHallSeekClient
         var dto = new HallSeekRequestForHostDto(
             request.Id.Value, request.TeacherActorId, request.When, request.Place, request.Duration, request.Arrangement, request.MaxHourPriceKopecks,
             request.People, request.Needs, request.Discipline);
-        if (!FittingHalls(dto, space.Halls, space.Zone).Any(h => h.HallId == choice.HallId))
+        var hall = FittingHalls(dto, space.Halls, space.Zone).FirstOrDefault(h => h.HallId == choice.HallId);
+        if (hall is null || !StartOptions(request.When).Contains(choice.Start) || !WithinCeilingAt(hall.Terms, dto, choice.Start, space.Zone))
             throw new InvalidOperationException(DomainErrorCodes.HallSeekOffer.HallDoesNotFit);
+
+        // A sheet left open can outlive the teacher's profile: the list does not show such a request, and it is not offered to here either.
+        var hidden = await services.GetRequiredService<IPractitionerHiddenActors>().GetAsync(HidingLevels.Everywhere, cancellationToken).ConfigureAwait(false);
+        var profile = await services.GetRequiredService<IPractitionerProfileRepository>().FindByActorAsync(request.TeacherActorId, cancellationToken).ConfigureAwait(false);
+        if (hidden.Hides(request.TeacherActorId) || profile is not { IsLinkable: true })
+            throw new InvalidOperationException(DomainErrorCodes.HallSeek.NotOpen);
 
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(services.GetRequiredService<TimeProvider>().GetUtcNow(), space.Zone).Date);
         var first = FirstDateOf(request.WhenDays, today);
@@ -171,10 +180,12 @@ public sealed class SpaceHallSeekClient : ISpaceHallSeekClient
         => halls.Where(h => h.Capacity >= request.People && (request.MaxHourPriceKopecks is not { } ceiling || WithinCeiling(h.Terms, request, ceiling, zone))).ToList();
 
     private static bool WithinCeiling(RentalTerms terms, HallSeekRequestForHostDto request, long ceiling, TimeZoneInfo zone)
-    {
-        var minutes = (int)request.Duration;
-        return StartsOf(request.When).All(start => DearestPrice(terms, request.When, start, minutes, zone) * 60 <= ceiling * minutes);
-    }
+        => StartsOf(request.When).All(start => WithinCeilingAt(terms, request, start, zone));
+
+    // One start: a later window can cross into the evening tariff, so the ceiling is read for the start that is offered, not only for the asked one.
+    internal static bool WithinCeilingAt(RentalTerms terms, HallSeekRequestForHostDto request, TimeOnly start, TimeZoneInfo zone)
+        => request.MaxHourPriceKopecks is not { } ceiling
+            || DearestPrice(terms, request.When, start, (int)request.Duration, zone) * 60 <= ceiling * (int)request.Duration;
 
     // What one occurrence costs at this start: the dearest of the asked days of the reference week.
     internal static long DearestPrice(RentalTerms terms, HallSeekWhen when, TimeOnly start, int minutes, TimeZoneInfo zone)

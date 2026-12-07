@@ -48,11 +48,11 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
         return Render<SpaceHallsView>(p => p.Add(x => x.Tenant, Tenant));
     }
 
-    private static SpaceHallSeekRow Seek() => new(
+    private static SpaceHallSeekRow Seek(HallSeekArrangement arrangement = HallSeekArrangement.Regular) => new(
         Guid.NewGuid(), "Maria Bondar", "maria-bondar", new HallSeekWhen(HallSeekDays.Tuesday | HallSeekDays.Thursday, HallSeekPartsOfDay.None, new TimeOnly(19, 0)),
-        HallSeekDuration.OneAndHalfHours, HallSeekArrangement.Regular, 40_000, 12, ["safety.shelter"], null,
+        HallSeekDuration.OneAndHalfHours, arrangement, 40_000, 12, ["safety.shelter"], null,
         [new SpaceHallSeekHall(Guid.NewGuid(), "Camera", 14, false, new Dictionary<TimeOnly, long> { [new TimeOnly(19, 0)] = 75_000, [new TimeOnly(19, 30)] = 75_000 })],
-        [new TimeOnly(19, 0), new TimeOnly(19, 30)], new DateOnly(2026, 12, 15), false);
+        [new TimeOnly(19, 0), new TimeOnly(19, 30)], new DateOnly(2026, 12, 15));
 
     // D52-X63b (#12320 layer 3): «Шукають зал» sits beside the halls, with the teacher's name as the link to their public profile.
     [Fact]
@@ -100,10 +100,10 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task ChoosingTheLaterWindowAndOnce_SendsThat()
+    public async Task ChoosingTheLaterWindowOfAOneOffRequest_SendsOneDate_WithoutASeries()
     {
         Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LeasingSeekHall));
-        var client = new FakeSpaceHallSeekClient(Seek());
+        var client = new FakeSpaceHallSeekClient(Seek(HallSeekArrangement.OneOff));
         Services.AddSingleton<ISpaceHallSeekClient>(client);
 
         var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
@@ -112,7 +112,8 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
         cut.Find("[name='hall-seek-offer']").Click();
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=hall-seek-offer]")));
         cut.FindAll("[name='hall-seek-offer-start']")[1].Click();
-        cut.Find("[name='hall-seek-offer-once']").Click();
+        Assert.Empty(cut.FindAll("[name='hall-seek-offer-weekly']"));
+        Assert.Contains("15", cut.FindAll("[name='hall-seek-offer-start']")[1].TextContent);
         cut.WaitForAssertion(() => Assert.True(dock.Current!.Keys![0].Enabled));
 
         await cut.InvokeAsync(() => dock.Current!.Keys![0].OnClick.InvokeAsync());
@@ -123,12 +124,29 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
         Assert.Null(offer.Until);
     }
 
+    // The teacher's ceiling is read for every window the host can pick: a later one that crosses into the evening tariff is not drawn.
+    [Fact]
+    public void AWindowThePriceCeilingDoesNotReach_IsNotDrawn_AndTheEveningTariffIsNamed()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LeasingSeekHall));
+        var seek = Seek();
+        var hall = seek.Halls[0] with { QuotedKopecks = new Dictionary<TimeOnly, long> { [new TimeOnly(19, 0)] = 90_000 }, FlatKopecks = 60_000 };
+        Services.AddSingleton<ISpaceHallSeekClient>(new FakeSpaceHallSeekClient(seek with { Halls = [hall] }));
+
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[name='hall-seek-offer']")));
+        cut.Find("[name='hall-seek-offer']").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[name='hall-seek-offer-start']")));
+        Assert.Contains("evening rate", cut.Find("[data-testid=hall-seek-offer-price]").TextContent);
+    }
+
     [Fact]
     public void ARequestWhoseEveryHallIsOffered_ShowsTheStateAndNoKey()
     {
         Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LeasingSeekHall));
         var seek = Seek();
-        Services.AddSingleton<ISpaceHallSeekClient>(new FakeSpaceHallSeekClient(seek with { Halls = [seek.Halls[0] with { Offered = true }], Offered = true }));
+        Services.AddSingleton<ISpaceHallSeekClient>(new FakeSpaceHallSeekClient(seek with { Halls = [seek.Halls[0] with { Offered = true }] }));
 
         var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
 

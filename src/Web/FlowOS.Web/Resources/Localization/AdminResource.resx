@@ -11846,8 +11846,8 @@
   <data name="HallSeek.Offer.Weekly" xml:space="preserve">
     <value>every week</value>
   </data>
-  <data name="HallSeek.Offer.Once" xml:space="preserve">
-    <value>once</value>
+  <data name="HallSeek.Offer.EveningTariff" xml:space="preserve">
+    <value>evening rate</value>
   </data>
   <data name="HallSeek.Offer.Until" xml:space="preserve">
     <value>until {0}</value>
@@ -11869,8 +11869,5 @@
   </data>
   <data name="HallSeek.Offer.Failed" xml:space="preserve">
     <value>The offer was not sent. Try again.</value>
-  </data>
-  <data name="HallSeek.Offer.AlreadyOffered" xml:space="preserve">
-    <value>already offered</value>
   </data>
 </root>

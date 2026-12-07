@@ -11846,8 +11846,8 @@
   <data name="HallSeek.Offer.Weekly" xml:space="preserve">
     <value>щотижня</value>
   </data>
-  <data name="HallSeek.Offer.Once" xml:space="preserve">
-    <value>разово</value>
+  <data name="HallSeek.Offer.EveningTariff" xml:space="preserve">
+    <value>вечірній тариф</value>
   </data>
   <data name="HallSeek.Offer.Until" xml:space="preserve">
     <value>до {0}</value>
@@ -11869,8 +11869,5 @@
   </data>
   <data name="HallSeek.Offer.Failed" xml:space="preserve">
     <value>Пропозицію не надіслано. Спробуйте ще раз.</value>
-  </data>
-  <data name="HallSeek.Offer.AlreadyOffered" xml:space="preserve">
-    <value>уже запропоновано</value>
   </data>
 </root>

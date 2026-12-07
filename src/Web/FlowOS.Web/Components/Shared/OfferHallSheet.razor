@@ -23,30 +23,23 @@
             @foreach (var hall in Row.Halls)
             {
                 <button type="button" role="radio" class="ohs-chip" disabled="@hall.Offered" aria-checked="@(_hall == hall.HallId ? "true" : "false")" name="hall-seek-offer-hall"
-                        @onclick="() => _hall = hall.HallId">@hall.Name · @string.Format(CultureInfo.CurrentCulture, Localizer["HallSeek.Offer.Seats"].Value, hall.Capacity)@(hall.Offered ? " · " + Localizer["HallSeek.Offer.AlreadyOffered"].Value : string.Empty)</button>
+                        @onclick="() => ChooseHall(hall)">@hall.Name · @string.Format(CultureInfo.CurrentCulture, Localizer["HallSeek.Offer.Seats"].Value, hall.Capacity)</button>
             }
         </div>
 
         <span class="ohs-label ohs-label--gap" id="ohs-window">@Localizer["HallSeek.Offer.Window"]</span>
         <div class="ohs-chips" role="radiogroup" aria-labelledby="ohs-window">
-            @foreach (var start in Row.StartOptions)
+            @foreach (var start in StartsOfHall)
             {
                 <button type="button" role="radio" class="ohs-chip" aria-checked="@(_start == start ? "true" : "false")" name="hall-seek-offer-start"
                         @onclick="() => _start = start">@WindowText(start)</button>
             }
         </div>
-        <div class="ohs-chips ohs-chips--gap" role="radiogroup" aria-label="@Localizer["HallSeek.Offer.Weekly"]">
-            <button type="button" role="radio" class="ohs-chip" aria-checked="@(_weekly ? "true" : "false")" name="hall-seek-offer-weekly" @onclick="() => _weekly = true">@Localizer["HallSeek.Offer.Weekly"]</button>
-            <button type="button" role="radio" class="ohs-chip" aria-checked="@(!_weekly ? "true" : "false")" name="hall-seek-offer-once" @onclick="() => _weekly = false">@Localizer["HallSeek.Offer.Once"]</button>
-        </div>
         @if (_weekly)
         {
-            <div class="ohs-chips ohs-chips--gap" role="radiogroup" aria-label="@Localizer["HallSeek.Offer.Until"]">
-                @foreach (var end in UntilOptions)
-                {
-                    <button type="button" role="radio" class="ohs-chip" aria-checked="@(_until == end ? "true" : "false")" name="hall-seek-offer-until"
-                            @onclick="() => _until = end">@string.Format(CultureInfo.CurrentCulture, Localizer["HallSeek.Offer.Until"].Value, end.ToString("d MMMM", CultureInfo.CurrentCulture))</button>
-                }
+            <div class="ohs-chips ohs-chips--gap">
+                <span class="ohs-chip ohs-chip--fixed" aria-checked="true" name="hall-seek-offer-weekly">@Localizer["HallSeek.Offer.Weekly"]</span>
+                <span class="ohs-chip ohs-chip--fixed" aria-checked="true" name="hall-seek-offer-until">@string.Format(CultureInfo.CurrentCulture, Localizer["HallSeek.Offer.Until"].Value, EndOfMonth.ToString("d MMMM", CultureInfo.CurrentCulture))</span>
             </div>
         }
 
@@ -76,38 +69,37 @@
     private Guid _hall;
     private TimeOnly _start;
     private bool _weekly;
-    private DateOnly _until;
     private bool _busy;
     private string? _error;
     private int _dockToken;
     private bool? _dockEnabled;
 
-    // The end of the month the series begins in, and of the next: «до 31 грудня».
-    private IReadOnlyList<DateOnly> UntilOptions
-    {
-        get
-        {
-            var first = Row.FirstDate;
-            var thisMonth = new DateOnly(first.Year, first.Month, DateTime.DaysInMonth(first.Year, first.Month));
-            var next = thisMonth.AddDays(1);
-            return [thisMonth, new DateOnly(next.Year, next.Month, DateTime.DaysInMonth(next.Year, next.Month))];
-        }
-    }
+    // The end of the month the series begins in: the board's «до 31 грудня». A one-off request offers its one date and has no series.
+    private DateOnly EndOfMonth => new(Row.FirstDate.Year, Row.FirstDate.Month, DateTime.DaysInMonth(Row.FirstDate.Year, Row.FirstDate.Month));
 
-    private bool CanSend => !_busy && _hall != Guid.Empty;
+    // Only the starts the teacher's ceiling reaches in the chosen hall: a later window can cross into the evening tariff.
+    private IEnumerable<TimeOnly> StartsOfHall => Row.Halls.FirstOrDefault(h => h.HallId == _hall)?.QuotedKopecks.Keys.Order().AsEnumerable() ?? Enumerable.Empty<TimeOnly>();
+
+    private bool CanSend => !_busy && _hall != Guid.Empty && StartsOfHall.Contains(_start);
 
     protected override void OnInitialized()
     {
-        _hall = Row.Halls.FirstOrDefault(h => !h.Offered)?.HallId ?? Guid.Empty;
-        _start = Row.StartOptions[0];
         _weekly = Row.Arrangement == FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekArrangement.Regular;
-        _until = UntilOptions[0];
+        ChooseHall(Row.Halls.FirstOrDefault(h => !h.Offered));
+    }
+
+    private void ChooseHall(SpaceHallSeekHall? hall)
+    {
+        _hall = hall?.HallId ?? Guid.Empty;
+        if (hall is not null && !hall.QuotedKopecks.ContainsKey(_start))
+            _start = hall.QuotedKopecks.Keys.Order().FirstOrDefault();
     }
 
     private string WindowText(TimeOnly start)
     {
         var end = start.AddMinutes((int)Row.Duration);
-        var days = SpaceHallSeekText.Days(Row, Localizer);
+        // A one-off request is offered for one date, and that date is what the chip says; a series says its days.
+        var days = _weekly ? SpaceHallSeekText.Days(Row, Localizer) : Row.FirstDate.ToString("ddd, d MMMM", CultureInfo.CurrentCulture);
         return $"{days} {start.ToString("HH:mm", CultureInfo.InvariantCulture)}–{end.ToString("HH:mm", CultureInfo.InvariantCulture)}";
     }
 
@@ -119,7 +111,8 @@
             if (hall is null || !hall.QuotedKopecks.TryGetValue(_start, out var kopecks))
                 return string.Empty;
 
-            return string.Format(CultureInfo.CurrentCulture, Localizer["HallSeek.Offer.PriceValue"].Value, FoundHallText.Sum(kopecks, CultureInfo.CurrentCulture), SpaceHallSeekText.Hours(Row, Localizer, CultureInfo.CurrentCulture));
+            var price = string.Format(CultureInfo.CurrentCulture, Localizer["HallSeek.Offer.PriceValue"].Value, FoundHallText.Sum(kopecks, CultureInfo.CurrentCulture), SpaceHallSeekText.Hours(Row, Localizer, CultureInfo.CurrentCulture));
+            return kopecks > hall.FlatKopecks && hall.FlatKopecks > 0 ? price + " · " + Localizer["HallSeek.Offer.EveningTariff"].Value : price;
         }
     }
 
@@ -132,7 +125,7 @@
         _error = null;
         try
         {
-            await Client.OfferAsync(Tenant, new SpaceHallSeekOfferChoice(Row.RequestId, _hall, _start, _weekly, _weekly ? _until : null), CancellationToken.None);
+            await Client.OfferAsync(Tenant, new SpaceHallSeekOfferChoice(Row.RequestId, _hall, _start, _weekly, _weekly ? EndOfMonth : null), CancellationToken.None);
             await OnOffered.InvokeAsync();
             await OnClose.InvokeAsync();
         }
