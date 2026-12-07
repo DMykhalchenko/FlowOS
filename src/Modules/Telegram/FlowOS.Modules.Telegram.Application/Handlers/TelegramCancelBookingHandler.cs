@@ -62,6 +62,7 @@ public sealed class TelegramCancelBookingHandler : ITelegramUpdateHandler
         {
             TelegramBookingOutcome.Cancelled => TelegramTemplateKeys.BookingCancelled,
             TelegramBookingOutcome.CancelledWithoutRefund => TelegramTemplateKeys.BookingCancelledWithoutRefund,
+            TelegramBookingOutcome.CancelledMovedLate => TelegramTemplateKeys.BookingCancelledMovedLate,
             TelegramBookingOutcome.ClassStarted => TelegramTemplateKeys.BookingCancellationClosed,
             // Same lie, the other way round (#2708): an unnamed outcome said «cancelled» to someone whose
             // booking is still standing.

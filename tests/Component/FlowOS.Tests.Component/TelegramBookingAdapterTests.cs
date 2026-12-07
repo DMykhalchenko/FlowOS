@@ -136,4 +136,57 @@ public sealed class TelegramBookingAdapterTests
         Assert.Equal(BookingStatus.Cancelled, booking.Status);
         Assert.True(booking.DomainEvents.OfType<BookingCancelled>().Single().WithoutRefund);
     }
+
+    // D52-X70: far before the window, so only the late move keeps the payment.
+    [Fact]
+    public async Task CancelBooking_OfABookingMovedAfterTheDeadline_NamesTheMove()
+    {
+        var farStart = new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        var booking = Booking.Create(
+            Tenant,
+            new BookingClientId(Guid.NewGuid()),
+            new BookingSlotId(Guid.NewGuid()),
+            tenantSuspended: false,
+            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: farStart,
+            nowUtc: new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.Zero),
+            movedAfterCancellationDeadline: true);
+
+        var bookingRepo = Substitute.For<IBookingRepository>();
+        bookingRepo.FindAsync(Arg.Any<BookingId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(booking);
+
+        var slotRepo = Substitute.For<IScheduleSlotRepository>();
+        slotRepo.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(ScheduleSlot.Create(Tenant, "Morning Yoga", new TimeRange(farStart, farStart.AddHours(1)), 10, "Hatha", HallId.New()));
+
+        var tenantStatus = Substitute.For<ITenantStatusQuery>();
+        tenantStatus.GetCancellationWindowHoursAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(24);
+
+        var adapter = new TelegramBookingAdapter(
+            createBooking: null!,
+            cancelBooking: new CancelBookingHandler(bookingRepo),
+            getClientBookings: null!,
+            bookingRepository: bookingRepo,
+            slotRepository: slotRepo,
+            clients: null!,
+            resolveClient: null!,
+            isSlotInstructor: null!,
+            users: null!,
+            students: null!,
+            practitioners: null!,
+            usableMembership: null!,
+            tenantStatus: tenantStatus,
+            checkout: null!,
+            configuration: null!,
+            actorBooker: null!,
+            trials: null!);
+
+        var result = await adapter.CancelBookingAsync(Tenant, Guid.NewGuid(), CancellationToken.None);
+
+        Assert.Equal(TelegramBookingOutcome.CancelledMovedLate, result.Outcome);
+        Assert.Equal(BookingStatus.Cancelled, booking.Status);
+        Assert.True(booking.DomainEvents.OfType<BookingCancelled>().Single().WithoutRefund);
+    }
 }

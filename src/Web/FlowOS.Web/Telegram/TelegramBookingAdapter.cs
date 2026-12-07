@@ -214,9 +214,10 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
                 new CancelBookingCommand(tenantId, new BookingId(bookingId), classStartUtc, TimeSpan.FromHours(cancellationWindowHours), "client_request", AllowAfterWindowWithoutRefund: true),
                 cancellationToken);
             return new TelegramBookingResult(
-                cancelled.CancelledWithoutRefund
-                    ? TelegramBookingOutcome.CancelledWithoutRefund
-                    : TelegramBookingOutcome.Cancelled);
+                !cancelled.CancelledWithoutRefund ? TelegramBookingOutcome.Cancelled
+                    // D52-X70: the late move is the reason even when the window has passed too — the same order as the class sheet.
+                    : booking.MovedAfterCancellationDeadline ? TelegramBookingOutcome.CancelledMovedLate
+                    : TelegramBookingOutcome.CancelledWithoutRefund);
         }
         // DEC-274 item 2 (#7474): the window no longer refuses; what is left on time is a class that has begun.
         catch (InvalidOperationException ex) when (ex.Message == "booking.class_already_started")
