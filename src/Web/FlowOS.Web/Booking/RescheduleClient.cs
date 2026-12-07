@@ -368,7 +368,7 @@ public sealed class RescheduleClient : IRescheduleClient
 
         return await CreateBookingOnResolvedSlotAsync(
                 sp, tenantId, detail, originalBookingId, newSlotId, crmClientId.Value,
-                bookerIsSlotInstructor: detail.InstructorActorId == actor.Value, cancellationToken)
+                bookerIsSlotInstructor: detail.InstructorActorId == actor.Value, ownMove: true, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -395,7 +395,7 @@ public sealed class RescheduleClient : IRescheduleClient
         var tenantId = new TenantId(newTenantIdValue);
 
         return await CreateBookingOnResolvedSlotAsync(
-                sp, tenantId, detail, originalBookingId, newSlotId, clientId, bookerIsSlotInstructor, cancellationToken)
+                sp, tenantId, detail, originalBookingId, newSlotId, clientId, bookerIsSlotInstructor, ownMove: false, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -403,7 +403,7 @@ public sealed class RescheduleClient : IRescheduleClient
     // CreateBookingCommand, the capacity/duplicate-booking branches, and the order repoint.
     private async Task<RescheduleOutcome> CreateBookingOnResolvedSlotAsync(
         IServiceProvider sp, TenantId tenantId, EventDetailDto detail, Guid originalBookingId, Guid newSlotId,
-        Guid crmClientId, bool bookerIsSlotInstructor, CancellationToken cancellationToken)
+        Guid crmClientId, bool bookerIsSlotInstructor, bool ownMove, CancellationToken cancellationToken)
     {
         // #3096 — null means pay-per-class, not a failure.
         var membershipId = await sp.GetRequiredService<UsableMembershipLookup>()
@@ -416,6 +416,10 @@ public sealed class RescheduleClient : IRescheduleClient
             .FindAsync(new BookingId(originalBookingId), tenantId, cancellationToken)
             .ConfigureAwait(false);
         var movesATrial = original is { IsTrial: true };
+
+        // D52-X70 (#12332) — only the person's own move can miss the deadline; one that already did stays so through the next own move.
+        var movedAfterDeadline = ownMove && original is not null
+            && (original.MovedAfterCancellationDeadline || await IsPastCancellationDeadlineAsync(sp, original.SlotId.Value, cancellationToken).ConfigureAwait(false));
 
         BookingDto created;
         try
@@ -447,6 +451,7 @@ public sealed class RescheduleClient : IRescheduleClient
                         BookedThrough: original?.BookedThrough,
                         // ...and marks the new booking as the replacement, so the first-touch counts do not take it for a second arrival.
                         RescheduledFromBookingId: originalBookingId,
+                        MovedAfterCancellationDeadline: movedAfterDeadline,
                         SlotFormat: FlowOS.Web.Booking.AttendanceModeDefaults.Parse(detail.Format),
                         AttendanceMode: FlowOS.Web.Booking.AttendanceModeDefaults.For(FlowOS.Web.Booking.AttendanceModeDefaults.Parse(detail.Format))),
                     cancellationToken)
@@ -557,6 +562,19 @@ public sealed class RescheduleClient : IRescheduleClient
         {
             _logger.LogWarning(ex, "The card refund of {OwedKopecks} kopecks for the moved booking could not be started on payment {PaymentId}; it stays owed.", row.OwedKopecks, row.PaymentId.Value);
         }
+    }
+
+    // The class being left, judged by its OWNER's window, the one its «Скасувати» key uses. A class that cannot be read marks nothing: the move itself then fails to release it.
+    private async Task<bool> IsPastCancellationDeadlineAsync(IServiceProvider sp, Guid slotId, CancellationToken cancellationToken)
+    {
+        var slot = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken)
+            .ConfigureAwait(false);
+        if (slot?.TenantId is null)
+            return false;
+
+        var window = await EventDetailClient.OwnerCancellationWindowAsync(sp, slot, null, cancellationToken).ConfigureAwait(false);
+        return sp.GetRequiredService<TimeProvider>().GetUtcNow() > slot.StartUtc - window;
     }
 
     private async Task<RescheduleOutcome> CancelOriginalAsync(

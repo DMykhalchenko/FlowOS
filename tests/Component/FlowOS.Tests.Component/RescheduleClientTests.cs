@@ -775,7 +775,7 @@ public sealed class RescheduleClientTests
         Assert.Equal(RescheduleOutcome.ProposalExpired, await client.DeclineTransferProposalAsync(answer, proposal.Id.Value, CancellationToken.None));
     }
 
-    private static RescheduleClient BuildClient(FakeSlots slots, FakeBookings bookings, FakeClients clients, FakePayments? payments = null, bool routeByOwner = false, IRefundProvider? refundProvider = null)
+    private static RescheduleClient BuildClient(FakeSlots slots, FakeBookings bookings, FakeClients clients, FakePayments? payments = null, bool routeByOwner = false, int studioWindowHours = 4, IRefundProvider? refundProvider = null)
     {
         payments ??= new FakePayments();
 
@@ -804,6 +804,11 @@ public sealed class RescheduleClientTests
         flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingRouteByOwner).Returns(routeByOwner);
         services.AddScoped(_ => new ActorSlotBooker(null!, null!, flags));
         services.AddSingleton(TimeProvider.System);
+        // D52-X70 (#12332) — whether an own move is past the deadline of the class being left: the studio's window (a studio class), so no teacher profile is needed.
+        var tenantStatus = NSubstitute.Substitute.For<FlowOS.Modules.Platform.Application.Tenants.ITenantStatusQuery>();
+        tenantStatus.GetCancellationWindowHoursAsync(NSubstitute.Arg.Any<TenantId>(), NSubstitute.Arg.Any<CancellationToken>()).Returns(studioWindowHours);
+        services.AddSingleton(tenantStatus);
+        services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Modules.Practitioner.Application.Queries.IPractitionerProfileRepository>());
         if (refundProvider is not null)
         {
             services.AddScoped(sp => new SettleRefundHandler(
@@ -850,6 +855,49 @@ public sealed class RescheduleClientTests
             slot.OpenBooking();
         typeof(ScheduleSlot).GetProperty(nameof(ScheduleSlot.Id))!.SetValue(slot, slotId);
         return slot;
+    }
+
+    // D52-X70 (#12332) — 4 h window: a class 48 h ahead is left in time, one 1 h ahead is not.
+    [Theory]
+    [InlineData(48, false, false)]
+    [InlineData(1, false, true)]
+    [InlineData(48, true, true)]
+    public async Task OwnMove_MarksTheNewBooking_WhenTheDeadlineIsPast_OrWasMissedEarlierInTheChain(int hoursToClass, bool alreadyMarked, bool expected)
+    {
+        var tenantId = TenantId.New();
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot, startOffset: TimeSpan.FromHours(hoursToClass)), SeedSlot(tenantId, newSlot));
+        var original = SeedConfirmed(tenantId, originalBookingId, originalSlot);
+        typeof(Booking).GetProperty(nameof(Booking.MovedAfterCancellationDeadline))!.SetValue(original, alreadyMarked);
+        var bookings = new FakeBookings(original);
+        var client = BuildClient(slots, bookings, new FakeClients());
+
+        var outcome = await client.RescheduleAsync(
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, new PlatformActorId(Guid.NewGuid()), CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
+        Assert.Equal(expected, Assert.Single(bookings.Added).MovedAfterCancellationDeadline);
+    }
+
+    [Fact]
+    public async Task HostMove_PastTheDeadline_LeavesTheNewBookingItsOwnDeadline()
+    {
+        var tenantId = TenantId.New();
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot, startOffset: TimeSpan.FromHours(1)), SeedSlot(tenantId, newSlot));
+        var original = SeedConfirmed(tenantId, originalBookingId, originalSlot);
+        typeof(Booking).GetProperty(nameof(Booking.MovedAfterCancellationDeadline))!.SetValue(original, true);
+        var bookings = new FakeBookings(original);
+        var client = BuildClient(slots, bookings, new FakeClients());
+
+        var outcome = await client.TransferAsync(originalSlot.Value, originalBookingId.Value, newSlot.Value, Guid.NewGuid(), CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
+        Assert.False(Assert.Single(bookings.Added).MovedAfterCancellationDeadline);
     }
 
     private static Booking SeedConfirmedDiscountedTrial(TenantId tenantId, BookingId bookingId, ScheduleSlotId slotId)

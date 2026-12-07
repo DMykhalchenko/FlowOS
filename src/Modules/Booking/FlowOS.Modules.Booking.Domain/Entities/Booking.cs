@@ -94,6 +94,10 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // original's attribution and door, so a first-touch count must not take the replacement for a second arrival; null for every other booking.
     public Guid? RescheduledFromBookingId { get; private set; }
 
+    // D52-X70 (#12332) — the person moved here THEMSELVES after the free-cancellation deadline of the class they left (or of one before it in the same chain of own moves), so
+    // the move opened no new deadline. False for a host's move, an accepted proposal and every booking made before the column.
+    public bool MovedAfterCancellationDeadline { get; private set; }
+
     // #7370 / DEC-233 — how the person attends: InPerson (0) for every row that predates the column. An in-person-only
     // class fixes InPerson and an online-only class fixes Online; only a hybrid class asks. Seats of the hall are counted
     // over InPerson bookings only (see Confirm).
@@ -302,7 +306,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // one, so a Subject built from a brand-new, still-unlinked CRM Client (#6213) is exactly as valid a
     // caller here as one built from a Client already linked to a signed-in PlatformActor. Whether the Client
     // is linked is a CRM-module fact this aggregate has no way to observe.
-    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, ClassFormat slotFormat = ClassFormat.InPerson, AttendanceMode? attendanceMode = null, bool slotIsRegularClass = false, BookedThrough? bookedThrough = null, Guid? rescheduledFromBookingId = null)
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, ClassFormat slotFormat = ClassFormat.InPerson, AttendanceMode? attendanceMode = null, bool slotIsRegularClass = false, BookedThrough? bookedThrough = null, Guid? rescheduledFromBookingId = null, bool movedAfterCancellationDeadline = false)
     {
         if (tenantSuspended)
         {
@@ -353,7 +357,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
         var mode = ResolveAttendanceMode(slotFormat, attendanceMode);
         var subject = BookingSubject.OfClient(clientId);
-        var booking = new Booking(BookingId.New(), tenantId, subject, slotId, nowUtc, attribution, membershipId) { AttendanceMode = mode, BookedThrough = bookedThrough, RescheduledFromBookingId = rescheduledFromBookingId };
+        var booking = new Booking(BookingId.New(), tenantId, subject, slotId, nowUtc, attribution, membershipId) { AttendanceMode = mode, BookedThrough = bookedThrough, RescheduledFromBookingId = rescheduledFromBookingId, MovedAfterCancellationDeadline = movedAfterCancellationDeadline };
         booking.AddEvent(new BookingCreated(tenantId, booking.Id, subject, slotId, nowUtc, AttendanceMode: mode));
 
         if (trialRequested)

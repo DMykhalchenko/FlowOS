@@ -263,6 +263,12 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("membership_id");
 
+                    b.Property<bool>("MovedAfterCancellationDeadline")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("moved_after_cancellation_deadline");
+
                     b.Property<DateTimeOffset?>("OnlineJoinedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("online_joined_at_utc");
