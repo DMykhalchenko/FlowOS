@@ -38,8 +38,8 @@
         @if (_weekly)
         {
             <div class="ohs-chips ohs-chips--gap">
-                <span class="ohs-chip ohs-chip--fixed" aria-checked="true" name="hall-seek-offer-weekly">@Localizer["HallSeek.Offer.Weekly"]</span>
-                <span class="ohs-chip ohs-chip--fixed" aria-checked="true" name="hall-seek-offer-until">@string.Format(CultureInfo.CurrentCulture, Localizer["HallSeek.Offer.Until"].Value, EndOfMonth.ToString("d MMMM", CultureInfo.CurrentCulture))</span>
+                <span class="ohs-chip ohs-chip--fixed" name="hall-seek-offer-weekly">@Localizer["HallSeek.Offer.Weekly"]</span>
+                <span class="ohs-chip ohs-chip--fixed" name="hall-seek-offer-until">@string.Format(CultureInfo.CurrentCulture, Localizer["HallSeek.Offer.Until"].Value, EndOfMonth.ToString("d MMMM", CultureInfo.CurrentCulture))</span>
             </div>
         }
 

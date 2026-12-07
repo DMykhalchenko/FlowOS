@@ -29,7 +29,6 @@ public sealed record SpaceHallSeekRow(
     IReadOnlyList<string> Needs,
     string? Discipline,
     IReadOnlyList<SpaceHallSeekHall> Halls,
-    IReadOnlyList<TimeOnly> StartOptions,
     DateOnly FirstDate);
 
 // One hall of the space the request fits, with what its rent would be at each start the host may offer (the dearest of the asked days, per occurrence).
@@ -98,7 +97,7 @@ public sealed class SpaceHallSeekClient : ISpaceHallSeekClient
 
             rows.Add(new SpaceHallSeekRow(
                 request.Id, profile.DisplayName.Trim(), profile.Slug.Value, request.When, request.Duration, request.Arrangement,
-                request.MaxHourPriceKopecks, request.People, request.Needs, request.Discipline, offerHalls, starts,
+                request.MaxHourPriceKopecks, request.People, request.Needs, request.Discipline, offerHalls,
                 FirstDateOf(request.When.Days, today)));
         }
 

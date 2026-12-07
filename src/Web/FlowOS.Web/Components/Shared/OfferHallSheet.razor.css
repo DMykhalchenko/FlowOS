@@ -57,7 +57,8 @@
     cursor: pointer;
 }
 
-.ohs-chip[aria-checked="true"] {
+.ohs-chip[aria-checked="true"],
+.ohs-chip--fixed {
     border-color: var(--take-ink);
     color: var(--take-ink);
     font-weight: 600;

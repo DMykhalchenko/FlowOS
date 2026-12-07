@@ -52,7 +52,7 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
         Guid.NewGuid(), "Maria Bondar", "maria-bondar", new HallSeekWhen(HallSeekDays.Tuesday | HallSeekDays.Thursday, HallSeekPartsOfDay.None, new TimeOnly(19, 0)),
         HallSeekDuration.OneAndHalfHours, arrangement, 40_000, 12, ["safety.shelter"], null,
         [new SpaceHallSeekHall(Guid.NewGuid(), "Camera", 14, false, new Dictionary<TimeOnly, long> { [new TimeOnly(19, 0)] = 75_000, [new TimeOnly(19, 30)] = 75_000 })],
-        [new TimeOnly(19, 0), new TimeOnly(19, 30)], new DateOnly(2026, 12, 15));
+        new DateOnly(2026, 12, 15));
 
     // D52-X63b (#12320 layer 3): «Шукають зал» sits beside the halls, with the teacher's name as the link to their public profile.
     [Fact]
