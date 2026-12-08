@@ -278,6 +278,56 @@ public sealed class SealedVisitConsumptionAdapterTests
         Assert.Equal(goodMembership, call.MembershipId);
     }
 
+    // #12392 — one draw is one unit of work. This port stands for a scoped DbContext whose failed save leaves its changes tracked:
+    // after a failure the same instance fails every later call. A draw that shares it takes the rest of the class down with it.
+    private sealed class PoisonedAfterFailure(Guid failing, List<Guid> drawn) : IMembershipConsumePort
+    {
+        private bool _poisoned;
+
+        public Task ConsumeVisitAsync(TenantId tenantId, Guid membershipId, Guid attendanceId, Guid bookingId, DateTimeOffset classEndedAt, CancellationToken ct)
+        {
+            if (_poisoned || membershipId == failing)
+            {
+                _poisoned = true;
+                throw new DbUpdateException("save failed");
+            }
+
+            drawn.Add(membershipId);
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task AFailedSave_IsNotCarriedIntoTheNextDraw()
+    {
+        var failingMembership = Guid.NewGuid();
+        var goodMembership = Guid.NewGuid();
+        var drawn = new List<Guid>();
+
+        var bookings = Substitute.For<IBookingAdminClient>();
+        bookings.GetSlotBookingsAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Array.Empty<BookingDto>());
+        var services = new ServiceCollection();
+        services.AddSingleton(bookings);
+        services.AddSingleton(Substitute.For<ICrmAdminClient>());
+        services.AddScoped<IMembershipConsumePort>(_ => new PoisonedAfterFailure(failingMembership, drawn));
+        await using var provider = services.BuildServiceProvider();
+        var port = new FlowOS.Web.Adapters.SealedVisitConsumptionAdapter(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<FlowOS.Web.Adapters.SealedVisitConsumptionAdapter>.Instance,
+            TimeProvider.System);
+
+        var failed = await port.ConsumeAsync(Tenant, Guid.NewGuid(), ClassEndedAt,
+            [
+                new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(Guid.NewGuid())), failingMembership),
+                new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(Guid.NewGuid())), goodMembership),
+            ],
+            CancellationToken.None);
+
+        Assert.Equal(goodMembership, Assert.Single(drawn));
+        Assert.Equal(failingMembership, Assert.Single(failed).MembershipId);
+    }
+
     // #8656 — the class's date, not the seal's, is what the membership is drawn against; the adapter's only job is to hand it on.
     [Fact]
     public async Task ItHandsTheClassEndToTheDraw_SoTheVisitIsDatedByTheClass()
