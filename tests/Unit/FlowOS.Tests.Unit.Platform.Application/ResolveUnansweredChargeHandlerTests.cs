@@ -230,7 +230,8 @@ public sealed class ResolveUnansweredChargeHandlerTests
 
     private sealed class NoMethodRepository : IBillingPaymentMethodRepository
     {
-        public Task<IReadOnlyList<BillingPaymentMethod>> GetBySubjectAsync(SubscriptionSubject subject, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<BillingPaymentMethod>> GetOfPersonAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId person, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<bool> IsAccountDeletedAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId person, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task AddAsync(BillingPaymentMethod method, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<BillingPaymentMethod?> FindByIdAsync(BillingPaymentMethodId id, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
