@@ -121,6 +121,7 @@ public sealed class ReconcileTerminalRefundsHandler
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "T2P refund attempt {PaymentId} could not be flagged as unconfirmed; left for the next sweep.", attempt.Id);
+            _payments.DiscardUnsaved();
         }
     }
 

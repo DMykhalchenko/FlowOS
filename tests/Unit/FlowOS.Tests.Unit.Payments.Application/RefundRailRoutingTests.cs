@@ -15,7 +15,10 @@ namespace FlowOS.Tests.Unit.Payments.Application;
 // deriving the batch would make them depend on the clock as well.
 file sealed class StuckAwarePaymentRepository : IPaymentRepository
 {
-    public void DiscardUnsaved() => throw new NotSupportedException();
+    // As the real context: a write that failed stays tracked and fails every later save until it is discarded.
+    private bool _failedWriteStillTracked;
+
+    public void DiscardUnsaved() => _failedWriteStillTracked = false;
 
     // #5053 — this fake does not exercise the monobank invoice sweep; an empty span is the honest answer.
     public Task<IReadOnlyList<Payment>> GetStuckMonobankInvoicesAsync(DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken ct)
@@ -78,9 +81,12 @@ file sealed class StuckAwarePaymentRepository : IPaymentRepository
     // #12415 — a write that fails outright, not a lost race, for one row.
     public PaymentId? SaveThrowsFor { get; set; }
 
+    public List<PaymentId> Saved { get; } = [];
+
     public Task<bool> TrySaveConcurrentlyAsync(IReadOnlyCollection<Payment> payments, CancellationToken ct)
     {
-        if (payments.Any(p => p.Id == SaveThrowsFor))
+        _failedWriteStillTracked |= payments.Any(p => p.Id == SaveThrowsFor);
+        if (_failedWriteStillTracked)
             throw new InvalidOperationException("the write failed");
 
         if (NextSaveLosesTheConcurrencyRace)
@@ -89,6 +95,7 @@ file sealed class StuckAwarePaymentRepository : IPaymentRepository
             return Task.FromResult(false);
         }
 
+        Saved.AddRange(payments.Select(p => p.Id));
         return Task.FromResult(true);
     }
 }
@@ -204,7 +211,7 @@ public sealed class RefundRailRoutingTests
         await env.Reconciler.HandleAsync(
             new ReconcileStuckRefundsCommand(Now.AddHours(25), TimeSpan.FromMinutes(30), UnconfirmedAfter: TimeSpan.FromHours(24)), CancellationToken.None);
 
-        Assert.Equal(Now.AddHours(25), attempts[1].RefundUnconfirmedAt);
+        Assert.Equal([attempts[1].Id], env.Saved);
     }
 
     [Fact]
@@ -528,6 +535,7 @@ public sealed class RefundRailRoutingTests
         public Payment Original { get; } = original;
         public IRefundProvider LiqPay { get; } = liqPay;
         public IRefundProvider Monobank { get; } = monobank;
+        public List<PaymentId> Saved => ((StuckAwarePaymentRepository)Payments).Saved;
         public void SaveThrowsFor(PaymentId id) => ((StuckAwarePaymentRepository)Payments).SaveThrowsFor = id;
     }
 }
