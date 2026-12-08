@@ -97,6 +97,15 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.Matches(@"\.pd-amount\s*\{[^}]*flex-wrap:\s*wrap", css);
     }
 
+    // #12461 — the boards caption the owed row «Потрібно повернути», without «з» (owner 09.12): with it the last letter wrapped alone in the 1440 side panel.
+    [Fact]
+    public void TheOwedRowsCaption_IsTheBoardsOwn()
+    {
+        var resx = System.Xml.Linq.XDocument.Load(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Resources", "Localization", "AdminResource.uk.resx"));
+
+        Assert.Equal("Потрібно повернути", resx.Root!.Elements("data").Single(d => (string?)d.Attribute("name") == "Payments.RefundOwedOn").Element("value")!.Value);
+    }
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
