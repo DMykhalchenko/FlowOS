@@ -3068,6 +3068,9 @@
   <data name="Payments.Head.Expired" xml:space="preserve">
     <value>not completed</value>
   </data>
+  <data name="Payments.Head.RefundUnconfirmed" xml:space="preserve">
+    <value>refund not confirmed</value>
+  </data>
   <data name="Payments.Head.RefundOwed" xml:space="preserve">
     <value>refund owed</value>
   </data>
@@ -3088,6 +3091,9 @@
   </data>
   <data name="Payments.Badge.Expired" xml:space="preserve">
     <value>not completed</value>
+  </data>
+  <data name="Payments.Badge.RefundUnconfirmed" xml:space="preserve">
+    <value>not confirmed</value>
   </data>
   <data name="Payments.Badge.RefundOwed" xml:space="preserve">
     <value>refund</value>
@@ -10975,6 +10981,9 @@
   </data>
   <data name="Payments.UnconfirmedRefund.AttemptYesterday" xml:space="preserve">
     <value>yesterday, {0}</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.TerminalMethod" xml:space="preserve">
+    <value>Terminal · Tap to Phone</value>
   </data>
   <data name="Payments.UnconfirmedRefund.Note" xml:space="preserve">
     <value>LiqPay did not confirm the refund. Check in {0}.</value>

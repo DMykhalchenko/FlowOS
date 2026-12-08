@@ -46,7 +46,7 @@ public sealed class UnconfirmedRefundSheetTests : FlowOSTestContext
         var cut = RenderSheet(Substitute.For<IHostPaymentClient>(), owed, AttemptOf(owed));
 
         Assert.Contains("Ірина Мороз · Мобільність", cut.Markup);
-        Assert.Contains("250", cut.Find(".urs-amount").TextContent);
+        Assert.Contains("250", cut.Find(".urb-amount").TextContent);
         Assert.NotEmpty(cut.Find("[data-testid=unconfirmed-refund-attempt]").TextContent.Trim());
         var note = cut.Find("[data-testid=unconfirmed-refund-note]");
         Assert.Contains(AdminText.Get("Payments.UnconfirmedRefund.NoteLink"), note.TextContent);
@@ -72,7 +72,7 @@ public sealed class UnconfirmedRefundSheetTests : FlowOSTestContext
         var owed = Owed("MonobankTerminal");
         var cut = RenderSheet(Substitute.For<IHostPaymentClient>(), owed, AttemptOf(owed, "MonobankTerminal"));
 
-        Assert.Contains(cut.FindAll(".urs-fact dd"), dd => dd.TextContent.Trim() == AdminText.Get("Payments.RefundSheet.TerminalWay"));
+        Assert.Contains(cut.FindAll(".urb-fact dd"), dd => dd.TextContent.Trim() == AdminText.Get("Payments.RefundSheet.TerminalWay"));
         var note = cut.Find("[data-testid=unconfirmed-refund-note]");
         Assert.Contains(AdminText.Get("Payments.UnconfirmedRefund.NoteLinkMonobank"), note.TextContent);
         Assert.DoesNotContain("LiqPay", note.TextContent);

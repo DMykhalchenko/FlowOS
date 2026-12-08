@@ -1,0 +1,48 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.urb {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.urb-title {
+    margin: 0;
+    font-family: var(--display);
+    color: var(--sumi);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.urb-who {
+    margin: 0;
+    font-size: 15px;
+}
+
+.urb-facts {
+    margin: 0;
+    border-top: 1px solid var(--line);
+}
+
+.urb-fact {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+}
+
+.urb-fact dt {
+    color: var(--sumi-3);
+}
+
+.urb-fact dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.urb-amount {
+    font-size: 15px;
+    font-weight: 700;
+}

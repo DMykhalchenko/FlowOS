@@ -1,0 +1,44 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The body of boards RefundUnconfirmed, …Monobank, …Terminal: title, who, amount, way, attempt and the note. Drawn by UnconfirmedRefundSheet and, under 768 px, by PaymentDetail (#12414). *@
+@using FlowOS.Modules.Payments.Application.Queries
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Presentation
+@using FlowOS.Web.Scheduling
+@inject StudioTime StudioTime
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+
+<div class="urb">
+    <h2 id="@TitleId" class="urb-title">@AdminLocalizer["Payments.UnconfirmedRefund.Title"]</h2>
+    <p class="urb-who">@Who</p>
+    <dl class="urb-facts">
+        <div class="urb-fact">
+            <dt>@AdminLocalizer["Payments.RefundSheet.Amount"]</dt>
+            <dd class="urb-amount">@AdminMoneyDisplay.Format(Attempt.AmountKopecks)</dd>
+        </div>
+        @if (UnconfirmedRefundText.MethodName(AdminLocalizer, Payment.AcceptedMethod, Payment.Provider, Attempt.Provider) is { } method)
+        {
+            <div class="urb-fact">
+                <dt>@AdminLocalizer["Payments.MethodLabel"]</dt>
+                <dd>@method</dd>
+            </div>
+        }
+        <div class="urb-fact">
+            <dt>@AdminLocalizer["Payments.UnconfirmedRefund.Attempt"]</dt>
+            <dd data-testid="unconfirmed-refund-attempt">@UnconfirmedRefundText.AttemptMade(AdminLocalizer, StudioTime, Attempt.CreatedAt)</dd>
+        </div>
+    </dl>
+    <UnconfirmedRefundNote Provider="@(Attempt.Provider ?? Payment.Provider)" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PaymentDto Payment { get; set; } = default!;
+
+    [Parameter, EditorRequired] public PaymentDto Attempt { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string TitleId { get; set; } = default!;
+
+    private string Who => string.IsNullOrWhiteSpace(Payment.ClientDisplayName)
+        ? PaymentDescriptionFormatter.Localize(Payment.Description)
+        : $"{Payment.ClientDisplayName} · {PaymentDescriptionFormatter.Localize(Payment.Description)}";
+}

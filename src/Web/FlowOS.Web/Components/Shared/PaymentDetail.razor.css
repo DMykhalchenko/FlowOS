@@ -170,3 +170,15 @@
     color: var(--sumi);
 }
 .pd-manual-warning svg { flex: none; margin-top: 1px; }
+
+/* #12414 — an unconfirmed refund: under 768 px (FlowMasterDetail's sheet) the phone board's body stands instead of the payment's record; from 768 px the record stays and takes the note. */
+.pd-unconfirmed-phone { display: none; }
+
+.pd-unconfirmed-wide { margin-top: var(--space-4); }
+
+@media (max-width: 767.98px) {
+    .pd-shell--unconfirmed :is(.pd-head, .pd-reach, .pd-amount, .pd-rows),
+    .pd-unconfirmed-wide { display: none; }
+
+    .pd-unconfirmed-phone { display: block; }
+}
