@@ -67,10 +67,10 @@ public sealed class StudioTeachersSheetTests : FlowOSTestContext
         Assert.NotEmpty(plain.QuerySelector(".stt-next")!.TextContent);
     }
 
-    // D52-X74 — 48px in the phone sheet, photo or initials; the 1440 tab keeps its board's 40px.
+    // D52-X74 — 48px in the phone sheet and in the 1440 tab, photo or initials.
     [Theory]
     [InlineData(false, 48)]
-    [InlineData(true, 40)]
+    [InlineData(true, 48)]
     public void Avatars_HaveTheSizeOfTheirBoard_WithAPhotoAndWithout(bool desk, int size)
     {
         var home = Home([Teacher("З фото") with { AvatarUrl = "/media/a.webp" }, Teacher("Без фото")]);

@@ -343,11 +343,11 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     [Fact]
     public void APageWithASectionUnderTheHero_KeepsTheShellsSpacing()
     {
-        var cut = RenderPage(about: "Тихий зал на Подолі.");
+        var cut = RenderPage(mode: OperatingMode.Rental, rental: RentalOf(), halls: [Hall("Світлий зал")], plans: [Plan(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Single(cut.FindAll(".sh-shell .sh-about"));
+            Assert.Single(cut.FindAll(".sh-shell #sh-plans"));
             Assert.Empty(cut.FindAll(".sh-shell--bare"));
         });
     }
@@ -713,94 +713,103 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".shd-note"));
     }
 
-    // ── #5447 — Про студію ──
-    //
-    // The region did not exist before this change, so every absence assertion here carries its control in
-    // the positive test above it: `.sh-about` must be findable when the studio wrote something, or "absent
-    // when unset" is a claim about a selector that matches nothing anywhere.
+    // ── D52-X75 (boards SpacePublic, SpaceAbout) — nothing under the hero on the phone: the about text is clipped on the hero and opens in
+    // its own sheet, the gallery is flipped on the hero, the conditions are behind their key only ──
+
+    private const string AboutText = "Простір для щоденної практики на Подолі.";
 
     [Fact]
-    public void AboutText_RendersAsItsOwnRegion_OnThePhonePage()
+    public void AboutText_IsOnTheHero_AndItsLinkLeadsToTheSheetWithTheText()
     {
-        var cut = RenderPage(about: "Простір для щоденної практики на Подолі.", slots: [Slot(Guid.NewGuid())]);
-
-        // The desktop frame draws the text in its «Про простір» tab only (tested with the frame); the phone page reads it as a region.
-        cut.WaitForAssertion(() => Assert.Equal("Простір для щоденної практики на Подолі.", cut.Find(".sh-about").TextContent.Trim()));
-    }
-
-    [Fact]
-    public void NoAboutText_RendersNoRegionAtAll_NotAnEmptyOne()
-    {
-        var cut = RenderPage(about: null, slots: [Slot(Guid.NewGuid())]);
+        var cut = RenderPage(about: AboutText, slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Empty(cut.FindAll(".sh-about"));
-            // No heading either — an empty "about us" announces a hole instead of filling one.
-            Assert.DoesNotContain("Про студію", cut.Markup);
-            // Control: the page itself rendered. Without this the assertions above pass for a blank page.
-            Assert.NotNull(cut.Find(".pub-desk"));
-        });
-    }
-
-    // Blank-but-present is the same state as unset for the reader, and the tenant stores it as null —
-    // but a DTO can still carry whitespace from a construction site that did not go through the domain.
-    [Fact]
-    public void WhitespaceAbout_IsTreatedAsUnset()
-    {
-        var cut = RenderPage(about: "   \n  ", slots: [Slot(Guid.NewGuid())]);
-
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".sh-about")));
-    }
-
-    // ── #5453 — Gallery ──
-    //
-    // The region did not exist before this change, so the absence assertion below carries its own
-    // control the same way the About tests above do: `.gallery` (the shared Gallery.razor drum) must be
-    // findable when the client supplies photos, or "absent when there are none" is a claim about a
-    // selector that matches nothing anywhere.
-
-    [Fact]
-    public void GalleryImages_RenderTheSharedDrum_WithLazyLoadedPhotos()
-    {
-        var cut = RenderPage(
-            about: "Простір для щоденної практики на Подолі.",
-            galleryImages: ["/media/hall-1.jpg"],
-            slots: [Slot(Guid.NewGuid())]);
-
-        cut.WaitForAssertion(() =>
-        {
-            var img = cut.Find(".gallery-img");
-            Assert.Equal("/media/hall-1.jpg?variant=medium&r=2", img.GetAttribute("src"));
-            Assert.Equal("lazy", img.GetAttribute("loading"));
-
-            // Reading order on the phone page: the studio's own text, then the photographs (spec → Page regions).
-            var markup = cut.Find(".sh-shell").InnerHtml;
-            Assert.True(markup.IndexOf("sh-about", StringComparison.Ordinal)
-                < markup.IndexOf("gallery-img", StringComparison.Ordinal));
+            Assert.Equal(AboutText, cut.Find(".sh-phone .pub-hero-about").TextContent.Trim());
+            var more = cut.Find(".sh-phone a.pub-hero-about-more");
+            Assert.Equal($"/s/{Slug}?sheet=about", more.GetAttribute("href"));
+            Assert.Equal("More ›", more.TextContent.Trim());
+            var sheet = cut.Find(".shs-layer[data-sheet='about'][data-open='false'][inert]");
+            Assert.Equal(AboutText, sheet.QuerySelector(".sab-text")!.TextContent.Trim());
+            // No second copy under the hero.
+            Assert.Empty(cut.FindAll(".sh-shell .sh-about"));
+            Assert.Single(cut.FindAll(".sh-shell.sh-shell--bare"));
         });
     }
 
     [Fact]
-    public void NoGalleryImages_RendersNoRegionAtAll()
+    public void AboutSheet_OpensOnTheQueryParameter()
     {
-        var cut = RenderPage(galleryImages: null, slots: [Slot(Guid.NewGuid())]);
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=about", about: AboutText);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shs-layer[data-sheet='about'][data-open='true']")));
+    }
+
+    // Blank-but-present is the same state as unset: a DTO can carry whitespace from a construction site that did not go through the domain.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   \n  ")]
+    public void NoAboutText_DrawsNothingForIt(string? about)
+    {
+        var cut = RenderPage(about: about, slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Empty(cut.FindAll(".gallery"));
-            Assert.Empty(cut.FindAll(".sh-gallery-wrap"));
-            // Control: the page itself rendered. Without this the assertion above passes for a blank page.
-            Assert.NotNull(cut.Find(".pub-desk"));
+            // Control: the hero did render.
+            Assert.Single(cut.FindAll(".sh-phone .pub-hero-screen"));
+            Assert.Empty(cut.FindAll(".pub-hero-about, .pub-hero-about-more, .pub-hero-screen--about"));
+            Assert.Empty(cut.FindAll(".shs-layer[data-sheet='about']"));
         });
     }
 
     [Fact]
-    public void EmptyGalleryImages_RendersNoRegionAtAll_SameAsNull()
+    public void GalleryImages_AreFlippedOnTheHero_NotDrawnUnderIt()
     {
-        var cut = RenderPage(galleryImages: [], slots: [Slot(Guid.NewGuid())]);
+        var cut = RenderPage(galleryImages: ["/media/hall-1.jpg", "/media/hall-2.jpg"], slots: [Slot(Guid.NewGuid())]);
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".sh-gallery-wrap")));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-phone .pub-hero-dot").Count));
+        Assert.Empty(cut.FindAll(".sh-shell .sh-gallery-wrap, .sh-shell .gallery"));
+        Assert.StartsWith("/media/hall-1.jpg", cut.Find(".sh-phone img.pub-hero-photo").GetAttribute("src"));
+
+        Swipe(cut, -120, 10);
+        Assert.StartsWith("/media/hall-2.jpg", cut.Find(".sh-phone img.pub-hero-photo").GetAttribute("src"));
+        // The last photo is the end: another swipe forward stays on it.
+        Swipe(cut, -120, 10);
+        Assert.StartsWith("/media/hall-2.jpg", cut.Find(".sh-phone img.pub-hero-photo").GetAttribute("src"));
+        Swipe(cut, 120, 0);
+        Assert.StartsWith("/media/hall-1.jpg", cut.Find(".sh-phone img.pub-hero-photo").GetAttribute("src"));
+    }
+
+    // A tap and a vertical scroll are not a swipe.
+    [Theory]
+    [InlineData(-20, 0)]
+    [InlineData(-60, 200)]
+    public void ATouchThatIsNotAHorizontalSwipe_KeepsThePhoto(double dx, double dy)
+    {
+        var cut = RenderPage(galleryImages: ["/media/hall-1.jpg", "/media/hall-2.jpg"]);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-phone .pub-hero-dot").Count));
+
+        Swipe(cut, dx, dy);
+
+        Assert.StartsWith("/media/hall-1.jpg", cut.Find(".sh-phone img.pub-hero-photo").GetAttribute("src"));
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void TheHeroListensForTouches_OnlyWhenThereIsAPhotoToFlipTo(int photos, bool listens)
+    {
+        var cut = RenderPage(galleryImages: [.. Enumerable.Range(1, photos).Select(i => $"/media/hall-{i}.jpg")]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-phone img.pub-hero-photo")));
+        var hero = cut.Find(".sh-phone .pub-hero-screen");
+        Assert.Equal(listens, hero.Attributes.Any(a => a.Name.Contains("ontouchstart", StringComparison.Ordinal)));
+    }
+
+    private static void Swipe(IRenderedComponent<StudioPublicHomePage> cut, double dx, double dy)
+    {
+        cut.Find(".sh-phone .pub-hero-screen").TouchStart(new TouchEventArgs { Touches = [new TouchPoint { ClientX = 200, ClientY = 300 }] });
+        cut.Find(".sh-phone .pub-hero-screen").TouchEnd(new TouchEventArgs { ChangedTouches = [new TouchPoint { ClientX = 200 + dx, ClientY = 300 + dy }] });
     }
 
     // ── #6926 — the map and the phone, in the desktop frame's «Про простір» tab ──
@@ -895,6 +904,22 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             [new StudioPublicConditionItem("Кіт Барсик", "Кіт Барсик", IsOwn: true)], []),
     ]);
 
+    // D52-X75: the pills live in the desktop «Про простір» tab only; on the phone the conditions are behind their key.
+    private static readonly string AboutTabHref = $"/s/{Slug}?tab=about";
+
+    [Fact]
+    public void ThePhonePage_DrawsNoConditionsUnderTheHero()
+    {
+        var cut = RenderPage(conditions: SomeConditions());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".sh-phone a[href$='?sheet=cond']"));
+            Assert.Empty(cut.FindAll(".sh-shell .sh-cond-pill"));
+            Assert.Single(cut.FindAll(".sh-shell.sh-shell--bare"));
+        });
+    }
+
     [Fact]
     public void ShelterInsideTheBuilding_ZeroMinutes_ReadsAsInTheBuilding_NotAsZeroMinutes()
     {
@@ -904,7 +929,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
                 [new StudioPublicConditionItem("safety.shelter", "Укриття", IsOwn: false, ShelterWhere: "підвал", ShelterMinutes: 0)], []),
         ]);
 
-        var cut = RenderPage(conditions: conditions);
+        var cut = RenderPage(navigateTo: AboutTabHref, conditions: conditions);
 
         cut.WaitForAssertion(() =>
         {
@@ -918,7 +943,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     [Fact]
     public void Conditions_DeclaredByTheOwner_AreDrawnAsPillsInTheirGroups_WithDetailInThePill()
     {
-        var cut = RenderPage(conditions: SomeConditions());
+        var cut = RenderPage(navigateTo: AboutTabHref, conditions: SomeConditions());
 
         cut.WaitForAssertion(() =>
         {
@@ -936,7 +961,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     [Fact]
     public void Conditions_AccessibilityNamesWhatIsMissing_AndOnlyThere()
     {
-        var cut = RenderPage(conditions: SomeConditions());
+        var cut = RenderPage(navigateTo: AboutTabHref, conditions: SomeConditions());
 
         cut.WaitForAssertion(() =>
         {
@@ -951,7 +976,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     [Fact]
     public void Conditions_AnOwnAmenity_IsMarkedOwn_AndASystemOneIsNot()
     {
-        var cut = RenderPage(conditions: SomeConditions());
+        var cut = RenderPage(navigateTo: AboutTabHref, conditions: SomeConditions());
 
         cut.WaitForAssertion(() =>
         {
@@ -969,13 +994,12 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     [Fact]
     public void Conditions_ANullDeclaration_DrawsNoRegionAtAll()
     {
-        var cut = RenderPage(conditions: null);
+        var cut = RenderPage(navigateTo: AboutTabHref, conditions: null);
 
         cut.WaitForAssertion(() =>
         {
             // Control: the page did render, so an absent region is a statement about this one.
             Assert.NotEmpty(cut.FindAll(".sh-phone .pub-hero-section"));
-            Assert.Empty(cut.FindAll("#sh-conditions-title"));
             Assert.Empty(cut.FindAll(".sh-cond-pill"));
         });
     }

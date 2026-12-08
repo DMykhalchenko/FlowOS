@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board SpaceAbout (D52-X75): the text under a hairline, as the sheet «Умови» starts its groups. */
+.sab-text {
+    margin: 12px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--line-soft);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
