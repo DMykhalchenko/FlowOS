@@ -21,7 +21,7 @@ public sealed class EfPublicDemandReader(RelationshipsDbContext db) : IPublicDem
             .ConfigureAwait(false);
 
         return [.. requests.Select(r => new OpenSeekRow(
-            r.StudentId.Value, r.Discipline!, r.Format, r.PlaceCitySlug, r.PlaceDistrictSlug, r.WhenDays, r.WhenParts, r.WhenTime, r.Level))];
+            r.StudentId.Value, r.Discipline!, r.Format, r.PlaceCitySlug, r.PlaceDistrictSlug, r.WhenDays, r.WhenParts, r.WhenTime, r.Level, r.RequestedAtUtc))];
     }
 
     public async Task<string?> GetLatestCityOfAsync(Guid student, CancellationToken cancellationToken)

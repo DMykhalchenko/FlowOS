@@ -276,6 +276,9 @@ public static class NotificationTaxonomy
         // EmailLetterComposerTests.IsInAppOnly).
         [ReleaseNotificationTemplateKeys.ReleasePublished] = new(NotificationCategory.Operational, NotificationPriority.Low),
 
+        // D52-X63v (5) — Operational/Low, so a daily digest batches it and it is never a letter of its own.
+        [DemandNotificationTemplateKeys.NewGroupNearby] = new(NotificationCategory.Operational, NotificationPriority.Low),
+
         // #2876 — first-run "next step" nudges. Operational/Low, uniformly: onboarding guidance is helpful
         // but never a receipt, so it must be opt-outable (Operational) and the lowest-urgency class (Low),
         // so quiet hours defer it and a digest may batch it. NudgeTemplateKeys is the shared key source.

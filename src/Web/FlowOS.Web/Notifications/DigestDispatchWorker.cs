@@ -205,7 +205,7 @@ internal sealed class DigestDispatchWorker : PeriodicWorker
         var resolved = items
             .Select(n =>
             {
-                var (itemSubject, itemBody) = templates.Resolve(n.TemplateKey);
+                var (itemSubject, itemBody) = templates.Resolve(n.TemplateKey, n.Parameters);
                 return new EmailLetterDigestItem(n.TemplateKey, itemSubject, itemBody);
             })
             .ToArray();
