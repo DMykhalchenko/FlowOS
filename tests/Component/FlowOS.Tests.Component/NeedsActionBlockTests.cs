@@ -535,6 +535,19 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Equal("Простір Дихання", cut.Find(".na-note").TextContent.Trim());
     }
 
+    // #12375 (board SpaceSeekTeacherSheet) — «Звукотерапія  Простір Дихання шукає»: both on the phone's one line, the discipline in the place of the time, even when the item carries a deadline.
+    [Fact]
+    public void ASpaceLookingForATeacher_SaysTheDisciplineThenWhoLooks()
+    {
+        var row = Row(ActionItemType.TeacherSeekRequest, "Звукотерапія", deadline: Now.AddDays(3)) with { Note = "Простір Дихання шукає" };
+        var cut = RenderBlock([row]);
+
+        Assert.Equal("Звукотерапія", cut.Find(".na-when").TextContent.Trim());
+        Assert.Equal("Простір Дихання шукає", cut.Find(".na-name").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".na-note"));
+        Assert.Contains("na-disc--limit", cut.Find(".na-disc").ClassName);
+    }
+
     // ── #10677 layer 2b (boards ActualPushTodo, ActualPushIos) — a row of THIS device: notifications are not on yet ──────────────────────────────────────
 
     private IRenderedComponent<NeedsActionBlock> RenderWithPush(string state, bool hidden = false, params ActionItemRow[] rows)
