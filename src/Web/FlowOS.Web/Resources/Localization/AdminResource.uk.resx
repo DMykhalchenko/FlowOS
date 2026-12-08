@@ -12116,4 +12116,10 @@
   <data name="TeachDemand.LoadFailed" xml:space="preserve">
     <value>Не вдалося завантажити попит.</value>
   </data>
+  <data name="HallSeek.Host.LeadsHere" xml:space="preserve">
+    <value>вже веде у вас</value>
+  </data>
+  <data name="HallSeek.Host.ClosedElsewhere" xml:space="preserve">
+    <value>{0} · {1} — запит закрито, обрано інший зал</value>
+  </data>
 </root>

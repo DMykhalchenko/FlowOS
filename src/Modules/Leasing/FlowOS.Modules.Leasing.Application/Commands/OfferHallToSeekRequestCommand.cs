@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.HallSeeks;
@@ -140,5 +141,32 @@ public sealed class ListDeclinedHallSeekRequestsForHostHandler
             .ListDeclinedAsync(query.HostTenantId, query.RequestIds.Select(HallSeekRequestId.From).ToList(), cancellationToken)
             .ConfigureAwait(false);
         return offers.Select(o => o.RequestId.Value).ToHashSet();
+    }
+}
+
+// One line per request this host offered a hall to and the teacher fulfilled elsewhere (D52-X63t): the host's list says so quietly, never by a push.
+public sealed record ListHallSeeksClosedElsewhereQuery(TenantId HostTenantId);
+
+public sealed record HallSeekClosedElsewhereDto(Guid RequestId, PlatformActorId Teacher, HallSeekDays Days, TimeOnly StartTime);
+
+public sealed class ListHallSeeksClosedElsewhereHandler
+{
+    private readonly IHallSeekOfferRepository _offers;
+    private readonly TimeProvider _clock;
+
+    public ListHallSeeksClosedElsewhereHandler(IHallSeekOfferRepository offers, TimeProvider clock)
+    {
+        _offers = offers;
+        _clock = clock;
+    }
+
+    public async Task<IReadOnlyList<HallSeekClosedElsewhereDto>> HandleAsync(ListHallSeeksClosedElsewhereQuery query, CancellationToken cancellationToken)
+    {
+        var offers = await _offers.ListClosedElsewhereAsync(query.HostTenantId, _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        return offers
+            .GroupBy(o => o.RequestId)
+            .Select(g => g.First())
+            .Select(o => new HallSeekClosedElsewhereDto(o.RequestId.Value, o.TeacherActorId, o.Days, o.StartTime))
+            .ToList();
     }
 }

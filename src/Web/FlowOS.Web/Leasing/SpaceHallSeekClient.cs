@@ -11,6 +11,7 @@ using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Hiding;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Web.Relationships;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Leasing;
@@ -30,7 +31,11 @@ public sealed record SpaceHallSeekRow(
     string? Discipline,
     IReadOnlyList<SpaceHallSeekHall> Halls,
     DateOnly FirstDate,
-    bool Declined = false);
+    bool Declined = false,
+    bool LeadsHere = false);
+
+// A request this space offered a hall to and the teacher fulfilled elsewhere: the name short, the offer's days and time (D52-X63t, board HallsSeekClosed).
+public sealed record SpaceHallSeekClosed(string TeacherName, HallSeekDays Days, TimeOnly Start);
 
 // One hall of the space the request fits, with what its rent would be at each start the host may offer (the dearest of the asked days, per occurrence).
 // A start whose price passes the teacher's ceiling is the only one quoted; FlatKopecks is the same window at the hall's plain hour price, so a dearer quote reads as a tariff.
@@ -43,6 +48,8 @@ public interface ISpaceHallSeekClient
 {
     // The tenant is the signed-in host's, passed by the caller from the session. A space that has no city the catalogue knows, or no hall for rent, sees none.
     Task<IReadOnlyList<SpaceHallSeekRow>> ListAsync(TenantId tenant, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<SpaceHallSeekClosed>> ListClosedAsync(TenantId tenant, CancellationToken cancellationToken);
 
     // «Запропонувати зал»: refusals come as the domain's own error codes (InvalidOperationException).
     Task OfferAsync(TenantId tenant, SpaceHallSeekOfferChoice choice, CancellationToken cancellationToken);
@@ -78,6 +85,7 @@ public sealed class SpaceHallSeekClient : ISpaceHallSeekClient
         var profiles = services.GetRequiredService<IPractitionerProfileRepository>();
         var hidden = await services.GetRequiredService<IPractitionerHiddenActors>().GetAsync(HidingLevels.Everywhere, cancellationToken).ConfigureAwait(false);
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(services.GetRequiredService<TimeProvider>().GetUtcNow(), space.Zone).Date);
+        var collaborations = services.GetRequiredService<IStudioCollaborationRepository>();
         var rows = new List<SpaceHallSeekRow>();
         foreach (var request in requests)
         {
@@ -103,10 +111,33 @@ public sealed class SpaceHallSeekClient : ISpaceHallSeekClient
             rows.Add(new SpaceHallSeekRow(
                 request.Id, profile.DisplayName.Trim(), profile.Slug.Value, request.When, request.Duration, request.Arrangement,
                 request.MaxHourPriceKopecks, request.People, request.Needs, request.Discipline, offerHalls,
-                FirstDateOf(request.When.Days, today), declined.Contains(request.Id)));
+                FirstDateOf(request.When.Days, today), declined.Contains(request.Id),
+                await collaborations.HasActiveAsync(tenant, request.TeacherActorId, cancellationToken).ConfigureAwait(false)));
         }
 
         return rows;
+    }
+
+    public async Task<IReadOnlyList<SpaceHallSeekClosed>> ListClosedAsync(TenantId tenant, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopes.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var closed = await services.GetRequiredService<ListHallSeeksClosedElsewhereHandler>()
+            .HandleAsync(new ListHallSeeksClosedElsewhereQuery(tenant), cancellationToken).ConfigureAwait(false);
+        if (closed.Count == 0)
+            return [];
+
+        var profiles = services.GetRequiredService<IPractitionerProfileRepository>();
+        var hidden = await services.GetRequiredService<IPractitionerHiddenActors>().GetAsync(HidingLevels.Everywhere, cancellationToken).ConfigureAwait(false);
+        var lines = new List<SpaceHallSeekClosed>();
+        foreach (var item in closed.Where(c => !hidden.Hides(c.Teacher)))
+        {
+            var profile = await profiles.FindByActorAsync(item.Teacher, cancellationToken).ConfigureAwait(false);
+            if (profile is { IsLinkable: true } && MySeekRequestRows.ShortName(profile.DisplayName) is { } name)
+                lines.Add(new SpaceHallSeekClosed(name, item.Days, item.StartTime));
+        }
+
+        return lines;
     }
 
     public async Task OfferAsync(TenantId tenant, SpaceHallSeekOfferChoice choice, CancellationToken cancellationToken)

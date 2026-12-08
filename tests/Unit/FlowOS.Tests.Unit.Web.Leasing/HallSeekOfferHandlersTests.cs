@@ -153,6 +153,26 @@ public sealed class HallSeekOfferHandlersTests
         Assert.Equal(_request.Id.Value, Assert.Single(declined));
     }
 
+    // Two halls offered to one request are still one line for the host (D52-X63t).
+    [Fact]
+    public async Task ListClosedElsewhere_AnswersOneLinePerRequest_AtTheClocksInstant()
+    {
+        var offers = new[] { Guid.NewGuid(), Guid.NewGuid() }.Select(hall => HallSeekOffer.Offer(
+            _host, _request.Id, _request.TeacherActorId, hall, HallSeekDays.Friday, new TimeOnly(18, 0), HallSeekDuration.OneHour,
+            new DateOnly(2026, 12, 11), new DateOnly(2026, 12, 11), 50_000, Now)).ToList();
+        _offers.ListClosedElsewhereAsync(_host, Now, Arg.Any<CancellationToken>()).Returns(offers);
+        var clock = Substitute.For<TimeProvider>();
+        clock.GetUtcNow().Returns(Now);
+
+        var lines = await new ListHallSeeksClosedElsewhereHandler(_offers, clock)
+            .HandleAsync(new ListHallSeeksClosedElsewhereQuery(_host), CancellationToken.None);
+
+        var line = Assert.Single(lines);
+        Assert.Equal(_request.TeacherActorId, line.Teacher);
+        Assert.Equal(HallSeekDays.Friday, line.Days);
+        Assert.Equal(new TimeOnly(18, 0), line.StartTime);
+    }
+
     [Fact]
     public async Task ListForHost_AnswersTheHostsLiveOffers()
     {

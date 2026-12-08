@@ -108,4 +108,41 @@ public sealed class HallSeekOfferPersistenceTests(SharedPostgresContainer postgr
 
         Assert.Equal(mine, Assert.Single(rows).TenantId);
     }
+
+    // «Запит закрито — викладач обрав інший зал»: only a Booked request, only a host that did not get the booking, only while the request's 30 days last.
+    [Fact]
+    public async Task ClosedElsewhere_ListsOnlyTheHostThatLost_WhileTheRequestLasts()
+    {
+        var winner = TenantId.New();
+        var loser = TenantId.New();
+        var booked = NewRequest();
+        var withdrawn = NewRequest();
+        var won = NewOffer(winner, booked.Id, Guid.NewGuid());
+        var alsoMine = NewOffer(winner, booked.Id, Guid.NewGuid());
+        var lost = NewOffer(loser, booked.Id, Guid.NewGuid());
+        var ofWithdrawn = NewOffer(loser, withdrawn.Id, Guid.NewGuid());
+        won.Book(Sent);
+        alsoMine.Close(Sent);
+        lost.Close(Sent);
+        ofWithdrawn.Close(Sent);
+        booked.Book(Sent);
+        withdrawn.Withdraw(Sent);
+        await using (var db = new LeasingDbContext(Options()))
+        {
+            db.AddRange(booked, withdrawn, won, alsoMine, lost, ofWithdrawn);
+            await db.SaveChangesAsync();
+        }
+
+        await using var read = new LeasingDbContext(Options());
+        var repo = new HallSeekOfferRepository(read);
+
+        Assert.Equal(lost.Id, Assert.Single(await repo.ListClosedElsewhereAsync(loser, Sent.AddDays(1), default)).Id);
+        Assert.Empty(await repo.ListClosedElsewhereAsync(winner, Sent.AddDays(1), default));
+        Assert.Empty(await repo.ListClosedElsewhereAsync(loser, booked.ExpiresAtUtc, default));
+    }
+
+    private static HallSeekRequest NewRequest() =>
+        HallSeekRequest.Publish(
+            PlatformActorId.New(), new HallSeekWhen(HallSeekDays.Friday, HallSeekPartsOfDay.Evening, null), new HallSeekPlace("kyiv", null),
+            HallSeekDuration.OneHour, HallSeekArrangement.Regular, null, 8, [], null, Sent);
 }

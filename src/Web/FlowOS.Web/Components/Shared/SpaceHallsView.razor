@@ -8,6 +8,7 @@
 @using FlowOS.Web.Localization
 @inject ISpaceHallsClient Halls
 @inject IRentalTermsClient RentalTerms
+@using FlowOS.Modules.Leasing.Domain.HallSeeks
 @inject ISpaceHallSeekClient HallSeeks
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader Catalogue
@@ -106,10 +107,13 @@
                 </section>
             }
 
-            @if (_seeks.Count > 0)
+            @if (_seeks.Count > 0 || _closed.Count > 0)
             {
                 <section class="sh-reqs sh-seek" aria-label="@AdminLocalizer["HallSeek.Host.Title"]" data-testid="hall-seeks">
-                    <h3 class="sh-reqs-title">@AdminLocalizer["HallSeek.Host.Title"] <span class="sh-reqs-count">@_seeks.Count</span></h3>
+                    <h3 class="sh-reqs-title">@AdminLocalizer["HallSeek.Host.Title"] @if (_seeks.Count > 0)
+                    {
+                        <span class="sh-reqs-count">@_seeks.Count</span>
+                    }</h3>
                     @foreach (var seek in _seeks)
                     {
                         <div class="sh-req sh-seek-row">
@@ -117,7 +121,7 @@
                             <div class="sh-req-main">
                                 <span class="sh-req-when">@SpaceHallSeekText.When(seek, AdminLocalizer)</span>
                                 <a class="sh-seek-who" href="@("/p/" + Uri.EscapeDataString(seek.ProfileSlug))">@seek.TeacherName</a>
-                                <span class="sh-seek-meta">@SpaceHallSeekText.Meta(seek, AdminLocalizer, Catalogue, CultureInfo.CurrentCulture)</span>
+                                <span class="sh-seek-meta">@(seek.LeadsHere ? AdminLocalizer["HallSeek.Host.LeadsHere"].Value + " · " : null)@SpaceHallSeekText.Meta(seek, AdminLocalizer, Catalogue, CultureInfo.CurrentCulture)</span>
                             </div>
                             @if (seek.Halls.All(h => h.Offered))
                             {
@@ -132,6 +136,10 @@
                                 <span class="sh-seek-declined" data-testid="hall-seek-declined">@AdminLocalizer["HallSeek.Offer.Declined"]</span>
                             }
                         </div>
+                    }
+                    @foreach (var line in _closed)
+                    {
+                        <p class="sh-seek-closed" data-testid="hall-seek-closed">@string.Format(CultureInfo.CurrentCulture, AdminLocalizer["HallSeek.Host.ClosedElsewhere"].Value, line.TeacherName, SpaceHallSeekText.When(new HallSeekWhen(line.Days, default, line.Start), AdminLocalizer))</p>
                     }
                 </section>
             }
@@ -171,6 +179,7 @@
     private SpaceHallsOverview? _overview;
     private IReadOnlyList<HallRequestRow> _requests = [];
     private IReadOnlyList<SpaceHallSeekRow> _seeks = [];
+    private IReadOnlyList<SpaceHallSeekClosed> _closed = [];
     private RentalTermsDto? _rules;
     private bool _rulesOpen;
     private SpaceHallSeekRow? _offerFor;
@@ -200,6 +209,7 @@
             var requests = await Halls.PendingRequestsAsync(tenant, CancellationToken.None);
             var rules = await ReadRulesAsync(tenant);
             var seeks = await ReadSeeksAsync(tenant);
+            var closed = await ReadClosedSeeksAsync(tenant);
             if (generation != _generation)
                 return;
 
@@ -207,6 +217,7 @@
             _requests = requests;
             _rules = rules;
             _seeks = seeks;
+            _closed = closed;
             _rulesOpen = false;
             _refused.Clear();
             _loadedFor = tenant;
@@ -250,6 +261,22 @@
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Loading the hall requests of teachers for {Tenant} failed", tenant);
+            return [];
+        }
+    }
+
+    private async Task<IReadOnlyList<SpaceHallSeekClosed>> ReadClosedSeeksAsync(TenantId tenant)
+    {
+        if (!ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingSeekHall))
+            return [];
+
+        try
+        {
+            return await HallSeeks.ListClosedAsync(tenant, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Loading the closed hall requests for {Tenant} failed", tenant);
             return [];
         }
     }

@@ -53,6 +53,8 @@ Owner answers of 2026-10-18 11:05 (all «a»): the surface is built exactly so.
 - **Side column and «Правила оренди» (#9047, board `DeskHalls`, owner 2026-10-29).** From 1024 px the view is two columns, 40 px apart: the halls (day row, strips, legend) fill the left, and a 340 px column to the right holds «Запити на оренду» and, under it, the row «Правила оренди» with the studio's rules in one line («вручну · від 1 год»). The row opens the same sheet as on `/practitioner/venues` (`HallRulesSheet`, board `HallRules`); it is absent when the studio never set any rules or the read fails. On the phone (board `Halls`) the column is not beside but below: legend, then the requests, then the row. The width of the left column itself is #9031.
 - **Code.** `SpaceHallsView.razor` + `SpaceHallsClient` (a fresh DI scope per call, ADR-0014); the read is `GetHallOccupancyHandler` with the hall's `RentalTerms.Hours` as the offered hours.
 
+- **«Шукають зал»** (D52-X63b/X63t/X63x, `Release.Leasing.SeekHall`; boards `HallsSeek`, `HallsSeekClosed`). A teacher with an active collaboration with the space is marked «вже веде у вас», not hidden. A request this space offered a hall to and the teacher fulfilled elsewhere stays one quiet line «Ірина Ш. · пт 18:00 — запит закрито, обрано інший зал» until the request's own 30 days end, with no push; the heading counts only open requests.
+
 ## The first screen of «Розклад» (#8326 — boards `Main`, `DeskSpace`)
 
 - **The space's head.** A Host's «Розклад» is the cell `studio`; the strip «Оплати · Розклад · Абонементи» under the space plate looked only for the Teacher's `schedule`, so a Host opened the cell under a bare title. It now carries the plate and the three tabs, «Розклад» active.

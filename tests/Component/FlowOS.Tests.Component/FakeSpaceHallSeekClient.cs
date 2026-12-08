@@ -11,6 +11,11 @@ internal sealed class FakeSpaceHallSeekClient(params SpaceHallSeekRow[] rows) : 
     public Task<IReadOnlyList<SpaceHallSeekRow>> ListAsync(TenantId tenant, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<SpaceHallSeekRow>>(rows);
 
+    public IReadOnlyList<SpaceHallSeekClosed> Closed { get; init; } = [];
+
+    public Task<IReadOnlyList<SpaceHallSeekClosed>> ListClosedAsync(TenantId tenant, CancellationToken cancellationToken)
+        => Task.FromResult(Closed);
+
     public Task OfferAsync(TenantId tenant, SpaceHallSeekOfferChoice choice, CancellationToken cancellationToken)
     {
         Offers.Add(choice);
