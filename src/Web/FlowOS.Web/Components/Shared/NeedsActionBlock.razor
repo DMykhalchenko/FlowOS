@@ -170,6 +170,11 @@
                 @* #11760 (board ActualTeacherMoney): a refund owed is the same ring as the other money rows, with «↩» in it, the glyph «Оплати» draws for the same refund. *@
                 <span class="na-glyph">↩</span>
             }
+            else if (row.Item.Type == ActionItemType.TeacherSeekRequest)
+            {
+                @* Board SpaceSeekTeacherSheet: an amber ring with a magnifier, on «Актуальне» only, as the refund ring above. *@
+                <FlowIcon Name="search" Size="18" />
+            }
             else
             {
                 <FlowIcon Name="@ActionItemPresentation.Icon(row.Item.Type)" Size="18" />
@@ -195,13 +200,17 @@
                 @* #10558 (board ActualAlarmUnended): an item with no time or deadline has no «when» span — an empty one still took its gap, and the title, alone in the row, wraps whole instead of being cut. *@
                 @if (When(row) is { Length: > 0 } when)
                 {
-                    <span class="na-when">@when</span>
+                    <span class="@(WhoAsks(row) is null ? "na-when" : "na-when na-when--words")">@when</span>
                 }
                 @if (row.RefundKopecks is { } refund)
                 {
                     @* #11758 (board ActualTeacherMoney): a refund with no class to name it says who is owed and how much, on one line. *@
                     <span class="na-name na-name--payer">@row.Title</span>
                     <span class="na-figure">@AdminMoneyDisplay.FormatCompact(refund)</span>
+                }
+                else if (WhoAsks(row) is { } asks)
+                {
+                    <span class="na-name">@asks</span>
                 }
                 else
                 {
@@ -362,11 +371,19 @@
     [Parameter] public EventCallback<ActionItemRow> OnOpen { get; set; }
 
     // #11760 (board ActualTeacherMoney): a refund owed is a terracotta ring on «Актуальне» only; the shared tone is what «Сповіщення» reads too, and no board asks that page for a terracotta refund.
-    private string Tone(ActionItemDto item) => item.Type == ActionItemType.RefundOwed ? ActionItemPresentation.ToneUrgent : ActionItemPresentation.Tone(item, Time.GetUtcNow());
+    private string Tone(ActionItemDto item) => item.Type switch
+    {
+        ActionItemType.RefundOwed => ActionItemPresentation.ToneUrgent,
+        ActionItemType.TeacherSeekRequest => "limit",
+        _ => ActionItemPresentation.Tone(item, Time.GetUtcNow()),
+    };
 
     // The time of the class when the item has one, otherwise the deadline; today is the bare time, another day carries its weekday.
     private string When(ActionItemRow row)
     {
+        if (WhoAsks(row) is not null)
+            return row.Title ?? string.Empty;
+
         if (row.WhenText is { } named)
             return named;
 
@@ -438,6 +455,9 @@
         var since = StudioTime.ToDisplay(alarmSince).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture);
         return string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Actions.AlarmSince"].Value, row.Note, since);
     }
+
+    // Board SpaceSeekTeacherSheet (#12375): «Звукотерапія  Простір Дихання шукає» — the discipline stands where a class's time does, who looks for it where the name does.
+    private static string? WhoAsks(ActionItemRow row) => row.Item.Type == ActionItemType.TeacherSeekRequest && !string.IsNullOrWhiteSpace(row.Note) ? row.Note : null;
 
     private string Verb(ActionItemDto item) => Shared[ActionItemPresentation.VerbKey(item)];
 }
