@@ -21,7 +21,9 @@ public sealed class QueuedMonobankCallbackRepository : IQueuedMonobankCallbackRe
 
     public Task<int> CountAsync(TenantId tenantId, MonobankInvoiceId invoiceId, bool isWalletCallback, CancellationToken cancellationToken)
         => _db.QueuedMonobankCallbacks.CountAsync(
-            q => q.TenantId == tenantId && q.MonobankInvoiceId == invoiceId && q.IsWalletCallback == isWalletCallback,
+            // #12396 — the cap bounds deliveries from outside; a recheck is FlowOS's own row and must not take one of their places.
+            q => q.TenantId == tenantId && q.MonobankInvoiceId == invoiceId && q.IsWalletCallback == isWalletCallback
+                 && !q.BodyHash.StartsWith(QueuedMonobankCallback.StatusRecheckPrefix),
             cancellationToken);
 
     public Task<bool> ExistsAsync(

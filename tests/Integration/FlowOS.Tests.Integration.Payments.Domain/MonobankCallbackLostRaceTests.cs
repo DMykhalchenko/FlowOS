@@ -113,16 +113,88 @@ public sealed class MonobankCallbackLostRaceTests(SharedPostgresContainer postgr
         }
     }
 
-    // Another writer gets in before every save of a changed payment, so PostgreSQL refuses each of them.
-    private sealed class RivalWriter(DbContextOptions<PaymentsDbContext> options) : SaveChangesInterceptor
+    // #12396 — the same loss on the status-query side. Its answer carries no signature, so what is queued is the question, not the answer.
+    // `acceptOnSave` is the save of a changed payment the host's manual accept slips in front of: the sweep's first, or its retry.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task ASweptSuccessThatLosesToAHandAccept_IsAskedAgain_AndThePaymentIsOnTheLedger(int acceptOnSave)
     {
+        await using (var seed = new PaymentsDbContext(Options()))
+        {
+            var order = Order.Create(
+                Tenant, ConnectionOwner.Studio(Tenant), PaymentClientId.ForCrmClient(Guid.NewGuid()), "order-12396", 10000, "Хатха-йога", At);
+            seed.Orders.Add(order);
+            var payment = Payment.Create(
+                Tenant, order.Id, PaymentClientId.ForCrmClient(Guid.NewGuid()), "order-12396", 10000, "Хатха-йога", provider: PaymentProvider.Monobank);
+            payment.AttachMonobankInvoice(new MonobankInvoiceId(Invoice), "https://page", At);
+            seed.Payments.Add(payment);
+            await seed.SaveChangesAsync();
+        }
+
+        var credentials = Substitute.For<IPaymentProviderCredentialResolver>();
+        credentials.ResolveAsync(Arg.Any<ConnectionOwner>(), Arg.Any<PaymentProvider>(), Arg.Any<CancellationToken>())
+            .Returns(new ResolvedProviderCredential("token", false, null));
+        var api = Substitute.For<IMonobankApiClient>();
+        api.GetInvoiceStatusAsync(default!, default!, default).ReturnsForAnyArgs(new MonobankInvoiceStatusResult("success", null, Body));
+
+        ReconcileMonobankInvoicesHandler Handler(PaymentsDbContext ctx) => new(
+            new PaymentRepository(ctx), new OrderRepository(ctx), api, credentials, new QueuedMonobankCallbackRepository(ctx),
+            Substitute.For<ICredentialEncryptionService>(), Substitute.For<IMonobankSignatureService>(),
+            new SaveStoredPaymentMethodHandler(new StoredPaymentMethodRepository(ctx), Substitute.For<ICredentialEncryptionService>(), Substitute.For<IProviderTokenHasher>()),
+            NullLogger<ReconcileMonobankInvoicesHandler>.Instance);
+
+        // The payment's CreatedAt is the real clock, so the sweep is asked from the far future over a window that reaches back past it.
+        var now = DateTimeOffset.MaxValue;
+        await using (var ctx = new PaymentsDbContext(
+            new DbContextOptionsBuilder<PaymentsDbContext>(Options()).AddInterceptors(new RivalWriter(Options(), acceptOnSave)).Options))
+        {
+            await Handler(ctx).HandleAsync(new ReconcileMonobankInvoicesCommand(now, TimeSpan.Zero, now - DateTimeOffset.UnixEpoch), CancellationToken.None);
+        }
+
+        // A replay that loses too keeps the question, and does not queue a second one.
+        await using (var ctx = new PaymentsDbContext(
+            new DbContextOptionsBuilder<PaymentsDbContext>(Options()).AddInterceptors(new RivalWriter(Options())).Options))
+        {
+            Assert.Equal(0, await Handler(ctx).HandleReplayAsync(new ReplayQueuedMonobankCallbacksCommand(now, TimeSpan.FromDays(1)), CancellationToken.None));
+        }
+
+        await using (var ctx = new PaymentsDbContext(Options()))
+        {
+            var question = Assert.Single(await ctx.QueuedMonobankCallbacks.ToListAsync());
+            Assert.Equal((QueuedCallbackStatus.Pending, true), (question.Status, question.IsStatusRecheck));
+            // It takes none of the places the cap keeps for monobank's own deliveries.
+            Assert.Equal(0, await new QueuedMonobankCallbackRepository(ctx).CountAsync(Tenant, new MonobankInvoiceId(Invoice), false, CancellationToken.None));
+            Assert.Equal(1, await Handler(ctx).HandleReplayAsync(new ReplayQueuedMonobankCallbacksCommand(now, TimeSpan.FromDays(1)), CancellationToken.None));
+        }
+
+        await using var reader = new PaymentsDbContext(Options());
+        var rows = await reader.Payments.Where(p => p.TenantId == Tenant).ToListAsync();
+        var online = Assert.Single(rows, p => p.MonobankInvoiceId is not null);
+        Assert.Equal((PaymentStatus.RefundOwed, RefundOwedReason.PaidTwice), (online.Status, online.RefundReason));
+        Assert.Single(rows, p => p.Status == PaymentStatus.Accepted && p.AcceptedMethod == "pos");
+    }
+
+    // Another writer gets in before every save of a changed payment, so PostgreSQL refuses each of them.
+    private sealed class RivalWriter(DbContextOptions<PaymentsDbContext> options, int? acceptOnSave = null) : SaveChangesInterceptor
+    {
+        private int _saves;
+
         public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
             if (eventData.Context!.ChangeTracker.Entries<Payment>().Any(e => e.State == EntityState.Modified))
             {
                 await using var rival = new PaymentsDbContext(options);
-                await rival.Payments.ExecuteUpdateAsync(set => set.SetProperty(p => p.Description, p => p.Description), cancellationToken);
+                if (++_saves == acceptOnSave)
+                {
+                    (await rival.Payments.SingleAsync(cancellationToken)).Accept("pos", At);
+                    await rival.SaveChangesAsync(cancellationToken);
+                }
+                else
+                {
+                    await rival.Payments.ExecuteUpdateAsync(set => set.SetProperty(p => p.Description, p => p.Description), cancellationToken);
+                }
             }
 
             return result;
