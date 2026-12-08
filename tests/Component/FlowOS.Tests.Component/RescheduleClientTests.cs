@@ -1097,6 +1097,7 @@ public sealed class RescheduleClientTests
 
     private sealed class FakePayments : IPaymentRepository
     {
+        public void DiscardUnsaved() => throw new NotSupportedException();
 
         private readonly Dictionary<(TenantId, string), Payment> _byOrderId = [];
 

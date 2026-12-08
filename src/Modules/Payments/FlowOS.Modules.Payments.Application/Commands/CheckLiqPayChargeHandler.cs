@@ -13,15 +13,17 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 public sealed class CheckLiqPayChargeHandler
 {
     private readonly IOrderRepository _orders;
+    private readonly IPaymentRepository _payments;
     private readonly ILiqPayStatusClient _status;
     private readonly ProcessLiqPayCallbackHandler _callback;
     private readonly LiqPayCallbackPolicy _policy;
     private readonly ILogger<CheckLiqPayChargeHandler> _logger;
 
     public CheckLiqPayChargeHandler(
-        IOrderRepository orders, ILiqPayStatusClient status, ProcessLiqPayCallbackHandler callback, LiqPayCallbackPolicy policy,
+        IPaymentRepository payments, IOrderRepository orders, ILiqPayStatusClient status, ProcessLiqPayCallbackHandler callback, LiqPayCallbackPolicy policy,
         ILogger<CheckLiqPayChargeHandler> logger)
     {
+        _payments = payments;
         _orders = orders;
         _status = status;
         _callback = callback;
@@ -80,8 +82,9 @@ public sealed class CheckLiqPayChargeHandler
         {
             body = await _status.GetChargeStatusAsync(payee, payment.ProviderOrderRef, cancellationToken).ConfigureAwait(false);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.Message.StartsWith("payment.", StringComparison.Ordinal))
         {
+            // Only the resolver's own refusals: EF reports a database failure with the same type, and that row has not been asked about.
             // A disconnected payee is an ordinary state; there is nobody to ask, so the sweep proceeds as it did before.
             _logger.LogWarning(
                 ex, "LiqPay status of payment {PaymentId} (tenant {TenantId}) cannot be asked: the credential of payee {Payee} does not resolve.",
@@ -140,6 +143,7 @@ public sealed class CheckLiqPayChargeHandler
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "Payment {PaymentId} (tenant {TenantId}) is paid at LiqPay and could not be recorded.", payment.Id, payment.TenantId.Value);
+            _payments.DiscardUnsaved();
             return Answer.PaidUnrecorded;
         }
     }

@@ -279,4 +279,10 @@ public interface IPaymentRepository
     /// overload would leave the other one dirty for whatever commits on this scope next.
     /// </summary>
     Task<bool> TrySaveConcurrentlyAsync(IReadOnlyCollection<Payment> payments, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// #12366 — drops everything tracked but not saved. For a sweep that goes on after a row's transition threw half way: without it the next row's
+    /// commit would carry the half-applied one. Only safe where each row commits its own work.
+    /// </summary>
+    void DiscardUnsaved();
 }

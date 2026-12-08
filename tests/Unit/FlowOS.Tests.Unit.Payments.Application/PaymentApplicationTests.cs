@@ -9,6 +9,7 @@ using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using NSubstitute;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -243,6 +244,8 @@ file sealed class FakePaymentRepository : IPaymentRepository
     // never propagated or silently overwritten. One-shot, like a real race: the SECOND attempt on the
     // same row is not itself racing anyone.
     public bool NextSaveLosesTheConcurrencyRace { get; set; }
+    public int DiscardCount { get; private set; }
+    public void DiscardUnsaved() => DiscardCount++;
 
     // #5887 review — the one-shot flag above can't express "lost the race TWICE", which the replay
     // sweep's bounded-to-one-retry branch needs a test to reach at all.
@@ -4623,7 +4626,7 @@ public sealed class PaymentApplicationTests
         new(DateTimeOffset.UtcNow.AddDays(2), TimeSpan.FromHours(24));
 
     private static CheckLiqPayChargeHandler LiqPayCheck(IPaymentRepository payments, ILiqPayStatusClient status) =>
-        new(new FakeOrderRepository(), status, LiqPayCallback(payments, new FakeSignatureService(), Connections()), LiqPayCallbackPolicy.Default,
+        new(payments, new FakeOrderRepository(), status, LiqPayCallback(payments, new FakeSignatureService(), Connections()), LiqPayCallbackPolicy.Default,
             NullLogger<CheckLiqPayChargeHandler>.Instance);
 
     private static ExpireStalePaymentsHandler Expiry(IPaymentRepository payments, ILiqPayStatusClient? status = null) =>
@@ -4701,6 +4704,45 @@ public sealed class PaymentApplicationTests
             new ExpireStalePaymentsCommand(created.AddDays(10), TimeSpan.FromHours(24)), CancellationToken.None);
 
         Assert.Equal(0, expired);
+    }
+
+    // The order read fails while the success is being applied, after the row was already marked Completed.
+    [Fact]
+    public async Task ExpireStalePayments_ASettlementThatThrowsHalfWay_IsDiscardedBeforeTheNextRow()
+    {
+        var repo = new FakePaymentRepository();
+        await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-half-applied");
+        var status = new FakeLiqPayStatusClient { Answer = id => $"{{\"order_id\":\"{id}\",\"status\":\"success\"}}" };
+        var orders = Substitute.For<IOrderRepository>();
+        orders.FindAsync(default, default, default).ReturnsForAnyArgs<Task<Order?>>(
+            _ => throw new InvalidOperationException("transient failure"));
+        var check = new CheckLiqPayChargeHandler(
+            repo, new FakeOrderRepository(), status, LiqPayCallback(repo, new FakeSignatureService(), Connections(), orders), LiqPayCallbackPolicy.Default,
+            NullLogger<CheckLiqPayChargeHandler>.Instance);
+        var sweep = new ExpireStalePaymentsHandler(repo, check, NullLogger<ExpireStalePaymentsHandler>.Instance);
+
+        Assert.Equal(0, await sweep.HandleAsync(SweepTwoDaysFromNow(), CancellationToken.None));
+        Assert.Equal(1, repo.DiscardCount);
+    }
+
+    [Fact]
+    public async Task ExpireStalePayments_ADatabaseFailureWhileAsking_DoesNotCountAsUnpaid()
+    {
+        var repo = new FakePaymentRepository();
+        await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-db-blip");
+        var status = new FakeLiqPayStatusClient { Answer = _ => throw new InvalidOperationException("transient failure") };
+
+        Assert.Equal(0, await Expiry(repo, status).HandleAsync(SweepTwoDaysFromNow(), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ExpireStalePayments_APayeeNobodyCanAsk_IsExpiredAsBefore()
+    {
+        var repo = new FakePaymentRepository();
+        await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-disconnected");
+        var status = new FakeLiqPayStatusClient { Answer = _ => throw new InvalidOperationException("payment.provider_not_connected") };
+
+        Assert.Equal(1, await Expiry(repo, status).HandleAsync(SweepTwoDaysFromNow(), CancellationToken.None));
     }
 
     [Fact]

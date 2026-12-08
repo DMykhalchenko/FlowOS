@@ -352,6 +352,13 @@ public sealed class PaymentRepository : IPaymentRepository
         }
     }
 
+    /// <summary>See <see cref="IPaymentRepository.DiscardUnsaved"/> for the contract.</summary>
+    public void DiscardUnsaved()
+    {
+        foreach (var entry in _db.ChangeTracker.Entries().Where(e => e.State != EntityState.Unchanged).ToList())
+            entry.State = EntityState.Detached;
+    }
+
     /// <summary>See <see cref="IPaymentRepository.TrySaveConcurrentlyAsync(Payment, CancellationToken)"/> for the contract.</summary>
     public Task<bool> TrySaveConcurrentlyAsync(Payment payment, CancellationToken cancellationToken)
         => TrySaveConcurrentlyAsync([payment], cancellationToken);

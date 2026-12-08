@@ -8,6 +8,7 @@ namespace FlowOS.Tests.Unit.Payments.Application;
 
 internal sealed class SeedablePaymentRepository : IPaymentRepository
 {
+    public void DiscardUnsaved() => throw new NotSupportedException();
     // #5053 — this fake does not exercise the monobank invoice sweep; an empty span is the honest answer.
     public Task<IReadOnlyList<Payment>> GetStuckMonobankInvoicesAsync(DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>([]);
