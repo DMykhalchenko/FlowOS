@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Events;
 using FlowOS.BuildingBlocks.Domain.Monetary;
+using FlowOS.BuildingBlocks.Domain.Platform;
 
 namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 
@@ -715,7 +716,7 @@ public sealed class Subscription : IHasDomainEvents
     // Re-accepting under the SAME order is still refused: that is not a new contract, it is the same one
     // recorded twice, and the second write could only disagree with the first.
     public void RecordTermsAcceptance(
-        IReadOnlyCollection<AcceptedLegalDocument> documents, string orderId, DateTimeOffset now)
+        IReadOnlyCollection<AcceptedLegalDocument> documents, string orderId, DateTimeOffset now, PlatformActorId? acceptedBy = null)
     {
         if (documents.Count == 0)
             throw new InvalidOperationException("platform.subscription.accepted_terms_required");
@@ -726,7 +727,10 @@ public sealed class Subscription : IHasDomainEvents
         if (_acceptedTerms.Any(d => d.AcceptanceOrderId == orderId))
             throw new InvalidOperationException("platform.subscription.terms_already_accepted");
 
-        var accepted = documents.Select(d => d.UnderContract(orderId, now)).ToList();
+        // A loop, not a lambda: a closure holding the person's id reads to the person-reference scan as a type that stores one.
+        var accepted = new List<AcceptedLegalDocument>(documents.Count);
+        foreach (var document in documents)
+            accepted.Add(document.UnderContract(orderId, now, acceptedBy));
         _acceptedTerms.AddRange(accepted);
         TermsAcceptedAt = now;
         TermsAcceptanceOrderId = orderId;

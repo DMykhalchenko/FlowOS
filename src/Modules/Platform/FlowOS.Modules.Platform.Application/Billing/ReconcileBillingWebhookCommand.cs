@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using Microsoft.Extensions.Logging;
@@ -212,7 +213,10 @@ public sealed class ReconcileBillingWebhookHandler
         Subscription subscription, SubscriptionSubject subject, BillingCallbackResult result, DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var methodId = await SavePaymentMethodAsync(subject, result, now, cancellationToken).ConfigureAwait(false);
+        // DEC-429 — the card belongs to whoever started this order. An order from before that was recorded has a saver only where the subject IS a person.
+        var savedBy = subscription.AcceptedTerms.FirstOrDefault(d => d.AcceptanceOrderId == result.OrderId)?.AcceptedBy
+            ?? (subject.Kind == SubscriptionSubjectKind.Practitioner ? new PlatformActorId(subject.Id) : (PlatformActorId?)null);
+        var methodId = await SavePaymentMethodAsync(subject, savedBy, result, now, cancellationToken).ConfigureAwait(false);
         subscription.AttachPaymentMethod(methodId, now);
     }
 
@@ -221,7 +225,7 @@ public sealed class ReconcileBillingWebhookHandler
     // duplicate to guard against and no need to match a prior token. A genuinely new capture of the same
     // card under a new order_id is a new charge and a new row; the newest attached method wins.
     private async Task<BillingPaymentMethodId> SavePaymentMethodAsync(
-        SubscriptionSubject subject, BillingCallbackResult result, DateTimeOffset now, CancellationToken cancellationToken)
+        SubscriptionSubject subject, PlatformActorId? savedBy, BillingCallbackResult result, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(result.CardToken))
             throw new InvalidOperationException("platform.billing.capture_token_missing");
@@ -229,7 +233,13 @@ public sealed class ReconcileBillingWebhookHandler
         var tokenHash = _tokenHasher.Hash(result.CardToken);
         var method = BillingPaymentMethod.Save(
             subject, _callbacks.Provider, new RecurringToken(result.CardToken), tokenHash,
-            CardDisplayFrom(result), now);
+            CardDisplayFrom(result), now, savedBy);
+        // #12068 — the result can arrive after its saver deleted the account: the erasure has already run, so the card is never usable.
+        if (savedBy is { } saver && await _paymentMethods.IsAccountDeletedAsync(saver, cancellationToken).ConfigureAwait(false))
+        {
+            method.Revoke(now);
+            method.EraseToken(now);
+        }
         await _paymentMethods.AddAsync(method, cancellationToken).ConfigureAwait(false);
         return method.Id;
     }

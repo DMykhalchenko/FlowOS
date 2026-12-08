@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 
@@ -21,7 +22,8 @@ public sealed record StartSubscriptionPurchaseCommand(
     SubscriptionSubject Subject,
     BillingPeriod Period,
     string? ResultUrl,
-    IReadOnlyList<AcceptedTermsEdition> AcceptedTermsShown);
+    IReadOnlyList<AcceptedTermsEdition> AcceptedTermsShown,
+    PlatformActorId StartedBy);
 
 public sealed class StartSubscriptionPurchaseHandler
 {
@@ -126,7 +128,7 @@ public sealed class StartSubscriptionPurchaseHandler
             subscription.BeginResubscription(command.Period, now);
         }
 
-        subscription.RecordTermsAcceptance(accepted, orderId, now);
+        subscription.RecordTermsAcceptance(accepted, orderId, now, command.StartedBy);
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return checkout;
