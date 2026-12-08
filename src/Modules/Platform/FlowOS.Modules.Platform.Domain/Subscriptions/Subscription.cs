@@ -75,8 +75,8 @@ public sealed class Subscription : IHasDomainEvents
 
     public bool GraceGrantedInCase { get; private set; }
 
-    // DEC-415 — the operator took Pro back by hand. A grace answers a lapse for NON-PAYMENT; it does not undo this, only «Відновити» / a new
-    // grant does (D34-S2 owner answer, 2026-11-26).
+    // DEC-415 — the operator took Pro back by hand. A grace answers a lapse for NON-PAYMENT and a payment answers a debt; neither undoes
+    // this, only a new grant does (D34-S2 owner answer, 2026-11-26; #12386, owner 2026-12-08).
     public bool SuspendedByOperator { get; private set; }
 
     // The card-on-file to charge (#3180b). Null during the no-card trial (owner ruling: a trial starts
@@ -247,6 +247,7 @@ public sealed class Subscription : IHasDomainEvents
         CancelRequested = false;
         DunningAttempt = 0;
         EndNonPaymentCase();
+        SuspendedByOperator = false;
         if (!wasActive)
             _domainEvents.Add(new SubscriptionActivated(Id, Subject, Plan, now));
 
@@ -261,6 +262,7 @@ public sealed class Subscription : IHasDomainEvents
     {
         if (Status == SubscriptionStatus.Active)
             throw new InvalidOperationException("platform.subscription.invalid_transition");
+        RequireNotSuspendedByOperator();
 
         Period = paidPeriod ?? Period;
         Status = SubscriptionStatus.Active;
@@ -360,6 +362,7 @@ public sealed class Subscription : IHasDomainEvents
     {
         if (GrantsPro(now))
             throw new InvalidOperationException("platform.subscription.already_exists");
+        RequireNotSuspendedByOperator();
         // #12369 — the marker is the only thing that ties the unanswered charge to this row, and a second checkout would take the money twice.
         if (ChargeInitiatedAt is not null)
             throw new InvalidOperationException("platform.subscription.charge_already_in_flight");
@@ -377,6 +380,12 @@ public sealed class Subscription : IHasDomainEvents
         EndNonPaymentCase();
         ClearInFlightCharge();
         _domainEvents.Add(new SubscriptionResubscriptionStarted(Id, Subject, Plan, period, now));
+    }
+
+    private void RequireNotSuspendedByOperator()
+    {
+        if (SuspendedByOperator)
+            throw new InvalidOperationException("platform.subscription.suspended_by_operator");
     }
 
     // #12369 — the acquirer confirms money that no transition of this row can take (cancelled meanwhile, and the like). Nothing changes;
@@ -554,7 +563,6 @@ public sealed class Subscription : IHasDomainEvents
     {
         GraceUntil = null;
         GraceGrantedInCase = false;
-        SuspendedByOperator = false;
         // #12071 — an operator's dunning hold is put on one case of non-payment and ends with it. Left set, it outlived a payment, a grant or
         // a resubscription, and the charge sweep (which skips held rows) never renewed the Active row again.
         DunningHeldAt = null;

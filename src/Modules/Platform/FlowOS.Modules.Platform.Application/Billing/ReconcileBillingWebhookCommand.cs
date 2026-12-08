@@ -140,9 +140,11 @@ public sealed class ReconcileBillingWebhookHandler
         {
             // The hosted capture IS the first real charge: a success saves the card and converts the trial / recovers
             // past-due / resubscribes a suspended subject. A Cancelled subject cannot attach a card (AttachPaymentMethod
-            // refuses it), so a capture on one falls to the unapplied record below.
+            // refuses it), and a suspension by the operator is not undone by a payment (#12386), so a capture on either falls
+            // to the unapplied record below.
             case BillingChargePurpose.Capture when result.Outcome == BillingChargeOutcome.Success
-                && subscription.Status != SubscriptionStatus.Cancelled:
+                && subscription.Status != SubscriptionStatus.Cancelled
+                && !subscription.SuspendedByOperator:
                 await AttachCardAsync(subscription, order.Subject, result, now, cancellationToken).ConfigureAwait(false);
                 if (subscription.Status != SubscriptionStatus.Active)
                     subscription.Activate(now, periodEnd, order.Period);
@@ -158,8 +160,8 @@ public sealed class ReconcileBillingWebhookHandler
                 subscription.CompleteExtension(now, order.Period);
                 break;
 
-            // #12369 — paid after the row left Trialing/Active (trial swept, renewal failed): the period starts now. A
-            // suspension by the operator is not undone by a payment (DEC-415), so it is recorded as unapplied.
+            // #12369 — paid after the row left Trialing/Active (trial swept, renewal failed): the period starts now. After a
+            // suspension by the operator it is recorded as unapplied instead (DEC-415).
             case BillingChargePurpose.Extension when result.Outcome == BillingChargeOutcome.Success
                 && subscription.Status is SubscriptionStatus.PastDue or SubscriptionStatus.Suspended
                 && !subscription.SuspendedByOperator:

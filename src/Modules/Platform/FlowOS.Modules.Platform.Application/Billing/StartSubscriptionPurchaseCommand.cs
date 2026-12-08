@@ -63,6 +63,9 @@ public sealed class StartSubscriptionPurchaseHandler
         // #11972 — except a live Pro that may be extended (owner, 02.12: «якщо Pro діє, його можна продовжити»): a trial with or
         // without a card, or a paid subscription. PastDue and a free-for-good grant are still refused here.
         var extends = existing is not null && existing.CanExtend(now);
+        // #12386 — a payment does not lift the operator's suspension, so none is asked for.
+        if (existing is { SuspendedByOperator: true })
+            throw new InvalidOperationException("platform.subscription.suspended_by_operator");
         if (existing is not null && existing.GrantsPro(now) && !extends)
             throw new InvalidOperationException("platform.subscription.already_exists");
         // #12369 — asked here as well as in BeginResubscription, so no checkout is opened at the acquirer for a purchase that will be refused.

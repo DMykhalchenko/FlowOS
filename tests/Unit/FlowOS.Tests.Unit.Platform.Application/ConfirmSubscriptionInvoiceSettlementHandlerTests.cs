@@ -144,6 +144,25 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandlerTests
         Assert.Equal(0, subs.SaveCount);
     }
 
+    // #12386 — an invoice settled after the operator's suspension: the invoice stays open and nothing is granted.
+    [Fact]
+    public async Task ConfirmingAnInvoice_AfterAnOperatorSuspension_ThrowsAndLeavesTheInvoiceOpen()
+    {
+        var subscription = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-1), TimeSpan.FromDays(14));
+        var invoiceId = subscription.IssueInvoice("INV-1", 150000, Now.AddDays(-1));
+        subscription.SuspendByOperator(Now);
+        var subs = new FakeSubscriptionRepository(subscription);
+        var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context, "paid per bank statement"), Now, CancellationToken.None));
+
+        Assert.Equal("platform.subscription.suspended_by_operator", ex.Message);
+        Assert.Equal(SubscriptionStatus.Suspended, subscription.Status);
+        Assert.Equal(SubscriptionInvoiceStatus.Issued, Assert.Single(subscription.Invoices).Status);
+        Assert.Equal(0, subs.SaveCount);
+    }
+
     [Fact]
     public async Task ASubjectWithNoSubscription_Throws()
     {

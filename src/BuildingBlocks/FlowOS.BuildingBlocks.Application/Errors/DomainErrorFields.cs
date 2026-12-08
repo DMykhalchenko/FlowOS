@@ -684,6 +684,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Subscription.TermsNotPublished] = Names.General,
         [DomainErrorCodes.Subscription.TrialUnavailable] = Names.General,
         [DomainErrorCodes.Subscription.ChargeAlreadyInFlight] = Names.General,
+        [DomainErrorCodes.Subscription.SuspendedByOperator] = Names.General,
         [DomainErrorCodes.Subscription.ConcurrentUpdate] = Names.General,
         [DomainErrorCodes.Subscription.TermsChanged] = Names.General,
         [DomainErrorCodes.Subscription.NotFound] = Names.General,

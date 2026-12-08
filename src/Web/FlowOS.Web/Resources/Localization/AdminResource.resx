@@ -4820,6 +4820,9 @@
   <data name="SubscriptionLedger.ErrCancelledRequiresResubscription" xml:space="preserve">
     <value>This subscription was cancelled — settling this invoice can no longer activate it; the subject must resubscribe.</value>
   </data>
+  <data name="SubscriptionLedger.ErrSuspendedByOperator" xml:space="preserve">
+    <value>Pro was suspended by an operator — confirming a payment will not restore it. To settle the invoice, grant Pro, then remove the discount.</value>
+  </data>
   <data name="SubscriptionLedger.ErrConfirmerRequired" xml:space="preserve">
     <value>Your identity could not be read — sign in again and retry the confirmation.</value>
   </data>
@@ -5161,6 +5164,9 @@
   </data>
   <data name="SubscriptionDetail.Sheet.ErrCancelledRequiresResubscription" xml:space="preserve">
     <value>This subscription was cancelled — settling this invoice can no longer activate it; the subject must resubscribe.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrSuspendedByOperator" xml:space="preserve">
+    <value>Pro was suspended by an operator — confirming a payment will not restore it. To settle the invoice, grant Pro, then remove the discount.</value>
   </data>
   <data name="SubscriptionDetail.Sheet.ErrConfirmerRequired" xml:space="preserve">
     <value>Your identity could not be read — sign in again and retry the confirmation.</value>
