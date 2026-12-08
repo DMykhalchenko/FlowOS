@@ -1,11 +1,19 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Tests.TestKit;
+using FlowOS.BuildingBlocks.Application.Entitlements;
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Payments.Domain;
@@ -154,6 +162,79 @@ public sealed class DuplicateOrderIdRaceTests(SharedPostgresContainer postgres) 
         Payment.Create(
             Tenant, orderId, PaymentClientId.ForCrmClient(Guid.NewGuid()), providerOrderRef,
             5000, "Хатха-йога", SettlementKind.Cash);
+
+    // #12364 — two retries of an expired checkout through each online rail's real handler. The order's subject lock
+    // (#9172) holds the second back until the first has committed, so it reads a live attempt and is refused. Each
+    // retry mints a random reference, so uq_payments_tenant_order_id would accept both: only the lock stands here.
+    [Theory]
+    [InlineData(PaymentProvider.LiqPay)]
+    [InlineData(PaymentProvider.Monobank)]
+    public async Task TwoConcurrentRetries_OpenOnePayableCheckout_AndTheOtherIsRefused(PaymentProvider rail)
+    {
+        var orderId = await AnOrderAsync();
+        await using (var seed = new PaymentsDbContext(Options()))
+        {
+            var abandoned = APaymentFor(orderId, OrderRef);
+            abandoned.Expire(abandoned.CreatedAt);
+            seed.Payments.Add(abandoned);
+            await seed.SaveChangesAsync();
+        }
+
+        var outcomes = await Task.WhenAll(RetryAsync(rail, new SlowSave()), RetryAsync(rail, new SlowSave()));
+
+        Assert.Equal(["opened", DomainErrorCodes.Payment.OrderIdExists], outcomes.Order(StringComparer.Ordinal));
+        await using var reader = new PaymentsDbContext(Options());
+        Assert.Equal(1, await reader.Payments.CountAsync(p => p.TenantId == Tenant && p.Status == PaymentStatus.Pending));
+    }
+
+    private async Task<string> RetryAsync(PaymentProvider rail, SaveChangesInterceptor slow)
+    {
+        await using var ctx = new PaymentsDbContext(new DbContextOptionsBuilder<PaymentsDbContext>(Options()).AddInterceptors(slow).Options);
+        var credentials = Substitute.For<IPaymentProviderCredentialResolver>();
+        credentials.ResolveAsync(Arg.Any<ConnectionOwner>(), Arg.Any<PaymentProvider>(), Arg.Any<CancellationToken>())
+            .Returns(new ResolvedProviderCredential("private", false, "public"));
+        var orders = new OrderProvisioner(new OrderRepository(ctx));
+        var payer = PaymentClientId.ForCrmClient(Guid.NewGuid());
+        try
+        {
+            if (rail == PaymentProvider.LiqPay)
+            {
+                await new GenerateLiqPayCheckoutHandler(
+                    new PaymentRepository(ctx), orders, Substitute.For<ILiqPaySignatureService>(), credentials,
+                    Substitute.For<IProEntitlementQuery>(), NullLogger<GenerateLiqPayCheckoutHandler>.Instance)
+                    .HandleAsync(new GenerateLiqPayCheckoutCommand(Tenant, ConnectionOwner.Studio(Tenant), payer,
+                        OrderRef, 10000, "Хатха-йога", "https://cb", "https://ret"), CancellationToken.None);
+            }
+            else
+            {
+                var bank = Substitute.For<IMonobankApiClient>();
+                bank.CreateInvoiceAsync(default, default!, default!, default!, default!, default!, default, default, default)
+                    .ReturnsForAnyArgs(($"inv-{Guid.NewGuid():N}", "https://page"));
+                await new CreateMonobankInvoiceHandler(
+                    new PaymentRepository(ctx), orders, bank, credentials,
+                    Substitute.For<IPaymentProviderConnectionRepository>(), Substitute.For<IProEntitlementQuery>())
+                    .HandleAsync(new CreateMonobankInvoiceCommand(Tenant, payer, OrderRef, 10000, "Хатха-йога",
+                        "https://wh", "https://ret"), CancellationToken.None);
+            }
+
+            return "opened";
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ex.Message;
+        }
+    }
+
+    // Holds a save open long enough for the other request to arrive, so the two overlap.
+    private sealed class SlowSave : SaveChangesInterceptor
+    {
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
+            return result;
+        }
+    }
 
     // A losing attempt must leave NOTHING behind on its context. Payment.Create raises PaymentCreated, and
     // the outbox interceptor drains that during SaveChanges — so the failed commit leaves rows describing
