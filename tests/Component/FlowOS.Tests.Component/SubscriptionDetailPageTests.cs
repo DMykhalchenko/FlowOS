@@ -211,6 +211,19 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("Extend trial", cutExtended.Markup, StringComparison.Ordinal);
     }
 
+    // #12405 — the domain refuses an extension while the first charge is in flight, so the key is not offered (board PlatformSubsChargeStuckTrial draws none).
+    [Fact]
+    public void ExtendTrialKey_HiddenWhileAChargeIsInFlight()
+    {
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(
+            Detail(invoices: [], state: SubscriptionViewState.Trialing, chargeInFlight: true));
+
+        var cut = RenderDetail("studio", Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("a charge is in flight", cut.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain("Extend trial", cut.Markup, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void CancelKey_HiddenOnAnAlreadyCancelledSubscription()
     {

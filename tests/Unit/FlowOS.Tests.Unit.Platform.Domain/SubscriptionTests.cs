@@ -234,6 +234,25 @@ public sealed class SubscriptionTests
         Assert.Equal("platform.subscription.trial_already_extended", ex.Message);
     }
 
+    // #12405 — an extension under a pending first charge would move TrialEndsAt past "now", and the charge's failure
+    // (ExpireTrial) would then throw trial_not_ended on every retry and leave the marker for good.
+    [Fact]
+    public void ExtendTrial_WhileTheFirstChargeIsInFlight_Throws_AndTheFailureStillApplies()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, Trial);
+        sub.AttachPaymentMethod(BillingPaymentMethodId.New(), Now);
+        var due = Now + Trial;
+        sub.BeginCharge("order-1", BillingChargePurpose.Conversion, due);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.ExtendTrial(7, due));
+
+        Assert.Equal("platform.subscription.charge_already_in_flight", ex.Message);
+        Assert.False(sub.TrialExtended);
+        sub.ExpireTrial(due);
+        Assert.Equal(SubscriptionStatus.Suspended, sub.Status);
+        Assert.Null(sub.ChargeInitiatedAt);
+    }
+
     [Fact]
     public void ExtendTrial_OnANonTrialingSubscription_Throws()
     {
