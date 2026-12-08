@@ -316,6 +316,12 @@
     outline-offset: var(--focus-ring-inset);
 }
 
+/* The lines under the schedule keep the rows' inset (boards PublicProfileSchedSeek, PublicProfileSched). */
+.pub-sessions-section ::deep .cml-seek,
+.pub-sessions-section ::deep .cml {
+    margin-inline: 16px;
+}
+
 /* ── Gallery ───────────────────────────────────────────────────── */
 
 .pub-gallery-section {
