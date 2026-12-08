@@ -1044,6 +1044,57 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(save, panel.Instance.SaveLabel));
     }
 
+    // #12419 — the trip to the plans keeps what was typed: the same address, opened again in the same circuit, is filled as it was left. Once.
+    [Fact]
+    public async Task ActivatePro_KeepsWhatWasTyped_ForTheSameAddressOnce()
+    {
+        _quotaClient.Answer = new OnlineWeekQuota(1, false, new DateOnly(2099, 1, 5), 1);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/practitioner/events/new");
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-static-value")));
+        var empty = TitleValue(cut);
+        SetTitle(cut, "Вечірня практика");
+        cut.Find("[name=event-price]").Change("350");
+        cut.Find("[name=event-capacity]").Change("7");
+        cut.Find("[name=event-description]").Change("Принесіть килимок");
+        ChooseFormat(cut, 1);
+        cut.Find("[name=event-meeting-link]").Change("https://meet.example.com/room");
+
+        await cut.InvokeAsync(() => cut.FindComponent<FlowCreatePanel>().Instance.OnSave.InvokeAsync());
+        Assert.EndsWith("/practitioner/settings/billing/plans", nav.Uri);
+        nav.NavigateTo("/practitioner/events/new");
+        var back = RenderPage();
+
+        back.WaitForAssertion(() => Assert.Equal("Вечірня практика", TitleValue(back)));
+        Assert.Equal("350", back.Find("[name=event-price]").GetAttribute("value"));
+        Assert.Equal("7", back.Find("[name=event-capacity]").GetAttribute("value"));
+        Assert.Contains("Принесіть килимок", back.Find("[name=event-description]").OuterHtml);
+        Assert.Equal("https://meet.example.com/room", back.Find("[name=event-meeting-link]").GetAttribute("value"));
+        Assert.Contains("Pro", back.FindComponent<FlowCreatePanel>().Instance.SaveLabel);
+        Assert.Equal(empty, TitleValue(RenderPage()));
+    }
+
+    // #12419 — another opening (a different tapped time, another student) starts clean.
+    [Fact]
+    public async Task ActivatePro_DoesNotCarryTheTextIntoAnotherOpening()
+    {
+        _quotaClient.Answer = new OnlineWeekQuota(1, false, new DateOnly(2099, 1, 5), 1);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/practitioner/events/new");
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-static-value")));
+        SetTitle(cut, "Вечірня практика");
+        ChooseFormat(cut, 1);
+        await cut.InvokeAsync(() => cut.FindComponent<FlowCreatePanel>().Instance.OnSave.InvokeAsync());
+
+        nav.NavigateTo("/practitioner/events/new?type=individual");
+
+        Assert.NotEqual("Вечірня практика", TitleValue(RenderPage()));
+    }
+
     // #7208 — Save reports EVERY missing required field at once, not one per attempt; the key stays live (#3650).
     [Fact]
     public void SavingAnEmptyForm_ReportsEveryMissingField_Together()
