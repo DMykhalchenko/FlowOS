@@ -692,3 +692,7 @@ discoverable, and the page must not confirm it exists.
 - `docs/ui/blueprints/calendar-hoteling-spec.md` — shared availability indicator language, studio-as-label rule
 - `docs/ui/sitemap.md` — `/p/{slug}` placement; `/practitioner/trust` (private raw ledger)
 - `docs/ui/contracts/loading-and-progress-spec.md` — loading/skeleton + transient motion
+
+## Рядок «Шукаю» під розкладом (D52-X63y (2), #12375)
+
+Під списком занять, над «Ще йога у Києві ›»: «Немає зручного часу? Напишіть, коли вам підходить ›» → `/p/{slug}/шукаю`. Лише за ввімкненого `Release.Relationships.Seek`. Дошки `PublicProfileSchedSeek`, `SpaceSchedSeek`.

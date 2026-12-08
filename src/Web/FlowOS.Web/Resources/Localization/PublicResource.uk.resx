@@ -10393,4 +10393,10 @@
   <data name="HallDemand.Rent.Key" xml:space="preserve">
     <value>Здати зал в оренду у FlowOS</value>
   </data>
+  <data name="Seek.NoTime.Question" xml:space="preserve">
+    <value>Немає зручного часу?</value>
+  </data>
+  <data name="Seek.NoTime.Write" xml:space="preserve">
+    <value>Напишіть, коли вам підходить ›</value>
+  </data>
 </root>

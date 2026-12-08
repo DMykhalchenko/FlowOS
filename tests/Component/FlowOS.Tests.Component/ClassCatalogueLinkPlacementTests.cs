@@ -107,4 +107,25 @@ public sealed class ClassCatalogueLinkPlacementTests : FlowOSTestContext
 
         Assert.Empty(Render<HelpArticlePage>(p => p.Add(x => x.Slug, "book-a-class")).FindAll("a.chl"));
     }
+
+    [Fact]
+    public void TheSeekLine_IsNotDrawnWhileSeekIsOff()
+    {
+        Use(new Links());
+
+        Assert.Empty(Render<CatalogueMoreLine>(p => p.Add(c => c.SpaceSlug, "prostir")).FindAll("a.cml-seek"));
+    }
+
+    [Fact]
+    public void TheSeekLine_LeadsToTheFormOfThisSpaceOrTeacher()
+    {
+        Use(new Links());
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.RelationshipsSeek));
+
+        Assert.Equal("/s/prostir/%D1%88%D1%83%D0%BA%D0%B0%D1%8E",
+            Render<CatalogueMoreLine>(p => p.Add(c => c.SpaceSlug, "prostir")).Find("a.cml-seek").GetAttribute("href"));
+        Assert.Equal("/p/maria/%D1%88%D1%83%D0%BA%D0%B0%D1%8E",
+            Render<CatalogueMoreLine>(p => p.Add(c => c.TeacherSlug, "maria")).Find("a.cml-seek").GetAttribute("href"));
+        Assert.Empty(Render<CatalogueMoreLine>().FindAll("a.cml-seek"));
+    }
 }

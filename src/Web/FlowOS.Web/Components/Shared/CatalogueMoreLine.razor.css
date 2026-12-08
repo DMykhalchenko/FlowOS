@@ -10,6 +10,25 @@
     text-decoration: none;
 }
 
+.cml-seek {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 44px;
+    margin-top: 18px;
+    font-size: var(--text-sm);
+    color: var(--sumi-2);
+    text-decoration: none;
+}
+
+.cml-seek__go {
+    margin-top: 2px;
+    font-weight: 600;
+    color: var(--take-ink);
+}
+
+.cml-seek:focus-visible,
 .cml:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
