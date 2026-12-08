@@ -10,8 +10,9 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // path a refund attempt settles on (INV-PAY-023/024). Kept as its own command rather than a Kind parameter
 // widening the charge sweep because the two ask through different handlers (ConfirmTerminalChargeHandler
 // vs ConfirmMonobankTerminalRefundHandler) and there is no shared caller to widen for.
+// #12401 — `UnconfirmedAfter`: as on the online rails (#10937 layer 7), how long an attempt the bank does not settle is asked about before it is flagged for the host.
 public sealed record ReconcileTerminalRefundsCommand(
-    DateTimeOffset Now, TimeSpan Grace, TimeSpan NotFoundExpiry, TimeSpan RecentHorizon, TimeSpan MaxAge, int BatchSize = 15)
+    DateTimeOffset Now, TimeSpan Grace, TimeSpan NotFoundExpiry, TimeSpan RecentHorizon, TimeSpan MaxAge, int BatchSize = 15, TimeSpan? UnconfirmedAfter = null)
 {
     public TimeSpan NotFoundExpiry { get; } = NotFoundExpiry > Grace
         ? NotFoundExpiry
@@ -51,10 +52,17 @@ public sealed class ReconcileTerminalRefundsHandler
             .GetStuckTerminalRefundsAsync(command.Now - command.RecentHorizon, command.Now - command.MaxAge, command.BatchSize, cancellationToken)
             .ConfigureAwait(false);
 
+        // #12401 — an attempt older than MaxAge fell out of both bands with nobody to ask or flag it. With a limit set it is read once more here, until it is settled or flagged.
+        var overdue = command.UnconfirmedAfter is null
+            ? []
+            : await _payments
+                .GetStuckTerminalRefundsAsync(command.Now - command.MaxAge, DateTimeOffset.MinValue, command.BatchSize, cancellationToken)
+                .ConfigureAwait(false);
+
         var settled = 0;
         var failed = 0;
 
-        foreach (var attempt in recent.Concat(older))
+        foreach (var attempt in recent.Concat(older).Concat(overdue))
         {
             // Every row isolated, same as ReconcileTerminalChargesHandler: a row that throws on every tick
             // must not starve every younger row behind it in an oldest-first batch.
@@ -81,6 +89,12 @@ public sealed class ReconcileTerminalRefundsHandler
                         if (await RejectNeverOpenedAsync(attempt, command.Now, cancellationToken).ConfigureAwait(false))
                             failed++;
                         break;
+                    // #12401 — no answer that settles it, for as long as the limit allows: the host is asked to look in the bank's cabinet. The attempt stays Pending and keeps
+                    // the charge's refund slot, because the money may already have left; a later callback can still settle it.
+                    case TerminalRefundOutcome.Pending or TerminalRefundOutcome.AmountDiffers or TerminalRefundOutcome.Inconclusive
+                        when command.UnconfirmedAfter is { } limit && command.Now - attempt.CreatedAt >= limit:
+                        await FlagUnconfirmedAsync(attempt, command.Now, cancellationToken).ConfigureAwait(false);
+                        break;
                 }
             }
             catch (Exception ex)
@@ -90,6 +104,17 @@ public sealed class ReconcileTerminalRefundsHandler
         }
 
         return new TerminalRefundsReconciled(settled, failed);
+    }
+
+    private async Task FlagUnconfirmedAsync(Payment attempt, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        attempt.MarkRefundUnconfirmed(now);
+
+        // A lost race means a callback or the operator's return moved the row: nothing to flag, the next sweep reads its new state.
+        if (await _payments.TrySaveConcurrentlyAsync(attempt, cancellationToken).ConfigureAwait(false))
+            _logger.LogWarning(
+                "T2P refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) was not confirmed by the bank within the configured time: flagged for the host, no longer asked about.",
+                attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.OrderId, attempt.TenantId.Value);
     }
 
     private async Task<bool> RejectNeverOpenedAsync(Payment attempt, DateTimeOffset now, CancellationToken cancellationToken)

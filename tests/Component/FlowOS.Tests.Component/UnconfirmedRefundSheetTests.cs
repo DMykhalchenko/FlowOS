@@ -65,6 +65,20 @@ public sealed class UnconfirmedRefundSheetTests : FlowOSTestContext
         Assert.Equal("https://www.monobank.ua/", note.QuerySelector("a")!.GetAttribute("href"));
     }
 
+    // #12401 (boards RefundUnconfirmedTerminal, DeskRefundUnconfirmedTerminal) — a Tap to Phone refund is monobank's, and its «Спосіб» is the one the refund sheet names.
+    [Fact]
+    public void ForATapToPhonePayment_TheMethodIsTapToPhone_AndTheNoteAndLinkAreMonobanks()
+    {
+        var owed = Owed("MonobankTerminal");
+        var cut = RenderSheet(Substitute.For<IHostPaymentClient>(), owed, AttemptOf(owed, "MonobankTerminal"));
+
+        Assert.Contains(cut.FindAll(".urs-fact dd"), dd => dd.TextContent.Trim() == AdminText.Get("Payments.RefundSheet.TerminalWay"));
+        var note = cut.Find("[data-testid=unconfirmed-refund-note]");
+        Assert.Contains(AdminText.Get("Payments.UnconfirmedRefund.NoteLinkMonobank"), note.TextContent);
+        Assert.DoesNotContain("LiqPay", note.TextContent);
+        Assert.Equal("https://www.monobank.ua/", note.QuerySelector("a")!.GetAttribute("href"));
+    }
+
     // The two keys are the host's choice, in the sheet's dock (D52-K19: cells 1 and 3); there is no button in the body.
     [Fact]
     public void TheDockHasTwoKeys_NotMadeFirst_MadeAsTheMainOne_AndTheBodyHasNoButton()

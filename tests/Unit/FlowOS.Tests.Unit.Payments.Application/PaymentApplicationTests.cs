@@ -198,7 +198,7 @@ file sealed class FakePaymentRepository : IPaymentRepository
     public Task<IReadOnlyList<Payment>> GetStuckTerminalRefundsAsync(DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(_store
             .Where(p => p.Kind == SettlementKind.Refund && p.Status == PaymentStatus.Pending
-                     && p.Provider == PaymentProvider.MonobankTerminal && p.PosOperationToken is not null
+                     && p.Provider == PaymentProvider.MonobankTerminal && p.PosOperationToken is not null && p.RefundUnconfirmedAt is null
                      && p.CreatedAt < createdBefore && p.CreatedAt >= createdNotBefore)
             .OrderBy(p => p.CreatedAt).Take(take).ToList());
 
@@ -1617,6 +1617,46 @@ public sealed class PaymentApplicationTests
     // RefundFailed under a code of its own; the charge stays RefundOwed and a new refund can start. «Now» is read off the attempt, not the clock.
     private static ReconcileTerminalRefundsCommand TerminalRefundSweepAt(DateTimeOffset now) =>
         new(now, Grace: TimeSpan.FromMinutes(2), NotFoundExpiry: TimeSpan.FromMinutes(30), RecentHorizon: TimeSpan.FromHours(1), MaxAge: TimeSpan.FromHours(24.5));
+
+    // #12401 — a terminal refund the sweep cannot settle is handed to the host after UnconfirmedAfter, as an online one is: «Не пройшло» / «Повернення пройшло».
+    private static ReconcileTerminalRefundsCommand FlaggingSweepAt(DateTimeOffset now) => TerminalRefundSweepAt(now) with { UnconfirmedAfter = TimeSpan.FromHours(24) };
+
+    private static ReconcileTerminalRefundsHandler SweepAnswering(IPaymentRepository payments, IMonobankTerminalApiClient bank) =>
+        new(payments, RefundConfirmHandler(payments, bank), NullLogger<ReconcileTerminalRefundsHandler>.Instance);
+
+    [Theory]
+    [InlineData("pending", 85000L, 24)]
+    [InlineData("success", 1L, 24)]
+    [InlineData("pending", 85000L, 72)]
+    public async Task ATerminalRefundStillUnsettledAfterTheLimit_IsFlaggedForTheHost_AndNotAskedAgain(string status, long amount, int hours)
+    {
+        var (payments, _, originalId, attempt) = await AnUnopenedT2PRefundAsync($"order-refund-stuck-{status}-{hours}");
+        var bank = new ScriptedTerminalStatus(Found(status, amount));
+        var sweep = SweepAnswering(payments, bank);
+        var now = attempt.CreatedAt.AddHours(hours);
+
+        await sweep.HandleAsync(FlaggingSweepAt(now), CancellationToken.None);
+
+        Assert.Equal(now, attempt.RefundUnconfirmedAt);
+        Assert.Equal(PaymentStatus.Pending, attempt.Status);
+        Assert.Equal(attempt.Id, (await payments.FindUnconfirmedRefundOfAsync(Tenant, originalId, CancellationToken.None))!.Id);
+        var asked = bank.Calls.Count;
+
+        await sweep.HandleAsync(FlaggingSweepAt(now.AddMinutes(1)), CancellationToken.None);
+
+        Assert.Equal(asked, bank.Calls.Count);
+    }
+
+    [Fact]
+    public async Task ATerminalRefundYoungerThanTheLimit_IsNotFlagged()
+    {
+        var (payments, _, _, attempt) = await AnUnopenedT2PRefundAsync("order-refund-young");
+
+        await SweepAnswering(payments, new ScriptedTerminalStatus(Found("pending")))
+            .HandleAsync(FlaggingSweepAt(attempt.CreatedAt.AddHours(23)), CancellationToken.None);
+
+        Assert.Null(attempt.RefundUnconfirmedAt);
+    }
 
     private static async Task<(IPaymentRepository Payments, IPaymentProviderConnectionRepository Connections, PaymentId OriginalId, Payment Attempt)> AnUnopenedT2PRefundAsync(string orderId)
     {

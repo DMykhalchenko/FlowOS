@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* UnconfirmedRefundSheet — «Повернення не підтверджено» (boards RefundUnconfirmed, DeskRefundUnconfirmed, #10937 layer 7, owner 22.11). The provider of the payment (LiqPay or monobank) could not confirm the refund for the configured time (24 h by
-   default), so the sweep stopped asking and the host looks in the LiqPay cabinet and chooses with two round keys of the sheet's own dock (D52-K19, cells 1 and 3): «Не пройшло» fails the attempt and the
+@* UnconfirmedRefundSheet — «Повернення не підтверджено» (boards RefundUnconfirmed, DeskRefundUnconfirmed, #10937 layer 7, owner 22.11; …Monobank, …Terminal for the other rails, #12401). The provider of the payment (LiqPay or monobank) could not confirm the refund for the configured time (24 h by
+   default), so the sweep stopped asking and the host looks in that provider's cabinet and chooses with two round keys of the sheet's own dock (D52-K19, cells 1 and 3): «Не пройшло» fails the attempt and the
    payment is «Потрібно повернути» again; «Повернення пройшло» records the refund as made. No reason is asked; who, when and which key are kept on the attempt. The sheet closes by FlowSheet's own means. *@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Web.Localization
@@ -26,7 +26,7 @@
                 <dt>@AdminLocalizer["Payments.RefundSheet.Amount"]</dt>
                 <dd class="urs-amount">@AdminMoneyDisplay.Format(Attempt.AmountKopecks)</dd>
             </div>
-            @if (PaymentRecordFormatter.Method(Payment.AcceptedMethod, Payment.Provider) is { } method)
+            @if (MethodName is { } method)
             {
                 <div class="urs-fact">
                     <dt>@AdminLocalizer["Payments.MethodLabel"]</dt>
@@ -54,7 +54,16 @@
     private const string LiqPayCabinetUrl = "https://www.liqpay.ua/";
     private const string MonobankCabinetUrl = "https://www.monobank.ua/";
 
-    private bool IsMonobank => string.Equals(Attempt.Provider ?? Payment.Provider, nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank), StringComparison.Ordinal);
+    private bool IsTerminal => IsRail(nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.MonobankTerminal));
+
+    // A Tap to Phone refund is monobank's too (#12401, board RefundUnconfirmedTerminal).
+    private bool IsMonobank => IsTerminal || IsRail(nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank));
+
+    private bool IsRail(string provider) => string.Equals(Attempt.Provider ?? Payment.Provider, provider, StringComparison.Ordinal);
+
+    private string? MethodName => IsTerminal
+        ? AdminLocalizer["Payments.RefundSheet.TerminalWay"].Value
+        : PaymentRecordFormatter.Method(Payment.AcceptedMethod, Payment.Provider);
 
     private string CabinetUrl => IsMonobank ? MonobankCabinetUrl : LiqPayCabinetUrl;
 
