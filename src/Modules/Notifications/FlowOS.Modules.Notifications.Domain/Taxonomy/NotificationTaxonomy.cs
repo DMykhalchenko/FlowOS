@@ -102,6 +102,9 @@ public static class NotificationTaxonomy
         // either.
         ["payment.host_refund_owed"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // D52-X73 п. 1 (#12415) — the bank returned more than a refund asked: a quiet fact in the app, like its payment siblings.
+        ["payment.host_refund_overpaid"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // #5625 — the third of three reminders in epic #5591: an online checkout was started and never
         // completed, so the booking stands unpaid while the seat is held. A prompt to act, not a receipt,
         // so Operational (opt-out-able) at Normal urgency — same reasoning as attendance.class.closed

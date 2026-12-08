@@ -1140,6 +1140,18 @@ TraceId: {TraceId}</value>
   <data name="Notifications.Type.PaymentHostRefundOwed" xml:space="preserve">
     <value>You owe money back to a payer</value>
   </data>
+  <data name="Notifications.Type.PaymentRefundOverpaid" xml:space="preserve">
+    <value>The bank returned a different amount</value>
+  </data>
+  <data name="Notifications.Type.PaymentRefundOverpaid.Templated" xml:space="preserve">
+    <value>The bank returned {Returned} instead of {Asked}</value>
+  </data>
+  <data name="Notifications.Row.Bank" xml:space="preserve">
+    <value>Bank</value>
+  </data>
+  <data name="Notifications.Row.ReturnedMore" xml:space="preserve">
+    <value>returned {0} instead of {1}</value>
+  </data>
   <data name="Notifications.Type.PaymentCheckoutAbandoned" xml:space="preserve">
     <value>Your payment wasn't completed</value>
   </data>

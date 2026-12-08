@@ -118,7 +118,7 @@ public sealed class PaymentTransitionGuardTests
         var asked = refund.AmountKopecks;
         refund.ClearDomainEvents();
 
-        refund.RecordReportedRefundAmount(asked - 1);
+        refund.RecordReportedRefundAmount(asked - 1, DateTimeOffset.UnixEpoch);
 
         Assert.Equal(asked - 1, refund.ReportedRefundKopecks);
         Assert.Equal(asked, refund.AmountKopecks);
@@ -129,9 +129,25 @@ public sealed class PaymentTransitionGuardTests
     [Fact]
     public void RecordReportedRefundAmount_IsRefused_ForASettledRefund_AChargeRow_AndAnEmptyFigure()
     {
-        AssertInvalidTransition(() => SettledRefund().RecordReportedRefundAmount(100));
-        Assert.Equal("payment.refund_confirm_requires_refund_kind", Assert.Throws<InvalidOperationException>(() => Pending().RecordReportedRefundAmount(100)).Message);
-        Assert.Equal("payment.amount_invalid", Assert.Throws<InvalidOperationException>(() => RefundAttempt().RecordReportedRefundAmount(0)).Message);
+        AssertInvalidTransition(() => SettledRefund().RecordReportedRefundAmount(100, DateTimeOffset.UnixEpoch));
+        Assert.Equal("payment.refund_confirm_requires_refund_kind", Assert.Throws<InvalidOperationException>(() => Pending().RecordReportedRefundAmount(100, DateTimeOffset.UnixEpoch)).Message);
+        Assert.Equal("payment.amount_invalid", Assert.Throws<InvalidOperationException>(() => RefundAttempt().RecordReportedRefundAmount(0, DateTimeOffset.UnixEpoch)).Message);
+    }
+
+    // D52-X73 п. 1 — one fact per attempt, however many times the sweep reads the same answer.
+    [Fact]
+    public void RecordReportedRefundAmount_AboveWhatWasAsked_SaysSoOnce()
+    {
+        var refund = RefundAttempt();
+        refund.ClearDomainEvents();
+
+        refund.RecordReportedRefundAmount(60000, Now);
+        refund.RecordReportedRefundAmount(60000, Now.AddMinutes(5));
+        refund.RecordReportedRefundAmount(61000, Now.AddMinutes(10));
+
+        var said = Assert.Single(refund.DomainEvents.OfType<FlowOS.Modules.Payments.Domain.Events.PaymentRefundBankReturnedMore>());
+        Assert.Equal((refund.Id, 50000L, 60000L, Now), (said.PaymentId, said.AskedKopecks, said.ReturnedKopecks, said.OccurredAt));
+        Assert.Equal(61000, refund.ReportedRefundKopecks);
     }
 
     [Fact]
@@ -157,7 +173,7 @@ public sealed class PaymentTransitionGuardTests
         AssertInvalidTransition(() => refund.ConfirmUnconfirmedRefundByHost("host", DateTimeOffset.UnixEpoch));
         Assert.Equal(PaymentStatus.Pending, refund.Status);
 
-        refund.RecordReportedRefundAmount(100);
+        refund.RecordReportedRefundAmount(100, DateTimeOffset.UnixEpoch);
         Assert.False(refund.RefundAmountUnknown);
         refund.ConfirmUnconfirmedRefundByHost("host", DateTimeOffset.UnixEpoch);
         Assert.Equal(PaymentStatus.Completed, refund.Status);

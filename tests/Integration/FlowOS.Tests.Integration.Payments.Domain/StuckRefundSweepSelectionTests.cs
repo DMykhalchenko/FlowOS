@@ -98,7 +98,7 @@ public sealed class StuckRefundSweepSelectionTests(SharedPostgresContainer postg
             var again = Assert.Single(await new PaymentRepository(ctx).GetStuckTerminalRefundsAsync(at.AddDays(1), DateTimeOffset.MinValue, 15, CancellationToken.None));
             Assert.Equal(terminalRefund, again.Id.Value);
 
-            again.RecordReportedRefundAmount(9000);
+            again.RecordReportedRefundAmount(9000, DateTimeOffset.UnixEpoch);
             await ctx.SaveChangesAsync();
         }
 

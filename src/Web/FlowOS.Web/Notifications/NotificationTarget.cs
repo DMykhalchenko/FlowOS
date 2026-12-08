@@ -143,6 +143,7 @@ public static class NotificationTarget
             // went nowhere and it could count on no cell. Same recipient and the same subject (a payment the
             // cell lists) as the two above.
             PaymentRefundOwedHostAlertHandler.TemplateKey => FeedGroup(FeedGroupPolicy.PaymentsId),
+            PaymentRefundOverpaidNotificationHandler.TemplateKey => FeedGroup(FeedGroupPolicy.PaymentsId),
 
             _ when templateKey.Contains("booking", StringComparison.Ordinal) => "/me/feed",
             _ when templateKey.Contains("waitlist", StringComparison.Ordinal) => "/me/feed",

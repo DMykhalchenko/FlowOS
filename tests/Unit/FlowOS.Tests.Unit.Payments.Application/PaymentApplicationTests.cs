@@ -3080,7 +3080,7 @@ public sealed class PaymentApplicationTests
     public async Task ResolveUnconfirmedRefund_WhereTheBankNamedAnotherAmount_RecordsTheBanks(long asked, long reported, bool refunded)
     {
         var (repo, charge, attempt) = await AnUnconfirmedLiqPayRefundAsync(attemptKopecks: asked);
-        attempt.RecordReportedRefundAmount(reported);
+        attempt.RecordReportedRefundAmount(reported, DateTimeOffset.UnixEpoch);
 
         Assert.Equal(Math.Max(0, 10000 - reported), RefundLedger.LeftAfterRecording(charge, [charge, attempt], reported));
         await ResolveUnconfirmed(repo).HandleAsync(new ResolveUnconfirmedRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), attempt.Id, RefundMade: true, "actor-1"), CancellationToken.None);
@@ -3094,7 +3094,7 @@ public sealed class PaymentApplicationTests
     public async Task ResolveUnconfirmedRefund_RefundNotMade_KeepsTheAskedAmount_ThoughTheBankNamedAnother()
     {
         var (repo, _, attempt) = await AnUnconfirmedLiqPayRefundAsync();
-        attempt.RecordReportedRefundAmount(8000);
+        attempt.RecordReportedRefundAmount(8000, DateTimeOffset.UnixEpoch);
 
         await ResolveUnconfirmed(repo).HandleAsync(new ResolveUnconfirmedRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), attempt.Id, RefundMade: false, "actor-1"), CancellationToken.None);
 

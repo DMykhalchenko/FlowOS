@@ -1140,6 +1140,18 @@ TraceId: {TraceId}</value>
   <data name="Notifications.Type.PaymentHostRefundOwed" xml:space="preserve">
     <value>Потрібно повернути кошти платникові</value>
   </data>
+  <data name="Notifications.Type.PaymentRefundOverpaid" xml:space="preserve">
+    <value>Банк повернув іншу суму</value>
+  </data>
+  <data name="Notifications.Type.PaymentRefundOverpaid.Templated" xml:space="preserve">
+    <value>Банк повернув {Returned} замість {Asked}</value>
+  </data>
+  <data name="Notifications.Row.Bank" xml:space="preserve">
+    <value>Банк</value>
+  </data>
+  <data name="Notifications.Row.ReturnedMore" xml:space="preserve">
+    <value>повернув {0} замість {1}</value>
+  </data>
   <data name="Notifications.Type.PaymentCheckoutAbandoned" xml:space="preserve">
     <value>Вашу оплату не завершено</value>
   </data>

@@ -676,12 +676,17 @@
 
     // The tone of a notification's mark (boards Inbox, InboxDelivery): money that arrived is an offer (green), the rest is neutral. A delivery that failed is said by the quiet line under the row,
     // not by the mark — InboxDelivery draws the same marks as Inbox.
-    private static string MarkToneOf(string templateKey) => templateKey.Contains("payment", StringComparison.Ordinal) ? "offer" : "neutral";
+    private static string MarkToneOf(string templateKey) =>
+        // Board InboxRefundOverpaid: the one payment row that is not good news is terracotta.
+        templateKey == PaymentRefundOverpaidNotificationHandler.TemplateKey ? "urgent"
+        : templateKey.Contains("payment", StringComparison.Ordinal) ? "offer" : "neutral";
 
     // The glyph of a notification's mark (boards: «+», «₴», «×», «@»): money, a cancellation, an arrival, and a dot for the rest.
     private static string GlyphOf(string templateKey) => templateKey switch
     {
         _ when templateKey == ReleaseNotificationTemplateKeys.ReleasePublished => "✦",
+        // Board InboxRefundOverpaid: money that went back, ahead of the «₴» of every other payment key.
+        _ when templateKey == PaymentRefundOverpaidNotificationHandler.TemplateKey => "↩",
         _ when templateKey.Contains("payment", StringComparison.Ordinal) || templateKey.Contains("refund", StringComparison.Ordinal) => "₴",
         _ when templateKey.Contains("cancel", StringComparison.Ordinal) => "×",
         _ when templateKey.Contains("confirmed", StringComparison.Ordinal) || templateKey.Contains("notified", StringComparison.Ordinal)
