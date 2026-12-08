@@ -1,0 +1,75 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The code of the teacher's «Шукаю» form (boards TeachDemandNearbyQr, DeskTeachDemandNearbyQr; #12375). */
+.tdq {
+    padding: 0 0 var(--space-4);
+}
+
+.tdq-title {
+    margin: 0;
+    font: 600 26px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.tdq-text {
+    margin: 6px 0 0;
+    font: 400 15px/1.4 var(--sans);
+    color: var(--sumi-2);
+}
+
+.tdq-qr {
+    display: flex;
+    justify-content: center;
+    margin: 18px 0 0;
+}
+
+.tdq-url {
+    margin: var(--space-3) 0 0;
+    overflow-wrap: anywhere;
+    text-align: center;
+    font: 400 13px/1.4 var(--sans);
+    color: var(--sumi-3);
+}
+
+/* A phone has these as round keys in the dock. */
+.tdq-keys {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .tdq {
+        padding: var(--space-5) var(--space-5) var(--space-5) var(--space-1);
+    }
+
+    .tdq-title {
+        padding-right: 48px;
+        font-size: 32px;
+    }
+
+    .tdq-keys {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: var(--space-3);
+        margin: var(--space-5) 0 0;
+    }
+}
+
+.tdq-key {
+    min-height: 48px;
+    padding: 0 28px;
+    border: 1px solid var(--line-1);
+    border-radius: 24px;
+    background: transparent;
+    font: 700 15px/1 var(--sans);
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+/* The main key's colours are the action row's own (--cta-*). */
+.tdq-key--main {
+    border-color: transparent;
+    background: var(--cta-fill);
+    color: var(--cta-ink);
+}
+
+.tdq-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }

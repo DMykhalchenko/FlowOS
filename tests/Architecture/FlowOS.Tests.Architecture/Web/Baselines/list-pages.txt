@@ -11,6 +11,7 @@ Practitioner/FindSpacePage.razor	migrated	layer 4 — «Знайти прост�
 Practitioner/FindHallPage.razor	migrated	layer 4 — «Знайти зал»: the title and the search («коли · на скільки · де») stay, the summary and the halls are the scroller
 Practitioner/VenuesPage.razor	migrated	layer 5 — «Простори»: the way back and the hero stay, the rent notice and the halls are the scroller
 Practitioner/RentChargesPage.razor	migrated	layer 5 — «Оплати → Оренда»: the title stays, the charges are the scroller
+Practitioner/TeacherDemandPage.razor	migrated	#12375 — «Попит поруч»: the way back, the title and the line under it stay, the form, the chips and the rows are the scroller
 Practitioner/HostLeasesPage.razor	exempt	a redirect to the feed's «Студії» cell (FeedPage, layer 2), not a screen of its own
 Practitioner/SpacesPage.razor	exempt	a redirect to the feed's «Простори» group (FeedPage, layer 2), not a screen of its own
 Admin/Memberships/MembershipListPage.razor	exempt	a redirect to the feed's «Абонементи» cell (FeedPage, layer 2), not a screen of its own

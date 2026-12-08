@@ -6309,4 +6309,7 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Push.seek.hall_offer.Body" xml:space="preserve">
     <value>A space offered you a hall — book it or decline</value>
   </data>
+  <data name="Menu.D.DemandNearby" xml:space="preserve">
+    <value>Demand nearby</value>
+  </data>
 </root>

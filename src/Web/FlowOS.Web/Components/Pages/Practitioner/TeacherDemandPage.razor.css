@@ -1,0 +1,223 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Попит поруч» (boards TeachDemandNearby and its states, DeskTeachDemandNearby; #12375): the form to share, two chips, then flat rows with a hairline — the measure of «Попит» (DemandPage). */
+.tdn-page {
+    --tdn-gutter: var(--space-4);
+}
+
+@media (min-width: 768px) {
+    .tdn-page {
+        --tdn-gutter: var(--space-6);
+    }
+}
+
+.tdn-shell {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    box-sizing: border-box;
+    height: 100%;
+    width: min(760px, calc(100% - 2 * var(--tdn-gutter)));
+    margin: 0 auto 0 var(--tdn-gutter);
+    padding: var(--space-3) 0 0;
+}
+
+.tdn-eyebrow {
+    display: block;
+    margin: 0 0 var(--space-1);
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+    text-decoration: none;
+}
+
+.tdn-title {
+    margin: 0;
+    font: 600 24px/1.1 var(--display);
+    color: var(--sumi);
+}
+
+.tdn-sub {
+    margin: var(--space-1) 0 0;
+    font: 400 15px/1.4 var(--sans);
+    color: var(--sumi-2);
+}
+
+/* A phone: the column stands at the gutter on both sides (board: x = 16, width 358); the content area gives no sides to a list page. */
+@media (max-width: 767.98px) {
+    .tdn-shell {
+        margin: 0 auto;
+        padding: 0;
+    }
+}
+
+@media (min-width: 768px) {
+    .tdn-shell { padding-top: 22px; }
+
+    .tdn-title { font-size: 30px; }
+}
+
+.tdn-form {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 10px 0 0;
+    padding: 10px 14px;
+    border: 1px solid var(--line-1);
+    border-radius: 14px;
+}
+
+.tdn-form-body {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    font: 400 14px/1.35 var(--sans);
+    color: var(--sumi);
+}
+
+.tdn-form-url {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.tdn-link {
+    position: relative;
+    flex: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: 700 13px/1 var(--sans);
+    color: var(--take-ink);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+/* The words are 13 px high; the touch target is 44. */
+.tdn-link::after { content: ""; position: absolute; inset: -16px -6px; }
+
+.tdn-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+}
+
+.tdn-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid var(--line-1);
+    border-radius: 17px;
+    font: 600 13px/1 var(--sans);
+    color: var(--sumi-2);
+    text-decoration: none;
+}
+
+.tdn-chip::after { content: ""; position: absolute; inset: -5px 0; }
+
+.tdn-chip.is-on {
+    border-color: var(--take);
+    background: var(--take-lo);
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.tdn-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 18px 0 2px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    font: 700 13px/1.2 var(--sans);
+    color: var(--sumi);
+}
+
+.tdn-section-scope { font: 400 12px/1.2 var(--sans); color: var(--sumi-3); }
+
+.tdn-list { margin: 0; padding: 0; list-style: none; }
+
+.tdn-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.tdn-body { display: flex; flex: 1 1 0; flex-direction: column; gap: 2px; min-width: 0; }
+
+.tdn-name { font: 400 16px/1.25 var(--sans); color: var(--sumi); }
+
+.tdn-caption { font: 400 13px/1.3 var(--sans); color: var(--sumi-3); }
+
+.tdn-count {
+    min-width: 64px;
+    text-align: right;
+    font: 700 15px/1 var(--sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--sumi);
+}
+
+.tdn-pill {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid var(--take);
+    border-radius: 17px;
+    background: var(--take-lo);
+    font: 700 13px/1 var(--sans);
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.tdn-pill::after { content: ""; position: absolute; inset: -5px 0; }
+
+.tdn-note {
+    margin: 26px 0 0;
+    font: 400 15px/1.45 var(--sans);
+    color: var(--sumi-2);
+}
+
+.tdn-note-link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    width: fit-content;
+    font: 700 14px/1.3 var(--sans);
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.tdn-link:focus-visible,
+.tdn-chip:focus-visible,
+.tdn-pill:focus-visible,
+.tdn-note-link:focus-visible,
+.tdn-eyebrow:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.tdn-page ::deep .fmd {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.tdn-page ::deep .fmd-master {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* Board DeskTeachDemandNearbyQr draws the panel's two keys under the code, not as round keys at its foot; the foot stays in the page (it is what keeps the dock away) and is not shown. */
+@media (min-width: 768px) {
+    .tdn-page ::deep .fmd-detail > [class*="fpa"] { display: none; }
+}

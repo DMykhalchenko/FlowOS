@@ -984,6 +984,33 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.DoesNotContain(cut.FindAll("a.dp-tile"), a => a.GetAttribute("href") == "/me/requests");
     }
 
+    // «Попит поруч» (MenuPlacesTeachAllDemand, D52-X63e; #12375): after the collaboration row of «Усе про викладання», never a tile, only with the seek flag.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MenuBoard_Teaching_DemandNearbyRow_FollowsCollaboration_OnlyWithTheSeekFlag(bool seekOn)
+    {
+        var on = new List<FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag> { FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard };
+        if (seekOn)
+            on.Add(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek);
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate([.. on]));
+        GivenPractitionerProfile(has: true);
+        ViewAs(AppFacet.Teacher);
+        var cut = Render(PersonIn(null, PersonSurface("Марія")));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-teaching'] button.dp-pill")));
+        Assert.DoesNotContain(cut.FindAll("a.dp-tile"), a => a.GetAttribute("href") == "/practitioner/demand");
+        cut.Find("section[aria-labelledby='dp-h-teaching'] button.dp-pill").Click();
+
+        var hrefs = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToList();
+        var collaboration = hrefs.IndexOf("/practitioner/collaborations");
+        Assert.True(collaboration >= 0);
+        if (seekOn)
+            Assert.Equal("/practitioner/demand", hrefs[collaboration + 1]);
+        else
+            Assert.DoesNotContain("/practitioner/demand", hrefs);
+    }
+
     [Fact]
     public void MenuBoard_Learning_HasNoCountOnItsTilesOrRows()
     {

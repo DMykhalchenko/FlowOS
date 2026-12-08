@@ -1,0 +1,241 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/practitioner/demand"
+@layout MainLayout
+@attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.BuildingBlocks.Domain.Catalogue
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Modules.Relationships.Application.Queries
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Components
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Presentation
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Relationships
+@using Microsoft.AspNetCore.Authorization
+@inject IReleaseFlagGate ReleaseGate
+@inject IPublicDemandClient Demand
+@inject ISeekFormClient SeekForms
+@inject IPractitionerClient Practitioners
+@inject ICityReference Cities
+@inject IDisciplineTaxonomyReader TaxonomyReader
+@inject NavigationManager Nav
+@inject IPublicOrigin PublicOrigin
+@inject ShellNotices Notices
+@inject IJSRuntime JS
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<PublicResource> Public
+@inject ILogger<TeacherDemandPage> Logger
+@implements IAsyncDisposable
+
+<PageTitle>@Localizer["TeachDemand.Title"] — FlowOS</PageTitle>
+
+@* «Попит поруч» (D52-X63e, X63w; #12375; boards TeachDemandNearby, …All, …Empty, …AllEmpty, …NoProfile, …Qr and their Desk copies): the groups of the public demand in the teacher's
+   city and online, from three people up and never a name; the teacher's own «Шукаю» form to share above them. Dark behind Release.Relationships.Seek. *@
+@if (_on)
+{
+    RenderFragment list = @<div class="tdn-shell">
+        <a class="tdn-eyebrow flow-list-head" href="@(FacetRoutes.Feed)?menu=1">@Localizer["TeachDemand.Eyebrow"]</a>
+        <h1 class="tdn-title flow-list-head">@Localizer["TeachDemand.Title"]</h1>
+        <p class="tdn-sub flow-list-head">@Localizer["TeachDemand.Sub"]</p>
+
+        <div class="tdn-scroll flow-list-scroll">
+        @if (_loading)
+        {
+            <div aria-busy="true"><FlowSkeleton Lines="3" /></div>
+        }
+        else if (_error)
+        {
+            <FlowErrorState Title="@Localizer["TeachDemand.LoadFailed"].Value" OnRetry="LoadAsync" />
+        }
+        else
+        {
+            @if (_formSlug is not null)
+            {
+                <div class="tdn-form" data-testid="teacher-demand-form">
+                    <span class="tdn-form-body">@Localizer["TeachDemand.Form"]<span class="tdn-form-url">@ShownLink</span></span>
+                    <button type="button" class="tdn-link" data-testid="teacher-demand-share" @onclick="ShareAsync">@Localizer["TeachDemand.Share"]</button>
+                    <a class="tdn-link" data-testid="teacher-demand-qr" href="@Href(All, qr: true)">@Localizer["TeachDemand.Qr"]</a>
+                </div>
+            }
+
+            @if (_city is not { } city || _disciplines.Count == 0)
+            {
+                <p class="tdn-note">@Localizer["TeachDemand.NoProfile"]<a class="tdn-note-link" href="/practitioner/profile/edit">@Localizer["TeachDemand.FillProfile"]</a></p>
+            }
+            else
+            {
+                <nav class="tdn-chips" aria-label="@Localizer["TeachDemand.Filter"]">
+                    <a class="tdn-chip @(All ? null : "is-on")" aria-current="@(All ? null : "page")" href="@Href(all: false)">@string.Format(Localizer["TeachDemand.Mine"].Value, city.NameUk)</a>
+                    <a class="tdn-chip @(All ? "is-on" : null)" aria-current="@(All ? "page" : null)" href="@Href(all: true)">@Localizer["TeachDemand.All"]</a>
+                </nav>
+
+                var shown = Shown(city.Slug);
+                if (shown.Count > 0)
+                {
+                    <h2 class="tdn-section"><span>@Localizer["TeachDemand.Section"]</span><span class="tdn-section-scope">@Localizer["TeachDemand.SectionScope"]</span></h2>
+                    <ul class="tdn-list">
+                        @foreach (var group in shown)
+                        {
+                            <li class="tdn-row" data-testid="teacher-demand-row">
+                                <span class="tdn-body">
+                                    <span class="tdn-name">@RowTitle(group)</span>
+                                    <span class="tdn-caption">@Caption(group)</span>
+                                </span>
+                                <span class="tdn-count">@ProfileMetaFormatter.Plural(Public, "Demand.People", group.People)</span>
+                                <a class="tdn-pill" href="@DemandFormatter.PublicGroupHref(group)">@Localizer["TeachDemand.Create"]</a>
+                            </li>
+                        }
+                    </ul>
+                }
+                else if (All)
+                {
+                    <p class="tdn-note">@CityEmptyText(city)</p>
+                }
+                else
+                {
+                    <p class="tdn-note">@Localizer["TeachDemand.Empty"]<a class="tdn-note-link" href="@Href(all: true)">@Localizer["TeachDemand.EmptyAll"]</a></p>
+                }
+            }
+        }
+        </div>
+    </div>;
+
+    <div class="tdn-page flow-list-page">
+        @if (Qr && _formSlug is not null)
+        {
+            <FlowMasterDetail Sheet="true" DetailOpen="true" OnDismiss="CloseQr">
+                <Master>@list</Master>
+                <Detail><TeacherSeekQrPanel Link="@Link" ShownLink="@ShownLink" OnShare="ShareAsync" OnCopy="CopyAsync" OnClose="CloseQr" /></Detail>
+            </FlowMasterDetail>
+        }
+        else
+        {
+            @list
+        }
+    </div>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    [SupplyParameterFromQuery(Name = "all")] public bool? AllQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "qr")] public bool? QrQuery { get; set; }
+
+    private bool _on;
+    private bool _loading = true;
+    private bool _error;
+    private City? _city;
+    private string? _formSlug;
+    private IReadOnlyList<string> _disciplines = [];
+    private IReadOnlyList<PublicDemandGroup> _groups = [];
+    private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
+    private IJSObjectReference? _share;
+
+    private bool All => AllQuery == true;
+    private bool Qr => QrQuery == true;
+
+    private string Link => PublicOrigin.Origin(Nav.BaseUri) + SeekRoutes.TeacherPath(_formSlug!);
+
+    // The address as a person reads it: the host and the Cyrillic segment, not the escaped URL that is shared.
+    private string ShownLink => $"{new Uri(Link).Authority}/p/{_formSlug}/{SeekRoutes.Segment}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _on = ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeek);
+        if (!_on)
+        {
+            Nav.NavigateTo("/me/feed", replace: true);
+            return;
+        }
+
+        _taxonomy = TaxonomyReader.GetAll();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = false;
+        try
+        {
+            if (AuthState is null || FlowOS.Web.Leasing.FindHallSearcher.ActorOf((await AuthState).User) is not { } actor)
+            {
+                Nav.NavigateTo("/", replace: true);
+                return;
+            }
+
+            var profile = await Practitioners.GetOwnProfileAsync(actor, CancellationToken.None);
+            _disciplines = [.. profile?.Disciplines.Select(d => d.Name) ?? []];
+            _city = Cities.TryResolveLocality(profile?.Location, out var city) ? city : null;
+            // The form is offered only where its address answers: an unpublished profile has none.
+            _formSlug = profile is not null && await SeekForms.FindTeacherAsync(profile.Slug, CancellationToken.None) is { } form ? form.Slug : null;
+            _groups = await Demand.GetAsync(CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading the demand near a teacher failed");
+            _error = true;
+        }
+
+        _loading = false;
+    }
+
+    private List<PublicDemandGroup> Shown(string city) =>
+        [.. _groups
+            .Where(g => g.City is null || g.City == city)
+            .Where(g => All || _disciplines.Contains(g.Discipline, StringComparer.OrdinalIgnoreCase))
+            .OrderByDescending(g => g.People)];
+
+    // «Інь-йога · вт, чт · вечір»
+    private string RowTitle(PublicDemandGroup group)
+    {
+        var days = string.Join(", ", SeekFormState.Week.Where(d => group.Days.HasFlag(d)).Select(d => Public[$"Seek.Day.{d}"].Value));
+        string[] parts = [DisciplineDisplayName.Resolve(group.Discipline, _taxonomy), days, Public[$"Seek.Part.{group.Part}"].Value];
+        return string.Join(" · ", parts.Where(p => p.Length > 0));
+    }
+
+    // «групове · Поділ», «онлайн». A group without a city is an online one: online is a format, not a place.
+    private string Caption(PublicDemandGroup group)
+    {
+        var format = Public[$"Demand.Format.{group.Format}"].Value;
+        return group is { City: { } slug, District: { } name } && Cities.TryGetBySlug(slug, out var city) && city.TryGetDistrict(name, out var district)
+            ? $"{format} · {district.NameUk}"
+            : format;
+    }
+
+    // «У Києві поки немає групи від 3 людей.» — «у Києві» is stored with its preposition and opens the sentence here.
+    private string CityEmptyText(City city) =>
+        Public["Demand.CityEmpty", char.ToUpper(city.LocativeUk[0], System.Globalization.CultureInfo.CurrentCulture) + city.LocativeUk[1..], city.NameUk];
+
+    private static string Href(bool all, bool qr = false)
+    {
+        string?[] query = [all ? "all=true" : null, qr ? "qr=true" : null];
+        var text = string.Join("&", query.Where(q => q is not null));
+        return text.Length == 0 ? SeekRoutes.TeacherDemandPath : $"{SeekRoutes.TeacherDemandPath}?{text}";
+    }
+
+    private void CloseQr() => Nav.NavigateTo(Href(All), replace: true);
+
+    private async Task ShareAsync()
+    {
+        _share ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        if (await OptionalJsModule.InvokeAsync<string>(_share, Logger, "shareOrCopy", Link, Localizer["TeachDemand.Form"].Value) == "copied")
+            Notices.ShowToast(Localizer["TeachDemand.Copied"].Value);
+    }
+
+    private async Task CopyAsync()
+    {
+        _share ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        if (await OptionalJsModule.InvokeAsync<bool>(_share, Logger, "copyText", Link))
+            Notices.ShowToast(Localizer["TeachDemand.Copied"].Value);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_share is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(() => _share.DisposeAsync());
+    }
+}

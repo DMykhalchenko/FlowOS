@@ -42,6 +42,17 @@ public static class DemandFormatter
     public static string RequestHref(SessionRequestDemandRow row) =>
         $"{WizardRoute}?days={DayCode(row.Day)}&from={TimeText(row.Hour)}&format={FormatCode(row.Format)}";
 
+    // D25-D3 — from a group of the public demand: the wizard with what the group holds. It reads the first day only; the hour is a usual one of the part of the day.
+    public static string PublicGroupHref(PublicDemandGroup group)
+    {
+        var days = string.Join(",", Enum.GetValues<DayOfWeek>()
+            .OrderBy(d => ((int)d + 6) % 7)
+            .Where(d => group.Days.HasFlag(PublicDemandRules.DayBit(d)))
+            .Select(DayCode));
+        var hour = group.Part switch { PartsOfDay.Morning => 9, PartsOfDay.Day => 13, _ => 19 };
+        return $"{WizardRoute}?discipline={Uri.EscapeDataString(group.Discipline)}&days={days}&from={TimeText(hour)}&format={FormatCode(group.Format)}";
+    }
+
     // From a discipline row: ?discipline=<the name the student declared>. The group's key is the stored name itself.
     public static string DisciplineHref(DisciplineInterestRow row) =>
         $"{WizardRoute}?discipline={Uri.EscapeDataString(row.Discipline)}";
