@@ -12,6 +12,7 @@
 @using FlowOS.Modules.Relationships.Domain.ValueObjects
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Components.Pages.Scheduling
 @using FlowOS.Web.Scheduling
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IScheduleAdminClient ScheduleClient
@@ -22,7 +23,7 @@
 @inject IStringLocalizer<PublicResource> Public
 @using FlowOS.Modules.Scheduling.Domain.Entities
 @inject IPractitionerClient PractitionerClient
-@inject FlowOS.Web.Billing.ISubscriptionBillingClient Billing
+@inject IOnlineWeekQuotaClient QuotaClient
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
@@ -44,8 +45,8 @@
                  ParentLabel="@Shared["Nav.Schedule"]"
                  ParentHref="/calendar"
                  ContextBadge="@_cloneBadge"
-                 OnSave="CreateAsync"
-                 SaveLabel="@(_isLoading ? Localizer["CreateVenuelessEvent.Saving"].Value : Localizer["CreateVenuelessEvent.Save"].Value)"
+                 OnSave="SaveAsync"
+                 SaveLabel="@SaveKeyLabel"
                  CanSave="@(!_isLoading)">
 
     @if (!string.IsNullOrWhiteSpace(_message))
@@ -98,20 +99,21 @@
                                Prefilled="_prefilled"
                                DefaultDuration="_defaultDuration"
                                @bind-Start="_model.Start"
+                               @bind-Start:after="RefreshQuotaAsync"
                                @bind-End="_model.End" />
 
             @* #6978 / DEC-163 — Формат: where the class happens is an address or a link. Create-only (INV-SCH-011); an
                Individual session may be online too (DEC-171); online swaps Адреса for the room link below. First of «Де та з ким»
-               because it decides what follows (#7170); the online segment is Pro-locked while the plan lacks it. *@
-            <FlowSegmented Label="@Localizer["CreateSlot.Format"]" Filled="true" Items="_formatLabels" @bind-ActiveIndex="_formatIndex"
-                           LockedIndex="@(_ownerIsPro ? null : 1)" LockedHint="@Localizer["CreateSlot.ProBadge"]" />
-            @if (!_ownerIsPro)
-            {
-                <p class="cve-pro-hint">
-                    @Localizer["CreateSlot.ProFormatHintOwn"]
-                    <a class="flow-btn-link" href="@FlowOS.Web.Components.Shared.Settings.PlanComparisonBody.PractitionerRoute">@Localizer["CreateSlot.UpgradeToPro"]</a>
-                </p>
-            }
+               because it decides what follows (#7170). Online is open to everyone (#12409): without Pro it is limited by the week, and the indicator «Ліміт» beside
+               the caption says so (D17-Q2, board EventWhereQuota). *@
+            <div class="cve-format-head">
+                <span class="cve-format-label">@Localizer["CreateSlot.Format"]</span>
+                @if (IsOnline)
+                {
+                    <EventWizardQuotaIndicator Quota="_quota" Today="@DateOnly.FromDateTime(StudioTime.Today.Date)" />
+                }
+            </div>
+            <FlowSegmented AriaLabel="@Localizer["CreateSlot.Format"].Value" Filled="true" Items="_formatLabels" ActiveIndex="_formatIndex" ActiveIndexChanged="OnFormatChanged" />
 
             @if (IsOnline)
             {
@@ -239,10 +241,54 @@
     private string? _meetingLink;
     private bool _proRequired;
 
-    // #7170 — the practitioner's own plan (a venue-less event is owned by them), read once so the online segment shows
-    // its «Pro» lock before Save. A failed read leaves it open: unknown is not «not Pro», the server still refuses.
-    private bool _ownerIsPro = true;
     private bool IsOnline => _formatIndex == 1;
+
+    // #12409 / D17-Q4 — the practitioner's own weekly online limit (a venue-less event is owned by them) for the week of the chosen start. A failed read shows nothing and
+    // blocks nothing: the server refuses the save by the same count.
+    private OnlineWeekQuota? _quota;
+    private int _quotaRead;
+    private bool QuotaBlocksSave => IsOnline && _savedSlotId is null && _quota is { BlocksNext: true };
+
+    private string SaveKeyLabel => _isLoading
+        ? Localizer["CreateVenuelessEvent.Saving"].Value
+        : QuotaBlocksSave ? Shared["Wizard.Quota.Activate"].Value : Localizer["CreateVenuelessEvent.Save"].Value;
+
+    private Task OnFormatChanged(int index)
+    {
+        _formatIndex = index;
+        return RefreshQuotaAsync();
+    }
+
+    private async Task RefreshQuotaAsync()
+    {
+        var read = ++_quotaRead;
+        OnlineWeekQuota? answer = null;
+        if (IsOnline && TryParseWallClock(_model.Start, out var start))
+        {
+            try
+            {
+                if (await GetActorIdAsync() is { } actor)
+                    answer = await QuotaClient.GetAsync(null, actor, [start], null, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(ex, "Reading the weekly online limit for the venue-less form failed");
+            }
+        }
+
+        // A slower, older read never overwrites the answer for what the form shows now.
+        if (read == _quotaRead)
+            _quota = answer;
+    }
+
+    private Task SaveAsync()
+    {
+        if (!QuotaBlocksSave)
+            return CreateAsync();
+
+        Navigation.NavigateTo(FlowOS.Web.Components.Shared.Settings.PlanComparisonBody.PractitionerRoute);
+        return Task.CompletedTask;
+    }
 
     private bool _isLoading;
     private bool _isSuccess;
@@ -453,15 +499,6 @@
         // selected Викладач" (this page has no Викладач field — the creator IS the instructor,
         // structurally, via SlotOwner.Practitioner): exactly one declared discipline pre-selects it,
         // zero or several fall back to the full taxonomy so the field is never un-fillable.
-        try
-        {
-            _ownerIsPro = (await Billing.GetForPractitionerAsync(actorId.Value, CancellationToken.None)).GrantsPro;
-        }
-        catch (Exception ex)
-        {
-            Logger.LogWarning(ex, "Reading the practitioner plan for the Pro format lock failed for actor {ActorId}", actorId.Value.Value);
-        }
-
         var taxonomy = PractitionerClient.GetDisciplineTaxonomy();
         var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
         if (profile is { Disciplines.Count: > 0 })
@@ -486,6 +523,8 @@
             await LoadForCloneAsync(actorId.Value, sourceId);
         else if (CloneSourceId is null && !_defaultsLoaded)
             await LoadClassDefaultsAsync(actorId.Value);
+
+        await RefreshQuotaAsync();
     }
 
     // #6957 / DEC-165 — the teacher's default format and room link, read once on a create. A pre-fill, never a
@@ -775,7 +814,7 @@
         catch (InvalidOperationException ex)
         {
             _isSuccess = false;
-            _proRequired = ex.Message == DomainErrorCodes.Platform.ProRequired;
+            _proRequired = ex.Message == DomainErrorCodes.Platform.ProRequired || ex.Message == DomainErrorCodes.Platform.QuotaExceededOnlineClasses;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch (Exception ex)
