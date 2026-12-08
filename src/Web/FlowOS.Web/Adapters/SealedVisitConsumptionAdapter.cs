@@ -70,8 +70,6 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
         var crm = sp.GetRequiredService<ICrmAdminClient>();
-        var consume = sp.GetRequiredService<IMembershipConsumePort>();
-
         var bookings = await sp.GetRequiredService<IBookingAdminClient>()
             .GetSlotBookingsAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
 
@@ -178,6 +176,10 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
         {
             try
             {
+                // #12392 — a scope per draw: a failed save leaves its changes tracked in that scope's DbContext, and a shared one
+                // would save them again with the next student's draw.
+                await using var drawScope = _scopeFactory.CreateAsyncScope();
+                var consume = drawScope.ServiceProvider.GetRequiredService<IMembershipConsumePort>();
                 await consume.ConsumeVisitAsync(tenantId, membershipId, attendanceId, bookingId, classEndedAt, cancellationToken).ConfigureAwait(false);
             }
             // AUD-MEMB-008 — the unique index on (membership, attendance) refused a second draw: a concurrent or repeated
