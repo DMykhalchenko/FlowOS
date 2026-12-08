@@ -13,6 +13,7 @@
 @using FlowOS.Web.Scheduling
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.Extensions.Localization
+@using FlowOS.Web.Relationships
 @inject IDiscoverClient Discover
 @inject FlowOS.Web.ClassCatalogue.IClassCatalogueLinks CatalogueLinks
 @inject IPublicStudioDirectoryClient Studios
@@ -28,6 +29,7 @@
 @inject FlowOS.Web.Geo.VisitorCityHint CityHint
 @inject FlowOS.Web.Geo.IViewerProfileCityClient ProfileCity
 @inject IJSRuntime JS
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 <PageTitle>@Localizer["Directory.PageTitle"]</PageTitle>
@@ -246,7 +248,16 @@
         }
         else if (Cards.Count == 0)
         {
-            @if (HasAnyFilter)
+            @* D52-X63y (2) (board PractitionersPhoneSeek): while «Шукаю» is on, an empty result offers a request in place of the empty words; the way back from a filter stays. *@
+            @if (SeekOn)
+            {
+                <p class="pd-note">@Localizer["Directory.Seek.Empty"] <a class="pd-seek-link" href="@SeekRoutes.GeneralPath">@Localizer["Directory.Seek.Link"]</a></p>
+                @if (HasAnyFilter)
+                {
+                    <button type="button" class="pd-key" @onclick="ClearFilter">@Localizer["Directory.ClearFilter"]</button>
+                }
+            }
+            else if (HasAnyFilter)
             {
                 <p class="pd-note">@Localizer[IsTeachersFeed ? "Directory.EmptyFiltered" : "Directory.EmptyFiltered.Any"] @Localizer["Directory.EmptyFiltered.Relax"] <span class="pd-relax">@ActiveFilterNames</span>.</p>
                 <button type="button" class="pd-key" @onclick="ClearFilter">@Localizer["Directory.ClearFilter"]</button>
@@ -283,6 +294,10 @@
             @if (HasMore)
             {
                 <button type="button" class="pd-more" @onclick="ShowMoreAllAsync">@Localizer["Directory.ShowMore"]</button>
+            }
+            @if (SeekOn)
+            {
+                <p class="pd-seek">@Localizer["Directory.Seek.Question"] <a class="pd-seek-link" href="@SeekRoutes.GeneralPath">@Localizer["Directory.Seek.Link"]</a></p>
             }
         }
     </div>
@@ -411,6 +426,8 @@
     // Mirrors _disciplines for DisciplineMultiSelect's Selected parameter (ISet<string>, not string[]);
     // recomputed alongside _disciplines in OnParametersSetAsync.
     private ISet<string> _selectedDisciplines = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private bool SeekOn => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek);
+
     // #3888 — a locality selection. null = unselected (matches _disciplines' empty-array "no filter",
     // but a single-select scalar has no meaningful "empty array" equivalent).
     private string? _locality;

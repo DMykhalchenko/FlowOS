@@ -969,3 +969,7 @@ the surface.
 - The `/practitioners` **route** and the `/practitioners/*` **JSON endpoints** share a prefix without
   colliding (different path templates). Worth knowing before anyone adds a `GET /practitioners` root
   endpoint, which *would* collide with this page.
+
+## «Шукаю» (D52-X63y (2), board `PractitionersPhoneSeek`)
+
+While `Release.Relationships.Seek` is on, the list ends with «Не знайшли потрібного? Залишити запит ›» (→ `/шукаю`), and an empty result offers the request in place of the empty words; with a filter set, «Очистити фільтр» stays under it. Flag off: the page is as before.

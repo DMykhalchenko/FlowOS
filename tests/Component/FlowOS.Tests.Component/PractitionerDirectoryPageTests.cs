@@ -77,6 +77,51 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
             FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson(AmenityCatalogue));
     }
 
+    private string Seek(string key) => Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>>()[key].Value;
+
+    // D52-X63y (2) (#12375, board PractitionersPhoneSeek): the request ends the list and stands in place of the empty words, only while «Шукаю» is on.
+    private void SeekOn() => Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+        new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek));
+
+    [Fact]
+    public void TheList_EndsWithTheRequest_OnlyWhileSeekIsOn()
+    {
+        SeekOn();
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("/шукаю", Uri.UnescapeDataString(cut.Find(".pd-seek a").GetAttribute("href")!)));
+        Assert.Contains(Seek("Directory.Seek.Question"), cut.Find(".pd-seek").TextContent);
+    }
+
+    [Fact]
+    public void WithSeekOff_TheListHasNoRequest()
+    {
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(PractitionerRows(cut)));
+        Assert.DoesNotContain(Seek("Directory.Seek.Question"), cut.Markup);
+        Assert.Empty(cut.FindAll(".pd-seek"));
+    }
+
+    [Fact]
+    public void AnEmptyFilteredResult_OffersTheRequest_AndKeepsTheWayBack()
+    {
+        SeekOn();
+        Navigation.NavigateTo("/practitioners?feed=teachers&q=nothing-like-this");
+        _discover.Results = [];
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains(Seek("Directory.Seek.Empty"), cut.Find(".pd-note").TextContent));
+        Assert.Equal("/шукаю", Uri.UnescapeDataString(cut.Find(".pd-note a").GetAttribute("href")!));
+        Assert.Single(ResultKeys(cut));
+        Assert.Empty(cut.FindAll(".pd-seek"));
+    }
+
     private const string AmenityCatalogue = """
         { "version": "v1",
           "directions": [ { "key": "movement-body", "nameUk": "Рух і тіло", "nameEn": "Movement & Body", "families": [] } ],
