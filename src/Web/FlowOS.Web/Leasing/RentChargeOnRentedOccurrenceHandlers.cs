@@ -33,6 +33,7 @@ public sealed class RentChargeOnScheduleCreatedHandler : IOutboxEventHandler
     private readonly IRentalTermsRepository _terms;
     private readonly RecordRentChargeHandler _record;
     private readonly WaiveRentChargeHandler _waive;
+    private readonly IScheduleSlotRepository _slots;
     private readonly ILogger<RentChargeOnScheduleCreatedHandler> _logger;
 
     public RentChargeOnScheduleCreatedHandler(
@@ -40,12 +41,14 @@ public sealed class RentChargeOnScheduleCreatedHandler : IOutboxEventHandler
         IRentalTermsRepository terms,
         RecordRentChargeHandler record,
         WaiveRentChargeHandler waive,
+        IScheduleSlotRepository slots,
         ILogger<RentChargeOnScheduleCreatedHandler> logger)
     {
         _grants = grants;
         _terms = terms;
         _record = record;
         _waive = waive;
+        _slots = slots;
         _logger = logger;
     }
 
@@ -125,6 +128,20 @@ public sealed class RentChargeOnScheduleCreatedHandler : IOutboxEventHandler
         // The absence of a charge IS the record of a free grant.
         if (grant.RateKopecks <= 0)
             return;
+
+        // #12371 — the cancellation may already have been handled, finding no charge: the outbox retries a failed row after the rows
+        // behind it. A late cancellation keeps its obligation, so only a free one raises nothing. The slot keeps no cancellation time;
+        // UpdatedAt is at or after it, so a doubt keeps the charge.
+        var slot = await _slots
+            .FindAsync(new ScheduleSlotId(payload.SlotId.Value), landlord, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (slot is { Status: ScheduleSlotStatus.Cancelled })
+        {
+            var window = await _terms.ResolveAsync(landlord, slot.HallId?.Value, cancellationToken).ConfigureAwait(false);
+            if (window is null || slot.TimeRange is not { } range || window.IsFreeToCancel(range.StartUtc, slot.UpdatedAt))
+                return;
+        }
 
         var charge = await _record.HandleAsync(
             new RecordRentChargeCommand(

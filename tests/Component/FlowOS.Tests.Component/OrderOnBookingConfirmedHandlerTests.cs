@@ -17,6 +17,8 @@ using FlowOS.Web.Payments;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using PaymentsOrderCreated = FlowOS.Modules.Payments.Domain.Events.OrderCreated;
+using Booking = FlowOS.Modules.Booking.Domain.Entities.Booking;
+using IBookingRepository = FlowOS.Modules.Booking.Application.Queries.IBookingRepository;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using BookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
@@ -87,6 +89,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         var handler = new OrderOnBookingConfirmedHandler(
             orders, new OrderProvisioner(orders), slots, new PaymentPayerResolver(clients),
             Substitute.For<ITenantTrialPolicyRepository>(), paymentPolicies, Substitute.For<IPractitionerPaymentPolicyRepository>(), clients,
+            Substitute.For<IBookingRepository>(), NoPayments(),
             NullLogger<OrderOnBookingConfirmedHandler>.Instance);
         var message = OutboxMessage.For(
             _tenant,
@@ -394,7 +397,8 @@ public sealed class OrderOnBookingConfirmedHandlerTests
 
     private OrderOnBookingConfirmedHandler Handler(
         IOrderRepository orders, ScheduleSlot? slot, Client? client = null, ITenantTrialPolicyRepository? trialPolicies = null,
-        PaymentTimingPolicy? timingPolicy = null, IPractitionerPaymentPolicyRepository? teacherPolicies = null)
+        PaymentTimingPolicy? timingPolicy = null, IPractitionerPaymentPolicyRepository? teacherPolicies = null,
+        IBookingRepository? bookings = null, IPaymentRepository? payments = null)
     {
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(slot);
@@ -415,7 +419,70 @@ public sealed class OrderOnBookingConfirmedHandlerTests
             paymentPolicies,
             teacherPolicies ?? Substitute.For<IPractitionerPaymentPolicyRepository>(),
             clients,
+            bookings ?? Substitute.For<IBookingRepository>(),
+            payments ?? NoPayments(),
             NullLogger<OrderOnBookingConfirmedHandler>.Instance);
+    }
+
+    private static IPaymentRepository NoPayments(params Payment[] rows)
+    {
+        var payments = Substitute.For<IPaymentRepository>();
+        payments.GetByOrderAsync(Arg.Any<OrderId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(rows.ToList());
+        return payments;
+    }
+
+    // #12371 — the cancellation was handled first and found no order, so the creator must leave no debt on the cancelled booking.
+    // The order still exists (#3656), voided.
+    [Fact]
+    public async Task ABookingAlreadyCancelled_GetsItsOrderVoided()
+    {
+        var orders = OrderRepository();
+
+        await Handler(orders, PricedSlot(25000), bookings: Bookings(cancelled: true)).HandleAsync(Message(), CancellationToken.None);
+
+        Assert.True(Captured(orders).IsVoided);
+        await orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ABookingStillConfirmed_KeepsItsDebt()
+    {
+        var orders = OrderRepository();
+
+        await Handler(orders, PricedSlot(25000), bookings: Bookings(cancelled: false)).HandleAsync(Message(), CancellationToken.None);
+
+        Assert.False(Captured(orders).IsVoided);
+    }
+
+    // A replay over an order a reschedule has since moved to the successor booking: it pays for a class the student still comes to.
+    [Fact]
+    public async Task ARepointedOrderOfACancelledBooking_IsLeftStanding()
+    {
+        var existing = Order.Create(
+            _tenant, ConnectionOwner.Studio(_tenant), PaymentClientId.ForCrmClient(_clientId),
+            BookingPaymentOrderId.For(_bookingId), 25000, "Hatha", new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        existing.RepointSubject(BookingPaymentOrderId.For(Guid.NewGuid()), 25000, "Hatha", new DateTimeOffset(2030, 1, 2, 0, 0, 0, TimeSpan.Zero));
+        var orders = OrderRepository();
+        orders.FindBySubjectRefAsync(_tenant, BookingPaymentOrderId.For(_bookingId), Arg.Any<CancellationToken>()).Returns(existing);
+
+        await Handler(orders, PricedSlot(25000), bookings: Bookings(cancelled: true)).HandleAsync(Message(), CancellationToken.None);
+
+        Assert.False(existing.IsVoided);
+    }
+
+    private IBookingRepository Bookings(bool cancelled)
+    {
+        var now = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var booking = Booking.Create(
+            _tenant, new BookingClientId(_clientId), new BookingSlotId(_slotId),
+            tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: now.AddDays(2), nowUtc: now);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, now);
+        if (cancelled)
+            booking.CancelBecauseClassCancelled(now);
+        var bookings = Substitute.For<IBookingRepository>();
+        bookings.FindAsync(new BookingId(_bookingId), _tenant, Arg.Any<CancellationToken>()).Returns(booking);
+        return bookings;
     }
 
     private static IOrderRepository OrderRepository()

@@ -83,7 +83,8 @@ public sealed class RentChargeOnHallRentalThroughTheOutboxTests : IClassFixture<
         var terms = new RentalTermsRepository(leasing);
 
         var confirmed = new RentChargeOnHallRentalConfirmedHandler(
-            new RecordRentChargeHandler(charges, TimeProvider.System), new WaiveRentChargeHandler(charges, TimeProvider.System), terms);
+            new RecordRentChargeHandler(charges, TimeProvider.System), new WaiveRentChargeHandler(charges, TimeProvider.System), terms,
+            new HallRentalRequestRepository(leasing), new MarkRentChargeLateCancelledHandler(charges));
         var cancelled = new RentChargeOnHallRentalCancelledHandler(
             charges, terms, new CancelRentChargeHandler(charges, TimeProvider.System), new MarkRentChargeLateCancelledHandler(charges));
 
@@ -120,6 +121,46 @@ public sealed class RentChargeOnHallRentalThroughTheOutboxTests : IClassFixture<
         Assert.Equal(RentPayer.Practitioner(_teacher), charge.Payer);
         Assert.Equal(rental.HostLeaseId, charge.LeaseId);
         Assert.Null(charge.LateCancelledAt);
+    }
+
+    // #12371 — a failed row is retried after the rows behind it, so the cancellation can be handled first and find no charge. Held
+    // back here the way a retry holds it: the confirmation's row is not delivered until the cancellation's has been handled.
+    [Theory]
+    [InlineData(72, RentalParty.Requester, null)]
+    [InlineData(5, RentalParty.Landlord, null)]
+    [InlineData(5, RentalParty.Requester, "changed_mind")]
+    public async Task ACancellationHandledBeforeTheConfirmation_LeavesOnlyALateTenantsDebt(int startsInHours, RentalParty by, string? lateReason)
+    {
+        await SetTermsAsync(freeCancelHours: 24);
+        var rental = await ConfirmedRentalAsync(TimeSpan.FromHours(startsInHours));
+        await HoldBackAsync("HallRentalConfirmed", held: true);
+
+        await CancelAsync(rental.Id, by);
+        await DrainAsync();
+        await HoldBackAsync("HallRentalConfirmed", held: false);
+        await DrainAsync();
+
+        var charges = await ChargesAsync();
+        if (lateReason is null)
+        {
+            Assert.Empty(charges);
+            return;
+        }
+
+        var charge = Assert.Single(charges);
+        Assert.Equal(RentChargeStatus.Due, charge.Status);
+        Assert.NotNull(charge.LateCancelledAt);
+        Assert.Equal(lateReason, charge.LateCancellationReasonCode);
+    }
+
+    private async Task HoldBackAsync(string eventTypeSuffix, bool held)
+    {
+        await using var log = Log();
+        var stamp = held ? new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero) : (DateTimeOffset?)null;
+        var moved = await log.Messages
+            .Where(m => m.TenantId == _landlord && m.EventType.EndsWith(eventTypeSuffix))
+            .ExecuteUpdateAsync(m => m.SetProperty(x => x.HandledAtUtc, stamp));
+        Assert.Equal(1, moved);
     }
 
     [Fact]

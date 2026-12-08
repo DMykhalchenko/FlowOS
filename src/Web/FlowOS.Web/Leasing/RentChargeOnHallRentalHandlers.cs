@@ -27,13 +27,18 @@ public sealed class RentChargeOnHallRentalConfirmedHandler : IOutboxEventHandler
     private readonly RecordRentChargeHandler _record;
     private readonly WaiveRentChargeHandler _waive;
     private readonly IRentalTermsRepository _terms;
+    private readonly IHallRentalRequestRepository _requests;
+    private readonly MarkRentChargeLateCancelledHandler _markLate;
 
     public RentChargeOnHallRentalConfirmedHandler(
-        RecordRentChargeHandler record, WaiveRentChargeHandler waive, IRentalTermsRepository terms)
+        RecordRentChargeHandler record, WaiveRentChargeHandler waive, IRentalTermsRepository terms,
+        IHallRentalRequestRepository requests, MarkRentChargeLateCancelledHandler markLate)
     {
         _record = record;
         _waive = waive;
         _terms = terms;
+        _requests = requests;
+        _markLate = markLate;
     }
 
     public string EventType => typeof(FlowOS.Modules.Leasing.Domain.Events.HallRentalConfirmed).FullName!;
@@ -52,6 +57,19 @@ public sealed class RentChargeOnHallRentalConfirmedHandler : IOutboxEventHandler
         var landlord = new TenantId(payload.TenantId.Value);
         var requester = new PlatformActorId(payload.RequesterActorId.Value);
 
+        // #12371 — the cancellation may already have been handled, finding no charge: the outbox retries a failed row after the rows
+        // behind it. The same rule as the cancellation's own: the landlord's or an in-time one raises nothing, a late one stays due.
+        var request = await _requests
+            .FindAsync(landlord, HallRentalRequestId.From(payload.RequestId.Value), cancellationToken)
+            .ConfigureAwait(false);
+        var cancelledAt = request is { Status: HallRentalStatus.Cancelled } ? request.CancelledAt : null;
+
+        if (cancelledAt is { } at
+            && (request!.CancelledBy == RentalParty.Landlord || RentalTerms.IsCancellationFree(request.FreeCancelHours, request.WindowStartUtc, at)))
+        {
+            return;
+        }
+
         // Idempotent on the rental: a redelivery finds the charge that exists and returns it.
         var charge = await _record.HandleAsync(
             new RecordRentChargeCommand(
@@ -68,6 +86,14 @@ public sealed class RentChargeOnHallRentalConfirmedHandler : IOutboxEventHandler
         {
             await _waive.HandleAsync(
                 new WaiveRentChargeCommand(landlord, charge.Id, RentChargeOnScheduleCreatedHandler.FreeForReasonCode),
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        if (cancelledAt is { } lateAt && charge.Status == RentChargeStatus.Due)
+        {
+            await _markLate.HandleAsync(
+                new MarkRentChargeLateCancelledCommand(
+                    landlord, charge.Id, RentChargeOnHallRentalCancelledHandler.ReasonCodeFor(request!.ReasonCode), lateAt),
                 cancellationToken).ConfigureAwait(false);
         }
     }
@@ -123,7 +149,7 @@ public sealed class RentChargeOnHallRentalCancelledHandler : IOutboxEventHandler
             .FindByOccurrenceAsync(landlord, RentCharge.RentalOccurrenceRef(payload.RequestId.Value), cancellationToken)
             .ConfigureAwait(false);
 
-        // No charge: the window was free, or the confirmation has not been drained yet (the outbox delivers in commit order, so it has).
+        // No charge: the window was free, or the confirmation has not been handled yet — it then reads this cancellation itself (#12371).
         // Already terminal is the SUCCESS case of a redelivery, and a Settled or Waived charge is left alone.
         if (charge is null || charge.Status != RentChargeStatus.Due)
             return;
@@ -155,7 +181,7 @@ public sealed class RentChargeOnHallRentalCancelledHandler : IOutboxEventHandler
 
     // The reason is the caller's free text; RentCharge.LateCancellationReasonCode is varchar(256). Clamped, not left to the database, for the
     // reason RentChargeOnClassCancelledHandler gives: a column overflow would fail the whole message for every other subscriber.
-    private static string ReasonCodeFor(string? reasonCode) =>
+    internal static string ReasonCodeFor(string? reasonCode) =>
         string.IsNullOrWhiteSpace(reasonCode) ? "rental_cancelled_late"
         : reasonCode.Length <= MaxReasonCodeLength ? reasonCode
         : reasonCode[..MaxReasonCodeLength];

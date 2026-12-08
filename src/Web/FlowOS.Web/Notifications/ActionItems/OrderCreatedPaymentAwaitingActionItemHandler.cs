@@ -36,7 +36,12 @@ internal sealed class OrderCreatedPaymentAwaitingActionItemHandler : ActionItemO
         if (domainEvent.AmountDueKopecks <= 0 || !BookingPaymentOrderId.TryParseBookingId(domainEvent.SubjectRef, out var bookingId))
             return;
 
-        var practitioner = await PractitionerMoney.PayeeOfOrderAsync(_orders, domainEvent.TenantId, domainEvent.OrderId, cancellationToken).ConfigureAwait(false);
+        // #12371 — a retried delivery can run after the order was voided and its «voided» row handled: there is nothing to chase.
+        var order = await _orders.FindAsync(domainEvent.OrderId, domainEvent.TenantId, cancellationToken).ConfigureAwait(false);
+        if (order is { IsVoided: true })
+            return;
+
+        var practitioner = PractitionerMoney.PayeeOf(order);
 
         await _create.HandleAsync(
             new CreateActionItemCommand(

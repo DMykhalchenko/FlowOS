@@ -42,10 +42,8 @@ public sealed class PaymentRefundOwedOnShopOrderCancellationHandler : IOutboxEve
 
         var order = await _orders.FindBySubjectRefAsync(tenantId, subjectRef, cancellationToken).ConfigureAwait(false);
 
-        // No order was ever provisioned for this shop order — either the placement handler hasn't drained
-        // yet (impossible for THIS event to have committed first, since Cancel requires an already-placed
-        // order — see OrderPlacedProvisionsPaymentsOrderHandler's own remark) or it exhausted retries and
-        // was poisoned. Either way, nothing to owe back.
+        // No order was ever provisioned — the placement has not been handled yet (a failed row is retried after the rows behind it) or
+        // exhausted its retries. Nothing to owe back; a later placement voids its own order (#12371).
         if (order is null)
             return;
 

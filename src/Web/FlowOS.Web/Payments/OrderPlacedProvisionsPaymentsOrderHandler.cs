@@ -6,6 +6,8 @@ using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using Microsoft.Extensions.Logging;
 using PaymentsOrderRepository = FlowOS.Modules.Payments.Application.Queries.IOrderRepository;
+using PaymentRepository = FlowOS.Modules.Payments.Application.Queries.IPaymentRepository;
+using ShopOrderStatus = FlowOS.Modules.Shop.Domain.Aggregates.OrderStatus;
 using ShopOrderId = FlowOS.Modules.Shop.Domain.ValueObjects.OrderId;
 using ShopOrderRepository = FlowOS.Modules.Shop.Application.Queries.IOrderRepository;
 
@@ -28,6 +30,8 @@ public sealed class OrderPlacedProvisionsPaymentsOrderHandler : IOutboxEventHand
     private readonly OrderProvisioner _provisioner;
     private readonly ShopOrderRepository _shopOrders;
     private readonly IPaymentPayerResolver _payerResolver;
+    private readonly PaymentRepository _payments;
+    private readonly TimeProvider _clock;
     private readonly ILogger<OrderPlacedProvisionsPaymentsOrderHandler> _logger;
 
     public OrderPlacedProvisionsPaymentsOrderHandler(
@@ -35,12 +39,16 @@ public sealed class OrderPlacedProvisionsPaymentsOrderHandler : IOutboxEventHand
         OrderProvisioner provisioner,
         ShopOrderRepository shopOrders,
         IPaymentPayerResolver payerResolver,
+        PaymentRepository payments,
+        TimeProvider clock,
         ILogger<OrderPlacedProvisionsPaymentsOrderHandler> logger)
     {
         _paymentsOrders = paymentsOrders;
         _provisioner = provisioner;
         _shopOrders = shopOrders;
         _payerResolver = payerResolver;
+        _payments = payments;
+        _clock = clock;
         _logger = logger;
     }
 
@@ -74,16 +82,21 @@ public sealed class OrderPlacedProvisionsPaymentsOrderHandler : IOutboxEventHand
         // Idempotent under at-least-once delivery: EnsureAsync keys on the subject reference and returns
         // the existing order untouched, so a replay writes nothing rather than a second debt.
         // #9172 — EnsureAsync takes the subject lock and the save commits it; a drain batch shares this scope, so release it on failure.
+        var subjectRef = ShopOrderPaymentOrderId.For(payload.OrderId.Value);
         try
         {
-            await _provisioner.EnsureAsync(
+            var order = await _provisioner.EnsureAsync(
                 tenantId,
                 payee,
                 payer,
-                ShopOrderPaymentOrderId.For(payload.OrderId.Value),
+                subjectRef,
                 payload.TotalKopecks,
                 description,
                 cancellationToken).ConfigureAwait(false);
+
+            // #12371 — the cancellation may already have been handled, finding no order.
+            if (shopOrder is { Status: ShopOrderStatus.Cancelled })
+                await DebtOfCancelledSubject.VoidIfNothingSettledAsync(order, subjectRef, _payments, "shop.order_cancelled", _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
 
             await _paymentsOrders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
