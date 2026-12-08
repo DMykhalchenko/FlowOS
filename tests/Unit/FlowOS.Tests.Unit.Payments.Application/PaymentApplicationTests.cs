@@ -4868,6 +4868,40 @@ public sealed class PaymentApplicationTests
         Assert.Equal(0, await Lapse(repo, new FakeOrderRepository(), new FakeMonobankApiClient()).HandleAsync(sweep, CancellationToken.None));
     }
 
+    // #12363 — rows are ordered by FailedAt, so a row that throws is first on every tick: it must not stop the ones behind it.
+    [Fact]
+    public async Task LapseFailedPayments_ARowThatThrows_IsDiscarded_AndTheRestStillLapse()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var broken = await ARefusedMonobankInvoiceAsync(repo, orders, "mono-broken");
+        await ARefusedLiqPayPaymentAsync(repo, "order-behind-it");
+        var api = new FakeMonobankApiClient { ThrowsOnFirstStatusCall = new System.Security.Cryptography.CryptographicException("key ring") };
+
+        var lapsed = await Lapse(repo, orders, api).HandleAsync(LapseSweepLater(), CancellationToken.None);
+
+        Assert.Equal(1, lapsed);
+        Assert.Null(broken.FailureLapsedAt);
+        Assert.Equal(1, repo.DiscardCount);
+    }
+
+    // #12363 — a revoked token answers nothing on every tick; past the bound the row is closed and said out loud.
+    [Theory]
+    [InlineData(23, 0)]
+    [InlineData(25, 1)]
+    public async Task LapseFailedPayments_AMonobankRowNothingAnswersFor_IsHeldOnlyForTheBound(int hoursPastGrace, int expected)
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await ARefusedMonobankInvoiceAsync(repo, orders, "mono-unanswered");
+        var grace = TimeSpan.FromMinutes(30);
+
+        var lapsed = await Lapse(repo, orders, new FakeMonobankApiClient()).HandleAsync(
+            new LapseFailedPaymentsCommand(payment.FailedAt!.Value + grace + TimeSpan.FromHours(hoursPastGrace), grace), CancellationToken.None);
+
+        Assert.Equal(expected, lapsed);
+    }
+
     private static LapseFailedPaymentsHandler Lapse(IPaymentRepository payments, IOrderRepository orders, IMonobankApiClient api) =>
         new(payments, Reconcile(payments, orders, api), LiqPayCheck(payments, new FakeLiqPayStatusClient()), NullLogger<LapseFailedPaymentsHandler>.Instance);
 
@@ -4945,7 +4979,8 @@ public sealed class PaymentApplicationTests
         var payment = await ARefusedMonobankInvoiceAsync(repo, orders, "mono-unreachable");
         var api = new FakeMonobankApiClient { StatusResult = null };
 
-        Assert.Equal(0, await Lapse(repo, orders, api).HandleAsync(LapseSweepLater(), CancellationToken.None));
+        var withinTheBound = new LapseFailedPaymentsCommand(payment.FailedAt!.Value.AddHours(2), TimeSpan.FromMinutes(30));
+        Assert.Equal(0, await Lapse(repo, orders, api).HandleAsync(withinTheBound, CancellationToken.None));
         Assert.Null(payment.FailureLapsedAt);
         Assert.Equal(PaymentStatus.Failed, payment.Status);
 

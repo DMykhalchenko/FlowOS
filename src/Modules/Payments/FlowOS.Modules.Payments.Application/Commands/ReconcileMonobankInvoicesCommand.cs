@@ -183,11 +183,12 @@ public sealed class ReconcileMonobankInvoicesHandler
     // applied by the same path a live `success` after a failure takes (Completed while FailureLapsedAt is null, #10908; RefundOwed after).
     /// <returns>
     /// <see cref="FailedPaymentCheck.StillFailed"/> when the provider confirms no payment (or nothing could be asked and
-    /// the lapse may proceed as before); <see cref="FailedPaymentCheck.Superseded"/> when monobank reports success and the
-    /// row has moved off Failed; <see cref="FailedPaymentCheck.Unknown"/> when the provider gave no usable answer or the
-    /// write lost a race — the caller must not lapse on an unknown.
+    /// the lapse may proceed as before, or no answer came and <paramref name="giveUp"/> says the row has waited past the
+    /// sweep's bound); <see cref="FailedPaymentCheck.Superseded"/> when monobank reports success and the row has moved off
+    /// Failed; <see cref="FailedPaymentCheck.Unknown"/> when the provider gave no usable answer or the write lost a race —
+    /// the caller must not lapse on an unknown.
     /// </returns>
-    public async Task<FailedPaymentCheck> CheckFailedAsync(Payment payment, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task<FailedPaymentCheck> CheckFailedAsync(Payment payment, bool giveUp, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (payment.Provider is not PaymentProvider.Monobank || payment.Kind is not SettlementKind.Charge)
             return FailedPaymentCheck.StillFailed;
@@ -202,6 +203,15 @@ public sealed class ReconcileMonobankInvoicesHandler
 
         if (result is null)
         {
+            // #12363 — a revoked token answers nothing on every tick: past the sweep's bound the row is closed, and a human is told where to look.
+            if (giveUp)
+            {
+                _logger.LogError(
+                    "Monobank never said whether invoice {InvoiceId} (payment {PaymentId}, order {OrderId}, tenant {TenantId}) was paid; closed as unpaid. Check the merchant cabinet.",
+                    invoiceId.Value, payment.Id, payment.OrderId, payment.TenantId.Value);
+                return FailedPaymentCheck.StillFailed;
+            }
+
             _logger.LogWarning(
                 "Monobank status query (lapse) for invoice {InvoiceId} (payment {PaymentId}, tenant {TenantId}) was inconclusive; the refused payment is not lapsed this tick.",
                 invoiceId.Value, payment.Id, payment.TenantId.Value);
