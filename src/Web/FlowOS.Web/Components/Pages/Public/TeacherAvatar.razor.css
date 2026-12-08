@@ -14,9 +14,3 @@
     font-weight: 700;
     line-height: 1;
 }
-
-/* The phone sheet's row (board SpaceTeachers) is 34 px. */
-.ta-disc--small {
-    width: 34px;
-    height: 34px;
-}
