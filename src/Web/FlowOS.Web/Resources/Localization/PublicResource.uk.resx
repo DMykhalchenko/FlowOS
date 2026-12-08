@@ -4210,12 +4210,6 @@
   <data name="StudioHome.TeachersHeading" xml:space="preserve">
     <value>Викладачі</value>
   </data>
-  <data name="StudioHome.TeachersEmpty" xml:space="preserve">
-    <value>Викладачів ще не опубліковано.</value>
-  </data>
-  <data name="StudioHome.TeacherRentsHall" xml:space="preserve">
-    <value>Орендує приміщення</value>
-  </data>
   <data name="StudioHome.Off.Title" xml:space="preserve">
     <value>«{0}» зараз не приймає записи</value>
   </data>

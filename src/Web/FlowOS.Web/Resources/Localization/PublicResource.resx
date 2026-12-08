@@ -4207,12 +4207,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioHome.TeachersHeading" xml:space="preserve">
     <value>Teachers</value>
   </data>
-  <data name="StudioHome.TeachersEmpty" xml:space="preserve">
-    <value>Teachers have not been published yet.</value>
-  </data>
-  <data name="StudioHome.TeacherRentsHall" xml:space="preserve">
-    <value>Rents a space here</value>
-  </data>
   <data name="StudioHome.Off.Title" xml:space="preserve">
     <value>{0} is not taking bookings right now</value>
   </data>

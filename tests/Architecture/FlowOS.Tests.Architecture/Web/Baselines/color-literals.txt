@@ -14,7 +14,7 @@ src/Web/FlowOS.Web/Components/Pages/Public/MembershipPurchasePage.razor.css	17
 src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor.css	10
 src/Web/FlowOS.Web/Components/Pages/Public/PublicContentPage.razor.css	3
 src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor.css	26
-src/Web/FlowOS.Web/Components/Pages/Public/StudioPublicHomePage.razor.css	7
+src/Web/FlowOS.Web/Components/Pages/Public/StudioPublicHomePage.razor.css	6
 src/Web/FlowOS.Web/Components/Pages/Public/StudioShopPage.razor.css	13
 src/Web/FlowOS.Web/Components/Pages/Public/VenuelessBookingPage.razor.css	18
 src/Web/FlowOS.Web/Components/Shared/AddressMapPicker.razor.css	2
