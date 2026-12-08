@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -10,6 +11,7 @@ using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Infrastructure.Catalogue;
+using FlowOS.Modules.Practitioner.Application.Hiding;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
@@ -38,6 +40,7 @@ public sealed class DemandDigestLineWorkerTests
     private readonly IDigestPreferenceRepository _digests = Substitute.For<IDigestPreferenceRepository>();
     private readonly INotificationRepository _notifications = Substitute.For<INotificationRepository>();
     private readonly List<NotificationRequest> _requested = [];
+    private IPractitionerHiddenActors _hidden = new AllVisiblePractitionerHiddenActors();
 
     public DemandDigestLineWorkerTests()
     {
@@ -107,6 +110,23 @@ public sealed class DemandDigestLineWorkerTests
     }
 
     [Fact]
+    public async Task ADraftASuspendedOrAHiddenTeacher_IsNotTold()
+    {
+        Teacher("Київ", DigestCadence.Daily, published: false);
+        Teacher("Київ", DigestCadence.Daily).Suspend("test");
+        var hidden = Teacher("Київ", DigestCadence.Daily);
+        var visible = Teacher("Київ", DigestCadence.Daily);
+        var projection = Substitute.For<IPractitionerHiddenActors>();
+        projection.GetAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(new HiddenActorSet(true, [hidden.ActorId]));
+        _hidden = projection;
+        Requests(Now.AddHours(-1), Now.AddHours(-1), Now.AddHours(-1));
+
+        await RunAsync();
+
+        Assert.Equal(RecipientRef.ForActor(visible.ActorId.Value).ToString(), Assert.Single(_requested).RecipientRef);
+    }
+
+    [Fact]
     public async Task WithTheReleaseFlagOff_NothingIsRead()
     {
         _flags.IsEnabled(ReleaseFlags.RelationshipsSeek).Returns(false);
@@ -119,11 +139,13 @@ public sealed class DemandDigestLineWorkerTests
 
     private readonly List<PractitionerProfile> _teachers = [];
 
-    private PractitionerProfile Teacher(string city, DigestCadence cadence)
+    private PractitionerProfile Teacher(string city, DigestCadence cadence, bool published = true)
     {
         var teacher = PractitionerProfile.Create(new PlatformActorId(Guid.NewGuid()), $"Teacher {Guid.NewGuid():N}");
         teacher.AddDiscipline(new PractitionerDiscipline("Yin", "Yoga", DisciplineElement.Wood));
         teacher.SetLocation(new FlowOS.Modules.Practitioner.Domain.ValueObjects.Location(city));
+        if (published)
+            teacher.Activate();
         _teachers.Add(teacher);
         _profiles.GetByDisciplineAsync("Yin", 0, int.MaxValue, Arg.Any<CancellationToken>()).Returns(_teachers);
 
@@ -153,6 +175,7 @@ public sealed class DemandDigestLineWorkerTests
         services.AddSingleton<IPublicDemandClient>(_demand);
         services.AddSingleton(_reader);
         services.AddSingleton(_profiles);
+        services.AddSingleton(_hidden);
         services.AddSingleton(_digests);
         services.AddSingleton(taxonomy);
         services.AddSingleton<ICityReference>(JsonCityReference.FromJson("""{ "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [] }, { "slug": "lviv", "nameUk": "Львів", "locativeUk": "у Львові", "aliases": [] } ] }"""));

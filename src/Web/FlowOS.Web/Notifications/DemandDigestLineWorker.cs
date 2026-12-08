@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Collections.Immutable;
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -11,6 +12,7 @@ using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Practitioner.Application.Hiding;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Components.Shared;
@@ -58,14 +60,16 @@ internal sealed class DemandDigestLineWorker(
         var digests = sp.GetRequiredService<IDigestPreferenceRepository>();
         var cities = sp.GetRequiredService<ICityReference>();
         var request = sp.GetRequiredService<RequestNotificationHandler>();
+        // DEC-139 — a teacher hidden everywhere is not told, as TeacherSeekReach does not ask them.
+        var hidden = await sp.GetRequiredService<IPractitionerHiddenActors>().GetAsync(HidingLevels.Everywhere, cancellationToken).ConfigureAwait(false);
 
         foreach (var group in groups.Where(g => !old.Contains(KeyOf(g))))
         {
             var parameters = ParametersOf(group, sp, cities);
             var teachers = await profiles.GetByDisciplineAsync(group.Discipline, 0, int.MaxValue, cancellationToken).ConfigureAwait(false);
 
-            // A group without a city is an online one and is near everybody.
-            foreach (var teacher in teachers.Where(t => group.City is null || (cities.TryResolveLocality(t.Location?.City, out var city) && city.Slug == group.City)))
+            // A group without a city is an online one and is near everybody. A draft, suspended or phone-addressed profile is not listed anywhere and is not told either.
+            foreach (var teacher in teachers.Where(t => t.IsLinkable && !hidden.Hides(t.ActorId)).Where(t => group.City is null || (cities.TryResolveLocality(t.Location?.City, out var city) && city.Slug == group.City)))
             {
                 var digest = await digests.FindAsync(teacher.ActorId, cancellationToken).ConfigureAwait(false);
                 if (digest?.Cadence != DigestCadence.Daily)
