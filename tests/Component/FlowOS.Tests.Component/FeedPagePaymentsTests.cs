@@ -490,6 +490,20 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.Empty(cut.FindComponents<PaymentDetail>());
     }
 
+    // #12414 — on a refund the provider could not confirm, the same swipe key asks what happened instead of sending the refund again.
+    [Fact]
+    public void SwipeRefundOnAnUnconfirmedRefund_OpensTheUnconfirmedSheet()
+    {
+        var owed = Item("Абонемент 8 занять", 30000, "RefundOwed", ListRowDay);
+        var client = new FakePaymentClient { UnconfirmedAttempt = owed.Payment with { Id = Guid.NewGuid(), Status = "Pending", Kind = "Refund" } };
+        var cut = RenderFeed(new PaymentsOnlyFeedStore([owed]), client);
+
+        Assert.Single(cut.FindAll(".fsr-key")).Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<UnconfirmedRefundSheet>()));
+        Assert.Empty(cut.FindComponents<RefundSheet>());
+    }
+
     [Fact]
     public void PendingPaymentRow_HasNoSwipeKey_ARefundIsNotOwedOnIt()
     {
@@ -1470,6 +1484,10 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
     private sealed class FakePaymentClient(Exception? acceptException = null) : IHostPaymentClient
     {
+        public PaymentDto? UnconfirmedAttempt { get; init; }
+
+        public Task<PaymentDto?> GetUnconfirmedRefundAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+            => Task.FromResult(UnconfirmedAttempt);
 
         // #6424 — the T2P method's own controllable fake surface. StartTerminalChargeException lets a test
         // simulate a domain refusal the same way `acceptException` already does for AcceptAsync.

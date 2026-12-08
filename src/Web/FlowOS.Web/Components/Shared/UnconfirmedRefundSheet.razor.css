@@ -7,64 +7,9 @@
     padding: var(--space-2) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
 }
 
-.urs-title {
-    margin: 0;
-    font-family: var(--display);
-    color: var(--sumi);
-    font-size: 24px;
-    font-weight: 600;
-    line-height: 1.1;
-}
-
-.urs-who {
-    margin: 0;
-    font-size: 15px;
-}
-
-.urs-facts {
-    margin: 0;
-    border-top: 1px solid var(--line);
-}
-
-.urs-fact {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 44px;
-    border-bottom: 1px solid var(--line);
-    font-size: 14px;
-}
-
-.urs-fact dt {
-    color: var(--sumi-3);
-}
-
-.urs-fact dd {
-    margin: 0;
-    font-weight: 600;
-}
-
-.urs-amount {
-    font-size: 15px;
-    font-weight: 700;
-}
-
 .urs-notice {
     margin: 0;
     font-size: 14px;
     line-height: 1.5;
     color: var(--ouchre-ink);
-}
-
-.urs-note {
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--sumi-3);
-}
-
-.urs-link {
-    color: var(--sumi);
-    text-decoration: underline;
-    text-underline-offset: 2px;
 }

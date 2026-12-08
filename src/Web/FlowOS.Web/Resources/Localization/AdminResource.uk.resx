@@ -3068,6 +3068,9 @@
   <data name="Payments.Head.Expired" xml:space="preserve">
     <value>не завершено</value>
   </data>
+  <data name="Payments.Head.RefundUnconfirmed" xml:space="preserve">
+    <value>повернення не підтверджено</value>
+  </data>
   <data name="Payments.Head.RefundOwed" xml:space="preserve">
     <value>потрібно повернути</value>
   </data>
@@ -3088,6 +3091,9 @@
   </data>
   <data name="Payments.Badge.Expired" xml:space="preserve">
     <value>не завершено</value>
+  </data>
+  <data name="Payments.Badge.RefundUnconfirmed" xml:space="preserve">
+    <value>не підтверджено</value>
   </data>
   <data name="Payments.Badge.RefundOwed" xml:space="preserve">
     <value>повернути</value>
@@ -10975,6 +10981,9 @@
   </data>
   <data name="Payments.UnconfirmedRefund.AttemptYesterday" xml:space="preserve">
     <value>вчора, {0}</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.TerminalMethod" xml:space="preserve">
+    <value>Термінал · Tap to Phone</value>
   </data>
   <data name="Payments.UnconfirmedRefund.Note" xml:space="preserve">
     <value>LiqPay не підтвердив повернення. Перевірте в {0}.</value>

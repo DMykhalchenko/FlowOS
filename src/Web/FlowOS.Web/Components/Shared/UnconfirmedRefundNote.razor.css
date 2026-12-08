@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.urn-note {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--sumi-3);
+}
+
+.urn-link {
+    color: var(--sumi);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}

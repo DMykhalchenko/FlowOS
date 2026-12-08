@@ -25,7 +25,7 @@
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @implements IDisposable
 
-<div class="pd-shell">
+<div class="pd-shell @(_unconfirmed is null ? null : "pd-shell--unconfirmed")">
     @* Boards PaymentDetail / …Online / …Settled / …Refund / …Terminal / PaymentLateAfterFailure and their Desk twins (D52-D1, layer 4f of #10828): the payer's initials and name with ONE state under the name,
        the reach, the amount with ONE outlined state on its line, the facts as hairline rows, then what the state needs in the body — the way of payment, the wait, or the note of a late payment. The keys live
        on the dock. «Чек · Відкрити чек <провайдер>» of the boards is #11064 (the host holds no receipt reference yet). *@
@@ -68,7 +68,7 @@
 
     @* #6726 — the sheet grammar: the payment's state is ONE outlined badge at the end of the amount line, never hero text. *@
     <div class="pd-amount">
-        <span class="pd-amount-n">@AdminMoneyDisplay.Format(Payment.Payment.FigureKopecks)</span>
+        <span class="pd-amount-n">@AdminMoneyDisplay.Format(_unconfirmed?.AmountKopecks ?? Payment.Payment.FigureKopecks)</span>
         @if (BadgeLabel is { } badge)
         {
             <span class="pd-badge pd-badge--@StatusTone" role="status">@badge</span>
@@ -107,7 +107,7 @@
             @MethodRow
         }
         @* A late payment is the failure and the payment that arrived on the same invoice — «Створено» is not in its board. *@
-        @if (!IsLateAfterFailure)
+        @if (!IsLateAfterFailure && _unconfirmed is null)
         {
             <div class="pd-row">
                 <span class="pd-row-tx">@AdminLocalizer["Payments.CreatedOn"]</span>
@@ -175,7 +175,25 @@
                 <span class="pd-row-rt">@FormatWhen(refundedAt)</span>
             </div>
         }
+        @if (_unconfirmed is { } made)
+        {
+            <div class="pd-row">
+                <span class="pd-row-tx">@AdminLocalizer["Payments.UnconfirmedRefund.Attempt"]</span>
+                <span class="pd-row-rt">@UnconfirmedRefundText.AttemptMade(AdminLocalizer, StudioTime, made.CreatedAt)</span>
+            </div>
+        }
     </div>
+
+    @* #12414 — a refund the provider could not confirm. From 768 px the panel is the payment's own (boards DeskRefundUnconfirmed…); under it the sheet is the one the phone boards draw (RefundUnconfirmed…). *@
+    @if (_unconfirmed is { } attempt)
+    {
+        <div class="pd-unconfirmed-wide">
+            <UnconfirmedRefundNote Provider="@(attempt.Provider ?? Payment.Payment.Provider)" />
+        </div>
+        <div class="pd-unconfirmed-phone">
+            <UnconfirmedRefundBody Payment="Payment.Payment" Attempt="attempt" TitleId="pd-unconfirmed-title" />
+        </div>
+    }
 
     @* Settled (#2479): the history half of the cell. There is nothing to accept, so there is no method to choose and no dock key — the rows above are the record of what happened. A key that acts on state
        which no longer applies is exactly what the detail-sheet family law forbids (component-canon §6b). *@
@@ -304,10 +322,11 @@
 
     // D52-X17 (#11261) — a payment that arrived after a refusal on the same invoice: owed back for exactly this reason, and the one state that offers both «Повернути» and «Зарахувати».
     private bool IsLateAfterFailure => IsRefundOwed
+        && _unconfirmed is null
         && Payment.Payment.RefundReason == FlowOS.Modules.Payments.Domain.Aggregates.RefundOwedReason.LateSettlementAfterFailure;
 
     // Boards: good → ok (green), waiting on someone → wait (dashed ochre), money owed back → owe (rose), over with nothing further to do (failed, abandoned, refunded) → term.
-    private string StatusTone => IsLateAfterFailure ? "owe" : Payment.Payment.Status switch
+    private string StatusTone => IsLateAfterFailure || _unconfirmed is not null ? "owe" : Payment.Payment.Status switch
     {
         "Completed" or "Accepted" => "ok",
         "RefundOwed" => "owe",
@@ -316,7 +335,7 @@
     };
 
     // The word of the state in the resource names («Payments.Badge.<key>», «Payments.Head.<key>»); null for a status with no word, so a sheet draws no badge instead of the enum name in a pill.
-    private string? StatusKey => IsLateAfterFailure ? "LateAfterFailure" : Payment.Payment.Status switch
+    private string? StatusKey => _unconfirmed is not null ? "RefundUnconfirmed" : IsLateAfterFailure ? "LateAfterFailure" : Payment.Payment.Status switch
     {
         "Pending" => "Pending",
         "Completed" or "Accepted" => "Completed",
@@ -367,7 +386,10 @@
         }
     </text>;
 
-    private string? MethodLabel => PaymentRecordFormatter.Method(Payment.Payment.AcceptedMethod, Payment.Payment.Provider);
+    // Board DeskRefundUnconfirmedTerminal: the panel's row says the refund went through a terminal.
+    private string? MethodLabel => UnconfirmedRefundText.IsTerminal(_unconfirmed?.Provider)
+        ? AdminLocalizer["Payments.UnconfirmedRefund.TerminalMethod"].Value
+        : PaymentRecordFormatter.Method(Payment.Payment.AcceptedMethod, Payment.Payment.Provider);
     private string? RefundReasonLabel => PaymentRecordFormatter.RefundReason(Payment.Payment.RefundReason);
     private string FormatWhen(DateTimeOffset at) => StudioTime.ToDisplay(at).ToString("d MMM, HH:mm");
 
@@ -381,6 +403,11 @@
     private bool _manualAcceptOpen;
 
     private Guid _loadedPaymentId;
+
+    // #12414 — the refund attempt the provider could not confirm, when this payment has one. While it is being read «Повернути» waits: the answer decides which keys the sheet has.
+    private PaymentDto? _unconfirmed;
+    private bool _checkingAttempt;
+    private bool _disposed;
 
     // #6441 — bounded client poll (spec: docs/ui/components/PaymentDetail/spec.md → Behaviour notes).
     // 5s: responsive enough for a host standing at the desk watching a client's phone. 10min cap: the
@@ -441,6 +468,8 @@
         _busy = false;
         _awaitingVerification = false;
         _manualAcceptOpen = false;
+        _unconfirmed = null;
+        _checkingAttempt = IsRefundOwed;
         RefreshDock();
 
         // #6441 — a real selection change retires any poll watching the PREVIOUS payment, then starts a
@@ -467,6 +496,27 @@
         _subject = null;
         _monobankQr = null;
         var paymentId = Payment.Payment.Id;
+        if (_checkingAttempt)
+        {
+            PaymentDto? attempt = null;
+            try
+            {
+                attempt = await PaymentClient.GetUnconfirmedRefundAsync(TenantId, paymentId, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                // The ordinary «Повернути» stays: the server still decides whether a refund may be sent.
+                Logger.LogError(ex, "Reading the unconfirmed refund of payment {PaymentId} failed", paymentId);
+            }
+
+            if (_disposed || paymentId != _loadedPaymentId) return;
+
+            _unconfirmed = attempt;
+            _checkingAttempt = false;
+            RefreshDock();
+            StateHasChanged();
+        }
+
         var viewer = await ResolveViewerAsync();
         if (viewer is null || paymentId != _loadedPaymentId) return; // superseded by a newer selection
 
@@ -501,6 +551,19 @@
     // state so the morphed dock is never a dead end.
     private void RefreshDock()
     {
+        // Boards RefundUnconfirmed, DeskRefundUnconfirmed: the two answers only (cells 1 and 3); the sheet closes by its own means.
+        if (_unconfirmed is not null)
+        {
+            _dockToken = Dock.Enter(new DockContext(
+                OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+                OnClose: () => { }, CloseLabel: string.Empty, Keys:
+                [
+                    new DockKey(AdminLocalizer["Payments.UnconfirmedRefund.KeyNotMade"].Value, "close", EventCallback.Factory.Create(this, () => ResolveUnconfirmedAsync(refundMade: false)), DockKeyKind.Default, Enabled: !_busy),
+                    new DockKey(AdminLocalizer["Payments.UnconfirmedRefund.KeyMade"].Value, "check", EventCallback.Factory.Create(this, () => ResolveUnconfirmedAsync(refundMade: true)), DockKeyKind.Primary, Enabled: !_busy),
+                ]));
+            return;
+        }
+
         var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
 
         if (IsPending && !IsPendingOnline)
@@ -522,13 +585,13 @@
             // moment the sheet opens and only disables while the call is in flight.
             // Board PaymentLateAfterFailure: next to «Зарахувати» (the lit key), the refund is the rose one. Destructive, not Danger: both draw the same rose key (ActionRow), and DockDangerKeyRatchetGuardTests allows no new Danger (D41-F6a).
             keys.Add(new DockKey(AdminLocalizer["Payments.Settle"].Value, "check", EventCallback.Factory.Create(this, SettleAsync), IsLateAfterFailure ? DockKeyKind.Destructive : DockKeyKind.Primary,
-                Enabled: !_busy));
+                Enabled: !_busy && !_checkingAttempt));
 
             // D52-X17 (#11261, boards PaymentLateAfterFailure, DeskPaymentLateAfterFailure): a payment that arrived after a refusal is kept («Зарахувати», cell 3) or returned («Повернути», cell 1).
             if (Payment.Payment.RefundReason == FlowOS.Modules.Payments.Domain.Aggregates.RefundOwedReason.LateSettlementAfterFailure)
             {
                 keys.Add(new DockKey(AdminLocalizer["Payments.CreditLate.Key"].Value, "check", EventCallback.Factory.Create(this, CreditAsync), DockKeyKind.Primary,
-                    Enabled: !_busy));
+                    Enabled: !_busy && !_checkingAttempt));
             }
         }
 
@@ -616,6 +679,40 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Crediting late payment {PaymentId} failed", Payment.Payment.Id);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    // #12414 — the host looked in the provider's cabinet. «Повернення пройшло» records the refund; «Не пройшло» fails the attempt, the payment owes it again and the sheet closes, as UnconfirmedRefundSheet does.
+    private async Task ResolveUnconfirmedAsync(bool refundMade)
+    {
+        if (_busy || _unconfirmed is not { } attempt)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            var actor = await ResolveViewerAsync();
+            await PaymentClient.ResolveUnconfirmedRefundAsync(TenantId, attempt.Id, refundMade, (actor?.Value ?? TenantId).ToString(), CancellationToken.None);
+            _busy = false;
+            await (refundMade ? OnSettled : OnClose).InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Resolving the unconfirmed refund attempt {AttemptId} failed", attempt.Id);
             _notice = Shared["Common.UnexpectedError"];
         }
 
@@ -749,6 +846,7 @@
 
     public void Dispose()
     {
+        _disposed = true;
         _livePollCts?.Cancel();
         _livePollCts?.Dispose();
         Dock.Exit(_dockToken);

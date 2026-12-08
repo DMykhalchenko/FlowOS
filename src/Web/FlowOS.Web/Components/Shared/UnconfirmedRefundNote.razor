@@ -1,0 +1,16 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+
+@* «LiqPay не підтвердив повернення. Перевірте в {0}.» — the link is the {0}, so the sentence is split around it. *@
+<p class="urn-note" data-testid="unconfirmed-refund-note">@Parts[0]<a class="urn-link" href="@UnconfirmedRefundText.CabinetUrl(Provider)" target="_blank" rel="noopener noreferrer">@AdminLocalizer[IsMonobank ? "Payments.UnconfirmedRefund.NoteLinkMonobank" : "Payments.UnconfirmedRefund.NoteLink"]</a>@(Parts.Length > 1 ? Parts[1] : string.Empty)</p>
+
+@code {
+    /// <summary>The provider of the attempt (the payment's own where the attempt names none).</summary>
+    [Parameter, EditorRequired] public string? Provider { get; set; }
+
+    private bool IsMonobank => UnconfirmedRefundText.IsMonobank(Provider);
+
+    private string[] Parts => AdminLocalizer[IsMonobank ? "Payments.UnconfirmedRefund.NoteMonobank" : "Payments.UnconfirmedRefund.Note"].Value.Split("{0}", 2);
+}

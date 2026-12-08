@@ -746,6 +746,88 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         RefundOwedAt = Anchor,
     });
 
+    // #12414 (boards DeskRefundUnconfirmed*, RefundUnconfirmed*): a refund the provider could not confirm is not «Повернути» again — the payment's own sheet says so and offers the host's two answers.
+    private static PaymentDto UnconfirmedAttempt(string provider = "LiqPay") => new(
+        Guid.NewGuid(), "order-1:refund", Guid.Empty, 12000, "Vinyasa drop-in", "Pending", Anchor,
+        null, null, null, "Daria Koval", null, null, null, null, null, "Refund", provider);
+
+    [Fact]
+    public void UnconfirmedRefund_ShowsItsState_AndOffersTheTwoAnswers_NotRefundAgain()
+    {
+        var cut = RenderDetail(new FakePaymentClient(unconfirmedAttempt: UnconfirmedAttempt()), item: RefundOwedItem());
+
+        Assert.Equal(AdminText.Get("Payments.Head.RefundUnconfirmed"), cut.Find(".pd-head-sub").TextContent.Trim());
+        Assert.Equal(AdminText.Get("Payments.Badge.RefundUnconfirmed"), Assert.Single(cut.FindAll(".pd-badge")).TextContent.Trim());
+        Assert.Contains("120", cut.Find(".pd-amount-n").TextContent);
+        Assert.Contains(AdminText.Get("Payments.UnconfirmedRefund.Attempt"), RowLabels(cut));
+        Assert.DoesNotContain(AdminText.Get("Payments.CreatedOn"), RowLabels(cut));
+        Assert.Contains("liqpay.ua", cut.Find(".pd-unconfirmed-wide a.urn-link").GetAttribute("href"));
+        // The phone body is the sheet board's: title, who, amount, attempt.
+        Assert.Equal(AdminText.Get("Payments.UnconfirmedRefund.Title"), cut.Find(".pd-unconfirmed-phone h2").TextContent.Trim());
+
+        var keys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+        Assert.Equal(
+            [AdminText.Get("Payments.UnconfirmedRefund.KeyNotMade"), AdminText.Get("Payments.UnconfirmedRefund.KeyMade")],
+            keys.Select(k => k.Label));
+    }
+
+    // The two boards word Tap to Phone differently: the panel's row says it is a terminal, the phone body names the app alone.
+    [Fact]
+    public void UnconfirmedTapToPhoneRefund_SaysTerminalInThePanel_AndTheAppAloneOnThePhone()
+    {
+        var cut = RenderDetail(new FakePaymentClient(unconfirmedAttempt: UnconfirmedAttempt("MonobankTerminal")), item: With(RefundOwedItem(), p => p with { Provider = "MonobankTerminal" }));
+
+        Assert.Equal(AdminText.Get("Payments.UnconfirmedRefund.TerminalMethod"), RowValue(cut, "Payments.MethodLabel"));
+        Assert.Contains(cut.FindAll(".urb-fact dd"), dd => dd.TextContent.Trim() == AdminText.Get("Payments.RefundSheet.TerminalWay"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UnconfirmedRefund_EachKeyResolvesTheAttempt_AndTellsTheOwner(bool refundMade)
+    {
+        var attempt = UnconfirmedAttempt();
+        var client = new FakePaymentClient(unconfirmedAttempt: attempt);
+        var settled = 0;
+        var closed = 0;
+        var cut = RenderDetail(client, item: RefundOwedItem(), onSettled: () => settled++, onClose: () => closed++);
+        var label = AdminText.Get(refundMade ? "Payments.UnconfirmedRefund.KeyMade" : "Payments.UnconfirmedRefund.KeyNotMade");
+
+        var key = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.Label == label);
+        await cut.InvokeAsync(() => key.OnClick.InvokeAsync());
+
+        Assert.Equal((attempt.Id, refundMade), client.Resolved);
+        Assert.False(client.SettleRefundCalled);
+        Assert.Equal(refundMade ? 1 : 0, settled);
+        Assert.Equal(refundMade ? 0 : 1, closed);
+    }
+
+    // Until the attempt is read nobody knows whether money may be moved or the payment kept: neither key can be pressed.
+    [Fact]
+    public void WhileTheAttemptIsBeingRead_NeitherRefundNorCreditCanBePressed()
+    {
+        var read = new TaskCompletionSource<PaymentDto?>();
+        var cut = RenderDetail(new FakePaymentClient(attemptRead: read.Task), item: LateAfterFailureItem());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        Assert.All(dock.Current!.Keys!.Where(k => k.IconName == "check"), k => Assert.False(k.Enabled));
+
+        read.SetResult(null);
+
+        cut.WaitForAssertion(() => Assert.All(dock.Current!.Keys!.Where(k => k.IconName == "check"), k => Assert.True(k.Enabled)));
+        Assert.Equal(2, dock.Current!.Keys!.Count(k => k.IconName == "check"));
+    }
+
+    [Fact]
+    public void ARefundOwedWithNoUnconfirmedAttempt_DrawsNeitherBodyOfIt()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: RefundOwedItem());
+
+        Assert.Empty(cut.FindAll(".pd-unconfirmed-phone"));
+        Assert.Empty(cut.FindAll(".urn-link"));
+        Assert.True(Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check").Enabled);
+    }
+
     // #6726 — the sheet grammar: the payment's state is ONE outlined badge, at the end of the amount line.
     [Fact]
     public void Pending_ShowsOneWaitBadge_AndTheDescriptionIsTheForWhatRow()
@@ -860,9 +942,19 @@ public sealed class PaymentDetailTests : FlowOSTestContext
     private sealed class FakePaymentClient(
         Exception? acceptException = null, Exception? refundException = null,
         HostSettleRefundResult settleResult = HostSettleRefundResult.Confirmed,
-        HostPaymentView? contactView = null, long returnedKopecks = 15000)
+        HostPaymentView? contactView = null, long returnedKopecks = 15000, PaymentDto? unconfirmedAttempt = null, Task<PaymentDto?>? attemptRead = null)
         : IHostPaymentClient
     {
+        public (Guid AttemptId, bool RefundMade)? Resolved { get; private set; }
+
+        public Task<PaymentDto?> GetUnconfirmedRefundAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+            => attemptRead ?? Task.FromResult(unconfirmedAttempt);
+
+        public Task ResolveUnconfirmedRefundAsync(Guid tenantId, Guid attemptId, bool refundMade, string actorId, CancellationToken cancellationToken)
+        {
+            Resolved = (attemptId, refundMade);
+            return Task.CompletedTask;
+        }
 
         // #6424
         public Task<bool> HasTerminalRailAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(false);
