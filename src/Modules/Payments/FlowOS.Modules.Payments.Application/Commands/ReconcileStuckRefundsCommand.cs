@@ -200,7 +200,7 @@ public sealed class ReconcileStuckRefundsHandler
         if (command.UnconfirmedAfter is not { } limit || command.Now - attempt.CreatedAt < limit)
             return;
 
-        // A flag that cannot be written must not abandon the rows behind this one.
+        // A flag that cannot be written must not abandon the rows behind this one, and must not ride along with their saves.
         try
         {
             await FlagUnconfirmedAsync(attempt, command.Now, cancellationToken).ConfigureAwait(false);
@@ -208,6 +208,7 @@ public sealed class ReconcileStuckRefundsHandler
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "Refund attempt {PaymentId} could not be flagged as unconfirmed; left for the next sweep.", attempt.Id);
+            _payments.DiscardUnsaved();
         }
     }
 
