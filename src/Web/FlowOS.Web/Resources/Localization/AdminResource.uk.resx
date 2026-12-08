@@ -8393,9 +8393,6 @@
   <data name="CreateSlot.ProFormatHintOrganiser" xml:space="preserve">
     <value>Потрібен Pro «{0}».</value>
   </data>
-  <data name="CreateSlot.ProFormatHintOwn" xml:space="preserve">
-    <value>Потрібен ваш особистий Pro.</value>
-  </data>
   <data name="CreateSlot.AddHallCta" xml:space="preserve">
     <value>Додати кімнату</value>
   </data>

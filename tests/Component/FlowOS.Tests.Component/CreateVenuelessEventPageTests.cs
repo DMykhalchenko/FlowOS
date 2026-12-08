@@ -44,6 +44,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
     private readonly FakeStudentClient _studentClient = new();
     private readonly FakeVenuelessBookingClient _bookingClient = new();
     private readonly FakeSessionInterestClient _interestClient = new();
+    private readonly FakeQuotaClient _quotaClient = new();
     private readonly Guid _actorId = Guid.NewGuid();
 
     public CreateVenuelessEventPageTests()
@@ -53,6 +54,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         Services.AddSingleton<IStudentClient>(_studentClient);
         Services.AddSingleton<IVenuelessBookingClient>(_bookingClient);
         Services.AddSingleton<ISessionInterestClient>(_interestClient);
+        Services.AddSingleton<IOnlineWeekQuotaClient>(_quotaClient);
 
         // #6566 — the page's map picker injects the Photon provider for reverse-geocoding a picked point.
         // A handler that answers 503 keeps every render off the network: ReverseAsync maps a non-success
@@ -62,6 +64,21 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
             new GeoSuggestionCache(),
             new ConfigurationBuilder().Build(),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<PhotonGeoSuggestionProvider>.Instance));
+    }
+
+    // Pro by default (no limit); a test that is about the weekly online limit sets Answer.
+    private sealed class FakeQuotaClient : IOnlineWeekQuotaClient
+    {
+        public OnlineWeekQuota Answer { get; set; } = new(null, true, default);
+
+        public List<(TenantId? Tenant, PlatformActorId? Actor)> Asked { get; } = [];
+
+        public Task<OnlineWeekQuota> GetAsync(
+            TenantId? tenantId, PlatformActorId? actorId, IReadOnlyCollection<DateTimeOffset> startsUtc, OnlineWeekSeries? series, CancellationToken cancellationToken)
+        {
+            Asked.Add((tenantId, actorId));
+            return Task.FromResult(Answer);
+        }
     }
 
     private sealed class UnavailableHandler : HttpMessageHandler
@@ -208,7 +225,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
     public void Online_WithoutPro_ShowsTheRefusal_AndALinkToPricing()
     {
         _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
-        _scheduleClient.CreateFailure = new InvalidOperationException("platform.pro_required");
+        _scheduleClient.CreateFailure = new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Platform.QuotaExceededOnlineClasses);
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-static-value")));
         SetTitle(cut, "Практика онлайн");
@@ -951,23 +968,47 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         cut.FindAll("button.dtf-day:not([disabled]):not(.dtf-day--other)").Last().Click();
     }
 
-    // #7170 — online is a Pro function: locked and badged, never hidden, while the practitioner's plan lacks it.
+    // #12409 — online is open without Pro: the server allows one a week (DEC-222), so the form never locks the segment. The indicator «Ліміт» says what is left.
     [Fact]
-    public void WithoutPro_TheOnlineFormatIsLockedAndBadged()
+    public void WithoutPro_AFreeWeek_LeavesOnlineOpen_ShowsTheLimit_AndSaves()
     {
-        var billing = NSubstitute.Substitute.For<FlowOS.Web.Billing.ISubscriptionBillingClient>();
-        billing.GetForPractitionerAsync(NSubstitute.Arg.Any<PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()).Returns(Task.FromResult(
-            new FlowOS.Web.Billing.SubscriptionBillingView(
-                FlowOS.Web.Billing.SubscriptionViewState.Free, null, null, null, null, null, CancelRequested: false, GrantsPro: false)));
-        Services.AddScoped(_ => billing);
-
+        _quotaClient.Answer = new OnlineWeekQuota(1, true, new DateOnly(2099, 1, 5));
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
         var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".op-static-value")));
+        Assert.Empty(cut.FindAll(".seg-locked"));
+        Assert.Empty(cut.FindAll(".wzq-btn")); // an offline class is not limited, so nothing is asked of the eye
 
-        var locked = cut.Find(".seg-locked");
-        Assert.True(locked.HasAttribute("disabled"));
-        Assert.Contains("Pro", locked.TextContent);
-        // #7208 — the hint names whose plan is needed: here the practitioner's own.
-        Assert.Contains("Your own Pro plan is required.", cut.Find(".cve-pro-hint").TextContent);
+        SetTitle(cut, "Практика онлайн");
+        ChooseFormat(cut, 1);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wzq-btn")));
+        cut.Find("[name=event-meeting-link]").Change("https://meet.example.com/room");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.True(_scheduleClient.CreateVenuelessCalled));
+        // The limit is the person's own: a venue-less class has no studio.
+        Assert.All(_quotaClient.Asked, asked => Assert.Equal((null, _actorId), (asked.Tenant, asked.Actor!.Value.Value)));
+    }
+
+    // D17-Q4 — a taken week turns the save key into «Активувати Pro», which leads to the practitioner's own plans.
+    [Fact]
+    public async Task WithoutPro_ATakenWeek_TurnsTheSaveKeyIntoActivatePro()
+    {
+        _quotaClient.Answer = new OnlineWeekQuota(1, false, new DateOnly(2099, 1, 5), 1);
+        var cut = RenderPage();
+        var panel = cut.FindComponent<FlowCreatePanel>();
+        var save = panel.Instance.SaveLabel;
+
+        ChooseFormat(cut, 1);
+
+        cut.WaitForAssertion(() => Assert.NotEqual(save, panel.Instance.SaveLabel));
+        Assert.Contains("Pro", panel.Instance.SaveLabel);
+        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
+        Assert.EndsWith("/practitioner/settings/billing/plans", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.False(_scheduleClient.CreateVenuelessCalled);
+
+        ChooseFormat(cut, 0);
+        cut.WaitForAssertion(() => Assert.Equal(save, panel.Instance.SaveLabel));
     }
 
     // #7208 — Save reports EVERY missing required field at once, not one per attempt; the key stays live (#3650).

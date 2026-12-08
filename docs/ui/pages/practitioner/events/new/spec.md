@@ -115,8 +115,8 @@ only reached the `ScheduleCreated` event's display string and was never stored).
 ## Online format — «Формат: Офлайн | Онлайн» (#6978, DEC-163)
 
 The venue-less sibling of `/admin/schedule/new` → *Online format*: a class whose venue is a link. The handler and the aggregate already
-accept it without a tenant (`CreateScheduleSlotCommand` with `TenantId: null` and `Format: Online` — the Pro gate asks the **practitioner's own**
-Pro, `IProEntitlementQuery.IsProAsync(PlatformActorId)`, never a studio's); this page was the only missing caller.
+accept it without a tenant (`CreateScheduleSlotCommand` with `TenantId: null` and `Format: Online` — the weekly online limit is read for the **practitioner's own**
+plan, never a studio's); this page was the only missing caller.
 
 - **Control.** A two-segment `FlowSegmented` (`Filled`), label «Формат», segments «Офлайн | Онлайн», «Офлайн» selected, directly under
   «Заняття | Індивідуальне» and above Дисципліна's address-bearing block it re-answers. Only for a **create**, for a class **and** for an
@@ -127,8 +127,10 @@ Pro, `IProEntitlementQuery.IsProAsync(PlatformActorId)`, never a studio's); this
   form, so flipping back to «Офлайн» shows it again. The link is validated by `MeetingLink` (https, public DNS host — INV-SCH-008/009); the form only checks it
   is present, and a refusal comes back as the localised `schedule.meeting_link_*` message in the status line.
 - **Capacity** stays the typed Місткість line — a venue-less class never had a hall ceiling.
-- **Pro gate.** A refusal (`platform.pro_required`) shows its localised sentence plus a «Перейти на Pro» link to `/practitioner/settings/billing/plans` (#11976) in the status line. It never
-  disables the dock key.
+- **Weekly limit (#12409, DEC-222, D17-Q1…Q4).** Online is open to every practitioner; the segment is never locked. Without Pro the person's own limit is one online class
+  a week, counted by the server. While «Онлайн» is chosen the indicator «Ліміт» (`EventWizardQuotaIndicator`, board `EventWhereQuota`) stands right of the caption «Формат»;
+  when the week of the chosen date is taken the dock key reads «Активувати Pro» and leads to `/practitioner/settings/billing/plans` (#11976) instead of saving. A Pro owner sees
+  neither. A refusal from the handler shows its localised sentence plus the same «Перейти на Pro» link in the status line.
 - **Clone.** A clone starts «Офлайн» and does not carry the source's format or link: the owner's edit DTO deliberately does not carry the room link (a secret of the
   slot's owner, DEC-163 rule 6), so a copied online class is re-answered by choosing «Онлайн» again. A known limit, not a decision.
 - **Pre-fill (DEC-165).** On a create (not a clone) the page reads the teacher's default format and room link once (`IClassDefaultsClient.GetForTeacherAsync`,
@@ -255,4 +257,4 @@ Second slice of #6763. The form gains one choice, **Тип події** — «З
 
 ## #7170 — group order and Pro lock
 
-Same order as `/admin/schedule/new` (canon `component-canon.md` §4a-event): Організатор → Тип, Дисципліна → timing → Формат, then Посилання / Адреса → Місткість, Ціна → Опис, **with no group captions since #7208**. The online segment is locked with the «Pro» badge when the practitioner has no Pro, and the line under it says «Потрібен ваш особистий Pro». The time set survives a date change (see `EventTimingFields`).
+Same order as `/admin/schedule/new` (canon `component-canon.md` §4a-event): Організатор → Тип, Дисципліна → timing → Формат, then Посилання / Адреса → Місткість, Ціна → Опис, **with no group captions since #7208**. The «Pro» lock on the online segment was removed by #12409 (see *Online format* → *Weekly limit*). The time set survives a date change (see `EventTimingFields`).

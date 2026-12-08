@@ -8393,9 +8393,6 @@
   <data name="CreateSlot.ProFormatHintOrganiser" xml:space="preserve">
     <value>Pro for “{0}” is required.</value>
   </data>
-  <data name="CreateSlot.ProFormatHintOwn" xml:space="preserve">
-    <value>Your own Pro plan is required.</value>
-  </data>
   <data name="CreateSlot.AddHallCta" xml:space="preserve">
     <value>Add a space</value>
   </data>
