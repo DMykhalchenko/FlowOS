@@ -188,21 +188,25 @@ public sealed class ProcessMonobankCallbackHandler
                 return; // gone by the time we retried — nothing left to apply the transition to.
             }
 
+            var recorded = true;
             if (MonobankCallbackApplier.ApplyPaymentStatus(reloaded, command.Status, command.FailureCode, command.RawBody, hasPaymentStatus, now, _logger, command.InvoiceId) is MonobankStatusOutcome.AcceptedByHand && command.Status is "success")
-                await PaidTwice.RecordAsync(_repository, reloaded, command.RawBody, now, _logger, cancellationToken).ConfigureAwait(false);
+                recorded = await PaidTwice.RecordAsync(_repository, reloaded, command.RawBody, now, _logger, cancellationToken).ConfigureAwait(false);
 
-            if (!await _repository.TrySaveConcurrentlyAsync(reloaded, cancellationToken).ConfigureAwait(false))
-                // Bounded to one retry. A third writer squeezing into this exact window is left to
-                // monobank's own delivery-retry policy (up to three attempts) or the reconcile sweep
-                // (#5053) rather than retried again here — a 500 here risks ADR-0009's IP-ban caveat, so
-                // this returns normally (200) either way.
+            // Bounded to one retry: a 500 here risks ADR-0009's IP-ban caveat, so the callback is answered 200 and held for the replay.
+            var saved = await _repository.TrySaveConcurrentlyAsync(reloaded, cancellationToken).ConfigureAwait(false);
+            if (!saved)
                 _logger.LogWarning(
-                    "Monobank callback for invoice {InvoiceId} (status {Status}, payment {PaymentId}, tenant {TenantId}) lost the concurrency race twice; left for monobank's own retry delivery or the reconcile sweep.",
+                    "Monobank callback for invoice {InvoiceId} (status {Status}, payment {PaymentId}, tenant {TenantId}) lost the concurrency race twice; not applied.",
                     command.InvoiceId, command.Status, payment.Id, payment.TenantId.Value);
+
+            // #12385 — monobank does not redeliver what it was answered 200 for, and the status sweep asks only about Pending rows.
+            if (!saved || !recorded)
+                await QueueForReplayAsync(payment, order.Payee, command, cancellationToken).ConfigureAwait(false);
         }
-        else if (outcome is MonobankStatusOutcome.AcceptedByHand && command.Status is "success")
+        else if (outcome is MonobankStatusOutcome.AcceptedByHand && command.Status is "success"
+            && !await PaidTwice.RecordAsync(_repository, payment, command.RawBody, now, _logger, cancellationToken).ConfigureAwait(false))
         {
-            await PaidTwice.RecordAsync(_repository, payment, command.RawBody, now, _logger, cancellationToken).ConfigureAwait(false);
+            await QueueForReplayAsync(payment, order.Payee, command, cancellationToken).ConfigureAwait(false);
         }
     }
 

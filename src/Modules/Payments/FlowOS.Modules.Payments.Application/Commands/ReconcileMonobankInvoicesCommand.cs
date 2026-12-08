@@ -544,7 +544,7 @@ public sealed class ReconcileMonobankInvoicesHandler
             queued.MarkExpired(now);
             await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             _logger.LogWarning(
-                "Queued Monobank callback {QueuedId} for invoice {InvoiceId} (payment {PaymentId}, tenant {TenantId}, received {ReceivedAt}) expired without its payee's credential ever resolving; dropped.",
+                "Queued Monobank callback {QueuedId} for invoice {InvoiceId} (payment {PaymentId}, tenant {TenantId}, received {ReceivedAt}) was never applied within its age bound; dropped.",
                 queued.Id, queued.MonobankInvoiceId.Value, queued.PaymentId, queued.TenantId.Value, queued.ReceivedAt);
             return 0;
         }
@@ -703,7 +703,7 @@ public sealed class ReconcileMonobankInvoicesHandler
         queued.MarkReplayed(now);
         await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         _logger.LogInformation(
-            "Queued Monobank callback for invoice {InvoiceId} replayed successfully after its payee's credential resolved again.",
+            "Queued Monobank callback for invoice {InvoiceId} replayed successfully.",
             queued.MonobankInvoiceId.Value);
         return 1;
     }
