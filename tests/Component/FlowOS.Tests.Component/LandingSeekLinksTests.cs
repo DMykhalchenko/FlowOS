@@ -48,12 +48,21 @@ public sealed class LandingSeekLinksTests : FlowOSTestContext
     [Fact]
     public void TheHallFlag_LinksTheSpaceToTheHallRequests_AndAddsTheTeachersSentenceWithoutALink()
     {
-        var cut = RenderWith(ReleaseFlags.LeasingSeekHall);
+        var cut = RenderWith(ReleaseFlags.LeasingSeekHall, ReleaseFlags.LeasingFindHall);
 
         Assert.Equal(["/шукають-зал"], Links(cut, "space"));
         Assert.Empty(Links(cut, "teacher"));
         Assert.Contains(Seek("Home.Seek.SpaceHall"), cut.FindAll("#lp-role-space .lrs-block")[1].TextContent);
         Assert.Contains(Seek("Home.Seek.TeacherHall"), cut.FindAll("#lp-role-teacher .lrs-block")[3].TextContent);
+    }
+
+    [Fact]
+    public void WithoutTheHallSearch_TheTeacherIsNotInvitedToLeaveAHallRequest()
+    {
+        var cut = RenderWith(ReleaseFlags.LeasingSeekHall);
+
+        Assert.DoesNotContain(Seek("Home.Seek.TeacherHall"), cut.Find("#lp-role-teacher").TextContent);
+        Assert.Equal(["/шукають-зал"], Links(cut, "space"));
     }
 
     [Fact]
