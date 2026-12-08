@@ -10390,4 +10390,10 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="HallDemand.Rent.Key" xml:space="preserve">
     <value>Rent out a hall on FlowOS</value>
   </data>
+  <data name="Seek.NoTime.Question" xml:space="preserve">
+    <value>No time that suits you?</value>
+  </data>
+  <data name="Seek.NoTime.Write" xml:space="preserve">
+    <value>Write when it would ›</value>
+  </data>
 </root>

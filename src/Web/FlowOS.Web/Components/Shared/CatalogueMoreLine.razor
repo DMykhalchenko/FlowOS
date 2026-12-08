@@ -1,8 +1,23 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* D52-C13 (#9976, layer 4d; boards SpaceSched, DeskSpacePublic, SpaceClasses, DeskSpaceClasses, DeskPublic): «Ще йога у Києві ›» under a schedule — the group with the most classes of the space (or the teacher), in its city,
    leading to that catalogue page. Drawn only when that page exists; with the catalogue not built, or the space with no class on it, nothing is drawn at all. *@
+@using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.Web.ClassCatalogue
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Relationships
 @inject IClassCatalogueLinks Links
+@inject IReleaseFlagGate ReleaseGate
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* D52-X63y (2) (#12375; boards SpaceSchedSeek, PublicProfileSchedSeek): above the catalogue line, the way to say when one would come — the
+   «Шукаю» form of this space or teacher. Only while «Шукаю» (kind 1) is on; the hosts are the pages whose form the same slug opens. *@
+@if (_seekPath is not null)
+{
+    <a class="cml-seek" href="@_seekPath">
+        <span class="cml-seek__q">@Localizer["Seek.NoTime.Question"]</span>
+        <span class="cml-seek__go">@Localizer["Seek.NoTime.Write"]</span>
+    </a>
+}
 
 @if (_link is not null)
 {
@@ -22,9 +37,13 @@
 
     private ClassCatalogueLink? _link;
     private ClassCatalogueLink? _guide;
+    private string? _seekPath;
 
     protected override async Task OnParametersSetAsync()
     {
+        _seekPath = !ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeek) ? null
+            : SpaceSlug is not null ? SeekRoutes.SpacePath(SpaceSlug)
+            : TeacherSlug is not null ? SeekRoutes.TeacherPath(TeacherSlug) : null;
         _link = SpaceSlug is not null
             ? await Links.ForSpaceAsync(SpaceSlug, CancellationToken.None)
             : TeacherSlug is not null ? await Links.ForTeacherAsync(TeacherSlug, CancellationToken.None) : null;
