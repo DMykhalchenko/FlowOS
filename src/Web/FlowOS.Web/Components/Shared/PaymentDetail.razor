@@ -181,6 +181,18 @@
                 <span class="pd-row-tx">@AdminLocalizer["Payments.UnconfirmedRefund.Attempt"]</span>
                 <span class="pd-row-rt">@UnconfirmedRefundText.AttemptMade(AdminLocalizer, StudioTime, made.CreatedAt)</span>
             </div>
+            @* Board DeskRefundUnconfirmedTerminalAmount (#12415): what was asked beside what the bank says it returned. *@
+            @if (made.ReportedRefundKopecks is { } reported)
+            {
+                <div class="pd-row">
+                    <span class="pd-row-tx">@AdminLocalizer["Payments.UnconfirmedRefund.Asked"]</span>
+                    <span class="pd-row-rt">@AdminMoneyDisplay.Format(made.AmountKopecks)</span>
+                </div>
+                <div class="pd-row">
+                    <span class="pd-row-tx">@AdminLocalizer["Payments.UnconfirmedRefund.Reported"]</span>
+                    <span class="pd-row-rt pd-row-strong" data-testid="unconfirmed-refund-reported">@AdminMoneyDisplay.Format(reported)</span>
+                </div>
+            }
         }
     </div>
 
@@ -188,7 +200,7 @@
     @if (_unconfirmed is { } attempt)
     {
         <div class="pd-unconfirmed-wide">
-            <UnconfirmedRefundNote Provider="@(attempt.Provider ?? Payment.Payment.Provider)" />
+            <UnconfirmedRefundNote Provider="@(attempt.Provider ?? Payment.Payment.Provider)" Attempt="attempt" />
         </div>
         <div class="pd-unconfirmed-phone">
             <UnconfirmedRefundBody Payment="Payment.Payment" Attempt="attempt" TitleId="pd-unconfirmed-title" />

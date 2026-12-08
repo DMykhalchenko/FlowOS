@@ -818,6 +818,18 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.Equal(2, dock.Current!.Keys!.Count(k => k.IconName == "check"));
     }
 
+    // #12415 (board DeskRefundUnconfirmedTerminalAmount) — the panel's own rows name both sums.
+    [Fact]
+    public void UnconfirmedRefundOfAnotherSum_ShowsWhatWasAsked_AndWhatTheBankReturned()
+    {
+        var cut = RenderDetail(
+            new FakePaymentClient(unconfirmedAttempt: UnconfirmedAttempt("MonobankTerminal") with { ReportedRefundKopecks = 100, LeftAfterReportedKopecks = 50 }),
+            item: With(RefundOwedItem(), p => p with { Provider = "MonobankTerminal" }));
+
+        Assert.Contains(AdminText.Get("Payments.UnconfirmedRefund.Asked"), RowLabels(cut));
+        Assert.Equal(FlowOS.Web.Payments.AdminMoneyDisplay.Format(100), RowValue(cut, "Payments.UnconfirmedRefund.Reported"));
+    }
+
     [Fact]
     public void ARefundOwedWithNoUnconfirmedAttempt_DrawsNeitherBodyOfIt()
     {

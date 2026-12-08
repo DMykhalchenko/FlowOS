@@ -110,6 +110,30 @@ public sealed class PaymentTransitionGuardTests
     public void MarkRefundConfirmedAfterClosure_OnARefundThatAlreadySettled_IsRefused() =>
         AssertInvalidTransition(() => SettledRefund().MarkRefundConfirmedAfterClosure(Now));
 
+    // #12415 — the bank's figure is kept beside the asked one and moves nothing.
+    [Fact]
+    public void RecordReportedRefundAmount_KeepsTheFigure_AndLeavesTheAttemptAsItWas()
+    {
+        var refund = RefundAttempt();
+        var asked = refund.AmountKopecks;
+        refund.ClearDomainEvents();
+
+        refund.RecordReportedRefundAmount(asked - 1);
+
+        Assert.Equal(asked - 1, refund.ReportedRefundKopecks);
+        Assert.Equal(asked, refund.AmountKopecks);
+        Assert.Equal(PaymentStatus.Pending, refund.Status);
+        Assert.Empty(refund.DomainEvents);
+    }
+
+    [Fact]
+    public void RecordReportedRefundAmount_IsRefused_ForASettledRefund_AChargeRow_AndAnEmptyFigure()
+    {
+        AssertInvalidTransition(() => SettledRefund().RecordReportedRefundAmount(100));
+        Assert.Equal("payment.refund_confirm_requires_refund_kind", Assert.Throws<InvalidOperationException>(() => Pending().RecordReportedRefundAmount(100)).Message);
+        Assert.Equal("payment.amount_invalid", Assert.Throws<InvalidOperationException>(() => RefundAttempt().RecordReportedRefundAmount(0)).Message);
+    }
+
     // #10937 layer 7 — a refund the provider cannot confirm is flagged for the host; the attempt stays Pending and keeps the order's refund slot.
     [Fact]
     public void MarkRefundUnconfirmed_FlagsAPendingRefundOnce_AndKeepsItsStatusAndFirstTime()
