@@ -1658,6 +1658,45 @@ public sealed class PaymentApplicationTests
         Assert.Null(attempt.RefundUnconfirmedAt);
     }
 
+    // #12415 — a status read that throws every time is no answer either: past the limit the host is asked, before it the row is only retried.
+    [Fact]
+    public async Task ATerminalRefundWhoseStatusReadAlwaysThrows_IsFlaggedOnceTheLimitHasPassed()
+    {
+        var (payments, _, _, attempt) = await AnUnopenedT2PRefundAsync("order-refund-throws");
+        var bank = Substitute.For<IMonobankTerminalApiClient>();
+        bank.GetPaymentStatusAsync(default!, default!, default)
+            .ReturnsForAnyArgs<Task<MonobankTerminalStatusAnswer?>>(_ => throw new HttpRequestException("down"));
+        var sweep = SweepAnswering(payments, bank);
+
+        await sweep.HandleAsync(FlaggingSweepAt(attempt.CreatedAt.AddHours(23)), CancellationToken.None);
+        Assert.Null(attempt.RefundUnconfirmedAt);
+
+        var now = attempt.CreatedAt.AddHours(25);
+        await sweep.HandleAsync(FlaggingSweepAt(now), CancellationToken.None);
+
+        Assert.Equal(now, attempt.RefundUnconfirmedAt);
+        Assert.Equal(PaymentStatus.Pending, attempt.Status);
+    }
+
+    // A worker being stopped is not the bank failing to answer.
+    [Fact]
+    public async Task ATerminalSweepBeingStopped_FlagsNothing()
+    {
+        var (payments, _, _, attempt) = await AnUnopenedT2PRefundAsync("order-refund-stopping");
+        using var stopping = new CancellationTokenSource();
+        var bank = Substitute.For<IMonobankTerminalApiClient>();
+        bank.GetPaymentStatusAsync(default!, default!, default)
+            .ReturnsForAnyArgs<Task<MonobankTerminalStatusAnswer?>>(_ =>
+            {
+                stopping.Cancel();
+                throw new OperationCanceledException(stopping.Token);
+            });
+
+        await Record.ExceptionAsync(() => SweepAnswering(payments, bank).HandleAsync(FlaggingSweepAt(attempt.CreatedAt.AddHours(25)), stopping.Token));
+
+        Assert.Null(attempt.RefundUnconfirmedAt);
+    }
+
     private static async Task<(IPaymentRepository Payments, IPaymentProviderConnectionRepository Connections, PaymentId OriginalId, Payment Attempt)> AnUnopenedT2PRefundAsync(string orderId)
     {
         var payments = new FakePaymentRepository();

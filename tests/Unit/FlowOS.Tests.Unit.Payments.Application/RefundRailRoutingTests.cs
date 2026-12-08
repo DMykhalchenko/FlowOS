@@ -150,6 +150,35 @@ public sealed class RefundRailRoutingTests
         Assert.Equal(PaymentStatus.Pending, attempt.Status);
     }
 
+    // #12415 — every way the sweep fails to ask ends the same: past the limit the attempt is the host's.
+    [Theory]
+    [InlineData("read-throws")]
+    [InlineData("no-order")]
+    [InlineData("no-rail")]
+    public async Task AnAttemptTheSweepCannotAskAbout_IsFlagged_OnlyOnceTheConfiguredTimeHasPassed(string why)
+    {
+        var env = await EnvAsync(why == "no-rail" ? PaymentProvider.MonobankTerminal : PaymentProvider.LiqPay);
+        var attempt = Payment.CreateRefundAttempt(Tenant, env.Original.OrderId, env.Original, 10000,
+            $"{env.Original.ProviderOrderRef}:refund:{Guid.NewGuid():N}", "host_settled", Now);
+        await env.Payments.AddAsync(attempt, CancellationToken.None);
+        env.Stuck.Add(attempt);
+        if (why == "read-throws")
+            env.LiqPay.CheckStatusAsync(Arg.Any<RefundReference>(), Arg.Any<CancellationToken>())
+                .Returns<Task<RefundResult>>(_ => throw new InvalidOperationException("payment.provider_not_connected"));
+        if (why == "no-order")
+            env.Orders.FindAsync(env.Order.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns((Order?)null);
+
+        await env.Reconciler.HandleAsync(
+            new ReconcileStuckRefundsCommand(Now.AddHours(23), TimeSpan.FromMinutes(30), UnconfirmedAfter: TimeSpan.FromHours(24)), CancellationToken.None);
+        Assert.Null(attempt.RefundUnconfirmedAt);
+
+        await env.Reconciler.HandleAsync(
+            new ReconcileStuckRefundsCommand(Now.AddHours(25), TimeSpan.FromMinutes(30), UnconfirmedAfter: TimeSpan.FromHours(24)), CancellationToken.None);
+
+        Assert.Equal(Now.AddHours(25), attempt.RefundUnconfirmedAt);
+        Assert.Equal(PaymentStatus.Pending, attempt.Status);
+    }
+
     [Fact]
     public async Task AnAttemptTheProviderCannotConfirm_IsNeverFlagged_WhenNoTimeIsConfigured()
     {
