@@ -9368,6 +9368,30 @@
   <data name="Demand.PanelNoteInterest" xml:space="preserve">
     <value>Хто саме цікавиться, ви не бачите. Майстер підставить дисципліну, а ви зможете змінити будь-що.</value>
   </data>
+  <data name="Demand.PanelUnledKicker" xml:space="preserve">
+    <value>Інтерес до дисципліни · серед ваших учнів</value>
+  </data>
+  <data name="Demand.PanelUnledLead.Few" xml:space="preserve">
+    <value>{0} учні вказали в профілі, а в просторі її ніхто не веде</value>
+  </data>
+  <data name="Demand.PanelUnledLead.Many" xml:space="preserve">
+    <value>{0} учнів вказали в профілі, а в просторі її ніхто не веде</value>
+  </data>
+  <data name="Demand.FactWhoLeads" xml:space="preserve">
+    <value>Хто веде</value>
+  </data>
+  <data name="Demand.FactNobody" xml:space="preserve">
+    <value>ніхто в просторі</value>
+  </data>
+  <data name="Demand.FactNobodyNote" xml:space="preserve">
+    <value>серед ведучих і інструкторів</value>
+  </data>
+  <data name="Demand.FactDirection" xml:space="preserve">
+    <value>Напрям</value>
+  </data>
+  <data name="Demand.PanelNoteUnled" xml:space="preserve">
+    <value>Запит побачать викладачі цього напряму у вашому місті й на публічній сторінці. Напрям уже заповнено.</value>
+  </data>
   <data name="Payments.Mark.Card" xml:space="preserve">
     <value>картка</value>
   </data>

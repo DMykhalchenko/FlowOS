@@ -9368,6 +9368,30 @@
   <data name="Demand.PanelNoteInterest" xml:space="preserve">
     <value>You do not see who is interested. The wizard fills in the discipline and you can change it.</value>
   </data>
+  <data name="Demand.PanelUnledKicker" xml:space="preserve">
+    <value>Interest in a discipline · among your students</value>
+  </data>
+  <data name="Demand.PanelUnledLead.Few" xml:space="preserve">
+    <value>{0} students named it in their profiles, and nobody in the space leads it</value>
+  </data>
+  <data name="Demand.PanelUnledLead.Many" xml:space="preserve">
+    <value>{0} students named it in their profiles, and nobody in the space leads it</value>
+  </data>
+  <data name="Demand.FactWhoLeads" xml:space="preserve">
+    <value>Who leads</value>
+  </data>
+  <data name="Demand.FactNobody" xml:space="preserve">
+    <value>nobody in the space</value>
+  </data>
+  <data name="Demand.FactNobodyNote" xml:space="preserve">
+    <value>among leaders and instructors</value>
+  </data>
+  <data name="Demand.FactDirection" xml:space="preserve">
+    <value>Discipline</value>
+  </data>
+  <data name="Demand.PanelNoteUnled" xml:space="preserve">
+    <value>Teachers of this discipline in your city will see the request, and it is on the public page. The discipline is already filled in.</value>
+  </data>
   <data name="Payments.Mark.Card" xml:space="preserve">
     <value>card</value>
   </data>
