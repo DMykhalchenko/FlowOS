@@ -21,13 +21,13 @@ The June claim — «all endpoints use `RequireAuthorization()`», admin endpoin
 **Open — found, not fixed here.**
 1. **Caller-supplied tenant in the Web clients.** `BookingAdminClient.CreateBookingAsync` and `CrmAdminClient.SearchClientsAsync` take a tenant from the caller and check no caller; the only gate is a hidden control (#9904, reported 2026-11-09 from staging).
 2. **`POST /memberships` does not check that `clientId` belongs to the tenant** — a Host can attach a membership to another studio's client id. An integrity weakness, not a data read (`GET /memberships` filters by tenant and client).
-3. **`POST /payments/checkout` passes `ClientId` through unchecked**; the order lookup itself is tenant-scoped.
+3. **Closed (#12391):** `POST /payments/checkout` and `POST /payments/mono/checkout` were removed; nothing in the product called them.
 4. **The 18 `id-addressed` handlers** take an id whose tenant is read from the loaded aggregate, not from the request: `GetConductedClassCountsQuery`, `GetOccurrenceSlotsQuery`, `GetPendingReflectionsForSubjectQuery`, `CancelBookingsForCancelledSlot`, `CancelOwnVenuelessBooking`, `CloseWaitlistForCancelledSlot`, `ExchangeBookingReturnKey`, `GetBookingsForSlotsQuery`, `GetWaitlistForSlotsQuery`, `IssueBookingReturnKey`, `MarkBookingOnlineJoined`, `GetEnrollmentsForSubjectsQuery`, `GetNewSpaceRentableHallQuota`, `CountActorFollowers`, `PreviewTeacherStudentInvitation`, `ScrubLapsedTeacherStudentInvitations`, `ConfirmScheduleImport`, `UpdateScheduleSlotSeries`. Each is to be read for who may call it; the allowlist shrinks as they are.
 
 **By design, recorded.** `POST /payments/callback` takes `tenantId` from the query and is protected by the provider signature checked in the handler; `POST /payments/mono-terminal/callback/{tenantId}/{paymentId}` carries no signature and confirms only through the bank's own status read (INV-PAY-023). Conversations have no HTTP surface: the reader is a `PlatformActorId` and a named space is verified with `ISpaceAuthority` on every call (`ConversationsClientTests`).
 
 **Payments.** What `GET /payments` lists and a payment lookup finds is covered at repository level on Postgres by `PaymentTenantIsolationTests` (`GetByTenantAsync`, `CountByTenantAsync`, `FindAsync` from another tenant; layer 6/6). The HTTP route itself as another tenant's Host is not exercised: the tenant comes from the claim in the same way as in the routes that are.
-**Remaining:** the four open items above; role-based access is re-audited per endpoint as modules are added — the guard now fails the build for a handler that gains no scope.
+**Remaining:** the open items above; role-based access is re-audited per endpoint as modules are added — the guard now fails the build for a handler that gains no scope.
 
 ## A02 — Cryptographic Failures
 **Status: Addressed (M4)**  

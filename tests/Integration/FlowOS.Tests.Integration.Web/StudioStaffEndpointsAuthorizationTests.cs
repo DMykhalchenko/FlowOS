@@ -3,6 +3,8 @@ using System.Net;
 using System.Net.Http.Json;
 using FlowOS.Modules.Platform.Domain.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -35,14 +37,28 @@ public sealed class StudioStaffEndpointsAuthorizationTests(MembershipsAuthWebFac
         { "POST", $"/clients/{SomeId}/inactivate" },
         { "POST", $"/clients/{SomeId}/reactivate" },
         { "GET", "/payments" },
-        { "POST", "/payments/checkout" },
-        { "POST", "/payments/mono/checkout" },
         { "POST", "/schedule" },
         { "POST", $"/schedule/{SomeId}/open" },
         { "DELETE", $"/schedule/{SomeId}" },
         { "GET", "/api/admin/telegram/status" },
         { "POST", "/api/admin/telegram/connect" },
     };
+
+    // #12391 — the two staff checkout doors signed with whatever payee an existing order carried and sent the provider's callback to a URL from
+    // the request body. Nothing in the product called them: the payment link builds its own checkout and its own URLs on the server.
+    [Fact]
+    public void NoHttpDoorOpensACheckoutFromTheRequestBody()
+    {
+        var posts = _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .Where(e => e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Contains("POST") is true)
+            .Select(e => "/" + e.RoutePattern.RawText!.Trim('/'))
+            .ToList();
+
+        Assert.Contains("/payments/mono/callback", posts);
+        Assert.DoesNotContain("/payments/checkout", posts);
+        Assert.DoesNotContain("/payments/mono/checkout", posts);
+    }
 
     [Theory]
     [MemberData(nameof(StaffRoutes))]

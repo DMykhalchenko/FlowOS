@@ -64,8 +64,8 @@ public sealed class PaymentAdminClient : IPaymentAdminClient
         var handler = scope.ServiceProvider.GetRequiredService<GenerateOnlineCheckoutHandler>();
         return await handler.HandleAsync(
             new GenerateOnlineCheckoutCommand(
-                // #4544 — as in PaymentEndpoints: the studio is the payee of a charge it opens itself,
-                // and an existing order's own payee still wins inside the handler.
+                // #4544 — the studio is the payee of a charge it opens itself, and an existing order's own
+                // payee still wins inside the handler.
                 tenantId, ConnectionOwner.Studio(tenantId), PaymentClientId.ForCrmClient(clientId), orderId,
                 amountKopecks, description, liqPayCallbackUrl, monobankWebHookUrl, returnUrl,
                 // #5389 — the host already picked this client via FlowClientPicker before submitting.
