@@ -274,7 +274,9 @@ public sealed class InitiateSubscriptionChargeHandlerTests
 
     private sealed class FakeMethodRepository(BillingPaymentMethod? method) : IBillingPaymentMethodRepository
     {
-        public Task<IReadOnlyList<BillingPaymentMethod>> GetBySubjectAsync(SubscriptionSubject subject, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<BillingPaymentMethod>> GetOfPersonAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId person, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<bool> IsAccountDeletedAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId person, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task AddAsync(BillingPaymentMethod method, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task<BillingPaymentMethod?> FindByIdAsync(BillingPaymentMethodId id, CancellationToken cancellationToken)

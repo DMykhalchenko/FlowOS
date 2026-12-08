@@ -288,6 +288,8 @@
 
     private TenantId? _tenantId;
     private PlatformActorId? _actorId;
+    // DEC-429 — who is buying for the space: the card the purchase saves is theirs.
+    private PlatformActorId? _buyer;
     private bool _forbidden;
     private PageState _state = PageState.Loading;
     // #5364 — the entitlement, not the row's existence. Defaults to FALSE so a failed read shows the purchase
@@ -539,7 +541,10 @@
         {
             var resultUrl = Navigation.ToAbsoluteUri(Route).ToString();
             var result = _tenantId is { } tenant
-                ? await SubscriptionClient.StartPurchaseForTenantAsync(tenant, period, resultUrl, _terms, CancellationToken.None)
+                ? _buyer is { } buyer
+                    ? await SubscriptionClient.StartPurchaseForTenantAsync(tenant, buyer, period, resultUrl, _terms, CancellationToken.None)
+                    // An unnamed person is not the owner (the same answer the client's own gate gives).
+                    : SubscriptionPurchaseResult.Fail(FlowOS.Modules.Platform.Application.Access.SpaceAccessErrors.OwnerOnly)
                 : await SubscriptionClient.StartPurchaseForPractitionerAsync(_actorId!.Value, period, resultUrl, _terms, CancellationToken.None);
             if (result.Success)
             {
@@ -595,12 +600,15 @@
     {
         if (AuthenticationStateTask is null) return;
         var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        PlatformActorId? actor = value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
         if (ForPractitioner)
         {
-            var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
-            _actorId = value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+            _actorId = actor;
             return;
         }
+
+        _buyer = actor;
 
         _tenantId = TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
     }

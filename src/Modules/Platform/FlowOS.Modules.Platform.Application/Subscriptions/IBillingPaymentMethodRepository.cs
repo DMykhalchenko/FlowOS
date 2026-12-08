@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 
 namespace FlowOS.Modules.Platform.Application.Subscriptions;
@@ -14,6 +15,9 @@ public interface IBillingPaymentMethodRepository
     // Loads the card-on-file a due subscription points at (#3180f) so the scheduler can charge its token.
     Task<BillingPaymentMethod?> FindByIdAsync(BillingPaymentMethodId id, CancellationToken cancellationToken);
 
-    // #12068 — every card-on-file saved for one subject, revoked ones included, for the erasure of an account; tracked, committed by the caller.
-    Task<IReadOnlyList<BillingPaymentMethod>> GetBySubjectAsync(SubscriptionSubject subject, CancellationToken cancellationToken);
+    // #12068 / DEC-429 — every card-on-file a person saved, whatever its subject, plus the cards of their own subscription, revoked ones included.
+    // Accounts merged into this one count as this person. For the erasure of an account; tracked, committed by the caller.
+    Task<IReadOnlyList<BillingPaymentMethod>> GetOfPersonAsync(PlatformActorId person, CancellationToken cancellationToken);
+
+    Task<bool> IsAccountDeletedAsync(PlatformActorId person, CancellationToken cancellationToken);
 }

@@ -1157,6 +1157,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("saved_at");
 
+                    b.Property<Guid?>("SavedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("saved_by");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
@@ -1200,6 +1204,9 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         });
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SavedBy")
+                        .HasDatabaseName("ix_billing_payment_methods_saved_by");
 
                     b.HasIndex("TokenHash")
                         .HasDatabaseName("ix_billing_payment_methods_token_hash");
@@ -2117,6 +2124,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                             b1.Property<DateTimeOffset>("AcceptedAt")
                                 .HasColumnType("timestamp with time zone")
                                 .HasColumnName("accepted_at");
+
+                            b1.Property<Guid?>("AcceptedBy")
+                                .HasColumnType("uuid")
+                                .HasColumnName("accepted_by");
 
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("uuid")

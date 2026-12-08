@@ -871,7 +871,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         }
 
         public Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
-            TenantId tenant, BillingPeriod period, string? resultUrl,
+            TenantId tenant, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId buyer, BillingPeriod period, string? resultUrl,
             IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken)
             => Task.FromResult(SubscriptionPurchaseResult.Fail("not_used_by_this_test"));
 
