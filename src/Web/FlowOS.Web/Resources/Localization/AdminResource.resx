@@ -12116,4 +12116,10 @@
   <data name="TeachDemand.LoadFailed" xml:space="preserve">
     <value>Could not load the demand.</value>
   </data>
+  <data name="HallSeek.Host.LeadsHere" xml:space="preserve">
+    <value>already teaches here</value>
+  </data>
+  <data name="HallSeek.Host.ClosedElsewhere" xml:space="preserve">
+    <value>{0} · {1} — request closed, another hall was chosen</value>
+  </data>
 </root>

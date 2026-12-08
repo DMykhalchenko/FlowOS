@@ -240,6 +240,41 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=hall-seek-declined]"));
     }
 
+    // D52-X63x (7), board HallsSeekClosed.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ATeacherWhoAlreadyLeadsHere_IsMarked_NotHidden(bool leads)
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LeasingSeekHall));
+        Services.AddSingleton<ISpaceHallSeekClient>(new FakeSpaceHallSeekClient(Seek() with { LeadsHere = leads }));
+
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[name='hall-seek-offer']")));
+        Assert.Equal(leads, cut.Find(".sh-seek-meta").TextContent.StartsWith("already teaches here · ", StringComparison.Ordinal));
+    }
+
+    // D52-X63t (4): the line stands on its own when no request is open, and the heading counts only open ones.
+    [Fact]
+    public void AClosedElsewhereRequest_IsOneQuietLine_EvenWithNoOpenRequest()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LeasingSeekHall));
+        Services.AddSingleton<ISpaceHallSeekClient>(new FakeSpaceHallSeekClient
+        {
+            Closed = [new SpaceHallSeekClosed("Iryna S.", HallSeekDays.Friday, new TimeOnly(18, 0))],
+        });
+
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=hall-seek-closed]")));
+        var line = cut.Find("[data-testid=hall-seek-closed]").TextContent;
+        Assert.StartsWith("Iryna S. · ", line, StringComparison.Ordinal);
+        Assert.EndsWith(" 18:00 — request closed, another hall was chosen", line, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".sh-seek .sh-reqs-count"));
+        Assert.Empty(cut.FindAll("[name='hall-seek-offer']"));
+    }
+
     [Fact]
     public void WhenTheFlagIsOff_NoTeacherRequestIsReadOrShown()
     {

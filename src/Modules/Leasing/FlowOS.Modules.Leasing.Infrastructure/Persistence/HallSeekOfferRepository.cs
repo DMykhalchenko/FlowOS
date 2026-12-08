@@ -48,6 +48,18 @@ public sealed class HallSeekOfferRepository : IHallSeekOfferRepository
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
 
+    // «Elsewhere»: the request is Booked and this host holds no booked offer of it. A request that was withdrawn or expired is not Booked and says nothing.
+    public async Task<IReadOnlyList<HallSeekOffer>> ListClosedElsewhereAsync(TenantId host, DateTimeOffset now, CancellationToken cancellationToken)
+        => await _db.HallSeekOffers
+            .AsNoTracking()
+            .Where(o => o.TenantId == host && o.Status == HallSeekOfferStatus.Closed
+                && _db.HallSeekRequests.Any(r => r.Id == o.RequestId && r.Status == HallSeekStatus.Booked && r.ExpiresAtUtc > now)
+                && !_db.HallSeekOffers.Any(b => b.TenantId == host && b.RequestId == o.RequestId && b.Status == HallSeekOfferStatus.Booked))
+            .OrderBy(o => o.OfferedAtUtc)
+            .ThenBy(o => o.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task<HallSeekOffer?> FindForTeacherAsync(PlatformActorId teacher, HallSeekOfferId id, CancellationToken cancellationToken)
         => _db.HallSeekOffers.FirstOrDefaultAsync(o => o.Id == id && o.TeacherActorId == teacher, cancellationToken);
 
