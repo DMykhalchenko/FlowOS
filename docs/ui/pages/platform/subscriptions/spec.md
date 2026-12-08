@@ -317,8 +317,9 @@ there is no second row to compete with. Contents, in order:
 
 ### Продовжити пробний період (Extend trial)
 
-Shown beside the status pill, **only** while `Status` is `Trialing` **and the trial has never been
-extended** — DEC-140 allows this exactly once, enforced in the domain, not only by hiding the key once used
+Shown beside the status pill, **only** while `Status` is `Trialing`, **the trial has never been
+extended** **and no charge is in flight** (#12405: the domain refuses with
+`platform.subscription.charge_already_in_flight`, so the first charge's failure can still end the trial) — DEC-140 allows this exactly once, enforced in the domain, not only by hiding the key once used
 (a second attempt must fail server-side too). «Extend» copy: «Пробний період буде продовжено на N днів (до
 14).» — a bounded numeric field, `inputmode="numeric"`, max 14, no default (an operator states how many days
 the request actually needs, not always the ceiling). Notify copy: «Ваш пробний період продовжено до

@@ -532,6 +532,9 @@ public sealed class Subscription : IHasDomainEvents
             throw new InvalidOperationException("platform.subscription.trial_already_extended");
         if (days is < 1 or > 14)
             throw new InvalidOperationException("platform.subscription.trial_extension_days_invalid");
+        // #12405 — a first charge in flight was armed on the trial having ended; moving that end would make its failure (ExpireTrial) throw for good.
+        if (ChargeInitiatedAt is not null)
+            throw new InvalidOperationException("platform.subscription.charge_already_in_flight");
 
         TrialEndsAt = TrialEndsAt!.Value.AddDays(days);
         TrialExtended = true;

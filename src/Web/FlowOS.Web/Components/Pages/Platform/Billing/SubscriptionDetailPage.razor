@@ -41,7 +41,7 @@
             @if (_isOperator && d0.State != SubscriptionViewState.Cancelled)
             {
                 <div class="sd-acts">
-                    @if (d0.State == SubscriptionViewState.Trialing && !d0.TrialExtended)
+                    @if (d0.State == SubscriptionViewState.Trialing && !d0.TrialExtended && !d0.ChargeInFlight)
                     {
                         <button type="button" class="sd-act" @onclick="@(() => OpenAction(ActionKind.ExtendTrial))">@Localizer["SubscriptionDetail.ExtendTrial"]</button>
                     }
