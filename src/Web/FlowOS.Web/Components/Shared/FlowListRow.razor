@@ -45,14 +45,18 @@
             @* #7354, board RentLedger: a rent charge that asks for «Отримано» leads with when it was, then «name · sum» — no ring. *@
             <span class="lr-line">
                 <span class="lr-lead">@_time</span>
-                <span class="lr-name-soft">@_facts.Name · @_facts.Amount</span>
+                @* #12450, board ListRowLongName: two parts, so a long name is cut and «· sum» stays whole. *@
+                <span class="lr-name-soft">
+                    <span class="lr-name-cut">@_facts.Name</span>
+                    <span class="lr-sum-whole"> · @_facts.Amount</span>
+                </span>
             </span>
         }
         else if (_action is { } action)
         {
             <span class="lr-ring" aria-hidden="true">@(action == FeedRowAction.Refund ? "↩" : "₴")</span>
             <span class="lr-line">
-                <span class="lr-name">@_facts.Name</span>
+                <span class="lr-name lr-name--yields">@_facts.Name</span>
                 @if (_facts.Amount is not null)
                 {
                     <span class="lr-amount-inline">@_facts.Amount</span>

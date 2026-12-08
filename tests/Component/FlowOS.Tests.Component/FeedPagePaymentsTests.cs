@@ -1315,6 +1315,9 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.Equal("1", cut.Find("[data-testid=needs-action-group] .fd-group-count").TextContent.Trim());
         Assert.Equal("Отримано", cut.Find(".lr-pill").TextContent.Trim());
         Assert.Contains("Ірина К.", cut.Find(".lr--lead").TextContent);
+        // #12450 — the name and the sum are two parts, so a long name is cut and the sum is not.
+        Assert.Equal("Ірина К.", cut.Find(".lr--lead .lr-name-cut").TextContent);
+        Assert.Equal(" · " + AdminMoneyDisplay.FormatCompact(50_000), cut.Find(".lr--lead .lr-sum-whole").TextContent);
         Assert.Equal("безкоштовно", cut.Find(".lr-word").TextContent.Trim());
         Assert.Contains("скасовано вчасно", cut.Markup);
         Assert.Single(cut.FindAll(".lr-amount--struck"));
