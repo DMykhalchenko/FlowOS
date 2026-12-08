@@ -38,7 +38,8 @@ The host draws the component **only when the format includes online** (Онла�
 ## The flat forms
 
 `CreateSlotPage` (#12412) and `CreateVenuelessEventPage` (#12409) draw the same indicator on the line of the caption «Формат» and turn their save key into «Активувати Pro»
-on a taken week. Neither keeps what was typed for the way back (the wizard does).
+on a taken week. What was typed is kept in the circuit for the way back (#12419, `FlatFormSession`), as the wizard keeps it: it returns once, when the same address opens again for
+the same studio or person. A full page load (a payment on the provider's page, a refresh) starts clean.
 
 ## Behaviour
 

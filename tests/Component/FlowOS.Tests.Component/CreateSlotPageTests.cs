@@ -1404,6 +1404,35 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal("/admin/settings/billing/plans", status.QuerySelector("a")!.GetAttribute("href"));
     }
 
+    // #12419 — the trip to the plans keeps what was typed: the same address, opened again in the same circuit, is filled as it was left, over the studio's own defaults.
+    [Fact]
+    public async Task ActivatePro_KeepsWhatWasTyped_OverTheStudioDefaults()
+    {
+        StudioDefaults(new ClassDefaults(ClassFormat.InPerson, null));
+        _quotaClient.Answer = new OnlineWeekQuota(1, false, new DateOnly(2099, 1, 5), 1);
+        var cut = RenderPage();
+        SelectDiscipline(cut);
+        SelectInstructor(cut);
+        SetTitle(cut, "Вечірня практика");
+        cut.Find("[name='slot-price']").Change("350");
+        ChooseOnline(cut);
+        cut.Find("[name='slot-meeting-link']").Change("https://meet.example.com/room-1");
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var opened = nav.Uri;
+        await cut.InvokeAsync(() => cut.FindComponent<FlowCreatePanel>().Instance.OnSave.InvokeAsync());
+        Assert.EndsWith("/admin/settings/billing/plans", nav.Uri);
+        nav.NavigateTo(opened);
+        var back = RenderPage();
+
+        back.WaitForAssertion(() => Assert.Equal("Вечірня практика", back.Find("h1.flow-create-title").TextContent.Trim()));
+        Assert.Equal("350", back.Find("[name='slot-price']").GetAttribute("value"));
+        Assert.Equal("https://meet.example.com/room-1", back.Find("[name='slot-meeting-link']").GetAttribute("value"));
+        Assert.Contains("Ashtanga Mysore", back.Markup);
+        Assert.Contains("Олена Ковальчук", back.Markup);
+        Assert.Contains("Pro", back.FindComponent<FlowCreatePanel>().Instance.SaveLabel);
+    }
+
     // #6957 / DEC-165 — the studio's default format and room link pre-fill a CREATE. A pre-fill, not a rule: the
     // values are ordinary form state, and a failed read leaves the form exactly as it was.
     private void StudioDefaults(ClassDefaults defaults)
