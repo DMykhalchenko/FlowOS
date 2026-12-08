@@ -60,6 +60,8 @@ public sealed class EmailLetterComposerTests
                // D52-X39e (#11551) — the buyer's notice that their gift was activated is «Інфо»: in the app only.
                or MembershipGiftActivatedNotificationHandler.TemplateKey
                or MembershipGiftIssuedNotificationHandler.TemplateKey
+               // D52-X73 п. 1 (#12415) — the bank returned more than was asked: one line in «Події», no letter.
+               or PaymentRefundOverpaidNotificationHandler.TemplateKey
                // D52-X63d (#12156) — the switch «Запити просторів» holds a row in «Потребує дії», no letter: no push is sent for it yet and no e-mail ever.
                or PushSettingsCatalog.SpaceSeekKey;
 

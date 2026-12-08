@@ -1242,6 +1242,8 @@ builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPosChargeCompl
 builder.Services.AddScoped<IOutboxEventHandler, PaymentRefundOwedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, MonobankPaymentSettledAfterFailureHostAlertHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, LiqPayPaymentSettledAfterFailureHostAlertHandler>();
+// D52-X73 п. 1 (#12415) — the bank returned more than was asked: one line in the space's «Події».
+builder.Services.AddScoped<IOutboxEventHandler, PaymentRefundOverpaidNotificationHandler>();
 
 // #3478 — the order exists from the moment the obligation does (a confirmed booking on a priced,
 // non-membership class), not from the first attempt to pay it.

@@ -63,16 +63,18 @@ public sealed class ConfirmMonobankTerminalRefundHandler
     private readonly IPaymentProviderCredentialResolver _credentials;
     private readonly IMonobankTerminalApiClient _monobank;
     private readonly ILogger<ConfirmMonobankTerminalRefundHandler> _logger;
+    private readonly TimeProvider _clock;
 
     public ConfirmMonobankTerminalRefundHandler(
         IPaymentRepository payments, IOrderRepository orders, IPaymentProviderCredentialResolver credentials, IMonobankTerminalApiClient monobank,
-        ILogger<ConfirmMonobankTerminalRefundHandler>? logger = null)
+        ILogger<ConfirmMonobankTerminalRefundHandler>? logger = null, TimeProvider? clock = null)
     {
         _payments = payments;
         _orders = orders;
         _credentials = credentials;
         _monobank = monobank;
         _logger = logger ?? NullLogger<ConfirmMonobankTerminalRefundHandler>.Instance;
+        _clock = clock ?? TimeProvider.System;
     }
 
     public async Task<TerminalRefundOutcome> HandleAsync(ConfirmMonobankTerminalRefundCommand command, CancellationToken cancellationToken)
@@ -138,7 +140,7 @@ public sealed class ConfirmMonobankTerminalRefundHandler
             // #12415 (D52-X72) — the host is shown the bank's figure and «Повернення пройшло» records it. A lost race means another writer moved the row: it is theirs.
             if (bankKopecks is > 0)
             {
-                attempt.RecordReportedRefundAmount(bankKopecks.Value);
+                attempt.RecordReportedRefundAmount(bankKopecks.Value, _clock.GetUtcNow());
                 if (!await _payments.TrySaveConcurrentlyAsync(attempt, cancellationToken).ConfigureAwait(false))
                     return TerminalRefundOutcome.AlreadyResolved;
             }

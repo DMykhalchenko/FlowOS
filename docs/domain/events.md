@@ -972,6 +972,15 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: `MarkRefundUnconfirmed` is idempotent and keeps the first flag's time, so a repeat sweep raises no second event
 
+### PaymentRefundBankReturnedMore
+- Classification: Domain Event
+- Description: The bank reports a refund of more than the attempt asked (D52-X73 п. 1, #12415; monobank Tap to Phone). Raised on the Refund-kind row the first time the recorded figure passes the asked one; nothing settles, the host still decides.
+- Producer Context: Payments
+- Consumer Contexts: Notifications (`PaymentRefundOverpaidNotificationHandler`): one in-app row for the payee, «Банк повернув 350 ₴ замість 300 ₴»; no e-mail, no push.
+- Required Data: TenantId, PaymentId (the attempt), AskedKopecks, ReturnedKopecks, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: raised once per attempt; a redelivery collides on the notification's correlation key (the attempt)
+
 ### PaymentExpired
 - Classification: Domain Event
 - Description: A payment stayed Pending past the expiry TTL with no callback, and is presumed abandoned (#3417, INV-PAY-016). Not a statement that the charge failed — the provider was never heard from. A late callback still settles the row, so a consumer must not treat this as final.

@@ -74,6 +74,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             ["payment.host_over_settled"] = "Notifications.Type.PaymentHostOverSettled",
             // #5886 — the refund-owed twin of the two entries above.
             ["payment.host_refund_owed"] = "Notifications.Type.PaymentHostRefundOwed",
+            [PaymentRefundOverpaidNotificationHandler.TemplateKey] = "Notifications.Type.PaymentRefundOverpaid",
             ["booking.host_seat_released"] = "Notifications.Type.BookingHostSeatReleased",
             // #6553 — the participant's own half of BookingCancelled.
             [BookingParticipantCancellationNotificationHandler.TemplateKey] = "Notifications.Type.BookingParticipantCancelled",
@@ -206,6 +207,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [BookingTransferDeclinedNotificationHandler.Key] = ["Name", "ClassName", "When"],
             [BookingTransferExpiredNotificationHandler.Key] = ["Name", "ClassName", "When"],
             [OwnDisciplineTakenDownNotificationHandler.TemplateKey] = ["Discipline", "Reason"],
+            [PaymentRefundOverpaidNotificationHandler.TemplateKey] = ["Returned", "Asked"],
             [MembershipGiftActivatedNotificationHandler.TemplateKey] = ["Name", "Plan", "Space"],
             [MembershipGiftIssuedNotificationHandler.TemplateKey] = ["Name", "Plan", "Space"],
             [HallRentalConfirmedNotificationHandler.TemplateKey] = ["Name", "Window", "Price"],

@@ -996,7 +996,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
 
     // #12415 — the bank reports the refund made, for another amount than the attempt asked. Nothing settles on that alone: the figure is kept for the host, who decides.
     [ExemptFromMoneyTransitionCoverage("keeps the bank's figure beside a pending refund attempt; no money state changes")]
-    public void RecordReportedRefundAmount(long kopecks)
+    public void RecordReportedRefundAmount(long kopecks, DateTimeOffset now)
     {
         if (Kind is not SettlementKind.Refund)
             throw new InvalidOperationException("payment.refund_confirm_requires_refund_kind");
@@ -1006,6 +1006,10 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
 
         if (kopecks <= 0)
             throw new InvalidOperationException("payment.amount_invalid");
+
+        // D52-X73 п. 1 — the space is told once, when the figure first passes what was asked: the sweep reads the same answer again.
+        if (kopecks > AmountKopecks && (ReportedRefundKopecks ?? 0) <= AmountKopecks)
+            _events.Add(new PaymentRefundBankReturnedMore(TenantId, Id, AmountKopecks, kopecks, now));
 
         ReportedRefundKopecks = kopecks;
     }

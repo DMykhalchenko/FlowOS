@@ -20,6 +20,14 @@ internal static class NotificationEventLine
 
     public static EventLine? Of(string templateKey, IReadOnlyDictionary<string, string>? parameters, IStringLocalizer<SharedResource> shared)
     {
+        // D52-X73 п. 1 (board InboxRefundOverpaid): WHO is the bank, not a parameter of the event.
+        if (templateKey == PaymentRefundOverpaidNotificationHandler.TemplateKey)
+        {
+            return Param(parameters, "Returned") is { } returned && Param(parameters, "Asked") is { } asked
+                ? new EventLine(shared["Notifications.Row.Bank"].Value, string.Format(shared["Notifications.Row.ReturnedMore"].Value, returned, asked))
+                : null;
+        }
+
         var (key, whoParameter) = templateKey switch
         {
             "booking.host_notified" => ("Notifications.Row.Booked", "Name"),
@@ -55,6 +63,9 @@ internal static class NotificationEventLine
     // The full text of a payment as one sentence («Надійшла оплата за ваше заняття «Ранкова хатха» — 300 ₴ карткою.»); the parts the event does not carry are left out, never invented.
     public static string? Body(string templateKey, IReadOnlyDictionary<string, string>? parameters, IStringLocalizer<SharedResource> shared)
     {
+        if (templateKey == PaymentRefundOverpaidNotificationHandler.TemplateKey)
+            return Of(templateKey, parameters, shared) is { } line ? $"{line.Who} {line.What}." : null;
+
         if (templateKey != "payment.host_received")
             return null;
 
