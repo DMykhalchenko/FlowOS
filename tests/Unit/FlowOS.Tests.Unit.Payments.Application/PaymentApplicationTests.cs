@@ -1830,12 +1830,37 @@ public sealed class PaymentApplicationTests
         var started = await RefundStartHandler(payments, connections).HandleAsync(
             new StartMonobankTerminalRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), originalId, 30000, "partial", "https://app.test/cb"), CancellationToken.None);
 
-        var outcome = await RefundConfirmHandler(payments, new ScriptedTerminalStatus(Found("success")))
+        var outcome = await RefundConfirmHandler(payments, new ScriptedTerminalStatus(Found("success", amount: 30000)))
             .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, started.RefundAttemptId), CancellationToken.None);
 
         Assert.Equal(TerminalRefundOutcome.Completed, outcome);
         Assert.Equal(PaymentStatus.Completed, (await payments.FindAsync(started.RefundAttemptId, Tenant, CancellationToken.None))!.Status);
         Assert.Equal(PaymentStatus.RefundOwed, (await payments.FindAsync(originalId, Tenant, CancellationToken.None))!.Status);
+    }
+
+    // #12390 — a `success` for another amount, for none, or in another currency is not the refund the ledger would record: nothing moves, a person is told.
+    [Theory]
+    [InlineData(84999L, "UAH")]
+    [InlineData(null, "UAH")]
+    [InlineData(85000L, "USD")]
+    public async Task ConfirmMonobankTerminalRefund_ASuccessWhoseAmountIsNotTheAttempts_SettlesNothing_AndSaysSoAtError(long? amount, string currency)
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var originalId = await OpenSettledAndRefundOwedT2PChargeAsync(payments, connections, "order-refund-other-amount");
+        var started = await RefundStartHandler(payments, connections).HandleAsync(
+            new StartMonobankTerminalRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), originalId, null, "reason", "https://app.test/cb"), CancellationToken.None);
+        var log = new CapturingLogger<ConfirmMonobankTerminalRefundHandler>();
+
+        var outcome = await new ConfirmMonobankTerminalRefundHandler(
+                payments, new FakeOrderRepository(), new FixedCredentialResolver(T2PCredential), new ScriptedTerminalStatus(Found("success", amount: amount, ccy: currency)), log)
+            .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, started.RefundAttemptId), CancellationToken.None);
+
+        Assert.Equal(TerminalRefundOutcome.AmountDiffers, outcome);
+        Assert.Equal(PaymentStatus.Pending, (await payments.FindAsync(started.RefundAttemptId, Tenant, CancellationToken.None))!.Status);
+        Assert.Equal(PaymentStatus.RefundOwed, (await payments.FindAsync(originalId, Tenant, CancellationToken.None))!.Status);
+        var line = Assert.Single(log.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Error);
+        Assert.Contains(started.RefundAttemptId.ToString(), line.Message);
     }
 
     // A decline settles only the attempt (RefundFailed); the original stays untouched (RefundOwed) so the

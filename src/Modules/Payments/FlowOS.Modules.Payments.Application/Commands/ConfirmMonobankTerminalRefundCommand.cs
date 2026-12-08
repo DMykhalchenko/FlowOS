@@ -42,6 +42,9 @@ public enum TerminalRefundOutcome
     /// <summary>The same, but the bank's amount is not the attempt's: the money that left is not the money the ledger would record, so nothing is changed here and an
     /// Error is logged for a person to reconcile (#10937).</summary>
     PaidAfterClosedAmountDiffers = 9,
+    /// <summary>monobank reports success on an open attempt, but its amount is not the attempt's (or it names none, or another currency): nothing is settled,
+    /// the attempt stays open and an Error is logged for a person (#12390).</summary>
+    AmountDiffers = 10,
 }
 
 public sealed class ConfirmMonobankTerminalRefundHandler
@@ -124,7 +127,17 @@ public sealed class ConfirmMonobankTerminalRefundHandler
             attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.OrderId, command.TenantId.Value, status, answer.ResponseCode, answer.ErrorMessage, attempt.Status);
 
         if (status.Equals(SuccessStatus, StringComparison.OrdinalIgnoreCase))
-            return await SettleAsync(command, attempt, afterClosure: false, cancellationToken).ConfigureAwait(false);
+        {
+            if (ConfirmedKopecks(answer) == attempt.AmountKopecks)
+                return await SettleAsync(command, attempt, afterClosure: false, cancellationToken).ConfigureAwait(false);
+
+            // #12390 — as after a closure (#10937): for a money transition «unknown» is not «equal». The open attempt keeps the charge's refund slot, so nobody can pay it again.
+            _logger.LogError(
+                "T2P refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}): the bank reports a refund (transaction {Transaction}) of {BankAmount} {Currency} kopecks "
+                + "where the attempt asked {AttemptAmount}: nothing is settled and the attempt stays open. Do not refund the charge again; settle the ledger by hand.",
+                attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.OrderId, command.TenantId.Value, answer.TransactionId ?? answer.InternalPaymentId, answer.AmountKopecks, answer.Currency, attempt.AmountKopecks);
+            return TerminalRefundOutcome.AmountDiffers;
+        }
 
         if (status.Equals(PendingStatus, StringComparison.OrdinalIgnoreCase))
             return TerminalRefundOutcome.Pending;
@@ -219,7 +232,7 @@ public sealed class ConfirmMonobankTerminalRefundHandler
             return TerminalRefundOutcome.AlreadyResolved;
 
         // An answer with no amount cannot be compared, so it is not settled either (review of #11135): for a money transition «unknown» is not «equal».
-        if (answer.AmountKopecks != attempt.AmountKopecks)
+        if (ConfirmedKopecks(answer) != attempt.AmountKopecks)
         {
             _logger.LogError(
                 "T2P refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) was closed as never opened at {ClosedAt}, but the bank now reports a refund "
@@ -236,6 +249,9 @@ public sealed class ConfirmMonobankTerminalRefundHandler
         await SettleAsync(command, attempt, afterClosure: true, cancellationToken).ConfigureAwait(false);
         return TerminalRefundOutcome.PaidAfterClosed;
     }
+
+    // An amount in another currency is not comparable to kopecks of hryvnia, so it is unknown rather than a number that happens to match (as the charge reads it).
+    private static long? ConfirmedKopecks(MonobankTerminalStatusAnswer answer) => answer.Currency is null or "UAH" or "980" ? answer.AmountKopecks : null;
 
     private static bool IsFailure(string status) =>
         status.Equals("rejected", StringComparison.OrdinalIgnoreCase)
