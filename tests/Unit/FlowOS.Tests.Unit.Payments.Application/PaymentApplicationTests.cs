@@ -252,6 +252,9 @@ file sealed class FakePaymentRepository : IPaymentRepository
     // sweep's bounded-to-one-retry branch needs a test to reach at all.
     public bool AlwaysLoseTheConcurrencyRace { get; set; }
 
+    // #12438 — sees the rows as they are at the commit: an assertion on the in-memory aggregate passes with the save deleted or moved above the change.
+    public Action<IReadOnlyCollection<Payment>>? OnConcurrentSave { get; set; }
+
     public Task<bool> TrySaveConcurrentlyAsync(Payment payment, CancellationToken ct)
         => TrySaveConcurrentlyAsync([payment], ct);
 
@@ -266,6 +269,7 @@ file sealed class FakePaymentRepository : IPaymentRepository
             return Task.FromResult(false);
         }
 
+        OnConcurrentSave?.Invoke(payments);
         SaveCount++;
         return Task.FromResult(true);
     }
@@ -1830,7 +1834,11 @@ public sealed class PaymentApplicationTests
         var returned = attempt.AmountKopecks + 5000;
         var handler = new ConfirmMonobankTerminalRefundHandler(payments, new FakeOrderRepository(), new FixedCredentialResolver(T2PCredential), new ScriptedTerminalStatus(Found("success", amount: returned)), new CapturingLogger<ConfirmMonobankTerminalRefundHandler>());
 
+        var saved = new List<long?>();
+        ((FakePaymentRepository)payments).OnConcurrentSave = rows => saved.Add(rows.Single(r => r.Id == attempt.Id).ReportedRefundKopecks);
+
         var first = await handler.HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, attempt.Id), CancellationToken.None);
+        Assert.Equal(returned, Assert.Single(saved));
         await handler.HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, attempt.Id), CancellationToken.None);
 
         Assert.Equal(TerminalRefundOutcome.PaidAfterClosedAmountDiffers, first);
