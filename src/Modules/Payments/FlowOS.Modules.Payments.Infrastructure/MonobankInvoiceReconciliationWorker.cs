@@ -99,6 +99,6 @@ internal sealed class MonobankInvoiceReconciliationWorker : PeriodicWorker
 
         if (replayed > 0)
             _logger.LogInformation(
-                "Replayed {Count} queued monobank callback(s) after their payee's credential resolved again.", replayed);
+                "Replayed {Count} queued monobank callback(s).", replayed);
     }
 }

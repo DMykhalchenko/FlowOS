@@ -12,6 +12,7 @@ namespace FlowOS.Modules.Payments.Domain.Aggregates;
 // "held until the credential resolves again": ReconcileMonobankInvoicesHandler's replay sweep
 // re-verifies the STORED signature against a freshly-resolved credential and, only if it still
 // checks out, applies the same status/wallet-token transition the live callback would have.
+// #12385 — a callback whose every save lost the concurrency race is held here too, for the same replay.
 //
 // RawBodyCipherText holds the exact bytes verification needs to replay — never a redacted
 // reconstruction — encrypted at rest via ICredentialEncryptionService because a wallet-creation
