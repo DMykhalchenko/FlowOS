@@ -543,11 +543,13 @@ directly above the «Викладач | Простір» pair it re-answers.
   needs a hall).
 - **Capacity is typed.** With no hall there is no hall ceiling (DEC-163 rule 7): Місткість becomes a
   number `FlowLineField` (`name="slot-capacity-online"`, default 10) instead of the hall-bound stepper.
-- **Pro gate.** Creating an online class is Pro-gated on the slot's **owner** (DEC-163 rule 5), in the
-  handler. A refusal (`platform.pro_required`) shows its localised sentence plus a «Перейти на Pro» link in
-  the status line — `/admin/settings/billing/plans` for a studio, `/practitioner/settings/billing/plans` without a tenant (#11976) (the same
-  destination rule as `PaymentsSettingsBody.UpgradeHref`). It never disables the dock key; the host sees
-  the refusal and decides.
+- **Open without Pro, limited by the week (#12412, DEC-222).** The «Онлайн» segment is never locked. While it is chosen, the indicator «Ліміт» (`EventWizardQuotaIndicator`,
+  board `EventWhereQuota`) sits on the line of the caption «Формат». The week is the studio's, for the week of the chosen start; a series is asked about as its anchor and
+  shape and shows its first taken week. It is read again on a change of format, type, start or series shape. A taken week turns the dock's main key into «Активувати Pro»,
+  which leads to `/admin/settings/billing/plans`; «Чернетка» stays, and the server refuses it by the same count. A failed read, or a series whose end is not filled in,
+  shows nothing and blocks nothing.
+- **Refusal.** `platform.quota_exceeded.online_classes` (and `platform.pro_required`) show their localised sentence plus a «Перейти на Pro» link in the status line —
+  `/admin/settings/billing/plans` for a studio, `/practitioner/settings/billing/plans` without a tenant (#11976).
 - **Pre-fill from the studio's default (#6957, DEC-165).** On a **create** the form reads the studio's default format and room link once (`IClassDefaultsClient.GetForStudioAsync`; a failed read leaves the form as it was). An Online default selects «Онлайн» and fills «Посилання на кімнату»; a saved link under an in-person default fills the field but leaves «Офлайн» selected, so choosing Онлайн shows it already there. The values are ordinary form state — the host edits either freely and nothing is written back. Never on edit, never on a clone (a clone already carries its source), never for an Individual session. Only the studio's default is read here; a teacher's venue-less class is created on another page.
 - **Not here.** Repairing a dead link on an existing class (for a series, one occurrence at a time until a
   series-wide repair exists) are separate slices (the recurring *template* aggregate was retired, DEC-168 — the «Серія занять» block here is the way to make a recurring online class); the segment is not drawn in `./mockup.html`, which
@@ -573,12 +575,12 @@ Second slice of #6763. The existing **Тип події** `OptionPicker` gains a
 - No skeleton/loading state needed here (the form is synchronous-ready on load) — consistent with page-canon, not a gap.
 
 
-## #7170 — group order, Pro lock, add-from-picker, time kept on date change
+## #7170 — group order, add-from-picker, time kept on date change
 
 Canon: `component-canon.md` §4a-event. On this form:
 
 - Controls follow the shared order, **without group captions since #7208** (the captions «Що» / «Коли» / «Де та з ким» / «Умови» / «Оформлення» are removed): Організатор · Викладач (raised from the old «Де та з ким» group) → Тип, Дисципліна → Дата · Початок | Тривалість, series → Формат, Простір / Посилання → Місткість, Ціна, Учасники → Опис, Обкладинка. Before, Тип/Дисципліна sat above the `EditForm` while the rest was inside it, and Формат floated between the time block and Викладач.
-- Online Формат is Pro: when the slot owner (the studio, or the practitioner for a venue-less one) has no Pro, the «Онлайн» segment is locked with the «Pro» badge and an upgrade line under it that names whose plan is needed («Потрібен Pro «<назва>»» / «Потрібен ваш особистий Pro», #7208).
+- Online Формат is not locked: see «Online format» above (#12412 replaced the Pro lock of #7170 / #7208 on this form; #12409 on the venue-less one).
 - **Викладач** and **Простір** pickers both carry the add action. It opens a sheet (`QuickAddInstructorSheet`, `QuickAddHallSheet`) instead of navigating — the paragraph above that says the form «survives the trip» is superseded: nothing is left, there is no trip. The new entry is selected on success.
 - The add action in inline mode is its own row under a hairline, in the accent ink with a plus (not a small text link at the chips' edge).
 - Changing Дата never changes the time already set. A time chosen BEFORE any date is held (`FlowDateTimeField.PendingTime`) and applied when the date is picked, instead of the 09:00 default.

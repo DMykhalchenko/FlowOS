@@ -35,6 +35,11 @@ The host draws the component **only when the format includes online** (Онла�
   was typed is kept in `EventWizardSession` for the way back (taken once, only by the same studio), the way the premises wizard keeps its hall.
 - **A read that fails** shows no indicator and blocks nothing; the save refuses by the same count.
 
+## The flat forms
+
+`CreateSlotPage` (#12412) and `CreateVenuelessEventPage` (#12409) draw the same indicator on the line of the caption «Формат» and turn their save key into «Активувати Pro»
+on a taken week. Neither keeps what was typed for the way back (the wizard does).
+
 ## Behaviour
 
 - **Closed:** the text «Ліміт» and a dot. Free — green dot (`--take`), taken — terracotta dot (`--ouchre`), and the text becomes «Ліміт · зайнято», so the

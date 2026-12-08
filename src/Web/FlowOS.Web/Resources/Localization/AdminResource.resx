@@ -8393,12 +8393,6 @@
   <data name="StudioSettings.AddressPinUnresolved" xml:space="preserve">
     <value>We could not work out an address for this point. Enter the address, then pick the point again.</value>
   </data>
-  <data name="CreateSlot.ProBadge" xml:space="preserve">
-    <value>Pro</value>
-  </data>
-  <data name="CreateSlot.ProFormatHintOrganiser" xml:space="preserve">
-    <value>Pro for “{0}” is required.</value>
-  </data>
   <data name="CreateSlot.AddHallCta" xml:space="preserve">
     <value>Add a space</value>
   </data>

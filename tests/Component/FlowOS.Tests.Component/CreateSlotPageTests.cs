@@ -50,6 +50,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     private readonly FakePractitionerClient _practitionerClient = new();
     private readonly FakeStudioInstructorClient _instructorClient = new();
     private readonly RecordingHostPaymentClient _paymentClient = new();
+    private readonly FakeQuotaClient _quotaClient = new();
 
     public CreateSlotPageTests()
     {
@@ -63,6 +64,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Services.AddSingleton<IPractitionerClient>(_practitionerClient);
         Services.AddSingleton<IStudioInstructorClient>(_instructorClient);
         Services.AddSingleton<IHostPaymentClient>(_paymentClient);
+        Services.AddSingleton<FlowOS.Web.Scheduling.IOnlineWeekQuotaClient>(_quotaClient);
     }
 
     // #5606 — the separate «Назва» field (and its [Required]) is retired: Title now auto-composes from
@@ -3174,23 +3176,166 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll("[name='quick-instructor-name'], #quick-instructor-name"));
     }
 
-    // #7170 — the online format is a Pro function: shown, locked, badged — not hidden — while the plan lacks it.
+    // #12412 — online is open without Pro: the server allows a limited number a week (DEC-222), so the form never locks the segment. The indicator «Ліміт» says what is left.
     [Fact]
-    public void WithoutPro_TheOnlineFormatIsLockedAndBadged()
+    public void WithoutPro_AFreeWeek_LeavesOnlineOpen_ShowsTheStudiosLimit_AndSaves()
+    {
+        WithoutPro();
+        _quotaClient.Answer = new OnlineWeekQuota(1, true, new DateOnly(2099, 1, 5));
+        var cut = RenderPage();
+        Assert.Empty(cut.FindAll(".seg-locked"));
+        Assert.Empty(cut.FindAll(".wzq-btn")); // an offline class is not limited
+
+        SelectDiscipline(cut);
+        SelectInstructor(cut);
+        ChooseOnline(cut);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wzq-btn")));
+        cut.Find("[name='slot-meeting-link']").Change("https://meet.example.com/room-1");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.True(_scheduleClient.CreateCalled));
+        Assert.Equal(ClassFormat.Online, _scheduleClient.LastFormat);
+        // The week is the studio's, and a one-off class is asked about as one start.
+        Assert.All(_quotaClient.Asked, asked => Assert.Equal(_tenantId, asked.Tenant!.Value.Value));
+        Assert.Null(_quotaClient.Asked[^1].Series);
+    }
+
+    // D17-Q4 — a taken week turns the save key into «Активувати Pro», which leads to the studio's plans.
+    [Fact]
+    public async Task ATakenWeek_TurnsTheSaveKeyIntoActivatePro()
+    {
+        _quotaClient.Answer = new OnlineWeekQuota(1, false, new DateOnly(2099, 1, 5), 1);
+        var cut = RenderPage();
+        var panel = cut.FindComponent<FlowCreatePanel>();
+        var save = panel.Instance.SaveLabel;
+
+        ChooseOnline(cut);
+
+        cut.WaitForAssertion(() => Assert.NotEqual(save, panel.Instance.SaveLabel));
+        Assert.Contains("Pro", panel.Instance.SaveLabel);
+        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
+        Assert.EndsWith("/admin/settings/billing/plans", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.False(_scheduleClient.CreateCalled);
+
+        ChooseFormat(cut, 0);
+        cut.WaitForAssertion(() => Assert.Equal(save, panel.Instance.SaveLabel));
+    }
+
+    // D17-Q5 — a series is asked about as its anchor and shape, and asked again whenever either changes.
+    [Fact]
+    public async Task ASeries_AsksWithItsShape_AndAgainWhenTheShapeOrStartChanges()
+    {
+        var cut = RenderPage(type: "series");
+        ChooseOnline(cut);
+        cut.WaitForAssertion(() => Assert.Equal(new OnlineWeekSeries(RecurrenceFrequency.Weekly, 8, null), _quotaClient.Asked[^1].Series));
+
+        cut.Find("[name='series-count']").Change("3");
+        cut.WaitForAssertion(() => Assert.Equal(3, _quotaClient.Asked[^1].Series!.OccurrenceCount));
+
+        var frequency = cut.FindComponents<FlowSegmented>().First(c => c.Instance.Items.Contains("Monthly"));
+        await cut.InvokeAsync(() => frequency.Instance.ActiveIndexChanged.InvokeAsync(1));
+        cut.WaitForAssertion(() => Assert.Equal(RecurrenceFrequency.Monthly, _quotaClient.Asked[^1].Series!.Frequency));
+
+        var endMode = cut.FindComponents<FlowSegmented>().First(c => c.Instance.Label == "Ends");
+        await cut.InvokeAsync(() => endMode.Instance.ActiveIndexChanged.InvokeAsync(1));
+        cut.Find("[name='series-until']").Change("2099-03-01");
+        cut.WaitForAssertion(() => Assert.NotNull(_quotaClient.Asked[^1].Series!.UntilUtc));
+
+        var asked = _quotaClient.Asked.Count;
+        PickAnyDate(cut);
+        cut.WaitForAssertion(() => Assert.True(_quotaClient.Asked.Count > asked));
+    }
+
+    [Fact]
+    public async Task ChangingTheTypeToASeries_AsksAgainWithItsShape()
+    {
+        var cut = RenderPage();
+        ChooseOnline(cut);
+        cut.WaitForAssertion(() => Assert.Null(_quotaClient.Asked[^1].Series));
+
+        var type = cut.FindComponents<OptionPicker<string>>().First(c => c.Instance.Name == "slot-type");
+        await cut.InvokeAsync(() => type.Instance.ValueChanged.InvokeAsync("series"));
+
+        cut.WaitForAssertion(() => Assert.NotNull(_quotaClient.Asked[^1].Series));
+    }
+
+    [Fact]
+    public void AStudioDefaultOnline_ReadsTheLimitOnOpen()
+    {
+        StudioDefaults(new ClassDefaults(ClassFormat.Online, "https://meet.example.com/studio-room"));
+        _quotaClient.Answer = new OnlineWeekQuota(1, true, new DateOnly(2099, 1, 5));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wzq-btn")));
+    }
+
+    [Fact]
+    public void AFailedLimitRead_ShowsNothingAndBlocksNothing()
+    {
+        _quotaClient.Failure = new HttpRequestException("down");
+        var cut = RenderPage();
+        var save = cut.FindComponent<FlowCreatePanel>().Instance.SaveLabel;
+
+        ChooseOnline(cut);
+
+        Assert.NotEmpty(_quotaClient.Asked);
+        Assert.Empty(cut.FindAll(".wzq-btn"));
+        Assert.Equal(save, cut.FindComponent<FlowCreatePanel>().Instance.SaveLabel);
+    }
+
+    // The server counts again at the save: its refusal carries the way out too.
+    [Fact]
+    public void TheWeeklyLimitRefusal_CarriesTheUpgradePath()
+    {
+        _scheduleClient.CreateErrorKey = "platform.quota_exceeded.online_classes";
+        var cut = RenderPage();
+
+        SelectDiscipline(cut);
+        SelectInstructor(cut);
+        ChooseOnline(cut);
+        cut.Find("[name='slot-meeting-link']").Change("https://meet.example.com/room-1");
+        cut.Find("form").Submit();
+
+        Assert.Equal("/admin/settings/billing/plans", cut.Find("p[role='status'] a").GetAttribute("href"));
+    }
+
+    private static void ChooseFormat(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, int index)
+    {
+        var format = cut.FindComponents<FlowSegmented>().First(c => c.Instance.Items.Contains("Online"));
+        cut.InvokeAsync(() => format.Instance.ActiveIndexChanged.InvokeAsync(index)).GetAwaiter().GetResult();
+    }
+
+    private static void PickAnyDate(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        cut.Find("button.dtf-trigger").Click();
+        cut.FindAll("button.dtf-day:not([disabled]):not(.dtf-day--other)").Last().Click();
+    }
+
+    private void WithoutPro()
     {
         var billing = NSubstitute.Substitute.For<FlowOS.Web.Billing.ISubscriptionBillingClient>();
         billing.GetForTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(
             new FlowOS.Web.Billing.SubscriptionBillingView(
                 FlowOS.Web.Billing.SubscriptionViewState.Free, null, null, null, null, null, CancelRequested: false, GrantsPro: false)));
         Services.AddScoped(_ => billing);
+    }
 
-        var cut = RenderPage();
+    // Pro by default (no limit); a test about the weekly online limit sets Answer or Failure.
+    private sealed class FakeQuotaClient : FlowOS.Web.Scheduling.IOnlineWeekQuotaClient
+    {
+        public OnlineWeekQuota Answer { get; set; } = new(null, true, default);
 
-        var locked = cut.Find(".seg-locked");
-        Assert.True(locked.HasAttribute("disabled"));
-        Assert.Contains("Pro", locked.TextContent);
-        // #7208 — the hint names whose plan is needed: the studio's (the name is not readable in this test, so the neutral fallback).
-        Assert.Contains("Pro for “Space” is required.", cut.Find(".cs-pro-hint").TextContent);
+        public Exception? Failure { get; set; }
+
+        public List<(TenantId? Tenant, OnlineWeekSeries? Series)> Asked { get; } = [];
+
+        public Task<OnlineWeekQuota> GetAsync(
+            TenantId? tenantId, PlatformActorId? actorId, IReadOnlyCollection<DateTimeOffset> startsUtc, OnlineWeekSeries? series, CancellationToken cancellationToken)
+        {
+            Asked.Add((tenantId, series));
+            return Failure is null ? Task.FromResult(Answer) : Task.FromException<OnlineWeekQuota>(Failure);
+        }
     }
 
     // #7208 — Save reports EVERY missing required field at once; the dock key stays live (#3650).
@@ -3205,15 +3350,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains("Choose a discipline", status);
         Assert.Contains("Choose a teacher", status);
         Assert.False(_scheduleClient.CreateCalled);
-    }
-
-    // #7170 — and with Pro nothing is locked.
-    [Fact]
-    public void WithPro_TheOnlineFormatIsNotLocked()
-    {
-        var cut = RenderPage();
-
-        Assert.Empty(cut.FindAll(".seg-locked"));
     }
 
     // #6603 — rostering a studio's teachers is a host act. A studio's own Teacher reaches this form with the
