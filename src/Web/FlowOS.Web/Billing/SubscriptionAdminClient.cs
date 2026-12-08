@@ -92,6 +92,11 @@ public interface ISubscriptionAdminClient
         SubscriptionSubjectKind subjectKind, Guid subjectId, int days, string reason,
         OperatorContext @operator, CancellationToken cancellationToken);
 
+    /// <summary>#12379 — records what happened to a charge the acquirer never answered.</summary>
+    Task<SubscriptionActionResult> ResolveUnansweredChargeAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string orderId, bool wentThrough, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken);
+
     Task<SubscriptionActionResult> RetryChargeAsync(
         SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
         OperatorContext @operator, CancellationToken cancellationToken);
@@ -169,7 +174,10 @@ public sealed record SubscriptionDetailView(
     // and whether the operator took Pro back by hand (a grace does not answer that).
     DateTimeOffset? GraceUntil = null,
     bool GraceGrantedInCase = false,
-    bool SuspendedByOperator = false)
+    bool SuspendedByOperator = false,
+    // #12379 — the charge now in flight: the order the operator looks up in the acquirer's cabinet, and when it was started.
+    string? PendingChargeOrderId = null,
+    DateTimeOffset? ChargeInitiatedAt = null)
 {
     public bool HasPaymentMethod => PaymentMethod is not null;
 }
@@ -230,7 +238,8 @@ public sealed record SubscriptionLedgerRow(
     // #5202 — the one Issued-and-unconfirmed invoice, if any (IssueInvoice refuses a second open one).
     SubscriptionInvoiceId? PendingInvoiceId,
     string? PendingInvoiceReference,
-    long? PendingInvoiceAmountKopecks)
+    long? PendingInvoiceAmountKopecks,
+    DateTimeOffset? ChargeInitiatedAt = null)
 {
     public bool HasDiscount => DiscountPercentOff is not null;
 
@@ -251,11 +260,13 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<SubscriptionAdminClient> _logger;
+    private readonly TimeProvider _clock;
 
-    public SubscriptionAdminClient(IServiceScopeFactory scopeFactory, ILogger<SubscriptionAdminClient> logger)
+    public SubscriptionAdminClient(IServiceScopeFactory scopeFactory, ILogger<SubscriptionAdminClient> logger, TimeProvider clock)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
+        _clock = clock;
     }
 
     public async Task<SubscriptionLedgerView> ListAsync(CancellationToken cancellationToken)
@@ -288,7 +299,8 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
                 item.TermsAcceptanceOrderId,
                 item.PendingInvoiceId,
                 item.PendingInvoiceReference,
-                item.PendingInvoiceAmountKopecks));
+                item.PendingInvoiceAmountKopecks,
+                item.ChargeInitiatedAt));
         }
 
         return new SubscriptionLedgerView(rows, ledger.Truncated);
@@ -476,6 +488,29 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
         {
             // platform.subscription.{not_found,invalid_transition,grace_already_granted,grace_days_invalid,
             // reason_required} reach the page as codes it localizes.
+            return SubscriptionActionResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<SubscriptionActionResult> ResolveUnansweredChargeAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string orderId, bool wentThrough, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ResolveUnansweredChargeHandler>();
+        try
+        {
+            await handler
+                .HandleAsync(
+                    new ResolveUnansweredChargeCommand(
+                        @operator, new SubscriptionSubject(subjectKind, subjectId), orderId, wentThrough, reason),
+                    _clock.GetUtcNow(), cancellationToken)
+                .ConfigureAwait(false);
+            return SubscriptionActionResult.Ok();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // platform.subscription.{charge_changed,charge_still_awaited,reason_required} reach the page as codes.
             return SubscriptionActionResult.Fail(ex.Message);
         }
     }
@@ -675,7 +710,9 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
                 subscription.DunningHeldAt is not null,
                 subscription.GraceUntil,
                 subscription.GraceGrantedInCase,
-                subscription.SuspendedByOperator);
+                subscription.SuspendedByOperator,
+                subscription.PendingChargeOrderId,
+                subscription.ChargeInitiatedAt);
 
             return SubscriptionReadResult<SubscriptionDetailView>.Success(view);
         }

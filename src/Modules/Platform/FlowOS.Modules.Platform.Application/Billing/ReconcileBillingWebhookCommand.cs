@@ -73,9 +73,16 @@ public sealed class ReconcileBillingWebhookHandler
     // rather than an edit here.
     // #12370 — a callback that loses the row to another writer is applied again against the winner's state.
     public Task ReconcileResultAsync(BillingCallbackResult result, CancellationToken cancellationToken)
-        => SubscriptionConflict.RunAsync(() => ReconcileOnceAsync(result, cancellationToken));
+        => SubscriptionConflict.RunAsync(() => ReconcileOnceAsync(result, operatorStep: null, cancellationToken));
 
-    private async Task ReconcileOnceAsync(BillingCallbackResult result, CancellationToken cancellationToken)
+    // #12379 — the operator's own word for a charge the acquirer never answered. The step runs inside the attempt, on the row
+    // as just loaded, so its refusal and its audit entry commit (or retry) together with the transition.
+    internal Task ReconcileOperatorWordAsync(
+        BillingCallbackResult result, Action<Subscription> operatorStep, CancellationToken cancellationToken)
+        => SubscriptionConflict.RunAsync(() => ReconcileOnceAsync(result, operatorStep, cancellationToken));
+
+    private async Task ReconcileOnceAsync(
+        BillingCallbackResult result, Action<Subscription>? operatorStep, CancellationToken cancellationToken)
     {
         if (!BillingOrderReference.TryParse(result.OrderId, out var order))
             throw new InvalidOperationException("platform.billing.order_unrecognized");
@@ -88,11 +95,21 @@ public sealed class ReconcileBillingWebhookHandler
         if (await _callbackLog.IsProcessedAsync(result.OrderId, result.StatusKey, cancellationToken).ConfigureAwait(false))
             return;
 
+        // #12379 — an order the operator already recorded as paid has had its period: the bank's late success must not buy a
+        // second one. After «did not go through» a late success is still applied, because the money was taken.
+        if (operatorStep is null && result.Outcome == BillingChargeOutcome.Success
+            && await _callbackLog.IsProcessedAsync(result.OrderId, ResolveUnansweredChargeHandler.WentThroughKey, cancellationToken).ConfigureAwait(false))
+            return;
+
         var now = DateTimeOffset.UtcNow;
 
         var subscription = await _subscriptions.FindBySubjectAsync(order.Subject, cancellationToken).ConfigureAwait(false);
         if (subscription is null)
         {
+            // An operator's word about a charge nobody holds is refused, not acknowledged: there is no bank to answer 200 to.
+            if (operatorStep is not null)
+                throw new InvalidOperationException("platform.subscription.charge_changed");
+
             // An orphaned result — no subscription for this subject (a stale/foreign order that still parsed).
             // ACKNOWLEDGE it (dedup + 200) rather than throw, which would 500 the webhook and make the provider
             // retry the doomed callback forever — the out-of-state-callback policy the transitions follow (#3210).
@@ -103,6 +120,8 @@ public sealed class ReconcileBillingWebhookHandler
             await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return;
         }
+
+        operatorStep?.Invoke(subscription);
 
         await ApplyAsync(order, result, subscription, now, cancellationToken).ConfigureAwait(false);
 

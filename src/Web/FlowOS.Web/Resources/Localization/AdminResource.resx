@@ -11921,4 +11921,97 @@
   <data name="HallOffer.Conditions" xml:space="preserve">
     <value>Conditions</value>
   </data>
+  <data name="SubscriptionDetail.Unanswered.Heading" xml:space="preserve">
+    <value>A charge without an answer</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Charged" xml:space="preserve">
+    <value>Charge</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.PurposeRenewal" xml:space="preserve">
+    <value>renewal</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.PurposeConversion" xml:space="preserve">
+    <value>first charge after the trial</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Method" xml:space="preserve">
+    <value>Method</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Card" xml:space="preserve">
+    <value>{0} · card •• {1}</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.CardNote" xml:space="preserve">
+    <value>the card is saved</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Answer" xml:space="preserve">
+    <value>The bank's answer</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.AnswerNone" xml:space="preserve">
+    <value>not received yet</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.AnswerNote" xml:space="preserve">
+    <value>an automatic check failed</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Order" xml:space="preserve">
+    <value>Order number</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.OrderNote" xml:space="preserve">
+    <value>look for the payment in the cabinet by it</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.ReasonNote" xml:space="preserve">
+    <value>required · goes to the audit</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.CheckPrefix" xml:space="preserve">
+    <value>{0} did not say how the charge ended. Check in the </value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.CheckLink" xml:space="preserve">
+    <value>{0} cabinet</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.EffectRenewal" xml:space="preserve">
+    <value>«The charge went through» records the paid {0}. «It did not» records a refusal, and later attempts run as usual. While there is no answer, no new charge starts. Without a reason both keys are inactive.</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.EffectConversion" xml:space="preserve">
+    <value>«The charge went through» records the paid {0}. «It did not» records a refusal, and Pro is switched off. Without a reason both keys are inactive.</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.WarningRenewal" xml:space="preserve">
+    <value>Press «It did not» only when the payment is not in the cabinet. The next attempt takes the money again.</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.WarningConversion" xml:space="preserve">
+    <value>Press «It did not» only when the payment is not in the cabinet. A payment that arrives later will not open Pro by itself.</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Month" xml:space="preserve">
+    <value>month</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.SixMonth" xml:space="preserve">
+    <value>six months</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Year" xml:space="preserve">
+    <value>year</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.DidNot" xml:space="preserve">
+    <value>It did not</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Went" xml:space="preserve">
+    <value>The charge went through</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.ErrChanged" xml:space="preserve">
+    <value>This charge is no longer waiting. Reload the page.</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.ErrStillAwaited" xml:space="preserve">
+    <value>The bank still has time to answer.</value>
+  </data>
+  <data name="SubscriptionLedger.StatusUnanswered" xml:space="preserve">
+    <value>no answer</value>
+  </data>
+  <data name="SubscriptionLedger.WaitingSince" xml:space="preserve">
+    <value>waiting for an answer · since {0}</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.charge_settle" xml:space="preserve">
+    <value>Charge without an answer: it went through</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.charge_reject" xml:space="preserve">
+    <value>Charge without an answer: it did not</value>
+  </data>
 </root>

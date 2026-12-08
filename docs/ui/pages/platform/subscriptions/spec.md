@@ -359,6 +359,25 @@ further consequence line; a retry either succeeds (the existing callback path up
 the same way any charge attempt does. Notify copy: «Ми повторно спробували списати кошти за вашою
 підпискою.» — sent regardless of outcome, since the callback, not this action, carries the result.
 
+### Списання без відповіді (#12379, board `PlatformSubsChargeStuck`)
+
+A charge in flight for **24 hours** with no answer from the acquirer (`SubscriptionOperatorActionRules.IsChargeUnanswered`):
+
+- the ledger row adds «списання без відповіді з {day}»;
+- **Нарахування** shows the panel: when and what was charged, the saved card, that no answer arrived, our order number
+  (what to search for in the acquirer's cabinet), and a link to the cabinet.
+
+**Admin only:** a reason (at least 10 characters) and two keys. «Списання пройшло» applies the order as a success; «Не пройшло»
+applies it as a failure, so a renewal enters normal dunning and a first charge after the trial ends Pro with no further attempt.
+Both are audited. The keys act on the order shown on screen: `platform.subscription.charge_changed` if that charge is no longer
+in flight, `platform.subscription.charge_still_awaited` below 24 hours.
+
+A success from the bank arriving after «Списання пройшло» grants nothing again. A success arriving after «Не пройшло» is still
+applied for a renewal (the money was taken); for a first charge after the trial it is recorded as unapplied. The warning under
+the effect text says what the next attempt costs.
+
+**Not stored:** the amount of a charge in flight, so the panel does not show one.
+
 ### Зупинити / Відновити стягнення (Stop / restart dunning)
 
 Mutually exclusive, in **Нарахування**: «Зупинити стягнення» while dunning is in progress and not already

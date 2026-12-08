@@ -605,6 +605,88 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Pro is already granted.", cut.Markup, StringComparison.Ordinal));
     }
 
+    // #12379 — board PlatformSubsChargeStuck: a charge a day without an answer.
+    private static readonly string StuckOrder = BillingOrderReference.New(
+        BillingChargePurpose.Renewal, SubscriptionSubject.Studio(new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(Guid.NewGuid())), BillingPeriod.Month).ToOrderId();
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderStuck(bool admin, int hoursAgo = 25)
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true, admin: admin));
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(
+            Detail(chargeInFlight: true) with { PendingChargeOrderId = StuckOrder, ChargeInitiatedAt = Today.AddHours(-hoursAgo) });
+        return RenderDetail("studio", Guid.NewGuid());
+    }
+
+    [Fact]
+    public void AnUnansweredCharge_ShowsTheOrderNumber_AndItsKeysStayOffWithoutAReason()
+    {
+        var cut = RenderStuck(admin: true);
+
+        cut.WaitForAssertion(() => Assert.Contains(StuckOrder, cut.Markup, StringComparison.Ordinal));
+        Assert.True(cut.Find("[data-testid=charge-went]").HasAttribute("disabled"));
+        Assert.True(cut.Find("[data-testid=charge-did-not]").HasAttribute("disabled"));
+    }
+
+    [Theory]
+    [InlineData("charge-went", true)]
+    [InlineData("charge-did-not", false)]
+    public void AKey_RecordsItsOwnOutcome_ForTheOrderOnScreen(string key, bool wentThrough)
+    {
+        var cut = RenderStuck(admin: true);
+        cut.WaitForElement("#uc-reason").Input("Checked the monobank cabinet");
+
+        cut.Find($"[data-testid={key}]").Click();
+
+        var call = Assert.Single(_client.ResolvedCharges);
+        Assert.Equal((StuckOrder, wentThrough, "Checked the monobank cabinet"), (call.OrderId, call.WentThrough, call.Reason));
+    }
+
+    [Fact]
+    public void AnOrderWithoutAPeriod_NamesTheSubscriptionsOwn()
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true, admin: true));
+        var withoutPeriod = StuckOrder[..StuckOrder.LastIndexOf(':')];
+        Assert.True(BillingOrderReference.TryParse(withoutPeriod, out var parsed));
+        Assert.Null(parsed.Period);
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(
+            Detail(chargeInFlight: true) with { Period = BillingPeriod.Year, PendingChargeOrderId = withoutPeriod, ChargeInitiatedAt = Today.AddHours(-25) });
+
+        var cut = RenderDetail("studio", Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("renewal · year", cut.Find("[data-testid=unanswered-charge]").TextContent, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void BelowAdmin_TheFactsShow_AndNoKeyDoes()
+    {
+        var cut = RenderStuck(admin: false);
+
+        cut.WaitForAssertion(() => Assert.Contains(StuckOrder, cut.Markup, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll("[data-testid=charge-went]"));
+        Assert.Empty(cut.FindAll("#uc-reason"));
+    }
+
+    [Fact]
+    public void AChargeYoungerThanADay_ShowsNoPanel()
+    {
+        var cut = RenderStuck(admin: true, hoursAgo: 23);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("h2.sd-group")));
+        Assert.Empty(cut.FindAll("[data-testid=unanswered-charge]"));
+    }
+
+    [Fact]
+    public void ARefusal_IsSaidUnderTheKeys()
+    {
+        _client.ResolveChargeResult = SubscriptionActionResult.Fail("platform.subscription.charge_changed");
+        var cut = RenderStuck(admin: true);
+        cut.WaitForElement("#uc-reason").Input("Checked the monobank cabinet");
+
+        cut.Find("[data-testid=charge-went]").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("no longer waiting", cut.Markup, StringComparison.Ordinal));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderDetail(string kind, Guid subjectId) =>
         Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, AuthState())

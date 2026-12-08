@@ -259,6 +259,11 @@
     background: var(--rose);
 }
 
+/* #12379, board PlatformSubsChargeStuck: amber — nothing has failed yet, the bank has not answered. */
+.sb-dot.waiting {
+    background: var(--ouchre);
+}
+
 /* ── row action ─────────────────────────────────────────────────────────── */
 .sb-act {
     flex: none;

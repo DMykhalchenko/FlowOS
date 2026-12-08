@@ -11921,4 +11921,97 @@
   <data name="HallOffer.Conditions" xml:space="preserve">
     <value>Умови</value>
   </data>
+  <data name="SubscriptionDetail.Unanswered.Heading" xml:space="preserve">
+    <value>Списання без відповіді</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Charged" xml:space="preserve">
+    <value>Списання</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.PurposeRenewal" xml:space="preserve">
+    <value>поновлення</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.PurposeConversion" xml:space="preserve">
+    <value>перше списання після пробного</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Method" xml:space="preserve">
+    <value>Спосіб</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Card" xml:space="preserve">
+    <value>{0} · картка •• {1}</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.CardNote" xml:space="preserve">
+    <value>картка збережена</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Answer" xml:space="preserve">
+    <value>Відповідь банку</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.AnswerNone" xml:space="preserve">
+    <value>ще не надійшла</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.AnswerNote" xml:space="preserve">
+    <value>перевірити автоматично не вдалося</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Order" xml:space="preserve">
+    <value>Номер замовлення</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.OrderNote" xml:space="preserve">
+    <value>за ним шукайте платіж у кабінеті</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Reason" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.ReasonNote" xml:space="preserve">
+    <value>обовʼязково · піде в Аудит</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.CheckPrefix" xml:space="preserve">
+    <value>{0} не повідомив, чим закінчилося списання. Перевірте в </value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.CheckLink" xml:space="preserve">
+    <value>кабінеті {0}</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.EffectRenewal" xml:space="preserve">
+    <value>«Списання пройшло» зараховує оплачений {0}. «Не пройшло» записує відмову, і наступні спроби йдуть звичайним порядком. Поки відповіді немає, нове списання не почнеться. Без причини обидві кнопки неактивні.</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.EffectConversion" xml:space="preserve">
+    <value>«Списання пройшло» зараховує оплачений {0}. «Не пройшло» записує відмову, і Pro вимикається. Без причини обидві кнопки неактивні.</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.WarningRenewal" xml:space="preserve">
+    <value>«Не пройшло» натискайте, лише коли платежу в кабінеті немає. Наступна спроба спише гроші ще раз.</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.WarningConversion" xml:space="preserve">
+    <value>«Не пройшло» натискайте, лише коли платежу в кабінеті немає. Платіж, який прийде пізніше, не відкриє Pro сам.</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Month" xml:space="preserve">
+    <value>місяць</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.SixMonth" xml:space="preserve">
+    <value>період на 6 місяців</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Year" xml:space="preserve">
+    <value>рік</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.DidNot" xml:space="preserve">
+    <value>Не пройшло</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.Went" xml:space="preserve">
+    <value>Списання пройшло</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.ErrChanged" xml:space="preserve">
+    <value>Це списання вже не чекає на відповідь. Оновіть сторінку.</value>
+  </data>
+  <data name="SubscriptionDetail.Unanswered.ErrStillAwaited" xml:space="preserve">
+    <value>Банк ще має час відповісти.</value>
+  </data>
+  <data name="SubscriptionLedger.StatusUnanswered" xml:space="preserve">
+    <value>без відповіді</value>
+  </data>
+  <data name="SubscriptionLedger.WaitingSince" xml:space="preserve">
+    <value>чекаємо відповіді · з {0}</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.charge_settle" xml:space="preserve">
+    <value>Списання без відповіді: пройшло</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.charge_reject" xml:space="preserve">
+    <value>Списання без відповіді: не пройшло</value>
+  </data>
 </root>

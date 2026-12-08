@@ -24,7 +24,7 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
     private static readonly Dictionary<string, int> RecordedRowCounts = new(StringComparer.Ordinal)
     {
         ["PrivacyRequest"] = 9,
-        ["SubscriptionAction"] = 18,
+        ["SubscriptionAction"] = 20,
         ["FeedbackQueue"] = 12,
         ["SupportInbox"] = 12,
         ["PaymentsSettings"] = 12,
@@ -52,6 +52,8 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
         { "SubscriptionAction", "platform.subscription.dunning_held", "SubscriptionDetail.Sheet.ErrDunningHeld" },
         { "SubscriptionAction", "platform.subscription.dunning_already_held", "SubscriptionDetail.Sheet.ErrDunningAlreadyHeld" },
         { "SubscriptionAction", "platform.subscription.dunning_not_held", "SubscriptionDetail.Sheet.ErrDunningNotHeld" },
+        { "SubscriptionAction", "platform.subscription.charge_changed", "SubscriptionDetail.Unanswered.ErrChanged" },
+        { "SubscriptionAction", "platform.subscription.charge_still_awaited", "SubscriptionDetail.Unanswered.ErrStillAwaited" },
         { "SubscriptionAction", "platform.subscription.already_granted", "SubscriptionDetail.Sheet.ErrAlreadyGranted" },
         { "SubscriptionAction", "platform.subscription.cancellation_already_scheduled", "SubscriptionDetail.Sheet.ErrCancellationAlreadyScheduled" },
         { "SubscriptionAction", "platform.subscription.invoice_not_found", "SubscriptionDetail.Sheet.ErrInvoiceNotFound" },
