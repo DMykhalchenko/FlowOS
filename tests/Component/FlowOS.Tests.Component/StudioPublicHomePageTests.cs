@@ -322,10 +322,10 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
-    // #6824 — the teacher list is a fixed-height window (component-canon §6e): the rows sit inside a
-    // focusable, named region, and the heading stays outside it.
+    // #12443 (owner 19.11) — the phone draws no «Викладачі», «Абонементи» or «Сторінки» section under the hero: each is a key that opens its
+    // sheet. The sheets in the same render are the control: the teacher is on the page, only the second copy is gone.
     [Fact]
-    public void Teachers_SitInsideOneFocusableNamedWindow()
+    public void ThePhonePage_DrawsNoSecondCopyOfTheSheetsUnderTheHero()
     {
         var teacher = new StudioPublicTeacher(Guid.NewGuid(), "Тестова Практикиня", Guid.NewGuid(), null, "testova-praktykynia");
 
@@ -333,12 +333,22 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var window = cut.Find(".sh-window");
-            Assert.Equal("region", window.GetAttribute("role"));
-            Assert.Equal("0", window.GetAttribute("tabindex"));
-            Assert.False(string.IsNullOrWhiteSpace(window.GetAttribute("aria-label")));
-            Assert.NotNull(window.QuerySelector("a.sh-teacher"));
-            Assert.Null(window.QuerySelector(".sh-section-title"));
+            Assert.Single(cut.FindAll(".sh-phone a[href$='?sheet=teachers']"));
+            Assert.Single(cut.FindAll(".sh-shell a.stt-row[href='/p/testova-praktykynia']"));
+            Assert.Empty(cut.FindAll("#sh-teachers, #sh-plans, .sh-shell .sh-pages"));
+            Assert.Single(cut.FindAll(".sh-shell.sh-shell--bare"));
+        });
+    }
+
+    [Fact]
+    public void APageWithASectionUnderTheHero_KeepsTheShellsSpacing()
+    {
+        var cut = RenderPage(about: "Тихий зал на Подолі.");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".sh-shell .sh-about"));
+            Assert.Empty(cut.FindAll(".sh-shell--bare"));
         });
     }
 
@@ -355,50 +365,9 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var discs = cut.FindAll(".sh-teacher .ta-disc").Select(d => d.TextContent.Trim()).ToList();
+            var discs = cut.FindAll(".sh-shell .stt-row .ta-disc").Select(d => d.TextContent.Trim()).ToList();
             Assert.Equal([NameInitials.Of("Мирослава Б."), NameInitials.Of("Олена")], discs);
-            Assert.Single(cut.FindAll(".sh-teacher image, .sh-teacher img"), _ => true);
-        });
-    }
-
-    // #3728 — a teacher with a Slug is offered as a link to `/p/{slug}`; one without stays plain text.
-    // Both rows in the same render so "no link" cannot be explained by a fixture with no teacher at all.
-    [Fact]
-    public void Teachers_WithASlug_LinkToTheirPublicProfile_WithoutOneStayPlainText()
-    {
-        var linked = new StudioPublicTeacher(Guid.NewGuid(), "Тестова Практикиня", Guid.NewGuid(), null, "testova-praktykynia");
-        var unlinked = new StudioPublicTeacher(Guid.NewGuid(), "Олена", null, null, null);
-
-        var cut = RenderPage(teachers: [linked, unlinked]);
-
-        cut.WaitForAssertion(() =>
-        {
-            // #5462 — the `<a>` is the whole row now (it carries `.sh-teacher`, avatar included), not
-            // just the name, so the name assertion is scoped to `.sh-teacher-name` inside it.
-            var link = cut.Find("a[href='/p/testova-praktykynia']");
-            Assert.Equal("Тестова Практикиня", link.QuerySelector(".sh-teacher-name")!.TextContent);
-
-            Assert.Contains("Олена", cut.Markup);
-            Assert.DoesNotContain(cut.FindAll("a"), a => a.TextContent.Contains("Олена"));
-        });
-    }
-
-    // #5462 — the row's own tap target. `.sh-teacher` used to sit on the `<li>` while a linked row's
-    // `<a>` stayed inline-block around the name alone, so the real hit area was text-height, not the
-    // 44px row the CSS min-height promised. Fixed by moving the row layout onto the `<a>`/`<span>`
-    // itself — proven here structurally: the avatar sits INSIDE the anchor, not beside it.
-    [Fact]
-    public void TeacherRow_AnchorWrapsTheWholeRow_NotJustTheName()
-    {
-        var linked = new StudioPublicTeacher(Guid.NewGuid(), "Тестова Практикиня", Guid.NewGuid(), null, "testova-praktykynia");
-
-        var cut = RenderPage(teachers: [linked]);
-
-        cut.WaitForAssertion(() =>
-        {
-            var link = cut.Find("a.sh-teacher");
-            Assert.NotNull(link.QuerySelector(".sh-teacher-av"));
-            Assert.NotNull(link.QuerySelector(".sh-teacher-name"));
+            Assert.Single(cut.FindAll(".sh-shell .stt-row image, .sh-shell .stt-row img"), _ => true);
         });
     }
 
@@ -415,7 +384,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var rows = cut.FindAll(".sh-teacher-av");
+            var rows = cut.FindAll(".sh-shell .stt-av");
             Assert.Equal(2, rows.Count);
 
             var photoSlot = rows[0];
@@ -451,6 +420,19 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Memberships", cut.Markup));
     }
 
+    // #12443 — a rental accent has no «Абонементи» key (SpacePublicRent), so the section is the phone's only way to the plans and stays.
+    [Fact]
+    public void ARentalSpace_KeepsItsPlansUnderTheHero_BecauseItHasNoKeyForThem()
+    {
+        var cut = RenderPage(mode: OperatingMode.Rental, rental: RentalOf(), halls: [Hall("Світлий зал")], plans: [Plan(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll(".sh-phone a[href$='?sheet=plans']"));
+            Assert.Single(cut.FindAll("#sh-plans a.pub-fd-row"));
+        });
+    }
+
     [Fact]
     public void Plans_RowShowsNameTermsAndPrice_AndLinksToTheBuyRoute()
     {
@@ -459,8 +441,9 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var row = cut.Find($"a[href='/s/{Slug}/buy/{planId}']");
+            var row = Assert.Single(cut.FindAll(".sh-shell .spl-row"));
             Assert.Contains("8-visit pass", row.TextContent);
+            Assert.Equal($"/s/{Slug}/buy/{planId}", row.QuerySelector("a.spl-price")!.GetAttribute("href"));
             Assert.Contains("5\u00A0600", row.TextContent);
         });
     }
@@ -820,56 +803,6 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".sh-gallery-wrap")));
     }
 
-    // #6793 — a renting teacher is a row beside the studio's own, told apart by its second line alone. The
-    // own teacher is the control: the same markup WITHOUT the line, so "no sub-line" is a statement about
-    // the row and not about a region that rendered nothing.
-    [Fact]
-    public void RentingTeacher_RendersBesideOwnTeachers_WithTheRentsHallLine_AndLinksToTheirPage()
-    {
-        var own = new StudioPublicTeacher(Guid.NewGuid(), "Марія Савченко", null, null, null);
-        var renter = new StudioPublicTeacher(Guid.NewGuid(), "Ірина Мельник", Guid.NewGuid(), null, "iryna-melnyk");
-
-        var cut = RenderPage(teachers: [own], rentingTeachers: [renter], slots: [Slot(Guid.NewGuid())]);
-
-        cut.WaitForAssertion(() =>
-        {
-            var rows = cut.FindAll(".sh-teacher");
-            Assert.Equal(2, rows.Count);
-            Assert.Empty(rows[0].QuerySelectorAll(".sh-teacher-sub"));
-            Assert.Contains("Ірина Мельник", rows[1].TextContent);
-            Assert.Single(rows[1].QuerySelectorAll(".sh-teacher-sub"));
-            Assert.Equal("/p/iryna-melnyk", rows[1].GetAttribute("href"));
-            // A studio that has renters is not a studio with nothing published.
-            Assert.Empty(cut.FindAll(".sh-empty"));
-        });
-    }
-
-    [Fact]
-    public void OnlyRenters_StillListsThem_WithoutTheEmptyLine()
-    {
-        var renter = new StudioPublicTeacher(Guid.NewGuid(), "Ірина Мельник", Guid.NewGuid(), null, "iryna-melnyk");
-
-        var withRenter = RenderPage(rentingTeachers: [renter], slots: [Slot(Guid.NewGuid())]);
-        withRenter.WaitForAssertion(() =>
-        {
-            Assert.Single(withRenter.FindAll(".sh-teacher"));
-            Assert.Empty(withRenter.FindAll(".sh-empty"));
-        });
-    }
-
-    [Fact]
-    public void NoTeachersAndNoRenters_ShowsTheEmptyLine()
-    {
-        // A slot is given so the schedule region cannot be the source of the one `.sh-empty` asserted.
-        var cut = RenderPage(slots: [Slot(Guid.NewGuid())]);
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Empty(cut.FindAll(".sh-teacher"));
-            Assert.Single(cut.FindAll(".sh-empty"));
-        });
-    }
-
     // ── #6926 — the map and the phone, in the desktop frame's «Про простір» tab ──
 
     // D52-P8 (#7444): the address row of «Про простір» carries the space's «Уточнення» after the address, via « · »; the map link is the studio's own and does not change.
@@ -1040,8 +973,8 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            // Control: the page did render its sections, so an absent region is a statement about this one.
-            Assert.NotEmpty(cut.FindAll(".sh-section-title"));
+            // Control: the page did render, so an absent region is a statement about this one.
+            Assert.NotEmpty(cut.FindAll(".sh-phone .pub-hero-section"));
             Assert.Empty(cut.FindAll("#sh-conditions-title"));
             Assert.Empty(cut.FindAll(".sh-cond-pill"));
         });
