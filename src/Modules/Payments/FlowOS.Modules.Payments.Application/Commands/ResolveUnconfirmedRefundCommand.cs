@@ -42,12 +42,17 @@ public sealed class ResolveUnconfirmedRefundHandler
 
         var now = _clock.GetUtcNow();
 
+        long? overRefundedKopecks = null;
+
         if (command.RefundMade)
         {
             var settlements = await _payments.GetByOrderAsync(attempt.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
             var alreadyRefunded = RefundLedger.AlreadyRefunded(original, settlements.Where(p => p.Id != attempt.Id));
 
             attempt.ConfirmUnconfirmedRefundByHost(command.ActorId, now);
+
+            if (alreadyRefunded + attempt.AmountKopecks > original.AmountKopecks)
+                overRefundedKopecks = alreadyRefunded + attempt.AmountKopecks;
 
             // DEC-069-A ruling #1, as SettleRefundHandler and the terminal confirmation: the charge stays RefundOwed until the ledger, recomputed with THIS attempt included, shows nothing left.
             if (alreadyRefunded + attempt.AmountKopecks >= original.RefundDueKopecks && original.Status is not PaymentStatus.Refunded)
@@ -61,6 +66,12 @@ public sealed class ResolveUnconfirmedRefundHandler
         // One writer at a time is the rule for a decision a person made: a lost race means the sweep or a webhook moved the row first, and the host is told to look again rather than overwrite it.
         if (!await _payments.TrySaveConcurrentlyAsync([attempt, original], cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);
+
+        // #12415 — the host's word stands, but money past the charge itself has no row to be owed on: it is logged for a person to look at.
+        if (overRefundedKopecks is { } refunded)
+            _logger.LogError(
+                "Refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) takes the refunds of the charge to {RefundedKopecks}, more than the {ChargedKopecks} charged.",
+                attempt.Id, original.Id, attempt.OrderId, command.TenantId.Value, refunded, original.AmountKopecks);
 
         _logger.LogInformation(
             "Unconfirmed refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) resolved by the host {Actor}: {Choice}; attempt {AttemptStatus}, original {OriginalStatus}.",

@@ -37,7 +37,10 @@ public sealed record DockKey(
     IReadOnlyList<DockMenuItem>? Menu = null,
     // D52-X13 (#10560, board AlarmManualOn) — the label under a main key drawn in the take green instead of the shared grey: «Відбій» of a manual alarm. Every other key keeps the
     // owner ruling of 04.11 (a label under every key, in the ink of the row; only a danger key recolours it).
-    bool TakeLabel = false)
+    bool TakeLabel = false,
+    // #12415 (boards RefundUnconfirmedTerminalNoAmount and its desk one) — a lone key that stays in the first cell instead of the middle one (D52-K20): its neighbour is absent
+    // in this state only, and the key keeps its place from the state that has both (D52-K19).
+    bool KeepsFirstCell = false)
 {
     // #2491 — the detail-sheet family's exit key (component-canon §6b): every member is entered via a
     // drill-in (FlowMasterDetail from a feed row), so leaving it is BACK navigation, not a dismissal to

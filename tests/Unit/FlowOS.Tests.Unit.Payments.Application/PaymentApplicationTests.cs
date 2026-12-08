@@ -198,9 +198,10 @@ file sealed class FakePaymentRepository : IPaymentRepository
     public Task<IReadOnlyList<Payment>> GetStuckTerminalRefundsAsync(DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(_store
             .Where(p => p.Kind == SettlementKind.Refund && p.Status == PaymentStatus.Pending
-                     && p.Provider == PaymentProvider.MonobankTerminal && p.PosOperationToken is not null && p.RefundUnconfirmedAt is null
+                     && p.Provider == PaymentProvider.MonobankTerminal && p.PosOperationToken is not null
+                     && (p.RefundUnconfirmedAt is null || (p.RefundSuccessWithoutAmount && p.ReportedRefundKopecks is null))
                      && p.CreatedAt < createdBefore && p.CreatedAt >= createdNotBefore)
-            .OrderBy(p => p.CreatedAt).Take(take).ToList());
+            .OrderBy(p => p.RefundUnconfirmedAt is not null).ThenBy(p => p.CreatedAt).Take(take).ToList());
 
     public Task<IReadOnlyList<Payment>> GetByClientAsync(PaymentClientId clientId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(_store.Where(p => p.ClientId == clientId).ToList());
@@ -1645,6 +1646,40 @@ public sealed class PaymentApplicationTests
         await sweep.HandleAsync(FlaggingSweepAt(now.AddMinutes(1)), CancellationToken.None);
 
         Assert.Equal(asked, bank.Calls.Count);
+    }
+
+    // #12415 (D52-X73 п. 2) — «success» with no sum in UAH: the host is asked after the limit, and the bank is asked on, until it names the sum.
+    [Theory]
+    [InlineData(null, "UAH")]
+    [InlineData(85000L, "USD")]
+    public async Task ATerminalRefundReportedMadeWithNoSumInHryvnias_IsFlagged_AndStillAskedAbout_UntilTheSumArrives(long? amount, string currency)
+    {
+        var (payments, _, originalId, attempt) = await AnUnopenedT2PRefundAsync($"order-refund-unpriced-{currency}");
+        var now = attempt.CreatedAt.AddHours(25);
+        await SweepAnswering(payments, new ScriptedTerminalStatus(Found("success", amount: amount, ccy: currency)))
+            .HandleAsync(FlaggingSweepAt(now), CancellationToken.None);
+        Assert.True(attempt.RefundSuccessWithoutAmount);
+        Assert.Equal(now, attempt.RefundUnconfirmedAt);
+
+        var later = new ScriptedTerminalStatus(Found("success", amount: attempt.AmountKopecks));
+        await SweepAnswering(payments, later).HandleAsync(FlaggingSweepAt(now.AddMinutes(1)), CancellationToken.None);
+
+        Assert.NotEmpty(later.Calls);
+        Assert.Equal(PaymentStatus.Completed, attempt.Status);
+        Assert.Equal(PaymentStatus.Refunded, (await payments.FindAsync(originalId, Tenant, CancellationToken.None))!.Status);
+    }
+
+    [Fact]
+    public async Task ATerminalRefundOnceReportedMade_IsNotClosedAsNeverOpened_WhenTheBankLaterDoesNotKnowIt()
+    {
+        var (payments, _, _, attempt) = await AnUnopenedT2PRefundAsync("order-refund-made-then-unknown");
+        attempt.RecordRefundSuccessWithoutAmount();
+
+        await SweepAnswering(payments, new ScriptedTerminalStatus(MonobankTerminalStatusAnswer.NotFound))
+            .HandleAsync(FlaggingSweepAt(attempt.CreatedAt.AddMinutes(45)), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Pending, attempt.Status);
+        Assert.Null(attempt.RefundUnconfirmedAt);
     }
 
     [Fact]

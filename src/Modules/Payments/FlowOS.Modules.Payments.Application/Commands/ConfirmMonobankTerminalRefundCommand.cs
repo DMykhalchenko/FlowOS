@@ -132,6 +132,9 @@ public sealed class ConfirmMonobankTerminalRefundHandler
             if (bankKopecks == attempt.AmountKopecks)
                 return await SettleAsync(command, attempt, afterClosure: false, cancellationToken).ConfigureAwait(false);
 
+            // #12415 (D52-X73 п. 2) — asked again every tick once flagged: an answer already known is not a new error.
+            var alreadyKnown = bankKopecks is not > 0 && attempt.RefundSuccessWithoutAmount && attempt.RefundUnconfirmedAt is not null;
+
             // #12415 (D52-X72) — the host is shown the bank's figure and «Повернення пройшло» records it. A lost race means another writer moved the row: it is theirs.
             if (bankKopecks is > 0)
             {
@@ -139,6 +142,15 @@ public sealed class ConfirmMonobankTerminalRefundHandler
                 if (!await _payments.TrySaveConcurrentlyAsync(attempt, cancellationToken).ConfigureAwait(false))
                     return TerminalRefundOutcome.AlreadyResolved;
             }
+            else if (!attempt.RefundSuccessWithoutAmount)
+            {
+                attempt.RecordRefundSuccessWithoutAmount();
+                if (!await _payments.TrySaveConcurrentlyAsync(attempt, cancellationToken).ConfigureAwait(false))
+                    return TerminalRefundOutcome.AlreadyResolved;
+            }
+
+            if (alreadyKnown)
+                return TerminalRefundOutcome.AmountDiffers;
 
             // #12390 — as after a closure (#10937): for a money transition «unknown» is not «equal». The open attempt keeps the charge's refund slot, so nobody can pay it again.
             _logger.LogError(

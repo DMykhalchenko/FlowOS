@@ -107,6 +107,10 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // #12415 (D52-X72) — on a refund attempt: what the bank says it returned when that is not what was asked, and, once the host has recorded the bank's figure, what had been asked.
     public long? ReportedRefundKopecks { get; private set; }
     public long? AskedRefundKopecks { get; private set; }
+    // #12415 (D52-X73 п. 2) — the bank said the refund was made and named no sum in UAH: the status sweep keeps asking, flagged or not, until it does or says otherwise.
+    public bool RefundSuccessWithoutAmount { get; private set; }
+    // No sum in UAH known at all: nothing says what left, so nothing may be recorded as made.
+    public bool RefundAmountUnknown => RefundSuccessWithoutAmount && ReportedRefundKopecks is null;
     public string? RefundProviderTransactionReference { get; private set; }
 
     // #2872 — the in-person terminal operation handle, recorded when the charge is handed to the terminal app
@@ -1006,6 +1010,18 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         ReportedRefundKopecks = kopecks;
     }
 
+    [ExemptFromMoneyTransitionCoverage("notes the bank's answer on a pending refund attempt; no money state changes")]
+    public void RecordRefundSuccessWithoutAmount()
+    {
+        if (Kind is not SettlementKind.Refund)
+            throw new InvalidOperationException("payment.refund_confirm_requires_refund_kind");
+
+        if (Status is not PaymentStatus.Pending)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        RefundSuccessWithoutAmount = true;
+    }
+
     // #10937 layer 7 — the host looked in the provider's cabinet and the refund WAS made. The same transition a provider confirmation makes, attested by a person
     // (RefundSource.ManualReconciliation, the actor recorded). Only for an attempt flagged unconfirmed: any other attempt is the provider's to confirm.
     [ExemptFromMoneyTransitionCoverage(
@@ -1018,6 +1034,10 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("payment.refund_confirm_requires_refund_kind");
 
         RequireFlaggedPending();
+
+        // #12415 (D52-X73 п. 2) — «Повернення пройшло» only with a sum in UAH: without one the screen has no such key, and a screen drawn before the answer is refused here.
+        if (RefundAmountUnknown)
+            throw new InvalidOperationException("payment.invalid_transition");
 
         // #12415 (D52-X72) — the ledger records the money that left: the bank's figure where it named one, never the asked one it did not return.
         if (ReportedRefundKopecks is { } reported && reported != AmountKopecks)

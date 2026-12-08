@@ -245,11 +245,13 @@ public sealed class PaymentRepository : IPaymentRepository
                      && p.Status == PaymentStatus.Pending
                      && p.Provider == PaymentProvider.MonobankTerminal
                      && p.PosOperationToken != null
-                     // #12401 — flagged unconfirmed: the host's to settle, the sweep no longer asks.
-                     && p.RefundUnconfirmedAt == null
+                     // #12401 — flagged unconfirmed: the host's to settle, the sweep no longer asks. #12415 (D52-X73 п. 2) — unless the bank said «success» and has yet to name the sum.
+                     && (p.RefundUnconfirmedAt == null || (p.RefundSuccessWithoutAmount && p.ReportedRefundKopecks == null))
                      && p.CreatedAt < createdBefore
                      && p.CreatedAt >= createdNotBefore)
-            .OrderBy(p => p.CreatedAt)
+            // The flagged ones may stay for good: they take only the places the others leave in the batch.
+            .OrderBy(p => p.RefundUnconfirmedAt != null)
+            .ThenBy(p => p.CreatedAt)
             .Take(take)
             .ToListAsync(cancellationToken);
 
