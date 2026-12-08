@@ -74,6 +74,45 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".pd-hero"));
     }
 
+    // #12434 — the boards write the large figure without «,00» («350 ₴»); the kopecks stay when there are some.
+    [Theory]
+    [InlineData(35000, "350 ₴")]
+    [InlineData(35050, "350,50 ₴")]
+    public void TheLargeFigure_DropsOnlyAnEmptyKopeckPart(long kopecks, string expected)
+    {
+        var item = Item();
+
+        var cut = RenderDetail(new FakePaymentClient(), item: item with { Payment = item.Payment with { AmountKopecks = kopecks } });
+
+        Assert.Equal(expected, cut.Find(".pd-amount-n").TextContent.Replace('\u00a0', ' '));
+    }
+
+    // #12434 — at 1440 the side panel's line is 252 px: the figure wrapped before «₴» beside «не підтверджено». A component test cannot lay it out; the measured half is a live probe at 1440 / 1024 / 390.
+    [Fact]
+    public void TheLargeFigure_NeverBreaks_TheStateWrapsUnderItInstead()
+    {
+        var css = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "PaymentDetail.razor.css"));
+
+        Assert.Matches(@"\.pd-amount-n\s*\{[^}]*white-space:\s*nowrap", css);
+        Assert.Matches(@"\.pd-amount\s*\{[^}]*flex-wrap:\s*wrap", css);
+    }
+
+    // #12461 — the boards caption the owed row «Потрібно повернути», without «з» (owner 09.12): with it the last letter wrapped alone in the 1440 side panel.
+    [Fact]
+    public void TheOwedRowsCaption_IsTheBoardsOwn()
+    {
+        var resx = System.Xml.Linq.XDocument.Load(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Resources", "Localization", "AdminResource.uk.resx"));
+
+        Assert.Equal("Потрібно повернути", resx.Root!.Elements("data").Single(d => (string?)d.Attribute("name") == "Payments.RefundOwedOn").Element("value")!.Value);
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "FlowOS.sln"))) dir = dir.Parent;
+        return dir!.FullName;
+    }
+
     [Fact]
     public void TheStateIsOnTheAmountLine_NotAnotherBadgeRowBelowTheFacts()
     {
@@ -840,7 +879,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
             item: With(RefundOwedItem(), p => p with { Provider = "MonobankTerminal" }));
 
         Assert.Contains(AdminText.Get("Payments.UnconfirmedRefund.Asked"), RowLabels(cut));
-        Assert.Equal(FlowOS.Web.Payments.AdminMoneyDisplay.Format(100), RowValue(cut, "Payments.UnconfirmedRefund.Reported"));
+        Assert.Equal(FlowOS.Web.Payments.AdminMoneyDisplay.FormatCompact(100), RowValue(cut, "Payments.UnconfirmedRefund.Reported"));
     }
 
     [Fact]
