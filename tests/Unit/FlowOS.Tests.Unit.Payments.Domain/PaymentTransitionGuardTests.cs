@@ -151,6 +151,17 @@ public sealed class PaymentTransitionGuardTests
     }
 
     [Fact]
+    public void RecordRefundOverReturnedAfterClosure_IsForAClosedRefundAndALargerFigureOnly()
+    {
+        var closed = RefundAttempt();
+        closed.MarkRefundRejected("terminal.link_never_used", Now);
+
+        Assert.Equal("payment.amount_invalid", Assert.Throws<InvalidOperationException>(() => closed.RecordRefundOverReturnedAfterClosure(closed.AmountKopecks, Now)).Message);
+        AssertInvalidTransition(() => RefundAttempt().RecordRefundOverReturnedAfterClosure(60000, Now));
+        Assert.Equal("payment.refund_confirm_requires_refund_kind", Assert.Throws<InvalidOperationException>(() => Pending().RecordRefundOverReturnedAfterClosure(60000, Now)).Message);
+    }
+
+    [Fact]
     public void RecordRefundSuccessWithoutAmount_NotesItOnAPendingRefundOnly()
     {
         var refund = RefundAttempt();

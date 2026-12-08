@@ -104,5 +104,23 @@ public sealed class StuckRefundSweepSelectionTests(SharedPostgresContainer postg
 
         await using (var ctx = new PaymentsDbContext(Options()))
             Assert.Empty(await new PaymentRepository(ctx).GetStuckTerminalRefundsAsync(at.AddDays(1), DateTimeOffset.MinValue, 15, CancellationToken.None));
+
+        // #12438 — closed as never opened, then reported for more: the figure survives the save, so the next request that reads it says nothing again.
+        await using (var ctx = new PaymentsDbContext(Options()))
+        {
+            var closed = await ctx.Payments.SingleAsync(p => p.PosOperationToken != null && p.Kind == SettlementKind.Refund);
+            closed.MarkRefundRejected("terminal.link_never_used", at.AddDays(2));
+            closed.ClearDomainEvents();
+            await ctx.SaveChangesAsync();
+        }
+
+        for (var read = 0; read < 2; read++)
+        {
+            await using var ctx = new PaymentsDbContext(Options());
+            var closed = await ctx.Payments.SingleAsync(p => p.PosOperationToken != null && p.Kind == SettlementKind.Refund);
+            closed.RecordRefundOverReturnedAfterClosure(12000, at.AddDays(3));
+            Assert.Equal(read == 0 ? 1 : 0, closed.DomainEvents.Count);
+            await ctx.SaveChangesAsync();
+        }
     }
 }
