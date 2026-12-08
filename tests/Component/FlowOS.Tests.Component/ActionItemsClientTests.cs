@@ -179,6 +179,7 @@ public sealed class ActionItemsClientTests
             .AddScoped<IActionItemRepository>(_ => new ListItems(items))
             .AddScoped<ActionItemAudience>()
             .AddScoped<GetOpenActionsQueryHandler>()
+            .AddScoped(_ => Substitute.For<IPlatformNotificationPreferenceRepository>())
             .AddScoped(_ => clients)
             .AddScoped(_ => authority)
             .AddScoped<IScheduleSlotTitleLookup>(_ => titleLookup)
