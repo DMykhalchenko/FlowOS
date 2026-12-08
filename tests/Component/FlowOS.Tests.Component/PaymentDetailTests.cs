@@ -818,6 +818,19 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.Equal(2, dock.Current!.Keys!.Count(k => k.IconName == "check"));
     }
 
+    // #12415 (board DeskRefundUnconfirmedTerminalNoAmount) — no sum in UAH from the bank: no «Повернення пройшло».
+    [Fact]
+    public void UnconfirmedRefundWithNoSumFromTheBank_DoesNotOfferToRecordIt()
+    {
+        RenderDetail(
+            new FakePaymentClient(unconfirmedAttempt: UnconfirmedAttempt("MonobankTerminal") with { RefundAmountUnknown = true }),
+            item: With(RefundOwedItem(), p => p with { Provider = "MonobankTerminal" }));
+
+        var key = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!);
+        Assert.Equal(AdminText.Get("Payments.UnconfirmedRefund.KeyNotMade"), key.Label);
+        Assert.True(key.KeepsFirstCell);
+    }
+
     // #12415 (board DeskRefundUnconfirmedTerminalAmount) — the panel's own rows name both sums.
     [Fact]
     public void UnconfirmedRefundOfAnotherSum_ShowsWhatWasAsked_AndWhatTheBankReturned()

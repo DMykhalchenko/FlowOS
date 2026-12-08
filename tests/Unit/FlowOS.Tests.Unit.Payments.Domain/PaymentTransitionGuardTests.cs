@@ -134,6 +134,35 @@ public sealed class PaymentTransitionGuardTests
         Assert.Equal("payment.amount_invalid", Assert.Throws<InvalidOperationException>(() => RefundAttempt().RecordReportedRefundAmount(0)).Message);
     }
 
+    [Fact]
+    public void RecordRefundSuccessWithoutAmount_NotesItOnAPendingRefundOnly()
+    {
+        var refund = RefundAttempt();
+
+        refund.RecordRefundSuccessWithoutAmount();
+
+        Assert.True(refund.RefundSuccessWithoutAmount);
+        Assert.Equal(PaymentStatus.Pending, refund.Status);
+        AssertInvalidTransition(() => SettledRefund().RecordRefundSuccessWithoutAmount());
+    }
+
+    [Fact]
+    public void ARefundTheBankReportedMadeWithNoSum_CannotBeRecordedByTheHost_OnlyRefused()
+    {
+        var refund = RefundAttempt();
+        refund.RecordRefundSuccessWithoutAmount();
+        refund.MarkRefundUnconfirmed(DateTimeOffset.UnixEpoch);
+
+        Assert.True(refund.RefundAmountUnknown);
+        AssertInvalidTransition(() => refund.ConfirmUnconfirmedRefundByHost("host", DateTimeOffset.UnixEpoch));
+        Assert.Equal(PaymentStatus.Pending, refund.Status);
+
+        refund.RecordReportedRefundAmount(100);
+        Assert.False(refund.RefundAmountUnknown);
+        refund.ConfirmUnconfirmedRefundByHost("host", DateTimeOffset.UnixEpoch);
+        Assert.Equal(PaymentStatus.Completed, refund.Status);
+    }
+
     // #10937 layer 7 — a refund the provider cannot confirm is flagged for the host; the attempt stays Pending and keeps the order's refund slot.
     [Fact]
     public void MarkRefundUnconfirmed_FlagsAPendingRefundOnce_AndKeepsItsStatusAndFirstTime()

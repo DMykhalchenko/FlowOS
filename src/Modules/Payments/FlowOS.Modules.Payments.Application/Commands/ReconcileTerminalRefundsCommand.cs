@@ -85,14 +85,16 @@ public sealed class ReconcileTerminalRefundsHandler
                     // expiry sweep was what ended this: with nothing to end it the attempt held the slot, and every new refund of the charge answered
                     // payment.refund_already_pending. So past NotFoundExpiry the attempt is closed as RefundFailed with a code of its own; the original charge
                     // stays RefundOwed for a fresh attempt. A later callback that says the bank DID make the refund is caught by the confirm handler (PaidAfterClosed).
-                    case TerminalRefundOutcome.NotFound when command.Now - attempt.CreatedAt >= command.NotFoundExpiry:
+                    // #12415 — not one the bank has already reported made: «not found» later does not take that back, and closing it would free the slot for a second refund.
+                    case TerminalRefundOutcome.NotFound when command.Now - attempt.CreatedAt >= command.NotFoundExpiry
+                        && !attempt.RefundSuccessWithoutAmount && attempt.ReportedRefundKopecks is null:
                         if (await RejectNeverOpenedAsync(attempt, command.Now, cancellationToken).ConfigureAwait(false))
                             failed++;
                         break;
                     // #12401 — no answer that settles it, for as long as the limit allows: the host is asked to look in the bank's cabinet. The attempt stays Pending and keeps
                     // the charge's refund slot, because the money may already have left; a later callback can still settle it.
-                    case TerminalRefundOutcome.Pending or TerminalRefundOutcome.AmountDiffers or TerminalRefundOutcome.Inconclusive
-                        when command.UnconfirmedAfter is { } limit && command.Now - attempt.CreatedAt >= limit:
+                    case TerminalRefundOutcome.Pending or TerminalRefundOutcome.AmountDiffers or TerminalRefundOutcome.Inconclusive or TerminalRefundOutcome.NotFound
+                        when attempt.RefundUnconfirmedAt is null && command.UnconfirmedAfter is { } limit && command.Now - attempt.CreatedAt >= limit:
                         await FlagUnconfirmedAsync(attempt, command.Now, cancellationToken).ConfigureAwait(false);
                         break;
                 }
@@ -102,7 +104,7 @@ public sealed class ReconcileTerminalRefundsHandler
                 _logger.LogError(ex, "T2P refund reconciliation failed for attempt {PaymentId}; left for the next sweep.", attempt.Id);
 
                 // #12415 — a read that throws every time is no answer either. Only a row still open as we read it: one this tick had already moved before the throw is left to the next read.
-                if (!cancellationToken.IsCancellationRequested && attempt.Status is PaymentStatus.Pending
+                if (!cancellationToken.IsCancellationRequested && attempt.Status is PaymentStatus.Pending && attempt.RefundUnconfirmedAt is null
                     && command.UnconfirmedAfter is { } limit && command.Now - attempt.CreatedAt >= limit)
                     await TryFlagUnconfirmedAsync(attempt, command.Now, cancellationToken).ConfigureAwait(false);
             }
@@ -132,7 +134,7 @@ public sealed class ReconcileTerminalRefundsHandler
         // A lost race means a callback or the operator's return moved the row: nothing to flag, the next sweep reads its new state.
         if (await _payments.TrySaveConcurrentlyAsync(attempt, cancellationToken).ConfigureAwait(false))
             _logger.LogWarning(
-                "T2P refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) was not confirmed by the bank within the configured time: flagged for the host, no longer asked about.",
+                "T2P refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) was not confirmed by the bank within the configured time: flagged for the host.",
                 attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.OrderId, attempt.TenantId.Value);
     }
 

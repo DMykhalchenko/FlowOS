@@ -45,6 +45,19 @@ public sealed class ActionRowTests : FlowOSTestContext
         Assert.All(keys, k => Assert.Single(k.QuerySelectorAll(".ar-label")));
         Assert.Contains("ar-key--main", keys[1].ClassName);
     }
+    // #12415 (board RefundUnconfirmedTerminalNoAmount) — a lone key that keeps its cell is on the two-key grid; any other lone key stays in the middle (D52-K20).
+    [Theory]
+    [InlineData(false, "ar--one", "ar--two")]
+    [InlineData(true, "ar--two", "ar--one")]
+    public void ALoneKey_StandsInTheMiddle_UnlessItKeepsTheFirstCell(bool keeps, string grid, string other)
+    {
+        var cut = Render<ActionRow>(p => p.Add(r => r.Keys, [new DockKey("Не пройшло", "close", EventCallback.Empty, KeepsFirstCell: keeps)]));
+
+        var row = cut.Find(".ar").ClassName!;
+        Assert.Contains(grid, row);
+        Assert.DoesNotContain(other, row);
+    }
+
     // D52-X13 (#10560, board AlarmManualOn) — only a key that opts in draws its label in the take green; the other main keys keep the grey one.
     [Fact]
     public void OnlyAMainKeyThatAsksForIt_DrawsItsLabelInTheTakeGreen()

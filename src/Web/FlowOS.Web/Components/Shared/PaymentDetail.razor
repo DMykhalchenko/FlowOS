@@ -564,14 +564,17 @@
     private void RefreshDock()
     {
         // Boards RefundUnconfirmed, DeskRefundUnconfirmed: the two answers only (cells 1 and 3); the sheet closes by its own means.
+        // Boards …TerminalNoAmount (#12415): with no sum in UAH from the bank there is only «Не пройшло».
         if (_unconfirmed is not null)
         {
             _dockToken = Dock.Enter(new DockContext(
                 OnSave: EventCallback.Empty, SaveLabel: string.Empty,
                 OnClose: () => { }, CloseLabel: string.Empty, Keys:
                 [
-                    new DockKey(AdminLocalizer["Payments.UnconfirmedRefund.KeyNotMade"].Value, "close", EventCallback.Factory.Create(this, () => ResolveUnconfirmedAsync(refundMade: false)), DockKeyKind.Default, Enabled: !_busy),
-                    new DockKey(AdminLocalizer["Payments.UnconfirmedRefund.KeyMade"].Value, "check", EventCallback.Factory.Create(this, () => ResolveUnconfirmedAsync(refundMade: true)), DockKeyKind.Primary, Enabled: !_busy),
+                    new DockKey(AdminLocalizer["Payments.UnconfirmedRefund.KeyNotMade"].Value, "close", EventCallback.Factory.Create(this, () => ResolveUnconfirmedAsync(refundMade: false)), DockKeyKind.Default, Enabled: !_busy, KeepsFirstCell: _unconfirmed.RefundAmountUnknown),
+                    .. _unconfirmed.RefundAmountUnknown
+                        ? Array.Empty<DockKey>()
+                        : [new DockKey(AdminLocalizer["Payments.UnconfirmedRefund.KeyMade"].Value, "check", EventCallback.Factory.Create(this, () => ResolveUnconfirmedAsync(refundMade: true)), DockKeyKind.Primary, Enabled: !_busy)],
                 ]));
             return;
         }
