@@ -246,6 +246,33 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         Assert.Equal(deletedMeanwhile ? string.Empty : "tok_new", card.Token.Value);
     }
 
+    // #12068 — a deleted buyer's late result on a subscription that has a card keeps that card; the saved one stays unused.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACardSavedRevoked_NeverReplacesTheSubscriptionsCard(bool deletedMeanwhile)
+    {
+        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-6), TimeSpan.FromDays(14));
+        var working = BillingPaymentMethodId.New();
+        existing.AttachPaymentMethod(working, Now.AddDays(-5));
+        var subs = new FakeSubscriptionRepository(existing);
+        var methods = new FakeBillingPaymentMethodRepository { DeletedAccount = deletedMeanwhile ? Buyer : null };
+        var provider = new RecordingProvider();
+        await Handler(subs, provider).HandleAsync(
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown, Buyer), Now, CancellationToken.None);
+        var reconcile = new ReconcileBillingWebhookHandler(
+            new AcceptAllSignatureVerifier(),
+            new LiqPayBillingCallbackTranslator(new BillingReconcileOptions(AllowSandboxSuccess: false)),
+            new StubTokenHasher(), subs, methods, new FakeCallbackLog());
+
+        await reconcile.ReconcileResultAsync(
+            new BillingCallbackResult(provider.CapturedContext!.OrderId, "success", BillingChargeOutcome.Success, "tok_new", "50", "Visa"),
+            CancellationToken.None);
+
+        var card = Assert.Single(methods.Stored);
+        Assert.Equal(deletedMeanwhile ? working : card.Id, existing.PaymentMethodId);
+    }
+
     // #11972 (owner, 02.12: «якщо Pro діє, його можна продовжити») — a running no-card trial buys on the same row: still Trialing
     // (Pro stays live until the capture), the chosen period only remembered, and an Extension capture requested.
     [Fact]

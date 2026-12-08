@@ -235,15 +235,17 @@ public sealed class ReconcileBillingWebhookHandler
         // DEC-429 — the card belongs to whoever started this order. An order from before that was recorded has a saver only where the subject IS a person.
         var savedBy = subscription.AcceptedTerms.FirstOrDefault(d => d.AcceptanceOrderId == result.OrderId)?.AcceptedBy
             ?? (subject.Kind == SubscriptionSubjectKind.Practitioner ? new PlatformActorId(subject.Id) : (PlatformActorId?)null);
-        var methodId = await SavePaymentMethodAsync(subject, savedBy, result, now, cancellationToken).ConfigureAwait(false);
-        subscription.AttachPaymentMethod(methodId, now);
+        var method = await SavePaymentMethodAsync(subject, savedBy, result, now, cancellationToken).ConfigureAwait(false);
+        // A card saved already revoked never replaces the one the subscription has: that one may be another person's and still charging.
+        if (method.Status != BillingPaymentMethodStatus.Revoked || subscription.PaymentMethodId is null)
+            subscription.AttachPaymentMethod(method.Id, now);
     }
 
     // Saves the captured card-on-file. Replay-safety is the (order_id, status) dedup's job, not this
     // method's — a replayed capture never reaches here (IsProcessed short-circuits it), so there is no
     // duplicate to guard against and no need to match a prior token. A genuinely new capture of the same
     // card under a new order_id is a new charge and a new row; the newest attached method wins.
-    private async Task<BillingPaymentMethodId> SavePaymentMethodAsync(
+    private async Task<BillingPaymentMethod> SavePaymentMethodAsync(
         SubscriptionSubject subject, PlatformActorId? savedBy, BillingCallbackResult result, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(result.CardToken))
@@ -260,7 +262,7 @@ public sealed class ReconcileBillingWebhookHandler
             method.EraseToken(now);
         }
         await _paymentMethods.AddAsync(method, cancellationToken).ConfigureAwait(false);
-        return method.Id;
+        return method;
     }
 
     // Placeholders for what the acquirer did not disclose, and nothing more: the tail is stored exactly as
