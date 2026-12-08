@@ -144,6 +144,18 @@ public sealed class PaymentAwaitingActionItemTests : IDisposable
         Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
     }
 
+    // #12371 — a retried delivery that runs after the void was handled would otherwise leave an item nothing closes.
+    [Fact]
+    public async Task AnOrderCreatedDeliveredAfterItsVoid_RaisesNothing()
+    {
+        var order = await SeedOrderAsync();
+        order.Void([], "booking.cancelled", Now);
+
+        await OpenAsync(order);
+
+        Assert.Empty(await AllAsync());
+    }
+
     [Fact]
     public async Task ARedeliveredOrderCreated_LeavesOneItem()
     {

@@ -433,6 +433,9 @@ the latter.
   `FreeCancelHours` (a SNAPSHOT of the terms taken when the request was made, carried on the event — DEC-362 B-4) before the window → the charge is Cancelled; later → it stays Due and is marked late (`RentChargeLateCancelled`); a
   cancellation by the LANDLORD always cancels the charge; withdrawing an unanswered request touches nothing. A class cancelled under a per-class lease in a studio with NO `RentalTerms` has no window
   (DEC-362 B-1): its charge is cancelled at any hour — the domain carries no default.
+- A creator of a debt checks that its subject is still live (#12371): the outbox retries a failed row after the rows behind it, so a
+  cancellation can be handled before the creation. For a booking or a shop order already cancelled the order is provisioned and voided; a
+  cancelled class or hall rental raises no charge when the cancellation was free, and a late one keeps it (a rental's is marked late).
 - «Приєднатися» is the PARTICIPANT's item (#7376, D17-O2): `BookingConfirmed` on an ONLINE class opens `ActionItemType.JoinOnline` (Web `JoinOnlineOnBookingConfirmedActionItemHandler`;
   subject = the slot, recipient = the booker's own ref — a CRM client ref for a studio booking, the person's ref for a class with no studio), `VisibleFrom` = start − 15 min
   (the −30 min window of the link in the domain is unchanged; 15 is only when the row appears) and the deadline = the end of the class, so `ActionItemExpiryWorker` closes it.

@@ -71,6 +71,11 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
 
     private (RentChargeOnScheduleCreatedHandler Handler, IRentChargeRepository Charges) RaiserWithTerms(
         RentalTerms? terms,
+        params LeasedHostGrant[] grants) => RaiserOver(null, terms, grants);
+
+    private (RentChargeOnScheduleCreatedHandler Handler, IRentChargeRepository Charges) RaiserOver(
+        IScheduleSlotRepository? slots,
+        RentalTerms? terms,
         params LeasedHostGrant[] grants)
     {
         var grantRepo = Substitute.For<ILeasedHostGrantRepository>();
@@ -114,6 +119,7 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
             termsRepo,
             new RecordRentChargeHandler(charges, TimeProvider.System),
             new WaiveRentChargeHandler(charges, TimeProvider.System),
+            slots ?? Substitute.For<IScheduleSlotRepository>(),
             NullLogger<RentChargeOnScheduleCreatedHandler>.Instance), charges);
     }
 
@@ -128,6 +134,28 @@ public sealed class RentChargeOnRentedOccurrenceHandlerTests
             .Where(c => c.GetMethodInfo().Name == nameof(IRentChargeRepository.AddAsync))
             .Select(c => c.GetArguments()[0] as RentCharge)
             .SingleOrDefault();
+
+    // #12371 — the cancellation was handled first and found no charge. A class cancelled in time raises none; one cancelled later than
+    // the hall's window keeps its obligation (DEC-228 item 4), whichever of the two events was handled first.
+    [Theory]
+    [InlineData(720, false)]
+    [InlineData(1, true)]
+    public async Task AClassAlreadyCancelled_IsChargedOnlyWhenTheCancellationWasLate(int hoursBeforeStart, bool charged)
+    {
+        var start = new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        var cancelledAt = start.AddHours(-hoursBeforeStart);
+        var slot = ScheduleSlot.Create(
+            _landlord, "Ранкова практика", new TimeRange(start, start.AddHours(1)), 12, "Hatha", new HallId(_hallId),
+            ownedBy: SlotOwner.Practitioner(_teacher));
+        slot.Cancel("sick", cancelledAt);
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.FindAsync(Arg.Any<ScheduleSlotId>(), _landlord, Arg.Any<CancellationToken>()).Returns(slot);
+        var (handler, charges) = RaiserOver(slots, TermsFreeFor(), Grant(50_000));
+
+        await handler.HandleAsync(CreatedMessage(SlotOwner.Practitioner(_teacher)), CancellationToken.None);
+
+        Assert.Equal(charged, Recorded(charges) is not null);
+    }
 
     [Fact]
     public async Task APractitionerClassUnderALiveGrant_RecordsOneChargeAtTheGrantsRate()

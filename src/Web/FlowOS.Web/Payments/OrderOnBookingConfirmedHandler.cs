@@ -3,7 +3,10 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using BookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
+using BookingStatus = FlowOS.Modules.Booking.Domain.Entities.BookingStatus;
 using BookingSubjectKind = FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Orders;
@@ -37,6 +40,8 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
     private readonly ITenantPaymentPolicyRepository _paymentPolicies;
     private readonly IPractitionerPaymentPolicyRepository _practitionerPolicies;
     private readonly IClientRepository _clients;
+    private readonly IBookingRepository _bookings;
+    private readonly IPaymentRepository _payments;
     private readonly ILogger<OrderOnBookingConfirmedHandler> _logger;
 
     public OrderOnBookingConfirmedHandler(
@@ -48,6 +53,8 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         ITenantPaymentPolicyRepository paymentPolicies,
         IPractitionerPaymentPolicyRepository practitionerPolicies,
         IClientRepository clients,
+        IBookingRepository bookings,
+        IPaymentRepository payments,
         ILogger<OrderOnBookingConfirmedHandler> logger)
     {
         _orders = orders;
@@ -58,6 +65,8 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         _paymentPolicies = paymentPolicies;
         _practitionerPolicies = practitionerPolicies;
         _clients = clients;
+        _bookings = bookings;
+        _payments = payments;
         _logger = logger;
     }
 
@@ -167,6 +176,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         // is the moment the obligation arises, and the class start and the policy are both known. A slot that
         // cannot be read leaves no deadline rather than an invented one.
         DateTimeOffset? payByUtc = null;
+        var now = DateTimeOffset.UtcNow;
         // #11745 — a class a teacher owns takes HER timing first (the reader of this rule is the one that tells the student when to pay, as the booking page and the seat release are).
         // The hall's timing then applies to a studio-client booking of her slot; a booking by the student's own actor, which the studio does not sell (design note §9 Q3), has a deadline only from the teacher's own word.
         if (amountDueKopecks > 0 && slotForOwner?.TimeRange is { } classRange)
@@ -178,25 +188,31 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
                 timing = (await _paymentPolicies.FindByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false))?.TimingPolicy ?? PaymentTimingPolicy.Off;
 
             if (timing is { } effective)
-                payByUtc = OrderPayBy.For(effective, amountDueKopecks, classRange.StartUtc, DateTimeOffset.UtcNow);
+                payByUtc = OrderPayBy.For(effective, amountDueKopecks, classRange.StartUtc, now);
         }
 
         // Idempotent under at-least-once delivery: EnsureAsync keys on the subject reference and returns
         // the existing order untouched, so a replay writes nothing rather than a second debt.
         // #9172 — EnsureAsync takes the subject lock and the save commits it; a drain batch shares this scope across messages, so a
         // failure in between must release it here rather than leave the next handlers' writes inside its transaction.
+        var subjectRef = BookingPaymentOrderId.For(payload.BookingId.Value);
         try
         {
-            await _provisioner.EnsureAsync(
+            var order = await _provisioner.EnsureAsync(
                 tenantId,
                 payee,
                 payer,
-                BookingPaymentOrderId.For(payload.BookingId.Value),
+                subjectRef,
                 amountDueKopecks,
                 description,
                 cancellationToken,
                 clientDisplayName,
                 payByUtc).ConfigureAwait(false);
+
+            // #12371 — the cancellation may already have been handled, finding no order.
+            var booking = await _bookings.FindAsync(new BookingId(payload.BookingId.Value), tenantId, cancellationToken).ConfigureAwait(false);
+            if (booking is { Status: BookingStatus.Cancelled })
+                await DebtOfCancelledSubject.VoidIfNothingSettledAsync(order, subjectRef, _payments, "booking.cancelled", now, cancellationToken).ConfigureAwait(false);
 
             await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }

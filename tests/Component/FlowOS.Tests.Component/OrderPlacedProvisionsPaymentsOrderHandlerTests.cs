@@ -164,7 +164,28 @@ public sealed class OrderPlacedProvisionsPaymentsOrderHandlerTests
 
         return new OrderPlacedProvisionsPaymentsOrderHandler(
             paymentsOrders, new OrderProvisioner(paymentsOrders), shopOrders, new PaymentPayerResolver(clients),
+            NoPayments(), TimeProvider.System,
             NullLogger<OrderPlacedProvisionsPaymentsOrderHandler>.Instance);
+    }
+
+    // #12371 — the cancellation was handled first and found no order, so the creator must leave no debt on the cancelled order.
+    [Fact]
+    public async Task AShopOrderAlreadyCancelled_GetsItsDebtVoided()
+    {
+        var payments = PaymentsOrderRepository();
+        var shopOrder = APlacedOrder(("Килимок", 1, 45000));
+        shopOrder.Cancel(new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero));
+
+        await Handler(payments, shopOrder).HandleAsync(Message(45000), CancellationToken.None);
+
+        Assert.True(Captured(payments).IsVoided);
+    }
+
+    private static FlowOS.Modules.Payments.Application.Queries.IPaymentRepository NoPayments()
+    {
+        var payments = Substitute.For<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>();
+        payments.GetByOrderAsync(default, default, default).ReturnsForAnyArgs(new List<Payment>());
+        return payments;
     }
 
     private static IOrderRepository PaymentsOrderRepository()
