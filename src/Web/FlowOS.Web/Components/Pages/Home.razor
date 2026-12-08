@@ -305,7 +305,8 @@
             var blocks = Blocks(
                 "Teacher", ["link", "clients", "schedule", "home", "online", "payment", "collaboration"], soon: HourlyHall ? null : 4,
                 textBefore: ReleaseGate.IsEnabled(ReleaseFlags.IntegrationsGoogleMeetLink) ? null : 5);
-            if (ReleaseGate.IsEnabled(ReleaseFlags.LeasingSeekHall))
+            // The request is left from the hall search, so the sentence waits for both flags.
+            if (HourlyHall && ReleaseGate.IsEnabled(ReleaseFlags.LeasingSeekHall))
                 blocks[3] = blocks[3] with { Text = $"{blocks[3].Text} {Localizer["Home.Seek.TeacherHall"]}" };
             if (ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeek))
                 blocks.Insert(4, SeekBlock("Demand", SeekRoutes.DemandPath));
