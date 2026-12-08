@@ -1,0 +1,57 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* The teacher's «Шукаю» form as a code to show (boards TeachDemandNearbyQr, DeskTeachDemandNearbyQr; #12375): a sheet on a phone with «Поділитися · Копіювати · Готово» as its keys,
+   a panel beside the list from 768 px; the wide board draws «Поділитися» and «Копіювати» under the code and closes by the panel's ✕. *@
+@using FlowOS.Web.Components
+@using FlowOS.Web.Presentation
+@inject ShellDockState Dock
+@inject IStringLocalizer<AdminResource> Localizer
+@implements IDisposable
+
+<div class="tdq">
+    <h2 class="tdq-title">@Localizer["TeachDemand.Form"]</h2>
+    <p class="tdq-text">@Localizer["TeachDemand.QrText"]</p>
+    <div class="tdq-qr" data-testid="teacher-demand-code"><FlowQrCode Code="_qr!" AriaLabel="@Localizer["TeachDemand.QrAria"].Value" /></div>
+    <p class="tdq-url">@ShownLink</p>
+    <div class="tdq-keys">
+        <button type="button" class="tdq-key tdq-key--main" name="teacher-demand-code-share" @onclick="OnShare">@Localizer["TeachDemand.Share"]</button>
+        <button type="button" class="tdq-key" name="teacher-demand-code-copy" @onclick="OnCopy">@Localizer["TeachDemand.Copy"]</button>
+    </div>
+</div>
+
+@code {
+    /// <summary>The full address the code opens.</summary>
+    [Parameter, EditorRequired] public string Link { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string ShownLink { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public EventCallback OnShare { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnCopy { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private QrCodeSvg? _qr;
+    private int _dockToken;
+
+    protected override void OnParametersSet() => _qr = QrCodeSvg.Encode(Link);
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        IReadOnlyList<DockKey> keys =
+        [
+            new DockKey(Localizer["TeachDemand.Share"].Value, "share", OnShare),
+            new DockKey(Localizer["TeachDemand.Copy"].Value, "link", OnCopy),
+            new DockKey(Localizer["TeachDemand.Done"].Value, "check", OnClose, DockKeyKind.Primary),
+        ];
+        _dockToken = Dock.EnterOver(new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    public void Dispose()
+    {
+        if (_dockToken != 0)
+            Dock.Exit(_dockToken);
+    }
+}

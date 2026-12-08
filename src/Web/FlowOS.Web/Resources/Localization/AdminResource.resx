@@ -12050,4 +12050,70 @@
   <data name="Audit.Action.platform.subscriptions.charge_reject" xml:space="preserve">
     <value>Charge without an answer: it did not</value>
   </data>
+  <data name="TeachDemand.Eyebrow" xml:space="preserve">
+    <value>Teaching</value>
+  </data>
+  <data name="TeachDemand.Title" xml:space="preserve">
+    <value>Demand nearby</value>
+  </data>
+  <data name="TeachDemand.Sub" xml:space="preserve">
+    <value>What students nearby are looking for · from 3 people, no names</value>
+  </data>
+  <data name="TeachDemand.Form" xml:space="preserve">
+    <value>Your “Looking for” form</value>
+  </data>
+  <data name="TeachDemand.Share" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="TeachDemand.Qr" xml:space="preserve">
+    <value>QR</value>
+  </data>
+  <data name="TeachDemand.Mine" xml:space="preserve">
+    <value>My disciplines · {0}</value>
+  </data>
+  <data name="TeachDemand.All" xml:space="preserve">
+    <value>All disciplines</value>
+  </data>
+  <data name="TeachDemand.Filter" xml:space="preserve">
+    <value>Which disciplines</value>
+  </data>
+  <data name="TeachDemand.Section" xml:space="preserve">
+    <value>Looking nearby</value>
+  </data>
+  <data name="TeachDemand.SectionScope" xml:space="preserve">
+    <value>groups from 3</value>
+  </data>
+  <data name="TeachDemand.Create" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="TeachDemand.Empty" xml:space="preserve">
+    <value>Nobody nearby is looking for your disciplines yet.</value>
+  </data>
+  <data name="TeachDemand.EmptyAll" xml:space="preserve">
+    <value>All demand ›</value>
+  </data>
+  <data name="TeachDemand.NoProfile" xml:space="preserve">
+    <value>Add your city and disciplines — we will show what is wanted nearby.</value>
+  </data>
+  <data name="TeachDemand.FillProfile" xml:space="preserve">
+    <value>Fill in the profile ›</value>
+  </data>
+  <data name="TeachDemand.QrText" xml:space="preserve">
+    <value>Show the code or send the link. Students leave a request to you through it.</value>
+  </data>
+  <data name="TeachDemand.QrAria" xml:space="preserve">
+    <value>QR code of your form</value>
+  </data>
+  <data name="TeachDemand.Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="TeachDemand.Copied" xml:space="preserve">
+    <value>Link copied</value>
+  </data>
+  <data name="TeachDemand.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="TeachDemand.LoadFailed" xml:space="preserve">
+    <value>Could not load the demand.</value>
+  </data>
 </root>

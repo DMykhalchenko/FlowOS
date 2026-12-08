@@ -12050,4 +12050,70 @@
   <data name="Audit.Action.platform.subscriptions.charge_reject" xml:space="preserve">
     <value>Списання без відповіді: не пройшло</value>
   </data>
+  <data name="TeachDemand.Eyebrow" xml:space="preserve">
+    <value>Викладання</value>
+  </data>
+  <data name="TeachDemand.Title" xml:space="preserve">
+    <value>Попит поруч</value>
+  </data>
+  <data name="TeachDemand.Sub" xml:space="preserve">
+    <value>Що шукають учні поруч · від 3 людей, без імен</value>
+  </data>
+  <data name="TeachDemand.Form" xml:space="preserve">
+    <value>Ваша форма «Шукаю»</value>
+  </data>
+  <data name="TeachDemand.Share" xml:space="preserve">
+    <value>Поділитися</value>
+  </data>
+  <data name="TeachDemand.Qr" xml:space="preserve">
+    <value>QR</value>
+  </data>
+  <data name="TeachDemand.Mine" xml:space="preserve">
+    <value>Мої напрями · {0}</value>
+  </data>
+  <data name="TeachDemand.All" xml:space="preserve">
+    <value>Усі напрями</value>
+  </data>
+  <data name="TeachDemand.Filter" xml:space="preserve">
+    <value>Які напрями</value>
+  </data>
+  <data name="TeachDemand.Section" xml:space="preserve">
+    <value>Шукають поруч</value>
+  </data>
+  <data name="TeachDemand.SectionScope" xml:space="preserve">
+    <value>групи від 3</value>
+  </data>
+  <data name="TeachDemand.Create" xml:space="preserve">
+    <value>Створити</value>
+  </data>
+  <data name="TeachDemand.Empty" xml:space="preserve">
+    <value>Поки поруч не шукають ваших напрямів.</value>
+  </data>
+  <data name="TeachDemand.EmptyAll" xml:space="preserve">
+    <value>Увесь попит ›</value>
+  </data>
+  <data name="TeachDemand.NoProfile" xml:space="preserve">
+    <value>Вкажіть місто й напрями — покажемо, що шукають поруч.</value>
+  </data>
+  <data name="TeachDemand.FillProfile" xml:space="preserve">
+    <value>Заповнити профіль ›</value>
+  </data>
+  <data name="TeachDemand.QrText" xml:space="preserve">
+    <value>Покажіть код або надішліть посилання. За ним учні залишають запит саме вам.</value>
+  </data>
+  <data name="TeachDemand.QrAria" xml:space="preserve">
+    <value>QR-код вашої форми</value>
+  </data>
+  <data name="TeachDemand.Copy" xml:space="preserve">
+    <value>Копіювати</value>
+  </data>
+  <data name="TeachDemand.Copied" xml:space="preserve">
+    <value>Посилання скопійовано</value>
+  </data>
+  <data name="TeachDemand.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="TeachDemand.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити попит.</value>
+  </data>
 </root>

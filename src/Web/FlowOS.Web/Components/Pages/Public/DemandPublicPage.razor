@@ -96,7 +96,7 @@
                                         <span class="dmd-badge">@Localizer["Demand.Beginners"]</span>
                                     }
                                     <AuthorizeView Policy="@AuthorizationPolicies.PractitionerOrHost">
-                                        <Authorized><a class="dmd-run" href="@WizardHref(group)">@Localizer["Demand.Run"] ›</a></Authorized>
+                                        <Authorized><a class="dmd-run" href="@DemandFormatter.PublicGroupHref(group)">@Localizer["Demand.Run"] ›</a></Authorized>
                                         <NotAuthorized><a class="dmd-run" href="/activate">@Localizer["Demand.Run"] ›</a></NotAuthorized>
                                     </AuthorizeView>
                                 </div>
@@ -204,17 +204,6 @@
             Localizer[$"Demand.Format.{group.Format}"].Value,
         ];
         return string.Join(" · ", parts.Where(p => !string.IsNullOrEmpty(p)));
-    }
-
-    // D25-D3 — the wizard with what the group holds. It reads the first day only; the hour is a usual one of the part of the day.
-    private static string WizardHref(PublicDemandGroup group)
-    {
-        var days = string.Join(",", Enum.GetValues<DayOfWeek>()
-            .OrderBy(d => ((int)d + 6) % 7)
-            .Where(d => group.Days.HasFlag(PublicDemandRules.DayBit(d)))
-            .Select(DemandFormatter.DayCode));
-        var hour = group.Part switch { PartsOfDay.Morning => 9, PartsOfDay.Day => 13, _ => 19 };
-        return $"{DemandFormatter.WizardRoute}?discipline={Uri.EscapeDataString(group.Discipline)}&days={days}&from={DemandFormatter.TimeText(hour)}&format={DemandFormatter.FormatCode(group.Format)}";
     }
 
     private static MarkupString Tick(bool on) => on

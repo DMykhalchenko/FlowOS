@@ -26,6 +26,9 @@ internal static class SeekRoutes
 
     public static string DemandCityPath(string citySegment) => $"{DemandPath}/{Uri.EscapeDataString(citySegment)}";
 
+    // The teacher's own «Попит поруч» (D52-X63e), entered from «Усе про викладання».
+    public const string TeacherDemandPath = "/practitioner/demand";
+
     // The public «Простори шукають викладачів» (#12156 layer 6, boards SpaceSeekPublic): one page, filtered by `?city=` and `?d=`.
     public const string TeacherSeekSegment = "шукають-викладачів";
 

@@ -2867,6 +2867,7 @@ html.lp-menu-open { overflow: hidden; }
         .sw-key,
         .tbrs-key,
         .tc-search-key,
+        .tdq-key,
         .uc-key,
         .us-ac-key,
         .us-key):not(.lp-btn):not([class*='flow-btn']) {

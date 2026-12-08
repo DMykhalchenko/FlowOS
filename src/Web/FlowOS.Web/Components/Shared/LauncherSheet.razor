@@ -1030,7 +1030,8 @@ else
                     new(Shared["Menu.D.GroupSchedule"].Value, Of(new MenuRow(Shared["Menu.D.MySchedule"].Value, "/practitioner/schedule"))),
                     new(Shared["Menu.D.GroupPeople"].Value, Of(
                         new(Shared["Menu.MyStudents"].Value, "/practitioner/students"),
-                        new(Shared["Menu.D.Collaborations"].Value, "/practitioner/collaborations"))),
+                        new(Shared["Menu.D.Collaborations"].Value, "/practitioner/collaborations"),
+                        ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek) ? new(Shared["Menu.D.DemandNearby"].Value, FlowOS.Web.Relationships.SeekRoutes.TeacherDemandPath, NotATile: true) : null)),   // «Попит поруч» (MenuPlacesTeachAllDemand, D52-X63e): after the collaboration row, dark behind Release.Relationships.Seek
                     new(Shared["Menu.D.GroupHalls"].Value, Of(
                         new(Shared["Menu.PremisesTile"].Value, "/practitioner/venues"),
                         canFindHall ? new(Shared["Nav.FindHall"].Value, LauncherAccountTiles.FindHallHref) : null,
