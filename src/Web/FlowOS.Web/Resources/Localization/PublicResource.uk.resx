@@ -4246,6 +4246,9 @@
   <data name="StudioHome.PagesHeading" xml:space="preserve">
     <value>Сторінки</value>
   </data>
+  <data name="StudioHome.AboutMore" xml:space="preserve">
+    <value>Докладніше ›</value>
+  </data>
   <data name="StudioHome.HeroMore" xml:space="preserve">
     <value>Ще</value>
   </data>

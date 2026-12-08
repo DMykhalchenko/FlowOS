@@ -37,7 +37,7 @@
 @code {
     [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
 
-    // The 1440 tab (DeskSpacePublicTeachers): a 62px row, a 40px avatar; the phone sheet's row is 76px with a 48px avatar (SpaceTeachers, D52-X74).
+    // The 1440 tab (DeskSpacePublicTeachers): a 62px row; the phone sheet's row is 76px (SpaceTeachers). The avatar is 48px in both (D52-X74).
     [Parameter] public bool Desk { get; set; }
 
     private IEnumerable<StudioPublicTeacher> Teachers => Home.Teachers.Concat(Home.RentingTeachersOrEmpty);
@@ -45,7 +45,7 @@
     private RenderFragment RowBody(StudioPublicTeacher teacher) =>
         @<text>
             <span class="stt-av" aria-hidden="true">
-                <TeacherAvatar DisplayName="@teacher.DisplayName" AvatarUrl="@teacher.AvatarUrl" Size="@(Desk ? 40 : 48)" />
+                <TeacherAvatar DisplayName="@teacher.DisplayName" AvatarUrl="@teacher.AvatarUrl" Size="48" />
             </span>
             <span class="stt-what">
                 <span class="stt-name">@teacher.DisplayName</span>

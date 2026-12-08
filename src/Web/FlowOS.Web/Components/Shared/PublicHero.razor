@@ -5,8 +5,8 @@
    fragments: a class the page wrote into a fragment would belong to the page's stylesheet, and the frame is
    styled here, once, so a change to the board is made once.
 
-   Not here (no board for the state): the photo pager, the guest sign-in sheet, the 1440 px layout. *@
-<section class="@RootClass" aria-label="@Title">
+   Not here (no board for the state): the guest sign-in sheet, the 1440 px layout. *@
+<section class="@RootClass" aria-label="@Title" @ontouchstart="TouchStartHandler" @ontouchend="TouchEndHandler">
     @if (CurrentPhoto is { } photo)
     {
         @* #9972 — the first screen is the page's LCP: eager and high priority, sized from the rendition ladder. From 48rem
@@ -89,6 +89,12 @@
         {
             <p class="pub-hero-held">@Held</p>
         }
+        @* D52-X75 (boards SpacePublic, SpaceAbout): what the space says about itself — three lines, the whole text behind «Докладніше ›». *@
+        @if (!string.IsNullOrWhiteSpace(About))
+        {
+            <p class="pub-hero-about">@About</p>
+            <a class="pub-hero-about-more" href="@AboutHref">@AboutMoreLabel</a>
+        }
         @* D36-P4: the phone carries no numbers in the head; the desktop head shows the count (DeskPublic). *@
         @if (!string.IsNullOrEmpty(Followers))
         {
@@ -134,7 +140,34 @@
 
 @code {
     private string RootClass => "pub-hero-screen"
-        + (FootNote is null ? "" : " pub-hero-screen--note");
+        + (FootNote is null ? "" : " pub-hero-screen--note")
+        + (Swipes ? " pub-hero-screen--swipe" : "")
+        + (string.IsNullOrWhiteSpace(About) ? "" : " pub-hero-screen--about");
+
+    // D52-X75 — the gallery of a space is flipped on the hero itself. A swipe is a horizontal move longer than it is tall.
+    private const double SwipeDistance = 48;
+
+    private (double X, double Y)? _touch;
+
+    private bool Swipes => SwipePhotos && Photos.Count > 1;
+
+    // Wired only where there is something to flip: on a one-photo hero no touch goes to the server.
+    private EventCallback<TouchEventArgs> TouchStartHandler => Swipes ? EventCallback.Factory.Create<TouchEventArgs>(this, OnTouchStart) : default;
+
+    private EventCallback<TouchEventArgs> TouchEndHandler => Swipes ? EventCallback.Factory.Create<TouchEventArgs>(this, OnTouchEnd) : default;
+
+    private void OnTouchStart(TouchEventArgs e) =>
+        _touch = e.Touches.Length == 1 ? (e.Touches[0].ClientX, e.Touches[0].ClientY) : null;
+
+    private void OnTouchEnd(TouchEventArgs e)
+    {
+        if (_touch is not { } from || e.ChangedTouches.Length == 0) return;
+        _touch = null;
+        var dx = e.ChangedTouches[0].ClientX - from.X;
+        var dy = e.ChangedTouches[0].ClientY - from.Y;
+        if (Math.Abs(dx) < SwipeDistance || Math.Abs(dx) <= Math.Abs(dy)) return;
+        _photo = Math.Clamp(_photo + (dx < 0 ? 1 : -1), 0, Photos.Count - 1);
+    }
 
     // The round keys on the right (D13-P3), one per section, with the plate name on the left. No counter on a key (owner 19.11). With FoldToMore
     // (the page of a space on a phone) the last button is «Ще», hidden until hero-fold.js finds the keys do not all fit.
@@ -227,6 +260,8 @@
     // «Фото {0} з {1}» — the accessible name of one dot.
     [Parameter] public string PhotoDotLabel { get; set; } = "{0}/{1}";
 
+    [Parameter] public bool SwipePhotos { get; set; }
+
     [Parameter] public string PhotoPlaceholder { get; set; } = "";
 
     [Parameter] public string ShareLabel { get; set; } = "";
@@ -252,6 +287,13 @@
     [Parameter] public string? Followers { get; set; }
 
     [Parameter] public string? Held { get; set; }
+
+    // The subject's own words about itself; null or blank draws nothing, and AboutHref is where the whole text opens.
+    [Parameter] public string? About { get; set; }
+
+    [Parameter] public string? AboutHref { get; set; }
+
+    [Parameter] public string AboutMoreLabel { get; set; } = "";
 
     // The pill at the foot; absent when there is nothing to book.
     [Parameter] public string? BookHref { get; set; }

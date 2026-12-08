@@ -211,6 +211,44 @@
     color: color-mix(in srgb, var(--cover-ink) 70%, transparent);
 }
 
+/* D52-X75 (board SpacePublic): the about text, three lines, and «Докладніше ›» under it. The scrim grows with it. */
+.pub-hero-about {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    margin: 8px 0 0;
+    font-size: 14px;
+    line-height: 19px;
+    color: color-mix(in srgb, var(--cover-ink) 86%, transparent);
+    overflow-wrap: anywhere;
+}
+
+.pub-hero-about-more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--cover-ink);
+    text-decoration: none;
+}
+
+.pub-hero-about-more:focus-visible {
+    outline: 2px solid var(--cover-ink);
+    outline-offset: 2px;
+}
+
+.pub-hero-screen--about .pub-hero-scrim--bottom {
+    height: min(521px, 68%);
+}
+
+.pub-hero-screen--swipe {
+    touch-action: pan-y pinch-zoom;
+}
+
 /* D36-P4 — the phone head carries no numbers; DeskPublic shows the followers. */
 .pub-hero-followers {
     display: none;

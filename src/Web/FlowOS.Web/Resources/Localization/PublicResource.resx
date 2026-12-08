@@ -4243,6 +4243,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioHome.PagesHeading" xml:space="preserve">
     <value>Pages</value>
   </data>
+  <data name="StudioHome.AboutMore" xml:space="preserve">
+    <value>More ›</value>
+  </data>
   <data name="StudioHome.HeroMore" xml:space="preserve">
     <value>More</value>
   </data>

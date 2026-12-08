@@ -129,15 +129,22 @@ else
     @* #8390 / D19-S1, S5; owner 19.11 — below 48rem the page opens on the shared PublicHero (the board's SpacePublic): the space's
        photo, name, the column of round section keys on the right (SpacePublicLong; «Ще» on a short screen, SpacePublicShort), the pill
        that opens the «Розклад» sheet, «В обране». The desktop frame (DeskSpacePublic, #7570) is unchanged, and the old head, key row
-       and schedule stay in the DOM, hidden on the phone. Абонементи / Умови / Викладачі / Сторінки open their sheets; of these only the
-       conditions are still drawn again under the hero (#12443). *@
+       and schedule stay in the DOM, hidden on the phone. Абонементи / Умови / Викладачі / Сторінки open their sheets. D52-X75: nothing
+       under the hero repeats them — the gallery is flipped on the hero, the about text is clipped there and opens in its own sheet. *@
     <div class="sh-phone">
         <PublicHero Title="@_home.Name"
                     FoldToMore="true"
                     MoreLabel="@Localizer["StudioHome.HeroMore"]"
                     PhotoSrc="@HeroPhotoSrc"
+                    Photos="_home.GalleryImagesOrEmpty"
+                    SwipePhotos="true"
+                    PhotosLabel="@Localizer["PractitionerPublic.HeroPhotosAria"]"
+                    PhotoDotLabel="@Localizer["PractitionerPublic.HeroPhotoDotAria"]"
                     CoverFocusX="@_home.CoverFocusX" CoverFocusY="@_home.CoverFocusY"
                     PhotoPlaceholder="@Localizer["StudioHome.HeroPhotoPlaceholder"]"
+                    About="@_home.About"
+                    AboutHref="@AboutSheetHref"
+                    AboutMoreLabel="@Localizer["StudioHome.AboutMore"]"
                     ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
                     ShareIcon="@(_justCopied ? "check" : "share")"
                     OnShare="ShareAsync"
@@ -271,40 +278,6 @@ else
 
     <div class="sh-shell @(HasSectionsUnderHero ? null : "sh-shell--bare")">
 
-        @* #5447 — Про студію: the studio's own sentence about what this place is, between the CTA and
-           everything that follows. A visitor arriving from an Instagram bio was answered with a schedule
-           before being told what the place was; this is the answer. It renders ONLY when the studio has
-           written something — no heading, no empty state — the same silent-absence rule Сторінки and
-           Абонементи follow: an empty "about us" announces a hole instead of filling one, and the page
-           has nothing honest to put there. Plain text, line breaks preserved (`white-space: pre-line`),
-           no markdown and no links — the same restraint `.pub-bio` keeps on `/p/{slug}`. *@
-        @if (!string.IsNullOrWhiteSpace(_home.About))
-        {
-            <section class="sh-section sh-col-left">
-                <h2 class="sh-section-title">@Localizer["StudioHome.AboutHeading"]</h2>
-                <p class="sh-about">@_home.About</p>
-            </section>
-        }
-
-        @* #5453 — Gallery: the studio's own published images (drum), the same shared component the
-           profile drum uses (component-canon §6a). Renders ONLY when at least one hall has a photo —
-           no heading, no empty state — the same silent-absence rule About/Сторінки/Абонементи follow:
-           a studio that has photographed nothing has no honest gallery to show. No section eyebrow
-           either way (§4: "a gallery needs no 'Галерея' label") — Gallery.razor's own root carries the
-           `.scroll-chrome-none` opt-out, so nothing here re-declares scrollbar styling. *@
-        @if (_home.GalleryImagesOrEmpty.Count > 0)
-        {
-            <div class="sh-gallery-wrap sh-col-left">
-                <Gallery Items="_home.GalleryImagesOrEmpty"
-                         Label="@Localizer["StudioHome.Gallery"]"
-                         Alt="@Localizer["StudioHome.GalleryPhotoAlt", _home.Name]" />
-            </div>
-        }
-
-        @* #5500 — the row regions share one scroll-bounded column on the two-column breakpoint
-           (spec → Page regions, the height-bound note): the right column otherwise grows unbounded
-           with the row count and reads as unbalanced against the left column's short identity block.
-           Mobile is untouched — single-column stack, no side-by-side asymmetry to bound. *@
         <div class="sh-col-right">
 
         @* #12443 (owner 19.11, board-index row /s/{slug}) — no «Абонементи», «Викладачі» or «Сторінки» section under the hero: each is a key
@@ -320,22 +293,16 @@ else
             </section>
         }
 
-        @* Умови (#7666, D48-A6, board W31-04) — read-only pills. A studio that declared nothing draws nothing; «Немає» is only for Доступність
-           and only when something was declared (see the spec's region 9). *@
-        @if (_home.Conditions is { } conditions)
-        {
-            <section class="sh-section" aria-labelledby="sh-conditions-title">
-                <h2 class="sh-section-title" id="sh-conditions-title">@Conditions["Conditions.Heading"]</h2>
-                @ConditionGroups(conditions)
-            </section>
-        }
-
         </div>
 
         <StudioScheduleSheet Home="_home" Slug="@Slug" Day="@Day" Open="@(Sheet == SchedSheet)" />
         @if (_home.Plans.Count > 0)
         {
             <StudioPlansSheet Home="_home" Slug="@Slug" Open="@(Sheet == PlansSheet)" />
+        }
+        @if (!string.IsNullOrWhiteSpace(_home.About))
+        {
+            <StudioAboutSheet Home="_home" Slug="@Slug" Open="@(Sheet == AboutSheet)" />
         }
         @if (_home.HasConditionsSheet)
         {
@@ -390,6 +357,7 @@ else
     private const string SchedSheet = "sched";
     private const string PlansSheet = "plans";
     private const string CondSheet = "cond";
+    private const string AboutSheet = "about";
     private const string HallsSheet = "halls";
     private const string ProposeSheet = "propose";
     private const string TeachersSheet = "teachers";
@@ -441,6 +409,8 @@ else
         var week = home.UpcomingSlots.Where(s => s.StartUtc < weekEnd).ToList();
         return (week.Count, week.Where(s => s.PriceKopecks is > 0).Select(s => s.PriceKopecks).DefaultIfEmpty().Min());
     }
+
+    private string AboutSheetHref => $"/s/{Slug}?sheet={AboutSheet}";
 
     private string SchedSheetHref => $"/s/{Slug}?sheet={SchedSheet}";
 
@@ -524,8 +494,7 @@ else
     }
 
     // #12443 — with nothing to draw under the hero the shell gives up its padding and gaps, or they stand as an empty band over the footer.
-    private bool HasSectionsUnderHero => _home is { } home
-        && (!string.IsNullOrWhiteSpace(home.About) || home.GalleryImagesOrEmpty.Count > 0 || home.Conditions is not null || (home.Plans.Count > 0 && RentalAccent));
+    private bool HasSectionsUnderHero => _home is { Plans.Count: > 0 } && RentalAccent;
 
     // Owner 25.11, D52-X37 — the «Викладачі» sheet lists EVERY teacher of the space (one without a public page is the same row, not a link),
     // so the key and the sheet exist whenever the space has one; the tab is the same condition (`DeskTeacherCount`).

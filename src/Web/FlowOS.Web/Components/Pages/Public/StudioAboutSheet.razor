@@ -1,0 +1,17 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* D52-X75 (boards SpaceAbout / SpaceAboutDark): the whole of what the space says about itself, behind «Докладніше ›» on the hero.
+   Plain text with its line breaks kept, no markdown and no links (#5447). *@
+
+<StudioSheetFrame Id="about" Open="Open" Home="Home" Slug="@Slug" Title="@Localizer["StudioHome.AboutHeading"]" Tall="true">
+    <p class="sab-text">@Home.About</p>
+</StudioSheetFrame>
+
+@code {
+    [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
+    [Parameter, EditorRequired] public string Slug { get; set; } = string.Empty;
+    [Parameter] public bool Open { get; set; }
+}

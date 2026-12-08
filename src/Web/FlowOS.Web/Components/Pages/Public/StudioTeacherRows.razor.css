@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* Owner 25.11, D52-X37 — the row of a space's teachers, in the phone sheet (board SpaceTeachers) and in the 1440 tab (board
    DeskSpacePublicTeachers). Sizes are the boards' own: the sheet's row is 76px with a 48px avatar (D52-X74), the name 16 and the nearest class
-   13; the tab's row is 62px with a 40px avatar, the name 16/600 and the class 13 with 3px above it. */
+   13; the tab's row is 62px, the name 16/600 and the class 13 with 3px above it. The avatar is 48px in both (D52-X74). */
 
 .stt-list {
     margin: 12px 0 0;
@@ -69,7 +69,7 @@
     outline-offset: var(--focus-ring-offset);
 }
 
-/* DeskSpacePublicTeachers — the tab's list: the line above it is the stronger one, the row lower and the avatar larger. */
+/* DeskSpacePublicTeachers — the tab's list: the line above it is the stronger one, the row lower. */
 .stt-list--desk {
     margin-top: 14px;
     border-top-color: var(--line-1);
@@ -79,15 +79,6 @@
     gap: 14px;
     min-height: 62px;
     padding: 0;
-}
-
-.stt-list--desk .stt-av {
-    width: 40px;
-    height: 40px;
-}
-
-.stt-list--desk .stt-av ::deep .ta-disc {
-    font-size: 0.8125rem;
 }
 
 .stt-list--desk .stt-name {
