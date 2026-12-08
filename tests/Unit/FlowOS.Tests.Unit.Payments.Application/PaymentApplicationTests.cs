@@ -1936,7 +1936,11 @@ public sealed class PaymentApplicationTests
             .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, started.RefundAttemptId), CancellationToken.None);
 
         Assert.Equal(TerminalRefundOutcome.AmountDiffers, outcome);
-        Assert.Equal(PaymentStatus.Pending, (await payments.FindAsync(started.RefundAttemptId, Tenant, CancellationToken.None))!.Status);
+        var kept = (await payments.FindAsync(started.RefundAttemptId, Tenant, CancellationToken.None))!;
+        Assert.Equal(PaymentStatus.Pending, kept.Status);
+        // #12415 — only a figure in the attempt's own currency is one the host can be offered to record.
+        Assert.Equal(amount is not null && currency == "UAH" ? amount : null, kept.ReportedRefundKopecks);
+        Assert.Equal(85000, kept.AmountKopecks);
         Assert.Equal(PaymentStatus.RefundOwed, (await payments.FindAsync(originalId, Tenant, CancellationToken.None))!.Status);
         var line = Assert.Single(log.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Error);
         Assert.Contains(started.RefundAttemptId.ToString(), line.Message);
@@ -3031,6 +3035,36 @@ public sealed class PaymentApplicationTests
         Assert.Equal(PaymentStatus.Completed, attempt.Status);
         Assert.Equal("actor-1", attempt.RefundActorId);
         Assert.Equal(PaymentStatus.Refunded, charge.Status);
+    }
+
+    // #12415 (D52-X72) — «Повернення пройшло» records what the bank returned: less leaves the rest owed, all of it or more settles the charge.
+    [Theory]
+    [InlineData(10000L, 8000L, false)]
+    [InlineData(4000L, 10000L, true)]
+    [InlineData(10000L, 10500L, true)]
+    public async Task ResolveUnconfirmedRefund_WhereTheBankNamedAnotherAmount_RecordsTheBanks(long asked, long reported, bool refunded)
+    {
+        var (repo, charge, attempt) = await AnUnconfirmedLiqPayRefundAsync(attemptKopecks: asked);
+        attempt.RecordReportedRefundAmount(reported);
+
+        Assert.Equal(Math.Max(0, 10000 - reported), RefundLedger.LeftAfterRecording(charge, [charge, attempt], reported));
+        await ResolveUnconfirmed(repo).HandleAsync(new ResolveUnconfirmedRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), attempt.Id, RefundMade: true, "actor-1"), CancellationToken.None);
+
+        Assert.Equal(reported, attempt.AmountKopecks);
+        Assert.Equal(asked, attempt.AskedRefundKopecks);
+        Assert.Equal(refunded ? PaymentStatus.Refunded : PaymentStatus.RefundOwed, charge.Status);
+    }
+
+    [Fact]
+    public async Task ResolveUnconfirmedRefund_RefundNotMade_KeepsTheAskedAmount_ThoughTheBankNamedAnother()
+    {
+        var (repo, _, attempt) = await AnUnconfirmedLiqPayRefundAsync();
+        attempt.RecordReportedRefundAmount(8000);
+
+        await ResolveUnconfirmed(repo).HandleAsync(new ResolveUnconfirmedRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), attempt.Id, RefundMade: false, "actor-1"), CancellationToken.None);
+
+        Assert.Equal(10000, attempt.AmountKopecks);
+        Assert.Null(attempt.AskedRefundKopecks);
     }
 
     [Fact]

@@ -10,6 +10,10 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // see SettlementLine.SettledKopecks, which counts a RefundOwed row as still-received money.
 public static class RefundLedger
 {
+    /// <summary>What a payment would still owe after the bank's figure for its unconfirmed attempt is recorded (#12415); the attempt itself is not yet in the completed rows.</summary>
+    public static long LeftAfterRecording(Payment original, IReadOnlyList<Payment> settlements, long reportedKopecks) =>
+        Math.Max(0, original.RefundDueKopecks - AlreadyRefunded(original, settlements) - reportedKopecks);
+
     public static long AlreadyRefunded(Payment original, IEnumerable<Payment> settlements)
         => settlements
             .Where(p => p.RefundOfPaymentId == original.Id && p.Kind is SettlementKind.Refund && p.Status is PaymentStatus.Completed)

@@ -128,8 +128,17 @@ public sealed class ConfirmMonobankTerminalRefundHandler
 
         if (status.Equals(SuccessStatus, StringComparison.OrdinalIgnoreCase))
         {
-            if (ConfirmedKopecks(answer) == attempt.AmountKopecks)
+            var bankKopecks = ConfirmedKopecks(answer);
+            if (bankKopecks == attempt.AmountKopecks)
                 return await SettleAsync(command, attempt, afterClosure: false, cancellationToken).ConfigureAwait(false);
+
+            // #12415 (D52-X72) — the host is shown the bank's figure and «Повернення пройшло» records it. A lost race means another writer moved the row: it is theirs.
+            if (bankKopecks is > 0)
+            {
+                attempt.RecordReportedRefundAmount(bankKopecks.Value);
+                if (!await _payments.TrySaveConcurrentlyAsync(attempt, cancellationToken).ConfigureAwait(false))
+                    return TerminalRefundOutcome.AlreadyResolved;
+            }
 
             // #12390 — as after a closure (#10937): for a money transition «unknown» is not «equal». The open attempt keeps the charge's refund slot, so nobody can pay it again.
             _logger.LogError(

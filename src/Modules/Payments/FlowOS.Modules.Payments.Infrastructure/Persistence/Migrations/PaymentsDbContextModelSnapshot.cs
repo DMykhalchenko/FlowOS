@@ -328,6 +328,10 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("amount_kopecks");
 
+                    b.Property<long?>("AskedRefundKopecks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("asked_refund_kopecks");
+
                     b.Property<string>("CallbackData")
                         .HasColumnType("text")
                         .HasColumnName("callback_data");
@@ -464,6 +468,10 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("RefundedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("refunded_at");
+
+                    b.Property<long?>("ReportedRefundKopecks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("reported_refund_kopecks");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer")

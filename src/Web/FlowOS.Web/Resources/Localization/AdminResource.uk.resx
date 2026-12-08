@@ -10991,6 +10991,18 @@
   <data name="Payments.UnconfirmedRefund.Title" xml:space="preserve">
     <value>Повернення не підтверджено</value>
   </data>
+  <data name="Payments.UnconfirmedRefund.Asked" xml:space="preserve">
+    <value>Просили повернути</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.Reported" xml:space="preserve">
+    <value>monobank повернув</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.NoteAmount" xml:space="preserve">
+    <value>monobank повернув {1} замість {2}. «Повернення пройшло» запише {1}, і ще {3} лишиться повернути. Перевірте в {0}.</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.NoteAmountAll" xml:space="preserve">
+    <value>monobank повернув {1} замість {2}. «Повернення пройшло» запише {1}. Перевірте в {0}.</value>
+  </data>
   <data name="Payments.UnconfirmedRefund.Attempt" xml:space="preserve">
     <value>Спробу зроблено</value>
   </data>

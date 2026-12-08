@@ -12,10 +12,25 @@
     <h2 id="@TitleId" class="urb-title">@AdminLocalizer["Payments.UnconfirmedRefund.Title"]</h2>
     <p class="urb-who">@Who</p>
     <dl class="urb-facts">
-        <div class="urb-fact">
-            <dt>@AdminLocalizer["Payments.RefundSheet.Amount"]</dt>
-            <dd class="urb-amount">@AdminMoneyDisplay.Format(Attempt.AmountKopecks)</dd>
-        </div>
+        @* Board RefundUnconfirmedTerminalAmount (#12415): the bank returned another sum, so both are named. *@
+        @if (Attempt.ReportedRefundKopecks is { } reported)
+        {
+            <div class="urb-fact">
+                <dt>@AdminLocalizer["Payments.UnconfirmedRefund.Asked"]</dt>
+                <dd>@AdminMoneyDisplay.Format(Attempt.AmountKopecks)</dd>
+            </div>
+            <div class="urb-fact">
+                <dt>@AdminLocalizer["Payments.UnconfirmedRefund.Reported"]</dt>
+                <dd class="urb-amount" data-testid="unconfirmed-refund-reported">@AdminMoneyDisplay.Format(reported)</dd>
+            </div>
+        }
+        else
+        {
+            <div class="urb-fact">
+                <dt>@AdminLocalizer["Payments.RefundSheet.Amount"]</dt>
+                <dd class="urb-amount">@AdminMoneyDisplay.Format(Attempt.AmountKopecks)</dd>
+            </div>
+        }
         @if (UnconfirmedRefundText.MethodName(AdminLocalizer, Payment.AcceptedMethod, Payment.Provider, Attempt.Provider) is { } method)
         {
             <div class="urb-fact">
@@ -28,7 +43,7 @@
             <dd data-testid="unconfirmed-refund-attempt">@UnconfirmedRefundText.AttemptMade(AdminLocalizer, StudioTime, Attempt.CreatedAt)</dd>
         </div>
     </dl>
-    <UnconfirmedRefundNote Provider="@(Attempt.Provider ?? Payment.Provider)" />
+    <UnconfirmedRefundNote Provider="@(Attempt.Provider ?? Payment.Provider)" Attempt="Attempt" />
 </div>
 
 @code {

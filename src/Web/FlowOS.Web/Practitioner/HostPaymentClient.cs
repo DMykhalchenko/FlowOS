@@ -551,7 +551,19 @@ public sealed class HostPaymentClient : IHostPaymentClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var repository = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
         var attempt = await repository.FindUnconfirmedRefundOfAsync(new TenantId(tenantId), new PaymentId(paymentId), cancellationToken).ConfigureAwait(false);
-        return attempt is null ? null : PaymentDto.From(attempt);
+        if (attempt is null)
+            return null;
+
+        var dto = PaymentDto.From(attempt);
+        if (attempt.ReportedRefundKopecks is not { } reported)
+            return dto;
+
+        var original = await repository.FindAsync(new PaymentId(paymentId), new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
+        if (original is null)
+            return dto;
+
+        var settlements = await repository.GetByOrderAsync(original.OrderId, original.TenantId, cancellationToken).ConfigureAwait(false);
+        return dto with { LeftAfterReportedKopecks = RefundLedger.LeftAfterRecording(original, settlements, reported) };
     }
 
     public async Task ResolveUnconfirmedRefundAsync(Guid tenantId, Guid attemptId, bool refundMade, string actorId, CancellationToken cancellationToken)
