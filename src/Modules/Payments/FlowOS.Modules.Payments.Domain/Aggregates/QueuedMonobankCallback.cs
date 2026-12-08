@@ -13,6 +13,8 @@ namespace FlowOS.Modules.Payments.Domain.Aggregates;
 // re-verifies the STORED signature against a freshly-resolved credential and, only if it still
 // checks out, applies the same status/wallet-token transition the live callback would have.
 // #12385 — a callback whose every save lost the concurrency race is held here too, for the same replay.
+// #12396 — and so is the QUESTION behind a status-query answer that lost every save. That answer carries no signature, so nothing of it is
+// stored: the replay asks monobank again about the invoice.
 //
 // RawBodyCipherText holds the exact bytes verification needs to replay — never a redacted
 // reconstruction — encrypted at rest via ICredentialEncryptionService because a wallet-creation
@@ -24,6 +26,9 @@ public sealed class QueuedMonobankCallback : ITenantOwned
     // #10905 (audit B1) — how many distinct deliveries one (tenant, invoice, kind) may hold. A real invoice sees a handful (processing, failure, success, and a
     // redelivery of each); the cap is what keeps an unauthenticated caller who knows an invoice id from growing the table.
     public const int MaxPerInvoiceKind = 4;
+
+    // #12396 — a delivery's BodyHash is hex, so no callback can ever pass for a recheck.
+    public const string StatusRecheckPrefix = "recheck:";
 
     public QueuedMonobankCallbackId Id { get; private set; }
     public TenantId TenantId { get; private set; }
@@ -75,6 +80,14 @@ public sealed class QueuedMonobankCallback : ITenantOwned
         ArgumentException.ThrowIfNullOrWhiteSpace(bodyHash);
         return new(QueuedMonobankCallbackId.New(), tenantId, invoiceId, paymentId, isWalletCallback, bodyHash, rawBodyCipherText, xSignBase64, now);
     }
+
+    public bool IsStatusRecheck => BodyHash.StartsWith(StatusRecheckPrefix, StringComparison.Ordinal);
+
+    // #12396 — keyed by the moment of the loss: an earlier, already resolved recheck of the same invoice must not shut this one out.
+    public static QueuedMonobankCallback StatusRecheck(TenantId tenantId, MonobankInvoiceId invoiceId, PaymentId paymentId, DateTimeOffset now)
+        => Received(
+            tenantId, invoiceId, paymentId, isWalletCallback: false,
+            $"{StatusRecheckPrefix}{now.UtcTicks}", rawBodyCipherText: string.Empty, xSignBase64: string.Empty, now);
 
     // #5887 review — deliberately NOT a "latest delivery wins" upsert. Two hazards that shape:
     // (1) this endpoint is unauthenticated pre-signature (the credential resolve that lands a

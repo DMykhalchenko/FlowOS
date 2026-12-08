@@ -81,6 +81,17 @@ public enum FailedPaymentCheck
 
 public sealed class ReconcileMonobankInvoicesHandler
 {
+    private const string ReplayTrigger = "replay";
+
+    // What one status query left behind.
+    private enum Requery
+    {
+        Settled,
+        Unchanged,
+        Unanswered,
+        Unrecorded,
+    }
+
     private readonly IPaymentRepository _payments;
     private readonly IOrderRepository _orders;
     private readonly IMonobankApiClient _api;
@@ -248,7 +259,7 @@ public sealed class ReconcileMonobankInvoicesHandler
 
         FlagReportedAmount(outcome, payment, result.RawBody, invoiceId, now);
 
-        return await CommitSettlementAsync(payment, previous, invoiceId, result, "lapse", now, cancellationToken).ConfigureAwait(false) == 1
+        return await CommitSettlementAsync(payment, previous, invoiceId, result, "lapse", now, cancellationToken).ConfigureAwait(false) is Requery.Settled
             ? FailedPaymentCheck.Superseded
             : FailedPaymentCheck.Unknown;
     }
@@ -276,7 +287,8 @@ public sealed class ReconcileMonobankInvoicesHandler
             // row already settled earlier in the batch is not discarded along with the failure.
             try
             {
-                settled += await ReconcileOneAsync(payment, command.Now, "sweep", cancellationToken).ConfigureAwait(false);
+                if (await ReconcileOneAsync(payment, command.Now, "sweep", cancellationToken).ConfigureAwait(false) is Requery.Settled)
+                    settled++;
             }
             catch (Exception ex)
             {
@@ -347,12 +359,11 @@ public sealed class ReconcileMonobankInvoicesHandler
         return (invoiceId, credential);
     }
 
-    /// <returns>1 when the provider's answer settled the payment, 0 otherwise.</returns>
-    private async Task<int> ReconcileOneAsync(Payment payment, DateTimeOffset now, string trigger, CancellationToken cancellationToken)
+    private async Task<Requery> ReconcileOneAsync(Payment payment, DateTimeOffset now, string trigger, CancellationToken cancellationToken)
     {
         var query = await ResolveQueryAsync(payment, trigger, cancellationToken).ConfigureAwait(false);
         if (query is not var (invoiceId, credential))
-            return 0;
+            return Requery.Unanswered;
 
         var result = await _api
             .GetInvoiceStatusAsync(invoiceId.Value, credential.PlaintextCredential, cancellationToken)
@@ -366,7 +377,7 @@ public sealed class ReconcileMonobankInvoicesHandler
             _logger.LogInformation(
                 "Monobank status query ({Trigger}) for invoice {InvoiceId} (payment {PaymentId}, tenant {TenantId}) was inconclusive: no usable answer from the provider; payment left {PaymentStatus}.",
                 trigger, invoiceId.Value, payment.Id, payment.TenantId.Value, payment.Status);
-            return 0;
+            return Requery.Unanswered;
         }
 
         var previous = payment.Status;
@@ -393,8 +404,7 @@ public sealed class ReconcileMonobankInvoicesHandler
                 return await CommitSettlementAsync(payment, previous, invoiceId, result, trigger, now, cancellationToken).ConfigureAwait(false);
 
             case MonobankStatusOutcome.AcceptedByHand:
-                await RecordIfPaidTwiceAsync(payment, result, invoiceId, now, cancellationToken).ConfigureAwait(false);
-                return 0;
+                return await RecordIfPaidTwiceAsync(payment, result, invoiceId, trigger, now, cancellationToken).ConfigureAwait(false);
 
             case MonobankStatusOutcome.AlreadySettled:
                 // Another path settled this row between the batch read and now. Not an error, and not a
@@ -402,7 +412,7 @@ public sealed class ReconcileMonobankInvoicesHandler
                 _logger.LogInformation(
                     "Monobank invoice {InvoiceId} reports {Status} ({Trigger}), but payment {PaymentId} (tenant {TenantId}) is already {PaymentStatus}; left as it is.",
                     invoiceId.Value, result.Status, trigger, payment.Id, payment.TenantId.Value, payment.Status);
-                return 0;
+                return Requery.Unchanged;
 
             case MonobankStatusOutcome.NonTerminal:
                 // Past validity = 3600 and monobank still says in-flight. Not an error and not
@@ -412,23 +422,42 @@ public sealed class ReconcileMonobankInvoicesHandler
                 _logger.LogInformation(
                     "Monobank invoice {InvoiceId} is still {Status} ({Trigger}, payment {PaymentId}, tenant {TenantId}); left pending.",
                     invoiceId.Value, result.Status, trigger, payment.Id, payment.TenantId.Value);
-                return 0;
+                return Requery.Unchanged;
 
             default:
                 _logger.LogWarning(
                     "Monobank status query ({Trigger}) for invoice {InvoiceId} returned an unrecognised status {Status}; payment {PaymentId} (tenant {TenantId}) left unchanged.",
                     trigger, invoiceId.Value, result.Status, payment.Id, payment.TenantId.Value);
-                return 0;
+                return Requery.Unchanged;
         }
     }
 
-    private async Task RecordIfPaidTwiceAsync(
-        Payment payment, MonobankInvoiceStatusResult result, MonobankInvoiceId invoiceId, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<Requery> RecordIfPaidTwiceAsync(
+        Payment payment, MonobankInvoiceStatusResult result, MonobankInvoiceId invoiceId, string trigger, DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
-        if (result.Status is "success")
-            await PaidTwice.RecordAsync(_payments, payment, result.RawBody, now, _logger, cancellationToken).ConfigureAwait(false);
-        else
+        if (result.Status is not "success")
+        {
             AcceptedByHandWarning.Log(_logger, payment, result.Status, invoiceId.Value);
+            return Requery.Unchanged;
+        }
+
+        if (await PaidTwice.RecordAsync(_payments, payment, result.RawBody, now, _logger, cancellationToken).ConfigureAwait(false))
+            return Requery.Unchanged;
+
+        await AskAgainLaterAsync(payment, invoiceId, trigger, now, cancellationToken).ConfigureAwait(false);
+        return Requery.Unrecorded;
+    }
+
+    // #12396 — the sweep reads Pending rows only, so a fact that lost every save on a row somebody else moved on would never be asked about again.
+    // A replay already holds its own queued row, and keeps it.
+    private async Task AskAgainLaterAsync(
+        Payment payment, MonobankInvoiceId invoiceId, string trigger, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (trigger != ReplayTrigger)
+            await _queuedCallbacks
+                .TryAddAsync(QueuedMonobankCallback.StatusRecheck(payment.TenantId, invoiceId, payment.Id, now), cancellationToken)
+                .ConfigureAwait(false);
     }
 
     // #10905 (audit B9) — the live callback and the replay flag a settlement whose reported amount differs from what the row was minted for
@@ -440,8 +469,7 @@ public sealed class ReconcileMonobankInvoicesHandler
             ProviderReportedAmount.Flag(payment, MonobankCallbackPayload.ReadAmountKopecks(rawBody), now, _logger, invoiceId.Value);
     }
 
-    /// <returns>1 when this call committed the settlement, 0 otherwise (already settled by another writer, or lost the race twice).</returns>
-    private async Task<int> CommitSettlementAsync(
+    private async Task<Requery> CommitSettlementAsync(
         Payment payment, PaymentStatus previous, MonobankInvoiceId invoiceId, MonobankInvoiceStatusResult result, string trigger,
         DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -453,7 +481,7 @@ public sealed class ReconcileMonobankInvoicesHandler
             _logger.LogInformation(
                 "Monobank invoice {InvoiceId} re-queried by {Trigger}: provider says {Status} (errCode {ErrCode}); payment {PaymentId} (order {OrderId}, tenant {TenantId}) {PreviousStatus} -> {PaymentStatus}.",
                 invoiceId.Value, trigger, result.Status, result.FailureCode, payment.Id, payment.OrderId, payment.TenantId.Value, previous, payment.Status);
-            return 1;
+            return Requery.Settled;
         }
 
         // Lost the race. Reload and reapply the SAME already-known provider result once — never re-query
@@ -467,7 +495,7 @@ public sealed class ReconcileMonobankInvoicesHandler
             _logger.LogWarning(
                 "Monobank invoice {InvoiceId} ({Trigger}): payment {PaymentId} (tenant {TenantId}) was gone when the retry reloaded it; {Status} not applied.",
                 invoiceId.Value, trigger, payment.Id, payment.TenantId.Value, result.Status);
-            return 0; // gone by the time we retried — nothing left to apply the result to.
+            return Requery.Unchanged; // gone by the time we retried — nothing left to apply the result to.
         }
 
         var retryOutcome = MonobankInvoiceStatus.Apply(reloaded, result.Status, result.FailureCode, result.RawBody, now);
@@ -476,8 +504,7 @@ public sealed class ReconcileMonobankInvoicesHandler
         if (retryOutcome is MonobankStatusOutcome.AcceptedByHand)
         {
             // #12365 — the writer that won the race was the host's manual accept.
-            await RecordIfPaidTwiceAsync(reloaded, result, invoiceId, now, cancellationToken).ConfigureAwait(false);
-            return 0;
+            return await RecordIfPaidTwiceAsync(reloaded, result, invoiceId, trigger, now, cancellationToken).ConfigureAwait(false);
         }
 
         if (retryOutcome is MonobankStatusOutcome.AlreadySettled)
@@ -485,24 +512,25 @@ public sealed class ReconcileMonobankInvoicesHandler
             _logger.LogInformation(
                 "Monobank invoice {InvoiceId} reports {Status}, but payment {PaymentId} was already settled by another writer with the same or a later fact; left as it is.",
                 invoiceId.Value, result.Status, reloaded.Id);
-            return 0;
+            return Requery.Unchanged;
         }
 
         if (!await _payments.TrySaveConcurrentlyAsync(reloaded, cancellationToken).ConfigureAwait(false))
         {
-            // Bounded to one retry. A third writer squeezing into this exact window is left to the NEXT
-            // sweep tick — this row is still Pending-or-whatever-the-second-winner-left-it, and the sweep
-            // itself is the retry mechanism at that point.
+            // Bounded to one retry. A Pending row is asked about again by the sweep; money moved either way is also queued (#12396), because the
+            // writer that won may have taken the row out of Pending.
             _logger.LogWarning(
-                "Monobank invoice {InvoiceId} ({Trigger}, payment {PaymentId}, tenant {TenantId}) lost the concurrency race twice while being re-queried as {Status}; left for the next sweep tick.",
+                "Monobank invoice {InvoiceId} ({Trigger}, payment {PaymentId}, tenant {TenantId}) lost the concurrency race twice while being re-queried as {Status}; left for a later tick.",
                 invoiceId.Value, trigger, payment.Id, payment.TenantId.Value, result.Status);
-            return 0;
+            if (result.Status is "success" or "reversed")
+                await AskAgainLaterAsync(payment, invoiceId, trigger, now, cancellationToken).ConfigureAwait(false);
+            return Requery.Unrecorded;
         }
 
         _logger.LogInformation(
             "Monobank invoice {InvoiceId} re-queried by {Trigger} (after one concurrency retry): provider says {Status}; payment {PaymentId} (tenant {TenantId}) now {PaymentStatus}.",
             invoiceId.Value, trigger, result.Status, reloaded.Id, reloaded.TenantId.Value, reloaded.Status);
-        return 1;
+        return Requery.Settled;
     }
 
     // #5887 — the replay sweep for QueuedMonobankCallback: same per-row isolation and per-row commit
@@ -560,6 +588,17 @@ public sealed class ReconcileMonobankInvoicesHandler
                 "Queued Monobank callback {QueuedId} for invoice {InvoiceId} (tenant {TenantId}) dropped: no payment carries this invoice any more.",
                 queued.Id, queued.MonobankInvoiceId.Value, queued.TenantId.Value);
             return 0;
+        }
+
+        // #12396 — no stored body to verify: the question is put to monobank again, and the row waits until its answer is on the ledger.
+        if (queued.IsStatusRecheck)
+        {
+            if (await ReconcileOneAsync(payment, now, ReplayTrigger, cancellationToken).ConfigureAwait(false) is Requery.Unanswered or Requery.Unrecorded)
+                return 0;
+
+            queued.MarkReplayed(now);
+            await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return 1;
         }
 
         var order = await _orders.FindAsync(payment.OrderId, payment.TenantId, cancellationToken).ConfigureAwait(false);
