@@ -67,7 +67,7 @@ public sealed class ReplayQueuedLiqPayCallbacksHandler
         if (now - queued.ReceivedAt > maxAge)
         {
             _logger.LogWarning(
-                "Queued LiqPay callback {QueuedId} for order {OrderId} (payment {PaymentId}, tenant {TenantId}, received {ReceivedAt}) expired without its payee's credential ever resolving; dropped.",
+                "Queued LiqPay callback {QueuedId} for order {OrderId} (payment {PaymentId}, tenant {TenantId}, received {ReceivedAt}) was never applied within its age bound; dropped.",
                 queued.Id, queued.ProviderOrderRef, queued.PaymentId, queued.TenantId.Value, queued.ReceivedAt);
             return await ResolveAsync(queued, q => q.MarkExpired(now), cancellationToken).ConfigureAwait(false);
         }
@@ -112,16 +112,20 @@ public sealed class ReplayQueuedLiqPayCallbacksHandler
         }
 
         // The very handler a live delivery goes through, so the replay cannot drift from it; it verifies again and applies the same transition.
-        await _process.HandleAsync(
+        var (_, applied) = await _process.ProcessAsync(
             new ProcessLiqPayCallbackCommand(
                 queued.TenantId, data, queued.Signature, payload.OrderId, payload.Status, payload.FailureCode,
                 payload.CardToken, payload.CardMask, payload.CardBrand, payload.AmountKopecks),
             cancellationToken).ConfigureAwait(false);
 
+        // #12366 — the queued body may be the only copy of this word: it stays pending until the ledger holds it.
+        if (!applied)
+            return 0;
+
         queued.MarkReplayed(now);
         await _queued.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         _logger.LogInformation(
-            "Queued LiqPay callback {QueuedId} for order {OrderId} (payment {PaymentId}, tenant {TenantId}, status {Status}) replayed after its payee's credential resolved again.",
+            "Queued LiqPay callback {QueuedId} for order {OrderId} (payment {PaymentId}, tenant {TenantId}, status {Status}) replayed.",
             queued.Id, queued.ProviderOrderRef, payment.Id, payment.TenantId.Value, payload.Status);
         return 1;
     }

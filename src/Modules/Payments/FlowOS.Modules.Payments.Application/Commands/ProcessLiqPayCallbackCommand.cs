@@ -71,6 +71,10 @@ public sealed class ProcessLiqPayCallbackHandler
     }
 
     public async Task<PaymentDto> HandleAsync(ProcessLiqPayCallbackCommand command, CancellationToken cancellationToken)
+        => (await ProcessAsync(command, cancellationToken).ConfigureAwait(false)).Payment;
+
+    // #12366 — Applied is false when the provider's word is still not on the ledger: the replay then keeps its queued copy.
+    internal async Task<(PaymentDto Payment, bool Applied)> ProcessAsync(ProcessLiqPayCallbackCommand command, CancellationToken cancellationToken)
     {
         // #10937 B11 — a `sandbox` status settles nothing unless the environment allows it: from here on it is an unrecognised status, which leaves the payment unchanged and says so.
         if (command.Status is "sandbox" && !_policy.AllowSandboxSuccess)
@@ -117,7 +121,7 @@ public sealed class ProcessLiqPayCallbackHandler
                 ex, "LiqPay callback for order {OrderId} (status {Status}, payment {PaymentId}, tenant {TenantId}, payee {Payee}) could not resolve the payee's credential; the callback cannot be verified now and is queued for replay once it can.",
                 command.OrderId, command.Status, payment.Id, command.TenantId.Value, payee);
             await QueueForReplayAsync(payment, payee, command, cancellationToken).ConfigureAwait(false);
-            return PaymentDto.From(payment);
+            return (PaymentDto.From(payment), false);
         }
 
         if (!_signatureService.VerifySignature(command.Data, command.Signature, credential.PlaintextCredential))
@@ -170,6 +174,19 @@ public sealed class ProcessLiqPayCallbackHandler
             await _connections.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        var (current, applied) = await SettleAsync(payment, command, now, cancellationToken).ConfigureAwait(false);
+
+        // #12366 — LiqPay does not redeliver what it was answered 200 for, so a word that lost every save is held here.
+        if (!applied)
+            await QueueForReplayAsync(payment, payee, command, cancellationToken).ConfigureAwait(false);
+
+        return (PaymentDto.From(current), applied);
+    }
+
+    // #12366 — the one path a provider's word takes onto the ledger, shared by the verified callback and the status the sweeps ask for.
+    internal async Task<(Payment Payment, bool Applied)> SettleAsync(
+        Payment payment, ProcessLiqPayCallbackCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+    {
         // Idempotency: if already processed, return current state without re-applying the transition.
         //
         // #3417 — asks the aggregate rather than testing for Pending itself. An Expired payment has NOT
@@ -187,10 +204,12 @@ public sealed class ProcessLiqPayCallbackHandler
         if (payment.IsAcceptedByHandOverOnlineCheckout && command.Status is "success" or "sandbox" or "reversed")
         {
             if (command.Status is "reversed")
+            {
                 AcceptedByHandWarning.Log(_logger, payment, command.Status, command.OrderId);
-            else
-                await PaidTwice.RecordAsync(_repository, payment, command.Data, now, _logger, cancellationToken).ConfigureAwait(false);
-            return PaymentDto.From(payment);
+                return (payment, true);
+            }
+
+            return (payment, await PaidTwice.RecordAsync(_repository, payment, command.Data, now, _logger, cancellationToken).ConfigureAwait(false));
         }
 
         if (!payment.IsSettleable && !IsLateSuccessAfterFailure(payment, command) && !IsReversalOfSettled(payment, command))
@@ -198,7 +217,7 @@ public sealed class ProcessLiqPayCallbackHandler
             _logger.LogInformation(
                 "LiqPay callback for order {OrderId} (status {Status}) ignored: payment {PaymentId} (tenant {TenantId}) is already {PaymentStatus} and this delivery changes nothing.",
                 command.OrderId, command.Status, payment.Id, command.TenantId.Value, payment.Status);
-            return PaymentDto.From(payment);
+            return (payment, true);
         }
 
         // #5064 — the card-token side effect runs BEFORE the payment transition below, not after:
@@ -235,27 +254,27 @@ public sealed class ProcessLiqPayCallbackHandler
                 .ConfigureAwait(false);
 
             if (reloaded is null)
-                return PaymentDto.From(payment); // gone by the time we retried — report what we last knew.
+                return (payment, true); // gone by the time we retried — nothing left to apply to.
 
             // #12365 — the writer that won the race was the host's manual accept.
+            var recorded = true;
             if (reloaded.IsAcceptedByHandOverOnlineCheckout && command.Status is "success" or "sandbox")
-                await PaidTwice.RecordAsync(_repository, reloaded, command.Data, now, _logger, cancellationToken).ConfigureAwait(false);
+                recorded = await PaidTwice.RecordAsync(_repository, reloaded, command.Data, now, _logger, cancellationToken).ConfigureAwait(false);
 
             if (reloaded.IsSettleable || IsLateSuccessAfterFailure(reloaded, command) || IsReversalOfSettled(reloaded, command))
                 await ApplyPaymentStatusAsync(reloaded, command, now, cancellationToken).ConfigureAwait(false);
 
-            if (!await _repository.TrySaveConcurrentlyAsync(reloaded, cancellationToken).ConfigureAwait(false))
-                // Bounded to one retry. LiqPay carries no delivery-retry guarantee as strong as monobank's,
-                // so silently dropping the client-visible result would be worse than reporting the current
-                // (post-race) truth — which is what the caller gets back either way.
+            // Bounded to one retry; the caller holds the word for later (#12366).
+            var saved = await _repository.TrySaveConcurrentlyAsync(reloaded, cancellationToken).ConfigureAwait(false);
+            if (!saved)
                 _logger.LogWarning(
-                    "LiqPay callback for order {OrderId} (status {Status}, payment {PaymentId}, tenant {TenantId}) lost the concurrency race twice; returning the payment's current state without a further retry.",
-                    command.OrderId, command.Status, payment.Id, command.TenantId.Value);
+                    "LiqPay status {Status} for order {OrderId} (payment {PaymentId}, tenant {TenantId}) lost the concurrency race twice; not applied.",
+                    command.Status, command.OrderId, payment.Id, command.TenantId.Value);
 
-            return PaymentDto.From(reloaded);
+            return (reloaded, saved && recorded);
         }
 
-        return PaymentDto.From(payment);
+        return (payment, true);
     }
 
     // #3832 — the failure branch is a WHITELIST, not an else: LiqPay posts to this callback on

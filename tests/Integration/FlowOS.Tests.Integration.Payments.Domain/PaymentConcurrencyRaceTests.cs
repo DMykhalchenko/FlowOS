@@ -168,4 +168,27 @@ public sealed class PaymentConcurrencyRaceTests(SharedPostgresContainer postgres
         Assert.Equal(PaymentStatus.Completed, (await reader.Payments.SingleAsync(p => p.Id == raced)).Status);
         Assert.Equal(PaymentStatus.Expired, (await reader.Payments.SingleAsync(p => p.Id == sibling)).Status);
     }
+
+    // #12366 — a settlement that threw half way must not ride along with the next row's commit.
+    [Fact]
+    public async Task DiscardUnsaved_KeepsAHalfAppliedRowOutOfTheNextCommit()
+    {
+        var broken = await APendingPaymentAsync("order-12366-broken");
+        var sibling = await APendingPaymentAsync("order-12366-sibling");
+
+        await using var sweep = new PaymentsDbContext(Options());
+        var repo = new PaymentRepository(sweep);
+        var brokenInSweep = await repo.FindAsync(broken, Tenant, CancellationToken.None);
+        var siblingInSweep = await repo.FindAsync(sibling, Tenant, CancellationToken.None);
+
+        brokenInSweep!.MarkCompleted("{}", brokenInSweep.CreatedAt);
+        repo.DiscardUnsaved();
+
+        siblingInSweep!.Expire(siblingInSweep.CreatedAt);
+        Assert.True(await repo.TrySaveConcurrentlyAsync(siblingInSweep, CancellationToken.None));
+
+        await using var reader = new PaymentsDbContext(Options());
+        Assert.Equal(PaymentStatus.Pending, (await reader.Payments.SingleAsync(p => p.Id == broken)).Status);
+        Assert.Equal(PaymentStatus.Expired, (await reader.Payments.SingleAsync(p => p.Id == sibling)).Status);
+    }
 }
