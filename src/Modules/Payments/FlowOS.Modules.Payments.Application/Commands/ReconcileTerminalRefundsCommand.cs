@@ -100,10 +100,28 @@ public sealed class ReconcileTerminalRefundsHandler
             catch (Exception ex)
             {
                 _logger.LogError(ex, "T2P refund reconciliation failed for attempt {PaymentId}; left for the next sweep.", attempt.Id);
+
+                // #12415 — a read that throws every time is no answer either. Only a row still open as we read it: one this tick had already moved before the throw is left to the next read.
+                if (!cancellationToken.IsCancellationRequested && attempt.Status is PaymentStatus.Pending
+                    && command.UnconfirmedAfter is { } limit && command.Now - attempt.CreatedAt >= limit)
+                    await TryFlagUnconfirmedAsync(attempt, command.Now, cancellationToken).ConfigureAwait(false);
             }
         }
 
         return new TerminalRefundsReconciled(settled, failed);
+    }
+
+    // Inside the loop's catch: a flag that cannot be written either must not abandon the rows behind this one.
+    private async Task TryFlagUnconfirmedAsync(Payment attempt, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await FlagUnconfirmedAsync(attempt, now, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "T2P refund attempt {PaymentId} could not be flagged as unconfirmed; left for the next sweep.", attempt.Id);
+        }
     }
 
     private async Task FlagUnconfirmedAsync(Payment attempt, DateTimeOffset now, CancellationToken cancellationToken)
