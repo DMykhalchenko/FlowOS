@@ -38,6 +38,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // #6796 — registered with the handler that dispatches it, for the reason every entry here states.
             [SessionInterestAcknowledgedNotificationHandler.TemplateKey] = "Notifications.Type.InterestAcknowledged",
             [SeekMatchNotificationHandler.TemplateKey] = "Notifications.Type.SeekMatch",
+            [DemandNotificationTemplateKeys.NewGroupNearby] = "Notifications.Type.DemandNearby",
             [HallSeekHallAvailableNotificationHandler.Key] = "Notifications.Type.HallSeek",
             [HallSeekOfferMadeNotificationHandler.Key] = "Notifications.Type.HallSeekOffer",
             // #6777 — registered with the handler that dispatches it, for the reason every entry here states.

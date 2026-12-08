@@ -6312,4 +6312,16 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Menu.D.DemandNearby" xml:space="preserve">
     <value>Demand nearby</value>
   </data>
+  <data name="Email.seek.demand_nearby.Subject" xml:space="preserve">
+    <value>Demand nearby</value>
+  </data>
+  <data name="Email.seek.demand_nearby.Body" xml:space="preserve">
+    <value>A new group of people nearby is looking for your classes.</value>
+  </data>
+  <data name="Email.seek.demand_nearby.Body.Templated" xml:space="preserve">
+    <value>{Discipline}, {Part}, {Place} — {People}</value>
+  </data>
+  <data name="Notifications.Type.DemandNearby" xml:space="preserve">
+    <value>Demand nearby</value>
+  </data>
 </root>

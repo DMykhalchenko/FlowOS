@@ -6285,4 +6285,16 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Menu.D.DemandNearby" xml:space="preserve">
     <value>Попит поруч</value>
   </data>
+  <data name="Email.seek.demand_nearby.Subject" xml:space="preserve">
+    <value>Попит поруч</value>
+  </data>
+  <data name="Email.seek.demand_nearby.Body" xml:space="preserve">
+    <value>Поруч зʼявилася нова група людей, які шукають ваші заняття.</value>
+  </data>
+  <data name="Email.seek.demand_nearby.Body.Templated" xml:space="preserve">
+    <value>{Discipline}, {Part}, {Place} — {People}</value>
+  </data>
+  <data name="Notifications.Type.DemandNearby" xml:space="preserve">
+    <value>Попит поруч</value>
+  </data>
 </root>

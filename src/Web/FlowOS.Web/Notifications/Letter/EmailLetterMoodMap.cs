@@ -105,6 +105,7 @@ internal static class EmailLetterMoodMap
         [SessionInterestRequestedNotificationHandler.TemplateKey] = EmailLetterMood.Window,
         // D52-X63q — a class that appeared; the letter's point is «Записатися».
         [SeekMatchNotificationHandler.TemplateKey] = EmailLetterMood.Window,
+        [FlowOS.Modules.Notifications.Domain.Taxonomy.DemandNotificationTemplateKeys.NewGroupNearby] = EmailLetterMood.Window,
         // D52-X63u — a hall that fits the teacher's request / a host's offer of one; the letter's point is the CTA back to the answer, so ВІКНО.
         [HallSeekHallAvailableNotificationHandler.Key] = EmailLetterMood.Window,
         [HallSeekOfferMadeNotificationHandler.Key] = EmailLetterMood.Window,

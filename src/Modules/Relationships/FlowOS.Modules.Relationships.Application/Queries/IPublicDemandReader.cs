@@ -5,7 +5,8 @@ namespace FlowOS.Modules.Relationships.Application.Queries;
 
 /// <summary>One open request nobody in particular was asked for, as the public «Попит» counts it (#12147 layer 14). The student's id never leaves the handler.</summary>
 public sealed record OpenSeekRow(
-    Guid Student, string Discipline, SessionFormat Format, string? City, string? District, SeekDays Days, PartsOfDay Parts, TimeOnly? Time, SeekLevel? Level);
+    Guid Student, string Discipline, SessionFormat Format, string? City, string? District, SeekDays Days, PartsOfDay Parts, TimeOnly? Time, SeekLevel? Level,
+    DateTimeOffset RequestedAtUtc = default);
 
 public interface IPublicDemandReader
 {
