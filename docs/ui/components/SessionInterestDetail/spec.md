@@ -90,6 +90,7 @@ Owner decision 2 on #6763. «Підтвердити» keeps its meaning — it r
 | `date`, `time` | the requested instant on the **studio's clock** (`StudioTime`), `yyyy-MM-dd` / `HH:mm` | the form's own wall-clock contract (#3750) — a UTC instant here would land the form hours off |
 | `type` | `individual` when the student asked for «Індивідуальне»; `class` when «Групове» | the requested format; `class` is explicit because a bare `student` implies `individual` |
 | `student` | the student's `PlatformActorId` — **individual only** | a group class names no one person, and the form books a named student in |
+| `discipline` | the request's discipline (catalogue name), only when it names one | D52-X63: the class is created with what the request asks for; the form chooses it only when the teacher's picker holds it. A request without a date still carries no `date` / `time` (D52-X63l) |
 | `interest` | the request id | lets the form link the session it saves back to this request |
 
 **Always the venue-less form** (owner ruling 2026-10-01, asked on #6769). A session-interest signal is person-to-person and platform-scoped (DEC-011): the student is a platform actor, not a CRM client, so the studio form would have to *create* a linked CRM client — a write before Save and a consent question (DEC-032) for a student who only proposed a session. A practitioner with a studio can still switch to «У студії» inside the form; that switch carries the date only. Nothing here creates a slot: the form is the existing one, and **Save** is the only act.

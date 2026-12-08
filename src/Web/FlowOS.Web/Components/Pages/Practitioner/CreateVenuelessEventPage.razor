@@ -519,12 +519,33 @@
                 .ToList();
         }
 
+        ApplyRequestedDiscipline();
+
         if (CloneSourceId is { } sourceId && !_cloneLoaded)
             await LoadForCloneAsync(actorId.Value, sourceId);
         else if (CloneSourceId is null && !_defaultsLoaded)
             await LoadClassDefaultsAsync(actorId.Value);
 
         await RefreshQuotaAsync();
+    }
+
+    private bool _requestedDisciplineApplied;
+
+    // #12375 — ?discipline=<catalogue name>: what the request being answered asks for. Chosen once, and only when the picker can show it,
+    // so a discipline the teacher does not declare leaves the form as it was and a later load never undoes the teacher's own pick.
+    private void ApplyRequestedDiscipline()
+    {
+        if (_requestedDisciplineApplied)
+            return;
+
+        _requestedDisciplineApplied = true;
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
+        if (query.TryGetValue("discipline", out var raw)
+            && _disciplineOptions.FirstOrDefault(o => o.Value.Equals(raw.ToString(), StringComparison.OrdinalIgnoreCase)) is { } option)
+        {
+            _selectedDiscipline = option.Value;
+            ApplyDefaultTitle();
+        }
     }
 
     // #6957 / DEC-165 — the teacher's default format and room link, read once on a create. A pre-fill, never a

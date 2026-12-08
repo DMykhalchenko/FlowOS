@@ -29,7 +29,7 @@ public static class EventCreateRoute
     // individual session only — the student. `type=class` is explicit for a group request because a bare `student`
     // implies an individual session. `interest` lets the form link the slot it saves back to the request.
     public static string ForSessionInterest(
-        Guid requestId, DateTimeOffset? requestedStartUtc, SessionFormat format, PlatformActorId student, StudioTime studioTime)
+        Guid requestId, DateTimeOffset? requestedStartUtc, SessionFormat format, PlatformActorId student, StudioTime studioTime, string? discipline = null)
     {
         // A request without a date (D52-X63l) prefills none: the teacher picks the day and time in the form.
         var moment = requestedStartUtc is { } start ? studioTime.ToDisplay(start) : (DateTimeOffset?)null;
@@ -39,6 +39,7 @@ public static class EventCreateRoute
             + (format == SessionFormat.Individual
                 ? $"type=individual&student={student.Value}"
                 : "type=class")
+            + (string.IsNullOrWhiteSpace(discipline) ? string.Empty : $"&discipline={Uri.EscapeDataString(discipline)}")
             + $"&interest={requestId}";
         return $"{Venueless}?{query}";
     }

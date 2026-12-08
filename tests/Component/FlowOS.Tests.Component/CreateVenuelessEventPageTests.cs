@@ -791,6 +791,39 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         });
     }
 
+    // #12375 (gap 1.5, D52-X63) — the discipline the request asks for is already chosen in the form.
+    [Theory]
+    [InlineData("Hatha", "Hatha")]
+    [InlineData("hatha", "Hatha")]
+    public void ARequestsDiscipline_IsChosenInTheForm(string inUrl, string expected)
+    {
+        _practitionerClient.OwnProfile = MakeProfile([("Ashtanga Mysore", "Fire"), ("Hatha", "Water")]);
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?type=class&discipline={inUrl}&interest={Guid.NewGuid()}");
+
+        var cut = RenderPage();
+        // Two declared disciplines draw a picker, not the static value SaveWithTitleAndPlace waits for.
+        SetTitle(cut, "Практика");
+        cut.Find("[name=event-location]").Change("Парк Шевченка, головний вхід");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Equal(expected, _scheduleClient.LastDiscipline));
+    }
+
+    // A discipline the teacher does not declare is left alone: their only declared one stays chosen.
+    [Fact]
+    public void ADisciplineTheTeacherDoesNotDeclare_IsNotChosen()
+    {
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?type=class&discipline=Ashtanga%20Mysore&interest={Guid.NewGuid()}");
+
+        var cut = RenderPage();
+        SaveWithTitleAndPlace(cut);
+
+        cut.WaitForAssertion(() => Assert.Equal("Hatha", _scheduleClient.LastDiscipline));
+    }
+
     // The control: no `interest` in the URL, nothing is linked — an ordinary save is unchanged.
     [Fact]
     public void SavingWithNoRequest_LinksNothing()
