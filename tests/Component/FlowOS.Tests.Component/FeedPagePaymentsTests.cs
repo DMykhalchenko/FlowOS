@@ -504,6 +504,44 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.Empty(cut.FindComponents<RefundSheet>());
     }
 
+    // #12429 — after a refund the row is what is stored, not «returned in full»: a part leaves the rest owed, with its figure and its swipe key.
+    [Theory]
+    [InlineData("RefundOwed", 30000, 1, "50")]
+    [InlineData("Refunded", 0, 0, "350")]
+    public async Task AfterARefund_TheRowIsReadAgain(string storedStatus, long returned, int keys, string figure)
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var owed = Item("Абонемент 8 занять", 35000, "RefundOwed", ListRowDay);
+        var client = new FakePaymentClient { NextStatus = owed.Payment with { Status = storedStatus, ReturnedKopecks = returned } };
+        var cut = RenderFeed(new PaymentsOnlyFeedStore([owed]), client);
+        Assert.Single(cut.FindAll(".fsr-key")).Click();
+        var sheet = cut.WaitForComponent<RefundSheet>();
+
+        await cut.InvokeAsync(() => sheet.Instance.OnSettled.InvokeAsync());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(keys, cut.FindAll(".fsr-key").Count);
+            // The whole figure, not a part of it: «350 ₴» contains «50 ₴».
+            var amounts = cut.FindAll(".lr-amount, .lr-amount-inline").Select(e => new string(e.TextContent.Where(char.IsDigit).ToArray())).Distinct().ToList();
+            Assert.Equal([figure], amounts);
+        });
+    }
+
+    [Fact]
+    public async Task WhenTheRowCannotBeReadAgain_ItStaysOwed()
+    {
+        var owed = Item("Абонемент 8 занять", 35000, "RefundOwed", ListRowDay);
+        var cut = RenderFeed(new PaymentsOnlyFeedStore([owed]), new FakePaymentClient { StatusException = new InvalidOperationException("boom") });
+        Assert.Single(cut.FindAll(".fsr-key")).Click();
+        var sheet = cut.WaitForComponent<RefundSheet>();
+
+        await cut.InvokeAsync(() => sheet.Instance.OnSettled.InvokeAsync());
+
+        Assert.Empty(cut.FindComponents<RefundSheet>());
+        Assert.Single(cut.FindAll(".fsr-key"));
+    }
+
     [Fact]
     public void PendingPaymentRow_HasNoSwipeKey_ARefundIsNotOwedOnIt()
     {
@@ -1538,8 +1576,10 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         // once the provider settles the checkout.
         public PaymentDto? NextStatus { get; set; }
 
+        public Exception? StatusException { get; init; }
+
         public Task<PaymentDto?> GetStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
-            => Task.FromResult(NextStatus);
+            => StatusException is null ? Task.FromResult(NextStatus) : Task.FromException<PaymentDto?>(StatusException);
         public Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)

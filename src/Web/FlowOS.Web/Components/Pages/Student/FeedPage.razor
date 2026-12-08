@@ -4967,7 +4967,7 @@
         await PaymentSettled(item);
     }
 
-    // D52-X17 (#11261) — «Зарахувати»: the late payment is kept, so its row reads Completed with no refund owed (PaymentSettled below says Refunded, which is the opposite).
+    // D52-X17 (#11261) — «Зарахувати»: the late payment is kept, so its row reads Completed with no refund owed.
     private async Task RefundSheetCredited(PaymentFeedItem item)
     {
         _refundSheet = null;
@@ -4988,15 +4988,24 @@
         await RefreshRingCountsAsync();
     }
 
+    // #12429 — a settled refund can be partial (the rest stays owed) or only started on a terminal, so the row is read again, never assumed
+    // refunded. When the read fails the row stays as it was.
     private async Task PaymentSettled(PaymentFeedItem item)
     {
-        var i = _items.FindIndex(x => x.Id == item.Payment.Id);
-        if (i >= 0)
+        PaymentDto? fresh = null;
+        try
         {
-            _items[i] = item with
-            {
-                Payment = item.Payment with { Status = "Refunded", RefundedAt = DateTimeOffset.UtcNow },
-            };
+            fresh = await PaymentClient.GetStatusAsync(_tenantId?.Value ?? Guid.Empty, item.Payment.Id, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Feed: re-reading payment {PaymentId} after a refund failed", item.Payment.Id);
+        }
+
+        var i = _items.FindIndex(x => x.Id == item.Payment.Id);
+        if (i >= 0 && fresh is not null)
+        {
+            _items[i] = item with { Payment = fresh };
         }
         ClearSelection();
         await RefreshRingCountsAsync();
