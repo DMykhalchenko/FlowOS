@@ -7,6 +7,7 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Shop.Application.Commands;
 using FlowOS.Modules.Shop.Application.Queries;
+using FlowOS.Modules.Shop.Application.Quotas;
 using FlowOS.Modules.Shop.Domain.ValueObjects;
 using FlowOS.Web.Payments;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +16,7 @@ namespace FlowOS.Web.Seeding;
 
 // #8334 — the shop of the host demo studio (demo-s7): the verification of boards Shop / ShopIssue found the seed
 // creates no products and no orders, so neither the «Нові замовлення» rows, the «Видати» key nor the low-stock mark
-// could be compared. Four products (one low on stock) and two new orders: one paid, one to pay on issue.
+// could be compared. Four products where the plan allows them, three without Pro (one low on stock) and two new orders: one paid, one to pay on issue.
 // Create-once per studio by the presence of any product: a host who edited the catalogue is never overwritten.
 internal sealed class DemoHostShopScenario : ISeedScenario
 {
@@ -47,7 +48,9 @@ internal sealed class DemoHostShopScenario : ISeedScenario
         await SetMatThresholdAsync(services, tenantId, new ProductId(mat.Id), cancellationToken).ConfigureAwait(false);
         var block = await createProduct.HandleAsync(new CreateProductCommand(tenantId, "Блок для йоги", Category, 35_000, Stock: 12), cancellationToken).ConfigureAwait(false);
         await createProduct.HandleAsync(new CreateProductCommand(tenantId, "Ремінь", Category, 28_000, Stock: 8), cancellationToken).ConfigureAwait(false);
-        await createProduct.HandleAsync(new CreateProductCommand(tenantId, "Сертифікат на 5 занять", "Сертифікати", 110_000, Stock: 0), cancellationToken).ConfigureAwait(false);
+        // #12421 — without Pro the studio sells three (D52-X66d, board ShopLimit); the fourth of board Shop is seeded only where there is a place for it.
+        if (await HasRoomAsync(services.GetRequiredService<ShopProductQuota>(), tenantId, cancellationToken).ConfigureAwait(false))
+            await createProduct.HandleAsync(new CreateProductCommand(tenantId, "Сертифікат на 5 занять", "Сертифікати", 110_000, Stock: 0), cancellationToken).ConfigureAwait(false);
 
         var createClient = services.GetRequiredService<CreateClientHandler>();
         var iryna = await createClient
@@ -73,6 +76,9 @@ internal sealed class DemoHostShopScenario : ISeedScenario
                 ShopOrderPaymentOrderId.For(paid.Id), paid.TotalKopecks, "Оплата замовлення", "cash"), cancellationToken)
             .ConfigureAwait(false);
     }
+
+    internal static async Task<bool> HasRoomAsync(ShopProductQuota quota, TenantId tenantId, CancellationToken cancellationToken) =>
+        !quota.LimitsOn || !(await quota.ReadAsync(tenantId, cancellationToken).ConfigureAwait(false)).IsReached;
 
     private static Task SetMatThresholdAsync(IServiceProvider services, TenantId tenantId, ProductId mat, CancellationToken cancellationToken) =>
         services.GetRequiredService<SetLowStockThresholdHandler>()
