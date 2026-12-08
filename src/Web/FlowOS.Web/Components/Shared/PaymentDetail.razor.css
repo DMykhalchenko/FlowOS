@@ -56,6 +56,7 @@
 /* FOCUS = the amount, with the one state of the payment outlined at the end of the line. */
 .pd-amount {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     margin-top: 14px;
@@ -64,10 +65,12 @@
     border-bottom: 1px solid var(--line-1);
 }
 
-.pd-amount-n { flex: 1; font-family: var(--display); font-size: 32px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--sumi); }
+/* #12434 — the figure never breaks before its ₴; when the 324 px side panel has no room for both, the state goes under it and keeps the end of the line. */
+.pd-amount-n { flex: 1; white-space: nowrap; font-family: var(--display); font-size: 32px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--sumi); }
 
 /* The state at the end of the amount line (board: 12.5 px / 700, an outline in its own colour, never filled; «очікує» is dashed because it is still to be settled). */
 .pd-badge { display: inline-flex; align-items: center; height: 24px; font-size: 12.5px; font-weight: 700; line-height: 1; padding: 0 10px; border-radius: 12px; white-space: nowrap; background: transparent; border: 1px solid currentColor; }
+.pd-amount .pd-badge { margin-left: auto; }
 .pd-badge--ok { color: var(--take-ink); }
 .pd-badge--wait { color: var(--ouchre-ink); border-style: dashed; }
 .pd-badge--owe { color: var(--rose-ink); }
