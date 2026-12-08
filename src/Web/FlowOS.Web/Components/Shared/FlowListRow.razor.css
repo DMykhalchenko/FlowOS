@@ -108,11 +108,15 @@ button.lr-open:focus-visible,
     flex-shrink: 1;
 }
 
-.lr-amount-inline {
+/* #12450, board ListRowLongName: on a row that asks for a move the name gives way, the sum never does. */
+.lr-name--yields {
+    flex-shrink: 1;
     min-width: 0;
-    overflow: hidden;
+}
+
+.lr-amount-inline {
+    flex-shrink: 0;
     white-space: nowrap;
-    text-overflow: ellipsis;
     font-variant-numeric: tabular-nums;
 }
 
@@ -236,9 +240,20 @@ button.lr-open:focus-visible,
 
 .lr-name-soft {
     min-width: 0;
+    display: flex;
+    align-items: baseline;
+}
+
+.lr-name-cut {
+    min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+.lr-sum-whole {
+    flex-shrink: 0;
+    white-space: pre;
 }
 
 .lr-word {

@@ -89,6 +89,8 @@ public sealed class PaymentFigureRowTests : FlowOSTestContext
         Assert.Equal("₴", cut.Find(".lr-ring").TextContent.Trim());
         Assert.Equal("Наталія Д.", cut.Find(".lr-name").TextContent.Trim());
         Assert.Equal(AdminMoneyDisplay.Format(40_000), cut.Find(".lr-amount-inline").TextContent.Trim());
+        // #12450, board ListRowLongName — on this line the name is the part that gives way; the sum stays whole.
+        Assert.NotEmpty(cut.FindAll(".lr-name.lr-name--yields"));
         cut.Find(".lr-pill").Click();
         Assert.Equal(FeedRowAction.Remind, taken);
     }
