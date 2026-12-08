@@ -34,31 +34,6 @@ internal static class PaymentEndpoints
             return Results.Ok(payments);
         });
 
-        group.MapPost("/checkout", async (
-            [FromBody] CheckoutRequest request,
-            ClaimsPrincipal user,
-            GenerateLiqPayCheckoutHandler handler,
-            CancellationToken ct) =>
-        {
-            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
-                return Results.BadRequest(new { error = "tenant.context_required" });
-
-            // No try/catch here on purpose: `DomainProblemDetailsMiddleware` (Program.cs) already turns a
-            // dot-namespaced InvalidOperationException into RFC 7807 with the right status and a localized
-            // title, and catching it here would replace that with a bespoke `{ error }` body. Checked while
-            // reviewing #3881, which read this endpoint as answering 500 to a domain refusal — it does not.
-            var result = await handler.HandleAsync(
-                new GenerateLiqPayCheckoutCommand(
-                    // #4544 — a tenant-admin checkout names the studio as payee. It is the venue's own
-                    // charge unless an order already exists under this reference, in which case that
-                    // order's payee wins (the handler reads it) — so a booking opened for a
-                    // practitioner-owned class still charges through the practitioner's rail.
-                    tenantId, ConnectionOwner.Studio(tenantId), PaymentClientId.ForCrmClient(request.ClientId), request.OrderId,
-                    request.AmountKopecks, request.Description,
-                    request.CallbackUrl, request.ReturnUrl, request.SaveCard), ct);
-            return Results.Ok(result);
-        });
-
         // Callback is unauthenticated — LiqPay posts it without a session.
         // Signature validation happens inside the handler before any state mutation.
         app.MapPost("/payments/callback", async (
@@ -111,24 +86,6 @@ internal static class PaymentEndpoints
         // app.UseAntiforgery() silently routes the tokenless callback to the SPA shell instead of the
         // handler (caught by #2370's integration test). The monobank callback below reads the raw body
         // stream, so it has no form-binding antiforgery metadata and needs no equivalent.
-
-        // monobank Acquiring: create invoice, return hosted checkout URL.
-        group.MapPost("/mono/checkout", async (
-            [FromBody] MonoCheckoutRequest request,
-            ClaimsPrincipal user,
-            CreateMonobankInvoiceHandler handler,
-            CancellationToken ct) =>
-        {
-            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
-                return Results.BadRequest(new { error = "tenant.context_required" });
-
-            var result = await handler.HandleAsync(
-                new CreateMonobankInvoiceCommand(
-                    tenantId, PaymentClientId.ForCrmClient(request.ClientId), request.OrderId,
-                    request.AmountKopecks, request.Description,
-                    request.WebHookUrl, request.RedirectUrl, request.SaveCard, request.WalletId), ct);
-            return Results.Ok(result);
-        });
 
         // monobank webhook callback — no auth, signature-validated internally.
         // Always returns HTTP 200 after successful signature check to prevent monobank IP ban. The one
@@ -204,11 +161,3 @@ internal static class PaymentEndpoints
 
     private sealed class PaymentEndpointsMarker;
 }
-
-internal sealed record CheckoutRequest(
-    Guid ClientId, string OrderId, long AmountKopecks,
-    string Description, string CallbackUrl, string ReturnUrl, bool SaveCard = false);
-
-internal sealed record MonoCheckoutRequest(
-    Guid ClientId, string OrderId, long AmountKopecks,
-    string Description, string WebHookUrl, string RedirectUrl, bool SaveCard = false, string? WalletId = null);

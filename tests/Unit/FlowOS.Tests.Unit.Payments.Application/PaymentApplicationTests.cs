@@ -3521,8 +3521,7 @@ public sealed class PaymentApplicationTests
     }
 
     // #4605 — the mint is irreversible, so nothing after it may honour the REQUEST's cancellation token.
-    // `ct` here is HttpContext.RequestAborted (PaymentEndpoints /mono/checkout), and a client dropping on
-    // a mobile network mid-checkout is ordinary. Abandoning the write would leave an invoice live at
+    // `ct` here is the caller's token, and a client dropping on a mobile network mid-checkout is ordinary. Abandoning the write would leave an invoice live at
     // monobank with no local row at all — invisible to INV-PAY-012 and silently ignored by
     // ProcessMonobankCallbackHandler, which returns on an invoice id it cannot find. Only reachable
     // because the mint now comes first, so the reorder owns it.
