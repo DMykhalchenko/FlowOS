@@ -42,3 +42,4 @@ The list (two sections) on the left, the panel of the chosen group on the right 
 - A request is one weekday and one hour, not «будні · вечір»: grouping several days or hours into one row would also change what counts as «3 people», so it is not drawn. If the owner wants day or time ranges, that is a change to #7464's read model first.
 
 - **Назва напряму (#12375):** рядок, панель і шторка «Шукати викладача» показують назву напряму з таксономії мовою інтерфейсу; ключ таксономії лишається в посиланні «Створити» й у запиті.
+- **Напрям, якого ніхто в просторі не веде (D52-X63c, дошка `DeskDemandSeekTeacher`, #12375):** поки запиту викладача немає, панель каже «серед ваших учнів», «в просторі її ніхто не веде», рядки «Хто веде», «Напрям», «Скільки» і що зробить «Шукати викладача». Коли запит уже відкрито, дошки немає: панель лишається панеллю інтересу з рядком про запит у нижній частині.
