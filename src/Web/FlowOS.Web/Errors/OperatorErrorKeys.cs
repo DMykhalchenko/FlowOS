@@ -54,6 +54,7 @@ internal static class OperatorErrorKeys
         ["platform.subscription.invoice_already_confirmed"] = "SubscriptionDetail.Sheet.ErrInvoiceAlreadyConfirmed",
         ["platform.subscription.cancelled_subscription_requires_resubscription"] = "SubscriptionDetail.Sheet.ErrCancelledRequiresResubscription",
         ["platform.subscription.invoice_confirmer_required"] = "SubscriptionDetail.Sheet.ErrConfirmerRequired",
+        ["platform.subscription.suspended_by_operator"] = "SubscriptionDetail.Sheet.ErrSuspendedByOperator",
     };
 
     // AdminResource

@@ -4820,6 +4820,9 @@
   <data name="SubscriptionLedger.ErrCancelledRequiresResubscription" xml:space="preserve">
     <value>Цю підписку скасовано — підтвердження цього рахунку вже не може її активувати; суб’єкту потрібно оформити підписку заново.</value>
   </data>
+  <data name="SubscriptionLedger.ErrSuspendedByOperator" xml:space="preserve">
+    <value>Pro призупинено оператором — підтвердження оплати його не поверне. Щоб зарахувати рахунок, видайте Pro, потім зніміть знижку.</value>
+  </data>
   <data name="SubscriptionLedger.ErrConfirmerRequired" xml:space="preserve">
     <value>Не вдалося вас ідентифікувати — увійдіть повторно й спробуйте підтвердити ще раз.</value>
   </data>
@@ -5161,6 +5164,9 @@
   </data>
   <data name="SubscriptionDetail.Sheet.ErrCancelledRequiresResubscription" xml:space="preserve">
     <value>Цю підписку скасовано — підтвердження цього рахунку вже не може її активувати; суб’єкту потрібно оформити підписку заново.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrSuspendedByOperator" xml:space="preserve">
+    <value>Pro призупинено оператором — підтвердження оплати його не поверне. Щоб зарахувати рахунок, видайте Pro, потім зніміть знижку.</value>
   </data>
   <data name="SubscriptionDetail.Sheet.ErrConfirmerRequired" xml:space="preserve">
     <value>Не вдалося вас ідентифікувати — увійдіть повторно й спробуйте підтвердити ще раз.</value>

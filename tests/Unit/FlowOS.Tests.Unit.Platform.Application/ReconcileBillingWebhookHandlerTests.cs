@@ -156,6 +156,25 @@ public sealed class ReconcileBillingWebhookHandlerTests
         Assert.Equal(purpose, recorded.Purpose);
     }
 
+    // #12386 — a checkout opened before the operator's suspension and paid after it.
+    [Theory]
+    [InlineData(BillingChargePurpose.Capture)]
+    [InlineData(BillingChargePurpose.Extension)]
+    public async Task APaymentAfterAnOperatorSuspension_IsRecordedAsUnapplied_AndLiftsNothing(BillingChargePurpose purpose)
+    {
+        var sub = ActiveSubscription();
+        sub.SuspendByOperator(KnownPeriodEnd.AddDays(-1));
+        var env = Env(sub);
+        var order = BillingOrderReference.New(purpose, Subject, BillingPeriod.Month);
+
+        await env.Handler.HandleAsync(Command(order, "success", token: "card_tok_5"), CancellationToken.None);
+
+        Assert.Equal(SubscriptionStatus.Suspended, sub.Status);
+        Assert.True(sub.SuspendedByOperator);
+        Assert.Null(sub.PaymentMethodId);
+        Assert.Equal(order.ToOrderId(), Assert.Single(sub.DomainEvents.OfType<SubscriptionPaymentUnapplied>()).OrderId);
+    }
+
     // The word of an older order says nothing about the charge now in flight.
     [Theory]
     [InlineData(BillingChargePurpose.Renewal)]

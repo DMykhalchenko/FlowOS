@@ -173,6 +173,21 @@ public sealed class SubscriptionGraceTests
     }
 
     [Fact]
+    public void AnOperatorSuspension_IsNotLiftedByActivationOrResubscription()
+    {
+        var sub = Active();
+        sub.SuspendByOperator(Now.AddDays(-1));
+
+        var activate = Assert.Throws<InvalidOperationException>(() => sub.Activate(Now, Now.AddMonths(1)));
+        var resubscribe = Assert.Throws<InvalidOperationException>(() => sub.BeginResubscription(BillingPeriod.Month, Now));
+
+        Assert.Equal("platform.subscription.suspended_by_operator", activate.Message);
+        Assert.Equal("platform.subscription.suspended_by_operator", resubscribe.Message);
+        Assert.True(sub.SuspendedByOperator);
+        Assert.False(sub.GrantsPro(Now));
+    }
+
+    [Fact]
     public void AnOperatorSuspensionThatIsThenGranted_ForgetsTheMarkerAndTheCase()
     {
         var sub = Active();
