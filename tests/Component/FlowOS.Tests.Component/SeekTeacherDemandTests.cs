@@ -77,6 +77,35 @@ public sealed class SeekTeacherDemandTests : FlowOSTestContext
         }
     }
 
+    // #12375 gap 2.4, board DeskDemandSeekTeacher: the panel of a discipline nobody leads says so. Its control is the panel of a led one, selected on the same page.
+    [Fact]
+    public void ThePanelOfAnUnledDiscipline_SaysNobodyLeadsIt_AndALedOneDoesNot()
+    {
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("uk");
+        try
+        {
+            var cut = RenderPage(ledDisciplines: ["Hatha"]);
+
+            cut.WaitForAssertion(() => Assert.Equal("Інтерес до дисципліни · серед ваших учнів", cut.Find(".dgp-kicker").TextContent.Trim()));
+            Assert.Equal("7 учнів вказали в профілі, а в просторі її ніхто не веде", cut.Find(".dgp-lead").TextContent.Trim());
+            Assert.Equal(["Хто веде", "Напрям", "Скільки"], cut.FindAll(".dgp-k").Select(e => e.TextContent.Trim()));
+            Assert.Contains("ніхто в просторі", cut.Find(".dgp-facts").TextContent);
+            Assert.Contains("серед ведучих і інструкторів", cut.Find(".dgp-facts").TextContent);
+            Assert.Contains("віньяса", cut.Find(".dgp-facts").TextContent);
+            Assert.Equal("Запит побачать викладачі цього напряму у вашому місті й на публічній сторінці. Напрям уже заповнено.", cut.Find(".dgp-note-body").TextContent.Trim());
+
+            cut.FindAll("button[name=demand-choose]")[1].Click();
+
+            Assert.Equal("Інтерес до дисципліни", cut.Find(".dgp-kicker").TextContent.Trim());
+            Assert.Equal(["Дисципліна", "Скільки"], cut.FindAll(".dgp-k").Select(e => e.TextContent.Trim()));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = before;
+        }
+    }
+
     [Fact]
     public void WithTheFlagOff_NoRowOffersTheSeekKey()
     {

@@ -84,5 +84,25 @@ public sealed class StuckRefundSweepSelectionTests(SharedPostgresContainer postg
 
         await using (var ctx = new PaymentsDbContext(Options()))
             Assert.Empty(await new PaymentRepository(ctx).GetStuckTerminalRefundsAsync(at.AddDays(1), DateTimeOffset.MinValue, 15, CancellationToken.None));
+
+        // #12415 (D52-X73 п. 2) — flagged, but the bank said «success» and has yet to name the sum: still asked about.
+        await using (var ctx = new PaymentsDbContext(Options()))
+        {
+            var flagged = await ctx.Payments.SingleAsync(p => p.PosOperationToken != null && p.Kind == SettlementKind.Refund);
+            flagged.RecordRefundSuccessWithoutAmount();
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var ctx = new PaymentsDbContext(Options()))
+        {
+            var again = Assert.Single(await new PaymentRepository(ctx).GetStuckTerminalRefundsAsync(at.AddDays(1), DateTimeOffset.MinValue, 15, CancellationToken.None));
+            Assert.Equal(terminalRefund, again.Id.Value);
+
+            again.RecordReportedRefundAmount(9000);
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var ctx = new PaymentsDbContext(Options()))
+            Assert.Empty(await new PaymentRepository(ctx).GetStuckTerminalRefundsAsync(at.AddDays(1), DateTimeOffset.MinValue, 15, CancellationToken.None));
     }
 }

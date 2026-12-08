@@ -56,10 +56,11 @@
 
     // D52-K19 (board DockKeyGrid, #10413): the keys stand on a grid of three cells. Three keys fill them; two stand in cells 1 and 3; a lone key stands in the middle cell (D52-K20).
     // So a key keeps its place from one state of a sheet to the next (the destructive key of a confirmation step stands under the key that opened it).
+    // A lone key marked KeepsFirstCell stands on the two-key grid, in cell 1.
     private string? RowClass => Keys.Where(Shown).ToList() switch
     {
-        [_] => "ar--one",
-        [_, _] => "ar--two",
+        [{ KeepsFirstCell: false }] => "ar--one",
+        [_] or [_, _] => "ar--two",
         _ => null
     };
 

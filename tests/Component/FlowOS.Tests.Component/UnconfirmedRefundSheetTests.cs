@@ -115,6 +115,18 @@ public sealed class UnconfirmedRefundSheetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".urs-body button"));
     }
 
+    // #12415 (board RefundUnconfirmedTerminalNoAmount): no sum in UAH from the bank, so nothing to record as made.
+    [Fact]
+    public void WhereTheBankNamedNoSum_OnlyNotMadeIsOffered()
+    {
+        var owed = Owed();
+        RenderSheet(Substitute.For<IHostPaymentClient>(), owed, AttemptOf(owed, "MonobankTerminal") with { RefundAmountUnknown = true });
+
+        var key = Assert.Single(Keys());
+        Assert.Equal(AdminText.Get("Payments.UnconfirmedRefund.KeyNotMade"), key.Label);
+        Assert.True(key.KeepsFirstCell);
+    }
+
     // «Повернення пройшло» closes the item (the page takes the row off); «Не пройшло» leaves it open as the usual «Повернути» (the page reads its list again) — never the other way round.
     [Theory]
     [InlineData(0, false)]

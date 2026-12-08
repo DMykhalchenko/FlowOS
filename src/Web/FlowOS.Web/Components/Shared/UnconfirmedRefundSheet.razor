@@ -57,9 +57,11 @@
     {
         var keys = new List<FlowOS.Web.Components.DockKey>
         {
-            new(AdminLocalizer["Payments.UnconfirmedRefund.KeyNotMade"].Value, "close", EventCallback.Factory.Create(this, () => ResolveAsync(refundMade: false)), FlowOS.Web.Components.DockKeyKind.Default, Enabled: !_busy),
-            new(AdminLocalizer["Payments.UnconfirmedRefund.KeyMade"].Value, "check", EventCallback.Factory.Create(this, () => ResolveAsync(refundMade: true)), FlowOS.Web.Components.DockKeyKind.Primary, Enabled: !_busy),
+            new(AdminLocalizer["Payments.UnconfirmedRefund.KeyNotMade"].Value, "close", EventCallback.Factory.Create(this, () => ResolveAsync(refundMade: false)), FlowOS.Web.Components.DockKeyKind.Default, Enabled: !_busy, KeepsFirstCell: Attempt.RefundAmountUnknown),
         };
+        // Boards …TerminalNoAmount (#12415): the bank named no sum in UAH, so there is nothing to record as made.
+        if (!Attempt.RefundAmountUnknown)
+            keys.Add(new(AdminLocalizer["Payments.UnconfirmedRefund.KeyMade"].Value, "check", EventCallback.Factory.Create(this, () => ResolveAsync(refundMade: true)), FlowOS.Web.Components.DockKeyKind.Primary, Enabled: !_busy));
 
         var context = new FlowOS.Web.Components.DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
         if (_dockToken != 0)

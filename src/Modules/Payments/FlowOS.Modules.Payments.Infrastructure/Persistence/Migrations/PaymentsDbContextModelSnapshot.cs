@@ -461,6 +461,10 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("refund_source");
 
+                    b.Property<bool>("RefundSuccessWithoutAmount")
+                        .HasColumnType("boolean")
+                        .HasColumnName("refund_success_without_amount");
+
                     b.Property<DateTimeOffset?>("RefundUnconfirmedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("refund_unconfirmed_at");

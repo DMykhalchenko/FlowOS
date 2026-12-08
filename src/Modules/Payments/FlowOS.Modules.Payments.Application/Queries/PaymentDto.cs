@@ -26,7 +26,9 @@ public sealed record PaymentDto(
     long ReturnedKopecks = 0,
     // #12415 — on a refund attempt: the bank's figure when it is not the asked one (null otherwise), and what would still be owed after recording it.
     long? ReportedRefundKopecks = null,
-    long LeftAfterReportedKopecks = 0)
+    long LeftAfterReportedKopecks = 0,
+    // #12415 — on a refund attempt: the bank said «success» and named no sum in UAH, so the host cannot record it as made.
+    bool RefundAmountUnknown = false)
 {
     // The sum a screen shows for the row: for a payment owed back, what is still to go back; for every other row, its own amount.
     public long FigureKopecks => string.Equals(Status, nameof(PaymentStatus.RefundOwed), StringComparison.OrdinalIgnoreCase)
@@ -41,7 +43,8 @@ public sealed record PaymentDto(
         p.CompletedAt, p.FailedAt, p.FailureCode,
         p.ClientDisplayName, p.AcceptedAt, p.AcceptedMethod,
         p.RefundedAt, p.RefundReason, p.RefundOwedAt,
-        p.Kind.ToString(), p.Provider?.ToString(), p.TenantId.Value, returnedKopecks, p.ReportedRefundKopecks);
+        p.Kind.ToString(), p.Provider?.ToString(), p.TenantId.Value, returnedKopecks, p.ReportedRefundKopecks,
+        RefundAmountUnknown: p.RefundAmountUnknown);
 
     // A payment owed back is read with the returns recorded against it (RefundLedger, the sum every refund path uses); any other row needs no read.
     public static async Task<PaymentDto> FromAsync(Payment p, IPaymentRepository payments, CancellationToken cancellationToken)
