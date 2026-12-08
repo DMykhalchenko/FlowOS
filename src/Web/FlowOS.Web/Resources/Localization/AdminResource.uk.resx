@@ -8393,12 +8393,6 @@
   <data name="StudioSettings.AddressPinUnresolved" xml:space="preserve">
     <value>Не вдалося визначити адресу для цієї точки. Введіть адресу й виберіть точку на мапі ще раз.</value>
   </data>
-  <data name="CreateSlot.ProBadge" xml:space="preserve">
-    <value>Pro</value>
-  </data>
-  <data name="CreateSlot.ProFormatHintOrganiser" xml:space="preserve">
-    <value>Потрібен Pro «{0}».</value>
-  </data>
   <data name="CreateSlot.AddHallCta" xml:space="preserve">
     <value>Додати кімнату</value>
   </data>

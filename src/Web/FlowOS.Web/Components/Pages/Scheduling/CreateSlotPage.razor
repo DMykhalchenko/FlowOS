@@ -30,10 +30,9 @@
 @inject IScheduleAdminClient ScheduleClient
 @inject ISlotPlaceClient SlotPlaceClient
 @inject IStudioInstructorClient InstructorClient
-@inject FlowOS.Web.Billing.ISubscriptionBillingClient Billing
+@inject IOnlineWeekQuotaClient QuotaClient
 @inject IPaymentProviderConnectionsClient Payments
 @inject IClassDefaultsClient DefaultsClient
-@inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
 @inject IHostLeaseClient HostLeases
 @inject IBookingAdminClient BookingClient
 @inject FlowOS.Web.CRM.ICrmAdminClient CrmClient
@@ -267,7 +266,8 @@ else
                                   Options="_typeOptions"
                                   Required="true"
                                   Disabled="@(IsEdit && IsSeries)"
-                                  @bind-Value="_type" />
+                                  @bind-Value="_type"
+                                  @bind-Value:after="RefreshQuotaAsync" />
                 }
 
                 <OptionPicker TValue="string"
@@ -384,21 +384,23 @@ else
                    the first occurrence; the series client generates the rest sharing one group id. *@
                 @if (IsSeries)
                 {
-                    <FlowSegmented Label="@Localizer["CreateSlot.Frequency"]" Filled="true" Items="_freqLabels" @bind-ActiveIndex="_freqIndex" />
-                    <FlowSegmented Label="@Localizer["CreateSlot.SeriesEndMode"]" Filled="true" Items="_endModeLabels" @bind-ActiveIndex="_endModeIndex" />
+                    <FlowSegmented Label="@Localizer["CreateSlot.Frequency"]" Filled="true" Items="_freqLabels" @bind-ActiveIndex="_freqIndex" @bind-ActiveIndex:after="RefreshQuotaAsync" />
+                    <FlowSegmented Label="@Localizer["CreateSlot.SeriesEndMode"]" Filled="true" Items="_endModeLabels" @bind-ActiveIndex="_endModeIndex" @bind-ActiveIndex:after="RefreshQuotaAsync" />
                     @if (_endModeIndex == 0)
                     {
                         <FlowLineField Label="@Localizer["CreateSlot.EndByCount"]"
                                        Name="series-count"
                                        Type="number"
-                                       @bind-Value="_seriesCount" />
+                                       @bind-Value="_seriesCount"
+                                       @bind-Value:after="RefreshQuotaAsync" />
                     }
                     else
                     {
                         <FlowLineField Label="@Localizer["CreateSlot.EndByDate"]"
                                        Name="series-until"
                                        Type="date"
-                                       @bind-Value="_seriesUntil" />
+                                       @bind-Value="_seriesUntil"
+                                       @bind-Value:after="RefreshQuotaAsync" />
                     }
                 }
 
@@ -422,15 +424,15 @@ else
                    re-answers: online swaps Простір for the link. *@
                 @if (CanChooseFormat)
                 {
-                    <FlowSegmented Label="@Localizer["CreateSlot.Format"]" Filled="true" Items="_formatLabels" @bind-ActiveIndex="_formatIndex"
-                                   LockedIndex="@(_ownerIsPro ? null : OnlineFormatIndex)" LockedHint="@Localizer["CreateSlot.ProBadge"]" />
-                    @if (!_ownerIsPro)
-                    {
-                        <p class="cs-pro-hint">
-                            @(OwnerProHint)
-                            <a class="flow-btn-link" href="@UpgradeHref">@Localizer["CreateSlot.UpgradeToPro"]</a>
-                        </p>
-                    }
+                    @* #12412 — online is open to everyone: without Pro it is limited by the week, and «Ліміт» beside the caption says so (D17-Q2, board EventWhereQuota). *@
+                    <div class="cs-format-head">
+                        <span class="cs-format-label">@Localizer["CreateSlot.Format"]</span>
+                        @if (IsOnline)
+                        {
+                            <EventWizardQuotaIndicator Quota="_quota" Today="@DateOnly.FromDateTime(StudioTime.Today.Date)" />
+                        }
+                    </div>
+                    <FlowSegmented AriaLabel="@Localizer["CreateSlot.Format"].Value" Filled="true" Items="_formatLabels" ActiveIndex="_formatIndex" ActiveIndexChanged="OnFormatChanged" />
                 }
 
                     @* Простір (#2534) — required: a class happens somewhere, and a class nobody can find their
@@ -859,17 +861,6 @@ else
     private string? _onlineCapacity = "10";
     private bool _proRequired;
 
-    // #7170 — drawn from the slot owner's plan so the online segment shows its «Pro» lock BEFORE Save instead of
-    // after a refusal. Unknown (the read failed) is NOT «not Pro»: the segment stays open and the server's
-    // platform.pro_required stays the backstop.
-    private bool _ownerIsPro = true;
-    private string? _studioName;
-
-    // The organiser on this form is always the studio, so the plan the hint asks for is the studio's (#7208).
-    private string OwnerProHint => Localizer[
-        "CreateSlot.ProFormatHintOrganiser",
-        string.IsNullOrWhiteSpace(_studioName) ? Shared["EventMode.StudioFallback"].Value : _studioName.Trim()].Value;
-    private const int OnlineFormatIndex = 1;
     private bool CanChooseFormat => !IsEdit;
     private bool IsOnline => CanChooseFormat && _formatIndex == 1;
     private string UpgradeHref => _tenantId is null ? FlowOS.Web.Components.Shared.Settings.PlanComparisonBody.PractitionerRoute : "/admin/settings/billing/plans";
@@ -1155,6 +1146,7 @@ else
 
     private string SaveLabel => IsEdit
         ? Localizer["EditSlot.Save"]
+        : QuotaBlocksSave ? Shared["Wizard.Quota.Activate"]
         : IsSeries ? Localizer["CreateSlot.CreateSeries"] : Localizer["CreateSlot.CreateSlot"];
 
     private TenantId? _tenantId;
@@ -1369,6 +1361,13 @@ else
     // wiring below.
     private async Task SaveFromDock()
     {
+        // D17-Q4 — on a taken week the key reads «Активувати Pro» and leads to the plans; the server refuses a save by the same count.
+        if (QuotaBlocksSave)
+        {
+            Navigation.NavigateTo(UpgradeHref);
+            return;
+        }
+
         if (_editContext.Validate())
             await CreateAsync();
         StateHasChanged();
@@ -2153,26 +2152,6 @@ else
             // ?type=series still gets a one-off class, exactly as before — it is enforced on the way out
             // (EffectiveType/IsSeries and the save path), not by editing the request on the way in.
             _isHost = await FacetRoles.HoldsAsync(state.User, AppFacet.Host);
-
-            try
-            {
-                _ownerIsPro = (await Billing.GetForTenantAsync(_tenantId.Value, CancellationToken.None)).GrantsPro;
-            }
-            catch (Exception ex)
-            {
-                Logger.LogWarning(ex, "Reading the studio plan for the Pro format lock failed for tenant {TenantId}", _tenantId);
-            }
-
-            // #7208 — the Pro hint names whose plan is needed. A failed read keeps the neutral fallback; the hint
-            // is a courtesy, the server refusal is the gate.
-            try
-            {
-                _studioName = (await StudioSettings.GetAsync(_tenantId.Value, CancellationToken.None))?.Name;
-            }
-            catch (Exception ex)
-            {
-                Logger.LogWarning(ex, "Reading the studio name for the Pro hint failed for tenant {TenantId}", _tenantId);
-            }
         }
 
         if (_tenantId is not null && !_hallsLoaded)
@@ -2212,6 +2191,8 @@ else
             _disciplinesLoaded = true;
             await LoadDisciplinesAsync();
         }
+
+        await RefreshQuotaAsync();
     }
 
     private bool _resumeLoaded;
@@ -2554,7 +2535,58 @@ else
     // re-derives End from whatever duration is currently selected. A no-op while the manual override is
     // showing its own raw End field. Only fires on a real input change (@bind-Value:after), never on the
     // programmatic prefill/edit-load sets.
-    private void OnStartChanged() => RecomputeEndFromDuration();
+    private Task OnStartChanged()
+    {
+        RecomputeEndFromDuration();
+        return RefreshQuotaAsync();
+    }
+
+    // #12412 / D17-Q4 — the weekly online limit for what the form would create: the studio's week, a series as its anchor and shape. A failed read, or a series
+    // whose end is not filled in yet, shows nothing and blocks nothing: the server refuses the save by the same count.
+    private OnlineWeekQuota? _quota;
+    private int _quotaRead;
+    private bool QuotaBlocksSave => IsOnline && _quota is { BlocksNext: true };
+
+    private Task OnFormatChanged(int index)
+    {
+        _formatIndex = index;
+        return RefreshQuotaAsync();
+    }
+
+    private async Task RefreshQuotaAsync()
+    {
+        var read = ++_quotaRead;
+        OnlineWeekQuota? answer = null;
+        if (IsOnline && !UseWizard && _tenantId is { } tenant && TryParseUtc(_model.Start, out var start)
+            && (!IsSeries || SeriesShape() is not null))
+        {
+            try
+            {
+                answer = await QuotaClient.GetAsync(tenant, await GetActorIdAsync(), [start], IsSeries ? SeriesShape() : null, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(ex, "Reading the weekly online limit for the slot form failed for tenant {TenantId}", tenant);
+            }
+        }
+
+        // A slower, older read never overwrites the answer for what the form shows now.
+        if (read == _quotaRead)
+            _quota = answer;
+    }
+
+    // The series as the form describes it now; null while its end is missing or invalid.
+    private OnlineWeekSeries? SeriesShape()
+    {
+        var frequency = _freqIndex == 1 ? RecurrenceFrequency.Monthly : RecurrenceFrequency.Weekly;
+        if (_endModeIndex == 0)
+            return int.TryParse(_seriesCount, out var count) && count >= 1 ? new OnlineWeekSeries(frequency, count, null) : null;
+
+        // #3058 — «until that date» is a studio day, the whole of it.
+        return DateOnly.TryParse(_seriesUntil, CultureInfo.InvariantCulture, out var until)
+            ? new OnlineWeekSeries(frequency, null, StudioTime.EndOfDayExclusive(new DateTime(until.Year, until.Month, until.Day)))
+            : null;
+    }
 
     // Calendar entry (?date=YYYY-MM-DD or ?on=…): keep the default time-of-day, move the date to the
     // picked day, highlight the Початок field, and show a «з календаря · <date>» badge (§4a prefill).
@@ -2826,36 +2858,15 @@ else
             // one RecurrenceGroupId, advancing per frequency, bounded by a count or an until-date.
             if (IsSeries)
             {
-                var frequency = _freqIndex == 1 ? RecurrenceFrequency.Monthly : RecurrenceFrequency.Weekly;
-                int? occurrenceCount = null;
-                DateTimeOffset? untilUtc = null;
-                if (_endModeIndex == 0)
+                if (SeriesShape() is not { } shape)
                 {
-                    if (!int.TryParse(_seriesCount, out var cnt) || cnt < 1)
-                    {
-                        _isSuccess = false;
-                        _message = Localizer["CreateSlot.InvalidSeriesCount"];
-                        return;
-                    }
-                    occurrenceCount = cnt;
-                }
-                else
-                {
-                    if (!DateOnly.TryParse(_seriesUntil, CultureInfo.InvariantCulture, out var untilDate))
-                    {
-                        _isSuccess = false;
-                        _message = Localizer["CreateSlot.InvalidSeriesUntil"];
-                        return;
-                    }
-                    // Include the whole until-day: an occurrence at any time on that date must qualify.
-                    // #3058 — "that date" is a STUDIO day. Built at 23:59:59 UTC it ended at 02:59 the next
-                    // morning in Kyiv while cutting the last three hours of the intended final day, so a
-                    // series «until the 20th» quietly lost its 21:00 class on the 20th.
-                    untilUtc = StudioTime.EndOfDayExclusive(new DateTime(untilDate.Year, untilDate.Month, untilDate.Day));
+                    _isSuccess = false;
+                    _message = Localizer[_endModeIndex == 0 ? "CreateSlot.InvalidSeriesCount" : "CreateSlot.InvalidSeriesUntil"];
+                    return;
                 }
 
                 var series = await ScheduleClient.CreateSlotSeriesAsync(
-                    _tenantId.Value, _model.Title!.Trim(), start, end, capacity, frequency, untilUtc, occurrenceCount, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None,
+                    _tenantId.Value, _model.Title!.Trim(), start, end, capacity, shape.Frequency, shape.UntilUtc, shape.OccurrenceCount, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None,
                     openForBooking: openForBooking, createdByActorId: createdByActorId,
                     format: IsOnline ? ClassFormat.Online : ClassFormat.InPerson,
                     meetingLink: IsOnline ? _meetingLink!.Trim() : null);
@@ -2893,7 +2904,7 @@ else
         catch (InvalidOperationException ex)
         {
             _isSuccess = false;
-            _proRequired = ex.Message == DomainErrorCodes.Platform.ProRequired;
+            _proRequired = ex.Message == DomainErrorCodes.Platform.ProRequired || ex.Message == DomainErrorCodes.Platform.QuotaExceededOnlineClasses;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch (Exception ex)
