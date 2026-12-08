@@ -1,6 +1,8 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
+@using System.Globalization
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 
 @* «LiqPay не підтвердив повернення. Перевірте в {0}.» — the link is the {0}, so the sentence is split around it. *@
@@ -10,7 +12,20 @@
     /// <summary>The provider of the attempt (the payment's own where the attempt names none).</summary>
     [Parameter, EditorRequired] public string? Provider { get; set; }
 
+    /// <summary>The attempt: where the bank returned another sum, the note says what the key records and what is left (#12415).</summary>
+    [Parameter, EditorRequired] public PaymentDto Attempt { get; set; } = default!;
+
     private bool IsMonobank => UnconfirmedRefundText.IsMonobank(Provider);
 
-    private string[] Parts => AdminLocalizer[IsMonobank ? "Payments.UnconfirmedRefund.NoteMonobank" : "Payments.UnconfirmedRefund.Note"].Value.Split("{0}", 2);
+    private string[] Parts => Text.Split("{0}", 2);
+
+    private string Text => Attempt.ReportedRefundKopecks is not { } reported
+        ? AdminLocalizer[IsMonobank ? "Payments.UnconfirmedRefund.NoteMonobank" : "Payments.UnconfirmedRefund.Note"].Value
+        : string.Format(
+            CultureInfo.CurrentCulture,
+            AdminLocalizer[Attempt.LeftAfterReportedKopecks > 0 ? "Payments.UnconfirmedRefund.NoteAmount" : "Payments.UnconfirmedRefund.NoteAmountAll"].Value,
+            "{0}", Unbroken(reported), Unbroken(Attempt.AmountKopecks), Unbroken(Attempt.LeftAfterReportedKopecks));
+
+    // In running text the sum and its ₴ stay on one line.
+    private static string Unbroken(long kopecks) => AdminMoneyDisplay.Format(kopecks).Replace(' ', '\u00a0');
 }

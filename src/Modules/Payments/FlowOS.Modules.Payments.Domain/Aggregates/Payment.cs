@@ -104,6 +104,9 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // #10937 layer 7 — set only on a Refund-kind attempt the provider could not confirm for the configured time: the status sweep no longer asks about it and the host chooses
     // «Повернення пройшло» / «Не пройшло». It is what the sweep's filter and the host's row read; the choice itself is RefundActorId plus the attempt's own final status and time.
     public DateTimeOffset? RefundUnconfirmedAt { get; private set; }
+    // #12415 (D52-X72) — on a refund attempt: what the bank says it returned when that is not what was asked, and, once the host has recorded the bank's figure, what had been asked.
+    public long? ReportedRefundKopecks { get; private set; }
+    public long? AskedRefundKopecks { get; private set; }
     public string? RefundProviderTransactionReference { get; private set; }
 
     // #2872 — the in-person terminal operation handle, recorded when the charge is handed to the terminal app
@@ -987,6 +990,22 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PaymentRefundUnconfirmed(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, now));
     }
 
+    // #12415 — the bank reports the refund made, for another amount than the attempt asked. Nothing settles on that alone: the figure is kept for the host, who decides.
+    [ExemptFromMoneyTransitionCoverage("keeps the bank's figure beside a pending refund attempt; no money state changes")]
+    public void RecordReportedRefundAmount(long kopecks)
+    {
+        if (Kind is not SettlementKind.Refund)
+            throw new InvalidOperationException("payment.refund_confirm_requires_refund_kind");
+
+        if (Status is not PaymentStatus.Pending)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        if (kopecks <= 0)
+            throw new InvalidOperationException("payment.amount_invalid");
+
+        ReportedRefundKopecks = kopecks;
+    }
+
     // #10937 layer 7 — the host looked in the provider's cabinet and the refund WAS made. The same transition a provider confirmation makes, attested by a person
     // (RefundSource.ManualReconciliation, the actor recorded). Only for an attempt flagged unconfirmed: any other attempt is the provider's to confirm.
     [ExemptFromMoneyTransitionCoverage(
@@ -999,6 +1018,13 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("payment.refund_confirm_requires_refund_kind");
 
         RequireFlaggedPending();
+
+        // #12415 (D52-X72) — the ledger records the money that left: the bank's figure where it named one, never the asked one it did not return.
+        if (ReportedRefundKopecks is { } reported && reported != AmountKopecks)
+        {
+            AskedRefundKopecks = AmountKopecks;
+            AmountKopecks = reported;
+        }
 
         Status = PaymentStatus.Completed;
         CompletedAt = now;

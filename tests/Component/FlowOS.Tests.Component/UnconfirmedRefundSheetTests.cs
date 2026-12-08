@@ -2,6 +2,7 @@ using Bunit;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
+using FlowOS.Web.Payments;
 using FlowOS.Web.Practitioner;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
@@ -78,6 +79,26 @@ public sealed class UnconfirmedRefundSheetTests : FlowOSTestContext
         Assert.DoesNotContain("LiqPay", note.TextContent);
         Assert.Equal("https://www.monobank.ua/", note.QuerySelector("a")!.GetAttribute("href"));
     }
+
+    // #12415 (board RefundUnconfirmedTerminalAmount) — both sums are named, and the note says what the key records.
+    [Theory]
+    [InlineData(5000L, "Payments.UnconfirmedRefund.NoteAmount")]
+    [InlineData(0L, "Payments.UnconfirmedRefund.NoteAmountAll")]
+    public void WhereTheBankReturnedAnotherSum_BothAreNamed_AndTheNoteSaysWhatIsLeft(long left, string noteKey)
+    {
+        var owed = Owed("MonobankTerminal");
+        var cut = RenderSheet(Substitute.For<IHostPaymentClient>(), owed, AttemptOf(owed, "MonobankTerminal") with { ReportedRefundKopecks = 20000, LeftAfterReportedKopecks = left });
+
+        Assert.Contains(AdminText.Get("Payments.UnconfirmedRefund.Asked"), cut.Markup);
+        Assert.DoesNotContain(cut.FindAll(".urb-fact dt"), dt => dt.TextContent.Trim() == AdminText.Get("Payments.RefundSheet.Amount"));
+        Assert.Equal(AdminMoneyDisplay.Format(20000), cut.Find("[data-testid=unconfirmed-refund-reported]").TextContent.Trim());
+        var expected = string.Format(
+            System.Globalization.CultureInfo.CurrentCulture, AdminText.Get(noteKey),
+            AdminText.Get("Payments.UnconfirmedRefund.NoteLinkMonobank"), Unbroken(20000), Unbroken(25000), Unbroken(left));
+        Assert.Equal(expected, cut.Find("[data-testid=unconfirmed-refund-note]").TextContent.Trim());
+    }
+
+    private static string Unbroken(long kopecks) => AdminMoneyDisplay.Format(kopecks).Replace(' ', '\u00a0');
 
     // The two keys are the host's choice, in the sheet's dock (D52-K19: cells 1 and 3); there is no button in the body.
     [Fact]

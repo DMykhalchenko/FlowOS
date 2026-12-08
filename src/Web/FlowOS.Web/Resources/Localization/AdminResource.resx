@@ -10967,6 +10967,18 @@
   <data name="Payments.UnconfirmedRefund.Title" xml:space="preserve">
     <value>Refund not confirmed</value>
   </data>
+  <data name="Payments.UnconfirmedRefund.Asked" xml:space="preserve">
+    <value>Asked to return</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.Reported" xml:space="preserve">
+    <value>monobank returned</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.NoteAmount" xml:space="preserve">
+    <value>monobank returned {1} instead of {2}. “Refund went through” records {1}, and {3} is still to be returned. Check in {0}.</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.NoteAmountAll" xml:space="preserve">
+    <value>monobank returned {1} instead of {2}. “Refund went through” records {1}. Check in {0}.</value>
+  </data>
   <data name="Payments.UnconfirmedRefund.Attempt" xml:space="preserve">
     <value>Attempt made</value>
   </data>
