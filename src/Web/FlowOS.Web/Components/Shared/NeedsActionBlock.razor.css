@@ -119,6 +119,14 @@
     color: var(--sumi);
 }
 
+/* Board SpaceSeekTeacherSheet: a discipline in the time's place. A long one is cut, so the row keeps who asks and the pill. */
+.na-when--words {
+    max-width: 60%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 /* Board ActualHostUnpaid: the time and the name on the first line, the caption of two lines at most under it. */
 .na-what--caption {
     flex-direction: column;
