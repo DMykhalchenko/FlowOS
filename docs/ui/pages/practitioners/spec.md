@@ -284,7 +284,7 @@ the name search, the discipline filter and the amenity filter narrow one list ea
 title. From 1024 px the cards sit three across (`repeat(3, minmax(0,1fr))`, shell up to 1200 px); under it, one column.
 
 **Not a fixed window.** #6824's fixed-height scroller (component-canon §6e) is gone from this page: the board draws a grid of cards that the
-page itself scrolls, with «Показати ще» under it. `PublicListFixedWindowCssGuardTests` no longer lists the directory.
+page itself scrolls, with «Показати ще» under it. `PublicListFixedWindowCssGuardTests` was removed with its last window (#12443).
 
 **Phone (D36-P4).** The same cards in one column with ONE nearest row; the city and the chips are ONE row under the switcher, always on screen (board `PractitionersPhone`, owner 2026-10-26 — it supersedes #6720's «collapsed by default» for them); the rest of the bar (name search, discipline, amenities) stays behind the toggle, which now sits below that row.
 

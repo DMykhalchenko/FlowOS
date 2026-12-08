@@ -129,8 +129,8 @@ else
     @* #8390 / D19-S1, S5; owner 19.11 — below 48rem the page opens on the shared PublicHero (the board's SpacePublic): the space's
        photo, name, the column of round section keys on the right (SpacePublicLong; «Ще» on a short screen, SpacePublicShort), the pill
        that opens the «Розклад» sheet, «В обране». The desktop frame (DeskSpacePublic, #7570) is unchanged, and the old head, key row
-       and schedule stay in the DOM, hidden on the phone. Абонементи / Умови / Викладачі open their sheets; Викладачі keeps jumping
-       to its section when no teacher has a page. *@
+       and schedule stay in the DOM, hidden on the phone. Абонементи / Умови / Викладачі / Сторінки open their sheets; of these only the
+       conditions are still drawn again under the hero (#12443). *@
     <div class="sh-phone">
         <PublicHero Title="@_home.Name"
                     FoldToMore="true"
@@ -269,7 +269,7 @@ else
         }
     </PublicDeskFrame>
 
-    <div class="sh-shell">
+    <div class="sh-shell @(HasSectionsUnderHero ? null : "sh-shell--bare")">
 
         @* #5447 — Про студію: the studio's own sentence about what this place is, between the CTA and
            everything that follows. A visitor arriving from an Instagram bio was answered with a schedule
@@ -307,12 +307,10 @@ else
            Mobile is untouched — single-column stack, no side-by-side asymmetry to bound. *@
         <div class="sh-col-right">
 
-        @* Абонементи (#3730/#3740) — the studio's active MembershipPlans. Placed directly after Розклад:
-           the two are one question asked twice (spec → Абонементи). Renders ONLY when there is at least
-           one active plan — same silent-absence rule Сторінки follows below, for a sharper reason: a
-           studio with none may sell at the desk or not at all, and the page cannot tell which, so it says
-           nothing rather than invent a claim it cannot check (spec → Required states, #3416 trap). *@
-        @if (_home.Plans.Count > 0)
+        @* #12443 (owner 19.11, board-index row /s/{slug}) — no «Абонементи», «Викладачі» or «Сторінки» section under the hero: each is a key
+           of the hero that opens its sheet. A space whose accent is rental has no «Абонементи» key, so there its plans stay here —
+           the only way to them on a phone. *@
+        @if (_home.Plans.Count > 0 && RentalAccent)
         {
             <section id="sh-plans" class="sh-section">
                 <h2 class="sh-section-title">@Localizer["StudioHome.PlansHeading"]</h2>
@@ -322,32 +320,8 @@ else
             </section>
         }
 
-        <section id="sh-teachers" class="sh-section">
-            <h2 class="sh-section-title">@Localizer["StudioHome.TeachersHeading"]</h2>
-            @TeachersList
-        </section>
-
-        @* Сторінки (#3720) — the studio's published Content Hub pages. Last region: it answers
-           "read more about us", after what/where, when, and who.
-
-           It renders ONLY when there is something published. This is the one region here that does
-           not state its own emptiness: an absent schedule is worth saying out loud, because the
-           visitor came to find out when they can come. Nobody arrives at a front door looking for an
-           "about" page they have no reason to think exists, so an empty region would announce a hole
-           instead of filling one. *@
-        @if (_pages.Count > 0)
-        {
-            <section class="sh-section">
-                <h2 class="sh-section-title">@Localizer["StudioHome.PagesHeading"]</h2>
-                <ul class="sh-pages">
-                    @PagesList
-                </ul>
-            </section>
-        }
-
-        @* Умови (#7666, D48-A6, board W31-04) — what the place has, read-only pills. A studio that declared
-           nothing draws nothing: an empty heading would announce a hole. «Немає» is only for Доступність and
-           only when something was declared (see the spec's region 9). *@
+        @* Умови (#7666, D48-A6, board W31-04) — read-only pills. A studio that declared nothing draws nothing; «Немає» is only for Доступність
+           and only when something was declared (see the spec's region 9). *@
         @if (_home.Conditions is { } conditions)
         {
             <section class="sh-section" aria-labelledby="sh-conditions-title">
@@ -549,12 +523,13 @@ else
         }
     }
 
+    // #12443 — with nothing to draw under the hero the shell gives up its padding and gaps, or they stand as an empty band over the footer.
+    private bool HasSectionsUnderHero => _home is { } home
+        && (!string.IsNullOrWhiteSpace(home.About) || home.GalleryImagesOrEmpty.Count > 0 || home.Conditions is not null || (home.Plans.Count > 0 && RentalAccent));
+
     // Owner 25.11, D52-X37 — the «Викладачі» sheet lists EVERY teacher of the space (one without a public page is the same row, not a link),
     // so the key and the sheet exist whenever the space has one; the tab is the same condition (`DeskTeacherCount`).
     private bool HasTeachersSheet => DeskTeacherCount > 0;
-
-    // `<base href="/">` makes a bare "#id" resolve against the site root (#5468), so a section link names its path.
-    private string SectionHref(string id) => $"/s/{Slug}#{id}";
 
     private IJSObjectReference? _shareModule;
     private bool _justCopied;
@@ -593,43 +568,6 @@ else
     // Same rule as StudioClassesPage.StudioInitials — one studio, one fallback mark, on both of its
     // public surfaces.
     private string StudioInitials => NameInitials.Of(_home?.Name, 2);
-
-    // #6793 — one row for an own teacher and for a renter alike; a renter differs by the second line alone
-    // («Орендує приміщення»), never by a badge or a second list (spec → region 7).
-    // A studio may employ someone with no FlowOS profile, or one that isn't published
-    // yet. Inventing a dead link for them would be worse than no link, so an unlinked
-    // or undiscoverable teacher stays a plain row (#3728).
-    // #5444 — the row's own 36px FlowAvatar (component-canon §7): AvatarUrl when the
-    // teacher has one, the generated initial-disc fallback otherwise (no Disciplines
-    // to give it, so no aura — spec → region 6, "the avatar slot"). Always aria-hidden:
-    // the row's own name text right beside it already carries the accessible identity,
-    // linked or not, so the avatar is decorative here rather than a second, redundant
-    // announcement of a single initial.
-    // #5462 — the 44px tap target belongs to the thing a finger hits: `.sh-teacher`
-    // carries the row layout on the `<a>`/`<span>` itself (same shape as `.sh-page`
-    // below), not on the `<li>` — the anchor fills the row instead of sitting
-    // text-height inside it.
-    private RenderFragment TeacherRow(StudioPublicTeacher teacher, bool rentsHall) =>
-        @<li>
-            @if (teacher.ProfileSlug is { } slug)
-            {
-                <a class="sh-teacher" href="/p/@slug">
-                    <span class="sh-teacher-av" aria-hidden="true">
-                        <TeacherAvatar DisplayName="@teacher.DisplayName" AvatarUrl="@teacher.AvatarUrl" Size="36" />
-                    </span>
-                    <span class="sh-teacher-name">@teacher.DisplayName@if (rentsHall){<span class="sh-teacher-sub">@Localizer["StudioHome.TeacherRentsHall"]</span>}</span>
-                </a>
-            }
-            else
-            {
-                <span class="sh-teacher">
-                    <span class="sh-teacher-av" aria-hidden="true">
-                        <TeacherAvatar DisplayName="@teacher.DisplayName" AvatarUrl="@teacher.AvatarUrl" Size="36" />
-                    </span>
-                    <span class="sh-teacher-name">@teacher.DisplayName@if (rentsHall){<span class="sh-teacher-sub">@Localizer["StudioHome.TeacherRentsHall"]</span>}</span>
-                </span>
-            }
-        </li>;
 
     // The classes-list card's own model; the home read carries no status or description, and a slot that reaches
     // this list has open spots (GetAvailableSlotsHandler drops Available <= 0).
@@ -848,30 +786,6 @@ else
                     }
                 }
             </ul>
-        </text>;
-
-    private RenderFragment TeachersList =>
-        @<text>
-        @if (_home!.Teachers.Count == 0 && _home!.RentingTeachersOrEmpty.Count == 0)
-        {
-            <p class="sh-empty">@Localizer["StudioHome.TeachersEmpty"]</p>
-        }
-        else
-        {
-            @* #6824 — fixed-height window (component-canon §6e). *@
-            <div class="sh-window" role="region" tabindex="0" aria-label="@Localizer["StudioHome.TeachersHeading"]">
-            <ul class="sh-teachers">
-                @foreach (var teacher in _home!.Teachers)
-                {
-                    @TeacherRow(teacher, rentsHall: false)
-                }
-                @foreach (var renter in _home!.RentingTeachersOrEmpty)
-                {
-                    @TeacherRow(renter, rentsHall: true)
-                }
-            </ul>
-            </div>
-        }
         </text>;
 
     private RenderFragment PagesList =>

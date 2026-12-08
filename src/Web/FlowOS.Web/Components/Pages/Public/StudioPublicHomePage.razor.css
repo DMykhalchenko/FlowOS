@@ -13,6 +13,12 @@
     gap: 1.75rem;
 }
 
+/* #12443 — nothing under the hero: the sheets stay in the shell, its spacing goes. */
+.sh-shell--bare {
+    padding: 0;
+    gap: 0;
+}
+
 .sh-loading,
 .sh-not-found {
     max-width: 32rem;
@@ -39,34 +45,6 @@
     max-width: 62ch;
     line-height: 1.62;
     white-space: pre-line;
-}
-
-.sh-empty {
-    margin: 0;
-    opacity: 0.7;
-}
-
-/* #6824 — the teacher list is a fixed-height window at every width (component-canon §6e); at >=48rem it
-   nests inside .sh-col-right's own #5500 cap, accepted there. */
-.sh-window {
-    max-height: min(24rem, 60vh);
-    overflow-y: auto;
-    overflow-x: hidden;
-    overscroll-behavior: auto;
-}
-
-.sh-window:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-}
-
-.sh-teachers {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
 }
 
 /* Розклад row grammar — component-canon.md §6d: a flat line-row separated by a hairline, never a
@@ -156,59 +134,7 @@ a.pub-fd-row:focus-visible {
     font-weight: 600;
 }
 
-/* #5462 — moved off the `<li>` onto the `<a>`/`<span>` row itself (same shape as `.sh-page` below):
-   the 44px min-height is the tap-target rule, and it has to sit on the element a finger actually
-   hits. The `<li>` used to carry this while the linked row's own `<a>` stayed inline-block and
-   text-height, so the real hit area was a fraction of the visible row. */
-.sh-teacher {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    min-height: 2.75rem;
-    padding: 0.5rem 0.9rem;
-    border-radius: 0.625rem;
-}
-
-/* #5444 — the row's leading FlowAvatar. Fixed 36×36 box so nothing shifts as the image resolves;
-   flex-shrink:0 so a long teacher name never compresses it. */
-.sh-teacher-av {
-    display: flex;
-    flex-shrink: 0;
-    width: 36px;
-    height: 36px;
-}
-
-.sh-teacher-name {
-    flex: 1 1 auto;
-}
-
-/* #6793 — a renter's second line. Text, not chrome: the row is otherwise identical to an own teacher's. */
-.sh-teacher-sub {
-    display: block;
-    font-size: 0.875rem;
-    opacity: 0.75;
-}
-
-/* #3728 — a linked teacher's row is an `<a>` to `/p/{slug}`; strip the default link chrome so it
-   reads the same as the unlinked `<span>` fallback next to it. */
-a.sh-teacher {
-    color: var(--sumi, #2a2620);
-    text-decoration: none;
-}
-
-a.sh-teacher:focus-visible {
-    text-decoration: underline;
-}
-
-@media (hover: hover) {
-    a.sh-teacher:hover {
-        text-decoration: underline;
-    }
-}
-
-/* Сторінки (#3720) — same row rhythm as the teachers list above; the two regions are a list of
-   things this studio has, and giving one of them a different row shape would read as a different
-   kind of content. */
+/* Сторінки (#3720) — the rows of the studio's published pages. */
 .sh-pages {
     list-style: none;
     margin: 0;
