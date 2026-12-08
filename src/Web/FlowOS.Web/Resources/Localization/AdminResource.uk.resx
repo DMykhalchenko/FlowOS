@@ -2964,7 +2964,7 @@
     <value>Повернено</value>
   </data>
   <data name="Payments.RefundOwedOn" xml:space="preserve">
-    <value>Потрібно повернути з</value>
+    <value>Потрібно повернути</value>
   </data>
   <data name="Payments.StudioLabel" xml:space="preserve">
     <value>Простір</value>
