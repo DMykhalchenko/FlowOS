@@ -75,8 +75,14 @@ file sealed class StuckAwarePaymentRepository : IPaymentRepository
     // #5064 — one-shot, like a real race: the SECOND attempt on the same rows is not itself racing anyone.
     public bool NextSaveLosesTheConcurrencyRace { get; set; }
 
+    // #12415 — a write that fails outright, not a lost race, for one row.
+    public PaymentId? SaveThrowsFor { get; set; }
+
     public Task<bool> TrySaveConcurrentlyAsync(IReadOnlyCollection<Payment> payments, CancellationToken ct)
     {
+        if (payments.Any(p => p.Id == SaveThrowsFor))
+            throw new InvalidOperationException("the write failed");
+
         if (NextSaveLosesTheConcurrencyRace)
         {
             NextSaveLosesTheConcurrencyRace = false;
@@ -177,6 +183,28 @@ public sealed class RefundRailRoutingTests
 
         Assert.Equal(Now.AddHours(25), attempt.RefundUnconfirmedAt);
         Assert.Equal(PaymentStatus.Pending, attempt.Status);
+    }
+
+    [Fact]
+    public async Task AFlagThatCannotBeWritten_DoesNotAbandonTheRowsBehindIt()
+    {
+        var env = await EnvAsync(PaymentProvider.LiqPay);
+        var attempts = Enumerable.Range(0, 2).Select(_ => Payment.CreateRefundAttempt(Tenant, env.Original.OrderId, env.Original, 5000,
+            $"{env.Original.ProviderOrderRef}:refund:{Guid.NewGuid():N}", "host_settled", Now)).ToList();
+        foreach (var attempt in attempts)
+        {
+            await env.Payments.AddAsync(attempt, CancellationToken.None);
+            env.Stuck.Add(attempt);
+        }
+
+        env.LiqPay.CheckStatusAsync(Arg.Any<RefundReference>(), Arg.Any<CancellationToken>())
+            .Returns<Task<RefundResult>>(_ => throw new HttpRequestException("down"));
+        env.SaveThrowsFor(attempts[0].Id);
+
+        await env.Reconciler.HandleAsync(
+            new ReconcileStuckRefundsCommand(Now.AddHours(25), TimeSpan.FromMinutes(30), UnconfirmedAfter: TimeSpan.FromHours(24)), CancellationToken.None);
+
+        Assert.Equal(Now.AddHours(25), attempts[1].RefundUnconfirmedAt);
     }
 
     [Fact]
@@ -500,5 +528,6 @@ public sealed class RefundRailRoutingTests
         public Payment Original { get; } = original;
         public IRefundProvider LiqPay { get; } = liqPay;
         public IRefundProvider Monobank { get; } = monobank;
+        public void SaveThrowsFor(PaymentId id) => ((StuckAwarePaymentRepository)Payments).SaveThrowsFor = id;
     }
 }
