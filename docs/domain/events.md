@@ -974,7 +974,7 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 
 ### PaymentRefundBankReturnedMore
 - Classification: Domain Event
-- Description: The bank reports a refund of more than the attempt asked (D52-X73 п. 1, #12415; monobank Tap to Phone). Raised on the Refund-kind row the first time the recorded figure passes the asked one; nothing settles, the host still decides.
+- Description: The bank reports a refund of more than the attempt asked (D52-X73 п. 1, #12415; monobank Tap to Phone). Raised on the Refund-kind row the first time the recorded figure passes the asked one, on an open attempt or on one already closed as never opened (#12438); nothing settles.
 - Producer Context: Payments
 - Consumer Contexts: Notifications (`PaymentRefundOverpaidNotificationHandler`): one in-app row for the payee, «Банк повернув 350 ₴ замість 300 ₴»; no e-mail, no push.
 - Required Data: TenantId, PaymentId (the attempt), AskedKopecks, ReturnedKopecks, OccurredAt

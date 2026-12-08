@@ -255,8 +255,16 @@ public sealed class ConfirmMonobankTerminalRefundHandler
             return TerminalRefundOutcome.AlreadyResolved;
 
         // An answer with no amount cannot be compared, so it is not settled either (review of #11135): for a money transition «unknown» is not «equal».
-        if (ConfirmedKopecks(answer) != attempt.AmountKopecks)
+        var bankKopecks = ConfirmedKopecks(answer);
+        if (bankKopecks != attempt.AmountKopecks)
         {
+            // #12438 (D52-X73 п. 1) — more left than was asked: the space gets its line in «Події» too. A lost race loses the line, never the error below: nothing may ask again.
+            if (bankKopecks > attempt.AmountKopecks)
+            {
+                attempt.RecordRefundOverReturnedAfterClosure(bankKopecks.Value, _clock.GetUtcNow());
+                await _payments.TrySaveConcurrentlyAsync(attempt, cancellationToken).ConfigureAwait(false);
+            }
+
             _logger.LogError(
                 "T2P refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) was closed as never opened at {ClosedAt}, but the bank now reports a refund "
                 + "(transaction {Transaction}) of {BankAmount} kopecks where the attempt asked {AttemptAmount}: the money left and no row records it. Do not refund the charge again; settle the ledger by hand.",

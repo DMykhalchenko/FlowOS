@@ -1817,6 +1817,28 @@ public sealed class PaymentApplicationTests
         var line = Assert.Single(log.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Error);
         Assert.Contains(attempt.Id.ToString(), line.Message);
         Assert.Contains("Do not refund the charge again", line.Message);
+        // Less than was asked is no line of D52-X73.
+        Assert.DoesNotContain(attempt.DomainEvents, e => e is PaymentRefundBankReturnedMore);
+    }
+
+    // #12438 — more left than was asked: still nothing settles, and the space is told once however often the bank is asked.
+    [Fact]
+    public async Task AClosedNeverOpenedRefund_ThatTheBankReportsPaidForMore_IsToldOnce_AndSettlesNothing()
+    {
+        var (payments, _, originalId, attempt) = await AnUnopenedT2PRefundAsync("order-refund-paid-late-more");
+        attempt.MarkRefundRejected(ConfirmMonobankTerminalRefundHandler.NeverOpenedCode, attempt.CreatedAt.AddMinutes(45));
+        var returned = attempt.AmountKopecks + 5000;
+        var handler = new ConfirmMonobankTerminalRefundHandler(payments, new FakeOrderRepository(), new FixedCredentialResolver(T2PCredential), new ScriptedTerminalStatus(Found("success", amount: returned)), new CapturingLogger<ConfirmMonobankTerminalRefundHandler>());
+
+        var first = await handler.HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, attempt.Id), CancellationToken.None);
+        await handler.HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, attempt.Id), CancellationToken.None);
+
+        Assert.Equal(TerminalRefundOutcome.PaidAfterClosedAmountDiffers, first);
+        var said = Assert.Single(attempt.DomainEvents.OfType<PaymentRefundBankReturnedMore>());
+        Assert.Equal((attempt.AmountKopecks, returned), (said.AskedKopecks, said.ReturnedKopecks));
+        Assert.Equal(returned, attempt.ReportedRefundKopecks);
+        Assert.Equal(PaymentStatus.RefundFailed, attempt.Status);
+        Assert.Equal(PaymentStatus.RefundOwed, (await payments.FindAsync(originalId, Tenant, CancellationToken.None))!.Status);
     }
 
     [Fact]

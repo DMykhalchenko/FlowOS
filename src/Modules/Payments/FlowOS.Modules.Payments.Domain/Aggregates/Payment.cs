@@ -954,6 +954,25 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PaymentRefundConfirmed(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, now));
     }
 
+    // #12438 (D52-X73 п. 1) — the same attempt, but the bank reports MORE than it asked: nothing settles (#10937), the figure is kept and the space is told once.
+    [ExemptFromMoneyTransitionCoverage("keeps the bank's figure beside a closed refund attempt; no money state changes")]
+    public void RecordRefundOverReturnedAfterClosure(long kopecks, DateTimeOffset now)
+    {
+        if (Kind is not SettlementKind.Refund)
+            throw new InvalidOperationException("payment.refund_confirm_requires_refund_kind");
+
+        if (Status is not PaymentStatus.RefundFailed)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        if (kopecks <= AmountKopecks)
+            throw new InvalidOperationException("payment.amount_invalid");
+
+        if ((ReportedRefundKopecks ?? 0) <= AmountKopecks)
+            _events.Add(new PaymentRefundBankReturnedMore(TenantId, Id, AmountKopecks, kopecks, now));
+
+        ReportedRefundKopecks = kopecks;
+    }
+
     // DEC-069-A (#3419) — the provider EXPLICITLY rejected this refund attempt (never for a timeout or an
     // ambiguous response — ruling #6 keeps an ambiguous attempt Pending for the reconciliation worker).
     // The original charge row is untouched: it stays RefundOwed so a host can retry the attempt.
