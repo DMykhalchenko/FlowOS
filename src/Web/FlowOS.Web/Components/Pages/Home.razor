@@ -5,6 +5,7 @@
 @using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Pricing
+@using FlowOS.Web.Relationships
 @using FlowOS.Web.SEO
 @inject NavigationManager Navigation
 @inject IReleaseFlagGate ReleaseGate
@@ -296,19 +297,57 @@
     // keeps the words of before — staging has every flag on, so the flags are read where the page runs. The hourly hall (the teacher's «Зал на годину», the
     // space's «Оренда вільних годин») is «незабаром» until the search for a free hall is on; the Meet line of the teacher and the catalogue line of the space
     // change with their own flags.
-    private IReadOnlyList<LandingRoleBlock> TeacherBlocks => Blocks(
-        "Teacher", ["link", "clients", "schedule", "home", "online", "payment", "collaboration"], soon: HourlyHall ? null : 4,
-        textBefore: ReleaseGate.IsEnabled(ReleaseFlags.IntegrationsGoogleMeetLink) ? null : 5);
+    // D52-X63y (2) (#12375, boards Landing*Seek): every «Шукаю» line comes out with the flag of its kind — a class (the student's request and the teacher's «Попит»), a hall, a teacher.
+    private IReadOnlyList<LandingRoleBlock> TeacherBlocks
+    {
+        get
+        {
+            var blocks = Blocks(
+                "Teacher", ["link", "clients", "schedule", "home", "online", "payment", "collaboration"], soon: HourlyHall ? null : 4,
+                textBefore: ReleaseGate.IsEnabled(ReleaseFlags.IntegrationsGoogleMeetLink) ? null : 5);
+            if (ReleaseGate.IsEnabled(ReleaseFlags.LeasingSeekHall))
+                blocks[3] = blocks[3] with { Text = $"{blocks[3].Text} {Localizer["Home.Seek.TeacherHall"]}" };
+            if (ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeek))
+                blocks.Insert(4, SeekBlock("Demand", SeekRoutes.DemandPath));
+            return blocks;
+        }
+    }
 
-    private IReadOnlyList<LandingRoleBlock> SpaceBlocks => Blocks(
-        "Space", ["schedule", "home", "trust", "payment", "clients", "website"], soon: HourlyHall ? null : 2,
-        textBefore: ReleaseGate.IsEnabled(ReleaseFlags.ClassesCatalogue) ? null : 6);
+    private IReadOnlyList<LandingRoleBlock> SpaceBlocks
+    {
+        get
+        {
+            var blocks = Blocks(
+                "Space", ["schedule", "home", "trust", "payment", "clients", "website"], soon: HourlyHall ? null : 2,
+                textBefore: ReleaseGate.IsEnabled(ReleaseFlags.ClassesCatalogue) ? null : 6);
+            if (ReleaseGate.IsEnabled(ReleaseFlags.LeasingSeekHall))
+                blocks[1] = WithSeekLine(blocks[1], "SpaceHall", SeekRoutes.HallDemandPath);
+            if (ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeekTeacher))
+                blocks[4] = WithSeekLine(blocks[4], "SpaceTeacher", SeekRoutes.TeacherSeekPath);
+            return blocks;
+        }
+    }
 
-    private IReadOnlyList<LandingRoleBlock> StudentBlocks => Blocks("Student", ["schedule", "home", "membership", "guide", "lock", "clients"], soon: null, textBefore: null);
+    private IReadOnlyList<LandingRoleBlock> StudentBlocks
+    {
+        get
+        {
+            var blocks = Blocks("Student", ["schedule", "home", "membership", "guide", "lock", "clients"], soon: null, textBefore: null);
+            if (ReleaseGate.IsEnabled(ReleaseFlags.RelationshipsSeek))
+                blocks.Insert(1, SeekBlock("Student", SeekRoutes.GeneralPath));
+            return blocks;
+        }
+    }
+
+    private LandingRoleBlock SeekBlock(string key, string href) =>
+        new(Localizer[$"Home.Seek.{key}Title"], Localizer[$"Home.Seek.{key}Text"], "search", LinkText: Localizer[$"Home.Seek.{key}Link"], LinkHref: href);
+
+    private LandingRoleBlock WithSeekLine(LandingRoleBlock block, string key, string href) =>
+        block with { Text = $"{block.Text} {Localizer[$"Home.Seek.{key}"]}", LinkText = Localizer[$"Home.Seek.{key}Link"], LinkHref = href };
 
     private bool HourlyHall => ReleaseGate.IsEnabled(ReleaseFlags.LeasingFindHall);
 
-    private IReadOnlyList<LandingRoleBlock> Blocks(string role, string[] icons, int? soon, int? textBefore) =>
+    private List<LandingRoleBlock> Blocks(string role, string[] icons, int? soon, int? textBefore) =>
         [.. icons.Select((icon, i) => new LandingRoleBlock(
             Localizer[$"Home.{role}Block{i + 1}Title"],
             ProLimitsCopy.Text(Localizer, ReleaseGate, textBefore == i + 1 ? $"Home.{role}Block{i + 1}TextBefore" : $"Home.{role}Block{i + 1}Text"),

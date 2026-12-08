@@ -20,7 +20,8 @@
                             <span class="lrs-glyph"><FlowIcon Name="@block.Icon" Size="24" Decorative="true" /></span>
                             <span class="lrs-block-title">@block.Title@if (block.Soon)
                                 {<span class="lrs-soon-mark"> · @SoonLabel</span>}</span>
-                            <span class="lrs-block-text">@block.Text</span>
+                            <span class="lrs-block-text">@block.Text@if (block.LinkHref is not null)
+                                {@(" ")<a class="lrs-link" href="@block.LinkHref">@block.LinkText</a>}</span>
                         </li>
                     }
                 </ul>

@@ -269,6 +269,25 @@
     color: var(--sumi-2);
     font-size: var(--text-sm);
 }
+
+/* Board PractitionersPhoneSeek: the request at the end of the list. */
+.pd-seek {
+    margin: 18px 0 0;
+    color: var(--sumi-2);
+    font-size: var(--text-sm);
+}
+
+.pd-seek-link {
+    font-weight: 700;
+    color: var(--take-ink);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.pd-seek-link:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
 /* Studios feed (#3610, a feed of its own since #6706): it replaces the practitioner rows instead of
    sitting under them, so it carries no separating rule, no top gap and no heading — the ring cell
    names it. The class survives because the section still owns its own load state. */
