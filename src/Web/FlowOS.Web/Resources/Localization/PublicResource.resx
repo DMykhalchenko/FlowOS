@@ -10388,6 +10388,48 @@ If you did not add this address, you can ignore this letter.</value>
     <value>No time that suits you?</value>
   </data>
   <data name="Seek.NoTime.Write" xml:space="preserve">
-    <value>Write when it would ›</value>
+    <value>Tell us when you can ›</value>
+  </data>
+  <data name="Home.Seek.StudentTitle" xml:space="preserve">
+    <value>Didn’t find yours?</value>
+  </data>
+  <data name="Home.Seek.StudentText" xml:space="preserve">
+    <value>Write what you are looking for and when it suits you. We will tell you when such a class appears.</value>
+  </data>
+  <data name="Home.Seek.StudentLink" xml:space="preserve">
+    <value>Leave a request ›</value>
+  </data>
+  <data name="Home.Seek.TeacherHall" xml:space="preserve">
+    <value>No free slot — leave a request, and spaces will offer theirs.</value>
+  </data>
+  <data name="Home.Seek.DemandTitle" xml:space="preserve">
+    <value>See what people look for</value>
+  </data>
+  <data name="Home.Seek.DemandText" xml:space="preserve">
+    <value>Groups of 3 or more, no names: discipline, days, district. You can create a class right from a card.</value>
+  </data>
+  <data name="Home.Seek.DemandLink" xml:space="preserve">
+    <value>See the demand ›</value>
+  </data>
+  <data name="Home.Seek.SpaceHall" xml:space="preserve">
+    <value>See who needs a hall right now.</value>
+  </data>
+  <data name="Home.Seek.SpaceHallLink" xml:space="preserve">
+    <value>Looking for a hall ›</value>
+  </data>
+  <data name="Home.Seek.SpaceTeacher" xml:space="preserve">
+    <value>Missing a teacher for a discipline — publish a request, and teachers can respond.</value>
+  </data>
+  <data name="Home.Seek.SpaceTeacherLink" xml:space="preserve">
+    <value>See who is already looking ›</value>
+  </data>
+  <data name="Directory.Seek.Question" xml:space="preserve">
+    <value>Didn’t find what you need?</value>
+  </data>
+  <data name="Directory.Seek.Empty" xml:space="preserve">
+    <value>Nothing fits? Leave a request: discipline, days and time. We will tell you when something suitable appears.</value>
+  </data>
+  <data name="Directory.Seek.Link" xml:space="preserve">
+    <value>Leave a request ›</value>
   </data>
 </root>

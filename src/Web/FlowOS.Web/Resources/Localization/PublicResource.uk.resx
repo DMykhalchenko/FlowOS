@@ -10393,4 +10393,46 @@
   <data name="Seek.NoTime.Write" xml:space="preserve">
     <value>Напишіть, коли вам підходить ›</value>
   </data>
+  <data name="Home.Seek.StudentTitle" xml:space="preserve">
+    <value>Не знайшли своє?</value>
+  </data>
+  <data name="Home.Seek.StudentText" xml:space="preserve">
+    <value>Напишіть, що шукаєте, і коли вам зручно. Коли таке заняття з’явиться, ви отримаєте повідомлення.</value>
+  </data>
+  <data name="Home.Seek.StudentLink" xml:space="preserve">
+    <value>Залишити запит ›</value>
+  </data>
+  <data name="Home.Seek.TeacherHall" xml:space="preserve">
+    <value>Немає вільного вікна — залиште запит, і простори запропонують своє.</value>
+  </data>
+  <data name="Home.Seek.DemandTitle" xml:space="preserve">
+    <value>Видно, чого шукають</value>
+  </data>
+  <data name="Home.Seek.DemandText" xml:space="preserve">
+    <value>Групи від 3 людей, без імен: напрям, дні, район. З картки можна одразу створити заняття.</value>
+  </data>
+  <data name="Home.Seek.DemandLink" xml:space="preserve">
+    <value>Подивитися попит ›</value>
+  </data>
+  <data name="Home.Seek.SpaceHall" xml:space="preserve">
+    <value>Подивіться, кому зараз потрібен зал.</value>
+  </data>
+  <data name="Home.Seek.SpaceHallLink" xml:space="preserve">
+    <value>Шукають зал ›</value>
+  </data>
+  <data name="Home.Seek.SpaceTeacher" xml:space="preserve">
+    <value>Бракує викладача напряму — опублікуйте запит, і викладачі зможуть відгукнутися.</value>
+  </data>
+  <data name="Home.Seek.SpaceTeacherLink" xml:space="preserve">
+    <value>Хто вже шукає ›</value>
+  </data>
+  <data name="Directory.Seek.Question" xml:space="preserve">
+    <value>Не знайшли потрібного?</value>
+  </data>
+  <data name="Directory.Seek.Empty" xml:space="preserve">
+    <value>Нічого не підійшло? Залиште запит: напрям, дні й час. Повідомимо, коли з’явиться відповідне.</value>
+  </data>
+  <data name="Directory.Seek.Link" xml:space="preserve">
+    <value>Залишити запит ›</value>
+  </data>
 </root>

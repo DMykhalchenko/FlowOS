@@ -1573,3 +1573,7 @@ Replaces the lists above. The copy may **not** say:
 - a limit of the free plan, or a number from `/pricing`, as a fact of the product while `Release.Platform.ProLimits` is off in production (not enforced)
 - that a freed place is taken or held for the next person: it is offered
 - a student-facing map, «поруч» as a search, ratings, a trust score, an «admin panel» or a «dashboard»
+
+## «Шукаю» on the role screens (D52-X63y (2), boards `Landing*Seek`)
+
+Each line is drawn only with the flag of its kind. `Release.Relationships.Seek`: «Не знайшли своє?» for students (→ `/шукаю`) and «Видно, чого шукають» for teachers (→ `/попит`). `Release.Leasing.SeekHall`: a sentence in the teacher's «Зал на годину», and «Шукають зал ›» for spaces. `Release.Relationships.SeekTeacher`: «Хто вже шукає ›» in the space's leaders block.
