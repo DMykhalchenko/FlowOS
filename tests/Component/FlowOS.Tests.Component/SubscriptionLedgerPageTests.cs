@@ -51,6 +51,22 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         Assert.DoesNotContain("<table", cut.Markup);
     }
 
+    // #12379, board PlatformSubsChargeStuck. A charge from 2020 is a day without an answer on any clock.
+    [Fact]
+    public void AnUnansweredCharge_ReplacesTheRowsStateAndDate()
+    {
+        _client.Rows =
+        [
+            Row("Рух", SubscriptionViewState.Active) with { ChargeInitiatedAt = new DateTimeOffset(2020, 10, 6, 6, 20, 0, TimeSpan.Zero) },
+        ];
+
+        var cut = RenderLedger();
+
+        cut.WaitForAssertion(() => Assert.Contains("waiting for an answer · since 6 October", cut.Markup, StringComparison.Ordinal));
+        Assert.Equal("no answer", cut.Find(".sb-pill").TextContent.Trim());
+        Assert.NotEmpty(cut.FindAll(".sb-dot.waiting"));
+    }
+
     /// <summary>
     /// <c>Subscription.GrantDiscount</c> refuses a cancelled subscription
     /// (<c>platform.subscription.invalid_transition</c>), so that row must offer nothing.

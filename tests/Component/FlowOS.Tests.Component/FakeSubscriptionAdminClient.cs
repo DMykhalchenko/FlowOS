@@ -38,6 +38,17 @@ internal sealed class FakeSubscriptionAdminClient : ISubscriptionAdminClient
     public SubscriptionActionResult GrantGraceResult { get; set; } = SubscriptionActionResult.Ok();
     public List<(SubscriptionSubjectKind Kind, Guid SubjectId, string Reason)> RetriedCharge { get; } = [];
     public SubscriptionActionResult RetryChargeResult { get; set; } = SubscriptionActionResult.Ok();
+    public List<(Guid SubjectId, string OrderId, bool WentThrough, string Reason)> ResolvedCharges { get; } = [];
+    public SubscriptionActionResult ResolveChargeResult { get; set; } = SubscriptionActionResult.Ok();
+
+    public Task<SubscriptionActionResult> ResolveUnansweredChargeAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string orderId, bool wentThrough, string reason,
+        FlowOS.BuildingBlocks.Application.Platform.OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        ResolvedCharges.Add((subjectId, orderId, wentThrough, reason));
+        return Task.FromResult(ResolveChargeResult);
+    }
+
     public List<(SubscriptionSubjectKind Kind, Guid SubjectId, string Reason)> StoppedDunning { get; } = [];
     public SubscriptionActionResult StopDunningResult { get; set; } = SubscriptionActionResult.Ok();
     public List<(SubscriptionSubjectKind Kind, Guid SubjectId, string Reason)> RestartedDunning { get; } = [];

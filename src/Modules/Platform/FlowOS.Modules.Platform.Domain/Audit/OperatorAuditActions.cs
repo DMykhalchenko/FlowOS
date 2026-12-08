@@ -89,6 +89,9 @@ public static class OperatorAuditActions
     public const string SubscriptionsDunningStop = "platform.subscriptions.dunning_stop";
     public const string SubscriptionsDunningRestart = "platform.subscriptions.dunning_restart";
     public const string SubscriptionsCancel = "platform.subscriptions.cancel";
+    // #12379 — the operator records what happened to a charge the acquirer never answered.
+    public const string SubscriptionsChargeSettle = "platform.subscriptions.charge_settle";
+    public const string SubscriptionsChargeReject = "platform.subscriptions.charge_reject";
 
     // DEC-415 (#10646) — the operator grants and suspends Pro.
     public const string SubscriptionsProGrant = "platform.subscriptions.pro_grant";

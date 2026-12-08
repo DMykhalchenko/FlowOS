@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #12379, board PlatformSubsChargeStuck: divided label/value rows, then the two keys. */
+
+.uc { margin: 10px 20px 0; }
+.uc-title { font-family: var(--display); font-weight: 600; font-size: 17px; color: var(--sumi); margin: 0 0 6px; }
+.uc-rows { margin: 0; }
+.uc-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 48px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.uc-row dt { font-size: 13px; color: var(--sumi-2); }
+.uc-row dd { margin: 0; min-width: 0; }
+.uc-row dd b { display: block; font-size: 15px; font-weight: 600; color: var(--sumi); }
+.uc-row dd span { display: block; font-size: 12px; color: var(--sumi-2); }
+.uc-order { display: block; font-size: 12px; line-height: 1.45; color: var(--sumi); overflow-wrap: anywhere; }
+
+.uc-in { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0; border: 0; border-bottom: 1px solid var(--line-1); background: transparent; font: 600 15px var(--sans); color: var(--sumi); }
+.uc-in:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.uc-check { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--sumi); }
+.uc-link { color: inherit; text-decoration: underline; }
+.uc-link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.uc-effect { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--sumi-2); }
+.uc-warning { margin: 8px 0 0; font-size: 12px; font-weight: 600; line-height: 1.5; color: var(--sumi); }
+
+.uc-keys { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.uc-key { flex: 1 1 140px; min-height: 48px; padding: 0 16px; border-radius: 24px; border: 1px solid var(--line-1); background: transparent; font: 700 14px var(--sans); color: var(--sumi); cursor: pointer; }
+.uc-key-take { border-color: var(--take); color: var(--take-ink); }
+.uc-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.uc-key:disabled { border: var(--disabled-border); color: var(--sumi-3); cursor: default; }

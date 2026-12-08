@@ -49,7 +49,9 @@ public sealed record SubscriptionLedgerItem(
     string? TermsAcceptanceOrderId,
     SubscriptionInvoiceId? PendingInvoiceId,
     string? PendingInvoiceReference,
-    long? PendingInvoiceAmountKopecks);
+    long? PendingInvoiceAmountKopecks,
+    // #12379 — when the charge now in flight was started, so the ledger can mark one the acquirer never answered.
+    DateTimeOffset? ChargeInitiatedAt = null);
 
 public sealed class ListSubscriptionsQueryHandler
 {
@@ -87,7 +89,8 @@ public sealed class ListSubscriptionsQueryHandler
                 s.TermsAcceptanceOrderId,
                 pending?.Id,
                 pending?.Reference,
-                pending?.AmountKopecks);
+                pending?.AmountKopecks,
+                s.ChargeInitiatedAt);
         })], truncated);
     }
 }

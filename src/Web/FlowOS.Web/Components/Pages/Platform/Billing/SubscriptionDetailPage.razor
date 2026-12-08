@@ -5,6 +5,7 @@
 @using System.Security.Claims
 @using FlowOS.BuildingBlocks.Application.Platform
 @using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.Modules.Platform.Application.Billing
 @using FlowOS.Modules.Platform.Domain.Subscriptions
 @using FlowOS.Web.Billing
 @using FlowOS.Web.Security
@@ -220,6 +221,20 @@
                 }
             </span>
         </div>
+        @* #12379 — a day without an answer: the facts to look the payment up by, and for an Admin the two keys. *@
+        @if (detail is { PendingChargeOrderId: { } unansweredOrder, ChargeInitiatedAt: { } chargedAt }
+             && SubscriptionOperatorActionRules.IsChargeUnanswered(chargedAt, Clock.GetUtcNow()))
+        {
+            <UnansweredCharge @key="unansweredOrder"
+                              OrderId="@unansweredOrder"
+                              ChargedAt="chargedAt"
+                              Method="@detail.PaymentMethod"
+                              Period="detail.Period"
+                              CanResolve="_isAdmin"
+                              Busy="_isMutating"
+                              Error="@_chargeError"
+                              OnResolve="@(input => ResolveChargeAsync(unansweredOrder, input.WentThrough, input.Reason))" />
+        }
         @if (detail.GraceUntil is not null || detail.State is SubscriptionViewState.PastDue or SubscriptionViewState.Suspended)
         {
             <div class="sd-kv">
@@ -487,6 +502,36 @@
             string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Sheet.Body.Cancel"].Value, StudioTime.ToDisplay(end).ToString("d MMM yyyy", CultureInfo.CurrentCulture)),
         _ => Localizer["SubscriptionDetail.Sheet.Body." + action].Value,
     };
+
+    private string? _chargeError;
+
+    // #12379 — gated on Admin here as well as by what is drawn: the same level that confirms an invoice settled.
+    private async Task ResolveChargeAsync(string orderId, bool wentThrough, string reason)
+    {
+        if (_isMutating || !_isAdmin || _subjectKind is not { } kind)
+            return;
+
+        _isMutating = true;
+        _chargeError = null;
+        try
+        {
+            var result = await Subscriptions.ResolveUnansweredChargeAsync(
+                kind, SubjectId, orderId, wentThrough, reason, _operatorContext, CancellationToken.None);
+            if (result.Success)
+                await LoadAsync();
+            else
+                _chargeError = MapActionError(result.ErrorCode);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Recording the outcome of an unanswered subscription charge failed");
+            _chargeError = Localizer["SubscriptionDetail.Sheet.ErrGeneric"];
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
 
     // #6063 — «Виставити рахунок», scoped: mutually exclusive with any open action-sheet action (single-
     // open-surface rule this page already keeps between the status/dunning action keys).

@@ -47,6 +47,8 @@ internal static class OperatorErrorKeys
         ["platform.subscription.dunning_held"] = "SubscriptionDetail.Sheet.ErrDunningHeld",
         ["platform.subscription.dunning_already_held"] = "SubscriptionDetail.Sheet.ErrDunningAlreadyHeld",
         ["platform.subscription.dunning_not_held"] = "SubscriptionDetail.Sheet.ErrDunningNotHeld",
+        ["platform.subscription.charge_changed"] = "SubscriptionDetail.Unanswered.ErrChanged",
+        ["platform.subscription.charge_still_awaited"] = "SubscriptionDetail.Unanswered.ErrStillAwaited",
         ["platform.subscription.already_granted"] = "SubscriptionDetail.Sheet.ErrAlreadyGranted",
         ["platform.subscription.cancellation_already_scheduled"] = "SubscriptionDetail.Sheet.ErrCancellationAlreadyScheduled",
         // #6063 — ConfirmInvoiceSettlementAsync's own refusals, reachable only through ConfirmSettlement.

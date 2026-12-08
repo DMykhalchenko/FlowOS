@@ -1,0 +1,121 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Modules.Platform.Application.Billing
+@using FlowOS.Modules.Platform.Domain.Subscriptions
+@using FlowOS.Web.Billing
+@inject IStringLocalizer<AdminResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+@* #12379, board PlatformSubsChargeStuck — a charge the acquirer never answered. The operator looks it up in the merchant
+   cabinet by the order number and records what happened; the facts show to anyone who opens the record, the reason and the
+   two keys only to who may decide (CanResolve). *@
+
+<section class="uc" aria-labelledby="uc-title" data-testid="unanswered-charge">
+    <h3 id="uc-title" class="uc-title">@Localizer["SubscriptionDetail.Unanswered.Heading"]</h3>
+    <dl class="uc-rows">
+        <div class="uc-row">
+            <dt>@Localizer["SubscriptionDetail.Unanswered.Charged"]</dt>
+            <dd><b>@StudioTime.ToDisplay(ChargedAt).ToString("d MMMM, HH:mm", CultureInfo.CurrentCulture)</b><span>@PurposeName · @PeriodName</span></dd>
+        </div>
+        @if (Method is { } method)
+        {
+            <div class="uc-row">
+                <dt>@Localizer["SubscriptionDetail.Unanswered.Method"]</dt>
+                <dd><b>@string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Unanswered.Card"].Value, Acquirer, method.Last4)</b><span>@Localizer["SubscriptionDetail.Unanswered.CardNote"]</span></dd>
+            </div>
+        }
+        <div class="uc-row">
+            <dt>@Localizer["SubscriptionDetail.Unanswered.Answer"]</dt>
+            <dd><b>@Localizer["SubscriptionDetail.Unanswered.AnswerNone"]</b><span>@Localizer["SubscriptionDetail.Unanswered.AnswerNote"]</span></dd>
+        </div>
+        <div class="uc-row">
+            <dt>@Localizer["SubscriptionDetail.Unanswered.Order"]</dt>
+            <dd><code class="uc-order">@OrderId</code><span>@Localizer["SubscriptionDetail.Unanswered.OrderNote"]</span></dd>
+        </div>
+        @if (CanResolve)
+        {
+            <div class="uc-row">
+                <dt><label for="uc-reason">@Localizer["SubscriptionDetail.Unanswered.Reason"]</label></dt>
+                <dd>
+                    <input id="uc-reason" autocomplete="off" @bind="_reason" @bind:event="oninput" disabled="@Busy" class="uc-in" />
+                    <span>@Localizer["SubscriptionDetail.Unanswered.ReasonNote"]</span>
+                </dd>
+            </div>
+        }
+    </dl>
+
+    <p class="uc-check">@string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Unanswered.CheckPrefix"].Value, Acquirer)<a class="uc-link" href="@CabinetUrl" target="_blank" rel="noopener noreferrer">@string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Unanswered.CheckLink"].Value, Acquirer)</a>.</p>
+
+    @if (CanResolve)
+    {
+        <p class="uc-effect">@string.Format(CultureInfo.CurrentCulture, Effect, PeriodName)</p>
+        <p class="uc-warning">@Warning</p>
+        @if (Error is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@Error</p>
+        }
+        <div class="uc-keys">
+            <button type="button" class="uc-key" data-testid="charge-did-not" disabled="@Blocked" @onclick="@(() => Resolve(false))">@Localizer["SubscriptionDetail.Unanswered.DidNot"]</button>
+            <button type="button" class="uc-key uc-key-take" data-testid="charge-went" disabled="@Blocked" @onclick="@(() => Resolve(true))">@Localizer["SubscriptionDetail.Unanswered.Went"]</button>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public string OrderId { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public DateTimeOffset ChargedAt { get; set; }
+
+    [Parameter]
+    public SubscriptionDetailPaymentMethod? Method { get; set; }
+
+    // The subscription's own period, read only for an order issued before the order number carried one (#12368).
+    [Parameter, EditorRequired]
+    public BillingPeriod Period { get; set; }
+
+    [Parameter]
+    public bool CanResolve { get; set; }
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public EventCallback<(bool WentThrough, string Reason)> OnResolve { get; set; }
+
+    private string _reason = string.Empty;
+
+    private bool Blocked => Busy || _reason.Trim().Length < SubscriptionOperatorActionRules.MinReasonLength;
+
+    private BillingOrderReference? Order => BillingOrderReference.TryParse(OrderId, out var order) ? order : null;
+
+    private bool IsConversion => Order?.Purpose == BillingChargePurpose.Conversion;
+
+    private string PurposeName => IsConversion
+        ? Localizer["SubscriptionDetail.Unanswered.PurposeConversion"].Value
+        : Localizer["SubscriptionDetail.Unanswered.PurposeRenewal"].Value;
+
+    // A first charge after the trial has no further attempt, so its consequence and its warning are other sentences.
+    private string Effect => IsConversion
+        ? Localizer["SubscriptionDetail.Unanswered.EffectConversion"].Value
+        : Localizer["SubscriptionDetail.Unanswered.EffectRenewal"].Value;
+
+    private string Warning => IsConversion
+        ? Localizer["SubscriptionDetail.Unanswered.WarningConversion"].Value
+        : Localizer["SubscriptionDetail.Unanswered.WarningRenewal"].Value;
+
+    private string PeriodName => Localizer["SubscriptionDetail.Unanswered." + (Order?.Period ?? Period)].Value;
+
+    private bool IsMonobank => Method?.Provider == BillingProvider.Monobank;
+
+    // The acquirers' own names, written as they write them — not translated.
+    private string Acquirer => IsMonobank ? "monobank" : "LiqPay";
+
+    private string CabinetUrl => IsMonobank ? "https://www.monobank.ua/" : "https://www.liqpay.ua/";
+
+    private Task Resolve(bool wentThrough) => OnResolve.InvokeAsync((wentThrough, _reason));
+}

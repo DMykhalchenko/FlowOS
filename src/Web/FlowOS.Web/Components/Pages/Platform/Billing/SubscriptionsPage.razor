@@ -20,6 +20,7 @@
 @inject FlowOS.Web.Account.IAccountIdentityReader Identities
 @inject ILogger<SubscriptionsPage> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject TimeProvider Clock
 
 @* The platform operator's subscription ledger and the only caller of GrantSubscriptionDiscountHandler
    (#4571) and RemoveSubscriptionDiscountHandler (#4575)
@@ -332,8 +333,8 @@
             <span class="sb-main">
                 <span class="sb-who @(row.SubjectLabel is null ? "gone" : "")">@LabelOf(row)</span>
                 <span class="sb-pill">
-                    <span class="sb-dot @DotClass(row.State)" aria-hidden="true"></span>
-                    @StatusName(row.State)
+                    <span class="sb-dot @(IsUnanswered(row) ? "waiting" : DotClass(row.State))" aria-hidden="true"></span>
+                    @(IsUnanswered(row) ? Localizer["SubscriptionLedger.StatusUnanswered"].Value : StatusName(row.State))
                 </span>
                 @if (WhenText(row) is { Length: > 0 } when)
                 {
@@ -1021,8 +1022,19 @@
 
     // The date each state is actually about: a trial ends, an active period renews, a cancellation
     // happened. A state with no date of its own (Suspended) gets none rather than a borrowed one.
+    // #12379, board PlatformSubsChargeStuck — a day without an answer replaces the row's state and date: the record
+    // behind it holds the two keys.
+    private bool IsUnanswered(SubscriptionLedgerRow row) =>
+        FlowOS.Modules.Platform.Application.Billing.SubscriptionOperatorActionRules.IsChargeUnanswered(row.ChargeInitiatedAt, Clock.GetUtcNow());
+
     private string WhenText(SubscriptionLedgerRow row)
     {
+        if (IsUnanswered(row))
+        {
+            return string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionLedger.WaitingSince"].Value,
+                StudioTime.ToDisplay(row.ChargeInitiatedAt!.Value).ToString("d MMMM, HH:mm", CultureInfo.CurrentCulture));
+        }
+
         var when = row.State switch
         {
             SubscriptionViewState.Trialing => row.TrialEndsAt,
