@@ -36,7 +36,7 @@ public interface ISubscriptionBillingClient
     // refuses if it no longer matches what is in force, so a checkout that sat open across a new offer
     // publication cannot record an edition the buyer never saw.
     Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
-        TenantId tenant, BillingPeriod period, string? resultUrl,
+        TenantId tenant, PlatformActorId buyer, BillingPeriod period, string? resultUrl,
         IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken);
 
     // #11976 — the same purchase for a teacher's own subscription (SubscriptionSubject.Practitioner), priced at the practitioner rate.
@@ -181,17 +181,17 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
         => GetAsync(SubscriptionSubject.Studio(tenant), cancellationToken);
 
     public Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
-        TenantId tenant, BillingPeriod period, string? resultUrl,
+        TenantId tenant, PlatformActorId buyer, BillingPeriod period, string? resultUrl,
         IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken)
-        => StartPurchaseAsync(SubscriptionSubject.Studio(tenant), period, resultUrl, acceptedTermsShown, cancellationToken);
+        => StartPurchaseAsync(SubscriptionSubject.Studio(tenant), buyer, period, resultUrl, acceptedTermsShown, cancellationToken);
 
     public Task<SubscriptionPurchaseResult> StartPurchaseForPractitionerAsync(
         PlatformActorId actor, BillingPeriod period, string? resultUrl,
         IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken)
-        => StartPurchaseAsync(SubscriptionSubject.Practitioner(actor), period, resultUrl, acceptedTermsShown, cancellationToken);
+        => StartPurchaseAsync(SubscriptionSubject.Practitioner(actor), actor, period, resultUrl, acceptedTermsShown, cancellationToken);
 
     private async Task<SubscriptionPurchaseResult> StartPurchaseAsync(
-        SubscriptionSubject subject, BillingPeriod period, string? resultUrl,
+        SubscriptionSubject subject, PlatformActorId buyer, BillingPeriod period, string? resultUrl,
         IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken)
     {
         if (await IsRefusedAsync(subject, cancellationToken).ConfigureAwait(false))
@@ -203,7 +203,7 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
         {
             var checkout = await handler
                 .HandleAsync(
-                    new StartSubscriptionPurchaseCommand(subject, period, resultUrl, acceptedTermsShown),
+                    new StartSubscriptionPurchaseCommand(subject, period, resultUrl, acceptedTermsShown, buyer),
                     DateTimeOffset.UtcNow, cancellationToken)
                 .ConfigureAwait(false);
             return SubscriptionPurchaseResult.Ok(checkout);

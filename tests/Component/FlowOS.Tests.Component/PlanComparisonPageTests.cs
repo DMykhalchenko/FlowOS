@@ -607,6 +607,8 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim("tenant_id", _tenantId.Value.ToString()),
+            // A signed-in person is always named; the purchase carries who buys (DEC-429).
+            new Claim("platform_actor_id", _actorId.Value.ToString()),
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
 
@@ -730,7 +732,7 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
         public IReadOnlyList<AcceptedTermsEdition>? LastTermsShown { get; private set; }
 
         public Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
-            TenantId tenant, BillingPeriod period, string? resultUrl,
+            TenantId tenant, PlatformActorId buyer, BillingPeriod period, string? resultUrl,
             IReadOnlyList<AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken)
         {
             LastTenant = tenant;

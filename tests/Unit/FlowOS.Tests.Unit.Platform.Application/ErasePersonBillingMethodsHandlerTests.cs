@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
@@ -25,7 +26,7 @@ public sealed class ErasePersonBillingMethodsHandlerTests
     private static (ErasePersonBillingMethodsHandler Handler, ISubscriptionRepository Subscriptions) Build(PlatformActorId actor, params BillingPaymentMethod[] cards)
     {
         var methods = Substitute.For<IBillingPaymentMethodRepository>();
-        methods.GetBySubjectAsync(SubscriptionSubject.Practitioner(actor), Arg.Any<CancellationToken>())
+        methods.GetOfPersonAsync(actor, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<BillingPaymentMethod>>(cards));
         var subscriptions = Substitute.For<ISubscriptionRepository>();
         return (new ErasePersonBillingMethodsHandler(methods, subscriptions, new FixedClock()), subscriptions);
@@ -73,6 +74,21 @@ public sealed class ErasePersonBillingMethodsHandlerTests
         Assert.Equal(0, again);
         Assert.Empty(card.DomainEvents);
         await subscriptions.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // DEC-429 — the card is the saver's whatever it pays for: a space's card goes with the account of the person who saved it.
+    [Fact]
+    public async Task ASpacesCardThePersonSaved_IsRevoked_AndItsTokenErased()
+    {
+        var actor = PlatformActorId.New();
+        var card = BillingPaymentMethod.Save(
+            SubscriptionSubject.Studio(TenantId.New()), BillingProvider.LiqPay, new RecurringToken("tok-space"), "hash-space", new CardDisplay("Visa", "4242"), Saved, actor);
+        var (handler, _) = Build(actor, card);
+
+        Assert.Equal(1, await handler.HandleAsync(new ErasePersonBillingMethodsCommand(actor), CancellationToken.None));
+
+        Assert.Equal(BillingPaymentMethodStatus.Revoked, card.Status);
+        Assert.Equal(string.Empty, card.Token.Value);
     }
 
     [Fact]

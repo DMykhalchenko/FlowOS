@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Events;
+using FlowOS.BuildingBlocks.Domain.Platform;
 
 namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 
@@ -30,6 +31,12 @@ public sealed class BillingPaymentMethod : IHasDomainEvents
     public DateTimeOffset SavedAt { get; private set; }
     public DateTimeOffset? RevokedAt { get; private set; }
 
+    /// <summary>
+    /// Who saved the card (DEC-429): it is revoked when that person deletes their account, whatever the subject. Null for a space's card
+    /// saved before this was kept and not attributable to one owner.
+    /// </summary>
+    public PlatformActorId? SavedBy { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
     public void ClearDomainEvents() => _events.Clear();
@@ -39,7 +46,7 @@ public sealed class BillingPaymentMethod : IHasDomainEvents
 
     private BillingPaymentMethod(
         BillingPaymentMethodId id, SubscriptionSubject subject, BillingProvider provider,
-        RecurringToken token, string tokenHash, CardDisplay display, DateTimeOffset now)
+        RecurringToken token, string tokenHash, CardDisplay display, DateTimeOffset now, PlatformActorId? savedBy)
     {
         Id = id;
         Subject = subject;
@@ -49,18 +56,19 @@ public sealed class BillingPaymentMethod : IHasDomainEvents
         Display = display;
         Status = BillingPaymentMethodStatus.Active;
         SavedAt = now;
+        SavedBy = savedBy;
     }
 
     public static BillingPaymentMethod Save(
         SubscriptionSubject subject, BillingProvider provider, RecurringToken token, string tokenHash,
-        CardDisplay display, DateTimeOffset now)
+        CardDisplay display, DateTimeOffset now, PlatformActorId? savedBy = null)
     {
         if (string.IsNullOrWhiteSpace(token.Value))
             throw new InvalidOperationException("platform.billing.method_token_required");
         if (string.IsNullOrWhiteSpace(tokenHash))
             throw new InvalidOperationException("platform.billing.method_token_hash_required");
 
-        var method = new BillingPaymentMethod(BillingPaymentMethodId.New(), subject, provider, token, tokenHash, display, now);
+        var method = new BillingPaymentMethod(BillingPaymentMethodId.New(), subject, provider, token, tokenHash, display, now, savedBy);
         method._events.Add(new BillingMethodSaved(method.Id, subject, provider, display, now));
         return method;
     }

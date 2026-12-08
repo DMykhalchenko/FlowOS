@@ -17,6 +17,7 @@ namespace FlowOS.Tests.Unit.Platform.Application;
 public sealed class StartSubscriptionPurchaseHandlerTests
 {
     private static readonly SubscriptionSubject Subject = SubscriptionSubject.Studio(new TenantId(Guid.NewGuid()));
+    private static readonly FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId Buyer = new(Guid.Parse("7c1b0c7e-6b5e-4f2a-9a44-1f6c2d9b8e10"));
     private static readonly DateTimeOffset Now = new(2026, 8, 26, 12, 0, 0, TimeSpan.Zero);
     private static readonly SubscriptionChargeOptions Options = new("FlowOS Pro", "https://flowos/platform/billing/callback");
 
@@ -26,7 +27,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var subs = new FakeSubscriptionRepository();
         var handler = Handler(subs);
 
-        await handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None);
+        await handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown, Buyer), Now, CancellationToken.None);
 
         var stored = Assert.Single(subs.Stored);
         Assert.Equal(SubscriptionPlan.Pro, stored.Plan);
@@ -47,7 +48,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var handler = Handler(subs, provider);
 
         var checkout = await handler.HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, period, "https://flowos/return", Shown), Now, CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, period, "https://flowos/return", Shown, Buyer), Now, CancellationToken.None);
 
         Assert.Equal("https://acquirer.example/checkout", checkout.Url);
         Assert.Equal("data", checkout.FormFields["data"]);
@@ -74,7 +75,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var handler = Handler(subs, provider);
 
         await handler.HandleAsync(
-            new StartSubscriptionPurchaseCommand(practitioner, period, null, Shown), Now, CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(practitioner, period, null, Shown, Buyer), Now, CancellationToken.None);
 
         Assert.Equal(Money.FromUah(expectedUah), provider.CapturedContext!.Amount);
     }
@@ -96,7 +97,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         Assert.True(existing.GrantsPro(Now)); // the premise, stated rather than assumed
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None));
+            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown, Buyer), Now, CancellationToken.None));
 
         Assert.Equal("platform.subscription.already_exists", ex.Message);
         Assert.Single(subs.Stored); // nothing new was added
@@ -126,7 +127,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var handler = Handler(subs);
 
         await handler.HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Year, null, Shown), Now, CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Year, null, Shown, Buyer), Now, CancellationToken.None);
 
         var row = Assert.Single(subs.Stored); // re-armed, never a second row for the same subject
         Assert.Equal(BillingPeriod.Year, row.Period);
@@ -149,7 +150,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
 
         var subs = new FakeSubscriptionRepository(existing);
         await Handler(subs).HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown, Buyer), Now, CancellationToken.None);
 
         var row = Assert.Single(subs.Stored);
         Assert.Contains(row.AcceptedTerms, d => d.AcceptanceOrderId == "the-first-order");
@@ -170,7 +171,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var purchase = Handler(subs, provider);
 
         var request = await purchase.HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.SixMonth, null, Shown), Now, CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.SixMonth, null, Shown, Buyer), Now, CancellationToken.None);
 
         // The bridge trial already grants entitlement on its own (Subscription.GrantsPro, unchanged by
         // this task) — so the composition this proves is what the trial CANNOT: a payment method attached
@@ -218,6 +219,33 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         Assert.True(await afterTrial.IsProAsync(new TenantId(Subject.Id), CancellationToken.None));
     }
 
+    // DEC-429 — the callback has no signed-in person: the card it saves carries whoever started the order, here for a SPACE.
+    [Theory]
+    [InlineData(false, BillingPaymentMethodStatus.Active)]
+    // #12068 — the buyer deleted the account while the result was on its way: the erasure has already run, so the card is never usable.
+    [InlineData(true, BillingPaymentMethodStatus.Revoked)]
+    public async Task TheCardAPaidOrderSaves_BelongsToWhoStartedIt(bool deletedMeanwhile, BillingPaymentMethodStatus expected)
+    {
+        var subs = new FakeSubscriptionRepository();
+        var methods = new FakeBillingPaymentMethodRepository { DeletedAccount = deletedMeanwhile ? Buyer : null };
+        var provider = new RecordingProvider();
+        await Handler(subs, provider).HandleAsync(
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown, Buyer), Now, CancellationToken.None);
+        var reconcile = new ReconcileBillingWebhookHandler(
+            new AcceptAllSignatureVerifier(),
+            new LiqPayBillingCallbackTranslator(new BillingReconcileOptions(AllowSandboxSuccess: false)),
+            new StubTokenHasher(), subs, methods, new FakeCallbackLog());
+
+        await reconcile.ReconcileResultAsync(
+            new BillingCallbackResult(provider.CapturedContext!.OrderId, "success", BillingChargeOutcome.Success, "tok_new", "50", "Visa"),
+            CancellationToken.None);
+
+        var card = Assert.Single(methods.Stored);
+        Assert.Equal(Buyer, card.SavedBy);
+        Assert.Equal(expected, card.Status);
+        Assert.Equal(deletedMeanwhile ? string.Empty : "tok_new", card.Token.Value);
+    }
+
     // #11972 (owner, 02.12: «якщо Pro діє, його можна продовжити») — a running no-card trial buys on the same row: still Trialing
     // (Pro stays live until the capture), the chosen period only remembered, and an Extension capture requested.
     [Fact]
@@ -228,7 +256,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var provider = new RecordingProvider();
 
         await Handler(subs, provider).HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Year, null, Shown), Now, CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Year, null, Shown, Buyer), Now, CancellationToken.None);
 
         var row = Assert.Single(subs.Stored);
         Assert.Same(existing, row);
@@ -248,7 +276,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var provider = new RecordingProvider();
 
         await Handler(new FakeSubscriptionRepository(existing), provider).HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown, Buyer), Now, CancellationToken.None);
 
         Assert.True(BillingOrderReference.TryParse(provider.CapturedContext!.OrderId, out var order));
         Assert.Equal(BillingChargePurpose.Extension, order.Purpose);
@@ -266,7 +294,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var provider = new RecordingProvider();
 
         await Handler(subs, provider).HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.SixMonth, null, Shown), trialStart.AddDays(5), CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.SixMonth, null, Shown, Buyer), trialStart.AddDays(5), CancellationToken.None);
         await Capture(subs, provider);
 
         Assert.Equal(SubscriptionStatus.Active, existing.Status);
@@ -287,7 +315,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var provider = new RecordingProvider();
 
         await Handler(subs, provider).HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Year, null, Shown), periodEnd.AddDays(-10), CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Year, null, Shown, Buyer), periodEnd.AddDays(-10), CancellationToken.None);
         await Capture(subs, provider);
 
         Assert.Equal(SubscriptionStatus.Active, existing.Status);
@@ -309,7 +337,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var provider = new RecordingProvider();
 
         await Handler(subs, provider).HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), periodEnd.AddDays(-1), CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown, Buyer), periodEnd.AddDays(-1), CancellationToken.None);
         var renewalOrder = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month).ToOrderId();
         existing.BeginCharge(renewalOrder, BillingChargePurpose.Renewal, periodEnd);
 
@@ -333,7 +361,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var provider = new RecordingProvider();
 
         await Handler(subs, provider).HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), periodEnd.AddDays(-1), CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown, Buyer), periodEnd.AddDays(-1), CancellationToken.None);
         var renewalOrder = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month).ToOrderId();
         existing.BeginCharge(renewalOrder, BillingChargePurpose.Renewal, periodEnd);
 
@@ -358,7 +386,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var provider = new RecordingProvider();
 
         await Handler(subs, provider).HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), trialEnd.AddHours(-1), CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown, Buyer), trialEnd.AddHours(-1), CancellationToken.None);
         var conversionOrder = BillingOrderReference.New(BillingChargePurpose.Conversion, Subject, BillingPeriod.Month).ToOrderId();
         existing.BeginCharge(conversionOrder, BillingChargePurpose.Conversion, trialEnd);
 
@@ -382,10 +410,10 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var provider = new RecordingProvider();
 
         await Handler(subs, provider).HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, paid, null, Shown), periodEnd.AddDays(-2), CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, paid, null, Shown, Buyer), periodEnd.AddDays(-2), CancellationToken.None);
         var paidOrder = provider.CapturedContext!.OrderId;
         await Handler(subs, provider).HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, openedAfter, null, Shown), periodEnd.AddDays(-1), CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, openedAfter, null, Shown, Buyer), periodEnd.AddDays(-1), CancellationToken.None);
 
         await Pay(subs, paidOrder);
 
@@ -405,10 +433,10 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var provider = new RecordingProvider();
 
         await Handler(subs, provider).HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, paid, null, Shown), past.AddDays(20), CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, paid, null, Shown, Buyer), past.AddDays(20), CancellationToken.None);
         var paidOrder = provider.CapturedContext!.OrderId;
         await Handler(subs, provider).HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, openedAfter, null, Shown), past.AddDays(21), CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, openedAfter, null, Shown, Buyer), past.AddDays(21), CancellationToken.None);
 
         await Pay(subs, paidOrder);
 
@@ -427,7 +455,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var provider = new RecordingProvider();
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Handler(new FakeSubscriptionRepository(existing), provider)
-            .HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), past.AddDays(20), CancellationToken.None));
+            .HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown, Buyer), past.AddDays(20), CancellationToken.None));
 
         Assert.Equal("platform.subscription.charge_already_in_flight", ex.Message);
         Assert.Null(provider.CapturedContext); // no checkout was opened at the acquirer
@@ -450,7 +478,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var provider = new RecordingProvider();
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Handler(subs, provider)
-            .HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), past.AddDays(20), CancellationToken.None));
+            .HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown, Buyer), past.AddDays(20), CancellationToken.None));
 
         Assert.Equal("platform.subscription.suspended_by_operator", ex.Message);
         Assert.Null(provider.CapturedContext);
@@ -471,7 +499,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var provider = new RecordingProvider();
 
         await Handler(subs, provider).HandleAsync(
-            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Year, null, Shown), periodEnd.AddDays(-1), CancellationToken.None);
+            new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Year, null, Shown, Buyer), periodEnd.AddDays(-1), CancellationToken.None);
         var renewalOrder = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month).ToOrderId();
         existing.BeginCharge(renewalOrder, BillingChargePurpose.Renewal, periodEnd);
 
@@ -552,7 +580,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var provider = new RecordingProvider();
         var handler = Handler(subs, provider);
 
-        await handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None);
+        await handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown, Buyer), Now, CancellationToken.None);
 
         var stored = Assert.Single(subs.Stored);
         Assert.Equal(Now, stored.TermsAcceptedAt);
@@ -574,7 +602,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var handler = Handler(subs, provider, new StubAcceptedTermsResolver());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None));
+            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown, Buyer), Now, CancellationToken.None));
 
         Assert.Equal("platform.subscription.terms_not_published", ex.Message);
         Assert.Empty(subs.Stored);
@@ -594,7 +622,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var handler = Handler(subs, null, new StubAcceptedTermsResolver(Offer));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None));
+            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown, Buyer), Now, CancellationToken.None));
 
         Assert.Equal("platform.subscription.terms_not_published", ex.Message);
         Assert.Empty(subs.Stored);
@@ -614,13 +642,13 @@ public sealed class StartSubscriptionPurchaseHandlerTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
             () => handler.HandleAsync(
-                new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, staleDisclosure), Now, CancellationToken.None));
+                new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, staleDisclosure, Buyer), Now, CancellationToken.None));
 
         Assert.Equal("platform.subscription.terms_changed", ex.Message);
         Assert.Empty(subs.Stored);
         // The control: the SAME handler and resolver accept the up-to-date disclosure, so the refusal is
         // about the edition mismatch and not about the pair being rejected for some other reason.
-        await handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None);
+        await handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown, Buyer), Now, CancellationToken.None);
         Assert.Single(subs.Stored);
     }
 
@@ -634,7 +662,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         IReadOnlyList<AcceptedTermsEdition> reordered =
             [new(AcceptedLegalDocumentKind.RefundPolicy, 1), new(AcceptedLegalDocumentKind.PublicOffer, 3)];
 
-        await handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, reordered), Now, CancellationToken.None);
+        await handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, reordered, Buyer), Now, CancellationToken.None);
 
         Assert.Single(subs.Stored);
     }
@@ -648,7 +676,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         var handler = Handler(subs, new RefusingProvider());
 
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), Now, CancellationToken.None));
+            () => handler.HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown, Buyer), Now, CancellationToken.None));
 
         Assert.Empty(subs.Stored);
         Assert.Equal(0, subs.SaveCount);
@@ -665,7 +693,7 @@ public sealed class StartSubscriptionPurchaseHandlerTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => Handler(subs, new RefusingProvider()).HandleAsync(
-                new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Year, null, Shown), Now, CancellationToken.None));
+                new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Year, null, Shown, Buyer), Now, CancellationToken.None));
 
         Assert.Equal(0, subs.SaveCount);
     }
@@ -710,7 +738,14 @@ public sealed class StartSubscriptionPurchaseHandlerTests
 
     private sealed class FakeBillingPaymentMethodRepository : IBillingPaymentMethodRepository
     {
-        public Task<IReadOnlyList<BillingPaymentMethod>> GetBySubjectAsync(SubscriptionSubject subject, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<BillingPaymentMethod>> GetOfPersonAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId person, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<bool> IsAccountDeletedAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId person, CancellationToken cancellationToken) => Task.FromResult(DeletedAccount == person);
+
+        public FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId? DeletedAccount { get; set; }
+
+        public IReadOnlyList<BillingPaymentMethod> Stored => _stored;
+
         private readonly List<BillingPaymentMethod> _stored = [];
 
         public Task AddAsync(BillingPaymentMethod method, CancellationToken cancellationToken)

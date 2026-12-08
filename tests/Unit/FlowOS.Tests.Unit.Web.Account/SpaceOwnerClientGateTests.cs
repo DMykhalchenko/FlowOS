@@ -57,7 +57,7 @@ public class SpaceOwnerClientGateTests
         var client = Billing(isOwner: false);
         var studio = TenantId.New();
 
-        var purchase = await client.StartPurchaseForTenantAsync(studio, BillingPeriod.Month, null, [], default);
+        var purchase = await client.StartPurchaseForTenantAsync(studio, PlatformActorId.New(), BillingPeriod.Month, null, [], default);
         var cancel = await client.RequestCancellationForTenantAsync(studio, default);
         var signer = await client.SetSignerIdentityForTenantAsync(studio, "Name", SignerRole.AccountHolder, null, default);
 

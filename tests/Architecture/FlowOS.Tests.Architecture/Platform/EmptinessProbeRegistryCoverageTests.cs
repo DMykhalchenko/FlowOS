@@ -204,6 +204,10 @@ public sealed class EmptinessProbeRegistryCoverageTests
         // DEC-257/#7435 — a person's ACCESS to a space (owner or administrator), not data about the person. An administrator's account holds the
         // Host role and the space as its tenant, which is what StudioHostProbe already reads when the account is asked about; the row is removed
         // with that access (RemoveSpaceAdministrator), never kept as a record of its own. Probing it would count the same fact twice.
+        // DEC-429 / #12068 — the saver of a Pro card. Only a space's owner or a teacher can open a checkout, so the fact is already read through what makes them one.
+        ["FlowOS.Modules.Platform.Domain.Subscriptions.BillingPaymentMethod"] =
+            "who saved a card — only a space's owner (read by StudioHostProbe) or a teacher buying their own tariff can; the card is a billing record that the erasure revokes, not a record of the person's own data",
+
         ["FlowOS.Modules.Platform.Domain.Access.SpaceMember"] =
             "a person's access to a space — the same fact the Host role and home tenant carry, read by StudioHostProbe; removed with that access, not a record of the person's own data; excluded on purpose, not deferred",
 

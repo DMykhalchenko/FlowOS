@@ -79,7 +79,7 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
         var payer = PaymentClientId.ForPlatformActor(actor);
         var (clientA, clientB) = await SeedClientsAsync(actor, spaceA, spaceB);
         var (orderId, paymentId) = await SeedLedgerAsync(spaceA, payer);
-        var (ownCard, spaceCard) = await SeedProCardsAsync(actor, spaceA);
+        var (ownCard, spaceCard, savedForSpace) = await SeedProCardsAsync(actor, spaceA, spaceB);
         var requestId = await RequestDeletionAsync(actor);
 
         await AdvanceAsync(requestId, PrivacyRequestStepKind.Confirmed);
@@ -128,12 +128,16 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
         Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
 
         // #12068 — the Pro card the person saved for their own subscription can no longer charge: revoked (the renewal sweep charges only an Active
-        // one), its token and lookup hash gone; the row stays with its brand for the audit. The space's card is the space's and is left as it was.
+        // one), its token and lookup hash gone; the row stays with its brand for the audit. DEC-429: so is a space's card the person saved; a space's
+        // card somebody else saved is left as it was.
         var own = await LoadCardAsync(ownCard);
         Assert.Equal(BillingPaymentMethodStatus.Revoked, own.Status);
         Assert.Equal(string.Empty, own.Token.Value);
         Assert.Equal(string.Empty, own.TokenHash);
         Assert.Equal("Visa", own.Display.Brand);
+        var saved = await LoadCardAsync(savedForSpace);
+        Assert.Equal(BillingPaymentMethodStatus.Revoked, saved.Status);
+        Assert.Equal(string.Empty, saved.Token.Value);
         var space = await LoadCardAsync(spaceCard);
         Assert.Equal(BillingPaymentMethodStatus.Active, space.Status);
         Assert.Equal("space-token-12068", space.Token.Value);
@@ -225,18 +229,21 @@ public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
         return (order.Id, payment.Id);
     }
 
-    // One Pro card saved for the person's own (practitioner) subscription, one for a space's.
-    private async Task<(BillingPaymentMethodId Own, BillingPaymentMethodId Space)> SeedProCardsAsync(PlatformActorId actor, TenantId space)
+    // One Pro card saved for the person's own (practitioner) subscription, one for a space's saved by someone else, one the person saved for a space.
+    private async Task<(BillingPaymentMethodId Own, BillingPaymentMethodId Space, BillingPaymentMethodId SavedForSpace)> SeedProCardsAsync(
+        PlatformActorId actor, TenantId space, TenantId otherSpace)
     {
         using var scope = _app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         var own = BillingPaymentMethod.Save(SubscriptionSubject.Practitioner(actor), BillingProvider.LiqPay, new RecurringToken("own-token-12068"),
             $"own-hash-{Guid.NewGuid():N}", new CardDisplay("Visa", "4242"), Anchor);
         var spaces = BillingPaymentMethod.Save(SubscriptionSubject.Studio(space), BillingProvider.LiqPay, new RecurringToken("space-token-12068"),
-            $"space-hash-{Guid.NewGuid():N}", new CardDisplay("Mastercard", "5454"), Anchor);
-        db.BillingPaymentMethods.AddRange(own, spaces);
+            $"space-hash-{Guid.NewGuid():N}", new CardDisplay("Mastercard", "5454"), Anchor, PlatformActorId.New());
+        var saved = BillingPaymentMethod.Save(SubscriptionSubject.Studio(otherSpace), BillingProvider.LiqPay, new RecurringToken("saved-token-12068"),
+            $"saved-hash-{Guid.NewGuid():N}", new CardDisplay("Visa", "1111"), Anchor, actor);
+        db.BillingPaymentMethods.AddRange(own, spaces, saved);
         await db.SaveChangesAsync();
-        return (own.Id, spaces.Id);
+        return (own.Id, spaces.Id, saved.Id);
     }
 
     private async Task<BillingPaymentMethod> LoadCardAsync(BillingPaymentMethodId id)

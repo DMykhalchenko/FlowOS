@@ -937,6 +937,8 @@ public sealed class PlatformDbContext : IdentityDbContext<
                 // concludes a second one, potentially under a newer edition, and both records are kept.
                 ab.Property(x => x.AcceptanceOrderId).HasColumnName("acceptance_order_id").HasMaxLength(200);
                 ab.Property(x => x.AcceptedAt).HasColumnName("accepted_at");
+                ab.Property(x => x.AcceptedBy).HasColumnName("accepted_by")
+                  .HasConversion(id => id == null ? (Guid?)null : id.Value.Value, raw => raw == null ? (PlatformActorId?)null : new PlatformActorId(raw.Value));
                 // One row per kind per CONTRACT — the aggregate refuses a duplicate kind within an
                 // acceptance, this is the hard backstop, and it is what makes "which offer edition did this
                 // buyer accept for this purchase" a single answer rather than a list to disambiguate. It was
@@ -1013,6 +1015,9 @@ public sealed class PlatformDbContext : IdentityDbContext<
             });
             b.Property(m => m.Status).HasColumnName("status"); // ordinal, append-only
             b.Property(m => m.SavedAt).HasColumnName("saved_at");
+            b.Property(m => m.SavedBy).HasColumnName("saved_by")
+             .HasConversion(id => id == null ? (Guid?)null : id.Value.Value, raw => raw == null ? (PlatformActorId?)null : new PlatformActorId(raw.Value));
+            b.HasIndex(m => m.SavedBy).HasDatabaseName("ix_billing_payment_methods_saved_by");
             b.Property(m => m.RevokedAt).HasColumnName("revoked_at");
             b.Ignore(m => m.DomainEvents);
             // A subject has at most one active card-on-file at a time; the unique lookup is by TokenHash.

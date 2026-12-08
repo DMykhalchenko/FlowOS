@@ -800,7 +800,7 @@ public abstract class FlowOSTestContext : BunitContext
             => Task.FromResult(Grants);
 
         public Task<SubscriptionPurchaseResult> StartPurchaseForTenantAsync(
-            TenantId tenant, FlowOS.Modules.Platform.Domain.Subscriptions.BillingPeriod period, string? resultUrl,
+            TenantId tenant, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId buyer, FlowOS.Modules.Platform.Domain.Subscriptions.BillingPeriod period, string? resultUrl,
             IReadOnlyList<FlowOS.Modules.Platform.Application.Billing.AcceptedTermsEdition> acceptedTermsShown, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 

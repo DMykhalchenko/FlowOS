@@ -510,7 +510,9 @@ public sealed class ReconcileBillingWebhookHandlerTests
 
     private sealed class FakeBillingPaymentMethodRepository : IBillingPaymentMethodRepository
     {
-        public Task<IReadOnlyList<BillingPaymentMethod>> GetBySubjectAsync(SubscriptionSubject subject, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<BillingPaymentMethod>> GetOfPersonAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId person, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<bool> IsAccountDeletedAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId person, CancellationToken cancellationToken) => Task.FromResult(false);
         public List<BillingPaymentMethod> Saved { get; } = [];
 
         public Task AddAsync(BillingPaymentMethod method, CancellationToken cancellationToken)

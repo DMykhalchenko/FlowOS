@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+
 namespace FlowOS.Modules.Platform.Domain.Subscriptions;
 
 /// <summary>
@@ -62,6 +64,12 @@ public sealed record AcceptedLegalDocument
     /// <summary>When this acceptance was recorded — per contract, not per subscription.</summary>
     public DateTimeOffset AcceptedAt { get; private init; }
 
+    /// <summary>
+    /// The person who started the purchase this acceptance concluded (DEC-429): the card that order saves is theirs. Null for an acceptance
+    /// recorded before it was kept.
+    /// </summary>
+    public PlatformActorId? AcceptedBy { get; private init; }
+
     public static AcceptedLegalDocument Create(
         AcceptedLegalDocumentKind kind, Guid documentId, int version, DateTimeOffset effectiveFrom)
     {
@@ -74,6 +82,6 @@ public sealed record AcceptedLegalDocument
     }
 
     // Stamped by the aggregate, never by the caller: the acceptance's contract is the aggregate's to assign.
-    internal AcceptedLegalDocument UnderContract(string orderId, DateTimeOffset acceptedAt)
-        => this with { AcceptanceOrderId = orderId, AcceptedAt = acceptedAt };
+    internal AcceptedLegalDocument UnderContract(string orderId, DateTimeOffset acceptedAt, PlatformActorId? acceptedBy)
+        => this with { AcceptanceOrderId = orderId, AcceptedAt = acceptedAt, AcceptedBy = acceptedBy };
 }
