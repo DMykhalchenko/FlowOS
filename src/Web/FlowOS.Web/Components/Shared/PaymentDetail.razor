@@ -68,7 +68,7 @@
 
     @* #6726 — the sheet grammar: the payment's state is ONE outlined badge at the end of the amount line, never hero text. *@
     <div class="pd-amount">
-        <span class="pd-amount-n">@AdminMoneyDisplay.Format(_unconfirmed?.AmountKopecks ?? Payment.Payment.FigureKopecks)</span>
+        <span class="pd-amount-n">@AdminMoneyDisplay.FormatCompact(_unconfirmed?.AmountKopecks ?? Payment.Payment.FigureKopecks)</span>
         @if (BadgeLabel is { } badge)
         {
             <span class="pd-badge pd-badge--@StatusTone" role="status">@badge</span>
@@ -186,11 +186,11 @@
             {
                 <div class="pd-row">
                     <span class="pd-row-tx">@AdminLocalizer["Payments.UnconfirmedRefund.Asked"]</span>
-                    <span class="pd-row-rt">@AdminMoneyDisplay.Format(made.AmountKopecks)</span>
+                    <span class="pd-row-rt">@AdminMoneyDisplay.FormatCompact(made.AmountKopecks)</span>
                 </div>
                 <div class="pd-row">
                     <span class="pd-row-tx">@AdminLocalizer["Payments.UnconfirmedRefund.Reported"]</span>
-                    <span class="pd-row-rt pd-row-strong" data-testid="unconfirmed-refund-reported">@AdminMoneyDisplay.Format(reported)</span>
+                    <span class="pd-row-rt pd-row-strong" data-testid="unconfirmed-refund-reported">@AdminMoneyDisplay.FormatCompact(reported)</span>
                 </div>
             }
         }
