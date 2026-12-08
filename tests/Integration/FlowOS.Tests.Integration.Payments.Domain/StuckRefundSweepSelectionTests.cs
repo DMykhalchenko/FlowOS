@@ -70,5 +70,19 @@ public sealed class StuckRefundSweepSelectionTests(SharedPostgresContainer postg
             Assert.Contains(stuck, p => p.Id.Value == providerRefund);
             Assert.DoesNotContain(stuck, p => p.Id.Value == terminalRefund);
         }
+
+        // #12401 — the terminal sweep reads the same attempt until it is flagged for the host, and no longer after; the open-ended lower bound is the pass for attempts older than its bands.
+        await using (var ctx = new PaymentsDbContext(Options()))
+        {
+            var terminal = await new PaymentRepository(ctx).GetStuckTerminalRefundsAsync(at.AddDays(1), DateTimeOffset.MinValue, 15, CancellationToken.None);
+            var attempt = Assert.Single(terminal);
+            Assert.Equal(terminalRefund, attempt.Id.Value);
+
+            attempt.MarkRefundUnconfirmed(at.AddDays(1));
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var ctx = new PaymentsDbContext(Options()))
+            Assert.Empty(await new PaymentRepository(ctx).GetStuckTerminalRefundsAsync(at.AddDays(1), DateTimeOffset.MinValue, 15, CancellationToken.None));
     }
 }

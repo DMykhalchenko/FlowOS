@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Payments.Application.Commands;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -25,15 +26,18 @@ internal sealed class TerminalRefundReconciliationWorker : PeriodicWorker
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<TerminalRefundReconciliationWorker> _logger;
+    private readonly IConfiguration _configuration;
 
     public TerminalRefundReconciliationWorker(
         WorkerHeartbeatContext heartbeat,
         IServiceScopeFactory scopeFactory,
-        ILogger<TerminalRefundReconciliationWorker> logger)
+        ILogger<TerminalRefundReconciliationWorker> logger,
+        IConfiguration configuration)
         : base(heartbeat, logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
+        _configuration = configuration;
     }
 
     protected override async Task ExecuteTickAsync(CancellationToken cancellationToken)
@@ -41,8 +45,14 @@ internal sealed class TerminalRefundReconciliationWorker : PeriodicWorker
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ReconcileTerminalRefundsHandler>();
 
+        // #12401 — the same limit as the online rails' sweep: one setting for «how long a refund may stay unconfirmed».
+        var configuredHours = _configuration.GetValue(RefundReconciliationWorker.UnconfirmedAfterHoursKey, RefundReconciliationWorker.DefaultUnconfirmedAfterHours);
+        var unconfirmedAfter = TimeSpan.FromHours(configuredHours > 0 ? configuredHours : RefundReconciliationWorker.DefaultUnconfirmedAfterHours);
+
         var result = await handler
-            .HandleAsync(new ReconcileTerminalRefundsCommand(DateTimeOffset.UtcNow, Grace, NotFoundExpiry, RecentHorizon, MaxAge), cancellationToken)
+            .HandleAsync(
+                new ReconcileTerminalRefundsCommand(DateTimeOffset.UtcNow, Grace, NotFoundExpiry, RecentHorizon, MaxAge, UnconfirmedAfter: unconfirmedAfter),
+                cancellationToken)
             .ConfigureAwait(false);
 
         if (result.Settled > 0 || result.Failed > 0)

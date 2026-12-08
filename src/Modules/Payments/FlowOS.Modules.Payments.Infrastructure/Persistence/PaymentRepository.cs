@@ -245,6 +245,8 @@ public sealed class PaymentRepository : IPaymentRepository
                      && p.Status == PaymentStatus.Pending
                      && p.Provider == PaymentProvider.MonobankTerminal
                      && p.PosOperationToken != null
+                     // #12401 — flagged unconfirmed: the host's to settle, the sweep no longer asks.
+                     && p.RefundUnconfirmedAt == null
                      && p.CreatedAt < createdBefore
                      && p.CreatedAt >= createdNotBefore)
             .OrderBy(p => p.CreatedAt)
