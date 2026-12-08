@@ -195,10 +195,21 @@ public sealed class ReconcileStuckRefundsHandler
     // #10937 layer 7 / #12415 — an attempt nobody has an answer for, for as long as the limit allows, is no longer waited out, whatever kept the answer away (the provider said «unknown», the read
     // threw, there is no order or no rail to ask): it is flagged, the host's row asks them to check the provider's cabinet, and the sweep stops asking (the filter reads the flag). The attempt
     // stays Pending and keeps the order's refund slot, because the money may already have left.
-    private Task FlagIfOverdueAsync(Payment attempt, ReconcileStuckRefundsCommand command, CancellationToken cancellationToken) =>
-        command.UnconfirmedAfter is { } limit && command.Now - attempt.CreatedAt >= limit
-            ? FlagUnconfirmedAsync(attempt, command.Now, cancellationToken)
-            : Task.CompletedTask;
+    private async Task FlagIfOverdueAsync(Payment attempt, ReconcileStuckRefundsCommand command, CancellationToken cancellationToken)
+    {
+        if (command.UnconfirmedAfter is not { } limit || command.Now - attempt.CreatedAt < limit)
+            return;
+
+        // A flag that cannot be written must not abandon the rows behind this one.
+        try
+        {
+            await FlagUnconfirmedAsync(attempt, command.Now, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Refund attempt {PaymentId} could not be flagged as unconfirmed; left for the next sweep.", attempt.Id);
+        }
+    }
 
     private async Task FlagUnconfirmedAsync(Payment attempt, DateTimeOffset now, CancellationToken cancellationToken)
     {
