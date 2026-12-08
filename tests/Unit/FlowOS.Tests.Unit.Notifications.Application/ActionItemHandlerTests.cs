@@ -4,7 +4,10 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Modules.Notifications.Domain.Aggregates;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Notifications.Application;
@@ -20,6 +23,7 @@ public sealed class ActionItemHandlerTests
 
     private readonly FakeActionItems _items = new();
     private readonly FakeSpaces _spaces = new();
+    private readonly IPlatformNotificationPreferenceRepository _preferences = Substitute.For<IPlatformNotificationPreferenceRepository>();
 
     private CreateActionItemCommand Mark(
         TenantId? tenant, ActionItemRecipient recipient, Guid? subject = null, DateTimeOffset? visibleFrom = null,
@@ -36,7 +40,7 @@ public sealed class ActionItemHandlerTests
         new(actor, [Actor(actor).Value], spaces);
 
     private Task<IReadOnlyList<ActionItemDto>> OpenAsync(ActionItemReader reader, DateTimeOffset? now = null) =>
-        new GetOpenActionsQueryHandler(_items, new ActionItemAudience(_spaces)).HandleAsync(new GetOpenActionsQuery(reader, now ?? Now), default);
+        new GetOpenActionsQueryHandler(_items, new ActionItemAudience(_spaces), _preferences).HandleAsync(new GetOpenActionsQuery(reader, now ?? Now), default);
 
     [Fact]
     public async Task Create_StoresTheItem_AndARedeliveryStoresNothing()
@@ -59,6 +63,38 @@ public sealed class ActionItemHandlerTests
         var list = await OpenAsync(reader);
 
         Assert.Equal(Space.Value, Assert.Single(list).TenantId);
+    }
+
+    private async Task<ActionItemReader> ReaderWithASeekAskAsync()
+    {
+        await CreateAsync(new CreateActionItemCommand(
+            null, Actor(Teacher), ActionItemType.TeacherSeekRequest, ActionItemSubjectKind.TeacherSeekRequest, Guid.NewGuid(), Now, null, null, Now));
+        await CreateAsync(Mark(Space, Actor(Teacher)));
+        return ReaderOf(Teacher);
+    }
+
+    private void SpaceRequests(bool enabled) =>
+        _preferences.FindAsync(Teacher, PushSettingsCatalog.SpaceSeekKey, NotificationChannel.WebPush, Arg.Any<CancellationToken>())
+            .Returns(PlatformNotificationPreference.Create(Teacher, PushSettingsCatalog.SpaceSeekKey, NotificationChannel.WebPush, enabled, isMandatory: false));
+
+    [Fact]
+    public async Task ASpaceSeekRow_IsNotOpen_WhileThePersonHasSpaceRequestsOff_AndReturnsWhenSwitchedOn()
+    {
+        var reader = await ReaderWithASeekAskAsync();
+
+        SpaceRequests(enabled: false);
+        Assert.Equal(ActionItemType.MarkAttendance, Assert.Single(await OpenAsync(reader)).Type);
+
+        SpaceRequests(enabled: true);
+        Assert.Equal(2, (await OpenAsync(reader)).Count);
+    }
+
+    [Fact]
+    public async Task ASpaceSeekRow_IsOpen_WhenThePersonNeverTouchedTheSwitch()
+    {
+        var reader = await ReaderWithASeekAskAsync();
+
+        Assert.Equal(2, (await OpenAsync(reader)).Count);
     }
 
     [Fact]
@@ -369,7 +405,7 @@ public sealed class ActionItemHandlerTests
     }
 
     private DismissActionItemHandler Dismisser() =>
-        new(new GetOpenActionsQueryHandler(_items, new ActionItemAudience(_spaces)), new ResolveActionItemsHandler(_items));
+        new(new GetOpenActionsQueryHandler(_items, new ActionItemAudience(_spaces), _preferences), new ResolveActionItemsHandler(_items));
 
     private Task CreateUnpaidAsync(TenantId space, Guid booking) =>
         CreateAsync(new CreateActionItemCommand(
