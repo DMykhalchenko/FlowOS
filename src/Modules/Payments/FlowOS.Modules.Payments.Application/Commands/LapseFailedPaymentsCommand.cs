@@ -17,13 +17,18 @@ public sealed record LapseFailedPaymentsCommand(DateTimeOffset Now, TimeSpan Gra
 
 public sealed class LapseFailedPaymentsHandler
 {
+    // #12366 — how long past the grace a refusal LiqPay cannot answer for is still held.
+    private static readonly TimeSpan UnansweredBound = TimeSpan.FromHours(24);
+
     private readonly IPaymentRepository _payments;
+    private readonly CheckLiqPayChargeHandler _liqPay;
     private readonly ReconcileMonobankInvoicesHandler _monobank;
     private readonly ILogger<LapseFailedPaymentsHandler> _logger;
 
-    public LapseFailedPaymentsHandler(IPaymentRepository payments, ReconcileMonobankInvoicesHandler monobank, ILogger<LapseFailedPaymentsHandler> logger)
+    public LapseFailedPaymentsHandler(IPaymentRepository payments, ReconcileMonobankInvoicesHandler monobank, CheckLiqPayChargeHandler liqPay, ILogger<LapseFailedPaymentsHandler> logger)
     {
         _payments = payments;
+        _liqPay = liqPay;
         _monobank = monobank;
         _logger = logger;
     }
@@ -44,6 +49,7 @@ public sealed class LapseFailedPaymentsHandler
             return 0;
 
         var count = 0;
+        var asked = 0;
 
         foreach (var payment in lapsed)
         {
@@ -56,6 +62,16 @@ public sealed class LapseFailedPaymentsHandler
                     "Payment {PaymentId} (tenant {TenantId}) not lapsed this tick: provider check says {Check}.",
                     payment.Id, payment.TenantId.Value, check);
                 continue;
+            }
+
+            // #12366 — the same question for the LiqPay rail.
+            if (CheckLiqPayChargeHandler.Applies(payment))
+            {
+                if (asked++ >= CheckLiqPayChargeHandler.AsksPerRun)
+                    continue;
+
+                if (!await _liqPay.MayCloseAsync(payment, command.Now - payment.FailedAt > command.Grace + UnansweredBound, command.Now, cancellationToken).ConfigureAwait(false))
+                    continue;
             }
 
             payment.LapseAfterFailure(command.Now);

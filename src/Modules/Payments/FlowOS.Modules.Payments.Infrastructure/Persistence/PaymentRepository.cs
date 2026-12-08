@@ -159,8 +159,7 @@ public sealed class PaymentRepository : IPaymentRepository
             .ToListAsync(cancellationToken);
 
     // Not Monobank-only (code review on #5808 caught this): ExpireStalePaymentsCommand's 24h Ttl reaps a
-    // Pending row to Expired regardless of provider — PaymentExpiryWorker's own comment notes LiqPay has
-    // no provider-side status endpoint and so relies on that TTL alone. A booking made far enough ahead
+    // Pending row to Expired regardless of provider — a LiqPay one after asking LiqPay (#12366). A booking made far enough ahead
     // (FinalReminderLeadTime's window opening more than 24h after CreatedAt) would hit the exact same
     // "Expired drops out of every future sweep" failure #5808 was filed for, just for LiqPay instead of
     // Monobank, if this stayed provider-scoped.

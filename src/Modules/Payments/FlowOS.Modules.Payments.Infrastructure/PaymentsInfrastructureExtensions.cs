@@ -140,6 +140,9 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<RepointPaymentRecordsOnClientsMergedHandler>();
         // #3417 — the handler and the only thing that resolves it, registered together (see the note below
         // on orphaned handlers).
+        // #12366 — both sweeps below ask LiqPay before they give up on its charge.
+        services.AddHttpClient<ILiqPayStatusClient, LiqPayStatusClient>(client => client.Timeout = TimeSpan.FromSeconds(10));
+        services.AddScoped<CheckLiqPayChargeHandler>();
         services.AddScoped<ExpireStalePaymentsHandler>();
         // #3832 — the refusal-grace sibling of the sweep above, resolved by the same worker on the same
         // tick, so the pair cannot drift apart into "registered but nobody sweeps it".

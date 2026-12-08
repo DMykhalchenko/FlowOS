@@ -17,12 +17,17 @@ public sealed record ExpireStalePaymentsCommand(DateTimeOffset Now, TimeSpan Ttl
 
 public sealed class ExpireStalePaymentsHandler
 {
+    // #12366 — how long past the TTL a charge LiqPay cannot answer for is still held.
+    private static readonly TimeSpan UnansweredBound = TimeSpan.FromHours(48);
+
     private readonly IPaymentRepository _payments;
+    private readonly CheckLiqPayChargeHandler _liqPay;
     private readonly ILogger<ExpireStalePaymentsHandler> _logger;
 
-    public ExpireStalePaymentsHandler(IPaymentRepository payments, ILogger<ExpireStalePaymentsHandler> logger)
+    public ExpireStalePaymentsHandler(IPaymentRepository payments, CheckLiqPayChargeHandler liqPay, ILogger<ExpireStalePaymentsHandler> logger)
     {
         _payments = payments;
+        _liqPay = liqPay;
         _logger = logger;
     }
 
@@ -42,6 +47,7 @@ public sealed class ExpireStalePaymentsHandler
             return 0;
 
         var expired = 0;
+        var asked = 0;
 
         foreach (var payment in stale)
         {
@@ -57,6 +63,17 @@ public sealed class ExpireStalePaymentsHandler
             }
 
             var age = command.Now - payment.CreatedAt;
+
+            // #12366 — the TTL is a presumption; a lost callback of a paid checkout is found here, before the row is given up on.
+            if (CheckLiqPayChargeHandler.Applies(payment))
+            {
+                if (asked++ >= CheckLiqPayChargeHandler.AsksPerRun)
+                    continue;
+
+                if (!await _liqPay.MayCloseAsync(payment, age > command.Ttl + UnansweredBound, command.Now, cancellationToken).ConfigureAwait(false))
+                    continue;
+            }
+
             payment.Expire(command.Now);
 
             if (await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))

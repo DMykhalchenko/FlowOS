@@ -81,7 +81,7 @@ public interface IPaymentRepository
     // sweep ever sees it — MonobankInvoiceReconciliationWorker on its own 15-minute tick once a Monobank
     // row is >70 minutes old (Grace), often BEFORE the reminder sweep's 60-minute AbandonedDelay has even
     // fired; and ExpireStalePaymentsCommand's provider-agnostic 24h Ttl, which is the ONLY thing that ever
-    // reaps a LiqPay row (it has no status endpoint to reconcile against). Either way, once that happens,
+    // reaps a LiqPay row (after asking LiqPay's status, #12366). Either way, once that happens,
     // `Status == Pending` excludes the row from GetStalePendingAsync forever, so the sweep never sees it
     // again and the client never hears anything — including the FINAL reminder, which is the one #5723 was
     // fixing for Monobank specifically. A locally-Expired row IS "abandoned" — nobody paid — so it must
