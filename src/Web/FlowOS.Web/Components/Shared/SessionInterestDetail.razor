@@ -245,7 +245,7 @@
     private Task CreateSession()
     {
         Navigation.NavigateTo(EventCreateRoute.ForSessionInterest(
-            Request.Request.Id, Request.Request.WindowStartsAt, Request.Request.Format, Request.Request.StudentId, StudioTime));
+            Request.Request.Id, Request.Request.WindowStartsAt, Request.Request.Format, Request.Request.StudentId, StudioTime, Request.Request.Discipline));
         return Task.CompletedTask;
     }
 

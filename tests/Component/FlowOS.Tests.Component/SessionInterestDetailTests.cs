@@ -208,6 +208,24 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
             Services.GetRequiredService<NavigationManager>().Uri);
     }
 
+    // #12375 (gap 1.5) — the discipline travels with the request; its days and time still do not (D52-X63l).
+    [Fact]
+    public async Task CreateSession_CarriesTheRequestsDiscipline_AndStillNoDate()
+    {
+        var item = Dateless(Item());
+        item = item with { Row = item.Row with { Request = item.Request with { Discipline = "Sound Healing" } } };
+        var cut = RenderDetail(new FakeClient(), item);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
+
+        var uri = new Uri(Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.Equal(
+            $"?type=individual&student={item.Request.StudentId.Value}&discipline=Sound%20Healing&interest={item.Request.Id}",
+            uri.Query);
+    }
+
     private static SessionInterestFeedItem Dateless(SessionInterestFeedItem item) => item with
     {
         Row = item.Row with
