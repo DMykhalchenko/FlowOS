@@ -48,6 +48,11 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandler
         if (subscription.Status == SubscriptionStatus.Cancelled)
             throw new InvalidOperationException("platform.subscription.cancelled_subscription_requires_resubscription");
 
+        // #12386 — settling an invoice is a payment, and a payment does not lift the operator's suspension. Refused before the
+        // invoice is marked, so no act and no «payment received» notice describe a period that was not granted.
+        if (subscription.SuspendedByOperator)
+            throw new InvalidOperationException("platform.subscription.suspended_by_operator");
+
         // Marks the invoice itself confirmed FIRST — its own guard (refuses a repeat confirmation) fires
         // before any period is advanced, so a double-submit can never activate or renew twice.
         var paidPeriod = subscription.ConfirmInvoiceSettlement(command.InvoiceId, command.ConfirmedBy, now);

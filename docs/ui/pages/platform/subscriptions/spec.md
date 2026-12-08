@@ -269,6 +269,9 @@ reason is the payment reference it already carries, not a new field) and **notif
 notice is part of the action, not a follow-up (DEC-140 item 10). **Reactivate and Suspend are not part of
 this task** — DEC-140 still marks them *(proposal, see 6 / see 8)*, undecided; see *What's not here* below.
 
+**An operator's suspension is not paid off (DEC-415, #12386).** Confirming an invoice of such a subscription is refused in the
+existing error slot (ledger and detail) and the invoice stays open: grant Pro, then remove the discount, then confirm.
+
 ### Role gate — a level, not a flag (DEC-138 §6, DEC-140)
 
 Each action below gates at the **lowest** role that may take it (DEC-140's table), using the graded

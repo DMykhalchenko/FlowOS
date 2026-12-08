@@ -12287,6 +12287,7 @@ broken one (#4788).
 
 ## DEC-415
 - Title: The operator grants and suspends Pro for a teacher or a studio — one reasoned, audited action each (owner 17.11)
+- Supplemented: **owner 2026-12-08 (#12386): a new payment does not lift the operator's suspension.** A new purchase is refused before a checkout opens; money that arrives from an earlier checkout is recorded as unapplied; confirming an invoice is refused and the invoice stays open (`platform.subscription.suspended_by_operator`). Only an operator grant gives Pro back.
 - Status: **ACCEPTED — owner 2026-11-17 («в платформе нужно реализовать простой механизм выдачи/приостановки Pro для преподавателей и студий»).** Details ratified by the owner's approving review of the PR that adds this entry; the boards come before the UI layer.
 - Owner: Danylo
 - Related: DEC-140 (operator actions on the subscription; Reactivate / Suspend were left as a proposal and got no key), DEC-306 (a mandatory reason on every changing action), ADR-0020 (no-acquirer settlement), #4537 (comp = 100% discount), #10646

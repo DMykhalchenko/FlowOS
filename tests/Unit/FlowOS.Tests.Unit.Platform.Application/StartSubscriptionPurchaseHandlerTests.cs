@@ -434,6 +434,31 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         Assert.Equal("plat:conversion:pending", existing.PendingChargeOrderId);
     }
 
+    // #12386 — a payment would not lift the operator's suspension, so no checkout is opened; a cancellation after it changes nothing.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APurchaseAfterAnOperatorSuspension_IsRefused_BeforeAnyCheckout(bool cancelledAfterwards)
+    {
+        var past = new DateTimeOffset(2020, 1, 1, 9, 0, 0, TimeSpan.Zero);
+        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, past, TimeSpan.FromDays(14));
+        existing.SuspendByOperator(past.AddDays(1));
+        if (cancelledAfterwards)
+            existing.Cancel(past.AddDays(2));
+        var status = existing.Status;
+        var subs = new FakeSubscriptionRepository(existing);
+        var provider = new RecordingProvider();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Handler(subs, provider)
+            .HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown), past.AddDays(20), CancellationToken.None));
+
+        Assert.Equal("platform.subscription.suspended_by_operator", ex.Message);
+        Assert.Null(provider.CapturedContext);
+        Assert.Equal(status, existing.Status);
+        Assert.True(existing.SuspendedByOperator);
+        Assert.Equal(0, subs.SaveCount);
+    }
+
     // The scheduler priced the renewal by the monthly period; a yearly extension lands first. The renewal's money buys one month.
     [Fact]
     public async Task ARenewalGrantsThePeriodItWasPricedFor_AfterAnExtensionChangedTheRow()
