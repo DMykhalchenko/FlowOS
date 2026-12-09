@@ -8324,14 +8324,12 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsStudent(id);
 
-        var head = cut.WaitForElement("[data-testid='ev-booked-head']");
-        Assert.Contains("ev-bhead--unpaid", head.ClassName);
-        Assert.StartsWith("You're booked · in ", head.QuerySelector("[data-testid='ev-unpaid-eyebrow']")!.TextContent.Trim());
-        Assert.Equal("Вечірня віньяса", head.QuerySelector("h1")!.TextContent.Trim());
-        Assert.Matches(@"^\S+, \d{1,2} \S+ · \d\d:\d\d–\d\d:\d\d$", head.QuerySelector("[data-testid='ev-unpaid-when']")!.TextContent.Trim());
-        Assert.Empty(head.QuerySelectorAll(".ev-btime"));                 // the big range and count belong to the paid sheet
-        Assert.Empty(head.QuerySelectorAll(".ev-bhead-date"));            // the day is already in the one line
-        Assert.Empty(head.QuerySelectorAll(".ev-bhead-sub--phone, .ev-bhead-sub--desk"));
+        cut.WaitForElement("[data-testid=esv-state]");
+        Assert.DoesNotContain("}", cut.Find("[data-testid=esv]").TextContent);   // a stray brace in the markup is drawn as text
+        Assert.StartsWith("You're booked · in ", cut.Find("[data-testid=esv-state]").TextContent.Trim());
+        Assert.DoesNotContain("esv-eyebrow--booked", cut.Find("[data-testid=esv-state]").ClassName);
+        Assert.Equal("Вечірня віньяса", cut.Find("[data-testid=esv-title]").TextContent.Trim());
+        Assert.Matches(@"^\S+, \d{1,2} \S+ · \d\d:\d\d–\d\d:\d\d$", cut.Find("[data-testid=esv-when]").TextContent.Trim());
         Assert.NotEmpty(cut.FindAll("[data-testid=ev-unpaid-banner]"));   // the pay block follows the head
     }
 
@@ -8353,10 +8351,10 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var cut = RenderAsStudent(id);
 
         // paid: the sheet of EventStudentBooked (sections of the student sheet); owing: the unpaid head still draws the label rows until its layer
-        var facts = owes ? "[data-testid='ev-booked-facts'] > .ev-bfact > .ev-bfact-label" : "[data-testid='esv'] > .esv-head";
+        var facts = "[data-testid='esv'] > .esv-head";
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(facts)));
         var labels = cut.FindAll(facts).Select(l => l.TextContent.Trim()).ToList();
-        Assert.Equal(["Where", "What to bring", owes ? "Leads" : "Led by", "Who else", "Cancel"], labels);
+        Assert.Equal(["Where", "What to bring", "Led by", "Who else", "Cancel"], labels);
     }
 
     // D52-E16 — the keys per state: paid «Зберегти як · Перенести · Скасувати запис»; not paid «Скасувати запис · Перенести · Оплатити», no «Зберегти як» before payment.

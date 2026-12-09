@@ -15,7 +15,7 @@ public sealed class EventDetailBookedDesktopGuardTests
     [Fact]
     public void AtDesktop_TheBookedPanelsContentIs462Wide()
     {
-        Assert.Matches(Desktop + @"[^@]*\.ev-shell:has\(\.ev-bhead, \.esv\)\s*\{\s*padding-left:\s*9px;\s*padding-right:\s*25px;", Css);
+        Assert.Matches(Desktop + @"[^@]*\.ev-shell:has\(\.esv\)\s*\{\s*padding-left:\s*9px;\s*padding-right:\s*25px;", Css);
     }
 
     [Fact]
@@ -26,15 +26,6 @@ public sealed class EventDetailBookedDesktopGuardTests
 
         Assert.Matches(Desktop + @"[^@]*\.fmd-detail:has\(\.esv\) > \.fmd-close\s*\{\s*display:\s*none;", pane);
         Assert.Matches(Desktop + @"[^@]*\.fmd-detail:has\(\.esv\) > \.fmd-detail-body\s*\{\s*padding-right:\s*0;", pane);
-    }
-
-    [Fact]
-    public void AtDesktop_TheFactRowIs58High_TheLabel13_TheLeadValueBold()
-    {
-        Assert.Matches(Desktop + @"[^@]*\.ev-shell \.ev-bfact\s*\{\s*min-height:\s*58px;\s*gap:\s*12px;", Css);
-        Assert.Matches(Desktop + @"[^@]*\.ev-shell \.ev-bfact-label\s*\{\s*font-size:\s*13px;", Css);
-        Assert.Matches(Desktop + @"[^@]*\.ev-shell \.ev-bfact-value\s*\{\s*font-weight:\s*600;", Css);
-        Assert.Matches(Desktop + @"[^@]*\.ev-shell \.ev-bfact-sub\s*\{\s*font-weight:\s*400;", Css);
     }
 
     private static string FindRepoRoot()

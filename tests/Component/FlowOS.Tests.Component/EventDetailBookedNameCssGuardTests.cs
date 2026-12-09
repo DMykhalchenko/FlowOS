@@ -12,9 +12,9 @@ public sealed class EventDetailBookedNameCssGuardTests
     [Fact]
     public void TheTeacherName_WrapsOnASecondLine_NeverCutWithAnEllipsis()
     {
-        var css = ReadCss("src", "Web", "FlowOS.Web", "Components", "Shared", "EventDetail.razor.css");
+        var css = ReadCss("src", "Web", "FlowOS.Web", "Components", "Shared", "EventStudentView.razor.css");
 
-        var name = Rule(css, @"\n\.ev-bfact-name\s*\{");
+        var name = Rule(css, @"\n\.esv-row-name\s*\{");
 
         Assert.DoesNotContain("text-overflow", name);
         Assert.DoesNotContain("white-space: nowrap", name);
@@ -24,12 +24,12 @@ public sealed class EventDetailBookedNameCssGuardTests
     [Fact]
     public void TheRowActionPill_KeepsItsFullWidth()
     {
-        var css = ReadCss("src", "Web", "FlowOS.Web", "Components", "Shared", "EventDetail.razor.css");
+        var css = ReadCss("src", "Web", "FlowOS.Web", "Components", "Shared", "EventStudentView.razor.css");
 
-        var pill = Rule(css, @"\n\.ev-bfact-route\s*\{");
+        var pill = Rule(css, @"\n\.esv-route\s*\{");
 
         Assert.Contains("flex-shrink: 0", pill);
-        Assert.Contains("min-height: 34px", pill);
+        Assert.Contains("min-height: 44px", pill);
     }
 
     private static string Rule(string css, string selectorPattern)

@@ -7,7 +7,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
-<div class="esv" data-testid="esv">
+<div class="@(IsBooked ? "esv esv--booked" : "esv")" data-testid="esv">
     @if (!string.IsNullOrWhiteSpace(StateEyebrow))
     {
         @* D52-X76 (boards EventStudentCancelled, EventStudentPast, EventStudentOngoing): a class that is cancelled, has begun or is over has no «Записатися» — the eyebrow says which, in place of the space. *@
@@ -43,6 +43,17 @@
         </button>
     }
 
+    @if (IsBooked && !string.IsNullOrWhiteSpace(AlarmLine))
+    {
+        @* #7362 (board BookedSheetAlarm, D16-A2): the quiet banner while the class is held by an air alarm — no push, no sound (DEC-266). *@
+        <div class="esv-alarm" role="status" data-testid="ev-booked-alarm">
+            <span>@AlarmLine</span>
+            @if (!string.IsNullOrEmpty(AlarmRouteHref))
+            {
+                <a class="esv-route" href="@AlarmRouteHref" target="_blank" rel="noopener noreferrer">@AlarmRouteLabel</a>
+            }
+        </div>
+    }
     @if (IsBooked && !string.IsNullOrWhiteSpace(LeaderLine))
     {
         <p class="esv-when" data-testid="ev-leader-replaced">@LeaderLine</p>
@@ -210,7 +221,6 @@
                 <span class="esv-cancel-sub">@CancelSub</span>
             }</p>
     }
-    }
 
     @* D52-V2 (boards DetailContactLine, DetailContactPhone): who will see the phone after «Записатися», and — for an account with no phone — the optional field whose value is saved to the account.
        Both are drawn only when the caller has them (flag on, the phone switched on in «Безпека», someone to name). *@
@@ -272,6 +282,9 @@
     [Parameter] public string? OthersLine { get; set; }
     [Parameter] public bool CancelLate { get; set; }
     [Parameter] public string? CancelSub { get; set; }
+    [Parameter] public string? AlarmLine { get; set; }
+    [Parameter] public string? AlarmRouteHref { get; set; }
+    [Parameter] public string? AlarmRouteLabel { get; set; }
     [Parameter] public string? LeaderLine { get; set; }
     [Parameter] public string? PowerLine { get; set; }
     [Parameter] public string? PowerSourceHref { get; set; }
