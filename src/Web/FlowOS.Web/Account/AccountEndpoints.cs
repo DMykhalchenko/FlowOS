@@ -2512,7 +2512,7 @@ public static class AccountEndpoints
         // No linked account — look up by email or create new. A malformed claim (whitespace, a typo'd
         // shape the provider itself normally wouldn't send) is treated the same as no email at all: never
         // create an account nobody can be reached at (#4761).
-        if (!Email.TryCreate(info.Principal.FindFirstValue(ClaimTypes.Email), out var googleEmail))
+        if (!Email.TryCreate(ExternalLoginEmail.Trusted(info), out var googleEmail))
             return Results.Redirect(BuildSignInUrl(returnUrl, "google_no_email"));
 
         var email = googleEmail.Value;
@@ -2705,7 +2705,7 @@ public static class AccountEndpoints
         // Facebook may withhold the user's email — redirect to the completion page. A malformed claim
         // is routed the same way rather than trusted as-is: never create an account nobody can be
         // reached at (#4761).
-        if (!Email.TryCreate(info.Principal.FindFirstValue(ClaimTypes.Email), out var facebookEmail))
+        if (!Email.TryCreate(ExternalLoginEmail.Trusted(info), out var facebookEmail))
         {
             // DEC-432 item 9 — with the flag on there is no flow to ask for an address: the door says Facebook sent none and offers its other ways.
             if (KeyWithoutPhone(ctx))
@@ -2852,7 +2852,7 @@ public static class AccountEndpoints
         // hidden field — never re-typed here, this page asks for exactly one thing.
         var emailClaim = !string.IsNullOrWhiteSpace(request.Email)
             ? request.Email
-            : info.Principal.FindFirstValue(ClaimTypes.Email);
+            : ExternalLoginEmail.Trusted(info);
 
         if (!Email.TryCreate(emailClaim, out var validatedEmail))
             return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "phone_no_email"));
@@ -2952,7 +2952,7 @@ public static class AccountEndpoints
         // phase 1 for an entirely new SMS.
         var emailClaim = !string.IsNullOrWhiteSpace(request.Email)
             ? request.Email
-            : info.Principal.FindFirstValue(ClaimTypes.Email);
+            : ExternalLoginEmail.Trusted(info);
 
         if (!Email.TryCreate(emailClaim, out var validatedEmail))
             return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "phone_no_email"));
