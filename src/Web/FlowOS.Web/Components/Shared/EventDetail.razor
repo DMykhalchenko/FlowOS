@@ -230,7 +230,7 @@
         <EventStudentView Title="@_model.Title"
                           StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
                           SpaceName="@_model.StudioName"
-                          ReadOnly="@ClosedViewShown" StateEyebrow="@ClosedStateEyebrow" StateIsCancelled="@(_model.Status == "Cancelled")"
+                          ReadOnly="@ClosedViewShown" StateEyebrow="@ClosedStateEyebrow" StateIsCancelled="@(_model.Status == "Cancelled")" QueueLine="@ClosedQueueLine"
                           HallName="@_model.HallName"
                           Description="@_model.Description"
                           Capacity="@_model.Capacity" Booked="@(_model.IsHybrid ? _model.HallBooked : _model.Booked)"
@@ -1783,13 +1783,16 @@
         _model is { TenantId: not null, Status: not "Draft" } m && !m.IsIndividual
         && (m.Status == "Cancelled" || TimeStateShown)
         && !FollowerRole && !OwnerRole && !_canEdit && !_ownsThisClass
-        && _myBookingId is null && !_joinedQueue && _myQueueEntry is null;
+        && _myBookingId is null;
     private bool ClosedViewShown => ClosedRole && _step == Step.None;
 
     private string? ClosedStateEyebrow => !ClosedViewShown || _model is null ? null
         : _model.Status == "Cancelled" ? Localizer["EventStudent.StateCancelled"].Value
         : !TimeStateEnded ? string.Format(Localizer["EventStudent.StateOngoing"].Value, StudioTime.ToDisplay(_model.EndUtc).ToString("HH:mm"))
         : Localizer["EventStudent.StatePast"].Value;
+
+    // D52-X76 (board EventStudentQueuePast) — a person who waited for a class that has begun or is over has no place to wait for: the sheet says so. A cancelled class says «Скасовано» and nothing about the queue.
+    private string? ClosedQueueLine => ClosedViewShown && _model is { Status: not "Cancelled" } && (_myQueueEntry is not null || _joinedQueue) ? Localizer["EventStudent.QueueMissed"].Value : null;
 
     // D52-X76 answer 7 — a draft is the host's alone: for anyone else the address answers as for a class that does not exist.
     private bool DraftHiddenFromViewer => _model is { Status: "Draft" } && !OwnerRole && !_canEdit && !_ownsThisClass && !_ownsVenuelessSlot;

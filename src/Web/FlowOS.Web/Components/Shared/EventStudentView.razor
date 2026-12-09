@@ -39,6 +39,15 @@
         <p class="esv-desc">@Description</p>
     }
 
+    @if (ReadOnly && !string.IsNullOrWhiteSpace(QueueLine))
+    {
+        @* D52-X76 (board EventStudentQueuePast): the viewer waited for this class and the place did not come free; the line stands above «Де». *@
+        <h3 class="esv-head">@Localizer["EventStudent.SectionQueue"]</h3>
+        <div class="esv-row" data-testid="esv-queue">
+            <span class="esv-row-tx"><span class="esv-row-name">@QueueLine</span></span>
+        </div>
+    }
+
     @if (!string.IsNullOrWhiteSpace(WhereTitle))
     {
         <h3 class="esv-head">@Localizer["EventStudent.SectionWhere"]</h3>
@@ -165,6 +174,7 @@
     [Parameter] public bool ReadOnly { get; set; }
     [Parameter] public string? StateEyebrow { get; set; }
     [Parameter] public bool StateIsCancelled { get; set; }
+    [Parameter] public string? QueueLine { get; set; }
     [Parameter] public string? HallName { get; set; }
     [Parameter] public string? Description { get; set; }
     [Parameter] public int Capacity { get; set; }
