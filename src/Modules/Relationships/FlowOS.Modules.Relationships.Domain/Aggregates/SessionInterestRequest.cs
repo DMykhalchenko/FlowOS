@@ -273,7 +273,9 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
     // would leave the student's «Інтерес» row with two answers.
     public void LinkSession(Guid sessionId, DateTimeOffset now)
     {
-        if (Status != RequestStatus.Acknowledged)
+        // A confirmed dateless request is still Open (AcknowledgedAtUtc), and stays so after its session is saved: it ends by a booking (D52-X63q (5)).
+        var confirmedDateless = Status == RequestStatus.Open && Window is null && AcknowledgedAtUtc is not null;
+        if (Status != RequestStatus.Acknowledged && !confirmedDateless)
             throw new InvalidOperationException("relationships.interest_request_not_acknowledged");
         if (LinkedSessionId is not null)
             throw new InvalidOperationException("relationships.interest_request_already_linked");

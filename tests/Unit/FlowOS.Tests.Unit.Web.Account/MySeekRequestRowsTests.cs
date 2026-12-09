@@ -51,8 +51,10 @@ public sealed class MySeekRequestRowsTests
         Assert.Equal((MySeekRequestState.Faded, Sent.AddDays(30).AddHours(2)), MySeekRequestRows.Classify(request, Sent.AddDays(40)));
     }
 
+    // D52-X63q (5): the teacher's «Підтвердити» keeps a dateless request open, with or without the session the teacher then saves;
+    // only a booking of a class closes it.
     [Fact]
-    public void AnAcknowledgedRequest_WithASession_IsSessionAppeared_AndWithoutOne_IsNotListed()
+    public void AConfirmedRequest_StaysLive_WithOrWithoutTheTeachersSession()
     {
         var linked = Seek(addressed: true);
         linked.Acknowledge(Sent.AddDays(1));
@@ -60,8 +62,10 @@ public sealed class MySeekRequestRowsTests
         var unlinked = Seek(addressed: true);
         unlinked.Acknowledge(Sent.AddDays(1));
 
-        Assert.Equal(MySeekRequestState.SessionAppeared, MySeekRequestRows.Classify(linked, Sent.AddDays(3))!.Value.State);
-        Assert.Null(MySeekRequestRows.Classify(unlinked, Sent.AddDays(3)));
+        Assert.Equal(MySeekRequestState.Live, MySeekRequestRows.Classify(linked, Sent.AddDays(3))!.Value.State);
+        Assert.Equal(MySeekRequestState.Live, MySeekRequestRows.Classify(unlinked, Sent.AddDays(3))!.Value.State);
+        linked.CloseByBooking(Guid.NewGuid(), Sent.AddDays(4));
+        Assert.Equal(MySeekRequestState.SessionAppeared, MySeekRequestRows.Classify(linked, Sent.AddDays(5))!.Value.State);
     }
 
     [Fact]
