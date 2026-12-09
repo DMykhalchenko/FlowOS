@@ -76,6 +76,7 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<SettleTrustLedgerEdgesHandler>();
         services.AddScoped<MarkLedgerEdgesComposedHandler>();
         services.AddScoped<FindOccurrenceBySlotQueryHandler>();
+        services.AddScoped<GetStudentMarkOnSlotQueryHandler>();
         services.AddScoped<GetOccurrenceStatusesBySlotIdsQueryHandler>();
         services.AddScoped<GetActOccurrenceQueryHandler>();
         services.AddScoped<GetSealedStudentPresenceQueryHandler>();

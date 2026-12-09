@@ -8,9 +8,8 @@ namespace FlowOS.Tests.Component;
 
 public sealed partial class EventDetailPageTests
 {
-    // #10828 (D52-E14) — which body the class sheet draws, per viewer × class state, with no step open. «LEGACY» is the old body (`.ev-hero`). The rows expecting it are the debt of the stack:
-    // each is a state with no ratified board (audit-legacy-body-reach-2026-12-09.md names the owner question behind it). The list only shrinks: a row that stops being legacy must be edited
-    // to its new view here, and a row that starts to be legacy fails. Not reached by this guard: steps (see audit-eventdetail-steps-2026-11-18.md).
+    // #10828 (D52-E14, layer 4) — which view the class sheet draws, per viewer × class state, with no step open. The old body (`.ev-hero`) is gone: every row names a view with a ratified board, and a state
+    // that draws none («none») fails here. Not reached by this guard: steps (see audit-eventdetail-steps-2026-11-18.md).
     private string WhichBody(IRenderedComponent<Microsoft.AspNetCore.Components.CascadingValue<Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>>> cut)
     {
         cut.WaitForState(() => cut.Markup.Contains("esv") || cut.Markup.Contains("eov") || cut.Markup.Contains("efv") || cut.Markup.Contains("eqv") || cut.Markup.Contains("ev-bhead") || cut.Markup.Contains("ev-hero") || cut.Markup.Contains("ev-msg"), TimeSpan.FromSeconds(3));
@@ -32,7 +31,7 @@ public sealed partial class EventDetailPageTests
         { "booked|ahead", "booked" },
         { "booked|individual", "booked" },
         { "booked|studioless", "booked" },
-        { "booked|started", "LEGACY" },
+        { "booked|started", "closed" },
         { "queued|ahead", "queue" },
         { "queued|started", "closed" },
         { "guest|ahead", "student" },
@@ -115,5 +114,25 @@ public sealed partial class EventDetailPageTests
         Assert.Equal("closed", WhichBody(cut));
         Assert.Equal(expectsLine, cut.FindAll("[data-testid=esv-queue]").Count == 1);
         if (expectsLine) Assert.Contains("no seat came free", cut.Find("[data-testid=esv-queue]").TextContent);
+    }
+
+    [Theory]
+    [InlineData(1, "yes", true)]
+    [InlineData(2, "none", false)]
+    [InlineData(0, "none", false)]
+    public void TheBookedStudentOfAClassThatIsOver_ReadsTheirOwnMarkUnderTheDate(int mark, string value, bool green)
+    {
+        var t = Guid.NewGuid();
+        var model = new EventDetailViewModel(Guid.NewGuid(), "Вечірня Yin", StartedClass, StartedClass.AddHours(1), "My Studio", t, "Марія", Guid.NewGuid(), 8, 4, "BookingOpen", null, 30000, EventType: "Class");
+        _myMark = (FlowOS.Modules.Attendance.Application.Queries.StudentMark)mark;
+        UseClient(model, myBooking: Guid.NewGuid());
+
+        var cut = RenderAs(model.SlotId, StudentUser(Guid.NewGuid()));
+        cut.WaitForState(() => cut.FindAll("[data-testid=esv-mark]").Count == 1);
+
+        Assert.Equal("closed", WhichBody(cut));
+        var line = cut.Find("[data-testid=esv-mark]");
+        Assert.Contains(value, line.TextContent);
+        Assert.Equal(green, line.QuerySelector("b")!.ClassList.Contains("esv-mark-yes"));
     }
 }

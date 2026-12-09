@@ -1412,6 +1412,31 @@ public sealed class EventDetailClientTests
         Assert.Equal(RegisterOutcome.Booked, outcome);
     }
 
+    // D52-X76 / #10828 layer 4 — the viewer's own mark on the class, through the real client and the real handler over a stored occurrence.
+    [Fact]
+    public async Task GetMyMarkAsync_ReadsOnlyTheViewersOwnPart_AndOnlyInTheClassesOwnTenant()
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var me = new PlatformActorId(Guid.NewGuid());
+        var other = new PlatformActorId(Guid.NewGuid());
+        var host = FlowOS.Modules.Attendance.Domain.ValueObjects.TrustSubjectRef.From(new PlatformActorId(Guid.NewGuid()));
+        var occurrence = FlowOS.Modules.Attendance.Domain.Entities.ActOccurrence.Open(
+            tenantId, new FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId(slotId.Value), host, new DateTimeOffset(2026, 12, 9, 12, 0, 0, TimeSpan.Zero));
+        occurrence.RecordStudentPresent(FlowOS.Modules.Attendance.Domain.ValueObjects.TrustSubjectRef.From(me), host, FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.Booked);
+        var occurrences = Substitute.For<FlowOS.Modules.Attendance.Application.Queries.IActOccurrenceRepository>();
+        occurrences.FindBySlotAsync(Arg.Any<FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId>(), tenantId, Arg.Any<CancellationToken>()).Returns(occurrence);
+        var client = BuildClient(
+            new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId)), new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            extraServices: s => s.AddScoped(_ => new FlowOS.Modules.Attendance.Application.Queries.GetStudentMarkOnSlotQueryHandler(occurrences)));
+
+        Assert.Equal(FlowOS.Modules.Attendance.Application.Queries.StudentMark.Present, await client.GetMyMarkAsync(slotId.Value, me, CancellationToken.None));
+        Assert.Equal(FlowOS.Modules.Attendance.Application.Queries.StudentMark.NotYet, await client.GetMyMarkAsync(slotId.Value, other, CancellationToken.None));
+        // …and it asked for the class's own tenant, never another one: a stored occurrence of this slot under a different tenant is not read.
+        await occurrences.Received().FindBySlotAsync(Arg.Any<FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId>(), tenantId, Arg.Any<CancellationToken>());
+        await occurrences.DidNotReceive().FindBySlotAsync(Arg.Any<FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId>(), Arg.Is<TenantId?>(t => t != tenantId), Arg.Any<CancellationToken>());
+    }
+
     private static ScheduleSlot SeedSlot(
         TenantId tenantId, ScheduleSlotId slotId, int capacity = 10, long? priceKopecks = null,
         ScheduleEventType eventType = ScheduleEventType.Class, ClassFormat format = ClassFormat.InPerson)
