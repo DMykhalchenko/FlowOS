@@ -34,7 +34,7 @@ public sealed class EfSessionInterestRequestRepository : ISessionInterestRequest
 
     public async Task<IReadOnlyList<SessionInterestRequest>> GetOpenForPractitionerAsync(PlatformActorId practitioner, CancellationToken cancellationToken)
         => await _db.SessionInterestRequests.AsNoTracking()
-            .Where(r => r.PractitionerId == practitioner && r.Status == RequestStatus.Open)
+            .Where(r => r.PractitionerId == practitioner && r.Status == RequestStatus.Open && r.AcknowledgedAtUtc == null)
             .OrderByDescending(r => r.RequestedAtUtc) // D52-X63l: newest sent first, a request has no date
             .ThenBy(r => r.Id) // #11449
             .ToListAsync(cancellationToken)

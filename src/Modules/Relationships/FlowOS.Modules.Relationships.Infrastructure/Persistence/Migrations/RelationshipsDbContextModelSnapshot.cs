@@ -435,6 +435,10 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("AcknowledgedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("acknowledged_at");
+
                     b.Property<string>("Discipline")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")

@@ -81,6 +81,10 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
     public Guid? LinkedSessionId { get; private set; }
 
     public RequestStatus Status { get; private set; }
+
+    // D52-X63v (2), X63q (5): a dateless addressed request the teacher confirmed stays Open — it is still looked for, counts in the
+    // limit and ends by a booking or its 30 days. This only says «Підтвердити» was pressed, so the teacher's inbox stops showing it.
+    public DateTimeOffset? AcknowledgedAtUtc { get; private set; }
     public DateTimeOffset RequestedAtUtc { get; private set; }
 
     // Stored, not derived from RequestedAtUtc: «Подовжити на 30 днів» moves it (MySeekRequestSheet).
@@ -250,7 +254,17 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
     public void Acknowledge(DateTimeOffset now)
     {
         var practitioner = EnsureAddressed();
-        Resolve(RequestStatus.Acknowledged, now);
+        if (Window is null)
+        {
+            EnsureOpen();
+            if (AcknowledgedAtUtc is not null)
+                throw new InvalidOperationException("relationships.interest_request_not_open");
+
+            AcknowledgedAtUtc = now;
+        }
+        else
+            Resolve(RequestStatus.Acknowledged, now);
+
         _domainEvents.Add(new SessionInterestAcknowledged(Id, StudentId, practitioner, now));
     }
 
@@ -273,6 +287,9 @@ public sealed class SessionInterestRequest : IPlatformOwned, IHasDomainEvents
     public void Decline(DateTimeOffset now)
     {
         var practitioner = EnsureAddressed();
+        if (AcknowledgedAtUtc is not null)
+            throw new InvalidOperationException("relationships.interest_request_not_open");
+
         Resolve(RequestStatus.Declined, now);
         _domainEvents.Add(new SessionInterestDeclined(Id, StudentId, practitioner, now));
     }
