@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
@@ -17,13 +18,26 @@ internal sealed class SessionRequestActionItemHandler(CreateActionItemHandler cr
 
     protected override async Task HandleAsync(SessionInterestRequested domainEvent, CancellationToken cancellationToken)
     {
-        if (domainEvent.PractitionerId is not { } practitioner || !releases.IsEnabled(ReleaseFlags.RelationshipsSeek))
+        if (!releases.IsEnabled(ReleaseFlags.RelationshipsSeek))
+            return;
+
+        // A request to a teacher is the teacher's own; one that names a studio and no teacher belongs to the studio (#12493), shown to its people on read like any space item.
+        ActionItemRecipient recipient;
+        TenantId? tenant = null;
+        if (domainEvent.PractitionerId is { } practitioner)
+            recipient = ActionItemRecipient.From(RecipientRef.ForActor(practitioner.Value));
+        else if (domainEvent.StudioHintId is { } studio)
+        {
+            tenant = new TenantId(studio);
+            recipient = ActionItemRecipient.ForSpace(tenant.Value);
+        }
+        else
             return;
 
         await create.HandleAsync(
             new CreateActionItemCommand(
-                null,
-                ActionItemRecipient.From(RecipientRef.ForActor(practitioner.Value)),
+                tenant,
+                recipient,
                 ActionItemType.SessionRequest,
                 ActionItemSubjectKind.SessionInterestRequest,
                 domainEvent.RequestId.Value,

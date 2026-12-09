@@ -22,7 +22,7 @@ namespace FlowOS.Tests.Component;
 internal static class HostReachability
 {
     public static HostChannelReachability For(
-        PlatformActorId? actorId, bool telegramBound, bool messengerBound = false, PlatformActorId? platformTelegramActor = null)
+        PlatformActorId? actorId, bool telegramBound, bool messengerBound = false, PlatformActorId? platformTelegramActor = null, bool messengerInsideWindow = true)
     {
         var telegram = Substitute.For<ITelegramIdentityBindingRepository>();
         telegram
@@ -39,7 +39,7 @@ internal static class HostReachability
             .FindAllForActorAsync(Arg.Any<TenantId>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<MessengerIdentityBinding>>(
                 messengerBound && actorId is { } messengerActor
-                    ? [ABoundMessengerBinding(pageId, messengerActor)]
+                    ? [ABoundMessengerBinding(pageId, messengerActor, messengerInsideWindow)]
                     : []));
 
         // Reachability needs BOTH halves: an Active binding AND a page that is still connected. A test that
@@ -68,10 +68,16 @@ internal static class HostReachability
             telegram, messengerBindings, pages, platformTelegramBindings: platformTelegram, platformTelegramBot: bot);
     }
 
-    private static MessengerIdentityBinding ABoundMessengerBinding(MetaPageId pageId, PlatformActorId actorId)
-        => MessengerIdentityBinding.CreateActive(
+    // The person wrote to the Page just now, so the binding is inside Meta's 24 h window (#12495): outside it the channel is not requested.
+    private static MessengerIdentityBinding ABoundMessengerBinding(MetaPageId pageId, PlatformActorId actorId, bool insideWindow)
+    {
+        var binding = MessengerIdentityBinding.CreateActive(
             TenantId.New(), pageId, pageScopedUserId: "psid-1", MessengerSurface.Facebook,
             actorId, displayName: "Host", localeCode: "uk");
+        if (insideWindow)
+            binding.UpdateLastMessageSeen();
+        return binding;
+    }
 
     private static TelegramIdentityBinding ABoundBinding(PlatformActorId actorId)
     {

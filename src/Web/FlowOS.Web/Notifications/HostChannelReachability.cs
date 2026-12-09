@@ -49,6 +49,7 @@ public sealed class HostChannelReachability
     private readonly PlatformMessengerOptions? _platformMessengerOptions;
     private readonly IPlatformTelegramBindingRepository? _platformTelegramBindings;
     private readonly IPlatformTelegramBotSender? _platformTelegramBot;
+    private readonly TimeProvider _clock;
 
     // The platform pair is optional so a caller that has no platform Page (a test, a host that never
     // configured one) keeps the studio-only answer it always had. In production DI supplies both.
@@ -59,7 +60,8 @@ public sealed class HostChannelReachability
         IPlatformMessengerBindingRepository? platformMessengerBindings = null,
         PlatformMessengerOptions? platformMessengerOptions = null,
         IPlatformTelegramBindingRepository? platformTelegramBindings = null,
-        IPlatformTelegramBotSender? platformTelegramBot = null)
+        IPlatformTelegramBotSender? platformTelegramBot = null,
+        TimeProvider? clock = null)
     {
         _telegramBindings = telegramBindings;
         _messengerBindings = messengerBindings;
@@ -68,6 +70,7 @@ public sealed class HostChannelReachability
         _platformMessengerOptions = platformMessengerOptions;
         _platformTelegramBindings = platformTelegramBindings;
         _platformTelegramBot = platformTelegramBot;
+        _clock = clock ?? TimeProvider.System;
     }
 
     /// <summary>
@@ -131,11 +134,15 @@ public sealed class HostChannelReachability
         // The SAME order the dispatch worker uses (#7121): the person's platform binding first, the studio
         // Page only when there is none. Asking only the studio question here would request no Messenger
         // delivery for a person the worker could in fact reach.
+        //
+        // #12495 — only a binding INSIDE Meta's 24 h window counts: outside it the send is refused (measured on prod: 32 of 32 sends to one host over 12 days, error 10),
+        // and nothing but the person writing to the Page again can change that, so a row requested for it only reads «Не доставлено» on every event.
+        var now = _clock.GetUtcNow();
         if (_platformMessengerBindings is not null && _platformMessengerOptions is not null
             && (await NotificationRecipientReach
                 .DeliverablePlatformMessengerBindingsAsync(
                     actorId, _platformMessengerBindings, _platformMessengerOptions, cancellationToken)
-                .ConfigureAwait(false)).Count > 0)
+                .ConfigureAwait(false)).Any(b => b.IsWithinMessagingWindow(now)))
         {
             return true;
         }
@@ -143,6 +150,7 @@ public sealed class HostChannelReachability
         var candidates = await NotificationRecipientReach
             .ActiveMessengerBindingsAsync(tenantId, actorId, _messengerBindings, cancellationToken)
             .ConfigureAwait(false);
+        candidates = [.. candidates.Where(b => b.IsWithinMessagingWindow(now))];
 
         if (candidates.Count == 0)
             return false;
