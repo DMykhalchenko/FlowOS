@@ -489,6 +489,23 @@ public sealed class StartSubscriptionPurchaseHandlerTests
         Assert.Equal("plat:conversion:pending", existing.PendingChargeOrderId);
     }
 
+    // #12388 — once the operator lifts the suspension, a purchase opens a checkout again.
+    [Fact]
+    public async Task APurchaseAfterTheOperatorLiftedTheSuspension_OpensACheckout()
+    {
+        var past = new DateTimeOffset(2020, 1, 1, 9, 0, 0, TimeSpan.Zero);
+        var existing = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, past, TimeSpan.FromDays(14));
+        existing.SuspendByOperator(past.AddDays(1));
+        existing.LiftOperatorSuspension(past.AddDays(20));
+        var subs = new FakeSubscriptionRepository(existing);
+        var provider = new RecordingProvider();
+
+        await Handler(subs, provider)
+            .HandleAsync(new StartSubscriptionPurchaseCommand(Subject, BillingPeriod.Month, null, Shown, Buyer), past.AddDays(20), CancellationToken.None);
+
+        Assert.NotNull(provider.CapturedContext);
+    }
+
     // #12386 — a payment would not lift the operator's suspension, so no checkout is opened; a cancellation after it changes nothing.
     [Theory]
     [InlineData(false)]

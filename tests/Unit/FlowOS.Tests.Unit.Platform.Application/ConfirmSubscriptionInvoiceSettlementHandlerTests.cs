@@ -144,6 +144,25 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandlerTests
         Assert.Equal(0, subs.SaveCount);
     }
 
+    // #12388 — once the operator lifts the suspension, the same confirmation goes through.
+    [Fact]
+    public async Task ConfirmingAnInvoice_AfterTheOperatorLiftedTheSuspension_Settles()
+    {
+        var subscription = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-1), TimeSpan.FromDays(14));
+        var invoiceId = subscription.IssueInvoice("INV-1", 150000, Now.AddDays(-1));
+        subscription.SuspendByOperator(Now);
+        subscription.LiftOperatorSuspension(Now.AddDays(1));
+        var subs = new FakeSubscriptionRepository(subscription);
+        var handler = new ConfirmSubscriptionInvoiceSettlementHandler(subs, new OperatorAuditTrail(new RecordingOperatorAuditRepository()));
+
+        await handler.HandleAsync(
+            new ConfirmSubscriptionInvoiceSettlementCommand(Subject, invoiceId, "owner@flowos.in.ua", TestOperator.Context, "paid per bank statement"), Now.AddDays(1), CancellationToken.None);
+
+        Assert.Equal(SubscriptionInvoiceStatus.Confirmed, Assert.Single(subscription.Invoices).Status);
+        Assert.Equal(SubscriptionStatus.Active, subscription.Status);
+        Assert.Equal(1, subs.SaveCount);
+    }
+
     // #12386 — an invoice settled after the operator's suspension: the invoice stays open and nothing is granted.
     [Fact]
     public async Task ConfirmingAnInvoice_AfterAnOperatorSuspension_ThrowsAndLeavesTheInvoiceOpen()
