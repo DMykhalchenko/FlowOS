@@ -81,7 +81,8 @@ internal sealed class MySeekRequestsClient : IMySeekRequestsClient
                 request.PractitionerId is { } t ? MySeekRequestRows.ShortName(teachers.GetValueOrDefault(t)) : null,
                 where!.Value.State,
                 request.ExpiresAtUtc,
-                where.Value.EndedAtUtc));
+                where.Value.EndedAtUtc,
+                request.AcknowledgedAtUtc is not null));
         }
 
         return rows;

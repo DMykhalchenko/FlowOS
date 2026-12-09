@@ -85,6 +85,24 @@ public sealed class MySeekRequestsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".msr-head"));
     }
 
+    // MySeekRequestsAnswered (D52-X63v (2)): the request stays in «Діють» and a confirmed one carries the teacher's line.
+    [Fact]
+    public void AConfirmedLiveRow_CarriesTheTeachersLine_AnOtherRowDoesNot()
+    {
+        _client.Rows = [Row(MySeekRequestState.Live, teacher: "Марія Б.") with { TeacherConfirmed = true }, Row(MySeekRequestState.Live)];
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll("button.msr-row");
+            Assert.Equal(2, rows.Count);
+            Assert.Single(rows[0].QuerySelectorAll(".msr-sub--ok"));
+            Assert.Empty(rows[1].QuerySelectorAll(".msr-sub--ok"));
+            Assert.Equal("Active2", cut.Find(".msr-head").TextContent);
+        });
+    }
+
     [Fact]
     public void ARow_OpensItsSheetAsAUrlPlace()
     {

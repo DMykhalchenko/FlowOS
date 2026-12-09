@@ -67,6 +67,7 @@ internal sealed class SessionInterestRequestConfiguration : IEntityTypeConfigura
 
         b.Property(e => e.RequestedAtUtc).HasColumnName("requested_at");
         b.Property(e => e.ResolvedAtUtc).HasColumnName("resolved_at");
+        b.Property(e => e.AcknowledgedAtUtc).HasColumnName("acknowledged_at");
 
         // #6234 — xmin-backed optimistic concurrency (same contract as Payment, #5064). The expiry sweep and a
         // practitioner's Acknowledge can load the SAME Open row in separate scopes and both commit; the

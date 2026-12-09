@@ -54,6 +54,31 @@ public sealed class SessionInterestRequestPersistenceTests : IClassFixture<Outbo
     }
 
     // D52-X29 (#11658) — the optional discipline round-trips, and a row written before it existed reads as none.
+    // D52-X63v (2): a confirmed dateless request stays Open, keeps its stamp, leaves the teacher's inbox and stays in the student's list.
+    [Fact]
+    public async Task ADatelessRequestTheTeacherConfirmed_StaysOpen_LeavesTheInbox_AndStaysInTheStudentsList()
+    {
+        var student = PlatformActorId.New();
+        var teacher = PlatformActorId.New();
+        var stamp = new DateTimeOffset(2026, 12, 9, 10, 0, 0, TimeSpan.Zero);
+        var request = SessionInterestRequest.Seek(student, teacher, new SeekWhen(SeekDays.Monday, PartsOfDay.Evening, null), SessionInterestRequest.DefaultFormat, null, null, stamp);
+        request.Acknowledge(stamp.AddHours(1));
+        await using (var write = Relationships())
+        {
+            write.SessionInterestRequests.Add(request);
+            await write.SaveChangesAsync();
+        }
+
+        await using var read = Relationships();
+        var repository = new EfSessionInterestRequestRepository(read);
+        var stored = await read.SessionInterestRequests.AsNoTracking().SingleAsync(r => r.Id == request.Id);
+
+        Assert.Equal(RequestStatus.Open, stored.Status);
+        Assert.Equal(stamp.AddHours(1), stored.AcknowledgedAtUtc);
+        Assert.Empty(await repository.GetOpenForPractitionerAsync(teacher, CancellationToken.None));
+        Assert.Contains(await repository.GetSeekOfStudentAsync(student, CancellationToken.None), r => r.Id == request.Id);
+    }
+
     [Fact]
     public async Task Discipline_RoundTrips_AndARowWithoutOneReadsAsNone()
     {

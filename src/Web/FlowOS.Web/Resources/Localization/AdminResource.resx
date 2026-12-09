@@ -11582,6 +11582,9 @@
   <data name="MySeek.Appeared" xml:space="preserve">
     <value>a class appeared</value>
   </data>
+  <data name="MySeek.Confirmed" xml:space="preserve">
+    <value>The teacher will create such a class</value>
+  </data>
   <data name="MySeek.Faded" xml:space="preserve">
     <value>faded</value>
   </data>

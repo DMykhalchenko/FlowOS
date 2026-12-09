@@ -32,6 +32,35 @@ public sealed class SessionInterestRequestTests
         Assert.Throws<InvalidOperationException>(() => request.CloseByBooking(Guid.NewGuid(), Now.AddDays(2)));
     }
 
+    // D52-X63q (5), X63v (2): the teacher's «Підтвердити» on a request with no date creates nothing — it stays open and counted.
+    [Fact]
+    public void Acknowledge_OnADatelessRequest_KeepsItOpen_AndIsAnswerableOnce()
+    {
+        var teacher = AnActor();
+        var request = SessionInterestRequest.Seek(AnActor(), teacher, new SeekWhen(SeekDays.Monday, PartsOfDay.Evening, null), SessionInterestRequest.DefaultFormat, null, null, Now);
+
+        request.Acknowledge(Now.AddDays(1));
+
+        Assert.Equal(RequestStatus.Open, request.Status);
+        Assert.Equal(Now.AddDays(1), request.AcknowledgedAtUtc);
+        Assert.Single(request.DomainEvents.OfType<SessionInterestAcknowledged>());
+        Assert.Throws<InvalidOperationException>(() => request.Acknowledge(Now.AddDays(2)));
+        Assert.Throws<InvalidOperationException>(() => request.Decline(Now.AddDays(2)));
+        request.CloseByBooking(Guid.NewGuid(), Now.AddDays(3));
+        Assert.Equal(RequestStatus.ClassBooked, request.Status);
+    }
+
+    [Fact]
+    public void Acknowledge_OnADatedRequest_StillResolvesIt()
+    {
+        var request = AnOpenRequest();
+
+        request.Acknowledge(Now);
+
+        Assert.Equal(RequestStatus.Acknowledged, request.Status);
+        Assert.Null(request.AcknowledgedAtUtc);
+    }
+
     [Fact]
     public void CloseByBooking_RefusesADatedRequest() =>
         Assert.Throws<InvalidOperationException>(() => AnOpenRequest().CloseByBooking(Guid.NewGuid(), Now));

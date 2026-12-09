@@ -175,6 +175,10 @@
         <span class="msr-main">
             <span class="msr-what">@Title(row)</span>
             <span class="msr-sub">@RowSub(row)</span>
+            @if (row.TeacherConfirmed && row.IsLive)
+            {
+                <span class="msr-sub msr-sub--ok">@Localizer["MySeek.Confirmed"]</span>
+            }
         </span>
         <span class="msr-side">
             <span class="msr-side-top">@SideTop(row)</span>

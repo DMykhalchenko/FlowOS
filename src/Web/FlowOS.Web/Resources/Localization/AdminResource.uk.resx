@@ -11582,6 +11582,9 @@
   <data name="MySeek.Appeared" xml:space="preserve">
     <value>зʼявилось заняття</value>
   </data>
+  <data name="MySeek.Confirmed" xml:space="preserve">
+    <value>Викладач створить таке заняття</value>
+  </data>
   <data name="MySeek.Faded" xml:space="preserve">
     <value>згасло</value>
   </data>
