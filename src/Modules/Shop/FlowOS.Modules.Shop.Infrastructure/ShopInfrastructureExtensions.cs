@@ -31,6 +31,7 @@ public static class ShopInfrastructureExtensions
         services.AddScoped<MoveShopOrdersOnClientsMergedHandler>();
         services.AddScoped<UpdateProductHandler>();
         services.AddScoped<DiscontinueProductHandler>();
+        services.AddScoped<SetProductAvailabilityHandler>();
         services.AddScoped<SetProductImageHandler>();
         services.AddScoped<ClearProductImageHandler>();
         services.AddScoped<PlaceOrderHandler>();

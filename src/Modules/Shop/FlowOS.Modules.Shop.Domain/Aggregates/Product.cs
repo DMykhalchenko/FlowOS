@@ -97,10 +97,12 @@ public sealed class Product : ITenantOwned, IHasDomainEvents
         StockCount += qty;
     }
 
-    public void Discontinue()
-    {
-        IsAvailable = false;
-    }
+    // #7602 (DEC-329 S6) — «Немає в наявності» / «Є в наявності»: the same flag the «Статус» toggle sets, reversible and idempotent, without rewriting the rest of the product.
+    public void MarkUnavailable() => IsAvailable = false;
+
+    public void MarkAvailable() => IsAvailable = true;
+
+    public void Discontinue() => MarkUnavailable();
 
     public void SetImage(MediaRef image)
     {

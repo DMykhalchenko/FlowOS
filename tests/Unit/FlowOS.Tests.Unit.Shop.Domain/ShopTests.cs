@@ -221,6 +221,65 @@ public sealed class ShopTests
         Assert.Equal("shop.product_not_found", ex.Message);
     }
 
+    // ── SetProductAvailabilityHandler (#7602, DEC-329 S6) ──────────────────
+
+    [Fact]
+    public async Task SetProductAvailability_IsReversible_AndLeavesTheRestOfTheProductAlone()
+    {
+        var repo = new FakeProductRepository();
+        var product = Product.Create(Tenant, "Mat", "Equipment", 50000, 10);
+        await repo.AddAsync(product, CancellationToken.None);
+        var handler = new SetProductAvailabilityHandler(repo);
+
+        var off = await handler.HandleAsync(new SetProductAvailabilityCommand(Tenant, product.Id, false), CancellationToken.None);
+        Assert.False(off.IsAvailable);
+        var on = await handler.HandleAsync(new SetProductAvailabilityCommand(Tenant, product.Id, true), CancellationToken.None);
+
+        Assert.True(on.IsAvailable);
+        Assert.Equal("Mat", on.Name);
+        Assert.Equal(50000, on.PriceKopecks);
+        Assert.Equal(10, on.StockCount);
+    }
+
+    [Fact]
+    public async Task SetProductAvailability_IsIdempotent()
+    {
+        var repo = new FakeProductRepository();
+        var product = Product.Create(Tenant, "Mat", "Equipment", 50000, 10);
+        await repo.AddAsync(product, CancellationToken.None);
+        var handler = new SetProductAvailabilityHandler(repo);
+
+        await handler.HandleAsync(new SetProductAvailabilityCommand(Tenant, product.Id, true), CancellationToken.None);
+        var off1 = await handler.HandleAsync(new SetProductAvailabilityCommand(Tenant, product.Id, false), CancellationToken.None);
+        var off2 = await handler.HandleAsync(new SetProductAvailabilityCommand(Tenant, product.Id, false), CancellationToken.None);
+
+        Assert.False(off1.IsAvailable);
+        Assert.False(off2.IsAvailable);
+    }
+
+    [Fact]
+    public async Task SetProductAvailability_AnUnavailableProduct_CannotBeReserved_UntilItIsOnSaleAgain()
+    {
+        var product = Product.Create(Tenant, "Mat", "Equipment", 50000, 10);
+        product.MarkUnavailable();
+        var ex = Assert.Throws<InvalidOperationException>(() => product.ReserveStock(1));
+        Assert.Equal("shop.product_unavailable", ex.Message);
+
+        product.MarkAvailable();
+        product.ReserveStock(1);
+
+        Assert.Equal(9, product.StockCount);
+    }
+
+    [Fact]
+    public async Task SetProductAvailability_NotFound_Throws()
+    {
+        var repo = new FakeProductRepository();
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new SetProductAvailabilityHandler(repo).HandleAsync(new SetProductAvailabilityCommand(Tenant, ProductId.New(), true), CancellationToken.None));
+        Assert.Equal("shop.product_not_found", ex.Message);
+    }
+
     // ── GetProductForEditHandler (#1414) ───────────────────────────────────
 
     [Fact]

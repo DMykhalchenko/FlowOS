@@ -142,4 +142,23 @@ public sealed class ShopProductQuotaTests
         await update.HandleAsync(new UpdateProductCommand(Tenant, off.Id, "Off", "Cat", 1000, 5, true), CancellationToken.None);
         Assert.True(off.IsAvailable);
     }
+
+    // #7602 — «Є в наявності» of a discontinued product takes a place on the shelf again, as an edit does.
+    [Fact]
+    public async Task PuttingAProductBackOnSale_PastTheLimit_IsRefused_ButTurningOneOffNever()
+    {
+        var shelf = Shelf(3, discontinued: 1);
+        var handler = new SetProductAvailabilityHandler(shelf, Quota(shelf));
+        var off = shelf.Store.First(p => !p.IsAvailable);
+        var on = shelf.Store.First(p => p.IsAvailable);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new SetProductAvailabilityCommand(Tenant, off.Id, true), CancellationToken.None));
+        Assert.Equal(DomainErrorCodes.Platform.QuotaExceededShopProducts, ex.Message);
+        Assert.False(off.IsAvailable);
+
+        await handler.HandleAsync(new SetProductAvailabilityCommand(Tenant, on.Id, false), CancellationToken.None);
+        await handler.HandleAsync(new SetProductAvailabilityCommand(Tenant, off.Id, true), CancellationToken.None);
+        Assert.True(off.IsAvailable);
+    }
 }
