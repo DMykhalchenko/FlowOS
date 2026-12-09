@@ -528,6 +528,25 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         });
     }
 
+    // #12451 — what the refund made owed again is in the list at once, not after the view is reopened.
+    [Fact]
+    public async Task AfterARefund_TheRowItMadeIsListedAtOnce()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var owed = Item("Абонемент 8 занять", 35000, "RefundOwed", ListRowDay);
+        var stored = new List<IEventFeedItem> { owed };
+        var client = new FakePaymentClient { NextStatus = owed.Payment with { ReturnedKopecks = 30000 } };
+        var cut = RenderFeed(new PaymentsOnlyFeedStore(stored), client);
+        Assert.Single(cut.FindAll(".fsr-key")).Click();
+        var sheet = cut.WaitForComponent<RefundSheet>();
+        stored.Add(Debt("Хатха-йога", 30000));
+
+        await cut.InvokeAsync(() => sheet.Instance.OnSettled.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains("Хатха-йога", cut.Markup));
+        Assert.Single(cut.FindAll(".fsr-key"));
+    }
+
     [Fact]
     public async Task WhenTheRowCannotBeReadAgain_ItStaysOwed()
     {
