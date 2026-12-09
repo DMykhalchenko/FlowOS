@@ -106,6 +106,7 @@ public static class PaymentsInfrastructureExtensions
             new RefundProviderRegistry(sp.GetServices<IRefundProvider>()));
         services.AddScoped<SettleRefundHandler>();
         services.AddScoped<RefundByChosenWayHandler>();
+        services.AddScoped<GetRefundAvailabilityHandler>();
         services.AddScoped<SetCashAcceptedHandler>();
         services.AddScoped<SetPractitionerPaymentPolicyHandler>();
         services.AddScoped<GetPractitionerPaymentPolicyQueryHandler>();
