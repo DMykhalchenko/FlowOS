@@ -6336,4 +6336,10 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Notifications.Type.DemandNearby" xml:space="preserve">
     <value>Demand nearby</value>
   </data>
+  <data name="Swipe.ShopUnavailable" xml:space="preserve">
+    <value>Out of stock</value>
+  </data>
+  <data name="Swipe.ShopAvailable" xml:space="preserve">
+    <value>In stock</value>
+  </data>
 </root>
