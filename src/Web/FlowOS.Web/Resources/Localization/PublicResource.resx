@@ -10456,6 +10456,15 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="EventStudent.MarkNo" xml:space="preserve">
     <value>none</value>
   </data>
+  <data name="EventStudent.SectionBring" xml:space="preserve">
+    <value>What to bring</value>
+  </data>
+  <data name="EventStudent.SectionOthers" xml:space="preserve">
+    <value>Who else</value>
+  </data>
+  <data name="EventStudent.Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
   <data name="EventStudent.QueueMissed" xml:space="preserve">
     <value>You were in the queue — no seat came free</value>
   </data>
