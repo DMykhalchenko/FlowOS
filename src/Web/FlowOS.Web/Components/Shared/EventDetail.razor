@@ -233,7 +233,7 @@
                           SpaceName="@_model.StudioName"
                           ReadOnly="@ClosedViewShown" StateEyebrow="@ClosedStateEyebrow" StateIsCancelled="@(_model.Status == "Cancelled")" QueueLine="@ClosedQueueLine"
                           Individual="@(_model.IsIndividual && !ClosedViewShown)" SeatTaken="@(_model.IsIndividual && _model.IsFull)"
-                          OnPropose="@(StudentCanPropose ? OpenProposeTime : default)"
+                          CanPropose="@StudentCanPropose" OnPropose="@OpenProposeTime"
                           HallName="@_model.HallName"
                           Description="@_model.Description"
                           Capacity="@_model.Capacity" Booked="@(_model.IsHybrid ? _model.HallBooked : _model.Booked)"
