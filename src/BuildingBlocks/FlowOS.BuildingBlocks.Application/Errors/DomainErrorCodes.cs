@@ -979,6 +979,7 @@ public static class DomainErrorCodes
         public const string ChargeAlreadyInFlight = "platform.subscription.charge_already_in_flight";
         public const string ConcurrentUpdate = "platform.subscription.concurrent_update";
         public const string SuspendedByOperator = "platform.subscription.suspended_by_operator";
+        public const string NotSuspendedByOperator = "platform.subscription.not_suspended_by_operator";
 
         // Caller-bug guard, not user-facing: RequestSubscriptionCancellationHandler is only ever reached
         // from a surface that already loaded a subscription, so "no row" here means a stale UI call, not a

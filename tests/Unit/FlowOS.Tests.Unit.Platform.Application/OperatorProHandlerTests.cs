@@ -101,6 +101,37 @@ public sealed class OperatorProHandlerTests
     }
 
     [Fact]
+    public async Task LiftSuspension_ReturnsTheRowWithoutAComp_AndStagesOneAuditEntry()
+    {
+        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now, TimeSpan.FromDays(14));
+        var (handler, _, audit) = Make(sub);
+        await handler.SuspendAsync(new SuspendProByOperatorCommand(Subject, "Support case closed, comp ended", TestOperator.Context), Now, CancellationToken.None);
+
+        await handler.LiftSuspensionAsync(new LiftProSuspensionByOperatorCommand(Subject, "Suspended by mistake", TestOperator.Context), Now.AddDays(1), CancellationToken.None);
+
+        Assert.Equal(SubscriptionStatus.Trialing, sub.Status);
+        Assert.Null(sub.Discount);
+        Assert.Equal(OperatorAuditActions.SubscriptionsProLift, audit.Entries.Last().Action);
+        Assert.Equal(2, audit.Entries.Count);
+    }
+
+    [Fact]
+    public async Task LiftSuspension_NeedsAReason_AndASuspendedRow()
+    {
+        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now, TimeSpan.FromDays(14));
+        var (handler, _, audit) = Make(sub);
+
+        var noReason = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.LiftSuspensionAsync(new LiftProSuspensionByOperatorCommand(Subject, " ", TestOperator.Context), Now, CancellationToken.None));
+        var notSuspended = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.LiftSuspensionAsync(new LiftProSuspensionByOperatorCommand(Subject, "Suspended by mistake", TestOperator.Context), Now, CancellationToken.None));
+
+        Assert.Equal("platform.subscription.reason_required", noReason.Message);
+        Assert.Equal("platform.subscription.not_suspended_by_operator", notSuspended.Message);
+        Assert.Empty(audit.Entries);
+    }
+
+    [Fact]
     public async Task Suspend_ThenGrantAgain_RestoresPro()
     {
         var (handler, repo, _) = Make(null);
