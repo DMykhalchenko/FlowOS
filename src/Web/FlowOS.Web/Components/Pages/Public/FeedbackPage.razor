@@ -5,6 +5,8 @@
 @using FlowOS.Web.Localization
 @inject NavigationManager Navigation
 @inject IStringLocalizer<PublicResource> L
+@inject IStringLocalizer<SharedResource> M
+@using System.Globalization
 
 @* Public feedback form (#4153) — docs/ui/pages/feedback/{spec.md,mockup.html}. Static SSR: a plain HTML
    form POSTs to /public/feedback (FeedbackEndpoints), which redirects back (PRG) with ?done=1 on success
@@ -23,8 +25,32 @@
             <div class="fb-done-mark" aria-hidden="true">
                 <FlowIcon Name="check" Size="24" />
             </div>
-            <h1 class="fb-done-title">@L["Feedback.DoneTitle"]</h1>
-            <p class="fb-done-body">@L["Feedback.DoneBody"]</p>
+            <h1 class="fb-done-title">@M["MeFeedback.DoneTitle"]</h1>
+            <p class="fb-done-body">@DoneBody</p>
+            @* Board FeedbackSent (D38-F2): where the answer comes, the number to quote, the error number added for the sender, what was handed over. *@
+            <div class="fb-facts">
+                @if (Number is { } number)
+                {
+                    <div class="fb-fact">
+                        <span class="fb-fact-mark"><FlowIcon Name="check" Size="18" Decorative="true" /></span>
+                        <span><span class="fb-fact-k">@M["MeFeedback.FactNumber"]</span><span class="fb-fact-v">F-@number · @M["MeFeedback.FactNumberHint"]</span></span>
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(ShortTrace))
+                {
+                    <div class="fb-fact">
+                        <span class="fb-fact-mark"><FlowIcon Name="check" Size="18" Decorative="true" /></span>
+                        <span><span class="fb-fact-k">@M["MeFeedback.FactTrace"]</span><span class="fb-fact-v">@ShortTrace · @M["MeFeedback.FactTraceHint"]</span></span>
+                    </div>
+                }
+                @if (Handed)
+                {
+                    <div class="fb-fact">
+                        <span class="fb-fact-mark"><FlowIcon Name="check" Size="18" Decorative="true" /></span>
+                        <span><span class="fb-fact-k">@M["MeFeedback.FactSpace"]</span><span class="fb-fact-v">@M["MeFeedback.FactSpaceHint"]</span></span>
+                    </div>
+                }
+            </div>
             <a class="fb-done-back" href="@PublicLanguage.HrefIn("/", Navigation)">@L["Feedback.BackHome"]</a>
         </div>
     }
@@ -37,6 +63,44 @@
         </div>
 
         <form id="fb-form" method="post" action="/public/feedback" class="fb-form" data-feedback-form>
+            <input type="hidden" name="screen" value="@Screen" />
+            <input type="hidden" name="space" value="@Space" />
+            <input type="hidden" name="spaceName" value="@SpaceName" />
+
+            @* Board FeedbackForm (D38-F1): the type first, the text, the context that is added by itself, where to answer, the hand-over. *@
+            <div class="fb-chips" role="radiogroup" aria-label="@M["MeFeedback.KindLabel"]">
+                @foreach (var (value, key) in Kinds)
+                {
+                    <label class="fb-chip">
+                        <input type="radio" name="kind" value="@value" checked="@(value == SelectedKind)" />
+                        <span>@M[key]</span>
+                    </label>
+                }
+            </div>
+
+            <div class="fb-field @(Failed("message") ? "err" : null)">
+                <label for="fb-message">@L["Feedback.MessageLabel"]</label>
+                <textarea id="fb-message" name="Message" required maxlength="4000" rows="4"
+                          placeholder="@L["Feedback.MessagePlaceholder"]"
+                          aria-describedby="@(Failed("message") ? "fb-message-err" : null)">@Message</textarea>
+                @if (Failed("message"))
+                {
+                    <p id="fb-message-err" class="fb-err">@L["Feedback.ErrorMessage"]</p>
+                }
+            </div>
+
+            @if (ContextLine is { } context)
+            {
+                <p class="fb-context">@context</p>
+            }
+
+            @* D38-K-F1: «Не треба» and Telegram belong to a signed-in person (a signed-in visitor is sent to /me/feedback); an anonymous visitor's answer goes by the e-mail they give, which is required (#5604). *@
+            <div class="fb-chips" role="radiogroup" aria-label="@M["MeFeedback.ReplyAria"]">
+                <label class="fb-chip fb-chip--off"><input type="radio" name="replyChannelOff" value="Telegram" disabled /><span>@M["MeFeedback.ReplyTelegram"]</span></label>
+                <label class="fb-chip"><input type="radio" name="replyChannel" value="Email" checked /><span>@M["MeFeedback.ReplyEmail"]</span></label>
+                <label class="fb-chip fb-chip--off"><input type="radio" name="replyChannelOff" value="None" disabled /><span>@M["MeFeedback.ReplyNone"]</span></label>
+            </div>
+
             <div class="fb-field @(Failed("name") ? "err" : null)">
                 <label for="fb-name">@L["Feedback.NameLabel"]</label>
                 <input id="fb-name" name="Name" value="@Name" maxlength="200"
@@ -60,16 +124,19 @@
             </div>
             <p id="fb-email-hint" class="fb-hint">@L["Feedback.EmailHint"]</p>
 
-            <div class="fb-field @(Failed("message") ? "err" : null)">
-                <label for="fb-message">@L["Feedback.MessageLabel"]</label>
-                <textarea id="fb-message" name="Message" required maxlength="4000" rows="4"
-                          placeholder="@L["Feedback.MessagePlaceholder"]"
-                          aria-describedby="@(Failed("message") ? "fb-message-err" : null)">@Message</textarea>
-                @if (Failed("message"))
-                {
-                    <p id="fb-message-err" class="fb-err">@L["Feedback.ErrorMessage"]</p>
-                }
-            </div>
+            @* D38-K-F2: the tick exists only when the context came as a parameter (a space); without one there is none. The space gets the text and the error number, never the contact. *@
+            @if (!string.IsNullOrEmpty(Space))
+            {
+                <label class="fb-handover">
+                    <input type="checkbox" class="flow-well flow-well--checkbox" name="handOver" value="true" checked="@(HandOverFlag is not null)" />
+                    <span>
+                        <span class="fb-handover-k">@(string.IsNullOrWhiteSpace(SpaceName) ? M["MeFeedback.HandOverPlain"] : string.Format(CultureInfo.CurrentCulture, M["MeFeedback.HandOverNamed"].Value, SpaceName))</span>
+                        <span class="fb-handover-v">@M["MeFeedback.HandOverHint"]</span>
+                    </span>
+                </label>
+            }
+
+            <p class="fb-note">@M["MeFeedback.Note"]</p>
 
             <div class="fb-dock">
                 <button id="fb-submit" type="submit" data-submit-label="@L["Feedback.Submit"]" data-loading-label="@L["Feedback.Submitting"]">
@@ -89,6 +156,56 @@
     [SupplyParameterFromQuery(Name = "name")] private string? Name { get; set; }
     [SupplyParameterFromQuery(Name = "email")] private string? Email { get; set; }
     [SupplyParameterFromQuery(Name = "message")] private string? Message { get; set; }
+
+    [SupplyParameterFromQuery(Name = "kind")] private string? KindFlag { get; set; }
+    [SupplyParameterFromQuery(Name = "screen")] private string? Screen { get; set; }
+    [SupplyParameterFromQuery(Name = "space")] private string? Space { get; set; }
+    [SupplyParameterFromQuery(Name = "spaceName")] private string? SpaceName { get; set; }
+    [SupplyParameterFromQuery(Name = "handOver")] private string? HandOverFlag { get; set; }
+    [SupplyParameterFromQuery(Name = "n")] private int? Number { get; set; }
+    [SupplyParameterFromQuery(Name = "trace")] private string? Trace { get; set; }
+    [SupplyParameterFromQuery(Name = "handed")] private string? HandedFlag { get; set; }
+
+    // The request is there while the page is rendered on the server; a signed-in person has their own form with the same boards (/me/feedback).
+    [CascadingParameter] private HttpContext? Http { get; set; }
+
+    private static readonly (string Value, string Key)[] Kinds =
+    [
+        ("Bug", "MeFeedback.KindBug"), ("Complaint", "MeFeedback.KindComplaint"), ("Idea", "MeFeedback.KindIdea"),
+    ];
+
+    private string SelectedKind => Kinds.Any(k => k.Value == KindFlag) ? KindFlag! : "Bug";
+
+    private string? ContextLine
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(Screen))
+                parts.Add(string.Format(CultureInfo.CurrentCulture, M["MeFeedback.ContextScreen"].Value, Screen));
+            if (!string.IsNullOrEmpty(Space))
+                parts.Add(string.IsNullOrWhiteSpace(SpaceName)
+                    ? M["MeFeedback.ContextSpacePlain"].Value
+                    : string.Format(CultureInfo.CurrentCulture, M["MeFeedback.ContextSpace"].Value, SpaceName));
+
+            return parts.Count == 0 ? null : string.Join(" · ", parts) + " — " + M["MeFeedback.ContextAuto"].Value;
+        }
+    }
+
+    private bool Handed => HandedFlag == "1";
+
+    // «7f3a-91c2»: the first eight characters of the trace id, as the board draws it.
+    private string? ShortTrace => Trace is { Length: >= 8 } t ? $"{t[..4]}-{t[4..8]}" : null;
+
+    private string DoneBody => Handed && !string.IsNullOrWhiteSpace(SpaceName)
+        ? $"{M["MeFeedback.DoneBodyEmail"]} {string.Format(CultureInfo.CurrentCulture, M["MeFeedback.DoneSpaceSentence"].Value, SpaceName)}"
+        : M["MeFeedback.DoneBodyEmail"].Value;
+
+    protected override void OnInitialized()
+    {
+        if (Http?.User.Identity?.IsAuthenticated == true)
+            Navigation.NavigateTo("/me/feedback" + new Uri(Navigation.Uri).Query);
+    }
 
     private bool Done => DoneFlag == "1";
 
