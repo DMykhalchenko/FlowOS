@@ -13,9 +13,19 @@
         @* D52-X76 (boards EventStudentCancelled, EventStudentPast, EventStudentOngoing): a class that is cancelled, has begun or is over has no «Записатися» — the eyebrow says which, in place of the space. *@
         <div class="@(StateIsCancelled ? "esv-eyebrow esv-eyebrow--cancelled" : "esv-eyebrow")" data-testid="esv-state">@StateEyebrow</div>
     }
+    else if (Individual)
+    {
+        @* D52-X76 (boards EventStudentIndividual, EventStudentIndividualTaken): a class of one seat says so over the title. *@
+        <div class="esv-eyebrow" data-testid="esv-chip">@Localizer["EventStudent.IndividualEyebrow"]</div>
+    }
     else if (!string.IsNullOrWhiteSpace(SpaceName))
     {
         <div class="esv-eyebrow" data-testid="esv-chip">@SpaceName</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(TeacherName))
+    {
+        @* D52-X76 (board EventStudentSolo): a teacher's class with no studio has no space to name, the teacher stands over the title and the «Веде» row is not repeated. *@
+        <div class="esv-eyebrow" data-testid="esv-chip">@TeacherName</div>
     }
     <h2 class="esv-title" data-testid="esv-title">@Title</h2>
     <p class="esv-when" data-testid="esv-when">@WhenLine</p>
@@ -29,7 +39,7 @@
     }
 
     @* A hybrid class asks how the student attends (D17-O7); nothing is drawn for any other class. *@
-    @if (!ReadOnly)
+    @if (!ReadOnly && !OnlyPropose)
     {
         @AttendanceChoice
     }
@@ -48,12 +58,12 @@
         </div>
     }
 
-    @if (!string.IsNullOrWhiteSpace(WhereTitle))
+    @if (!string.IsNullOrWhiteSpace(WhereName))
     {
         <h3 class="esv-head">@Localizer["EventStudent.SectionWhere"]</h3>
         <div class="esv-row" data-testid="esv-space">
             <span class="esv-row-tx">
-                <span class="esv-row-name">@WhereTitle</span>
+                <span class="esv-row-name">@WhereName</span>
                 @if (!string.IsNullOrWhiteSpace(WhereSub))
                 {
                     <span class="esv-row-sub" data-testid="esv-where-sub">@WhereSub</span>
@@ -66,7 +76,7 @@
         </div>
     }
 
-    @if (!string.IsNullOrWhiteSpace(TeacherName))
+    @if (!string.IsNullOrWhiteSpace(TeacherName) && !SoloOwnerLine)
     {
         var teacherHref = TeacherProfileSlug is { Length: > 0 } slug ? $"/p/{slug}" : null;
         <h3 class="esv-head">@Localizer["EventStudent.SectionLeads"]</h3>
@@ -89,7 +99,7 @@
         </a>
     }
 
-    @if (!ReadOnly && PriceKopecks is { } price)
+    @if (!ReadOnly && !OnlyPropose && PriceKopecks is { } price)
     {
         <h3 class="esv-head">@Localizer["EventStudent.SectionPrice"]</h3>
         <div class="esv-row" data-testid="esv-price">
@@ -103,7 +113,26 @@
         </div>
     }
 
-    @if (!ReadOnly && Capacity > 0)
+    @if (OnlyPropose)
+    {
+        @* Board EventStudentIndividualTaken: no price, no «Записатися»; the seat is taken and the one thing to do is to propose another time to the teacher. *@
+        <h3 class="esv-head">@Localizer["EventStudent.SectionSeat"]</h3>
+        <div class="esv-row" data-testid="esv-seat-taken">
+            <span class="esv-row-tx">
+                <span class="esv-row-name">@Localizer["EventStudent.SeatTakenName"]</span>
+                <span class="esv-row-sub">@Localizer["EventStudent.SeatTakenSub"]</span>
+            </span>
+        </div>
+        @if (CanPropose)
+        {
+            <button type="button" class="esv-series-link esv-propose" name="propose-time" data-testid="esv-propose" @onclick="OnPropose">
+                <span>@Localizer["EventStudent.ProposeTime"]</span>
+                <FlowIcon Name="chevron-right" Size="14" />
+            </button>
+        }
+    }
+
+    @if (!ReadOnly && !Individual && Capacity > 0)
     {
         <h3 class="esv-head">@Localizer["EventStudent.SectionSeats"]</h3>
         <div class="esv-row" data-testid="esv-seats">
@@ -115,12 +144,12 @@
     }
 
     @* The choice a booking asks for (when to pay): «Записатися» in the dock acts on it, so it is on screen; nothing is drawn when there is no choice to make. *@
-    @if (!ReadOnly)
+    @if (!ReadOnly && !OnlyPropose)
     {
         @PayChoice
     }
 
-    @if (!ReadOnly && !string.IsNullOrWhiteSpace(CancelLine))
+    @if (!ReadOnly && !OnlyPropose && !string.IsNullOrWhiteSpace(CancelLine))
     {
         <h3 class="esv-head">@Localizer["EventStudent.SectionCancel"]</h3>
         <p class="esv-cancel" data-testid="esv-cancel">@CancelLine</p>
@@ -175,6 +204,12 @@
     [Parameter] public string? StateEyebrow { get; set; }
     [Parameter] public bool StateIsCancelled { get; set; }
     [Parameter] public string? QueueLine { get; set; }
+
+    // D52-X76 — a class of one seat (boards EventStudentIndividual, EventStudentIndividualTaken) and a teacher's class with no studio (board EventStudentSolo).
+    [Parameter] public bool Individual { get; set; }
+    [Parameter] public bool SeatTaken { get; set; }
+    [Parameter] public bool CanPropose { get; set; }
+    [Parameter] public EventCallback OnPropose { get; set; }
     [Parameter] public string? HallName { get; set; }
     [Parameter] public string? Description { get; set; }
     [Parameter] public int Capacity { get; set; }
@@ -222,13 +257,20 @@
     [Parameter] public RenderFragment? PayChoice { get; set; }
     [Parameter] public RenderFragment? AttendanceChoice { get; set; }
 
+    // A class with no space and no hall has the street address as the name of its place and no studio to name; the teacher is then already over the title.
+    private bool SoloOwnerLine => string.IsNullOrWhiteSpace(SpaceName) && !Individual;
+
+    private string WhereName => !string.IsNullOrWhiteSpace(WhereTitle) ? WhereTitle : (Address ?? string.Empty);
+
+    private bool OnlyPropose => Individual && SeatTaken && !ReadOnly;
+
     private int Free => Math.Max(0, Capacity - Booked);
 
     private string WhereTitle => string.Join(" · ", new[] { SpaceName, IsOnline ? Localizer["EventStudent.FormatOnline"].Value : HallName }.Where(p => !string.IsNullOrWhiteSpace(p)));
 
     private string WhereSub => string.Join(" · ", new[]
     {
-        Address,
+        string.IsNullOrWhiteSpace(WhereTitle) ? null : Address,
         Conditions is { Count: > 0 } ? string.Join(", ", Conditions) : null,
         Nearby,
         IsHybrid ? Localizer["EventStudent.FormatHybrid"].Value : null,

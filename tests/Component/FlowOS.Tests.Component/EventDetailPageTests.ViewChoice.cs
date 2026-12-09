@@ -24,11 +24,11 @@ public sealed partial class EventDetailPageTests
     public static TheoryData<string, string> ViewChoiceRows() => new()
     {
         { "student|open|ahead", "student" },
-        { "student|individual", "LEGACY" },
+        { "student|individual", "student" },
         { "student|started", "closed" },
         { "student|cancelled", "closed" },
         { "student|draft", "notfound" },
-        { "student|studioless", "LEGACY" },
+        { "student|studioless", "student" },
         { "booked|ahead", "booked" },
         { "booked|individual", "booked" },
         { "booked|studioless", "booked" },
@@ -37,7 +37,7 @@ public sealed partial class EventDetailPageTests
         { "queued|started", "closed" },
         { "guest|ahead", "student" },
         { "guest|started", "closed" },
-        { "guest|studioless", "LEGACY" },
+        { "guest|studioless", "student" },
         { "host|ahead", "owner" },
         { "host|started", "owner" },
         { "host|cancelled", "owner" },
@@ -73,6 +73,27 @@ public sealed partial class EventDetailPageTests
         var cut = RenderAs(model.SlotId, user);
 
         Assert.Equal(expected, WhichBody(cut));
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, true)]
+    public void TheStudentSheet_DrawsTheIndividualClassAndTheClassWithNoStudioAsTheirBoardsDo(bool individual, bool taken, bool studioless)
+    {
+        var t = Guid.NewGuid();
+        var model = new EventDetailViewModel(Guid.NewGuid(), "Розмовна англійська", Upcoming, Upcoming.AddHours(1), studioless ? "" : "My Studio", studioless ? null : t, "Марія", Guid.NewGuid(), individual ? 1 : 8, taken ? (individual ? 1 : 8) : 0, "BookingOpen", null, 35000, EventType: individual ? "Individual" : "Class");
+        UseClient(model);
+
+        var cut = RenderAs(model.SlotId, StudentUser(Guid.NewGuid()));
+
+        Assert.Equal("student", WhichBody(cut));
+        Assert.Equal(individual && taken, cut.FindAll("[data-testid=esv-seat-taken]").Count == 1);
+        Assert.Equal(!(individual && taken), cut.FindAll("[data-testid=esv-price]").Count == 1);   // the taken seat draws no price, the others do
+        Assert.Equal(!individual, cut.FindAll("[data-testid=esv-seats]").Count == 1);   // a class of one seat has no «Місця»; the studio-less one has them (board EventStudentSolo)
+        if (individual) Assert.Contains("one seat", cut.Find("[data-testid=esv-chip]").TextContent);
+        if (studioless) Assert.Empty(cut.FindAll("[data-testid=esv-teacher]"));   // the teacher is over the title, the «Веде» row is not repeated
     }
 
     [Theory]

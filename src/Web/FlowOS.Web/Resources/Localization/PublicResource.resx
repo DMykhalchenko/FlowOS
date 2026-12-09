@@ -10450,4 +10450,19 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="EventStudent.QueueMissed" xml:space="preserve">
     <value>You were in the queue — no seat came free</value>
   </data>
+  <data name="EventStudent.IndividualEyebrow" xml:space="preserve">
+    <value>Individual · one seat</value>
+  </data>
+  <data name="EventStudent.SectionSeat" xml:space="preserve">
+    <value>Seat</value>
+  </data>
+  <data name="EventStudent.SeatTakenName" xml:space="preserve">
+    <value>Seat taken</value>
+  </data>
+  <data name="EventStudent.SeatTakenSub" xml:space="preserve">
+    <value>This class is for one person.</value>
+  </data>
+  <data name="EventStudent.ProposeTime" xml:space="preserve">
+    <value>Propose your own time</value>
+  </data>
 </root>

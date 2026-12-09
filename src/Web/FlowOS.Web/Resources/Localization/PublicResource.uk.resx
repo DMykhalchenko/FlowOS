@@ -10453,4 +10453,19 @@
   <data name="EventStudent.QueueMissed" xml:space="preserve">
     <value>Ви були в черзі — місце не звільнилося</value>
   </data>
+  <data name="EventStudent.IndividualEyebrow" xml:space="preserve">
+    <value>Індивідуальне · одне місце</value>
+  </data>
+  <data name="EventStudent.SectionSeat" xml:space="preserve">
+    <value>Місце</value>
+  </data>
+  <data name="EventStudent.SeatTakenName" xml:space="preserve">
+    <value>Місце зайняте</value>
+  </data>
+  <data name="EventStudent.SeatTakenSub" xml:space="preserve">
+    <value>Це заняття на одну людину.</value>
+  </data>
+  <data name="EventStudent.ProposeTime" xml:space="preserve">
+    <value>Запропонувати свій час</value>
+  </data>
 </root>
