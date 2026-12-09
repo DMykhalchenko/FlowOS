@@ -25,6 +25,7 @@
 @inject IPractitionerClient PractitionerClient
 @inject IOnlineWeekQuotaClient QuotaClient
 @inject NavigationManager Navigation
+@inject FlowOS.Web.Scheduling.FlatFormSession HeldForm
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<CreateVenuelessEventPage> Logger
@@ -55,7 +56,7 @@
             @_message
             @if (_proRequired)
             {
-                <text>&nbsp;</text><a class="flow-btn-link" href="@FlowOS.Web.Components.Shared.Settings.PlanComparisonBody.PractitionerRoute">@Localizer["CreateSlot.UpgradeToPro"]</a>
+                <text>&nbsp;</text><a class="flow-btn-link" href="@FlowOS.Web.Components.Shared.Settings.PlanComparisonBody.PractitionerRoute" @onclick="HoldFormAsync">@Localizer["CreateSlot.UpgradeToPro"]</a>
             }
         </p>
     }
@@ -281,13 +282,42 @@
             _quota = answer;
     }
 
-    private Task SaveAsync()
+    private async Task SaveAsync()
     {
         if (!QuotaBlocksSave)
-            return CreateAsync();
+        {
+            await CreateAsync();
+            return;
+        }
 
+        await HoldFormAsync();
         Navigation.NavigateTo(FlowOS.Web.Components.Shared.Settings.PlanComparisonBody.PractitionerRoute);
-        return Task.CompletedTask;
+    }
+
+    // #12419 — what was typed, kept across the trip to the plans and put back when this address opens again.
+    private sealed record Typed(
+        string? Title, bool TitleIsOwnedByUser, string? Start, string? End, string? Location, bool LocationFromPick, GeoCoordinates? GeoLocation,
+        string? Discipline, string Type, string Capacity, string? CapacityBeforeIndividual, string? Price, string? Description, int FormatIndex, string? MeetingLink);
+
+    private async Task HoldFormAsync()
+    {
+        if (await GetActorIdAsync() is { } actor)
+            HeldForm.Hold(Navigation.Uri, actor.Value, new Typed(
+                _model.Title, _titleIsOwnedByUser, _model.Start, _model.End, _model.Location, _locationFromPick, _geoLocation,
+                _selectedDiscipline, _type, _capacity, _capacityBeforeIndividual, _price, _description, _formatIndex, _meetingLink));
+    }
+
+    // After every default and prefill of the open, so none of them writes over what was typed.
+    private async Task RestoreHeldFormAsync()
+    {
+        if (await GetActorIdAsync() is not { } actor || HeldForm.Take<Typed>(Navigation.Uri, actor.Value) is not { } typed)
+            return;
+
+        (_model.Title, _titleIsOwnedByUser, _model.Start, _model.End, _model.Location, _locationFromPick, _geoLocation) =
+            (typed.Title, typed.TitleIsOwnedByUser, typed.Start, typed.End, typed.Location, typed.LocationFromPick, typed.GeoLocation);
+        (_selectedDiscipline, _type, _capacity, _capacityBeforeIndividual, _price, _description, _formatIndex, _meetingLink) =
+            (typed.Discipline, typed.Type, typed.Capacity, typed.CapacityBeforeIndividual, typed.Price, typed.Description, typed.FormatIndex, typed.MeetingLink);
+        await RefreshQuotaAsync();
     }
 
     private bool _isLoading;
@@ -373,6 +403,7 @@
         await LoadAsync();
         if (!_studentPrefillLoaded)
             await LoadStudentPrefillAsync();
+        await RestoreHeldFormAsync();
     }
 
     // #6506 — same re-entrancy guard as StudioSettingsBody's own OnAfterRenderAsync (#3583): _placesStarting

@@ -41,6 +41,7 @@
 @inject IHostingRequestClient HostingRequests
 @inject ActiveFacetRoles FacetRoles
 @inject NavigationManager Navigation
+@inject FlowOS.Web.Scheduling.FlatFormSession HeldForm
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @* #3304 — the event-type vocabulary lives in PublicResource because the feed's create-menu owned it.
@@ -211,7 +212,7 @@ else
                 @_message&nbsp;
                 @if (_proRequired)
                 {
-                    <a class="flow-btn-link" href="@UpgradeHref">@Localizer["CreateSlot.UpgradeToPro"]</a>
+                    <a class="flow-btn-link" href="@UpgradeHref" @onclick="HoldForm">@Localizer["CreateSlot.UpgradeToPro"]</a>
                 }
             </p>
         }
@@ -1364,6 +1365,7 @@ else
         // D17-Q4 — on a taken week the key reads «Активувати Pro» and leads to the plans; the server refuses a save by the same count.
         if (QuotaBlocksSave)
         {
+            HoldForm();
             Navigation.NavigateTo(UpgradeHref);
             return;
         }
@@ -2186,6 +2188,10 @@ else
 
         // #5871 — deliberately last: on create this runs with no instructor chosen yet (falls back to
         // the full taxonomy, below), on edit it already sees the loaded slot's _selectedInstructorId.
+        // After every default and prefill of the open and before the discipline list, which follows the chosen teacher.
+        if (!IsEdit)
+            await RestoreHeldFormAsync();
+
         if (!_disciplinesLoaded)
         {
             _disciplinesLoaded = true;
@@ -2193,6 +2199,48 @@ else
         }
 
         await RefreshQuotaAsync();
+    }
+
+    // #12419 — what was typed in the flat form, kept across the trip to the plans and put back when this address opens again.
+    private sealed record Typed(
+        string? Title, bool TitleIsOwnedByUser, string? Start, string? End, string? PendingTime, string DurationMinutes, bool ManualEndOverride,
+        string Type, string? Discipline, string? InstructorId, string? HallId, string? CapacityOverride, int FormatIndex, string? MeetingLink, string? OnlineCapacity,
+        string? Price, bool PriceTouched, string? Description, string? CoverPreview, byte[]? CoverBytes, string? CoverContentType,
+        int FreqIndex, int EndModeIndex, string? SeriesCount, string? SeriesUntil, bool IncludeInPublicFeed,
+        FlowParticipant[] Participants, KeyValuePair<string, Guid>[] ParticipantActors, bool ParticipantsExpanded, bool AppearanceExpanded);
+
+    private void HoldForm()
+    {
+        if (_tenantId is { } tenant && !IsEdit)
+            HeldForm.Hold(Navigation.Uri, tenant.Value, new Typed(
+                _model.Title, _titleIsOwnedByUser, _model.Start, _model.End, _pendingTime, _durationMinutes, _manualEndOverride,
+                _type, _selectedDiscipline, _selectedInstructorId, _selectedHallId, _capacityOverride, _formatIndex, _meetingLink, _onlineCapacity,
+                _price, _priceTouched, _description, _coverImagePreview, _pendingCoverImageBytes, _pendingCoverImageContentType,
+                _freqIndex, _endModeIndex, _seriesCount, _seriesUntil, _includeInPublicFeed,
+                [.. _participants], [.. _participantActors], _participantsExpanded, _appearanceExpanded));
+    }
+
+    private async Task RestoreHeldFormAsync()
+    {
+        if (_tenantId is not { } tenant || HeldForm.Take<Typed>(Navigation.Uri, tenant.Value) is not { } typed)
+            return;
+
+        (_model.Title, _titleIsOwnedByUser, _model.Start, _model.End, _pendingTime, _durationMinutes, _manualEndOverride) =
+            (typed.Title, typed.TitleIsOwnedByUser, typed.Start, typed.End, typed.PendingTime, typed.DurationMinutes, typed.ManualEndOverride);
+        (_type, _selectedDiscipline, _selectedInstructorId, _selectedHallId, _capacityOverride, _formatIndex, _meetingLink, _onlineCapacity) =
+            (typed.Type, typed.Discipline, typed.InstructorId, typed.HallId, typed.CapacityOverride, typed.FormatIndex, typed.MeetingLink, typed.OnlineCapacity);
+        (_price, _priceTouched, _description, _coverImagePreview, _pendingCoverImageBytes, _pendingCoverImageContentType) =
+            (typed.Price, typed.PriceTouched, typed.Description, typed.CoverPreview, typed.CoverBytes, typed.CoverContentType);
+        (_freqIndex, _endModeIndex, _seriesCount, _seriesUntil, _includeInPublicFeed, _participantsExpanded, _appearanceExpanded) =
+            (typed.FreqIndex, typed.EndModeIndex, typed.SeriesCount, typed.SeriesUntil, typed.IncludeInPublicFeed, typed.ParticipantsExpanded, typed.AppearanceExpanded);
+        _participants.Clear();
+        _participants.AddRange(typed.Participants);
+        _participantActors.Clear();
+        foreach (var (key, actor) in typed.ParticipantActors)
+            _participantActors[key] = actor;
+
+        // The prepayment note follows the chosen hall, as it does when the hall is picked by hand.
+        await OnHallChanged();
     }
 
     private bool _resumeLoaded;
