@@ -135,6 +135,42 @@ public sealed class TeacherDemandPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ACityOutsideTheReference_SaysSo_AndListsEveryCityWithItsName()
+    {
+        GivenProfile("Бровари", "yin yoga");
+        GivenGroups(Yin, Yin with { City = "lviv", Members = new HashSet<int> { 0, 1, 2, 3 } });
+
+        var cut = Open();
+
+        var note = cut.Find("[data-testid=teacher-demand-city-unknown]");
+        Assert.Contains("Бровари", note.TextContent, StringComparison.Ordinal);
+        Assert.Equal("/practitioner/profile/edit", note.QuerySelector(".tdn-note-link")!.GetAttribute("href"));
+        Assert.Equal(2, Names(cut).Count);
+        Assert.Contains("Львів", cut.FindAll(".tdn-caption")[0].TextContent, StringComparison.Ordinal);
+        Assert.Contains("Київ", cut.FindAll(".tdn-caption")[1].TextContent, StringComparison.Ordinal);
+        Assert.Equal(Text["TeachDemand.MineNoCity"].Value, cut.FindAll(".tdn-chip")[0].TextContent);
+    }
+
+    [Fact]
+    public void ACityOutsideTheReference_StillKeepsToMyDisciplines_UntilAllIsChosen()
+    {
+        GivenProfile("Бровари", "yin yoga");
+        GivenGroups(Yin, Yin with { Discipline = "Hatha" });
+
+        Assert.Single(Names(Open()));
+        Assert.Equal(2, Names(Open("?all=true")).Count);
+    }
+
+    [Fact]
+    public void AKnownCity_HasNoCityUnknownNote_AndNoCityInTheCaption()
+    {
+        var cut = Open();
+
+        Assert.Empty(cut.FindAll("[data-testid=teacher-demand-city-unknown]"));
+        Assert.DoesNotContain("Київ", cut.Find(".tdn-caption").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AFormThatIsNotPublic_IsNotOffered()
     {
         _forms.Public = false;
