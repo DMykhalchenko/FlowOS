@@ -20,13 +20,16 @@ public sealed class HallSeekNotice : IPlatformOwned, IHasDomainEvents
     public HallSeekNoticeTrigger Trigger { get; private set; }
     public DateTimeOffset NotifiedAtUtc { get; private set; }
 
+    // The end of the freed window the teacher was told about (WindowFreed); null for a hall that simply opened. Once it has passed the request is closed (D52-X63x (4)).
+    public DateTimeOffset? WindowEndUtc { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     public void ClearDomainEvents() => _domainEvents.Clear();
 
     private HallSeekNotice() { }
 
-    public static HallSeekNotice Tell(HallSeekRequest request, Guid hallId, HallSeekNoticeTrigger trigger, DateTimeOffset now)
+    public static HallSeekNotice Tell(HallSeekRequest request, Guid hallId, HallSeekNoticeTrigger trigger, DateTimeOffset now, DateTimeOffset? windowEndUtc = null)
     {
         if (request.Status != HallSeekStatus.Open || request.ExpiresAtUtc <= now)
             throw new InvalidOperationException("hall_seek.not_open");
@@ -39,6 +42,7 @@ public sealed class HallSeekNotice : IPlatformOwned, IHasDomainEvents
             HallId = hallId,
             Trigger = trigger,
             NotifiedAtUtc = now,
+            WindowEndUtc = windowEndUtc,
         };
         notice._domainEvents.Add(new HallSeekHallAvailable(notice.Id, request.Id, request.TeacherActorId, hallId, trigger, now));
         return notice;

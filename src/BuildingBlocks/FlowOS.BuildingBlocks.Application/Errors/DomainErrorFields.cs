@@ -291,6 +291,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.HallSeek.AlreadyOpen] = Names.General,
         [DomainErrorCodes.HallSeek.NotOpen] = Names.General,
         [DomainErrorCodes.HallSeek.NotYetExpirable] = Names.General,
+        [DomainErrorCodes.HallSeek.NotBooked] = Names.General,
         [DomainErrorCodes.HallSeekOffer.AlreadyOffered] = Names.General,
         [DomainErrorCodes.HallSeekOffer.DaysNotAsked] = Names.General,
         [DomainErrorCodes.HallSeekOffer.UntilBeforeFirst] = Names.General,

@@ -208,6 +208,7 @@ public static class DomainErrorCodes
         public const string AlreadyOpen = "hall_seek.already_open";
         public const string NotOpen = "hall_seek.not_open";
         public const string NotYetExpirable = "hall_seek.not_yet_expirable";
+        public const string NotBooked = "hall_seek.not_booked";
     }
 
     // #12320 / D52-X63b — the refusals of a host's «Запропонувати зал» a person can meet; the aggregate's programmer errors are not here.

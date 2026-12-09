@@ -139,6 +139,7 @@ public sealed class LeasingDbContext : DbContext
             // Persisted as an ordinal (append-only, see HallSeekNoticeTrigger).
             b.Property(n => n.Trigger).HasConversion<int>().HasColumnName("trigger");
             b.Property(n => n.NotifiedAtUtc).HasColumnName("notified_at");
+            b.Property(n => n.WindowEndUtc).HasColumnName("window_end");
             b.Ignore(n => n.ActorId);
             b.HasIndex(nameof(HallSeekNotice.RequestId)).IsUnique().HasDatabaseName(HallSeekNoticeRepository.RequestUniqueIndex);
             b.HasIndex(nameof(HallSeekNotice.TeacherActorId)).HasDatabaseName("ix_hall_seek_notices_teacher");
