@@ -8,7 +8,12 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 <div class="esv" data-testid="esv">
-    @if (!string.IsNullOrWhiteSpace(SpaceName))
+    @if (!string.IsNullOrWhiteSpace(StateEyebrow))
+    {
+        @* D52-X76 (boards EventStudentCancelled, EventStudentPast, EventStudentOngoing): a class that is cancelled, has begun or is over has no «Записатися» — the eyebrow says which, in place of the space. *@
+        <div class="@(StateIsCancelled ? "esv-eyebrow esv-eyebrow--cancelled" : "esv-eyebrow")" data-testid="esv-state">@StateEyebrow</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(SpaceName))
     {
         <div class="esv-eyebrow" data-testid="esv-chip">@SpaceName</div>
     }
@@ -24,9 +29,12 @@
     }
 
     @* A hybrid class asks how the student attends (D17-O7); nothing is drawn for any other class. *@
-    @AttendanceChoice
+    @if (!ReadOnly)
+    {
+        @AttendanceChoice
+    }
 
-    @if (!string.IsNullOrEmpty(Description))
+    @if (!ReadOnly && !string.IsNullOrEmpty(Description))
     {
         <p class="esv-desc">@Description</p>
     }
@@ -72,7 +80,7 @@
         </a>
     }
 
-    @if (PriceKopecks is { } price)
+    @if (!ReadOnly && PriceKopecks is { } price)
     {
         <h3 class="esv-head">@Localizer["EventStudent.SectionPrice"]</h3>
         <div class="esv-row" data-testid="esv-price">
@@ -86,7 +94,7 @@
         </div>
     }
 
-    @if (Capacity > 0)
+    @if (!ReadOnly && Capacity > 0)
     {
         <h3 class="esv-head">@Localizer["EventStudent.SectionSeats"]</h3>
         <div class="esv-row" data-testid="esv-seats">
@@ -98,9 +106,12 @@
     }
 
     @* The choice a booking asks for (when to pay): «Записатися» in the dock acts on it, so it is on screen; nothing is drawn when there is no choice to make. *@
-    @PayChoice
+    @if (!ReadOnly)
+    {
+        @PayChoice
+    }
 
-    @if (!string.IsNullOrWhiteSpace(CancelLine))
+    @if (!ReadOnly && !string.IsNullOrWhiteSpace(CancelLine))
     {
         <h3 class="esv-head">@Localizer["EventStudent.SectionCancel"]</h3>
         <p class="esv-cancel" data-testid="esv-cancel">@CancelLine</p>
@@ -108,11 +119,11 @@
 
     @* D52-V2 (boards DetailContactLine, DetailContactPhone): who will see the phone after «Записатися», and — for an account with no phone — the optional field whose value is saved to the account.
        Both are drawn only when the caller has them (flag on, the phone switched on in «Безпека», someone to name). *@
-    @if (!string.IsNullOrWhiteSpace(ContactLine))
+    @if (!ReadOnly && !string.IsNullOrWhiteSpace(ContactLine))
     {
         <p class="esv-contact" data-testid="esv-contact">@ContactLine <button type="button" class="esv-contact-change" data-testid="esv-contact-change" @onclick="OnContactChange">@ContactChangeLabel</button></p>
     }
-    @if (ContactPhoneAsk)
+    @if (!ReadOnly && ContactPhoneAsk)
     {
         <div class="esv-contact-phone" data-testid="esv-contact-phone">
             <label class="esv-contact-phone-label" for="esv-contact-phone-input">@ContactPhoneLabel</label>
@@ -138,7 +149,7 @@
 
     @* #11012 (boards DetailGateClosed, DeskDetailGateClosed) — the space's booking gate is still closed: no «Записатися» key and no disabled one, and in the dock's place, centred, ONE passive line
        that says when booking opens. It is the reason, not a control (#3812). *@
-    @if (!string.IsNullOrWhiteSpace(GateLine))
+    @if (!ReadOnly && !string.IsNullOrWhiteSpace(GateLine))
     {
         <p class="esv-gate" role="status" data-testid="esv-gate">@GateLine</p>
     }
@@ -149,6 +160,11 @@
     [Parameter, EditorRequired] public DateTimeOffset StartUtc { get; set; }
     [Parameter, EditorRequired] public DateTimeOffset EndUtc { get; set; }
     [Parameter] public string SpaceName { get; set; } = string.Empty;
+
+    // D52-X76 — the sheet of a class nobody can book any more (cancelled, begun, over): read-only, the state in the eyebrow, only «Де» and «Веде» below the date. Nothing in it asks for an answer.
+    [Parameter] public bool ReadOnly { get; set; }
+    [Parameter] public string? StateEyebrow { get; set; }
+    [Parameter] public bool StateIsCancelled { get; set; }
     [Parameter] public string? HallName { get; set; }
     [Parameter] public string? Description { get; set; }
     [Parameter] public int Capacity { get; set; }

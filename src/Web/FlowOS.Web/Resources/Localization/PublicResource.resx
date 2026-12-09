@@ -10435,4 +10435,13 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Directory.Seek.Link" xml:space="preserve">
     <value>Leave a request ›</value>
   </data>
+  <data name="EventStudent.StateCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="EventStudent.StateOngoing" xml:space="preserve">
+    <value>In progress · until {0}</value>
+  </data>
+  <data name="EventStudent.StatePast" xml:space="preserve">
+    <value>The class has taken place</value>
+  </data>
 </root>

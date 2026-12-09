@@ -10438,4 +10438,13 @@
   <data name="Directory.Seek.Link" xml:space="preserve">
     <value>Залишити запит ›</value>
   </data>
+  <data name="EventStudent.StateCancelled" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
+  <data name="EventStudent.StateOngoing" xml:space="preserve">
+    <value>Триває · до {0}</value>
+  </data>
+  <data name="EventStudent.StatePast" xml:space="preserve">
+    <value>Заняття вже відбулося</value>
+  </data>
 </root>
