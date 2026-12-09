@@ -58,6 +58,8 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     private FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode? _hybridMyMode;
     private bool _myBookingByActor;
 
+    private FlowOS.Modules.Attendance.Application.Queries.StudentMark _myMark;
+
     private void UseClient(
         EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false,
         bool myBookingIsTrial = false, bool hasCalendarConflict = false, bool trialIsDiscounted = false,
@@ -68,6 +70,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<IEventDetailClient>(_ => _fake = new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial, hasCalendarConflict, trialIsDiscounted)
         {
             LeaderOffer = leaderOffer,
+            MyMark = _myMark,
             BookingMovedLate = () => _myBookingMovedLate,
             MyQueueEntry = myQueueEntry,
             MyOffer = myOffer,
@@ -1019,7 +1022,6 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Duplicate"));
-        Assert.Equal("Cancelled", cut.Find(".ev-cancelled-eyebrow").TextContent.Trim());
         Assert.Equal(["Duplicate"], DockKeys.Select(k => k.Label));
     }
 
@@ -1051,8 +1053,6 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Open booking"));
         Assert.Equal(["Edit", "Open booking"], DockKeys.Select(k => k.Label));
         Assert.Equal(DockKeyKind.Primary, DockKeys.Last().Kind);
-        Assert.Contains("only you see it", cut.Find(".ev-draft-eyebrow").TextContent);
-        Assert.Contains("not published", cut.Find(".ev-draft-plate").TextContent);
         // Nobody can book a draft: no booking list, no «+ Додати», nothing to write to.
         Assert.Empty(cut.FindAll("button.eov-add"));
         Assert.Empty(cut.FindAll(".ev-signup-heading"));
@@ -1216,12 +1216,6 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.DoesNotContain("Detail.LoadError", cut.Markup);
-        // #6611 — no studio to follow or link, so the second row of the people pair is the HOST row: the
-        // role-host icon plus the «teacher is also the host» line, and no button at all. The positive half
-        // (the host row exists) is what makes the absence below mean anything.
-        Assert.NotEmpty(cut.FindAll(".ev-face--host"));
-        Assert.Contains("The teacher is also the host", cut.Find(".ev-hero").TextContent);
-        Assert.Empty(cut.Find(".ev-hero").QuerySelectorAll("button, a"));
         Assert.Contains(dock.AllKeys(), k => k.Label == "Edit");
         Assert.Contains(dock.AllKeys(), k => k.Label == "Cancel");   // #8251 — EventTeacher: the board's third key
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Book" or "Join waitlist" or "Reschedule" or "Conduct" or "Duplicate" or "Back");
@@ -1973,23 +1967,6 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, slotId).Add(p => p.AsPage, true)));
-
-    [Fact]
-    public void PublicLink_OwningPractitionerOfAVenuelessSlot_PointsAtTheSlugLessDoor()
-    {
-        var id = Guid.NewGuid();
-        var ownerActorId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(
-            SlotId: id, Title: "Особисте заняття", StartUtc: Upcoming, EndUtc: Upcoming.AddHours(1),
-            StudioName: string.Empty, TenantId: null, InstructorDisplayName: string.Empty, InstructorActorId: null,
-            Capacity: 8, Booked: 0, Status: "BookingOpen", HallName: null, PriceKopecks: null,
-            OwnerActorId: ownerActorId));
-
-        var cut = RenderAs(id, StudentUser(ownerActorId));
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-public-link")));
-        Assert.Equal($"/events/{id}/book", cut.Find(".ev-public-link").GetAttribute("href"));
-    }
 
     [Fact]
     public void PublicLink_NonOwner_NeverSeesIt_OnEitherKindOfSlot()
@@ -3759,26 +3736,6 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("First class", cut.Find("[data-testid=esv-price]").TextContent);
     }
 
-    // #3674 — the badge must NOT vanish the moment the trial is used. GetTrialEligibilityAsync correctly
-    // goes false once the viewer holds a confirmed booking in the discipline (no NEW trial to offer), but
-    // the booking that used it is still a trial, and the viewer must not be left staring at «350 ₴»
-    // with no word telling them it cost nothing.
-    [Fact]
-    public void TrialBadge_OwnBookingIsATrial_PersistsAfterEligibilityIsUsedUp()
-    {
-        var id = Guid.NewGuid();
-        var bookingId = Guid.NewGuid();
-        UseClient(
-            new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 35000),
-            myBooking: bookingId, trialEligible: false, myBookingIsTrial: true);
-
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-        cut.WaitForAssertion(() => Assert.Contains("ev-trial-badge", cut.Markup));
-    }
-
     // #5893 — the price row shows the price the viewer will pay, not the list price the pay step then contradicts.
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderTrialPrice(
         long listKopecks, long? trialPrice = null, BookingPaymentState? paymentState = null, Guid? myBooking = null,
@@ -3802,17 +3759,6 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         // The student sheet names the first class and then the list price (board EventStudent): «First class — 300, then 500».
         cut.WaitForAssertion(() => Assert.StartsWith("First class — 300", Flat(cut.Find("[data-testid=esv-price]").TextContent)));
         Assert.EndsWith("then 500", Flat(cut.Find("[data-testid=esv-price]").TextContent));
-    }
-
-    [Fact]
-    public void Price_OwnDiscountedTrialBooking_ShowsWhatTheOrderOwes()
-    {
-        var cut = RenderTrialPrice(50000, paymentState: new BookingPaymentState(
-                BookingPayFlow.StudioOnly, 0, false, false, FlowOS.Web.Components.Shared.BookingPaymentMark.Paid, OrderAmountDueKopecks: 30000),
-            myBooking: Guid.NewGuid(), eligible: false, ownTrial: true, past: true);
-
-        cut.WaitForAssertion(() => Assert.Contains("300", cut.Find(".ev-row--price .ev-row-tx").TextContent));
-        Assert.Contains("500", cut.Find(".ev-price-was").TextContent);
     }
 
     [Fact]
@@ -3848,24 +3794,6 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.StartsWith("First class — 150", Flat(cut.Find("[data-testid=esv-price]").TextContent)));
         Assert.DoesNotContain("Free", cut.Find("[data-testid=esv-price]").TextContent);
-    }
-
-    // #5000 — the discounted wording must also persist for the viewer's OWN already-claimed Discounted-mode
-    // booking, the same way #3674 already persists the Free wording past eligibility being used up.
-    [Fact]
-    public void TrialBadge_OwnBookingIsDiscountedTrial_RendersDiscountedWording()
-    {
-        var id = Guid.NewGuid();
-        var bookingId = Guid.NewGuid();
-        UseClient(
-            new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 35000),
-            myBooking: bookingId, trialEligible: false, myBookingIsTrial: true, trialIsDiscounted: true);
-
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".ev-trial-badge"), b => b.TextContent.Trim() == "Discounted first class"));
     }
 
     // #2247 — a described slot renders the blurb paragraph; a slot with no description renders no ev-desc.
@@ -4056,88 +3984,8 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
     private FakePastClassClient? _pastClient;
 
-    [Fact]
-    public void SealedClass_TheTeacherSeesAttendanceAndTheNamesOfWhoCame()
-    {
-        var cut = RenderEndedClass(new FlowOS.Web.Profile.PastClassDto(2,
-        [
-            new(Guid.NewGuid(), "Ігор Мельник", null),
-            new(Guid.NewGuid(), "Олена Коваль", null),
-        ]));
-
-        // #6611 — the figure is «N of M», captioned «Present» once the class is sealed.
-        cut.WaitForAssertion(() => Assert.Equal("2 of 8", cut.Find(".ffd-ratio").TextContent.Trim()));
-        Assert.Contains("Present", cut.Find(".ffd").GetAttribute("aria-label"));   // no visible caption; assistive tech still hears it
-        Assert.Empty(cut.FindAll(".fef-fill .ev-fc"));
-        Assert.DoesNotContain("of 8 available", cut.Markup);
-        var names = cut.FindAll(".ev-signup-name").Select(n => n.TextContent).ToList();
-        Assert.Equal(["Ігор Мельник", "Олена Коваль"], names);
-        Assert.Contains("Present · 2", cut.Markup);
-    }
-
     private string Unnamed() => Services
         .GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>>()["Detail.UnnamedParticipant"].Value;
-
-    // #6726 — a participant whose name is blank renders the localized fallback, never an empty line next to the avatar's «?».
-    [Fact]
-    public void SealedClass_ABlankAttendeeName_RendersTheFallback()
-    {
-        var cut = RenderEndedClass(new FlowOS.Web.Profile.PastClassDto(2,
-        [
-            new(Guid.NewGuid(), "Ігор Мельник", null),
-            new(Guid.NewGuid(), "  ", null),
-        ]));
-
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ev-signup-name").Count));
-        Assert.Equal(
-            ["Ігор Мельник", Unnamed()],
-            cut.FindAll(".ev-signup-name").Select(n => n.TextContent.Trim()).ToList());
-    }
-
-    [Fact]
-    public void BookedStudent_WithABlankName_SeesTheFallbackOnTheirOwnRow()
-    {
-        var id = Guid.NewGuid();
-        var client = new FakeEventDetailClient(
-            new EventDetailViewModel(id, "Ранкова Hatha", StartedClass, StartedClass.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
-            myBooking: Guid.NewGuid())
-        {
-            MyParticipant = new FlowOS.Web.Scheduling.MyParticipantView("", null),
-        };
-        Services.AddScoped<IEventDetailClient>(_ => client);
-        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
-        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
-        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
-        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
-
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-        var row = Assert.Single(cut.WaitForElements(".ev-signup-row"));
-        Assert.Equal(Unnamed(), row.QuerySelector(".ev-signup-name")!.TextContent.Trim());
-    }
-
-    [Fact]
-    public void SealedClass_AViewerWhoDidNotTeachIt_SeesTheCountButNoNames()
-    {
-        // Attendees == null is the server's refusal (PastClassClient.CanSeeNames) — it must render as the
-        // count alone, never as «nobody came», which would be a false statement about the class.
-        var cut = RenderEndedClass(new FlowOS.Web.Profile.PastClassDto(5, null));
-
-        cut.WaitForAssertion(() => Assert.Equal("5 of 8", cut.Find(".ffd-ratio").TextContent.Trim()));
-        Assert.Empty(cut.FindAll(".ev-signup-name"));
-        Assert.DoesNotContain("Nobody came", cut.Markup);
-    }
-
-    [Fact]
-    public void SealedClass_TaughtToAnEmptyRoom_SaysNobodyCame()
-    {
-        var cut = RenderEndedClass(new FlowOS.Web.Profile.PastClassDto(0, []));
-
-        cut.WaitForAssertion(() => Assert.Contains("Nobody came", cut.Markup));
-        Assert.Equal("0 of 8", cut.Find(".ffd-ratio").TextContent.Trim());
-    }
 
     [Fact]
     public void AClassThatHasNotEnded_NeverAsksForAttendance()
@@ -5232,20 +5080,6 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.Equal("true", cut.FindAll("[data-testid=attendance-choice] [role=radio]")[1].GetAttribute("aria-checked"));
     }
 
-    [Fact]
-    public void HybridClass_ABookedStudentAfterTheStart_SeesTheModeAsARowOnly()
-    {
-        var id = Guid.NewGuid();
-        UseWallClock();
-        var begun = StudioClock.UtcNow.AddMinutes(-10);
-        _hybridMyMode = FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode.Online;
-        UseClient(HybridModel(id) with { StartUtc = begun, EndUtc = begun.AddHours(1) }, myBooking: Guid.NewGuid());
-        var cut = RenderAsStudent(id);
-
-        cut.WaitForAssertion(() => Assert.Contains("Google Meet", cut.Find("[data-testid=attendance-row]").TextContent, StringComparison.Ordinal));
-        Assert.Empty(cut.FindAll("[data-testid=attendance-choice] [role=radio]"));
-    }
-
     // ── #6978 / DEC-163 — an online class: «Місце» · «Онлайн», «Приєднатись», and the line before the window ──
 
     private const string OnlineRoom = "https://zoom.us/j/123456789?room=main";
@@ -5706,6 +5540,10 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
     private sealed class FakeEventDetailClient : IEventDetailClient
     {
+        public FlowOS.Modules.Attendance.Application.Queries.StudentMark MyMark { get; init; }
+
+        public Task<FlowOS.Modules.Attendance.Application.Queries.StudentMark> GetMyMarkAsync(Guid slotId, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(MyMark);
+
         // #10655 (board EventQueue) — what the viewer's membership would hold after this class; null = pays per class.
         public FlowOS.Web.Booking.MembershipVisitsLeft? MembershipLeftAfter { get; set; }
 
@@ -8768,7 +8606,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
             .AddCascadingValue(Task.FromResult(new AuthenticationState(user)))
             .Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
-        cut.WaitForAssertion(() => Assert.Contains("Class has finished", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=esv-state]")));   // the closed sheet says «ended» once, in the eyebrow (D52-X68, EventStudentBookedPast)
         Assert.DoesNotContain("Cancellation closes", cut.Markup);
     }
 
@@ -9064,35 +8902,6 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         // A booked viewer is not offered the pay choice.
         Assert.Empty(cut.FindAll(".ev-pay"));
         Assert.Empty(cut.FindAll(".ev-pay-fact"));
-    }
-
-    // #6709 — a booked student sees ONLY their own row (face + name), never another participant and never a
-    // contact; a viewer with no booking sees none at all.
-    [Fact]
-    public void BookedStudent_SeesOnlyTheirOwnRow_WithNameAndNoContact()
-    {
-        var id = Guid.NewGuid();
-        var client = new FakeEventDetailClient(
-            new EventDetailViewModel(id, "Ранкова Hatha", StartedClass, StartedClass.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
-            myBooking: Guid.NewGuid())
-        {
-            MyParticipant = new FlowOS.Web.Scheduling.MyParticipantView("Ірина Бондар", "faces/me.png"),
-        };
-        Services.AddScoped<IEventDetailClient>(_ => client);
-        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
-        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
-        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
-        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
-
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-        var rows = cut.WaitForElements(".ev-signup-row");
-        var row = Assert.Single(rows);
-        Assert.Equal("Ірина Бондар", row.QuerySelector(".ev-signup-name")!.TextContent.Trim());
-        Assert.NotNull(row.QuerySelector(".ev-signup-av"));
-        Assert.Empty(cut.FindAll(".ev-reach"));
     }
 
     [Fact]

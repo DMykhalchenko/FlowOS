@@ -28,6 +28,16 @@
     color: var(--sumi-2);
 }
 
+.esv-mark {
+    margin: 4px 0 0;
+    font: 14px/1.4 var(--sans);
+    color: var(--sumi-2);
+}
+
+.esv-mark-yes {
+    color: var(--take-ink);
+}
+
 .esv-desc {
     margin: 10px 0 0;
     font: var(--text-sm)/1.55 var(--sans);

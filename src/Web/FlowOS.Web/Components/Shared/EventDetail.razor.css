@@ -33,51 +33,6 @@
     align-items: stretch;
 }
 
-.ev-where-img {
-    width: 88px;
-    height: 88px;
-    flex: none;
-    border-radius: var(--r-lg, 14px);
-    overflow: hidden;
-}
-
-.ev-where-img img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-/* Revision 4 — the column FILLS the thumbnail's 88px with four rows (title / day · time / duration / fill), spread
-   top to bottom, so the block closes at the picture's own level. The DAY is the value of its row, the date a muted
-   companion; the date is never above the title. */
-.ev-where-tx {
-    flex: 1;
-    min-width: 0;
-    min-height: 88px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 1px;
-}
-
-.ev-where-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-3);
-}
-
-.ev-where-title {
-    flex: 1;
-    min-width: 0;
-    font-size: var(--text-md, 16px);
-    font-weight: 600;
-    line-height: 1.2;
-    color: var(--sumi);
-    margin-bottom: 2px;
-}
-
 /* time-state badge (#3081; #6692: in the price-head badge column, under the discount badge — or, with no price
    row, here in the place block, right-aligned): outlined pill, never filled, so it reads as a
    status and not a button. Ended = ochre (#6743 — the one coloured label on a greyed group); in progress = --take,
@@ -94,46 +49,6 @@
 .ev-state--ended { color: var(--ouchre-ink); box-shadow: inset 0 0 0 1px var(--ouchre); }
 .ev-state--live { color: var(--take-ink); box-shadow: inset 0 0 0 1px var(--take); }
 
-/* hero — tonal, lines not a box */
-.ev-hero {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding-bottom: var(--space-3);
-    position: relative;
-}
-
-.ev-hero::after {
-    content: '';
-    position: absolute;
-    left: 0; right: 0; bottom: 0;
-    height: 1px;
-    background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
-}
-
-/* Revision 3 (#6668) — two identity rows in ONE shape: [face slot] [name line] / [caption line]. Every row has a
-   44px face slot, so the studio's 28px squircle is CENTRED on the teacher circle's vertical axis and both text
-   columns start at the same x. The teacher is the primary row (44px face, the <h1>); the studio the quieter one
-   (14px name, at most two lines). No follow control here — it lives on /p/{slug} and /s/{slug}. */
-.ev-person {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-}
-
-.ev-person-replace {
-    margin-left: auto;
-    min-height: 44px;
-    padding: 0 4px;
-    background: none;
-    border: none;
-    font: 700 13px/1.3 var(--sans);
-    color: var(--take-ink);
-    cursor: pointer;
-}
-
-.ev-person-replace:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
-
 .ev-face-slot {
     width: 44px;
     flex: none;
@@ -141,34 +56,7 @@
     justify-content: center;
 }
 
-/* Revision 4 — the studio row is the MIRROR of the teacher row: face slot on the right edge, text right-aligned. */
-.ev-person--sub { flex-direction: row-reverse; text-align: right; }
-.ev-person--sub .ev-hero-studio {
-    font-family: var(--sans);
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--sumi-2);
-    line-height: 1.3;
-    /* at most two lines, never cut to ~40 characters with an ellipsis */
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-
 .ev-face { width: 28px; height: 28px; }
-.ev-person--sub .ev-hero-studio {
-    font-family: var(--sans);
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--sumi-2);
-    line-height: 1.3;
-    /* at most two lines, never cut to ~40 characters with an ellipsis */
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
 
 .ev-face {
     width: 44px;
@@ -177,25 +65,6 @@
     display: flex;
     border-radius: 50%;
     overflow: hidden;
-}
-
-/* #6700 — the studio's mark is the studio page's own shape: a 44px squircle (26%, like /s/{Slug}'s .sh-mark) that the
-   logo FILLS, or the initial on paper when there is no logo. */
-.ev-face--sq {
-    border-radius: 26%;
-    background: var(--paper-2);
-    align-items: center;
-    justify-content: center;
-}
-
-.ev-face-img { width: 100%; height: 100%; object-fit: cover; }
-
-.ev-face-initial {
-    font-family: var(--display);
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--sumi);
-    user-select: none;
 }
 
 .ev-face--host {
@@ -207,58 +76,6 @@
     width: 28px;
     height: 28px;
     border-radius: 12px;
-}
-
-.ev-person-tx {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.ev-person-cap {
-    font-size: 12px;
-    line-height: 16px;
-    color: var(--sumi-3);
-}
-
-.ev-hero-studio {
-    font-family: var(--display);
-    font-size: 19px;
-    font-weight: 600;
-    line-height: 1.15;
-    color: var(--sumi);
-}
-
-/* the venue-less host row is a sentence, not a name */
-.ev-hero-studio--note {
-    font-family: var(--sans);
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--sumi-2);
-}
-
-/* #4801 — an <a> when the studio/teacher has a public page to link to; unstyled to read exactly as
-   the plain text it replaces until interacted with. */
-a.ev-hero-studio,
-.ev-hero-title-link {
-    text-decoration: none;
-    color: inherit;
-}
-
-/* #4053/component-canon §1a — :hover latches on tap on a touch device, so it must stay behind a
-   hover-capable-pointer query; focus-visible is not hover and needs no guard. */
-@media (hover: hover) {
-    a.ev-hero-studio:hover,
-    .ev-hero-title-link:hover {
-        text-decoration: underline;
-    }
-}
-
-a.ev-hero-studio:focus-visible,
-.ev-hero-title-link:focus-visible {
-    text-decoration: underline;
 }
 
 /* #6696, #6705 — «Переглянути»: a quiet link on the class-title row, right-aligned at the top, the studio-name tone. */
@@ -277,16 +94,6 @@ a.ev-hero-studio:focus-visible,
 
 .ev-public-link:focus-visible {
     text-decoration: underline;
-}
-
-/* FOCUS = the person (#1987): the teacher's name is the hero, the class the sub-line. */
-.ev-hero-title {
-    font-family: var(--display);
-    font-size: 19px;
-    font-weight: 600;
-    color: var(--sumi);
-    margin: 0;
-    line-height: 1.15;
 }
 
 /* #10175 (EventStudentUnpaid, ratified #9418) — the top block of a booking that owes payment: the ochre plate «Оплатіть до чт 15:00 · 300 ₴» with the line under it. The board's 14/600 and 12.5/500, radius 12, padding 10 12. */
@@ -457,7 +264,6 @@ a.ev-hero-studio:focus-visible,
 @keyframes ev-pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
 
 .ev-notice { text-align: center; font-size: 13px; color: var(--take-ink); padding-top: var(--space-2); }
-
 
 .ev-reason {
     width: 100%; appearance: none; background: none; border: 0;
@@ -908,29 +714,6 @@ a.ev-hero-studio:focus-visible,
 /* #6362 PR 4b — the checkout link beside the QR plate, for a phone that cannot scan. Wraps: it is a long URL. */
 .ev-qr-link { display: block; margin: 8px 0 0; font-size: 13px; color: var(--sumi-3); overflow-wrap: anywhere; }
 .ev-qr-link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-
-/* #7776 / D16-A1 — the place's conditions: a quiet outlined strip under the place block, 11px like the other
-   outlined pills of this sheet; read-only, so no hover or pointer. */
-.ev-conds {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 6px;
-    margin: 0 0 8px;
-    padding: 0;
-    list-style: none;
-}
-
-.ev-cond {
-    padding: 3px 9px;
-    border-radius: 999px;
-    box-shadow: inset 0 0 0 1px var(--line);
-    color: var(--sumi-2);
-    font-size: 11px;
-    line-height: 1;
-    white-space: nowrap;
-}
-
-.ev-cond--more { color: var(--sumi-3); }
 
 /* #7376 (D17-O6) — «Іде зараз · онлайн»: three numbers above the conduct roster; lines and tone, no cards. */
 .ev-room { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }

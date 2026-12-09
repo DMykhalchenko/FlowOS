@@ -231,7 +231,7 @@
         <EventStudentView Title="@_model.Title"
                           StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
                           SpaceName="@_model.StudioName"
-                          ReadOnly="@ClosedViewShown" StateEyebrow="@ClosedStateEyebrow" StateIsCancelled="@(_model.Status == "Cancelled")" QueueLine="@ClosedQueueLine"
+                          ReadOnly="@ClosedViewShown" StateEyebrow="@ClosedStateEyebrow" StateIsCancelled="@(_model.Status == "Cancelled")" QueueLine="@ClosedQueueLine" MarkLine="@ClosedMarkLine" MarkValue="@ClosedMarkValue" MarkPresent="@(_myMark == FlowOS.Modules.Attendance.Application.Queries.StudentMark.Present)"
                           Individual="@(_model.IsIndividual && !ClosedViewShown)" SeatTaken="@(_model.IsIndividual && _model.IsFull)"
                           CanPropose="@StudentCanPropose" OnPropose="@OpenProposeTime"
                           HallName="@_model.HallName"
@@ -327,176 +327,6 @@
                     <p class="ev-bhead-date">@dateLine</p>
                 }
             </header>
-        }
-        else if (!StepSheetShown)
-        {
-        <header class="ev-hero">
-            @if (_what is not null)
-            {
-                <div class="ev-person">
-                    <span class="ev-face-slot"><span class="ev-face"><FlowAvatar FirstLetter="@NameInitials.Of(_who)" Size="44"
-                                                                                ImageSrc="@(string.IsNullOrEmpty(_model.TeacherAvatarRef) ? null : $"/media/{_model.TeacherAvatarRef}")" /></span></span>
-                    <div class="ev-person-tx">
-                        @* #4801 — the name links to the teacher's public practitioner profile when one resolves
-                           (a named teacher with an Active PractitionerProfile); otherwise plain text — no dead
-                           link (closed #1897). *@
-                        @if (_model.InstructorProfileSlug is { } instructorSlug)
-                        {
-                            <h1 class="ev-hero-title"><a class="ev-hero-title-link" href="@($"/p/{instructorSlug}")">@_who</a></h1>
-                        }
-                        else
-                        {
-                            <h1 class="ev-hero-title">@_who</h1>
-                        }
-                        <span class="ev-person-cap">@Localizer["Detail.RoleTeacher"]</span>
-                    </div>
-                    @* DEC-255 D21-S1 (#7432, #10377, board EventOwner «Веде» row) — the host who neither leads this class nor holds a booking on it has no EventOwnerView, so the same «Замінити» stands at the end of the teacher's row here. *@
-                    @if (_canReplaceLeader)
-                    {
-                        <button type="button" class="ev-person-replace" disabled="@_busy" @onclick="OpenSubstitution">@Localizer["EventOwner.ReplaceLeader"]</button>
-                    }
-                </div>
-            }
-            @if (_model.TenantId is not null)
-            {
-                <div class="@(_what is not null ? "ev-person ev-person--sub" : "ev-person")">
-                    <span class="ev-face-slot"><span class="ev-face ev-face--sq">
-                        @* #6700 — the studio page's own mark: a 44px squircle filled by the logo, or the initial on paper. *@
-                        @if (string.IsNullOrEmpty(_model.StudioLogoRef))
-                        {
-                            <span class="ev-face-initial" aria-hidden="true">@NameInitials.Of(_model.StudioName)</span>
-                        }
-                        else
-                        {
-                            <img class="ev-face-img" src="@($"/media/{_model.StudioLogoRef}")" alt="" loading="lazy" decoding="async" />
-                        }
-                    </span></span>
-                    <div class="ev-person-tx">
-                        @* A class with no named teacher: the class title is the focus (<h1>) and the studio is its
-                           context line, so there is still exactly one heading. *@
-                        @if (_what is null)
-                        {
-                            <h1 class="ev-hero-title">@_who</h1>
-                            <span class="ev-person-cap">@_model.StudioName</span>
-                        }
-                        else
-                        {
-                            @* #4801 — the studio name links to its public page when the studio has one to show
-                               (Active tenant with a slug); otherwise plain text — no dead link (closed #1897). *@
-                            @if (_model.StudioSlug is { } studioSlug)
-                            {
-                                <a class="ev-hero-studio" href="@($"/s/{studioSlug}")">@_model.StudioName</a>
-                            }
-                            else
-                            {
-                                <span class="ev-hero-studio">@_model.StudioName</span>
-                            }
-                            <span class="ev-person-cap">@Localizer["Detail.RoleStudio"]</span>
-                        }
-                    </div>
-                </div>
-            }
-            else
-            {
-                @* No named teacher AND no studio: the class title is still the one heading. *@
-                @if (_what is null)
-                {
-                    <h1 class="ev-hero-title">@_who</h1>
-                }
-                <div class="ev-person ev-person--sub">
-                    <span class="ev-face-slot"><span class="ev-face ev-face--sq ev-face--host" aria-hidden="true"><FlowIcon Name="role-host" Size="16" /></span></span>
-                    <div class="ev-person-tx"><span class="ev-hero-studio ev-hero-studio--note">@Localizer["Detail.HostToo"]</span></div>
-                </div>
-            }
-        </header>
-        @if (_substitutionOpen && !_substitutionStep && _canReplaceLeader && _actor is { } heroSubstitutionActor)
-        {
-            <SubstitutionHostSheet Actor="heroSubstitutionActor" StudioTenantId="_model!.TenantId!.Value" SlotId="SlotId" OnClose="CloseSubstitution" OnResolved="OnSubstitutionResolved" />
-        }
-
-        @* #6611 — the image belongs to «title + place»: a fixed 88px thumbnail beside the class title, not a
-           band above everything (owner ruling 2026-09-29). Omitted when there is no image at all — this
-           reverses #2095's «always rendered». #3304 — HeroImageUrl, not CoverImageUrl: a class with no cover
-           of its own shows the photo of the HALL it happens in. The fold lives HERE, at the render site, and
-           not in the query: the two URLs stay distinct in the DTO so the edit form can still tell «no cover
-           chosen» from «showing the room», and never saves the hall's photo onto the slot.
-           Owner review 2026-09-30 — the text column starts at the thumbnail's TOP and leads with the META
-           line (time · date · duration) above the class title; the hall's name is no longer printed. The
-           TIME is the value; the date is a small companion so the sheet still stands alone in the feed. *@
-        <div class="ev-where">
-            @if (!string.IsNullOrEmpty(_model.HeroImageUrl))
-            {
-                <div class="ev-where-img"><img src="@_model.HeroImageUrl" alt="@Localizer["Detail.CoverImageAlt"]" /></div>
-            }
-            @* Revision 4 (owner review 2026-09-30) — the column FILLS the thumbnail's height with four rows: (1) the
-               class title, (2) the DATE and the time, the time at the right edge (#6743 — no weekday name; the date never above the title),
-               (3) the duration, (4) the fill (the feed card's idiom: six dots + the exact ratio, or the «Заповнено»
-               tag once full; #3342 — both channels always there; #6364 — once sealed it states ATTENDANCE). *@
-            <div class="ev-where-tx">
-                @* #8251 (EventOwnerDraft) — a draft says so first, in the place of the status line: only its owner sees it. *@
-                @if (IsDraftClass)
-                {
-                    <p class="ev-draft-eyebrow">@Localizer["Detail.DraftEyebrow"]</p>
-                }
-                @* #9041 (EventOwnerCancelled) — a class the host cancelled says so first; every action the domain refuses on it is already gone from the dock. *@
-                @if (IsCancelledClass)
-                {
-                    <p class="ev-cancelled-eyebrow" role="status">@Localizer["Detail.CancelledEyebrow"]</p>
-                }
-                @* #6705 — «Переглянути» (#6696) sits on the title row, right-aligned top (owner review 2026-09-30). *@
-                @* #8251 — a draft has no public page to look at: students do not see it. *@
-                @{ var publicViewHref = _step == Step.None && !IsDraftClass ? PublicViewHref : null; }
-                @if (_what is not null || publicViewHref is not null)
-                {
-                    <div class="ev-where-head">
-                        <div class="ev-where-title">@_what</div>
-                        @if (publicViewHref is not null)
-                        {
-                            <a class="ev-public-link" href="@publicViewHref">@Localizer["Detail.ViewPublic"]</a>
-                        }
-                    </div>
-                }
-                @* #6712 — rows 2–4 are labelled: the label at the left, the value right-aligned (owner review 2026-10-01). *@
-                @* #6825 — the fact group is FlowEventFacts, shared with the public booking cards: «Початок» /
-                   «Тривалість» / «Записані» («Присутні» once sealed) as three consecutive rows. The price stays in its
-                   own section below (owner ruling 2026-10-02 (a)). *@
-                <FlowEventFacts StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
-                                Booked="@(_past?.PresentCount ?? _model.Booked)" Capacity="@_model.Capacity"
-                                FillLabel="@(_past is not null ? Localizer["Detail.FactPresent"].Value : null)"
-                                Individual="@_model.IsIndividual" IndividualText="@IndividualSeatText" Online="@_model.IsOnline" />
-                @* #6692 — the time-state badge (#3081) lives in the price-head badge column under the discount badge;
-                   only a class with NO price row keeps it here, right-aligned. *@
-                @if (TimeStateShown && _model.PriceKopecks is null)
-                {
-                    <span class="ev-state ev-state--@(TimeStateEnded ? "ended" : "live")" role="status">@(TimeStateEnded ? Localizer["Detail.ClassHasEnded"] : Localizer["Detail.ClassInProgress"])</span>
-                }
-            </div>
-        </div>
-
-        @* #7776 / D16-A1 — what the PLACE has, as a short outlined strip right under the place block: the first four
-           (the catalogue's pinned order) and «+N». Read-only, never a control; no strip when nothing is declared. *@
-        @if (_model.ConditionBadges is { Count: > 0 } conditionBadges)
-        {
-            <ul class="ev-conds" aria-label="@PlaceWords["Sheet.Label"]">
-                @foreach (var name in conditionBadges)
-                {
-                    <li class="ev-cond">@name</li>
-                }
-                @if (_model.ConditionsTotal > conditionBadges.Count)
-                {
-                    <li class="ev-cond ev-cond--more"
-                        aria-label="@string.Format(PlaceWords["Sheet.MoreAria"].Value, _model.ConditionsTotal - conditionBadges.Count)">@string.Format(PlaceWords["Sheet.More"].Value, _model.ConditionsTotal - conditionBadges.Count)</li>
-                }
-            </ul>
-        }
-
-        @* Revision 3 — the class DESCRIPTION ends the event-information block (header → divider → event →
-           divider → booking section). *@
-        @* Description (#2247) — a longer class blurb from ScheduleSlot.Description; omitted when null. *@
-        @if (!string.IsNullOrEmpty(_model.Description))
-        {
-            <p class="ev-desc">@_model.Description</p>
-        }
         }
 
         @* #8251 (EventOwnerDraft) — the dashed plate: booking is closed and students do not see the class. *@
@@ -1782,11 +1612,13 @@
 
     // #10828 layer 7 (D52-X76, boards EventStudentCancelled, EventStudentPast, EventStudentOngoing) — a class nobody can book any more (cancelled, begun or over) read by a person who holds no booking and no
     // place in the queue: the same sheet without «Записатися», the state in the eyebrow, only «Де» and «Веде». A booked or queued viewer, an individual class and a class with no studio keep their own bodies.
+    private FlowOS.Modules.Attendance.Application.Queries.StudentMark _myMark;
+
     private bool ClosedRole =>
         _model is { Status: not "Draft" } m && (m.TenantId is not null || !_ownsVenuelessSlot)
         && (m.Status == "Cancelled" || TimeStateShown)
         && !FollowerRole && !OwnerRole && !_canEdit && !_ownsThisClass
-        && _myBookingId is null;
+        && (_myBookingId is null || (TimeStateShown && m.Status != "Cancelled"));
     private bool ClosedViewShown => ClosedRole && _step == Step.None;
 
     private string? ClosedStateEyebrow => !ClosedViewShown || _model is null ? null
@@ -1795,6 +1627,12 @@
         : Localizer["EventStudent.StatePast"].Value;
 
     // D52-X76 (board EventStudentQueuePast) — a person who waited for a class that has begun or is over has no place to wait for: the sheet says so. A cancelled class says «Скасовано» and nothing about the queue.
+    // D52-X68 (boards EventStudentBookedPast / …PastNoMark) — a booked student of a class that is over reads whether the teacher marked them: «Відмітка: є» or «Відмітка: немає», under the date.
+    private string? ClosedMarkLine => ClosedViewShown && _myBookingId is not null && TimeStateEnded ? Localizer["EventStudent.MarkLine"].Value : null;
+
+    private string? ClosedMarkValue => ClosedMarkLine is null ? null
+        : Localizer[_myMark == FlowOS.Modules.Attendance.Application.Queries.StudentMark.Present ? "EventStudent.MarkYes" : "EventStudent.MarkNo"].Value;
+
     private string? ClosedQueueLine => ClosedViewShown && _model is { Status: not "Cancelled" } && (_myQueueEntry is not null || _joinedQueue) ? Localizer["EventStudent.QueueMissed"].Value : null;
 
     // D52-X76 (board EventStudentIndividualTaken) — «Запропонувати свій час ›» opens the request sheet of «Запропонувати заняття» with this class's teacher chosen, as the teacher's own page does (D52-X63m).
@@ -2907,6 +2745,11 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
                     .TryGetValue(SlotId, out var occurrenceStatus)
                 && occurrenceStatus == FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus.Sealed;
 
+            // D52-X68 (boards EventStudentBookedPast, …PastNoMark, #12490) — the booked student's own mark; the sheet shows it only once the class is over.
+            var myMark = FlowOS.Modules.Attendance.Application.Queries.StudentMark.NotYet;
+            if (model is not null && bookingId is not null && _actor is { } markViewer)
+                myMark = await Client.GetMyMarkAsync(SlotId, markViewer, CancellationToken.None);
+
             if (gen != _gen) return; // a newer load superseded this one
 
             var followerView = false;
@@ -2945,6 +2788,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             _followedIsTeacher = followedIsTeacher;
             _ownerRoster = null;
             _model = model;
+            _myMark = myMark;
             _myBookingId = bookingId;
             _myBookingByActor = bookingByActor;
             _myBookingMovedLate = movedLate;
@@ -3060,8 +2904,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
                 _step = Step.TakeSeat;
 
             // #12188 layer 6 — nothing else is loaded for the audience: a roster that did not come back is drawn as «Не вдалося завантажити список» (the old «Хто записався» list is gone).
-            // A draft and a cancelled class keep the old body that draws them (its eyebrow and plate), and a viewer whose own-class roster refused keeps the body she had: only a roster that failed for the space's editor or leader is the failure state.
-            _rosterFailed = _canSeeSignUps && _ownerRoster is null && !_ownClass && !ownRosterAsked && !IsDraftClass && model!.Status != "Cancelled";
+            _rosterFailed = _canSeeSignUps && _ownerRoster is null && !_ownClass && !ownRosterAsked;
 
             _myParticipant = !_canSeeSignUps && _myBookingId is not null && _actor is not null
                 ? await Client.GetMyParticipantAsync(_actor.Value, CancellationToken.None)

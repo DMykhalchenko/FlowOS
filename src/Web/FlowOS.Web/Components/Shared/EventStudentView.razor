@@ -29,6 +29,11 @@
     }
     <h2 class="esv-title" data-testid="esv-title">@Title</h2>
     <p class="esv-when" data-testid="esv-when">@WhenLine</p>
+    @if (!string.IsNullOrWhiteSpace(MarkLine))
+    {
+        @* D52-X68 (boards EventStudentBookedPast, …PastNoMark): the viewer's own mark under the date, the same on 390 and 1440. *@
+        <p class="esv-mark" data-testid="esv-mark">@MarkLine <b class="@(MarkPresent ? "esv-mark-yes" : null)">@MarkValue</b></p>
+    }
     @if (!string.IsNullOrEmpty(SeriesLinkLabel))
     {
         @* #12147 layer 20 (board DetailSeries, D52-X63q item 7) — «Усі дати ›» under the date of a class that belongs to a series. *@
@@ -202,6 +207,9 @@
     // D52-X76 — the sheet of a class nobody can book any more (cancelled, begun, over): read-only, the state in the eyebrow, only «Де» and «Веде» below the date. Nothing in it asks for an answer.
     [Parameter] public bool ReadOnly { get; set; }
     [Parameter] public string? StateEyebrow { get; set; }
+    [Parameter] public string? MarkLine { get; set; }
+    [Parameter] public string? MarkValue { get; set; }
+    [Parameter] public bool MarkPresent { get; set; }
     [Parameter] public bool StateIsCancelled { get; set; }
     [Parameter] public string? QueueLine { get; set; }
 
