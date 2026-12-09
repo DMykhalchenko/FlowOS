@@ -10,6 +10,7 @@ using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Web.Attendance;
 using FlowOS.Web.Relationships;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Localization;
@@ -56,6 +57,7 @@ public sealed class SessionInterestRequestedNotificationHandler : IOutboxEventHa
     private readonly RequestNotificationHandler _requestNotification;
     private readonly StudioTime _studioTime;
     private readonly HostPushRequester _push;
+    private readonly ITenantHostLister _hosts;
     private readonly IReleaseFlagGate _releases;
     private readonly ILogger<SessionInterestRequestedNotificationHandler> _logger;
 
@@ -64,6 +66,7 @@ public sealed class SessionInterestRequestedNotificationHandler : IOutboxEventHa
         RequestNotificationHandler requestNotification,
         StudioTime studioTime,
         HostPushRequester push,
+        ITenantHostLister hosts,
         IReleaseFlagGate releases,
         ILogger<SessionInterestRequestedNotificationHandler> logger)
     {
@@ -71,6 +74,7 @@ public sealed class SessionInterestRequestedNotificationHandler : IOutboxEventHa
         _requestNotification = requestNotification;
         _studioTime = studioTime;
         _push = push;
+        _hosts = hosts;
         _releases = releases;
         _logger = logger;
     }
@@ -83,9 +87,14 @@ public sealed class SessionInterestRequestedNotificationHandler : IOutboxEventHa
             ?? throw new InvalidOperationException("outbox.session_interest_requested_unreadable");
 
         // An open request («Усім викладачам», #12147 layer 2b) has no addressee: nobody is told of it alone — it shows only as
-        // a group of 3 on «Попит» (D52-X63e (1)). Handled, not refused, so the drain does not retry it.
+        // a group of 3 on «Попит» (D52-X63e (1)). Handled, not refused, so the drain does not retry it. One that names a STUDIO as its hint
+        // and no teacher is the request «до студії» (#12493, owner 09.12): the studio's hosts are told, as for a request to a teacher.
         if (payload is not { PractitionerId: { } practitioner })
+        {
+            if (payload.StudioHintId is { } studio)
+                await TellHostsAsync(message, payload, new TenantId(studio), cancellationToken).ConfigureAwait(false);
             return;
+        }
 
         var student = await _students
             .FindByActorAsync(new PlatformActorId(payload.StudentId.Value), cancellationToken).ConfigureAwait(false);
@@ -132,6 +141,44 @@ public sealed class SessionInterestRequestedNotificationHandler : IOutboxEventHa
         await _push.RequestAsync(
             TenantId.Platform, TemplateKey, EventRelation.Leads, new PlatformActorId(practitioner.Value),
             payload.RequestId.Value.ToString(), pushed, message.WasRequeued, cancellationToken).ConfigureAwait(false);
+    }
+
+    // EVERY host of the studio gets the row, filed under the studio's own tenant so the studio sees only what is addressed to it (the shape
+    // CollaborationRecommendationAddressingResolver draws for a request to a studio). A studio with no Host account has nobody to tell: logged, not an error.
+    private async Task TellHostsAsync(OutboxMessage message, SessionInterestRequestedPayload payload, TenantId studio, CancellationToken cancellationToken)
+    {
+        var hosts = await _hosts.ListHostActorsAsync(studio, cancellationToken).ConfigureAwait(false);
+        if (hosts.Count == 0)
+        {
+            _logger.LogWarning("Nobody to tell about session request {RequestId}: studio {StudioId} has no Host account.", payload.RequestId.Value, studio.Value);
+            return;
+        }
+
+        var student = await _students
+            .FindByActorAsync(new PlatformActorId(payload.StudentId.Value), cancellationToken).ConfigureAwait(false);
+        var parameters = BuildParameters(student?.DisplayName, payload);
+
+        foreach (var host in hosts)
+        {
+            try
+            {
+                await _requestNotification.HandleAsync(
+                    new RequestNotificationCommand(
+                        studio, NotificationChannel.InApp, TemplateKey, RecipientRef.ForActor(host.Value).ToString(),
+                        payload.RequestId.Value.ToString(), parameters, IsRequeue: message.WasRequeued),
+                    cancellationToken).ConfigureAwait(false);
+            }
+            catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
+            {
+                // A replay of an event already handled for this host.
+            }
+            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+            {
+                _logger.LogWarning(
+                    "Domain refused the {TemplateKey} notification for outbox message {OutboxId}: {Code}. Not retried — a rejection does not become acceptance.",
+                    TemplateKey, message.Id, ex.Message);
+            }
+        }
     }
 
     // Formatted at REQUEST time, in the product default culture and the STUDIO's clock — this runs in the

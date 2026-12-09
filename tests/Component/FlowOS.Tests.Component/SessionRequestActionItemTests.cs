@@ -65,6 +65,22 @@ public sealed class SessionRequestActionItemTests : IDisposable
         Assert.Contains(_teacher.Value.ToString(), item.RecipientRef);
     }
 
+    // #12493 — a request that names a studio and no teacher is the studio's: one space item, shown to its people, closing with the request.
+    [Fact]
+    public async Task ARequestToAStudio_OpensTheStudiosItem()
+    {
+        var studio = new TenantId(Guid.NewGuid());
+        var request = SessionInterestRequest.Seek(
+            PlatformActorId.New(), null, new SeekWhen(SeekDays.Tuesday, PartsOfDay.Evening, null), SessionInterestRequest.DefaultFormat, null, studio, Now);
+
+        await OpenItemAsync(request);
+
+        var item = Assert.Single(await AllAsync());
+        Assert.Equal(ActionItemType.SessionRequest, item.Type);
+        Assert.Equal(request.Id.Value, item.SubjectId);
+        Assert.Equal(ActionItemRecipient.ForSpace(studio).Value, item.RecipientRef);
+    }
+
     [Fact]
     public async Task AnOpenRequest_OrOneWithTheFlagOff_OpensNothing()
     {
