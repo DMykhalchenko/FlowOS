@@ -147,6 +147,32 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         });
     }
 
+    // #12495 — three rows fail the same way on the same channel: the line is under the newest only, the older rows carry just their time.
+    [Fact]
+    public void TheSameFailureOnSeveralRows_IsSaidOnce_UnderTheNewest()
+    {
+        var actorId = Guid.NewGuid();
+        var at = new DateTimeOffset(2099, 5, 25, 10, 0, 0, TimeSpan.Zero);
+        NotificationDto Failed(string channel, int minutesAgo) => new(
+            Guid.NewGuid(), channel, "booking.confirmed", $"actor:{actorId}", $"booking:{minutesAgo}{channel}", "Failed", at.AddMinutes(-minutesAgo), IsRead: false,
+            WillRetry: false, FailureCode: "messenger.page_not_connected");
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            Failed(NotificationChannel.Messenger.ToString(), 1), Failed(NotificationChannel.Messenger.ToString(), 2), Failed(NotificationChannel.Messenger.ToString(), 3),
+            Failed(NotificationChannel.Telegram.ToString(), 4),
+        ];
+
+        var cut = RenderStudentPage(actorId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(4, cut.FindAll(".mn-row").Count);
+            Assert.Equal(2, cut.FindAll(".mn-delivery").Count); // Messenger once (the newest row), Telegram once (its own channel)
+            Assert.Equal(1, cut.FindAll(".mn-row").First().QuerySelectorAll(".mn-delivery").Length);
+            Assert.Empty(cut.FindAll(".mn-row")[1].QuerySelectorAll(".mn-delivery"));
+        });
+    }
+
     // #3711 — the honest half: a failure code that predates DomainErrorCodes and isn't a registered
     // domain error (SmtpEmailSender's "smtp_transient") must render NO reason line, never the raw code.
     // Silence is the correct outcome here, not a fallback "Error: smtp_transient" string.
