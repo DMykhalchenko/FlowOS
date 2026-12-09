@@ -48,6 +48,7 @@
 @inject NavigationManager Nav
 @inject ActiveFacetRoles FacetRoles
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject FlowOS.Web.Relationships.ProposeSessionState ProposeSession
 @inject FlowOS.Web.Scheduling.IEventAccessClient EventAccessClient
 @inject FlowOS.Web.Student.IFollowClient Follows
 @inject FlowOS.Web.Student.IBookingContactClient BookingContact
@@ -231,6 +232,8 @@
                           StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
                           SpaceName="@_model.StudioName"
                           ReadOnly="@ClosedViewShown" StateEyebrow="@ClosedStateEyebrow" StateIsCancelled="@(_model.Status == "Cancelled")" QueueLine="@ClosedQueueLine"
+                          Individual="@(_model.IsIndividual && !ClosedViewShown)" SeatTaken="@(_model.IsIndividual && _model.IsFull)"
+                          OnPropose="@(StudentCanPropose ? OpenProposeTime : default)"
                           HallName="@_model.HallName"
                           Description="@_model.Description"
                           Capacity="@_model.Capacity" Booked="@(_model.IsHybrid ? _model.HallBooked : _model.Booked)"
@@ -1772,7 +1775,7 @@
     // #8254 — the not-booked student's sheet (board Detail). Only a person who could be a plain student of this class sees it: not the host or the leader, not a follower (their own view), not
     // one who already holds a booking or a place in the queue, and only for a class that is open, not a draft, not cancelled and not begun.
     private bool StudentRole =>
-        _model is { TenantId: not null, Status: not ("Draft" or "Cancelled") } m && !m.IsIndividual
+        _model is { Status: not ("Draft" or "Cancelled") } m && (m.TenantId is not null || !_ownsVenuelessSlot)
         && !FollowerRole && !OwnerRole && !_canEdit && !_ownsThisClass
         && _myBookingId is null && !_joinedQueue && _myQueueEntry is null && !TimeStateShown;
     private bool StudentViewShown => StudentRole && _step == Step.None;
@@ -1780,7 +1783,7 @@
     // #10828 layer 7 (D52-X76, boards EventStudentCancelled, EventStudentPast, EventStudentOngoing) — a class nobody can book any more (cancelled, begun or over) read by a person who holds no booking and no
     // place in the queue: the same sheet without «Записатися», the state in the eyebrow, only «Де» and «Веде». A booked or queued viewer, an individual class and a class with no studio keep their own bodies.
     private bool ClosedRole =>
-        _model is { TenantId: not null, Status: not "Draft" } m && !m.IsIndividual
+        _model is { Status: not "Draft" } m && (m.TenantId is not null || !_ownsVenuelessSlot)
         && (m.Status == "Cancelled" || TimeStateShown)
         && !FollowerRole && !OwnerRole && !_canEdit && !_ownsThisClass
         && _myBookingId is null;
@@ -1793,6 +1796,15 @@
 
     // D52-X76 (board EventStudentQueuePast) — a person who waited for a class that has begun or is over has no place to wait for: the sheet says so. A cancelled class says «Скасовано» and nothing about the queue.
     private string? ClosedQueueLine => ClosedViewShown && _model is { Status: not "Cancelled" } && (_myQueueEntry is not null || _joinedQueue) ? Localizer["EventStudent.QueueMissed"].Value : null;
+
+    // D52-X76 (board EventStudentIndividualTaken) — «Запропонувати свій час ›» opens the request sheet of «Запропонувати заняття» with this class's teacher chosen, as the teacher's own page does (D52-X63m).
+    private bool StudentCanPropose => _model is { IsIndividual: true, IsFull: true, InstructorActorId: not null } && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek);
+
+    private void OpenProposeTime()
+    {
+        if (_model?.InstructorActorId is { } teacher)
+            ProposeSession.Open(new FlowOS.Web.Relationships.ProposePrefill(new PlatformActorId(teacher)));
+    }
 
     // D52-X76 answer 7 — a draft is the host's alone: for anyone else the address answers as for a class that does not exist.
     private bool DraftHiddenFromViewer => _model is { Status: "Draft" } && !OwnerRole && !_canEdit && !_ownsThisClass && !_ownsVenuelessSlot;

@@ -471,8 +471,8 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         // Revision 3 — «Стежити» moved to /p/{slug} and /s/{slug}: the header is identity only, for everyone.
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.Empty(cut.FindAll(".ev-hero button"));
-        Assert.DoesNotContain("Follow", cut.Find(".ev-hero").TextContent);
+        Assert.Empty(cut.FindAll(".esv-head button"));
+        Assert.DoesNotContain("Follow", cut.Find(".esv").TextContent);
         // …and never sees the host edit key.
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Edit");
     }
@@ -1961,8 +1961,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.DoesNotContain("Detail.LoadError", cut.Markup);
-        Assert.NotEmpty(cut.FindAll(".ev-face--host"));        // the host row is there for a stranger too
-        Assert.Empty(cut.Find(".ev-hero").QuerySelectorAll("button, a"));
+        Assert.NotEmpty(cut.FindAll(".esv"));        // the student sheet of a class with no studio (board EventStudentSolo)
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Edit");
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Book" or "Join waitlist" or "Cancel" or "Reschedule" or "Conduct");
     }
@@ -2959,6 +2958,10 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         }
     }
 
+    private static string Flat2(string text) => text.Replace("\u00A0", " ").Trim();
+
+    private static string Flat(string text) => text.Replace("\u00A0", " ").Replace("₴", "").Replace(",00", "").Replace("  ", " ").Trim();
+
     private static string ParticipantRowValue(AngleSharp.Dom.IElement row)
         => row.QuerySelector(".fef-fill")!.TextContent.Trim();
 
@@ -2974,12 +2977,8 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
             var dock = Services.GetRequiredService<ShellDockState>();
             cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-            var row = cut.Find(".fef-row--fill");
-            Assert.Equal("Учасник", row.QuerySelector(".fef-label")!.TextContent.Trim());
-            Assert.Equal("Зайнято", ParticipantRowValue(row));
-            Assert.Empty(cut.FindAll(".ffd-dot"));
-            Assert.Empty(cut.FindAll(".ffd-full"));
-            Assert.DoesNotContain("з 1", row.TextContent);
+            Assert.Equal("Місце зайняте", cut.Find("[data-testid=esv-seat-taken] .esv-row-name").TextContent.Trim());
+            Assert.Empty(cut.FindAll("[data-testid=esv-price]"));
             Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Стати в чергу" or "Записатися");
         });
     }
@@ -2996,8 +2995,8 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
             var dock = Services.GetRequiredService<ShellDockState>();
             cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-            Assert.Equal("Вільно", ParticipantRowValue(cut.Find(".fef-row--fill")));
-            Assert.Empty(cut.FindAll(".ffd-dot"));
+            Assert.Empty(cut.FindAll("[data-testid=esv-seat-taken]"));
+            Assert.Empty(cut.FindAll("[data-testid=esv-seats]"));
             Assert.Contains(dock.AllKeys(), k => k.Label == "Записатися");
         });
     }
@@ -3114,7 +3113,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
                 .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
                 .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
-            cut.WaitForAssertion(() => Assert.Equal("Зайнято", ParticipantRowValue(cut.Find(".fef-row--fill"))));
+            cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=esv-seat-taken]")));
             Assert.DoesNotContain("Марія Лис", cut.Markup);
         });
     }
@@ -3695,28 +3694,29 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     public void Price_Paid_RendersPublicPriceAmount()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000, EventType: "Individual"));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000, EventType: "Individual"));
 
         var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".esv")));
 
-        Assert.Contains("ev-row--price", cut.Markup);
+        Assert.NotEmpty(cut.FindAll("[data-testid=esv-price]"));
         // #5803 — PublicPriceDisplay ("250 ₴"), not Money.ToDisplay's internal "250.00 UAH": this price
         // is the same one the public class card and booking page show for the same slot.
-        Assert.Contains("250\u00A0₴", cut.Markup);
+        Assert.Contains("250\u00A0₴", cut.Find("[data-testid=esv-price]").TextContent);
         Assert.DoesNotContain("UAH", cut.Markup);
-        Assert.DoesNotContain("Free", cut.Markup);
+        Assert.DoesNotContain("Free", cut.Find("[data-testid=esv-price]").TextContent);
     }
 
     [Fact]
     public void Price_Zero_RendersFree()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Пробний клас", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 10, 0, "BookingOpen", null, 0, EventType: "Individual"));
+        UseClient(new EventDetailViewModel(id, "Пробний клас", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 10, 0, "BookingOpen", null, 0, EventType: "Individual"));
 
         var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".esv")));
 
-        Assert.Contains("ev-row--price", cut.Markup);
-        Assert.Contains("Free", cut.Markup);
+        Assert.Equal("0 ₴", Flat2(cut.Find("[data-testid=esv-price]").TextContent));   // the sheet draws a free class as «0 ₴»
     }
 
     [Fact]
@@ -3736,27 +3736,27 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     public void TrialBadge_EligibleNewcomer_PricedClass_RendersBadge()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000, EventType: "Individual"), trialEligible: true);
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000, EventType: "Individual"), trialEligible: true);
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
-        cut.WaitForAssertion(() => Assert.Contains("ev-trial-badge", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("First class", cut.Find("[data-testid=esv-price]").TextContent));
     }
 
     [Fact]
     public void TrialBadge_NotEligible_RendersNoBadge()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000, EventType: "Individual"), trialEligible: false);
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000, EventType: "Individual"), trialEligible: false);
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
-        cut.WaitForAssertion(() => Assert.Contains("ev-row--price", cut.Markup));
-        Assert.DoesNotContain("ev-trial-badge", cut.Markup);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=esv-price]")));
+        Assert.DoesNotContain("First class", cut.Find("[data-testid=esv-price]").TextContent);
     }
 
     // #3674 — the badge must NOT vanish the moment the trial is used. GetTrialEligibilityAsync correctly
@@ -3782,11 +3782,11 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     // #5893 — the price row shows the price the viewer will pay, not the list price the pay step then contradicts.
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderTrialPrice(
         long listKopecks, long? trialPrice = null, BookingPaymentState? paymentState = null, Guid? myBooking = null,
-        bool eligible = true, bool ownTrial = false, bool discounted = true)
+        bool eligible = true, bool ownTrial = false, bool discounted = true, bool past = false)
     {
         var id = Guid.NewGuid();
         UseClient(
-            new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, listKopecks, EventType: "Individual"),
+            new EventDetailViewModel(id, "Ранкова Hatha", past ? Start : Upcoming, (past ? Start : Upcoming).AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, listKopecks, EventType: "Individual"),
             myBooking: myBooking, trialEligible: eligible, myBookingIsTrial: ownTrial, trialIsDiscounted: discounted,
             trialDiscountedPriceKopecks: trialPrice, paymentState: paymentState);
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
@@ -3799,11 +3799,9 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     {
         var cut = RenderTrialPrice(50000, trialPrice: 30000);
 
-        cut.WaitForAssertion(() => Assert.Contains("300", cut.Find(".ev-row--price .ev-row-tx").TextContent));
-        Assert.Contains("500", cut.Find(".ev-row--price .ev-price-was").TextContent);
-        Assert.DoesNotContain("300", cut.Find(".ev-price-was").TextContent);
-        Assert.Equal("ev-price-was", cut.Find(".ev-row--price .ev-row-tx").FirstElementChild!.ClassName);   // #6743 — struck list price first, the price paid last
-        Assert.EndsWith("300", cut.Find(".ev-row--price .ev-row-tx").TextContent.Replace(" ", "").Replace("\u00A0", "").Replace("₴", "").Replace(",00", "").Trim());
+        // The student sheet names the first class and then the list price (board EventStudent): «First class — 300, then 500».
+        cut.WaitForAssertion(() => Assert.StartsWith("First class — 300", Flat(cut.Find("[data-testid=esv-price]").TextContent)));
+        Assert.EndsWith("then 500", Flat(cut.Find("[data-testid=esv-price]").TextContent));
     }
 
     [Fact]
@@ -3811,7 +3809,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     {
         var cut = RenderTrialPrice(50000, paymentState: new BookingPaymentState(
                 BookingPayFlow.StudioOnly, 0, false, false, FlowOS.Web.Components.Shared.BookingPaymentMark.Paid, OrderAmountDueKopecks: 30000),
-            myBooking: Guid.NewGuid(), eligible: false, ownTrial: true);
+            myBooking: Guid.NewGuid(), eligible: false, ownTrial: true, past: true);
 
         cut.WaitForAssertion(() => Assert.Contains("300", cut.Find(".ev-row--price .ev-row-tx").TextContent));
         Assert.Contains("500", cut.Find(".ev-price-was").TextContent);
@@ -3822,8 +3820,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     {
         var cut = RenderTrialPrice(50000, discounted: false);
 
-        cut.WaitForAssertion(() => Assert.Contains("500", cut.Find(".ev-row--price .ev-row-tx").TextContent));
-        Assert.Empty(cut.FindAll(".ev-price-was"));
+        cut.WaitForAssertion(() => Assert.Contains("500", cut.Find("[data-testid=esv-price]").TextContent));
     }
 
     [Fact]
@@ -3831,9 +3828,8 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     {
         var cut = RenderTrialPrice(50000, trialPrice: 30000, eligible: false);
 
-        cut.WaitForAssertion(() => Assert.Contains("500", cut.Find(".ev-row--price .ev-row-tx").TextContent));
-        Assert.Empty(cut.FindAll(".ev-price-was"));
-        Assert.Empty(cut.FindAll(".ev-trial-badge"));
+        cut.WaitForAssertion(() => Assert.Contains("500", cut.Find("[data-testid=esv-price]").TextContent));
+        Assert.DoesNotContain("First class", cut.Find("[data-testid=esv-price]").TextContent);
     }
 
     // #5000 — a studio running a Discounted-mode trial policy must see Detail.DiscountedTrialBadge, not the
@@ -3843,15 +3839,15 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         UseClient(
-            new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000, EventType: "Individual"),
-            trialEligible: true, trialIsDiscounted: true);
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000, EventType: "Individual"),
+            trialEligible: true, trialIsDiscounted: true, trialDiscountedPriceKopecks: 15000);
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
-        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".ev-trial-badge"), b => b.TextContent.Trim() == "Discounted first class"));
-        Assert.DoesNotContain(cut.FindAll(".ev-trial-badge"), b => b.TextContent.Trim() == "Free trial");
+        cut.WaitForAssertion(() => Assert.StartsWith("First class — 150", Flat(cut.Find("[data-testid=esv-price]").TextContent)));
+        Assert.DoesNotContain("Free", cut.Find("[data-testid=esv-price]").TextContent);
     }
 
     // #5000 — the discounted wording must also persist for the viewer's OWN already-claimed Discounted-mode
@@ -3877,12 +3873,12 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     public void Description_Present_RendersBlurb()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null, "A gentle morning practice.", EventType: "Individual"));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null, "A gentle morning practice.", EventType: "Individual"));
 
         var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".esv")));
 
-        Assert.Contains("ev-desc", cut.Markup);
-        Assert.Contains("A gentle morning practice.", cut.Markup);
+        Assert.Contains("A gentle morning practice.", cut.Find(".esv-desc").TextContent);
     }
 
     [Fact]
@@ -3917,36 +3913,6 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
 
     // #6692 — the time-state badge sits in the price-head badge column, under the discount badge.
-    [Fact]
-    public void TimeStateBadge_SitsInThePriceHeadBadgeSlot_WhenTheClassHasAPrice()
-    {
-        var started = DateTimeOffset.UtcNow.AddMinutes(-30);
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", started, started.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 35000, EventType: "Individual"));
-
-        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
-
-        Assert.Single(cut.FindAll(".ev-state"));
-        Assert.Single(cut.FindAll(".ev-group .ev-badges .ev-state"));
-        Assert.Empty(cut.FindAll(".ev-where .ev-state"));
-    }
-
-    [Fact]
-    public void TimeStateBadge_StaysInThePlaceBlock_WhenThereIsNoPriceRow()
-    {
-        var started = DateTimeOffset.UtcNow.AddMinutes(-30);
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", started, started.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null, EventType: "Individual"));
-
-        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
-
-        Assert.Single(cut.FindAll(".ev-where .ev-state"));
-        Assert.Empty(cut.FindAll(".ev-price-head"));
-        Assert.Empty(cut.FindAll(".ev-badges"));
-    }
-
     [Fact]
     public void TimeStateBadge_IsAbsent_ForAClassThatHasNotBegun()
     {
