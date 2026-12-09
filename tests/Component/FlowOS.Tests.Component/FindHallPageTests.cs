@@ -468,6 +468,10 @@ public sealed class FindHallPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(90, _client.Last!.DurationMinutes));
         cut.WaitForAssertion(() => Assert.False(Dock.AllKeys().Single().Enabled));
         Assert.Single(cut.FindAll(".bh-message"));
+        // BookHallTaken (D52-X63t (4)): the key says «Вікно вже зайняте» instead of «Забронювати», and the line names the date.
+        Assert.Equal(N("Вікно вже зайняте", "Window already taken"), Dock.AllKeys().Single().Label);
+        Assert.Contains(N("вже зайняте", "is already taken"), cut.Find(".bh-message").TextContent);
+        Assert.DoesNotContain("{0}", cut.Find(".bh-message").TextContent);
     }
 
     [Fact]

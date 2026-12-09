@@ -8670,7 +8670,10 @@
     <value>Закрити</value>
   </data>
   <data name="FindHall.Sheet.Gone" xml:space="preserve">
-    <value>Цей час уже зайнято</value>
+    <value>Вікно {0} вже зайняте: хтось забронював його раніше.</value>
+  </data>
+  <data name="FindHall.Sheet.Taken" xml:space="preserve">
+    <value>Вікно вже зайняте</value>
   </data>
   <data name="FindHall.Sheet.Pending" xml:space="preserve">
     <value>Запит надіслано. Студія підтвердить його сама.</value>

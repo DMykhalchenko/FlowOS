@@ -8670,7 +8670,10 @@
     <value>Close</value>
   </data>
   <data name="FindHall.Sheet.Gone" xml:space="preserve">
-    <value>That time has just been taken</value>
+    <value>The {0} window is already taken: someone booked it first.</value>
+  </data>
+  <data name="FindHall.Sheet.Taken" xml:space="preserve">
+    <value>Window already taken</value>
   </data>
   <data name="FindHall.Sheet.Pending" xml:space="preserve">
     <value>Request sent. The studio will confirm it.</value>
