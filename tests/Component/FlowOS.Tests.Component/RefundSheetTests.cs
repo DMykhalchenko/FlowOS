@@ -35,6 +35,33 @@ public sealed class RefundSheetTests : FlowOSTestContext
 
     private string RefundKeyLabel() => Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys![0].Label;
 
+    // #7600 (board RefundSheetUnavailable) — a payment with no way back opens the sheet with the reason and no key.
+    [Fact]
+    public void APaymentThatCannotBeReturned_StatesTheReason_AndOffersNoKey()
+    {
+        var payment = Owed() with { Provider = "PrivatBankTerminal" };
+        var client = Substitute.For<IHostPaymentClient>();
+        client.GetRefundUnavailableReasonAsync(TenantGuid, payment.Id, Arg.Any<CancellationToken>()).Returns("payment.refund_provider_unsupported");
+
+        var cut = RenderSheet(client, payment);
+
+        cut.WaitForAssertion(() => Assert.Contains("not available", cut.Find("[data-testid=refund-sheet-unavailable]").TextContent));
+        Assert.Contains("Refund unavailable", cut.Markup);
+        Assert.Empty(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys!);
+    }
+
+    [Fact]
+    public void APaymentThatCanBeReturned_HasTheKey_AndNoReason()
+    {
+        var payment = Owed();
+        var client = Substitute.For<IHostPaymentClient>();
+
+        var cut = RenderSheet(client, payment);
+
+        Assert.Empty(cut.FindAll("[data-testid=refund-sheet-unavailable]"));
+        Assert.Single(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys!);
+    }
+
     // #10937 M5 (board RefundSheetTerminal) — a Tap-to-Phone charge goes back through the terminal: the way reads «Tap to Phone», the key starts the terminal refund, never the provider API.
     [Fact]
     public async Task ATerminalCharge_StartsTheTerminalRefund_NotTheProviderRefund_AndOpensTheDeeplink()

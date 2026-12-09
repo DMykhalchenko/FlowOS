@@ -280,6 +280,11 @@
         <p class="flow-inline-message" role="status">@AdminLocalizer["Payments.RefundAwaitingVerification"]</p>
     }
 
+    @if (_refundUnavailable is not null)
+    {
+        @* #7600 (board RefundSheetUnavailable): a payment that cannot be returned offers no «Повернути»; the reason is said here. *@
+        <p class="flow-inline-message" role="status" data-testid="payment-refund-unavailable">@_refundUnavailable</p>
+    }
     @if (_notice is not null)
     {
         <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
@@ -408,6 +413,7 @@
     private string? _method;
     private bool _busy;
     private string? _notice;
+    private string? _refundUnavailable;
     private bool _awaitingVerification;
 
     // #6442 — the secondary manual-accept escape on a pending-online row, collapsed by default so it never
@@ -481,6 +487,7 @@
         _awaitingVerification = false;
         _manualAcceptOpen = false;
         _unconfirmed = null;
+        _refundUnavailable = null;
         _checkingAttempt = IsRefundOwed;
         RefreshDock();
 
@@ -511,9 +518,12 @@
         if (_checkingAttempt)
         {
             PaymentDto? attempt = null;
+            string? unavailable = null;
             try
             {
                 attempt = await PaymentClient.GetUnconfirmedRefundAsync(TenantId, paymentId, CancellationToken.None);
+                var code = await PaymentClient.GetRefundUnavailableReasonAsync(TenantId, paymentId, CancellationToken.None);
+                unavailable = string.IsNullOrEmpty(code) ? null : DomainErrorLocalizer.Localize(code);
             }
             catch (Exception ex)
             {
@@ -524,6 +534,7 @@
             if (_disposed || paymentId != _loadedPaymentId) return;
 
             _unconfirmed = attempt;
+            _refundUnavailable = unavailable;
             _checkingAttempt = false;
             RefreshDock();
             StateHasChanged();
@@ -599,8 +610,9 @@
             // settle it. No input to gate on (unlike accept's method choice), so the key is enabled the
             // moment the sheet opens and only disables while the call is in flight.
             // Board PaymentLateAfterFailure: next to «Зарахувати» (the lit key), the refund is the rose one. Destructive, not Danger: both draw the same rose key (ActionRow), and DockDangerKeyRatchetGuardTests allows no new Danger (D41-F6a).
-            keys.Add(new DockKey(AdminLocalizer["Payments.Settle"].Value, "check", EventCallback.Factory.Create(this, SettleAsync), IsLateAfterFailure ? DockKeyKind.Destructive : DockKeyKind.Primary,
-                Enabled: !_busy && !_checkingAttempt));
+            if (_refundUnavailable is null)
+                keys.Add(new DockKey(AdminLocalizer["Payments.Settle"].Value, "check", EventCallback.Factory.Create(this, SettleAsync), IsLateAfterFailure ? DockKeyKind.Destructive : DockKeyKind.Primary,
+                    Enabled: !_busy && !_checkingAttempt));
 
             // D52-X17 (#11261, boards PaymentLateAfterFailure, DeskPaymentLateAfterFailure): a payment that arrived after a refusal is kept («Зарахувати», cell 3) or returned («Повернути», cell 1).
             if (Payment.Payment.RefundReason == FlowOS.Modules.Payments.Domain.Aggregates.RefundOwedReason.LateSettlementAfterFailure)
