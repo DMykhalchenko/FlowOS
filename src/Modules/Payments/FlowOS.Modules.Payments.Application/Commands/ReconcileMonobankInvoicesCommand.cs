@@ -406,6 +406,12 @@ public sealed class ReconcileMonobankInvoicesHandler
             case MonobankStatusOutcome.AcceptedByHand:
                 return await RecordIfPaidTwiceAsync(payment, result, invoiceId, trigger, now, cancellationToken).ConfigureAwait(false);
 
+            case MonobankStatusOutcome.ReversedInPart:
+                _logger.LogWarning(
+                    "Monobank invoice {InvoiceId} reports reversed ({Trigger}) but only a part of the charge went back; payment {PaymentId} (tenant {TenantId}) left as it is.",
+                    invoiceId.Value, trigger, payment.Id, payment.TenantId.Value);
+                return Requery.Unchanged;
+
             case MonobankStatusOutcome.AlreadySettled:
                 // Another path settled this row between the batch read and now. Not an error, and not a
                 // settlement THIS sweep made, so it is not counted.

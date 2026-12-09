@@ -10,7 +10,7 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 /// </summary>
 public sealed record LiqPayCallbackPayload(
     string OrderId, string Status, string? FailureCode,
-    string? CardToken, string? CardMask, string? CardBrand, long? AmountKopecks)
+    string? CardToken, string? CardMask, string? CardBrand, long? AmountKopecks, long? RefundAmountKopecks = null)
 {
     public static bool TryParse(string data, out LiqPayCallbackPayload payload)
     {
@@ -50,6 +50,10 @@ public sealed record LiqPayCallbackPayload(
                 // #5889 — a hryvnia decimal; anything else is "not reported", never a mismatch.
                 root.TryGetProperty("amount", out var amount) && amount.ValueKind == JsonValueKind.Number && amount.TryGetDecimal(out var hryvnias)
                     ? ProviderReportedAmount.FromHryvnias(hryvnias)
+                    : null,
+                // #12367 — «Сума повернення» of the callback: what went back, a hryvnia decimal; absent or not a number is "not reported".
+                root.TryGetProperty("refund_amount", out var refund) && refund.ValueKind == JsonValueKind.Number && refund.TryGetDecimal(out var refundHryvnias)
+                    ? ProviderReportedAmount.FromHryvnias(refundHryvnias)
                     : null);
             return true;
         }

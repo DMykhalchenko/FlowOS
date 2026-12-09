@@ -51,6 +51,11 @@ public enum MonobankStatusOutcome
     /// `success` or `reversed` for a checkout the host has since accepted by hand — the row records the hand-taken money and was left as it is (#12365).
     /// </summary>
     AcceptedByHand,
+
+    /// <summary>
+    /// `reversed` for a settled payment whose cancelList shows only a part of the charge went back — the charge is left as it is, never marked Refunded for a sum that did not leave (#12367).
+    /// </summary>
+    ReversedInPart,
 }
 
 // #5053 — the invoice-status vocabulary, in ONE place, because two paths now read it.
@@ -64,6 +69,32 @@ public enum MonobankStatusOutcome
 // which is exactly the drift nobody would notice.
 public static class MonobankInvoiceStatus
 {
+    // #12367 — the sum of the SUCCESSFUL cancellations of the invoice body: monobank reports a refund as a cancelList entry with its amount (finalAmount is only «after refunds», and is not read).
+    // Null when the body carries no readable successful entry, so an unknown never reads as «a part».
+    public static long? ReturnedKopecks(string evidence)
+    {
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(evidence);
+            if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object
+                || !document.RootElement.TryGetProperty("cancelList", out var list) || list.ValueKind != System.Text.Json.JsonValueKind.Array)
+                return null;
+
+            long sum = 0;
+            foreach (var entry in list.EnumerateArray())
+                if (entry.ValueKind == System.Text.Json.JsonValueKind.Object
+                    && entry.TryGetProperty("status", out var status) && status.ValueKind == System.Text.Json.JsonValueKind.String && status.GetString() is "success"
+                    && entry.TryGetProperty("amount", out var amount) && amount.ValueKind == System.Text.Json.JsonValueKind.Number && amount.TryGetInt64(out var kopecks) && kopecks > 0)
+                    sum += kopecks;
+
+            return sum > 0 ? sum : null;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>
     /// Applies <paramref name="status"/> to <paramref name="payment"/> and says what it meant. Transitions
     /// only on a TERMINAL word; the caller logs, because a lost webhook and a re-query are worth different
@@ -146,7 +177,12 @@ public static class MonobankInvoiceStatus
             // #5890 — `reversed` after the payment settled is money going BACK, not a refusal:
             // MarkFailedByMonobank no-ops on a non-settleable row, so it used to vanish.
             case "reversed" when payment.Status is PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed:
-                payment.MarkReversedByProvider(evidence, now);
+                // #12367 — what the invoice's cancelList says went back; unreadable or empty is "not reported", and then the word stands as it always did.
+                var returned = ReturnedKopecks(evidence);
+                if (payment.IsPartialProviderReturn(returned))
+                    return MonobankStatusOutcome.ReversedInPart;
+
+                payment.MarkReversedByProvider(evidence, now, returned);
                 return MonobankStatusOutcome.ReversedAfterSettlement;
 
             case "failure" or "reversed":

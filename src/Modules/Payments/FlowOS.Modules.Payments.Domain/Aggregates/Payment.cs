@@ -811,17 +811,24 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PaymentRefunded(TenantId, Id, ProviderOrderRef, reason, now));
     }
 
+    // #12367 — the sum a provider says went back is below the charge. Unknown (null) is not partial: only a part that was actually read keeps the row from Refunded.
+    public bool IsPartialProviderReturn(long? returnedKopecks) => returnedKopecks is > 0 and var returned && returned < AmountKopecks;
+
     // #5890 — the provider reported `reversed` for a row FlowOS holds as settled: the money already left
     // (a refund or reversal done in the provider's own dashboard), so this is Refunded, not RefundOwed.
     // Idempotent on redelivery; a row that never settled has nothing to reverse and is left to the
     // caller's failure path.
     [ExemptFromMoneyTransitionCoverage(
         "reverses an already-settled row on the provider's word; money going OUT, not a first-time settlement or an abandonment")]
-    public void MarkReversedByProvider(string callbackData, DateTimeOffset now)
+    public void MarkReversedByProvider(string callbackData, DateTimeOffset now, long? returnedKopecks = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(callbackData);
 
         if (Status is PaymentStatus.Refunded || IsAcceptedByHandOverOnlineCheckout)
+            return;
+
+        // #12367 — a word that came with a part of the charge returned is not the whole charge leaving: the row is left as it is, never marked Refunded for a sum that did not go back.
+        if (IsPartialProviderReturn(returnedKopecks))
             return;
 
         if (Status is not (PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed))

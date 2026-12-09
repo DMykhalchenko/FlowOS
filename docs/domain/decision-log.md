@@ -12671,3 +12671,13 @@ broken one (#4788).
   4. after the flag goes on in prod: the audit and update of every public page (`/`, `/pricing`, `/practitioners`, `/bring-flowos`, help articles, guides).
 
   The boards (the counters in «Оплати», «Магазин» and «Віджет», the 80 % notice, «вичерпано», the new «Ціни») are drawn in the design chat from the inventory before the code layers.
+
+## DEC-434
+- Title: A provider's `reversed` word marks the whole charge Refunded only when its own body does not show that a part went back (#12367)
+- Status: **PROPOSED** — drafted from the provider documentation read on 2026-12-09; no sandbox answer was read.
+- Priority: P2
+- Owner: Danylo
+- Related: #12367, #5890, #6358, DEC-069-A
+- Context: `Payment.MarkReversedByProvider` (#5890) set Refunded for the full amount on the word alone. Documentation read on 2026-12-09: (1) **monobank** (`invoice/status`, `invoice/cancel`): `cancel` takes an optional `amount` for a partial refund and the invoice carries `cancelList`, one entry per accepted cancellation with its own `status` and `amount`; `finalAmount` is «the final amount after refunds»; the status enum contains `reversed`; the documentation does not say which status follows a partial refund. (2) **LiqPay** (`callback`, `refund`): a refund «may be full or partial», the callback status `reversed` is «Платіж повернений», and the callback carries `refund_amount` («Сума повернення») and `refund_date_last`; the documentation does not say which status follows a partial refund either. So neither provider rules a partial refund out of `reversed`, and each gives the returned sum in the same body.
+- Decision: monobank — the returned sum is the sum of the `success` entries of `cancelList`; LiqPay — `refund_amount`. A sum that is read and is below the charge is a PART: the row stays Completed / Accepted / RefundOwed, nothing is recorded as Refunded, and a warning is logged. A sum that is absent, unreadable or equal to the charge keeps the word's old meaning (Refunded). An unknown never reads as a part.
+- Consequences: the ledger no longer says the whole sum left the studio after a part refund done in the provider's own dashboard. It does NOT record that part as its own refund row: nothing in the body names an attempt of ours, so the part is only logged and stays unrecorded until the host attests it (`MarkRefundedManually`). `cancelList` is read rather than `finalAmount` because a full reversal might leave `finalAmount` untouched, which the documentation does not exclude. Not verified against a live provider.
