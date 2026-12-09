@@ -72,7 +72,8 @@ public sealed class PanelFootMechanismGuardTests
         Assert.Contains("Sheet && OnDismiss.HasDelegate ? \"fmd--foot\"", razor);
 
         var app = StripComments(File.ReadAllText(Path.Combine(Shared, "..", "..", "wwwroot", "css", "app.css")));
-        Assert.Contains($"body:has(.fmd--foot.fmd-detail-open > .fmd-detail > {Foot}) :is(.dock-wrap, .dock-fade)", app);
+        // #12492 — and the dock comes back while a sheet is open over the panel: the keys it then carries are the sheet's, the panel's foot is under the scrim.
+        Assert.Contains($"body:not(:has(.fsh-scrim)):has(.fmd--foot.fmd-detail-open > .fmd-detail > {Foot}) :is(.dock-wrap, .dock-fade)", app);
     }
 
     // #9483, the one-scroller invariant for the DETAIL a pane hosts: a component rendered in a <Detail> slot may not carry a body that scrolls on its own (`overflow-y: auto|scroll` with no `max-height`) unless

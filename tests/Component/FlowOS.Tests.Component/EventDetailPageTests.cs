@@ -9639,6 +9639,30 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ThePickedLeader_GivesTheStepAConfirmKeyInThePanelsFoot()
+    {
+        TheWindowIsWide(true);
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster());
+        var teacher = FlowOS.Modules.Scheduling.Domain.ValueObjects.StudioInstructorId.New();
+        Services.GetRequiredService<ISubstitutionClient>().GetForHostAsync(Arg.Any<PlatformActorId>(), tenantId, id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<SubstitutionSheetView?>(
+            new(new SubstitutionOptionsDto(new FlowOS.Modules.Scheduling.Domain.ValueObjects.ScheduleSlotId(id), "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), 14, false, FlowOS.Modules.Scheduling.Domain.ValueObjects.StudioInstructorId.New(), null,
+                [new SubstitutionCandidate(teacher, "Олена Коваль", true, null)]), 9)));
+        var cut = RenderAsHost(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-replace")));
+        cut.Find(".eov-replace").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shs-leader")));
+
+        cut.Find(".shs-leader").Click();
+
+        var keys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+        Assert.Equal(["Back", "Ask"], keys.Select(k => k.Label));
+        Assert.True(keys[1].Enabled);
+    }
+
+    [Fact]
     public void Escape_InTheSubstitutionStep_GoesBackToTheClass()
     {
         TheWindowIsWide(true);
