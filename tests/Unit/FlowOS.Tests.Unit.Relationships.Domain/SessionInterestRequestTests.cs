@@ -46,6 +46,11 @@ public sealed class SessionInterestRequestTests
         Assert.Single(request.DomainEvents.OfType<SessionInterestAcknowledged>());
         Assert.Throws<InvalidOperationException>(() => request.Acknowledge(Now.AddDays(2)));
         Assert.Throws<InvalidOperationException>(() => request.Decline(Now.AddDays(2)));
+        var session = Guid.NewGuid();
+        request.LinkSession(session, Now.AddDays(2));
+        Assert.Equal(RequestStatus.Open, request.Status);
+        Assert.Equal(session, request.LinkedSessionId);
+        Assert.Throws<InvalidOperationException>(() => request.LinkSession(Guid.NewGuid(), Now.AddDays(2)));
         request.CloseByBooking(Guid.NewGuid(), Now.AddDays(3));
         Assert.Equal(RequestStatus.ClassBooked, request.Status);
     }
