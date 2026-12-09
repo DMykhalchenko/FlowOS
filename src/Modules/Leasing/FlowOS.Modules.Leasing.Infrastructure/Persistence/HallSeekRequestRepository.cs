@@ -46,6 +46,23 @@ public sealed class HallSeekRequestRepository : IHallSeekRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<(HallSeekRequest Request, DateTimeOffset WindowEndUtc)>> GetOpenWindowPassedAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+    {
+        var rows = await (
+                from r in _db.HallSeekRequests
+                join n in _db.HallSeekNotices on r.Id equals n.RequestId
+                where r.Status == HallSeekStatus.Open && n.WindowEndUtc != null && n.WindowEndUtc <= now
+                orderby n.WindowEndUtc
+                select new { Request = r, WindowEnd = n.WindowEndUtc!.Value })
+            .Take(batchSize)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return rows.Select(x => (x.Request, x.WindowEnd)).ToList();
+    }
+
+    public Task<HallSeekRequest?> FindLatestTrackedAsync(PlatformActorId teacher, CancellationToken cancellationToken)
+        => _db.HallSeekRequests.Where(r => r.TeacherActorId == teacher).OrderByDescending(r => r.PublishedAtUtc).FirstOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyList<HallSeekRequest>> ListOpenInCitiesAsync(
         IReadOnlyCollection<string> citySlugs, DateTimeOffset now, int take, CancellationToken cancellationToken)
         => citySlugs.Count == 0

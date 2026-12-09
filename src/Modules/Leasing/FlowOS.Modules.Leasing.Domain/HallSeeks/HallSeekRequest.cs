@@ -184,6 +184,30 @@ public sealed class HallSeekRequest : IPlatformOwned, IHasDomainEvents
         _domainEvents.Add(new HallSeekRequestExpired(Id, TeacherActorId, now));
     }
 
+    // D52-X63x (4): the freed window the teacher was told about has passed, so «зал підійшов» has nothing left to offer. Closes as Expired (the same ending the 30 days give), but only once that window is over.
+    public void CloseWindowPassed(DateTimeOffset windowEndUtc, DateTimeOffset now)
+    {
+        EnsureOpen();
+        if (now < windowEndUtc)
+            throw new InvalidOperationException("hall_seek.not_yet_expirable");
+
+        Resolve(HallSeekStatus.Expired, now);
+        _domainEvents.Add(new HallSeekRequestExpired(Id, TeacherActorId, now));
+    }
+
+    // D52-X63x (4), #12476: the hall's owner refused the rental that had answered this request, so it is open again — for what is left of its own 30 days. A request that ran out meanwhile stays closed.
+    public void Reopen(DateTimeOffset now)
+    {
+        if (Status != HallSeekStatus.Booked)
+            throw new InvalidOperationException("hall_seek.not_booked");
+
+        if (now >= ExpiresAtUtc)
+            throw new InvalidOperationException("hall_seek.not_open");
+
+        Status = HallSeekStatus.Open;
+        ResolvedAtUtc = null;
+    }
+
     private void Resolve(HallSeekStatus target, DateTimeOffset now)
     {
         Status = target;

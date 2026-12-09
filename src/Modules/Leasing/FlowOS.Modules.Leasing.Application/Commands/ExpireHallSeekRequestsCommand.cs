@@ -10,6 +10,7 @@ public sealed record ExpireHallSeekRequestsCommand(DateTimeOffset Now, int Batch
     public const int DefaultBatchSize = 200;
 }
 
+// Closes what time has ended: a request past its 30 days, and one whose freed window (the one its notice told the teacher about) has passed (D52-X63x (4)).
 // Without this a request nobody withdrew stays Open forever: it keeps the teacher's one active request taken and keeps showing to hosts.
 public sealed class ExpireHallSeekRequestsHandler
 {
@@ -38,6 +39,18 @@ public sealed class ExpireHallSeekRequestsHandler
             else
                 _logger.LogInformation(
                     "Hall seek request {RequestId} was resolved by another writer while the expiry sweep held it; left as resolved.",
+                    request.Id);
+        }
+
+
+        foreach (var (request, windowEnd) in await _requests.GetOpenWindowPassedAsync(command.Now, command.BatchSize, cancellationToken).ConfigureAwait(false))
+        {
+            request.CloseWindowPassed(windowEnd, command.Now);
+            if (await _requests.TrySaveConcurrentlyAsync(request, cancellationToken).ConfigureAwait(false))
+                expired++;
+            else
+                _logger.LogInformation(
+                    "Hall seek request {RequestId} was resolved by another writer while the window sweep held it; left as resolved.",
                     request.Id);
         }
 
