@@ -262,6 +262,56 @@ public sealed class SessionInterestNotificationTests
         Assert.Equal(TimeSpan.FromHours(48), SessionInterestEmailFallbackSweeper.DueAt(at, null) - at);
     }
 
+    // #12493 — a request that names a studio and no teacher is the request «до студії»: every host of that studio is told, under the studio's own tenant.
+    [Fact]
+    public async Task ARequestToAStudio_TellsEveryHostOfIt_UnderTheStudiosTenant()
+    {
+        var studio = new TenantId(Guid.NewGuid());
+        var hostA = PlatformActorId.New();
+        var hostB = PlatformActorId.New();
+        var lister = Substitute.For<FlowOS.Web.Attendance.ITenantHostLister>();
+        lister.ListHostActorsAsync(studio, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<PlatformActorId>>([hostA, hostB]));
+        var h = Build(hosts: lister);
+        var request = ToAStudio(studio);
+
+        await h.Handler.HandleAsync(AStudioMessage(request, studio), CancellationToken.None);
+
+        Assert.Equal([$"actor:{hostA.Value}", $"actor:{hostB.Value}"], h.Written.Select(r => r.RecipientRef).OrderBy(r => r == $"actor:{hostA.Value}" ? 0 : 1));
+        Assert.All(h.Written, r =>
+        {
+            Assert.Equal(studio, r.TenantId);
+            Assert.Equal(NotificationChannel.InApp, r.Channel);
+            Assert.Equal(request.Id.Value.ToString(), r.CorrelationKey);
+        });
+    }
+
+    [Fact]
+    public async Task ARequestToAStudioWithNoHostAccount_ToldNobody_AndARequestWithNoStudioEither()
+    {
+        var studio = new TenantId(Guid.NewGuid());
+        var lister = Substitute.For<FlowOS.Web.Attendance.ITenantHostLister>();
+        lister.ListHostActorsAsync(studio, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<PlatformActorId>>([]));
+        var h = Build(hosts: lister);
+
+        await h.Handler.HandleAsync(AStudioMessage(ToAStudio(studio), studio), CancellationToken.None);
+        await h.Handler.HandleAsync(AStudioMessage(ToAStudio(null), null), CancellationToken.None);
+
+        Assert.Empty(h.Written);
+    }
+
+    private static readonly DateTimeOffset AStudioRequestAt = new(2099, 5, 25, 12, 0, 0, TimeSpan.Zero);
+
+    private static SessionInterestRequest ToAStudio(TenantId? studio) =>
+        SessionInterestRequest.Seek(Student, null, new SeekWhen(SeekDays.Tuesday, PartsOfDay.Evening, null), SessionInterestRequest.DefaultFormat, null, studio, AStudioRequestAt);
+
+    private static OutboxMessage AStudioMessage(SessionInterestRequest request, TenantId? studio) =>
+        OutboxMessage.For(
+            TenantId.Platform,
+            typeof(SessionInterestRequested).FullName!,
+            JsonSerializer.Serialize(new SessionInterestRequested(
+                request.Id, request.StudentId, null, null, SessionInterestRequest.DefaultFormat, null, studio?.Value, AStudioRequestAt)),
+            AStudioRequestAt);
+
     private static SessionInterestRequest AnOpenRequest(DateTimeOffset? starts = null, string? note = null) =>
         SessionInterestRequest.Request(
             Student, Practitioner, new RequestedWindow(starts ?? DateTimeOffset.UtcNow.AddDays(10)), new SeekWhen(SeekDays.Monday, PartsOfDay.None, new TimeOnly(19, 0)), SessionInterestRequest.DefaultFormat, note, null, DateTimeOffset.UtcNow);
@@ -290,7 +340,7 @@ public sealed class SessionInterestNotificationTests
         public required Dictionary<SessionInterestRequestId, SessionInterestRequest> Requests { get; init; }
     }
 
-    private static Harness Build(string? studentName = "Anna", bool seekOn = true, bool hasDevice = false)
+    private static Harness Build(string? studentName = "Anna", bool seekOn = true, bool hasDevice = false, FlowOS.Web.Attendance.ITenantHostLister? hosts = null)
     {
         var releases = Substitute.For<IReleaseFlagGate>();
         releases.IsEnabled(ReleaseFlags.RelationshipsSeek).Returns(seekOn);
@@ -345,7 +395,7 @@ public sealed class SessionInterestNotificationTests
         {
             Handler = new SessionInterestRequestedNotificationHandler(
                 students, request, new StudioTime(new ConfigurationBuilder().Build()),
-                new HostPushRequester(request, devices, TimeProvider.System, NullLogger<HostPushRequester>.Instance), releases,
+                new HostPushRequester(request, devices, TimeProvider.System, NullLogger<HostPushRequester>.Instance), hosts ?? Substitute.For<FlowOS.Web.Attendance.ITenantHostLister>(), releases,
                 NullLogger<SessionInterestRequestedNotificationHandler>.Instance),
             Sweeper = new SessionInterestEmailFallbackSweeper(
                 notifications, requestRepo, request, NullLogger<SessionInterestEmailFallbackSweeper>.Instance),
