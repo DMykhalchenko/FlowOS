@@ -340,11 +340,11 @@
 
 /* D52-E9 (#8301, boards DeskEventStudentBooked / DeskBooked): the booked student's panel has no ✕ on the desktop — it closes by Esc or a click outside; a tablet (768–1023 px) keeps its way out. */
 @media (min-width: 1024px) {
-    .fmd-detail:has(.ev-bhead) > .fmd-close {
+    .fmd-detail:has(.esv--booked) > .fmd-close {
         display: none;
     }
 
-    .fmd-detail:has(.ev-bhead) > .fmd-detail-body {
+    .fmd-detail:has(.esv--booked) > .fmd-detail-body {
         padding-right: 0;
     }
 

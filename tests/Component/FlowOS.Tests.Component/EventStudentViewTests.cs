@@ -41,6 +41,18 @@ public sealed class EventStudentViewTests : FlowOSTestContext
             return cut.Find(".esv");
         });
 
+    [Fact]
+    public void TheCancelBlock_DrawsNoStrayBrace()
+    {
+        var cut = Render<EventStudentView>(p => p
+            .Add(c => c.Title, "Вечірня віньяса").Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddMinutes(75))
+            .Add(c => c.SpaceName, "Простір Дихання").Add(c => c.Capacity, 12).Add(c => c.Booked, 1)
+            .Add(c => c.TeacherName, "Марія Бондар").Add(c => c.CancelLine, "Безкоштовно до 12:00"));
+
+        Assert.NotNull(cut.Find("[data-testid=esv-cancel]"));   // the positive half: the block is drawn
+        Assert.DoesNotContain("}", cut.Find(".esv").TextContent);
+    }
+
     // D52-V2 (boards DetailContactLine, DetailContactPhone).
     private IRenderedComponent<EventStudentView> RenderContact(
         string? line, bool ask = false, string phone = "", string? error = null, Action? onChange = null, Action<string>? onTyped = null) =>

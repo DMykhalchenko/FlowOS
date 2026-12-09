@@ -725,28 +725,7 @@
 
 /* #7374 — while a short sheet is the open step, only the sheet is drawn (D17-K4: nothing it says is written twice). */
 .ev-shell--short > :not(.ev-short) { display: none; }
-
-/* #7479 / D26 (BookedSheet, BookedSheetLate, DeskBooked) — the facts of a booked class: label 96px at the left, the value beside it, hairlines between; «У календар · У Wallet» side by side. */
-.ev-booked { margin-top: var(--space-3); }
-.ev-bfact {
-    display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 6px 0;
-    border-bottom: 1px solid var(--line-1); font-family: var(--sans);
-}
-.ev-bfact-label { flex: 0 0 96px; font-size: 12px; color: var(--sumi-3); }
-.ev-bfact-value { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 15px; color: var(--sumi); overflow-wrap: break-word; }
-.ev-bfact-late { font-weight: 600; color: var(--ouchre-ink); }
-/* #12325 (board BookedSheetPower) — the source of the outage data: the sub-line's ink, a 44 px tap area that does not push the lines apart. */
-.ev-power-source {
-    align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0 -12px;
-    font-size: 12px; font-weight: 400; color: var(--sumi-3); text-decoration: underline; text-underline-offset: 3px;
-}
-.ev-power-source:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-.ev-bfact-sub { font-size: 12px; color: var(--sumi-3); }
-.ev-bfact-route {
-    flex-shrink: 0; margin-left: auto; min-height: 34px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 17px;
-    border: 1px solid var(--take); background: var(--take-lo); color: var(--take-ink); font-size: 13px; font-weight: 700; text-decoration: none;
-}
-.ev-bfact-route:focus-visible, .ev-saveas-opt:focus-visible, .ev-bcal-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.ev-saveas-opt:focus-visible, .ev-bcal-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 /* #9239 (BookedSheetSaveAs, DeskBookedSaveAs) — the options of the dock key «Зберегти як», inside a FlowSheet. */
 .ev-saveas-title { margin: 0 0 var(--space-2); font: 600 24px/1.1 var(--display); color: var(--sumi); }
 .ev-saveas-lead { margin: var(--space-3) 0 var(--space-1); font-size: 12px; color: var(--sumi-3); }
@@ -763,80 +742,13 @@
     font-size: 15px; color: var(--sumi); text-decoration: none;
 }
 .ev-bcal-kind { font-size: 13px; color: var(--sumi-3); }
-
-/* #8301 / D26 (EventStudentBooked, DeskEventStudentBooked) — the booked student's head: the class title, «Записано · учитель · місце», the time range with the count to it. */
-.ev-bhead { margin: 0 0 var(--space-3); }
-.ev-bhead-title { margin: 0; font: 600 26px/1.1 var(--display); color: var(--sumi); }
-.ev-bhead-sub { margin: 2px 0 0; font-size: 15px; color: var(--sumi-2); }
-.ev-btime {
-    display: flex; align-items: baseline; gap: 10px; margin-top: 14px; padding: 12px 0;
-    border-top: 1px solid var(--line-1); border-bottom: 1px solid var(--line-1);
-}
-.ev-btime-range { font: 600 32px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--sumi); }
-.ev-btime-in { margin-left: auto; font-size: 15px; font-weight: 700; color: var(--take-ink); }
-.ev-btime-in--alarm { color: var(--key-rose); }
-
-/* #7362 (board BookedSheetAlarm) — the quiet alarm banner under the time block: a 12% terracotta wash, a 35% hairline, radius 16, one line and a 34px pill. */
-.ev-balarm {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 12px 0 0;
-    padding: 10px 12px;
-    border-radius: 16px;
-    background: color-mix(in srgb, var(--key-rose) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--key-rose) 35%, transparent);
-}
-
-.ev-balarm-line { flex: 1 1 0; min-width: 0; font-size: 14px; font-weight: 600; color: var(--key-rose); }
-
-.ev-balarm-route {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    height: 34px;
-    padding: 0 14px;
-    border-radius: 17px;
-    background: color-mix(in srgb, var(--key-rose) 16%, transparent);
-    border: 1px solid color-mix(in srgb, var(--key-rose) 40%, transparent);
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--key-rose);
-    text-decoration: none;
-}
-
-.ev-balarm-route:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-
-.ev-bhead-date { margin: 8px 0 0; font-size: 13px; color: var(--sumi-3); }
-/* 1440 (DeskBooked / DeskEventStudentBooked, #8254): eyebrow + 30px title + one sub-line; the phone's sub-line and time block are not drawn. */
-.ev-bhead-eyebrow, .ev-bhead-sub--desk { display: none; }
-@media (min-width: 1024px) {
-    .ev-bhead-eyebrow { display: block; margin: 0 0 6px; font: 700 11px/1.3 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--take-ink); }
-    .ev-bhead-title { font-size: 30px; line-height: 1.05; }
-    .ev-bhead-sub--desk { display: block; margin-top: 6px; font-size: 14px; }
-    .ev-bhead-sub--phone, .ev-btime { display: none; }
-    .ev-bhead-date { margin-top: 6px; font-size: 14px; }
-}
-/* D52-E16 (#11587, board EventStudentUnpaid) — the unpaid head on both widths: an 11px eyebrow «Ви записані · через 2 дні», the title with its 8px state dot, one 14px line of day and time. */
-.ev-bhead--unpaid .ev-bhead-eyebrow--unpaid { display: block; margin: 0 0 4px; font: 700 11px/1.3 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sumi-2); }
-.ev-bhead--unpaid .ev-bhead-title { display: flex; align-items: center; gap: 10px; }
-.ev-bhead-dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: 4px; background: var(--take); }
-.ev-bhead-sub--unpaid { margin-top: 4px; font-size: 14px; }
-.ev-bfact-who { flex-direction: row; align-items: center; gap: 8px; }
-/* #10175 (design chat 12.11): the teacher's full name stands beside the pill; when it does not fit it goes on a second line — never cut with an ellipsis («В’ячеслава …»). The pill keeps its full width (.ev-bfact-route is flex-shrink: 0). */
-.ev-bfact-name { min-width: 0; overflow-wrap: break-word; }
-.ev-bfact-sub { display: block; }
 .ev-face-slot--row { width: 28px; }
 .ev-face-slot--row .ev-face { width: 28px; height: 28px; background: var(--take-lo); }
 
 /* 1440, a booked student (board DeskBooked, #10109): the panel's content is 462 wide at x = 937 — the aside's 520 less its 28 and its 1 px border on each side — where the shell's 0 on the left and 24 on the right made it
    472 at 928; each row is 58 high with 12 between its label (13/400, 96 wide) and its value, and the first line of the value is the bold one (15/600) over the 12/400 sub-line. */
 @media (min-width: 1024px) {
-    .ev-shell:has(.ev-bhead, .esv) { padding-left: 9px; padding-right: 25px; }
-    .ev-shell .ev-bfact { min-height: 58px; gap: 12px; }
-    .ev-shell .ev-bfact-label { font-size: 13px; }
-    .ev-shell .ev-bfact-value { font-weight: 600; }
-    .ev-shell .ev-bfact-sub { font-weight: 400; }
+    .ev-shell:has(.esv) { padding-left: 9px; padding-right: 25px; }
 }
 
 /* #7377 / D17-O7 (board OnlineHyb) — the hybrid class asks how the student attends: the segment, then the row that follows the choice. */
