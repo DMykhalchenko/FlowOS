@@ -484,7 +484,7 @@ else
         }
     </div>;
 
-    // Suspended has no key: it is not the owner's to lift. A draft is published here as it was on the retired /practitioner/profile; the page then reloads as the public one.
+    // A draft is published here as it was on the retired /practitioner/profile; the page then reloads as the public one.
     private async Task PublishAsync()
     {
         if (Profile is null || _publishing) return;
@@ -548,7 +548,7 @@ else
             var auth = await AuthState;
             if (auth.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value is { } raw && Guid.TryParse(raw, out var ownerGuid)
                 && await Practitioner.GetOwnProfileAsync(new PlatformActorId(ownerGuid), CancellationToken.None) is { } own
-                && own.Status is nameof(PractitionerStatus.Draft) or nameof(PractitionerStatus.Suspended)
+                && own.Status is nameof(PractitionerStatus.Draft)
                 && string.Equals(own.Slug, Slug, StringComparison.OrdinalIgnoreCase))
             {
                 profile = PreviewOf(own);

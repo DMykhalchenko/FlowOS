@@ -90,8 +90,6 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<CreatePractitionerProfileHandler>();
         services.AddScoped<ActivateTeacherHandler>();
         services.AddScoped<ActivatePractitionerProfileHandler>();
-        services.AddScoped<SuspendPractitionerProfileHandler>();
-        services.AddScoped<ReinstatePractitionerProfileHandler>();
         services.AddScoped<AddDisciplineHandler>();
         services.AddScoped<GrantDisciplineBaseMasteryHandler>();
         services.AddScoped<RecordDisciplineMasteryIncrementHandler>();

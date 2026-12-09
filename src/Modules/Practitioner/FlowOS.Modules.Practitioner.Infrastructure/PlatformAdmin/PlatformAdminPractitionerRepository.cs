@@ -51,12 +51,11 @@ public sealed class PlatformAdminPractitionerRepository : IPlatformAdminPractiti
         return new PractitionerPage(page, matches.Count, all.GroupBy(i => i.Status).ToDictionary(g => g.Key, g => g.Count()));
     }
 
-    // The order the directory groups in — suspended first because it means somebody decided something.
+    // The order the directory groups in — active first, then drafts, then the deleted.
     private static int Rank(PractitionerStatus status) => status switch
     {
-        PractitionerStatus.Suspended => 0,
-        PractitionerStatus.Active => 1,
-        PractitionerStatus.Draft => 2,
-        _ => 3,
+        PractitionerStatus.Active => 0,
+        PractitionerStatus.Draft => 1,
+        _ => 2,
     };
 }

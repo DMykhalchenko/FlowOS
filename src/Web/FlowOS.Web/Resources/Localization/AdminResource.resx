@@ -7058,9 +7058,6 @@
   <data name="PractDir.NoPractitionersLine" xml:space="preserve">
     <value>no practitioners</value>
   </data>
-  <data name="PractDir.GroupSuspended" xml:space="preserve">
-    <value>Suspended</value>
-  </data>
   <data name="PractDir.GroupActive" xml:space="preserve">
     <value>Active</value>
   </data>
@@ -7070,9 +7067,6 @@
   <data name="PractDir.GroupDeleted" xml:space="preserve">
     <value>Deleted</value>
   </data>
-  <data name="PractDir.CountSuspended" xml:space="preserve">
-    <value>{0} suspended</value>
-  </data>
   <data name="PractDir.CountActive" xml:space="preserve">
     <value>{0} active</value>
   </data>
@@ -7081,9 +7075,6 @@
   </data>
   <data name="PractDir.CountDeleted" xml:space="preserve">
     <value>{0} deleted</value>
-  </data>
-  <data name="PractDir.StatusSuspended" xml:space="preserve">
-    <value>Suspended</value>
   </data>
   <data name="PractDir.StatusActive" xml:space="preserve">
     <value>Active</value>

@@ -23,15 +23,6 @@ public sealed class PractitionerProfileLinkableTests
     public void IsLinkable_IsFalse_ForADraftProfile() =>
         Assert.False(Profile("anna-yoga", activate: false).IsLinkable);
 
-    [Fact]
-    public void IsLinkable_IsFalse_ForASuspendedProfile()
-    {
-        var profile = Profile("anna-yoga", activate: true);
-        profile.Suspend("test");
-
-        Assert.False(profile.IsLinkable);
-    }
-
     // Stored, not From: the phone rule refuses a NEW slug (#6937), and rows written before it are what this predicate exists for.
     private static PractitionerProfile Profile(string storedSlug, bool activate)
     {

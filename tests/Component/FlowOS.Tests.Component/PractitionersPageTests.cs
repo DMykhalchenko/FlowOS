@@ -44,20 +44,20 @@ public sealed class PractitionersPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheDirectory_GroupsByStatus_SuspendedFirst_AndOmitsEmptyGroups()
+    public void TheDirectory_GroupsByStatus_ActiveFirst_AndOmitsEmptyGroups()
     {
         _client.Page = Page(
-            Item("Олена", PractitionerStatus.Suspended), Item("Ірина", PractitionerStatus.Active), Item("Андрій", PractitionerStatus.Draft));
+            Item("Ірина", PractitionerStatus.Active), Item("Андрій", PractitionerStatus.Draft));
 
         var cut = Render();
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("a.pd-row").Count));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("a.pd-row").Count));
         var headings = cut.FindAll("h2.pd-group").Select(h => h.TextContent).ToList();
-        Assert.Equal(3, headings.Count);
-        Assert.Contains("Suspended", headings[0], StringComparison.Ordinal);
-        Assert.Contains("Active", headings[1], StringComparison.Ordinal);
-        Assert.Contains("Drafts", headings[2], StringComparison.Ordinal);
+        Assert.Equal(2, headings.Count);
+        Assert.Contains("Active", headings[0], StringComparison.Ordinal);
+        Assert.Contains("Drafts", headings[1], StringComparison.Ordinal);
         Assert.DoesNotContain(headings, h => h.Contains("Deleted", StringComparison.Ordinal));
+        Assert.DoesNotContain(headings, h => h.Contains("Suspended", StringComparison.Ordinal));
     }
 
     [Fact]

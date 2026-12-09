@@ -611,11 +611,8 @@ public static class DomainErrorCodes
         public const string ProfileNotFound = "practitioner.profile_not_found";
         public const string ProfileNotInDraft = "practitioner.profile_not_in_draft";
         public const string ProfileNotActive = "practitioner.profile_not_active";
-        public const string ProfileCannotBeSuspended = "practitioner.profile_cannot_be_suspended";
-        public const string ProfileNotSuspended = "practitioner.profile_not_suspended";
         public const string ProfileAlreadyDeleted = "practitioner.profile_already_deleted";
         public const string ProfileDeleted = "practitioner.profile_deleted";
-        public const string ReasonCodeRequired = "practitioner.reason_code_required";
         public const string AtLeastOneDisciplineRequired = "practitioner.at_least_one_discipline_required";
         public const string DisciplineAlreadyAdded = "practitioner.discipline_already_added";
         public const string DisciplineNotFound = "practitioner.discipline_not_found";

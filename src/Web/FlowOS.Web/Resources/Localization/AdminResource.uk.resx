@@ -7058,9 +7058,6 @@
   <data name="PractDir.NoPractitionersLine" xml:space="preserve">
     <value>практиків немає</value>
   </data>
-  <data name="PractDir.GroupSuspended" xml:space="preserve">
-    <value>Призупинені</value>
-  </data>
   <data name="PractDir.GroupActive" xml:space="preserve">
     <value>Активні</value>
   </data>
@@ -7070,9 +7067,6 @@
   <data name="PractDir.GroupDeleted" xml:space="preserve">
     <value>Видалені</value>
   </data>
-  <data name="PractDir.CountSuspended" xml:space="preserve">
-    <value>{0} призупинених</value>
-  </data>
   <data name="PractDir.CountActive" xml:space="preserve">
     <value>{0} активних</value>
   </data>
@@ -7081,9 +7075,6 @@
   </data>
   <data name="PractDir.CountDeleted" xml:space="preserve">
     <value>{0} видалених</value>
-  </data>
-  <data name="PractDir.StatusSuspended" xml:space="preserve">
-    <value>Призупинений</value>
   </data>
   <data name="PractDir.StatusActive" xml:space="preserve">
     <value>Активний</value>

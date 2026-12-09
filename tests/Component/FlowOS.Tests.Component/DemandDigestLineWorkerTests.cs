@@ -110,10 +110,9 @@ public sealed class DemandDigestLineWorkerTests
     }
 
     [Fact]
-    public async Task ADraftASuspendedOrAHiddenTeacher_IsNotTold()
+    public async Task ADraftOrAHiddenTeacher_IsNotTold()
     {
         Teacher("Київ", DigestCadence.Daily, published: false);
-        Teacher("Київ", DigestCadence.Daily).Suspend("test");
         var hidden = Teacher("Київ", DigestCadence.Daily);
         var visible = Teacher("Київ", DigestCadence.Daily);
         var projection = Substitute.For<IPractitionerHiddenActors>();

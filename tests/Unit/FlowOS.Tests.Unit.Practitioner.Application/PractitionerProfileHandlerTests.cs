@@ -9,8 +9,6 @@ namespace FlowOS.Tests.Unit.Practitioner.Application;
 
 public sealed class PractitionerProfileHandlerTests
 {
-    private static readonly OperatorContext Operator = new OperatorContext(PlatformActorId.From(Guid.Parse("0a0a0a0a-0000-4000-8000-00000000c0de")));
-
     private static readonly PlatformActorId Actor = PlatformActorId.New();
 
     [Fact]
@@ -224,126 +222,6 @@ public sealed class PractitionerProfileHandlerTests
                 .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None));
 
         Assert.Equal("practitioner.profile_not_in_draft", ex.Message);
-    }
-
-    [Fact]
-    public async Task SuspendPractitionerProfile_ActiveProfile_ReturnsSuspended()
-    {
-        var repo = new FakePractitionerProfileRepository();
-        var created = await new CreatePractitionerProfileHandler(repo)
-            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
-        var id = PractitionerProfileId.From(created.Id);
-        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
-            .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
-        await new ActivatePractitionerProfileHandler(repo)
-            .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
-
-        var result = await new SuspendPractitionerProfileHandler(repo)
-            .HandleAsync(new SuspendPractitionerProfileCommand(id, "policy.violation", Operator), CancellationToken.None);
-
-        Assert.Equal("Suspended", result.Status);
-    }
-
-    [Fact]
-    public async Task SuspendPractitionerProfile_EmptyReasonCode_Throws()
-    {
-        var repo = new FakePractitionerProfileRepository();
-        var created = await new CreatePractitionerProfileHandler(repo)
-            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
-        var id = PractitionerProfileId.From(created.Id);
-        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
-            .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
-        await new ActivatePractitionerProfileHandler(repo)
-            .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
-
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new SuspendPractitionerProfileHandler(repo)
-                .HandleAsync(new SuspendPractitionerProfileCommand(id, "", Operator), CancellationToken.None));
-
-        Assert.Equal("practitioner.reason_code_required", ex.Message);
-    }
-
-    [Fact]
-    public async Task SuspendPractitionerProfile_AlreadySuspended_Throws()
-    {
-        var repo = new FakePractitionerProfileRepository();
-        var created = await new CreatePractitionerProfileHandler(repo)
-            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
-        var id = PractitionerProfileId.From(created.Id);
-        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
-            .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
-        await new ActivatePractitionerProfileHandler(repo)
-            .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
-        await new SuspendPractitionerProfileHandler(repo)
-            .HandleAsync(new SuspendPractitionerProfileCommand(id, "policy.violation", Operator), CancellationToken.None);
-
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new SuspendPractitionerProfileHandler(repo)
-                .HandleAsync(new SuspendPractitionerProfileCommand(id, "policy.violation", Operator), CancellationToken.None));
-
-        Assert.Equal("practitioner.profile_cannot_be_suspended", ex.Message);
-    }
-
-    // #12075 — the operator's way out of a suspension: the handler loads, reinstates and saves; the profile is back in Draft.
-    [Fact]
-    public async Task ReinstatePractitionerProfile_SuspendedProfile_ReturnsDraft()
-    {
-        var repo = new FakePractitionerProfileRepository();
-        var created = await new CreatePractitionerProfileHandler(repo)
-            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
-        var id = PractitionerProfileId.From(created.Id);
-        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
-            .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
-        await new ActivatePractitionerProfileHandler(repo)
-            .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
-        await new SuspendPractitionerProfileHandler(repo)
-            .HandleAsync(new SuspendPractitionerProfileCommand(id, "policy.violation", Operator), CancellationToken.None);
-
-        var result = await new ReinstatePractitionerProfileHandler(repo)
-            .HandleAsync(new ReinstatePractitionerProfileCommand(id, Operator), CancellationToken.None);
-
-        Assert.Equal("Draft", result.Status);
-    }
-
-    [Fact]
-    public async Task ReinstatePractitionerProfile_UnknownProfile_ThrowsNotFound()
-    {
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new ReinstatePractitionerProfileHandler(new FakePractitionerProfileRepository())
-                .HandleAsync(new ReinstatePractitionerProfileCommand(PractitionerProfileId.From(Guid.NewGuid()), Operator), CancellationToken.None));
-
-        Assert.Equal("practitioner.profile_not_found", ex.Message);
-    }
-
-    // #4888 — the catalog (SearchAsync) and the sitemap (ListPublicProfilesAsync) are documented to share
-    // one listability predicate (Status == Active, #3726), and Suspend() is the operator's only lever to
-    // pull a wrongly-public profile — a platform service account that went through onboarding — out of
-    // both. #4859 shipped that lever with no test proving it actually closes both doors; this is that
-    // proof, on both surfaces from one Suspend() call.
-    [Fact]
-    public async Task SuspendPractitionerProfile_RemovesItFromBothCatalogAndSitemapPredicates()
-    {
-        var repo = new FakePractitionerProfileRepository();
-        var created = await new CreatePractitionerProfileHandler(repo)
-            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "FlowOS Admin"), CancellationToken.None);
-        var id = PractitionerProfileId.From(created.Id);
-        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
-            .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
-        await new ActivatePractitionerProfileHandler(repo)
-            .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
-
-        Assert.Contains(await repo.ListPublicProfilesAsync(CancellationToken.None), p => p.ActorId == Actor);
-        Assert.Contains(
-            await repo.SearchAsync(null, null, 0, 20, CancellationToken.None),
-            p => p.Id == id);
-
-        await new SuspendPractitionerProfileHandler(repo)
-            .HandleAsync(new SuspendPractitionerProfileCommand(id, "platform.service_account", Operator), CancellationToken.None);
-
-        Assert.DoesNotContain(await repo.ListPublicProfilesAsync(CancellationToken.None), p => p.ActorId == Actor);
-        Assert.DoesNotContain(
-            await repo.SearchAsync(null, null, 0, 20, CancellationToken.None),
-            p => p.Id == id);
     }
 
     [Fact]

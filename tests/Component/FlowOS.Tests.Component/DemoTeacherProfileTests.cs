@@ -86,16 +86,12 @@ public sealed class DemoTeacherProfileTests
     }
 
     [Theory]
-    [InlineData(PractitionerStatus.Suspended)]
     [InlineData(PractitionerStatus.Deleted)]
     public async Task AProfileThatIsNotADraft_IsLeftAsItIs(PractitionerStatus status)
     {
         var profile = TheProfile();
         profile.AddDiscipline(new PractitionerDiscipline("Hatha", "Yoga", DisciplineElement.Earth));
-        if (status == PractitionerStatus.Suspended)
-            profile.Suspend("test");
-        else
-            profile.Delete();
+        profile.Delete();
 
         await EnsureAsync();
 

@@ -233,7 +233,7 @@ first.
 Last run 2026-09-21 (#5971): **79 consumers over 45 event types** (controls held: 79 rows against 79
 registrations, nothing `UNRESOLVED`). The defined-event-type count and the per-module split were **not**
 re-measured in that run; the 2026-09-14 figures below remain the last full measurement. #5971 added two of the
-consumers — `LegalDocumentPublishedAuditHandler` and `PractitionerProfileSuspendedAuditHandler`, both Web-layer
+consumers — `LegalDocumentPublishedAuditHandler` and `PractitionerProfileSuspendedAuditHandler` (the latter retired with the status, #12185), both Web-layer
 bridges that turn an operator's change in another module into an operator audit trail entry.
 
 Previous full run 2026-09-14 (#5633): **70 consumers over 38 event types**, and **38 of the 187** event types

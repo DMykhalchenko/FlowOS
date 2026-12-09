@@ -232,7 +232,7 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
         // all, so every Draft, Suspended and Deleted profile was advertised — and `/p/{slug}` hides
         // exactly those. Every one of them was a recommendation to crawl a page with no content.
         Assert.DoesNotContain($"{BaseUrl}/p/borys-draft", _locations);
-        Assert.DoesNotContain($"{BaseUrl}/p/kateryna-suspended", _locations);
+        Assert.DoesNotContain($"{BaseUrl}/p/kateryna-deleted", _locations);
     }
 
     // #6939 — SeedAndFetchAsync already asserts the 200: before the fix this document did not exist at
@@ -323,7 +323,7 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
         {
             practitioner.PractitionerProfiles.Add(ActiveProfile(annaActor, "Anna Yoga", "anna-yoga"));
             practitioner.PractitionerProfiles.Add(DraftProfile(borysActor, "Borys Draft", "borys-draft"));
-            practitioner.PractitionerProfiles.Add(SuspendedProfile("Kateryna Suspended", "kateryna-suspended"));
+            practitioner.PractitionerProfiles.Add(DeletedProfile("Kateryna Deleted", "kateryna-deleted"));
             practitioner.PractitionerProfiles.Add(ActiveProfile(harnessActor, "FlowOS Harness", "flowos-harness"));
             practitioner.PractitionerProfiles.Add(ActiveProfile(hostActor, "Oksana Host", "oksana-host"));
             practitioner.PractitionerProfiles.Add(ActiveProfile(PlatformActorId.New(), "Legacy Phone Slug", "legacy-phone-slug"));
@@ -416,10 +416,10 @@ public sealed class SitemapEndpointTests(ScenarioWorld world) : IClassFixture<Sc
         return profile;
     }
 
-    private static PractitionerProfile SuspendedProfile(string name, string slug)
+    private static PractitionerProfile DeletedProfile(string name, string slug)
     {
         var profile = ActiveProfile(PlatformActorId.New(), name, slug);
-        profile.Suspend("test");
+        profile.Delete();
         return profile;
     }
 
