@@ -4827,7 +4827,7 @@
     <value>Цю підписку скасовано — підтвердження цього рахунку вже не може її активувати; суб’єкту потрібно оформити підписку заново.</value>
   </data>
   <data name="SubscriptionLedger.ErrSuspendedByOperator" xml:space="preserve">
-    <value>Pro призупинено оператором — підтвердження оплати його не поверне. Щоб зарахувати рахунок, видайте Pro, потім зніміть знижку.</value>
+    <value>Pro призупинено оператором — підтвердження оплати його не поверне. Щоб зарахувати рахунок, зніміть призупинення.</value>
   </data>
   <data name="SubscriptionLedger.ErrConfirmerRequired" xml:space="preserve">
     <value>Не вдалося вас ідентифікувати — увійдіть повторно й спробуйте підтвердити ще раз.</value>
@@ -5172,7 +5172,7 @@
     <value>Цю підписку скасовано — підтвердження цього рахунку вже не може її активувати; суб’єкту потрібно оформити підписку заново.</value>
   </data>
   <data name="SubscriptionDetail.Sheet.ErrSuspendedByOperator" xml:space="preserve">
-    <value>Pro призупинено оператором — підтвердження оплати його не поверне. Щоб зарахувати рахунок, видайте Pro, потім зніміть знижку.</value>
+    <value>Pro призупинено оператором — підтвердження оплати його не поверне. Щоб зарахувати рахунок, зніміть призупинення.</value>
   </data>
   <data name="SubscriptionDetail.Sheet.ErrConfirmerRequired" xml:space="preserve">
     <value>Не вдалося вас ідентифікувати — увійдіть повторно й спробуйте підтвердити ще раз.</value>
@@ -6634,6 +6634,9 @@
   </data>
   <data name="Audit.Action.platform.subscriptions.pro_suspend" xml:space="preserve">
     <value>Призупинив Pro суб’єкту</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.pro_lift" xml:space="preserve">
+    <value>Зняв призупинення Pro суб’єкта</value>
   </data>
   <data name="Audit.Action.platform.legal.publish" xml:space="preserve">
     <value>Опубліковано юридичний документ</value>
@@ -10738,6 +10741,30 @@
   </data>
   <data name="SubscriptionDetail.Sheet.Primary.SuspendPro" xml:space="preserve">
     <value>Призупинити Pro</value>
+  </data>
+  <data name="SubscriptionDetail.LiftProSuspension" xml:space="preserve">
+    <value>Зняти призупинення</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.LiftProSuspension" xml:space="preserve">
+    <value>Зняти призупинення — {0}</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.LiftProSuspension" xml:space="preserve">
+    <value>Зняти призупинення</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.LiftReturnsActive" xml:space="preserve">
+    <value>Повернеться як активна, оплачено до {0}.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.LiftReturnsTrialing" xml:space="preserve">
+    <value>Повернеться на пробний період, він триває до {0}.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.LiftReturnsSuspended" xml:space="preserve">
+    <value>Оплаченого часу й пробного періоду не лишилося, тож вона повернеться призупиненою без Pro, доки не буде оплати.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.LiftProSuspension" xml:space="preserve">
+    <value>Знижка не створюється. Власник отримає повідомлення. Причина піде в Аудит.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrNotSuspendedByOperator" xml:space="preserve">
+    <value>Цю підписку оператор не призупиняв, тож знімати нічого.</value>
   </data>
   <data name="SubscriptionDetail.Sheet.PeriodsLabel" xml:space="preserve">
     <value>Скільки періодів</value>

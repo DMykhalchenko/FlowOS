@@ -308,6 +308,7 @@ public static class NotificationTaxonomy
         [SubscriptionNotificationTemplateKeys.ChargeRetryRequested] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.DunningStopped] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.DunningRestarted] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [SubscriptionNotificationTemplateKeys.SuspensionLifted] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.CancellationScheduled] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.InvoiceSettlementConfirmed] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
     };

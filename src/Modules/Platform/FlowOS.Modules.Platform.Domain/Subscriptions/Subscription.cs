@@ -231,6 +231,28 @@ public sealed class Subscription : IHasDomainEvents
         _domainEvents.Add(new SubscriptionSuspended(Id, Subject, now));
     }
 
+    // DEC-415 (#12388) — the operator lifts their own suspension without a comp. The row returns by what is left of it: paid time ahead → Active with the
+    // charge re-armed for its end; else a trial still running → Trialing (its convert-charge is driven by TrialEndsAt); else Suspended with the operator's flag
+    // cleared (PastDue would grant Pro — dunning grace), which grants no Pro but lets a purchase and an invoice confirmation go through. No discount is created. Only a row an operator suspended can be lifted.
+    public void LiftOperatorSuspension(DateTimeOffset now)
+    {
+        if (Status != SubscriptionStatus.Suspended || !SuspendedByOperator)
+            throw new InvalidOperationException("platform.subscription.not_suspended_by_operator");
+
+        SuspendedByOperator = false;
+        if (CurrentPeriodEndsAt is { } paidUntil && paidUntil > now)
+        {
+            Status = SubscriptionStatus.Active;
+            NextChargeAt = paidUntil;
+        }
+        else if (TrialEndsAt is { } trialEnds && trialEnds > now)
+        {
+            Status = SubscriptionStatus.Trialing;
+        }
+
+        _domainEvents.Add(new SubscriptionSuspensionLifted(Id, Subject, Status, now));
+    }
+
     private void ApplyOperatorGrant(DateTimeOffset now, string reason, int? validForPeriods)
     {
         // Validates the reason and the periods before anything moves.

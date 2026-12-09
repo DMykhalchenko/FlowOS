@@ -276,6 +276,33 @@ public sealed class SubscriptionSubjectNotificationHandlerTests
     }
 
     [Fact]
+    public async Task SuspensionLifted_NotifiesTheSubjectWithItsOwnTemplateKey()
+    {
+        var tenantId = TenantId.New();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var (attempted, request) = BuildRequestHandler();
+        var handler = new SubscriptionSuspensionLiftedNotificationHandler(
+            HostResolver(actorId), request, NullLogger<SubscriptionSuspensionLiftedNotificationHandler>.Instance);
+
+        var message = AMessage(
+            typeof(SubscriptionSuspensionLifted).FullName!,
+            tenantId,
+            new
+            {
+                SubscriptionId = new { Value = SubscriptionId.New().Value },
+                Subject = new { Kind = SubscriptionSubjectKind.Studio, Id = tenantId.Value },
+                ReturnedTo = SubscriptionStatus.Active,
+                At,
+            });
+
+        await handler.HandleAsync(message, CancellationToken.None);
+
+        Assert.NotEmpty(attempted);
+        Assert.All(attempted, a => Assert.Equal(SubscriptionNotificationTemplateKeys.SuspensionLifted, a.TemplateKey));
+        Assert.All(attempted, a => Assert.Equal($"actor:{actorId.Value}", a.RecipientRef));
+    }
+
+    [Fact]
     public async Task TrialExpired_NotifiesTheSubject()
     {
         var actorId = PlatformActorId.New();

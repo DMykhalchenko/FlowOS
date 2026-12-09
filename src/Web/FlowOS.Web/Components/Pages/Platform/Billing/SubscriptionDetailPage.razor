@@ -61,6 +61,10 @@
                     {
                         <button type="button" class="sd-act" data-testid="suspend-pro" @onclick="@(() => OpenAction(ActionKind.SuspendPro))">@Localizer["SubscriptionDetail.SuspendPro"]</button>
                     }
+                    @if (d0.State is SubscriptionViewState.Suspended && d0.SuspendedByOperator)
+                    {
+                        <button type="button" class="sd-act" data-testid="lift-pro-suspension" @onclick="@(() => OpenAction(ActionKind.LiftProSuspension))">@Localizer["SubscriptionDetail.LiftProSuspension"]</button>
+                    }
                 </div>
             }
         }
@@ -344,7 +348,7 @@
     // #5985/DEC-140 — the five operator actions plus #6063's ConfirmSettlement (the sixth the confirmation
     // sheet's own spec section already accounts for). Not Reactivate/Suspend: DEC-140 still marks both
     // (proposal), so this surface offers no key for either (spec: Operator actions → What's not here).
-    private enum ActionKind { ExtendTrial, GrantGrace, RetryCharge, StopDunning, RestartDunning, Cancel, ConfirmSettlement, GrantPro, SuspendPro }
+    private enum ActionKind { ExtendTrial, GrantGrace, RetryCharge, StopDunning, RestartDunning, Cancel, ConfirmSettlement, GrantPro, SuspendPro, LiftProSuspension }
 
     private ActionKind? _openAction;
     private bool _actionBusy;
@@ -500,8 +504,24 @@
     {
         ActionKind.Cancel when detail.CurrentPeriodEndsAt is { } end =>
             string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Sheet.Body.Cancel"].Value, StudioTime.ToDisplay(end).ToString("d MMM yyyy", CultureInfo.CurrentCulture)),
+        ActionKind.LiftProSuspension => LiftBody(detail),
         _ => Localizer["SubscriptionDetail.Sheet.Body." + action].Value,
     };
+
+    // DEC-415 (#12388) — the board's «Повернеться» line: the state the row will come back to, by what is left of it (the same rule as Subscription.LiftOperatorSuspension).
+    private string LiftBody(SubscriptionDetailView detail)
+    {
+        var now = Clock.GetUtcNow();
+        var returns = detail switch
+        {
+            { CurrentPeriodEndsAt: { } paid } when paid > now => string.Format(
+                CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Sheet.LiftReturnsActive"].Value, StudioTime.ToDisplay(paid).ToString("d MMM yyyy", CultureInfo.CurrentCulture)),
+            { TrialEndsAt: { } trial } when trial > now => string.Format(
+                CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Sheet.LiftReturnsTrialing"].Value, StudioTime.ToDisplay(trial).ToString("d MMM yyyy", CultureInfo.CurrentCulture)),
+            _ => Localizer["SubscriptionDetail.Sheet.LiftReturnsSuspended"].Value,
+        };
+        return returns + " " + Localizer["SubscriptionDetail.Sheet.Body.LiftProSuspension"].Value;
+    }
 
     private string? _chargeError;
 
@@ -651,6 +671,7 @@
                     ActionKind.Cancel => await Subscriptions.CancelAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
                     ActionKind.GrantPro when _isAdmin && OperatorProOn => await Subscriptions.GrantProAsync(kind, SubjectId, input.Reason, input.Days, _operatorContext, CancellationToken.None),
                     ActionKind.SuspendPro when _isAdmin && OperatorProOn => await Subscriptions.SuspendProAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
+                    ActionKind.LiftProSuspension when _isAdmin && OperatorProOn => await Subscriptions.LiftProSuspensionAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
                     _ => throw new ArgumentOutOfRangeException(nameof(action)),
                 };
                 (success, errorCode) = (result.Success, result.ErrorCode);

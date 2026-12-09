@@ -599,6 +599,40 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void LiftProSuspension_IsOfferedOnlyForARowAnOperatorSuspended()
+    {
+        OperatorProOn();
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.Suspended, suspendedByOperator: false));
+        var billing = RenderDetail("studio", Guid.NewGuid());
+        billing.WaitForAssertion(() => Assert.Single(billing.FindAll("[data-testid=grant-pro]")));
+        Assert.Empty(billing.FindAll("[data-testid=lift-pro-suspension]"));
+
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.Suspended, suspendedByOperator: true));
+        var byOperator = RenderDetail("studio", Guid.NewGuid());
+        byOperator.WaitForAssertion(() => Assert.Single(byOperator.FindAll("[data-testid=lift-pro-suspension]")));
+    }
+
+    [Fact]
+    public void LiftProSuspension_NeedsAReason_SaysWhereTheRowReturns_ThenCallsTheClient()
+    {
+        OperatorProOn();
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.Suspended, suspendedByOperator: true));
+        var subject = Guid.NewGuid();
+        var cut = RenderDetail("studio", subject);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=lift-pro-suspension]")));
+
+        cut.Find("[data-testid=lift-pro-suspension]").Click();
+        cut.WaitForAssertion(() => Assert.Contains("sas-in", cut.Markup));
+        Assert.Contains("Active", cut.Markup);
+        Assert.True(cut.Find(".sas-primary").HasAttribute("disabled"));
+        cut.Find("#sas-reason").Input("Suspended by mistake");
+        cut.Find(".sas-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(_client.ProSuspensionsLifted));
+        Assert.Equal((SubscriptionSubjectKind.Studio, subject, "Suspended by mistake"), _client.ProSuspensionsLifted[0]);
+    }
+
+    [Fact]
     public void GrantPro_CarriesTheReasonAndTheOptionalPeriods_AndSaysAlreadyGrantedInWords()
     {
         OperatorProOn();

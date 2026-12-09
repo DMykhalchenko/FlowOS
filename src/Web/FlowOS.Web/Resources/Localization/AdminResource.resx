@@ -4827,7 +4827,7 @@
     <value>This subscription was cancelled — settling this invoice can no longer activate it; the subject must resubscribe.</value>
   </data>
   <data name="SubscriptionLedger.ErrSuspendedByOperator" xml:space="preserve">
-    <value>Pro was suspended by an operator — confirming a payment will not restore it. To settle the invoice, grant Pro, then remove the discount.</value>
+    <value>Pro was suspended by an operator — confirming a payment will not restore it. To settle the invoice, lift the suspension.</value>
   </data>
   <data name="SubscriptionLedger.ErrConfirmerRequired" xml:space="preserve">
     <value>Your identity could not be read — sign in again and retry the confirmation.</value>
@@ -5172,7 +5172,7 @@
     <value>This subscription was cancelled — settling this invoice can no longer activate it; the subject must resubscribe.</value>
   </data>
   <data name="SubscriptionDetail.Sheet.ErrSuspendedByOperator" xml:space="preserve">
-    <value>Pro was suspended by an operator — confirming a payment will not restore it. To settle the invoice, grant Pro, then remove the discount.</value>
+    <value>Pro was suspended by an operator — confirming a payment will not restore it. To settle the invoice, lift the suspension.</value>
   </data>
   <data name="SubscriptionDetail.Sheet.ErrConfirmerRequired" xml:space="preserve">
     <value>Your identity could not be read — sign in again and retry the confirmation.</value>
@@ -6634,6 +6634,9 @@
   </data>
   <data name="Audit.Action.platform.subscriptions.pro_suspend" xml:space="preserve">
     <value>Suspended Pro for a subject</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.pro_lift" xml:space="preserve">
+    <value>Lifted the Pro suspension of a subject</value>
   </data>
   <data name="Audit.Action.platform.legal.publish" xml:space="preserve">
     <value>Published a legal document</value>
@@ -10738,6 +10741,30 @@
   </data>
   <data name="SubscriptionDetail.Sheet.Primary.SuspendPro" xml:space="preserve">
     <value>Suspend Pro</value>
+  </data>
+  <data name="SubscriptionDetail.LiftProSuspension" xml:space="preserve">
+    <value>Lift suspension</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.LiftProSuspension" xml:space="preserve">
+    <value>Lift suspension — {0}</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.LiftProSuspension" xml:space="preserve">
+    <value>Lift suspension</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.LiftReturnsActive" xml:space="preserve">
+    <value>It will return as Active, paid until {0}.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.LiftReturnsTrialing" xml:space="preserve">
+    <value>It will return to the trial, which runs until {0}.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.LiftReturnsSuspended" xml:space="preserve">
+    <value>There is no paid time or trial left, so it will return as Suspended and give no Pro until it is paid.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.LiftProSuspension" xml:space="preserve">
+    <value>No discount is created. The owner is notified. The reason goes to the Audit.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrNotSuspendedByOperator" xml:space="preserve">
+    <value>An operator did not suspend this subscription, so there is nothing to lift.</value>
   </data>
   <data name="SubscriptionDetail.Sheet.PeriodsLabel" xml:space="preserve">
     <value>How many periods</value>

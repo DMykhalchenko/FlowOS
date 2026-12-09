@@ -165,6 +165,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [SubscriptionNotificationTemplateKeys.ChargeRetryRequested] = "Notifications.Type.SubscriptionChargeRetryRequested",
             [SubscriptionNotificationTemplateKeys.DunningStopped] = "Notifications.Type.SubscriptionDunningStopped",
             [SubscriptionNotificationTemplateKeys.DunningRestarted] = "Notifications.Type.SubscriptionDunningRestarted",
+            [SubscriptionNotificationTemplateKeys.SuspensionLifted] = "Notifications.Type.SubscriptionSuspensionLifted",
             [SubscriptionNotificationTemplateKeys.CancellationScheduled] = "Notifications.Type.SubscriptionCancellationScheduled",
             [SubscriptionNotificationTemplateKeys.InvoiceSettlementConfirmed] = "Notifications.Type.SubscriptionInvoiceSettlementConfirmed",
 

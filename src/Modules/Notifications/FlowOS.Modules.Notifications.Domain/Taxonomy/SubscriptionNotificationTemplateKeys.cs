@@ -36,4 +36,6 @@ public static class SubscriptionNotificationTemplateKeys
     public const string DunningRestarted = "platform.subscription.dunning_restarted";
     public const string CancellationScheduled = "platform.subscription.cancellation_scheduled";
     public const string InvoiceSettlementConfirmed = "platform.subscription.invoice_settlement_confirmed";
+    // DEC-415 (#12388) — the operator lifted their own suspension: the subject is told Pro or the row is back.
+    public const string SuspensionLifted = "platform.subscription.suspension_lifted";
 }

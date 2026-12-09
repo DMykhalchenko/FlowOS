@@ -27,6 +27,10 @@ public sealed record SubscriptionMarkedPastDue(
 public sealed record SubscriptionSuspended(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At);
 
+// DEC-415 (#12388) — the operator lifted their own suspension; ReturnedTo is the state the row came back to (Active, Trialing, or Suspended — only the operator's flag cleared).
+public sealed record SubscriptionSuspensionLifted(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, SubscriptionStatus ReturnedTo, DateTimeOffset At);
+
 public sealed record SubscriptionCancelled(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At);
 

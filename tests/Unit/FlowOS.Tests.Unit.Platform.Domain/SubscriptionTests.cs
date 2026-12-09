@@ -1196,6 +1196,66 @@ public sealed class SubscriptionTests
     }
 
     [Fact]
+    public void LiftOperatorSuspension_WithPaidTimeAhead_ReturnsToActive_ReArmsTheCharge_AndCreatesNoDiscount()
+    {
+        var sub = WithCard();
+        sub.Activate(Now, Now.AddDays(20));
+        sub.SuspendByOperator(Now.AddDays(1));
+
+        sub.LiftOperatorSuspension(Now.AddDays(2));
+
+        Assert.Equal(SubscriptionStatus.Active, sub.Status);
+        Assert.False(sub.SuspendedByOperator);
+        Assert.Equal(Now.AddDays(20), sub.NextChargeAt);
+        Assert.Null(sub.Discount);
+        Assert.True(sub.GrantsPro(Now.AddDays(2)));
+        Assert.Equal(SubscriptionStatus.Active, Assert.IsType<SubscriptionSuspensionLifted>(sub.DomainEvents.Last()).ReturnedTo);
+    }
+
+    [Fact]
+    public void LiftOperatorSuspension_OfATrialStillRunning_ReturnsToTrialing()
+    {
+        var sub = WithCard();
+        sub.SuspendByOperator(Now);
+
+        sub.LiftOperatorSuspension(Now.AddDays(1));
+
+        Assert.Equal(SubscriptionStatus.Trialing, sub.Status);
+        Assert.True(sub.GrantsPro(Now.AddDays(1)));
+    }
+
+    [Fact]
+    public void LiftOperatorSuspension_WithNothingPaidAndNoTrial_ReturnsToSuspended_GrantsNoPro_AndLetsAPaymentThrough()
+    {
+        var sub = WithCard();
+        sub.Activate(Now, Now.AddDays(5));
+        sub.SuspendByOperator(Now.AddDays(1));
+        var later = Now.AddDays(30);
+
+        sub.LiftOperatorSuspension(later);
+
+        Assert.Equal(SubscriptionStatus.Suspended, sub.Status);
+        Assert.False(sub.SuspendedByOperator);
+        Assert.False(sub.GrantsPro(later));
+        Assert.Null(sub.Discount);
+        sub.Activate(later, later.AddDays(30));
+        Assert.Equal(SubscriptionStatus.Active, sub.Status);
+    }
+
+    [Fact]
+    public void LiftOperatorSuspension_IsRefusedUnlessAnOperatorSuspendedTheRow()
+    {
+        var active = WithCard();
+        active.Activate(Now, Now.AddDays(20));
+        var dunned = WithCard();
+        dunned.Activate(Now, Now.AddDays(20));
+        dunned.Suspend(Now);
+
+        Assert.Equal("platform.subscription.not_suspended_by_operator", Assert.Throws<InvalidOperationException>(() => active.LiftOperatorSuspension(Now)).Message);
+        Assert.Equal("platform.subscription.not_suspended_by_operator", Assert.Throws<InvalidOperationException>(() => dunned.LiftOperatorSuspension(Now)).Message);
+    }
+
+    [Fact]
     public void SuspendByOperator_WhileAChargeIsInFlight_IsRefused_AndTheCallbackStillRenews()
     {
         var sub = WithCard();

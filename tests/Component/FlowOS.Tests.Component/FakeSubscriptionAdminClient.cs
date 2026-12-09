@@ -187,6 +187,8 @@ internal sealed class FakeSubscriptionAdminClient : ISubscriptionAdminClient
 
     public SubscriptionActionResult SuspendProResult { get; set; } = SubscriptionActionResult.Ok();
 
+    public List<(SubscriptionSubjectKind Kind, Guid SubjectId, string Reason)> ProSuspensionsLifted { get; } = [];
+
     public Task<SubscriptionActionResult> GrantProAsync(
         SubscriptionSubjectKind subjectKind, Guid subjectId, string reason, int? validForPeriods,
         OperatorContext @operator, CancellationToken cancellationToken)
@@ -203,5 +205,14 @@ internal sealed class FakeSubscriptionAdminClient : ISubscriptionAdminClient
         LastOperator = @operator;
         ProSuspended.Add((subjectKind, subjectId, reason));
         return Task.FromResult(SuspendProResult);
+    }
+
+    public Task<SubscriptionActionResult> LiftProSuspensionAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        LastOperator = @operator;
+        ProSuspensionsLifted.Add((subjectKind, subjectId, reason));
+        return Task.FromResult(SubscriptionActionResult.Ok());
     }
 }

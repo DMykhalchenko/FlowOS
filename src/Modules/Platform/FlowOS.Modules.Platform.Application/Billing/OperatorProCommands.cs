@@ -14,6 +14,8 @@ public sealed record GrantProByOperatorCommand(SubscriptionSubject Subject, stri
 
 public sealed record SuspendProByOperatorCommand(SubscriptionSubject Subject, string Reason, OperatorContext Operator);
 
+public sealed record LiftProSuspensionByOperatorCommand(SubscriptionSubject Subject, string Reason, OperatorContext Operator);
+
 public sealed class OperatorProHandler
 {
     private readonly ISubscriptionRepository _subscriptions;
@@ -58,6 +60,20 @@ public sealed class OperatorProHandler
 
         subscription.SuspendByOperator(now);
         _audit.StageSubscriptionChange(command.Operator, OperatorAuditActions.SubscriptionsProSuspend, command.Subject, reason);
+        await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task LiftSuspensionAsync(LiftProSuspensionByOperatorCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+        => SubscriptionConflict.RunAsync(() => LiftSuspensionOnceAsync(command, now, cancellationToken));
+
+    private async Task LiftSuspensionOnceAsync(LiftProSuspensionByOperatorCommand command, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var reason = SubscriptionOperatorActionRules.RequireReason(command.Reason);
+        var subscription = await _subscriptions.FindBySubjectAsync(command.Subject, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("platform.subscription.not_found");
+
+        subscription.LiftOperatorSuspension(now);
+        _audit.StageSubscriptionChange(command.Operator, OperatorAuditActions.SubscriptionsProLift, command.Subject, reason);
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

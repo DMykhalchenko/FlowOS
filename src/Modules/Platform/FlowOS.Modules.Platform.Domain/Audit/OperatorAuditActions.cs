@@ -96,6 +96,7 @@ public static class OperatorAuditActions
     // DEC-415 (#10646) — the operator grants and suspends Pro.
     public const string SubscriptionsProGrant = "platform.subscriptions.pro_grant";
     public const string SubscriptionsProSuspend = "platform.subscriptions.pro_suspend";
+    public const string SubscriptionsProLift = "platform.subscriptions.pro_lift";
 
     public const string LegalPublish = "platform.legal.publish";
 
