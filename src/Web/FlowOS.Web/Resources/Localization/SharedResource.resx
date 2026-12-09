@@ -1206,6 +1206,15 @@ TraceId: {TraceId}</value>
   <data name="Notifications.Type.SubscriptionDunningRestarted" xml:space="preserve">
     <value>Payment retries resumed</value>
   </data>
+  <data name="Notifications.Type.SubscriptionSuspensionLifted" xml:space="preserve">
+    <value>Your subscription suspension was lifted</value>
+  </data>
+  <data name="Email.platform.subscription.suspension_lifted.Subject" xml:space="preserve">
+    <value>The suspension of your FlowOS subscription was lifted</value>
+  </data>
+  <data name="Email.platform.subscription.suspension_lifted.Body" xml:space="preserve">
+    <value>The suspension of your FlowOS subscription has been lifted. Open Settings to see where it stands now.</value>
+  </data>
   <data name="Notifications.Type.SubscriptionCancellationScheduled" xml:space="preserve">
     <value>Your subscription is scheduled to end</value>
   </data>

@@ -75,6 +75,11 @@ public interface ISubscriptionAdminClient
         SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
         OperatorContext @operator, CancellationToken cancellationToken);
 
+    // DEC-415 (#12388) — «Зняти призупинення»: the row an operator suspended returns by what is left of it, with no discount.
+    Task<SubscriptionActionResult> LiftProSuspensionAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken);
+
     // #5983 — the invoice detail. Builds its own OperatorContext from operatorId (like
     // IStudiosAdminClient's per-section reads do): opening the detail is itself audited, unlike ListAsync.
     Task<SubscriptionReadResult<SubscriptionDetailView>> GetDetailAsync(
@@ -636,6 +641,25 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
         {
             await handler
                 .SuspendAsync(new SuspendProByOperatorCommand(new SubscriptionSubject(subjectKind, subjectId), reason, @operator), scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow(), cancellationToken)
+                .ConfigureAwait(false);
+            return SubscriptionActionResult.Ok();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return SubscriptionActionResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<SubscriptionActionResult> LiftProSuspensionAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<OperatorProHandler>();
+        try
+        {
+            await handler
+                .LiftSuspensionAsync(new LiftProSuspensionByOperatorCommand(new SubscriptionSubject(subjectKind, subjectId), reason, @operator), scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow(), cancellationToken)
                 .ConfigureAwait(false);
             return SubscriptionActionResult.Ok();
         }

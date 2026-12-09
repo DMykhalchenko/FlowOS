@@ -84,6 +84,7 @@ internal static class EmailLetterMoodMap
         [SubscriptionNotificationTemplateKeys.ChargeRetryRequested] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.DunningStopped] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.DunningRestarted] = EmailLetterMood.Movement,
+        [SubscriptionNotificationTemplateKeys.SuspensionLifted] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.CancellationScheduled] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.InvoiceSettlementConfirmed] = EmailLetterMood.Settled,
 
