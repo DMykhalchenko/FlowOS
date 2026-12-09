@@ -197,3 +197,123 @@
         border-bottom-color: var(--take);
     }
 }
+
+/* #7596 (D38-F1/F2, boards FeedbackForm, FeedbackSent): the type and the reply channel as chips, the context line, the hand-over tick and the numbers of the sent screen — the same
+   shapes as /me/feedback. An anonymous visitor's other two reply channels are drawn off: «Не треба» and Telegram are a signed-in person's (D38-K-F1). */
+.fb-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 22px;
+}
+
+.fb-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.fb-chip input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.fb-chip span {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 20px;
+    border: 1px solid var(--line-1);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.fb-chip input:checked + span {
+    border-color: var(--take);
+    background: var(--take-lo);
+    color: var(--take-ink);
+}
+
+.fb-chip input:focus-visible + span {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.fb-chip--off {
+    cursor: default;
+}
+
+.fb-chip--off span {
+    border-style: dashed;
+    color: var(--sumi-3);
+}
+
+.fb-context {
+    margin: -12px 0 22px;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.fb-handover {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line-1);
+    cursor: pointer;
+}
+
+.fb-handover-k {
+    display: block;
+    font-size: 15px;
+}
+
+.fb-handover-v {
+    display: block;
+    font-size: 12.5px;
+    color: var(--sumi-2);
+}
+
+.fb-note {
+    margin: 10px 0 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.fb-facts {
+    margin: 0 0 24px;
+    border-top: 1px solid var(--sumi-3);
+    text-align: left;
+}
+
+.fb-fact {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.fb-fact-mark {
+    flex: none;
+    color: var(--take-ink);
+}
+
+.fb-fact-k {
+    display: block;
+    font-size: 14.5px;
+}
+
+.fb-fact-v {
+    display: block;
+    font-size: 12.5px;
+    color: var(--sumi-2);
+}
