@@ -54,4 +54,16 @@ public sealed class HallSeekNoticeTests
         Assert.Equal("hall_seek.not_open", Assert.Throws<InvalidOperationException>(
             () => HallSeekNotice.Tell(request, Guid.NewGuid(), HallSeekNoticeTrigger.HallOpened, request.ExpiresAtUtc)).Message);
     }
+
+    [Fact]
+    public void ANoticeKeepsTheEndOfTheWindowItTold_AndNoneWhenTheHallSimplyOpened()
+    {
+        var request = HallSeekRequest.Publish(
+            PlatformActorId.New(), new HallSeekWhen(HallSeekDays.Tuesday, HallSeekPartsOfDay.Evening, null), new HallSeekPlace("kyiv", null),
+            HallSeekDuration.OneHour, HallSeekArrangement.Regular, null, 4, [], null, Now);
+        var windowEnd = Now.AddDays(2);
+
+        Assert.Equal(windowEnd, HallSeekNotice.Tell(request, Guid.NewGuid(), HallSeekNoticeTrigger.WindowFreed, Now.AddHours(1), windowEnd).WindowEndUtc);
+        Assert.Null(HallSeekNotice.Tell(request, Guid.NewGuid(), HallSeekNoticeTrigger.HallOpened, Now.AddHours(1)).WindowEndUtc);
+    }
 }

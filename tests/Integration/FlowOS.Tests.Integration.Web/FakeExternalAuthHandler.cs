@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using FlowOS.Modules.Platform.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
@@ -30,6 +31,10 @@ internal sealed class FakeExternalAuthHandler : AuthenticationHandler<Authentica
     public const string EmailHeader = "X-Ext-Email";
     public const string NameHeader = "X-Ext-Name";
 
+    // #12175 — what Google's email_verified says. Absent: the address is verified, as it is for almost every Google login,
+    // so the tests written before the field mattered keep their meaning. A value is used as given ("False"); "none" sends no claim at all.
+    public const string EmailVerifiedHeader = "X-Ext-Email-Verified";
+
     // The key SignInManager writes into the external auth properties and reads back in
     // GetExternalLoginInfoAsync. It is a private const there, mirrored here on purpose.
     private const string LoginProviderKey = "LoginProvider";
@@ -54,6 +59,10 @@ internal sealed class FakeExternalAuthHandler : AuthenticationHandler<Authentica
         var email = Request.Headers[EmailHeader].ToString();
         if (!string.IsNullOrEmpty(email))
             claims.Add(new Claim(ClaimTypes.Email, email));
+
+        var verified = Request.Headers[EmailVerifiedHeader].ToString();
+        if (provider == "Google" && verified != "none")
+            claims.Add(new Claim(ExternalLoginClaims.GoogleEmailVerified, string.IsNullOrEmpty(verified) ? "True" : verified));
 
         var name = Request.Headers[NameHeader].ToString();
         if (!string.IsNullOrEmpty(name))

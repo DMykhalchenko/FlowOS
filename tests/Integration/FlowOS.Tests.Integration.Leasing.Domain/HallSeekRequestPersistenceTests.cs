@@ -194,6 +194,68 @@ public sealed class HallSeekRequestPersistenceTests(SharedPostgresContainer post
         Assert.Equal(HallSeekStatus.Open, (await read.HallSeekRequests.SingleAsync(r => r.Id == fresh.Id)).Status);
     }
 
+    // D52-X63x (4), #12476: the window sweep reads the notice's window end through the join, closes only a request whose freed window has ended, and a hall that simply opened has no window.
+    [Fact]
+    public async Task TheSweep_ClosesARequestWhoseFreedWindowHasPassed_AndNoOtherOpenOne()
+    {
+        var passed = NewRequest(PlatformActorId.New(), Sent);
+        var ahead = NewRequest(PlatformActorId.New(), Sent);
+        var opened = NewRequest(PlatformActorId.New(), Sent);
+        var untold = NewRequest(PlatformActorId.New(), Sent);
+        await using (var ctx = new LeasingDbContext(Options()))
+        {
+            ctx.HallSeekRequests.AddRange(passed, ahead, opened, untold);
+            ctx.HallSeekNotices.AddRange(
+                HallSeekNotice.Tell(passed, Guid.NewGuid(), HallSeekNoticeTrigger.WindowFreed, Sent.AddHours(1), Sent.AddDays(2)),
+                HallSeekNotice.Tell(ahead, Guid.NewGuid(), HallSeekNoticeTrigger.WindowFreed, Sent.AddHours(1), Sent.AddDays(9)),
+                HallSeekNotice.Tell(opened, Guid.NewGuid(), HallSeekNoticeTrigger.HallOpened, Sent.AddHours(1)));
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var db = new LeasingDbContext(Options()))
+        {
+            var sweeper = new ExpireHallSeekRequestsHandler(new HallSeekRequestRepository(db), NullLogger<ExpireHallSeekRequestsHandler>.Instance);
+            Assert.Equal(1, await sweeper.HandleAsync(new ExpireHallSeekRequestsCommand(Sent.AddDays(3)), default));
+        }
+
+        await using var read = new LeasingDbContext(Options());
+        Assert.Equal(HallSeekStatus.Expired, (await read.HallSeekRequests.SingleAsync(r => r.Id == passed.Id)).Status);
+        foreach (var other in new[] { ahead, opened, untold })
+            Assert.Equal(HallSeekStatus.Open, (await read.HallSeekRequests.SingleAsync(r => r.Id == other.Id)).Status);
+    }
+
+    // The refusal reads the teacher's LATEST request tracked: a Booked one comes back Open through the repository and survives a re-read.
+    [Fact]
+    public async Task ARefusedRental_ReopensTheBookedRequest_AndItIsOpenWhenReadAgain()
+    {
+        var teacher = PlatformActorId.New();
+        var hall = Guid.NewGuid();
+        var request = NewRequest(teacher, Sent);
+        await using (var ctx = new LeasingDbContext(Options()))
+        {
+            ctx.HallSeekRequests.Add(request);
+            ctx.HallSeekNotices.Add(HallSeekNotice.Tell(request, hall, HallSeekNoticeTrigger.HallOpened, Sent.AddHours(1)));
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var db = new LeasingDbContext(Options()))
+        {
+            await new CloseHallSeekRequestOnRentalHandler(new HallSeekRequestRepository(db), new HallSeekNoticeRepository(db))
+                .HandleAsync(new CloseHallSeekRequestOnRentalCommand(teacher, hall, Sent.AddDays(1)), default);
+        }
+
+        await using (var db = new LeasingDbContext(Options()))
+        {
+            var reopen = new ReopenHallSeekRequestOnRefusalHandler(new HallSeekRequestRepository(db), new HallSeekNoticeRepository(db), new HallSeekOfferRepository(db));
+            Assert.True(await reopen.HandleAsync(new ReopenHallSeekRequestOnRefusalCommand(teacher, hall, Sent.AddDays(2)), default));
+        }
+
+        await using var read = new LeasingDbContext(Options());
+        var reread = await read.HallSeekRequests.SingleAsync(r => r.Id == request.Id);
+        Assert.Equal(HallSeekStatus.Open, reread.Status);
+        Assert.Null(reread.ResolvedAtUtc);
+    }
+
     // Layer 3: a host reads the open requests of ITS city, newest first, and never one past its expiry or in another city.
     [Fact]
     public async Task ListOpenInCities_AnswersOnlyOpenUnexpiredRequestsOfThoseCities_NewestFirst()

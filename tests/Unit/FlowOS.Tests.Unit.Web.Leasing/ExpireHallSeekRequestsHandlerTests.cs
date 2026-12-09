@@ -89,4 +89,34 @@ public sealed class ExpireHallSeekRequestsHandlerTests
 
         await _repo.Received(1).GetOpenDueAsync(now, 7, Arg.Any<CancellationToken>());
     }
+
+    // D52-X63x (4), #12476: «closes when the window passes» — the freed window the notice told the teacher about.
+    [Fact]
+    public async Task ARequestWhoseFreedWindowHasPassed_IsExpired_AndCommittedOnItsOwn()
+    {
+        var request = Request();
+        var windowEnd = Sent.AddDays(3);
+        var now = windowEnd.AddMinutes(1);
+        _repo.GetOpenDueAsync(now, ExpireHallSeekRequestsCommand.DefaultBatchSize, Arg.Any<CancellationToken>()).Returns([]);
+        _repo.GetOpenWindowPassedAsync(now, ExpireHallSeekRequestsCommand.DefaultBatchSize, Arg.Any<CancellationToken>()).Returns([(request, windowEnd)]);
+        _repo.TrySaveConcurrentlyAsync(request, Arg.Any<CancellationToken>()).Returns(true);
+
+        var expired = await Sweeper().HandleAsync(new ExpireHallSeekRequestsCommand(now), CancellationToken.None);
+
+        Assert.Equal(1, expired);
+        Assert.Equal(HallSeekStatus.Expired, request.Status);
+        Assert.Contains(request.DomainEvents, e => e is FlowOS.Modules.Leasing.Domain.Events.HallSeekRequestExpired);
+    }
+
+    [Fact]
+    public async Task AWindowRequestAnotherWriterResolvedFirst_IsNotCounted()
+    {
+        var request = Request();
+        var now = Sent.AddDays(4);
+        _repo.GetOpenDueAsync(now, ExpireHallSeekRequestsCommand.DefaultBatchSize, Arg.Any<CancellationToken>()).Returns([]);
+        _repo.GetOpenWindowPassedAsync(now, ExpireHallSeekRequestsCommand.DefaultBatchSize, Arg.Any<CancellationToken>()).Returns([(request, Sent.AddDays(3))]);
+        _repo.TrySaveConcurrentlyAsync(request, Arg.Any<CancellationToken>()).Returns(false);
+
+        Assert.Equal(0, await Sweeper().HandleAsync(new ExpireHallSeekRequestsCommand(now), CancellationToken.None));
+    }
 }

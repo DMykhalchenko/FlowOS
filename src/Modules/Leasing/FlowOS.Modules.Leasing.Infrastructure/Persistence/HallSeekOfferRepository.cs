@@ -20,6 +20,9 @@ public sealed class HallSeekOfferRepository : IHallSeekOfferRepository
 
     public HallSeekOfferRepository(LeasingDbContext db) => _db = db;
 
+    public Task<bool> HasBookedAsync(HallSeekRequestId requestId, Guid hallId, CancellationToken cancellationToken)
+        => _db.HallSeekOffers.AsNoTracking().AnyAsync(o => o.RequestId == requestId && o.HallId == hallId && o.Status == HallSeekOfferStatus.Booked, cancellationToken);
+
     public Task<HallSeekOffer?> FindLiveAsync(TenantId host, HallSeekRequestId requestId, Guid hallId, CancellationToken cancellationToken)
         => _db.HallSeekOffers.FirstOrDefaultAsync(
             o => o.TenantId == host && o.RequestId == requestId && o.HallId == hallId && o.Status == HallSeekOfferStatus.Offered, cancellationToken);
