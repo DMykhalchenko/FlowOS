@@ -43,3 +43,10 @@
     flex: 1;
     min-width: 0;
 }
+
+/* #7592 (D38-L3, board LegalDesk): the legal template is two columns from 1024 px, which does not fit the phone-width reading shell; Contacts and DataDeletion keep their 480 px. */
+@media (min-width: 1024px) {
+    .doc-shell:has(.legal) {
+        max-width: 1200px;
+    }
+}

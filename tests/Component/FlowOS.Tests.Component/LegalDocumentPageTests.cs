@@ -31,6 +31,23 @@ public sealed class LegalDocumentPageTests : FlowOSTestContext
         string? changeSummary = null, IReadOnlyList<PublicLegalVersionDto>? previous = null) =>
         new(kind, "en", title, body, version, Effective, Effective, changeSummary, previous);
 
+    // #7592 (D38-L1, D38-K-L3): the eyebrow «Документ» sits over the title, and no PDF key is drawn.
+    [Fact]
+    public void TheDocument_HasAnEyebrowOverItsTitle_AndNoPdfKey()
+    {
+        _client.Document = Doc(LegalDocumentKind.PrivacyPolicy, "Privacy Policy", "## What we collect");
+        NavigateTo("/privacy");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Document", cut.Find(".legal-eyebrow").TextContent.Trim());
+            Assert.Equal("legal-eyebrow", cut.Find("h1").PreviousElementSibling!.ClassName);
+            Assert.DoesNotContain("pdf", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
     // #7534 (D32-L2, boards LegalDesk / LegalDoc): the plate of what this version changes and the line of the versions before it.
     [Fact]
     public void ALaterVersion_ShowsItsSummaryPlate_AndTheEarlierVersionsNewestFirst()

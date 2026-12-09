@@ -15,6 +15,15 @@
     border-bottom: 1px solid var(--line-1);
 }
 
+.legal-eyebrow {
+    margin: 0 0 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
 .legal-title {
     font: 700 2rem/1.2 var(--display);
     color: var(--sumi);
@@ -207,6 +216,44 @@
     padding-top: 1rem;
     border-top: 1px solid var(--line-1);
     font-size: 0.875rem;
+}
+
+/* #7592 (D38-L3, board LegalDesk): from 1024 px the page is two columns — the title, version, «Попередні» and the contents on the left, the plate and the text on the right, the text at most 720 px.
+   The contents lose their chevrons: on the desktop they are a list of places, not rows to open. */
+@media (min-width: 1024px) {
+    .legal {
+        display: flow-root;
+        width: 100%;
+        max-width: 1076px;
+    }
+
+    .legal-header,
+    .legal-toc {
+        float: left;
+        clear: left;
+        width: 300px;
+    }
+
+    .legal-header {
+        border-bottom: 0;
+        padding-bottom: 0;
+        margin-bottom: 1.125rem;
+    }
+
+    .legal-toc {
+        margin-bottom: 0;
+    }
+
+    .legal-changed,
+    .legal-notyet,
+    .legal-body,
+    .legal-switch {
+        margin-left: 356px;
+    }
+
+    .legal-toc-chev {
+        display: none;
+    }
 }
 
 /* Shared state surface — unavailable / error, mirroring the public-content shell (#2227). */
