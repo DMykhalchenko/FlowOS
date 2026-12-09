@@ -34,7 +34,7 @@ public sealed partial class EventDetailPageTests
         { "booked|studioless", "booked" },
         { "booked|started", "LEGACY" },
         { "queued|ahead", "queue" },
-        { "queued|started", "LEGACY" },
+        { "queued|started", "closed" },
         { "guest|ahead", "student" },
         { "guest|started", "closed" },
         { "guest|studioless", "LEGACY" },
@@ -73,5 +73,26 @@ public sealed partial class EventDetailPageTests
         var cut = RenderAs(model.SlotId, user);
 
         Assert.Equal(expected, WhichBody(cut));
+    }
+
+    [Theory]
+    [InlineData("queued|started", true)]
+    [InlineData("queued|cancelled", false)]
+    [InlineData("student|started", false)]
+    public void TheClosedSheet_SaysTheQueueWasMissed_OnlyForWhoWaitedAndOnlyWhenTheClassIsNotCancelled(string row, bool expectsLine)
+    {
+        var parts = row.Split('|');
+        var t = Guid.NewGuid();
+        var start = parts[1] == "started" ? StartedClass : Upcoming;
+        var status = parts[1] == "cancelled" ? "Cancelled" : "BookingOpen";
+        var model = new EventDetailViewModel(Guid.NewGuid(), "Вечірня Yin", start, start.AddHours(1), "My Studio", t, "Марія", Guid.NewGuid(), 8, 4, status, null, 30000);
+        UseClient(model, myQueueEntry: parts[0] == "queued" ? new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), t, "My Studio", model.SlotId, model.Title, model.StartUtc, model.EndUtc, 2) : null);
+        if (parts[0] == "queued") JSInterop.Setup<string>("flowosPushPermission").SetResult("default");
+
+        var cut = RenderAs(model.SlotId, StudentUser(Guid.NewGuid()));
+
+        Assert.Equal("closed", WhichBody(cut));
+        Assert.Equal(expectsLine, cut.FindAll("[data-testid=esv-queue]").Count == 1);
+        if (expectsLine) Assert.Contains("no seat came free", cut.Find("[data-testid=esv-queue]").TextContent);
     }
 }

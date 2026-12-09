@@ -10444,4 +10444,10 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="EventStudent.StatePast" xml:space="preserve">
     <value>The class has taken place</value>
   </data>
+  <data name="EventStudent.SectionQueue" xml:space="preserve">
+    <value>Queue</value>
+  </data>
+  <data name="EventStudent.QueueMissed" xml:space="preserve">
+    <value>You were in the queue — no seat came free</value>
+  </data>
 </root>

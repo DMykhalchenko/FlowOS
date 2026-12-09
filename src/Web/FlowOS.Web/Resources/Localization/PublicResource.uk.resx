@@ -10447,4 +10447,10 @@
   <data name="EventStudent.StatePast" xml:space="preserve">
     <value>Заняття вже відбулося</value>
   </data>
+  <data name="EventStudent.SectionQueue" xml:space="preserve">
+    <value>Черга</value>
+  </data>
+  <data name="EventStudent.QueueMissed" xml:space="preserve">
+    <value>Ви були в черзі — місце не звільнилося</value>
+  </data>
 </root>
