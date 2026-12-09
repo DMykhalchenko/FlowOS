@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Telegram;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -149,7 +150,7 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
             if (platformChat is { } personalChat)
             {
                 return await SendThroughPlatformAsync(
-                    notification, personalChat, platform!, markSent, markFailed, logger, attemptKey, willRetryOnPermanentFailure, now, cancellationToken)
+                    notification, personalChat, actor.Value, platform!, markSent, markFailed, logger, attemptKey, willRetryOnPermanentFailure, now, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -208,6 +209,7 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
     private static async Task<bool> SendThroughPlatformAsync(
         NotificationRequest notification,
         long chatId,
+        PlatformActorId actorId,
         PlatformTelegramRoute platform,
         MarkNotificationSentHandler markSent,
         MarkNotificationFailedHandler markFailed,
@@ -219,15 +221,33 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
     {
         // The platform binding carries no language of its own: the product's notification culture, as an e-mail is rendered.
         var text = platform.Templates.Resolve(notification.TemplateKey, NotificationCulture.Of().Name, notification.Parameters);
-        var sent = text is not null
-            && await platform.Bot.SendAsync(chatId, text, cancellationToken).ConfigureAwait(false);
+        var outcome = text is null
+            ? PlatformTelegramSendOutcome.Failed
+            : await platform.Bot.SendReportingAsync(chatId, text, cancellationToken).ConfigureAwait(false);
 
-        if (sent)
+        if (outcome == PlatformTelegramSendOutcome.Sent)
         {
             await markSent.HandleAsync(new MarkNotificationSentCommand(
                 notification.Id, notification.TenantIdOrNull, attemptKey, notification.Id.ToString(), now),
                 cancellationToken);
             return true;
+        }
+
+        // #12495 — Telegram says this chat cannot be written to: the person never started the bot, deleted the chat or blocked it. A retry repeats it and so does the
+        // next notification, so the binding stops being a route (the reach check no longer requests the channel) and this row is the last attempt. They bind again to
+        // get it back.
+        if (outcome == PlatformTelegramSendOutcome.ChatGone)
+        {
+            willRetryOnPermanentFailure = false;
+            var gone = (await platform.Bindings.ListActiveByActorAsync(actorId, cancellationToken).ConfigureAwait(false))
+                .Where(b => b.TelegramChatId == chatId).ToList();
+            foreach (var binding in gone)
+                binding.Revoke(now);
+            if (gone.Count > 0)
+            {
+                await platform.Bindings.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                logger.LogInformation("Telegram chat of a platform binding is gone; {Count} binding(s) revoked (notification {NotificationId}).", gone.Count, notification.Id);
+            }
         }
 
         logger.LogInformation(

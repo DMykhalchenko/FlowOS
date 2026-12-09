@@ -277,6 +277,43 @@ public sealed class TelegramNotificationDispatchWorkerTests
         Assert.False(studioSender.Called);
     }
 
+    // #12495 — Telegram answers that the chat cannot be written to: the binding stops being a route and the row is the last attempt, not one of three.
+    [Fact]
+    public async Task AChatTelegramSaysIsGone_RevokesTheBinding_AndIsNotRetried()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var (notification, store) = await AnActorRequest(actor, Tenant);
+        var binding = APlatformBinding(actor);
+
+        var sent = await DispatchAsync(notification, store, new FakeSender(new TelegramSendResult(true, "studio")), Platform(new FakeBot(configured: true, accepts: false, chatGone: true), binding));
+
+        Assert.False(sent);
+        Assert.False(binding.IsActive);
+        Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
+        Assert.False(notification.WillRetry);
+    }
+
+    [Fact]
+    public async Task AFailureThatIsNotTheChatBeingGone_KeepsTheBinding()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var (notification, store) = await AnActorRequest(actor, Tenant);
+        var binding = APlatformBinding(actor);
+
+        await DispatchAsync(notification, store, new FakeSender(new TelegramSendResult(true, "studio")), Platform(new FakeBot(configured: true, accepts: false), binding));
+
+        Assert.True(binding.IsActive);
+    }
+
+    [Theory]
+    [InlineData("Telegram Bot API error 400: Bad Request: chat not found", true)]
+    [InlineData("Forbidden: bot was blocked by the user", true)]
+    [InlineData("Forbidden: user is deactivated", true)]
+    [InlineData("Too Many Requests: retry after 5", false)]
+    [InlineData(null, false)]
+    public void TheSenderReadsTelegramsFinalAnswers_AndNoOther(string? message, bool gone) =>
+        Assert.Equal(gone, FlowOS.Web.Telegram.PlatformTelegramBotSender.IsChatGone(message));
+
     [Fact]
     public async Task ARequestWithNoStudio_ReachesThePersonsPlatformBotChat()
     {
@@ -385,7 +422,7 @@ public sealed class TelegramNotificationDispatchWorkerTests
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
-    private sealed class FakeBot(bool configured, bool accepts = true) : IPlatformTelegramBotSender
+    private sealed class FakeBot(bool configured, bool accepts = true, bool chatGone = false) : IPlatformTelegramBotSender
     {
         public List<(long ChatId, string Text)> Sent { get; } = [];
 
@@ -397,6 +434,11 @@ public sealed class TelegramNotificationDispatchWorkerTests
                 Sent.Add((chatId, text));
             return Task.FromResult(accepts);
         }
+
+        public Task<PlatformTelegramSendOutcome> SendReportingAsync(long chatId, string text, CancellationToken cancellationToken) =>
+            chatGone
+                ? Task.FromResult(PlatformTelegramSendOutcome.ChatGone)
+                : SendAsync(chatId, text, cancellationToken).ContinueWith(t => t.Result ? PlatformTelegramSendOutcome.Sent : PlatformTelegramSendOutcome.Failed, cancellationToken);
 
         public Task<bool> SendRequestContactAsync(long chatId, string text, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
