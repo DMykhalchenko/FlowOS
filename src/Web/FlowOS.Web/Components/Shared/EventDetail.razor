@@ -286,7 +286,23 @@
            (44px face, the <h1>); the STUDIO the quieter one (14px name, at most two lines). No follow control
            here — it lives on /p/{slug} and /s/{slug}. A venue-less slot (#6523, TenantId null) has no studio,
            so its second row is a HOST row: the role-host icon plus one line. *@
-        @if (BookedHeadShown)
+        @if (BookedViewShown)
+        {
+            @* D52-X68 / #12490 (boards EventStudentBooked, DeskEventStudentBooked) — the booked student's sheet of a class that is still ahead, in the language of the not-booked one; the unpaid and the alarm forms keep the head below until their layer. *@
+            <PageTitle>@_model.Title</PageTitle>
+            <EventStudentView IsBooked="true" Title="@_model.Title"
+                              StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
+                              StateEyebrow="@($"{Localizer["Detail.Booked.Booked"].Value} · {BookedWhen}")" StateIsBooked="true"
+                              SeriesLinkLabel="@(SeriesLinkShown ? Localizer["Detail.SeriesAllDates"].Value : null)" OnSeriesDates="OpenSeriesDates"
+                              SpaceName="@_model.StudioName" HallName="@_model.HallName" Address="@BookedAddress" RouteHref="@BookedRouteHref" Conditions="@_model.ConditionBadges"
+                              BringLine="@_model.WhatToBring"
+                              TeacherName="@(BookedTeacherName ?? string.Empty)" TeacherAvatarRef="@_model.TeacherAvatarRef" WriteHref="@BookedWriteHref"
+                              OthersLine="@(!_model.IsIndividual && _model.Capacity > 0 && _bookedCountVisible ? BookedOthersLine : null)"
+                              CancelLine="@BookedCancelLine" CancelSub="@BookedCancelSub" CancelLate="@(CancelIsBarredByLateMove || CancelIsWithoutRefund)"
+                              LeaderLine="@BookedLeaderLine" PowerLine="@BookedPowerLine"
+                              PowerSourceHref="@FlowOS.Modules.Integrations.Application.PowerSchedule.PowerScheduleSource.Url" PowerSourceLabel="@Localizer["PowerOutage.Source"].Value" />
+        }
+        else if (BookedHeadShown)
         {
             @* #8301 / D26 (EventStudentBooked, BookedSheet, DeskEventStudentBooked) — the booked student's head is the CLASS: its title, «Записано · учитель · місце», the time range
                with the count to it. The teacher is not the head here (EventStudent drew it so before the owner chose, 2026-11-01). *@
@@ -441,7 +457,10 @@
         {
             <p class="ev-terms" role="status">@Localizer["Detail.JoinOpensAt", StudioTime.ToDisplay(_join.OpensAtUtc!.Value).ToString("HH:mm")]</p>
         }
-        @if (BookedFactsShown)
+        @if (BookedViewShown)
+        {
+        }
+        else if (BookedFactsShown)
         {
             @* #7479 / D26 (BookedSheet, BookedSheetLate, DeskBooked) — the booked class's facts: «Де» with «Маршрут», «Що взяти», «Скасувати» with its two states. «Зберегти як» (calendar, Wallet) is a key of the dock and opens SaveAsSheet (#9239, BookedSheetSaveAs). *@
             <div class="ev-booked" data-testid="ev-booked-facts">
@@ -5136,6 +5155,27 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
     // The deadline row exists only when the booking carries one (#7323): «до пт», or the time when it falls today.
     // #10175 — the booked panel of a booking that owes payment: «Оплатіть до чт 15:00 · 300 ₴» (the time alone when the deadline falls today), «Оплатіть · 300 ₴» when the booking carries no deadline.
+    private bool BookedViewShown => BookedHeadShown && !UnpaidBannerShown && !BookedInAlarm;
+
+    private string? BookedCancelLine => CancelIsBarredByLateMove ? Localizer["Detail.Booked.CancelMovedLate"].Value
+        : CancelIsWithoutRefund ? Localizer["Detail.Booked.CancelNoRefund"].Value
+        : Localizer["Detail.Booked.CancelFree", CancelFreeUntil].Value;
+
+    private string? BookedCancelSub => CancelIsBarredByLateMove ? Localizer["Detail.Booked.CancelMovedLateSub"].Value
+        : CancelIsWithoutRefund ? Localizer["Detail.Booked.CancelNoRefundSince", CancelWindowClosedAt].Value
+        : null;
+
+    // The two facts the booked sheet has besides its sections: the leader changed after the booking (DEC-255) and the planned outage inside the class (DEC-409, #10379).
+    private string? BookedLeaderLine => _leaderOffer is { } o
+        ? (o.OriginalLeaderName is { } was
+            ? string.Format(Localizer["Detail.LeaderReplaced.LeadsInstead"].Value, o.LeaderName, was)
+            : string.Format(Localizer["Detail.LeaderReplaced.Leads"].Value, o.LeaderName)) + " · " + Localizer["Detail.LeaderReplaced.Stays"].Value
+        : null;
+
+    private string? BookedPowerLine => _model is { PowerOutage: { } p } && !BookedOnline
+        ? string.Format(Localizer["Detail.Booked.PowerWindow"].Value, p.Windows) + (p.HasGenerator ? " · " + Localizer["Detail.Booked.PowerGenerator"].Value : string.Empty)
+        : null;
+
     private bool UnpaidBannerShown => BookedHeadShown && _paymentState is { OwesPayment: true };
 
     private string UnpaidBannerText

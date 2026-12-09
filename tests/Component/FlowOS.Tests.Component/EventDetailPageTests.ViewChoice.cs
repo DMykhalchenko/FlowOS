@@ -14,9 +14,10 @@ public sealed partial class EventDetailPageTests
     {
         cut.WaitForState(() => cut.Markup.Contains("esv") || cut.Markup.Contains("eov") || cut.Markup.Contains("efv") || cut.Markup.Contains("eqv") || cut.Markup.Contains("ev-bhead") || cut.Markup.Contains("ev-hero") || cut.Markup.Contains("ev-msg"), TimeSpan.FromSeconds(3));
         var found = new List<string>();
-        foreach (var (css, name) in new[] { ("[data-testid=esv-state]", "closed"), (".esv", "student"), (".eov", "owner"), (".efv", "follower"), (".eqv", "queue"), (".ev-bhead", "booked"), (".ev-msg", "notfound"), (".ev-hero", "LEGACY") })
+        foreach (var (css, name) in new[] { ("[data-testid=esv-state]:not(.esv-eyebrow--booked)", "closed"), (".esv-eyebrow--booked", "booked"), (".esv", "student"), (".eov", "owner"), (".efv", "follower"), (".eqv", "queue"), (".ev-bhead", "booked"), (".ev-msg", "notfound"), (".ev-hero", "LEGACY") })
             if (cut.FindAll(css).Count > 0) found.Add(name);
-        if (found.Contains("closed")) found.Remove("student");
+        if (found.Contains("closed") || found.Contains("booked")) found.Remove("student");
+        found = found.Distinct().ToList();
         return found.Count == 0 ? "none" : string.Join("+", found);
     }
 
