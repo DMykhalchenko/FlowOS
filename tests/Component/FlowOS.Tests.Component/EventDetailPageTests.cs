@@ -236,7 +236,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     {
         var (cut, _) = RenderOffered(classStarted: true);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero-title")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".esv-title")));
         Assert.Empty(cut.FindAll(".shs-title"));
     }
 
@@ -459,7 +459,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     public void NonOwnerSignedIn_SeesNoFollowControl_AndNoEditKeyOnDock()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null, EventType: "Individual"));
 
         // A signed-in person who neither hosts this tenant nor teaches this class.
         var user = new ClaimsPrincipal(new ClaimsIdentity(
@@ -3695,7 +3695,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     public void Price_Paid_RendersPublicPriceAmount()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000, EventType: "Individual"));
 
         var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
@@ -3711,7 +3711,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     public void Price_Zero_RendersFree()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Пробний клас", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 10, 0, "BookingOpen", null, 0));
+        UseClient(new EventDetailViewModel(id, "Пробний клас", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 10, 0, "BookingOpen", null, 0, EventType: "Individual"));
 
         var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
@@ -3736,7 +3736,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     public void TrialBadge_EligibleNewcomer_PricedClass_RendersBadge()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000), trialEligible: true);
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000, EventType: "Individual"), trialEligible: true);
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
@@ -3749,7 +3749,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     public void TrialBadge_NotEligible_RendersNoBadge()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000), trialEligible: false);
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000, EventType: "Individual"), trialEligible: false);
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
@@ -3786,7 +3786,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         UseClient(
-            new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, listKopecks),
+            new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, listKopecks, EventType: "Individual"),
             myBooking: myBooking, trialEligible: eligible, myBookingIsTrial: ownTrial, trialIsDiscounted: discounted,
             trialDiscountedPriceKopecks: trialPrice, paymentState: paymentState);
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
@@ -3843,7 +3843,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         UseClient(
-            new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000, EventType: "Individual"),
             trialEligible: true, trialIsDiscounted: true);
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
@@ -3877,7 +3877,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     public void Description_Present_RendersBlurb()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null, "A gentle morning practice."));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null, "A gentle morning practice.", EventType: "Individual"));
 
         var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
@@ -3911,7 +3911,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
-        Assert.Contains("Class has finished", cut.Markup);
+        Assert.Contains("The class has taken place", cut.Find("[data-testid=esv-state]").TextContent);   // D52-X76 — the eyebrow of the sheet of a class that is over
     }
 
 
@@ -3923,7 +3923,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var started = DateTimeOffset.UtcNow.AddMinutes(-30);
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", started, started.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 35000));
+            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 35000, EventType: "Individual"));
 
         var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
@@ -3938,7 +3938,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var started = DateTimeOffset.UtcNow.AddMinutes(-30);
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", started, started.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
+            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null, EventType: "Individual"));
 
         var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
@@ -3971,8 +3971,8 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
-        Assert.Contains("Class in progress", cut.Markup);
-        Assert.DoesNotContain("Class has finished", cut.Markup);
+        Assert.Contains("In progress", cut.Find("[data-testid=esv-state]").TextContent);   // D52-X76 — the eyebrow of the sheet of a class that has begun
+        Assert.DoesNotContain("has taken place", cut.Markup);
     }
 
     [Fact]
@@ -4080,7 +4080,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         var begins = start ?? DateTimeOffset.UtcNow.AddHours(-48);
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", begins, begins.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", begins, begins.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null), myBooking: start is null ? Guid.NewGuid() : null);   // a booked student of a class that has begun still reads the body with the past-class panel (layer 2 of #10828 moves it)
         _pastClient = new FakePastClassClient(past);
         Services.AddScoped<FlowOS.Web.Profile.IPastClassClient>(_ => _pastClient);
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
@@ -4664,7 +4664,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => tcs.SetResult(
             new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null)));
 
-        cut.WaitForAssertion(() => Assert.Contains("ffd-ratio", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("esv-state", cut.Markup));
         Assert.DoesNotContain("ev-skel--facts", cut.Markup);
     }
 
@@ -9390,14 +9390,14 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ADraftClass_KeepsTheOldBody()
+    public void ADraftClass_IsNotFoundForAStudent()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 0, "Draft", "Зал 2", 30000));
 
         var cut = RenderSheetAsStudent(id);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-where")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-msg")));   // D52-X76 answer 7 — a draft is the host's alone
         Assert.Empty(cut.FindAll(".esv"));
     }
 

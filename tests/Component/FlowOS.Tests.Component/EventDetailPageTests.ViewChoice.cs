@@ -13,10 +13,11 @@ public sealed partial class EventDetailPageTests
     // to its new view here, and a row that starts to be legacy fails. Not reached by this guard: steps (see audit-eventdetail-steps-2026-11-18.md).
     private string WhichBody(IRenderedComponent<Microsoft.AspNetCore.Components.CascadingValue<Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>>> cut)
     {
-        cut.WaitForState(() => cut.Markup.Contains("esv") || cut.Markup.Contains("eov") || cut.Markup.Contains("efv") || cut.Markup.Contains("eqv") || cut.Markup.Contains("ev-bhead") || cut.Markup.Contains("ev-hero"), TimeSpan.FromSeconds(3));
+        cut.WaitForState(() => cut.Markup.Contains("esv") || cut.Markup.Contains("eov") || cut.Markup.Contains("efv") || cut.Markup.Contains("eqv") || cut.Markup.Contains("ev-bhead") || cut.Markup.Contains("ev-hero") || cut.Markup.Contains("ev-msg"), TimeSpan.FromSeconds(3));
         var found = new List<string>();
-        foreach (var (css, name) in new[] { (".esv", "student"), (".eov", "owner"), (".efv", "follower"), (".eqv", "queue"), (".ev-bhead", "booked"), (".ev-hero", "LEGACY") })
+        foreach (var (css, name) in new[] { ("[data-testid=esv-state]", "closed"), (".esv", "student"), (".eov", "owner"), (".efv", "follower"), (".eqv", "queue"), (".ev-bhead", "booked"), (".ev-msg", "notfound"), (".ev-hero", "LEGACY") })
             if (cut.FindAll(css).Count > 0) found.Add(name);
+        if (found.Contains("closed")) found.Remove("student");
         return found.Count == 0 ? "none" : string.Join("+", found);
     }
 
@@ -24,9 +25,9 @@ public sealed partial class EventDetailPageTests
     {
         { "student|open|ahead", "student" },
         { "student|individual", "LEGACY" },
-        { "student|started", "LEGACY" },
-        { "student|cancelled", "LEGACY" },
-        { "student|draft", "LEGACY" },
+        { "student|started", "closed" },
+        { "student|cancelled", "closed" },
+        { "student|draft", "notfound" },
         { "student|studioless", "LEGACY" },
         { "booked|ahead", "booked" },
         { "booked|individual", "booked" },
@@ -35,7 +36,7 @@ public sealed partial class EventDetailPageTests
         { "queued|ahead", "queue" },
         { "queued|started", "LEGACY" },
         { "guest|ahead", "student" },
-        { "guest|started", "LEGACY" },
+        { "guest|started", "closed" },
         { "guest|studioless", "LEGACY" },
         { "host|ahead", "owner" },
         { "host|started", "owner" },
