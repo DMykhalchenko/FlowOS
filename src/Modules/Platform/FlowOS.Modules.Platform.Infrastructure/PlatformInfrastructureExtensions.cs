@@ -10,6 +10,7 @@ using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Infrastructure.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Auth;
 using FlowOS.Modules.Platform.Infrastructure.Billing;
 using FlowOS.Modules.Platform.Infrastructure.Conversion;
@@ -565,6 +566,8 @@ public static class PlatformInfrastructureExtensions
 
                     // External identities must be confirmed before account linking.
                     options.SaveTokens = false;
+
+                    ExternalLoginClaims.MapGoogleEmailVerified(options.ClaimActions);
                 });
         }
 

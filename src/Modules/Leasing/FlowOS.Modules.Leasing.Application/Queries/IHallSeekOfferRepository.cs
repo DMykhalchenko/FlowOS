@@ -29,6 +29,9 @@ public interface IHallSeekOfferRepository
     // These offers, not tracked, whichever host made them — what the teacher's row in «Потребує дії» names (the hall, the days and the time). The item itself is addressed to the teacher, so no other person reaches an id.
     Task<IReadOnlyList<HallSeekOffer>> ListByIdsAsync(IReadOnlyCollection<HallSeekOfferId> ids, CancellationToken cancellationToken);
 
+    // Whether the teacher's offer from this hall was the one booked — what says a refused rental of that hall answers this request.
+    Task<bool> HasBookedAsync(HallSeekRequestId requestId, Guid hallId, CancellationToken cancellationToken);
+
     Task AddAsync(HallSeekOffer offer, CancellationToken cancellationToken);
 
     // Raises hall_seek_offer.already_offered when the unique index refuses the write (a lost race).

@@ -23,6 +23,12 @@ public interface IHallSeekRepository
     // The expiry sweep: Open requests whose expiry has passed, oldest first, bounded. Tracked — the sweep mutates them.
     Task<IReadOnlyList<HallSeekRequest>> GetOpenDueAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
 
+    // The sweep, second half (D52-X63x (4)): Open requests whose notice names a freed window that has now ended, with that end, oldest window first, bounded. Tracked.
+    Task<IReadOnlyList<(HallSeekRequest Request, DateTimeOffset WindowEndUtc)>> GetOpenWindowPassedAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
+
+    // The teacher's most recently published request in any status, TRACKED — a refused rental reopens it when it is the Booked one.
+    Task<HallSeekRequest?> FindLatestTrackedAsync(PlatformActorId teacher, CancellationToken cancellationToken);
+
     // The host side: Open requests not past their expiry in the given catalogue cities, newest first, bounded. Not tracked — a host only reads.
     Task<IReadOnlyList<HallSeekRequest>> ListOpenInCitiesAsync(IReadOnlyCollection<string> citySlugs, DateTimeOffset now, int take, CancellationToken cancellationToken);
 

@@ -52,7 +52,7 @@ internal sealed class HallSeekMatchService(IServiceProvider services)
             if (ownTeachers.Contains(request.TeacherActorId))
                 continue;
 
-            if (await tell.HandleAsync(new TellHallSeekHallAvailableCommand(HallSeekRequestId.From(request.Id), hallId, trigger, eventAtUtc), cancellationToken).ConfigureAwait(false))
+            if (await tell.HandleAsync(new TellHallSeekHallAvailableCommand(HallSeekRequestId.From(request.Id), hallId, trigger, eventAtUtc, window?.End), cancellationToken).ConfigureAwait(false))
                 told++;
         }
 

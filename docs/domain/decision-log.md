@@ -12615,6 +12615,9 @@ broken one (#4788).
   9. **The owner's answers for layer 4 (2026-12-04, 18:18, relayed by Danylo):**
      - **One Telegram is the sign-in of one account only.** A Telegram id that is already an account's key (`tg-<id>`) cannot be connected to another account. The refusal reads «Цей Telegram уже є входом до іншого облікового запису. Увійдіть через нього й додайте інші способи там». Where such a pair already exists, nothing moves silently: the operator merges the accounts.
      - **Facebook without an address: no new flow.** The person sees «Facebook не передав пошту — увійдіть через Google, Telegram чи телефон», and those ways are offered.
+  10. **A provider's address is trusted only where the provider vouches for it (#12175, recorded from the review of #12172; not an owner ruling).**
+      - Google: only an address its userinfo marks `email_verified: true`. A callback whose claim is false, or absent, treats the address as none and answers `google_no_email`; nothing is linked and no account is created. The same check holds where the phone step re-reads the address from the external login.
+      - Facebook: its returned address counts as verified, because the Graph API returns only a confirmed address (the statement of the issue, not re-measured here); no check is added.
 - Not decided here, for the owner:
   - A self-service merge.
 - Consequences: a stack of layers under #12166, decided up front:
