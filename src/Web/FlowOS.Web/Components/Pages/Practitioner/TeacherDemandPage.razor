@@ -60,18 +60,23 @@
                 </div>
             }
 
-            @if (_city is not { } city || _disciplines.Count == 0)
+            @if (string.IsNullOrWhiteSpace(_cityName) || _disciplines.Count == 0)
             {
                 <p class="tdn-note">@Localizer["TeachDemand.NoProfile"]<a class="tdn-note-link" href="/practitioner/profile/edit">@Localizer["TeachDemand.FillProfile"]</a></p>
             }
             else
             {
                 <nav class="tdn-chips" aria-label="@Localizer["TeachDemand.Filter"]">
-                    <a class="tdn-chip @(All ? null : "is-on")" aria-current="@(All ? null : "page")" href="@Href(all: false)">@string.Format(Localizer["TeachDemand.Mine"].Value, city.NameUk)</a>
+                    <a class="tdn-chip @(All ? null : "is-on")" aria-current="@(All ? null : "page")" href="@Href(all: false)">@(_city is { } mine ? string.Format(Localizer["TeachDemand.Mine"].Value, mine.NameUk) : Localizer["TeachDemand.MineNoCity"].Value)</a>
                     <a class="tdn-chip @(All ? "is-on" : null)" aria-current="@(All ? "page" : null)" href="@Href(all: true)">@Localizer["TeachDemand.All"]</a>
                 </nav>
 
-                var shown = Shown(city.Slug);
+                @if (_city is null)
+                {
+                    <p class="tdn-note" data-testid="teacher-demand-city-unknown">@string.Format(Localizer["TeachDemand.CityUnknown"].Value, _cityName)<a class="tdn-note-link" href="/practitioner/profile/edit">@Localizer["TeachDemand.ChangeCity"]</a></p>
+                }
+
+                var shown = Shown(_city?.Slug);
                 if (shown.Count > 0)
                 {
                     <h2 class="tdn-section"><span>@Localizer["TeachDemand.Section"]</span><span class="tdn-section-scope">@Localizer["TeachDemand.SectionScope"]</span></h2>
@@ -81,7 +86,7 @@
                             <li class="tdn-row" data-testid="teacher-demand-row">
                                 <span class="tdn-body">
                                     <span class="tdn-name">@RowTitle(group)</span>
-                                    <span class="tdn-caption">@Caption(group)</span>
+                                    <span class="tdn-caption">@Caption(group, _city is null)</span>
                                 </span>
                                 <span class="tdn-count">@ProfileMetaFormatter.Plural(Public, "Demand.People", group.People)</span>
                                 <a class="tdn-pill" href="@DemandFormatter.PublicGroupHref(group)">@Localizer["TeachDemand.Create"]</a>
@@ -91,7 +96,7 @@
                 }
                 else if (All)
                 {
-                    <p class="tdn-note">@CityEmptyText(city)</p>
+                    <p class="tdn-note">@(_city is { } emptyCity ? CityEmptyText(emptyCity) : Localizer["TeachDemand.EmptyAny"].Value)</p>
                 }
                 else
                 {
@@ -128,6 +133,7 @@
     private bool _loading = true;
     private bool _error;
     private City? _city;
+    private string? _cityName;
     private string? _formSlug;
     private IReadOnlyList<string> _disciplines = [];
     private IReadOnlyList<PublicDemandGroup> _groups = [];
@@ -169,6 +175,7 @@
 
             var profile = await Practitioners.GetOwnProfileAsync(actor, CancellationToken.None);
             _disciplines = [.. profile?.Disciplines.Select(d => d.Name) ?? []];
+            _cityName = profile?.Location;
             _city = Cities.TryResolveLocality(profile?.Location, out var city) ? city : null;
             // The form is offered only where its address answers: an unpublished profile has none.
             _formSlug = profile is not null && await SeekForms.FindTeacherAsync(profile.Slug, CancellationToken.None) is { } form ? form.Slug : null;
@@ -183,9 +190,9 @@
         _loading = false;
     }
 
-    private List<PublicDemandGroup> Shown(string city) =>
+    private List<PublicDemandGroup> Shown(string? city) =>
         [.. _groups
-            .Where(g => g.City is null || g.City == city)
+            .Where(g => g.City is null || city is null || g.City == city)
             .Where(g => All || _disciplines.Contains(g.Discipline, StringComparer.OrdinalIgnoreCase))
             .OrderByDescending(g => g.People)];
 
@@ -198,12 +205,20 @@
     }
 
     // «групове · Поділ», «онлайн». A group without a city is an online one: online is a format, not a place.
-    private string Caption(PublicDemandGroup group)
+    private string Caption(PublicDemandGroup group, bool withCity)
     {
         var format = Public[$"Demand.Format.{group.Format}"].Value;
-        return group is { City: { } slug, District: { } name } && Cities.TryGetBySlug(slug, out var city) && city.TryGetDistrict(name, out var district)
-            ? $"{format} · {district.NameUk}"
-            : format;
+        if (group is not { City: { } slug } || !Cities.TryGetBySlug(slug, out var city))
+            return format;
+
+        var place = group.District is { } name && city.TryGetDistrict(name, out var district) ? district.NameUk : null;
+        return (withCity, place) switch
+        {
+            (true, { } d) => $"{format} · {city.NameUk}, {d}",
+            (true, null) => $"{format} · {city.NameUk}",
+            (false, { } d) => $"{format} · {d}",
+            _ => format,
+        };
     }
 
     // «У Києві поки немає групи від 3 людей.» — «у Києві» is stored with its preposition and opens the sentence here.

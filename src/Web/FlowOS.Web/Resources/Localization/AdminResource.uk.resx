@@ -12095,6 +12095,18 @@
   <data name="TeachDemand.NoProfile" xml:space="preserve">
     <value>Вкажіть місто й напрями — покажемо, що шукають поруч.</value>
   </data>
+  <data name="TeachDemand.MineNoCity" xml:space="preserve">
+    <value>Мої напрями</value>
+  </data>
+  <data name="TeachDemand.CityUnknown" xml:space="preserve">
+    <value>Вашого міста («{0}») немає в нашому списку, тож показуємо групи з усіх міст. </value>
+  </data>
+  <data name="TeachDemand.ChangeCity" xml:space="preserve">
+    <value>Змінити місто ›</value>
+  </data>
+  <data name="TeachDemand.EmptyAny" xml:space="preserve">
+    <value>Поки ніхто не шукає заняття.</value>
+  </data>
   <data name="TeachDemand.FillProfile" xml:space="preserve">
     <value>Заповнити профіль ›</value>
   </data>

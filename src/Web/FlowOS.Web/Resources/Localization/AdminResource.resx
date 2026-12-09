@@ -12095,6 +12095,18 @@
   <data name="TeachDemand.NoProfile" xml:space="preserve">
     <value>Add your city and disciplines — we will show what is wanted nearby.</value>
   </data>
+  <data name="TeachDemand.MineNoCity" xml:space="preserve">
+    <value>My disciplines</value>
+  </data>
+  <data name="TeachDemand.CityUnknown" xml:space="preserve">
+    <value>Your city ({0}) is not in our list, so we show groups from every city. </value>
+  </data>
+  <data name="TeachDemand.ChangeCity" xml:space="preserve">
+    <value>Change the city ›</value>
+  </data>
+  <data name="TeachDemand.EmptyAny" xml:space="preserve">
+    <value>Nobody is looking for a class yet.</value>
+  </data>
   <data name="TeachDemand.FillProfile" xml:space="preserve">
     <value>Fill in the profile ›</value>
   </data>
