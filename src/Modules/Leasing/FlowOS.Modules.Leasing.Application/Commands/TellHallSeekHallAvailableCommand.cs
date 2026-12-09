@@ -5,7 +5,7 @@ using FlowOS.Modules.Leasing.Domain.HallSeeks;
 namespace FlowOS.Modules.Leasing.Application.Commands;
 
 // «Шукаю зал» (D52-X63u, #12320 layer 9): a hall fitting this request exists. `EventAtUtc` is when the hall opened or the rental was cancelled — the event's own time, never the delivery time.
-public sealed record TellHallSeekHallAvailableCommand(HallSeekRequestId RequestId, Guid HallId, HallSeekNoticeTrigger Trigger, DateTimeOffset EventAtUtc);
+public sealed record TellHallSeekHallAvailableCommand(HallSeekRequestId RequestId, Guid HallId, HallSeekNoticeTrigger Trigger, DateTimeOffset EventAtUtc, DateTimeOffset? WindowEndUtc = null);
 
 // What this does NOT decide is whether the hall fits: capacity and the hall's own terms belong to Scheduling and Leasing's terms, so the caller (the host, which composes them) asks that first.
 // It decides the rest of D52-X63u: the request is open, the event is not older than the request (no retroactive notice), nobody was told yet, and no host has a live offer to it.
@@ -38,7 +38,7 @@ public sealed class TellHallSeekHallAvailableHandler
         if ((await _offers.ListLiveForRequestAsync(request.Id, cancellationToken).ConfigureAwait(false)).Count > 0)
             return false;
 
-        await _notices.AddAsync(HallSeekNotice.Tell(request, command.HallId, command.Trigger, now), cancellationToken).ConfigureAwait(false);
+        await _notices.AddAsync(HallSeekNotice.Tell(request, command.HallId, command.Trigger, now, command.WindowEndUtc), cancellationToken).ConfigureAwait(false);
         return await _notices.TrySaveAsync(cancellationToken).ConfigureAwait(false);
     }
 }

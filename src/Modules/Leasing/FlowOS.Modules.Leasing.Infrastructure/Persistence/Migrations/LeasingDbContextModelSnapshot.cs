@@ -229,6 +229,10 @@ namespace FlowOS.Modules.Leasing.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("trigger");
 
+                    b.Property<DateTimeOffset?>("WindowEndUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("window_end");
+
                     b.HasKey("Id");
 
                     b.HasIndex("RequestId")

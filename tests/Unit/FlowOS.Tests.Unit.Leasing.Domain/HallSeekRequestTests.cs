@@ -311,4 +311,49 @@ public sealed class HallSeekRequestTests
         Refused("hall_seek.not_open", () => withdrawn.Book(Now.AddDays(2)));
         Refused("hall_seek.not_open", () => Publish().Book(Now.AddDays(31)));
     }
+
+    [Fact]
+    public void CloseWindowPassed_ExpiresTheRequest_OnlyOnceTheWindowIsOver()
+    {
+        var request = Publish();
+        var windowEnd = Now.AddDays(3);
+
+        Refused("hall_seek.not_yet_expirable", () => request.CloseWindowPassed(windowEnd, windowEnd.AddTicks(-1)));
+        request.ClearDomainEvents();
+        request.CloseWindowPassed(windowEnd, windowEnd);
+
+        Assert.Equal(HallSeekStatus.Expired, request.Status);
+        Assert.Equal(windowEnd, request.ResolvedAtUtc);
+        Assert.Contains(request.DomainEvents, e => e is HallSeekRequestExpired);
+        Refused("hall_seek.not_open", () => request.CloseWindowPassed(windowEnd, windowEnd));
+    }
+
+    [Fact]
+    public void Reopen_GivesABookedRequestBack_ForWhatIsLeftOfItsOwnDays()
+    {
+        var request = Publish();
+        request.Book(Now.AddDays(1));
+
+        request.Reopen(Now.AddDays(2));
+
+        Assert.Equal(HallSeekStatus.Open, request.Status);
+        Assert.Null(request.ResolvedAtUtc);
+        Assert.Equal(Now.AddDays(30), request.ExpiresAtUtc);
+    }
+
+    [Fact]
+    public void Reopen_RefusesARequestThatIsNotBooked_OrThatRanOut()
+    {
+        var open = Publish();
+        Refused("hall_seek.not_booked", () => open.Reopen(Now.AddDays(1)));
+
+        var withdrawn = Publish();
+        withdrawn.Withdraw(Now.AddDays(1));
+        Refused("hall_seek.not_booked", () => withdrawn.Reopen(Now.AddDays(2)));
+
+        var booked = Publish();
+        booked.Book(Now.AddDays(1));
+        Refused("hall_seek.not_open", () => booked.Reopen(booked.ExpiresAtUtc));
+        Assert.Equal(HallSeekStatus.Booked, booked.Status);
+    }
 }
