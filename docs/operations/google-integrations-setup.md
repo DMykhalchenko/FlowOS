@@ -410,7 +410,7 @@ Read in the console by a person's signed-in browser session, project `flowos-503
 | Verification of data access | **Under review** by Google's Trust and Safety team. Passed: homepage requirements (reviewed 5 Nov 2026), branding guidelines (5 Nov), request minimum scopes (28 Aug). **Open, 2 items** — see below. |
 | OAuth clients | Two web clients: `flowos-prod` (created 16 Aug, last used 12 Nov) and `flowos-staging` (created 10 Aug, last used 9 Nov). No client for local development or the demo stand. |
 | Redirect URIs | Each client carries the same three paths on its own host: `/signin-google`, `/connect/practitioner-google-calendar/callback`, `/connect/integrations/google-calendar/callback` — matching the two connect endpoints and the sign-in handler in the code. The registration gap of #5791 is closed on both clients. JavaScript origins: none. |
-| Client secrets | Each client has **two enabled secrets** (created 2 Sep and 9 Sep); the console warns that more than one raises the risk. Which of the two the running app uses was not checked. |
+| Client secrets | Each client has **two enabled secrets** (created 2 Sep and 9 Sep); the console warns that more than one raises the risk. Which of the two the running app uses was not checked that day; it was checked on 2026-12-09, see «Console and secrets, 2026-12-09» at the end. |
 
 ### What Google is waiting for — the two open items
 
@@ -421,7 +421,7 @@ Both items are the owner's to resolve; Google continues the review once they are
 
 ### Not checked in this pass
 
-The calendar connect on production with an ordinary account (lesson of #5629); the text of the live privacy policy; the content of the demo video; which of the two secrets is in each stand's configuration; why both clients show a warning mark in the list; enabled APIs and their quotas; Search Console ownership of the domain; the console's Settings page.
+The calendar connect on production with an ordinary account (lesson of #5629); the text of the live privacy policy; the content of the demo video; which of the two secrets is in each stand's configuration; why both clients show a warning mark in the list (answered 2026-12-09, see the last section); enabled APIs and their quotas; Search Console ownership of the domain; the console's Settings page.
 
 ### Walk of the practitioner calendar connect on staging, 2026-11-12 (pattern B, in progress)
 
@@ -590,3 +590,21 @@ So **the non-sensitive scope is enough** — no sensitive scope is needed for Me
 **Step 11 — the failure path with Google's access revoked: not walked, by the owner's decision (2026-11-14).** It needs the host's connection restored with a fresh Google consent and then revoked again at myaccount.google.com/permissions — two consents only the owner can give — and the owner chose to record it as not walked. What stands in its place is the code's own refusal path (a refused or failed Google call creates nothing, shows one line and takes an already-made event back out), covered by `GoogleMeetClient` and seen once on staging in step 13 for an unlinked instructor; **the case of a revoked grant itself was never observed.**
 
 **The walk is closed with this record.** Walked and recorded: 1, 2–5, 3, 6, 7, 8, 9, 10, 12, 13. Not walked: 11 (owner's decision). Left for the owner: whether the wizard carries a line about who can join by the link (step 7), and the staging stand's flag line (`Release__Integrations__GoogleMeetLink=true` in the stand's `.env`, added for this walk; the Google connection of the host is off, see step 10). Steps 10 and 11 change the host's Google connection (disconnect, revoke the app's access) and need a fresh consent afterwards, which only the owner can give — they are left to the owner's word. The flag stays on at staging, pinned in the stand's `.env`, until they are recorded; `Closes #10259` goes on the PR that records them.
+
+### Console and secrets, 2026-12-09 (#10254, #10593, #10582)
+
+Read and changed in the owner's signed-in console session (project `flowos-503815`), on production and staging web containers read with masked values (last four characters only; no value printed). What each line rests on is stated, because the console decays and a line about a stand is only as old as its read.
+
+**Which secret each stand holds.** Production (`flowos-prod`): `GoogleOAuth__ClientSecret` and `Auth__Social__Google__ClientSecret` both end `…KOSc` (created 9 Sep); the client id in the container matches `flowos-prod`. Staging (`flowos-staging`): both end `…JVu1` (created 9 Sep); client id matches `flowos-staging`. The other secret of each client (`…3ZNa` on prod, `…q4EI` on staging, both created 2 Sep) is not held by either stand.
+
+**Why the clients show a warning mark.** The console's text: more than one secret increases security risks; disable and delete the old secret once the app is verified to use the new one. Both clients had two enabled secrets, which is the whole cause.
+
+**What was done, with the owner's go.** The two unused secrets were **disabled, not deleted** (reversible with «Enable» on the row). After that the staging stand exchanged an authorization code with `…JVu1` and Google answered 200 (`POST oauth2.googleapis.com/token`). Not re-read afterwards: whether the warning mark has left the client list; whether production still signs in and connects (its container holds the enabled secret, but no production sign-in or connect was run after the change). Deleting the two disabled secrets is not done.
+
+**Data access.** `calendar.events`, the only sensitive scope, was removed from «Data access» and the confirmation «Saving will update your verification request» was accepted. The registered list now holds only `business.manage`, `calendar.app.created` and `calendar.freebusy` — all three listed by the console as non-sensitive, including `business.manage`, which an earlier section of this file calls sensitive (the console's own classification is what the list shows today). Verification Center then read «Verification is not required since your app is not requesting any sensitive or restricted scopes», and Google mailed that the verification request had been cancelled (it follows from the removal). Audience: **In production**, **External**, user cap 2 / 100. Branding stays verified.
+
+**Privacy policy.** The live `/privacy` (v4, 13 Nov) carries the section «Дані користувача Google» and its 25 sentences match `privacy-policy.uk.md` at the production build of that day (searched by the start of each sentence, not a character diff; the English version was not compared). It does not name `business.manage`; earlier connections keep `calendar.events`, which the policy says.
+
+**Walk of the personal calendar on staging, teacher account.** The request carried exactly `calendar.app.created` and `calendar.freebusy`. Log (UTC): `POST oauth2.googleapis.com/token` 200, `POST …/calendar/v3/calendars` 200, `POST …/freeBusy` 200; after «Від'єднати», `POST oauth2.googleapis.com/revoke` 200 and «Google Календар від'єднано.» on the page. The wording of Google's consent screen was seen by the owner only.
+
+**Not walked.** The personal-calendar connect on production with a non-developer account. The studio calendar was reported working on production by the owner; no log was read for it, and the staging walk of the studio calendar (the «To be filled in» section above) is still empty.
