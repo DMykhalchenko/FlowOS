@@ -23,6 +23,14 @@ public sealed class HallSeekNoticeRepository : IHallSeekNoticeRepository
             : (await _db.HallSeekNotices.AsNoTracking().Where(n => requestIds.Contains(n.RequestId)).OrderBy(n => n.RequestId).Select(n => n.RequestId).ToListAsync(cancellationToken).ConfigureAwait(false))
                 .Select(id => id.Value).ToHashSet();
 
+    public async Task<IReadOnlyList<HallSeekNotice>> ListForRequestAsync(HallSeekRequestId requestId, CancellationToken cancellationToken)
+        => await _db.HallSeekNotices.AsNoTracking().Where(n => n.RequestId == requestId).OrderBy(n => n.NotifiedAtUtc).ThenBy(n => n.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<HallSeekNotice>> ListByIdsAsync(IReadOnlyCollection<HallSeekNoticeId> ids, CancellationToken cancellationToken)
+        => ids.Count == 0
+            ? []
+            : await _db.HallSeekNotices.AsNoTracking().Where(n => ids.Contains(n.Id)).OrderBy(n => n.NotifiedAtUtc).ThenBy(n => n.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public async Task AddAsync(HallSeekNotice notice, CancellationToken cancellationToken)
         => await _db.HallSeekNotices.AddAsync(notice, cancellationToken).ConfigureAwait(false);
 

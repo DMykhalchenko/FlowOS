@@ -5238,6 +5238,9 @@ Email: {Email}
   <data name="MyNotifications.Action.DoneHallSeekOffer" xml:space="preserve">
     <value>заброньовано</value>
   </data>
+  <data name="MyNotifications.Action.DoneHallSeekMatch" xml:space="preserve">
+    <value>заброньовано</value>
+  </data>
   <data name="Actual.Actions.TeacherSeek" xml:space="preserve">
     <value>{0} шукає</value>
   </data>

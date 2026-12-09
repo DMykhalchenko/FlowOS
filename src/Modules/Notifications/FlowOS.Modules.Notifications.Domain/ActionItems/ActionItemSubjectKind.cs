@@ -31,4 +31,7 @@ public enum ActionItemSubjectKind
 
     // The HALL SEEK OFFER of «Шукаю» kind 3 (D52-X63b, #12320): the row asks the teacher to answer one host's offer. Appended — the kind is persisted.
     HallSeekOffer,
+
+    // The HALL SEEK NOTICE of «Шукаю» kind 3 (D52-X63x (4), #12375): the row tells the teacher that a hall fits one request. Appended — the kind is persisted.
+    HallSeekNotice,
 }

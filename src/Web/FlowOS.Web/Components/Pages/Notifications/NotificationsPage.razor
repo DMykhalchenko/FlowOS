@@ -481,6 +481,9 @@
             case ActionItemSheetKind.UnpaidBooking or ActionItemSheetKind.RefundOwed or ActionItemSheetKind.OverSettled or ActionItemSheetKind.MergeDoublePaid or ActionItemSheetKind.ClassInvitation or ActionItemSheetKind.TransferProposal or ActionItemSheetKind.SpaceInvitation or ActionItemSheetKind.ContactAsk or ActionItemSheetKind.ContactOffer or ActionItemSheetKind.SessionRequest or ActionItemSheetKind.TeacherSeekRequest or ActionItemSheetKind.HallSeekOffer or ActionItemSheetKind.HostingRequest or ActionItemSheetKind.HallRentalRequest or ActionItemSheetKind.SubstitutionRequest or ActionItemSheetKind.LeaderNeeded or ActionItemSheetKind.WalkInUnmarked:
                 _openAction = row;
                 break;
+            case ActionItemSheetKind.HallSeekMatch:
+                Nav.NavigateTo(ActionItemSheets.HallSeekMatchHref);
+                break;
             case ActionItemSheetKind.Class:
                 OpenActionDetail(row, done: false);
                 break;
