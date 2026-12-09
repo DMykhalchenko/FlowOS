@@ -116,8 +116,8 @@ public sealed class HallSeekMatchActionItemTests : IDisposable
         await OpenAsync();
 
         await SendAsync(
-            new HallSeekOfferBookedMatchItemHandler(Notices(), new ResolveActionItemsHandler(Items()), _time),
-            new HallSeekOfferBooked(HallSeekOfferId.New(), _request.Id, _teacher, Now.AddHours(1)));
+            new HallSeekRequestBookedMatchItemHandler(Notices(), new ResolveActionItemsHandler(Items()), _time),
+            new HallSeekRequestBooked(_request.Id, _teacher, Now.AddHours(1)));
 
         var item = Assert.Single(await AllAsync());
         Assert.Equal(ActionItemStatus.Done, item.Status);
@@ -152,7 +152,7 @@ public sealed class HallSeekMatchActionItemTests : IDisposable
             Guid.NewGuid(), ActionItemType.HallSeekMatch, ActionItemSubjectKind.HallSeekNotice, _notice.Id.Value, null, Now, null, ActionItemStatus.Open, null, false, null);
 
         Assert.Equal(ActionItemSheetKind.HallSeekMatch, ActionItemSheets.KindOf(new ActionItemRow(item, null, null)));
-        Assert.Equal("/practitioner/find-hall", ActionItemSheets.HallSeekMatchHref);
+        Assert.Equal($"/practitioner/find-hall?seek={_notice.Id.Value}", ActionItemSheets.HallSeekMatchHref(_notice.Id.Value));
         Assert.Equal("MyNotifications.Action.DoneHallSeekMatch", ActionItemPresentation.DoneKey(item with { Status = ActionItemStatus.Done }));
     }
 

@@ -110,7 +110,7 @@ public static class ActionItemSheets
     };
 
     // Where the row of a matched hall leads: the hall search, the one place a teacher finds and books a free hall (the card of that hall is the next layer of #12375).
-    public const string HallSeekMatchHref = "/practitioner/find-hall";
+    public static string HallSeekMatchHref(Guid noticeId) => $"/practitioner/find-hall?seek={noticeId}";
 
     /// <summary>The kinds that are a pane of the page's master-detail rather than a sheet over it.</summary>
     public static bool IsDetail(ActionItemSheetKind kind) => kind is ActionItemSheetKind.ClassPlace;

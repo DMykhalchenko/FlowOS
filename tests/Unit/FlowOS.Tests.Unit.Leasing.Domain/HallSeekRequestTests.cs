@@ -300,6 +300,7 @@ public sealed class HallSeekRequestTests
         Assert.Equal(HallSeekStatus.Booked, request.Status);
         Assert.Equal(Now.AddDays(1), request.ResolvedAtUtc);
         Assert.False(request.IsOpenAt(Now.AddDays(1)));
+        Assert.Contains(request.DomainEvents, e => e is HallSeekRequestBooked booked && booked.RequestId == request.Id && booked.OccurredAtUtc == Now.AddDays(1));
     }
 
     [Fact]

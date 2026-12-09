@@ -151,6 +151,48 @@ public sealed class FindFreeHallsHandler
         return [.. found.OrderBy(h => h.DistanceKm).ThenBy(h => h.HourPriceKopecks).ThenBy(h => h.HallId).Take(take)];
     }
 
+    // «Забронювати» from a match row (D52-X63x (4), #12375): the ONE hall the teacher was told about, on the day and for the length of the request, with no search area. The same read as
+    // the search (the hall must be offered to this teacher and have a free run), so a hall that is no longer free answers empty and the page says so instead of opening a dead sheet.
+    public async Task<FoundHall?> HandleForHallAsync(
+        PlatformActorId searcher, Guid hallId, DateOnly date, int durationMinutes, TimeOnly? notBefore, DateTimeOffset nowUtc,
+        IReadOnlyCollection<TenantId> ownStudios, CancellationToken cancellationToken)
+    {
+        if (durationMinutes is < 60 or > MaxDurationMinutes || durationMinutes % RentalTerms.StepMinutes != 0)
+            throw new InvalidOperationException(DomainErrorCodes.HallSearch.DurationInvalid);
+
+        foreach (var tenant in await _tenants.ListActiveWithCoordinatesAsync(cancellationToken).ConfigureAwait(false))
+        {
+            if (ownStudios.Contains(tenant.Id) || !TimeZoneInfo.TryFindSystemTimeZoneById(tenant.TimeZoneId, out var zone))
+                continue;
+
+            var offered = await _offered.HandleAsync(new ListOfferedHallsQuery(tenant.Id, searcher), cancellationToken).ConfigureAwait(false);
+            if (offered.FirstOrDefault(h => h.HallId == hallId) is not { } hall)
+                continue;
+
+            var entity = (await _halls.GetByTenantAsync(tenant.Id, cancellationToken).ConfigureAwait(false)).FirstOrDefault(h => h.Id.Value == hallId);
+            if (entity is null)
+                return null;
+
+            var days = await _occupancy
+                .HandleAsync(
+                    new GetHallOccupancyQuery(tenant.Id, new HallId(hall.HallId), date, 1, tenant.TimeZoneId, nowUtc, OfferedHoursOf(hall.Hours)),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            var starts = FreeStarts(days[0].Hours, durationMinutes, notBefore, zone);
+            if (starts.Count == 0)
+                return null;
+
+            var amenities = await _amenities.HandleAsync(new GetPlaceAmenitiesQuery(tenant.Id), cancellationToken).ConfigureAwait(false);
+            return new FoundHall(
+                tenant.Id.Value, hall.HallId, entity.Name, tenant.Name, tenant.Slug,
+                FlowOS.Web.Geo.SpaceAddress.Line(tenant.StreetAddress, tenant.AddressLocality, tenant.AddressNote), entity.PhotoUrl, tenant.Gallery.Select(g => g.Key).FirstOrDefault(), 0,
+                hall.HourPriceKopecks, hall.EveningPriceKopecks, hall.EveningFrom, hall.Confirmation, hall.FreeForSearcher,
+                [.. amenities.Amenities.Select(a => a.Key)], starts);
+        }
+
+        return null;
+    }
+
     // The starts of every run of consecutive FREE hours that covers `durationMinutes`, from the earliest wall-clock time the teacher gave. The day is read hour by hour,
     // so a window that ends in the middle of an hour needs that whole hour free (1,5 h from 18:00 needs 18:00 and 19:00): a half-hour that is really free but sits in a busy
     // hour is not offered, never the other way round — the request itself is checked on its exact window. An hour that is busy for any reason, or not offered, breaks

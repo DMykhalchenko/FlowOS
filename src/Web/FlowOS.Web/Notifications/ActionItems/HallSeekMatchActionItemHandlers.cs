@@ -30,7 +30,7 @@ internal sealed class HallSeekHallAvailableActionItemHandler(CreateActionItemHan
             cancellationToken).ConfigureAwait(false);
 }
 
-// The request ended without the teacher answering the row (withdrawn, expired) or by their own booking of an offer: the hall is no longer one to look at. Expired — nobody's answer — for the first two;
+// The request ended without the teacher answering the row (withdrawn, expired) or by their own booking, of an offer or of the hall straight from the row: the hall is no longer one to look at. Expired — nobody's answer — for the first two;
 // the booking is DONE by the person.
 internal abstract class HallSeekRequestEndedMatchItemHandler<TEvent>(IHallSeekNoticeRepository notices, ResolveActionItemsHandler resolve, TimeProvider time) : ActionItemOutboxHandler<TEvent>
 {
@@ -68,12 +68,12 @@ internal sealed class HallSeekRequestExpiredMatchItemHandler(IHallSeekNoticeRepo
     protected override Guid RequestOf(HallSeekRequestExpired domainEvent) => domainEvent.RequestId.Value;
 }
 
-internal sealed class HallSeekOfferBookedMatchItemHandler(IHallSeekNoticeRepository notices, ResolveActionItemsHandler resolve, TimeProvider time)
-    : HallSeekRequestEndedMatchItemHandler<HallSeekOfferBooked>(notices, resolve, time)
+internal sealed class HallSeekRequestBookedMatchItemHandler(IHallSeekNoticeRepository notices, ResolveActionItemsHandler resolve, TimeProvider time)
+    : HallSeekRequestEndedMatchItemHandler<HallSeekRequestBooked>(notices, resolve, time)
 {
-    public override string EventType => typeof(HallSeekOfferBooked).FullName!;
+    public override string EventType => typeof(HallSeekRequestBooked).FullName!;
 
-    protected override Guid RequestOf(HallSeekOfferBooked domainEvent) => domainEvent.RequestId.Value;
+    protected override Guid RequestOf(HallSeekRequestBooked domainEvent) => domainEvent.RequestId.Value;
 
     protected override bool AsExpired => false;
 

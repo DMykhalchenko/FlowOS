@@ -645,6 +645,7 @@ builder.Services.AddScoped<FlowOS.Web.Leasing.CancelHallRentalOperation>();
 // #7361 — a teacher's search for a free hall across studios (Web composes Platform + Leasing + Scheduling).
 builder.Services.AddScoped<FlowOS.Web.Leasing.FindFreeHallsHandler>();
 builder.Services.AddSingleton<FlowOS.Web.Leasing.IFindHallClient, FlowOS.Web.Leasing.FindHallClient>();
+builder.Services.AddSingleton<FlowOS.Web.Leasing.IHallSeekMatchCardClient, FlowOS.Web.Leasing.HallSeekMatchCardClient>();
 builder.Services.AddSingleton<FlowOS.Web.Leasing.IHallSeekClient, FlowOS.Web.Leasing.HallSeekClient>();
 builder.Services.AddSingleton<FlowOS.Web.Leasing.IRentHallClient, FlowOS.Web.Leasing.RentHallClient>();
 builder.Services.AddSingleton<FlowOS.Web.Leasing.ISpaceHallsClient, FlowOS.Web.Leasing.SpaceHallsClient>();
@@ -1013,7 +1014,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.HallSeekHallAvailableActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.HallSeekRequestWithdrawnMatchItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.HallSeekRequestExpiredMatchItemHandler>();
-builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.HallSeekOfferBookedMatchItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.HallSeekRequestBookedMatchItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Leasing.HallSeekClosedByRentalHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.TeacherSeekWithdrawnActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.TeacherSeekExpiredActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.SeekMatchNotificationHandler>();

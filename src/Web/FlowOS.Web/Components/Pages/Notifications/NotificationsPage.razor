@@ -482,7 +482,7 @@
                 _openAction = row;
                 break;
             case ActionItemSheetKind.HallSeekMatch:
-                Nav.NavigateTo(ActionItemSheets.HallSeekMatchHref);
+                Nav.NavigateTo(ActionItemSheets.HallSeekMatchHref(row.Item.SubjectId));
                 break;
             case ActionItemSheetKind.Class:
                 OpenActionDetail(row, done: false);
