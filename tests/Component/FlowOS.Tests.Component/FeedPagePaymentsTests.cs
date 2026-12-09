@@ -547,6 +547,24 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fsr-key"));
     }
 
+    // #12451 — a failed source reads empty: a list read again without the refunded payment must not wipe the rows on screen.
+    [Fact]
+    public async Task WhenTheListReadsEmptyAfterARefund_TheRowsStay()
+    {
+        var owed = Item("Абонемент 8 занять", 35000, "RefundOwed", ListRowDay);
+        var stored = new List<IEventFeedItem> { owed };
+        var client = new FakePaymentClient { NextStatus = owed.Payment with { ReturnedKopecks = 30000 } };
+        var cut = RenderFeed(new PaymentsOnlyFeedStore(stored), client);
+        Assert.Single(cut.FindAll(".fsr-key")).Click();
+        var sheet = cut.WaitForComponent<RefundSheet>();
+        stored.Clear();
+
+        await cut.InvokeAsync(() => sheet.Instance.OnSettled.InvokeAsync());
+        await cut.InvokeAsync(() => { });
+
+        Assert.Single(cut.FindAll(".fsr-key"));
+    }
+
     [Fact]
     public async Task WhenTheRowCannotBeReadAgain_ItStaysOwed()
     {
