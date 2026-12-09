@@ -2746,7 +2746,8 @@ html.lp-menu-open { overflow: hidden; }
 /* #9483 — on a phone the same holds for a detail sheet that carries its own foot (FlowMasterDetail `fmd--foot`): the keys are the sheet's, so the app dock is not drawn under it. A sheet with no way out of its own, or whose only key is the drill-in
    «Назад» (`fpa--none`), keeps the dock. */
 @media (max-width: 767.98px) {
-    body:has(.fmd--foot.fmd-detail-open > .fmd-detail > .fpa:not([class*="fpa--"])) :is(.dock-wrap, .dock-fade) {
+    /* #12492 — and only while no sheet is open over it: the keys the dock then carries are the SHEET's (an EnterOver sheet, «Заміна викладача»), the panel's foot is under the sheet's scrim and cannot be reached. */
+    body:not(:has(.fsh-scrim)):has(.fmd--foot.fmd-detail-open > .fmd-detail > .fpa:not([class*="fpa--"])) :is(.dock-wrap, .dock-fade) {
         display: none;
     }
 }
