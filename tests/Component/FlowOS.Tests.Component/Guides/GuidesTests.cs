@@ -44,11 +44,13 @@ public sealed class GuidesTests : FlowOSTestContext
         var guide = GuideParser.Parse("yoga-na-podoli", reader.ReadToEnd(), (_, _) => "Поділ (Подол)");
 
         Assert.True(guide.Published);
-        Assert.Equal(4, guide.Faq.Count);
+        Assert.Equal(5, guide.Faq.Count);
         Assert.Equal("Скільки коштує перше заняття з йоги на Подолі?", guide.Faq[0].Question);
         Assert.Single(guide.Blocks.OfType<GuideTable>());
-        var classes = Assert.Single(guide.Blocks.OfType<GuideClassesBlock>());
-        Assert.Equal(("kyiv", "yoga", "podil", "syntez", 4), (classes.City, classes.Group, classes.District, classes.Space, classes.Limit));
+        var blocks = guide.Blocks.OfType<GuideClassesBlock>().ToList();
+        Assert.Equal(2, blocks.Count);
+        Assert.Equal([("kyiv", "yoga", "podil", "syntez", 4), ("kyiv", "pilates-barre", "podil", "syntez", 4)],
+            blocks.Select(x => (x.City, x.Group, x.District, x.Space, x.Limit)).ToArray());
         Assert.Equal("g1-guest-books", Assert.Single(guide.Blocks.OfType<GuideVideoBlock>()).Clip);
         Assert.Equal(GuideAudience.Learners, Assert.Single(guide.Blocks.OfType<GuideCallBlock>()).Audience);
         var catalogue = new EmbeddedGuideCatalogue(assembly, KyivWithPodil);
