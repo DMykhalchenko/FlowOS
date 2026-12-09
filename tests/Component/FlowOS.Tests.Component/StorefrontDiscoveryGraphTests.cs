@@ -432,8 +432,9 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
     // regions before it instead of after it), which read as booking content outranking the
     // practitioner's own identity photos. Both edges have to actually be present here — otherwise a
     // page that dropped Sessions/Studios entirely would pass this ordering check too.
+    // D52-X75a (#12481): nothing of the gallery under the hero on the phone — its photos are the hero's swipe; the «Галерея» tab is the desktop frame's.
     [Fact]
-    public void PractitionerProfile_GalleryRendersAboveSessionsAndStudios()
+    public void PractitionerProfile_OnThePhone_HasNoGalleryUnderTheHero_AndItsPhotosAreTheHeroPager()
     {
         var profile = Profile() with { GalleryRefs = ["p.gallery.one"] };
         Services.AddSingleton<IPractitionerClient>(PractitionerReturning(profile));
@@ -453,14 +454,13 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var galleryAt = cut.Markup.IndexOf("pub-gallery-section", StringComparison.Ordinal);
             var sessionsAt = cut.Markup.IndexOf("pub-sessions-section", StringComparison.Ordinal);
             var studiosAt = cut.Markup.IndexOf("pub-studios-section", StringComparison.Ordinal);
 
-            Assert.True(galleryAt >= 0 && sessionsAt >= 0 && studiosAt >= 0,
-                $"All three regions must render for this to test ordering. gallery={galleryAt} sessions={sessionsAt} studios={studiosAt}");
-            Assert.True(galleryAt < sessionsAt, "Gallery must render above Sessions (#4763).");
-            Assert.True(galleryAt < studiosAt, "Gallery must render above Where I teach (#4763).");
+            Assert.True(sessionsAt >= 0 && studiosAt >= 0, $"The regions that stay must render for the absence below to mean anything. sessions={sessionsAt} studios={studiosAt}");
+            Assert.DoesNotContain("pub-gallery-section", cut.Markup);
+            Assert.DoesNotContain("pub-gallery", cut.Markup);
+            Assert.Contains("/media/p.gallery.one", cut.Markup);
         });
     }
 

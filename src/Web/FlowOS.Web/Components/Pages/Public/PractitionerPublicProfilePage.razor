@@ -284,23 +284,7 @@ else
             </section>
         }
 
-        @* Gallery — the practitioner's own photos, ahead of the bookable-content lists below.
-           #4763: this used to sit after Sessions/Where I teach (#4087 inserted those two regions
-           before it instead of after), which read as booking content taking precedence over the
-           practitioner's own identity photos. Restored to directly follow the hero/actions cluster,
-           matching the page's pre-#4087 order (hero → actions → gallery).
-           #5554 — this used to be a hand-rolled static grid; replaced with the canonical <Gallery>
-           drum (component-canon §6a), the same component StudioPublicHomePage and Profile use for
-           the identical role. Read-only (no Editable/FocusRef — the public DTO carries no
-           default-photo field), so the drum opens on its middle tile. *@
-        @if (Profile.GalleryRefs.Count > 0)
-        {
-            <section id="pub-gallery" class="pub-gallery-section" aria-label="@Localizer["PractitionerPublic.Gallery"]">
-                <Gallery Items="GalleryImageSrcs"
-                         Label="@Localizer["PractitionerPublic.Gallery"]"
-                         Alt="@Localizer["PractitionerPublic.GalleryPhotoAlt", Profile.DisplayName]" />
-            </section>
-        }
+        @* D52-X75a: nothing of the gallery under the hero on the phone — its photos are the hero's swipe (cover = the first photo, DEC-177). From 48rem the «Галерея» tab shows it. *@
 
         @* Sessions (#4087) — upcoming bookable classes across every studio this practitioner teaches
            at. Absent entirely when there are none, same posture as Сторінки below: an empty heading
@@ -810,8 +794,6 @@ else
                 sections.Add(new(SectionHref("pub-sessions"), Localizer["PractitionerPublic.SectionSchedule"], "calendar"));
             if (!string.IsNullOrWhiteSpace(Profile?.Bio))
                 sections.Add(new(SectionHref("pub-about"), Localizer["PractitionerPublic.SectionAbout"], "profile"));
-            if (Profile is { GalleryRefs.Count: > 0 })
-                sections.Add(new(SectionHref("pub-gallery"), Localizer["PractitionerPublic.SectionGallery"], "image"));
             if (Profile is not null && ContactLinks.Count > 0)
                 sections.Add(new(SectionHref("pub-contact"), Localizer["PractitionerPublic.SectionContact"], "mail"));
             return sections;
