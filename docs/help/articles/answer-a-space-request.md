@@ -5,9 +5,9 @@ role: teaching
 section: Простір
 route: /шукають-викладачів
 minutes: 2
-updated: 2026-12-07
+updated: 2026-12-09
 flag: Release.Relationships.SeekTeacher
-related: [rent-your-hall]
+related: [rent-your-hall, waiting-for-your-answer]
 steps:
   - title: Подивіться, які простори шукають викладача
     text: "На сторінці «Простори шукають викладачів» — відкриті запити з назвою простору, напрямом, форматом, днями й частиною дня та тим, як вони хочуть працювати. Міста й напрями — чипи над списком."
