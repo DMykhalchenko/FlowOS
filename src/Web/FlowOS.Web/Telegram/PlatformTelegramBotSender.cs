@@ -25,10 +25,24 @@ public interface IPlatformTelegramBotSender
     /// else this is fire-and-forget, so the bool is safe to ignore where it already was.</summary>
     Task<bool> SendAsync(long chatId, string text, CancellationToken cancellationToken);
 
+    /// <summary>Like <see cref="SendAsync"/> but says WHY a send failed when Telegram's answer is final for that chat — the person never started the
+    /// bot, deleted the chat or blocked it (#12495). Callers that only need the bool keep <see cref="SendAsync"/>.</summary>
+    async Task<PlatformTelegramSendOutcome> SendReportingAsync(long chatId, string text, CancellationToken cancellationToken)
+        => await SendAsync(chatId, text, cancellationToken).ConfigureAwait(false) ? PlatformTelegramSendOutcome.Sent : PlatformTelegramSendOutcome.Failed;
+
     /// <summary>Sends <paramref name="text"/> with a one-button keyboard that asks for the person's
     /// contact. This is the ONLY way a bot can obtain a phone number Telegram vouches for — there is no
     /// API to read it, and `WebApp.requestContact()` returns it to the bot, never to the caller (#4513).</summary>
     Task<bool> SendRequestContactAsync(long chatId, string text, CancellationToken cancellationToken);
+}
+
+public enum PlatformTelegramSendOutcome
+{
+    Failed = 0,
+    Sent = 1,
+
+    // Telegram answered that this chat cannot be written to («chat not found», «bot was blocked by the user», «user is deactivated»): a retry repeats it.
+    ChatGone = 2,
 }
 
 internal sealed class PlatformTelegramBotSender : IPlatformTelegramBotSender
@@ -46,11 +60,20 @@ internal sealed class PlatformTelegramBotSender : IPlatformTelegramBotSender
 
     public bool IsConfigured => _options.IsConfigured;
 
-    public Task<bool> SendAsync(long chatId, string text, CancellationToken cancellationToken)
+    public async Task<bool> SendAsync(long chatId, string text, CancellationToken cancellationToken)
+        => await SendCoreAsync(chatId, text, replyMarkup: null, cancellationToken).ConfigureAwait(false) == PlatformTelegramSendOutcome.Sent;
+
+    public Task<PlatformTelegramSendOutcome> SendReportingAsync(long chatId, string text, CancellationToken cancellationToken)
         => SendCoreAsync(chatId, text, replyMarkup: null, cancellationToken);
 
-    public Task<bool> SendRequestContactAsync(long chatId, string text, CancellationToken cancellationToken)
-        => SendCoreAsync(chatId, text, ContactKeyboard(), cancellationToken);
+    internal static bool IsChatGone(string? message) =>
+        message is not null
+        && (message.Contains("chat not found", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("bot was blocked by the user", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("user is deactivated", StringComparison.OrdinalIgnoreCase));
+
+    public async Task<bool> SendRequestContactAsync(long chatId, string text, CancellationToken cancellationToken)
+        => await SendCoreAsync(chatId, text, ContactKeyboard(), cancellationToken).ConfigureAwait(false) == PlatformTelegramSendOutcome.Sent;
 
     /// Extracted so a test can serialize it and read what Telegram is actually asked for — the object's
     /// own properties are not the contract, the payload is.
@@ -72,7 +95,7 @@ internal sealed class PlatformTelegramBotSender : IPlatformTelegramBotSender
             OneTimeKeyboard = false,
         };
 
-    private async Task<bool> SendCoreAsync(
+    private async Task<PlatformTelegramSendOutcome> SendCoreAsync(
         long chatId, string text, ReplyMarkup? replyMarkup, CancellationToken cancellationToken)
     {
         if (!_options.IsConfigured)
@@ -80,7 +103,7 @@ internal sealed class PlatformTelegramBotSender : IPlatformTelegramBotSender
             // Off, not broken. Every stand is in this state until an operator sets the token, and a
             // request path must not throw because of it.
             _logger.LogDebug("Platform Telegram bot is not configured — message to chat {ChatId} not sent", chatId);
-            return false;
+            return PlatformTelegramSendOutcome.Failed;
         }
 
         try
@@ -88,14 +111,14 @@ internal sealed class PlatformTelegramBotSender : IPlatformTelegramBotSender
             var bot = new TelegramBotClient(_options.BotToken!);
             await bot.SendMessage(chatId, text, replyMarkup: replyMarkup, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
-            return true;
+            return PlatformTelegramSendOutcome.Sent;
         }
         catch (Exception ex)
         {
             // A failed reply must not fail the webhook: Telegram retries anything not answered 200, and a
             // redelivery would re-run a verification that already succeeded.
             _logger.LogWarning(ex, "Platform Telegram bot could not send to chat {ChatId}", chatId);
-            return false;
+            return IsChatGone(ex.Message) ? PlatformTelegramSendOutcome.ChatGone : PlatformTelegramSendOutcome.Failed;
         }
     }
 }
