@@ -46,10 +46,7 @@
     }
   </style>
 <meta charset="utf-8">
-<!-- D52-E11 (owner 12.11): «Перенести на інше заняття» leaves the body and becomes the dock key «Перенести» (⇄, D52-R15), between «Скасувати запис» and the main key; the hint «оплата перейде разом із записом» moves to the first step of the move (EventMoveOwn). -->
-
-<!-- D52-E9 (owner 08.11 18:40, #8301): the paid booking also carries the row «Перенести на інше заняття · оплата перейде разом із записом» (the student may move a paid booking himself, as the host does by D50-E8). When the class is not today the time block reads the date in words under the time («понеділок, 9 листопада»), on both widths — not in the panel head. No close ✕ on the desk panel (closes by Esc / outside). The «Зберегти як» key keeps the wallet glyph of this board. The sheet is as tall as its content. -->
-<!-- FlowOS redesign board · RATIFIED BY THE OWNER  via PR #12488 · /me/event/{SlotId}, D52-X76 п.3: записана, заняття вже минуло; відмітки немає, без «Скасувати» і «Перенести»; based on EventStudentBooked (D52-X68) · «Усі дати ›» as DetailSeries, owner 09.12 (PR #12489) -->
+<!-- FlowOS redesign board · RATIFIED BY THE OWNER PENDING · /me/event/{SlotId}, записана, заняття вже минуло; рядок «Відмітка: немає» під датою, без «Скасувати» і «Перенести»; based on Detail (D52-X68) -->
 <title>Заняття · EventStudentBookedPastNoMark</title>
 <style>x-dc{display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&amp;family=Golos+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><style>body{margin:0}</style><style>body{margin:0}</style></head>
@@ -196,16 +193,30 @@
     
     
       <div style="position: relative; height: 100%; overflow: hidden; padding: 14px 16px 0px; box-sizing: border-box;">
-        <h1 style="margin: 0px; font-family: &quot;Cormorant Garamond&quot;, Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.1;">Актуальне</h1>
+        <span style="position:absolute;right:16px;top:10px;"><span style="display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 16px 0 12px;border-radius:17px;border:1px solid rgba(42,38,32,.16);background:transparent;color:rgb(42,38,32);font-size:13px;font-weight:700;white-space:nowrap;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Знайти заняття</span></span><h1 style="margin: 0px; font-family: &quot;Cormorant Garamond&quot;, Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.1;">Актуальне</h1>
         
         
         
-        <div style="margin: 18px 0px 0px; padding-bottom: 7px; border-bottom: 1px solid rgba(42, 38, 32, 0.45); display: flex; justify-content: space-between; align-items: baseline;"><span style="font-size: 13px; font-weight: 700;">Потребує дії</span><span style="font-size: 12px; color: rgb(90, 81, 68);"><span class="sc-interp">1</span></span></div>
+        <div style="margin: 18px 0px 0px; padding-bottom: 7px; border-bottom: 1px solid rgba(42, 38, 32, 0.45); display: flex; justify-content: space-between; align-items: baseline;"><span style="font-size: 13px; font-weight: 700;">Потребує дії</span><span style="font-size: 12px; color: rgb(90, 81, 68);"><span class="sc-interp">3</span></span></div>
+        
+          <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0px; border-bottom: 1px solid rgba(42, 38, 32, 0.13); box-sizing: border-box;">
+            <span style="position: relative; width: 36px; height: 36px; border-radius: 18px; border: 1.5px solid rgb(156, 70, 48); box-sizing: border-box; color: rgb(156, 70, 48); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0;"><span class="sc-interp">✓</span></span>
+            <span style="flex: 1 1 0%; min-width: 0px; display: flex; align-items: baseline; gap: 8px;"><span style="flex-shrink: 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(42, 38, 32);"><span class="sc-interp">08:00</span></span><span style="min-width: 0px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Ранкова хатха</span></span></span>
+            <a href="Attend.html" style="flex-shrink: 0; height: 36px; padding: 0px 14px; border-radius: 18px; background: rgba(110, 140, 74, 0.24); border: 1px solid rgba(88, 115, 58, 0.6); box-sizing: border-box; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: rgb(73, 94, 48); text-decoration: none; white-space: nowrap;"><span class="sc-interp">Відмітити</span></a>
+            
+          </div>
+        
+          <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0px; border-bottom: 1px solid rgba(42, 38, 32, 0.13); box-sizing: border-box;">
+            <span style="position: relative; width: 36px; height: 36px; border-radius: 18px; border: 1.5px solid rgb(73, 94, 48); box-sizing: border-box; color: rgb(73, 94, 48); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0;"><span class="sc-interp">+1</span></span>
+            <span style="flex: 1 1 0%; min-width: 0px; display: flex; align-items: baseline; gap: 8px;"><span style="flex-shrink: 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(42, 38, 32);"><span class="sc-interp">вт 10:00</span></span><span style="min-width: 0px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Mat Pilates</span></span></span>
+            <a href="#" style="flex-shrink: 0; height: 36px; padding: 0px 14px; border-radius: 18px; background: rgba(110, 140, 74, 0.24); border: 1px solid rgba(88, 115, 58, 0.6); box-sizing: border-box; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: rgb(73, 94, 48); text-decoration: none; white-space: nowrap;"><span class="sc-interp">Взяти місце</span></a>
+            
+          </div>
         
           <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0px; border-bottom: 1px solid rgba(42, 38, 32, 0.13); box-sizing: border-box;">
             <span style="position: relative; width: 36px; height: 36px; border-radius: 18px; border: 1.5px solid rgb(156, 70, 48); box-sizing: border-box; color: rgb(156, 70, 48); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0;"><span class="sc-interp">₴</span></span>
-            <span style="flex: 1 1 0%; min-width: 0px; display: flex; align-items: baseline; gap: 8px;"><span style="flex-shrink: 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(42, 38, 32);"><span class="sc-interp">вт 10:00</span></span><span style="min-width: 0px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Mat Pilates</span></span></span>
-            <a href="Pay.html" style="flex-shrink: 0; height: 36px; padding: 0px 14px; border-radius: 18px; background: rgba(110, 140, 74, 0.24); border: 1px solid rgba(88, 115, 58, 0.6); box-sizing: border-box; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: rgb(73, 94, 48); text-decoration: none; white-space: nowrap;"><span class="sc-interp">350 ₴</span></a>
+            <span style="flex: 1 1 0%; min-width: 0px; display: flex; align-items: baseline; gap: 8px;"><span style="flex-shrink: 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(42, 38, 32);"><span class="sc-interp">сб 10:00</span></span><span style="min-width: 0px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Майстер-клас</span></span></span>
+            <a href="Pay.html" style="flex-shrink: 0; height: 36px; padding: 0px 14px; border-radius: 18px; background: rgba(110, 140, 74, 0.24); border: 1px solid rgba(88, 115, 58, 0.6); box-sizing: border-box; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: rgb(73, 94, 48); text-decoration: none; white-space: nowrap;"><span class="sc-interp">450 ₴</span></a>
             
           </div>
         
@@ -217,9 +228,18 @@
             <div style="position: relative; overflow: hidden;">
               
             <a href="#" style="position: relative; display: grid; grid-template-columns: 52px minmax(0px, 1fr) auto; column-gap: 12px; align-items: center; min-height: 52px; padding: 6px 0px; box-sizing: border-box; border-bottom: 1px solid rgba(42, 38, 32, 0.13); color: rgb(42, 38, 32); text-decoration: none; opacity: 1; background: transparent; transform: translateX(0px);">
+              <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(42, 38, 32);"><span class="sc-interp">12:00</span></span>
+              <span style="min-width: 0px; display: flex; align-items: center; gap: 6px;"><span style="min-width: 0px; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Мобільність</span></span><span style="flex-shrink: 0; font-size: 13px; color: rgb(90, 81, 68); white-space: nowrap;"><span class="sc-interp">Простір Дихання</span></span></span>
+              <span style="display: flex; align-items: center; gap: 6px;"><span style="font-size: 14px; font-weight: 600; color: rgb(156, 70, 48); white-space: nowrap;"><span class="sc-interp">пауза</span></span></span>
+            </a>
+            </div>
+          
+            <div style="position: relative; overflow: hidden;">
+              
+            <a href="#" style="position: relative; display: grid; grid-template-columns: 52px minmax(0px, 1fr) auto; column-gap: 12px; align-items: center; min-height: 52px; padding: 6px 0px; box-sizing: border-box; border-bottom: 1px solid rgba(42, 38, 32, 0.13); color: rgb(42, 38, 32); text-decoration: none; opacity: 1; background: transparent; transform: translateX(0px);">
               <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(42, 38, 32);"><span class="sc-interp">19:00</span></span>
-              <span style="min-width: 0px; display: flex; align-items: center; gap: 6px;"><span style="min-width: 0px; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Вечірня віньяса</span></span><span style="flex-shrink: 0; font-size: 13px; color: rgb(90, 81, 68); white-space: nowrap;"><span class="sc-interp">Марія Б.</span></span></span>
-              <span style="display: flex; align-items: center; gap: 6px;"><span role="img" aria-label="оплачено" style="width: 20px; height: 20px; border-radius: 10px; border: 1.5px solid rgb(73, 94, 48); box-sizing: border-box; color: rgb(73, 94, 48); font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center;"><span class="sc-interp">₴</span></span><span style="font-size: 14px; font-weight: 600; color: rgb(73, 94, 48); white-space: nowrap;"><span class="sc-interp">записано</span></span></span>
+              <span style="min-width: 0px; display: flex; align-items: center; gap: 6px;"><span style="min-width: 0px; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Вечірня віньяса</span></span><span style="flex-shrink: 0; font-size: 13px; color: rgb(90, 81, 68); white-space: nowrap;"><span class="sc-interp">ви ведете</span></span></span>
+              <span style="display: flex; align-items: center; gap: 6px;"><span style="font-size: 14px; font-weight: 600; color: rgb(42, 38, 32); white-space: nowrap;"><span class="sc-interp">1/12</span></span></span>
             </a>
             </div>
           
@@ -229,18 +249,18 @@
             <div style="position: relative; overflow: hidden;">
               
             <a href="#" style="position: relative; display: grid; grid-template-columns: 52px minmax(0px, 1fr) auto; column-gap: 12px; align-items: center; min-height: 52px; padding: 6px 0px; box-sizing: border-box; border-bottom: 1px solid rgba(42, 38, 32, 0.13); color: rgb(42, 38, 32); text-decoration: none; opacity: 1; background: transparent; transform: translateX(0px);">
-              <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(42, 38, 32);"><span class="sc-interp">10:00</span></span>
-              <span style="min-width: 0px; display: flex; align-items: center; gap: 6px;"><span style="min-width: 0px; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Mat Pilates</span></span><span style="flex-shrink: 0; font-size: 13px; color: rgb(90, 81, 68); white-space: nowrap;"><span class="sc-interp">Катерина Л.</span></span></span>
-              <span style="display: flex; align-items: center; gap: 6px;"><span role="img" aria-label="очікує оплати" style="width: 20px; height: 20px; border-radius: 10px; border: 1.5px solid rgb(156, 70, 48); box-sizing: border-box; color: rgb(156, 70, 48); font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center;"><span class="sc-interp">₴</span></span><span style="font-size: 14px; font-weight: 600; color: rgb(73, 94, 48); white-space: nowrap;"><span class="sc-interp">записано</span></span></span>
+              <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(42, 38, 32);"><span class="sc-interp">07:30</span></span>
+              <span style="min-width: 0px; display: flex; align-items: center; gap: 6px;"><span style="min-width: 0px; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Практика в парку</span></span><span style="flex-shrink: 0; font-size: 13px; color: rgb(90, 81, 68); white-space: nowrap;"><span class="sc-interp">ви ведете</span></span></span>
+              <span style="display: flex; align-items: center; gap: 6px;"><span style="font-size: 14px; font-weight: 600; color: rgb(42, 38, 32); white-space: nowrap;"><span class="sc-interp">4/10</span></span></span>
             </a>
             </div>
           
             <div style="position: relative; overflow: hidden;">
               
             <a href="#" style="position: relative; display: grid; grid-template-columns: 52px minmax(0px, 1fr) auto; column-gap: 12px; align-items: center; min-height: 52px; padding: 6px 0px; box-sizing: border-box; border-bottom: 1px solid rgba(42, 38, 32, 0.13); color: rgb(42, 38, 32); text-decoration: none; opacity: 1; background: transparent; transform: translateX(0px);">
-              <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(42, 38, 32);"><span class="sc-interp">19:00</span></span>
-              <span style="min-width: 0px; display: flex; align-items: center; gap: 6px;"><span style="min-width: 0px; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Yin та розслаблення</span></span><span style="flex-shrink: 0; font-size: 13px; color: rgb(90, 81, 68); white-space: nowrap;"><span class="sc-interp">Марія Б.</span></span></span>
-              <span style="display: flex; align-items: center; gap: 6px;"><span role="img" aria-label="абонемент" style="width: 20px; height: 20px; border-radius: 10px; border: 1.5px solid rgb(73, 94, 48); box-sizing: border-box; color: rgb(73, 94, 48); font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center;"><span class="sc-interp">А</span></span><span style="font-size: 14px; font-weight: 600; color: rgb(73, 94, 48); white-space: nowrap;"><span class="sc-interp">записано</span></span></span>
+              <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(42, 38, 32);"><span class="sc-interp">10:00</span></span>
+              <span style="min-width: 0px; display: flex; align-items: center; gap: 6px;"><span style="min-width: 0px; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Mat Pilates</span></span><span style="flex-shrink: 0; font-size: 13px; color: rgb(90, 81, 68); white-space: nowrap;"><span class="sc-interp">Катерина Л.</span></span></span>
+              <span style="display: flex; align-items: center; gap: 6px;"><span style="font-size: 14px; font-weight: 600; color: rgb(90, 81, 68); white-space: nowrap;"><span class="sc-interp">у черзі · 1</span></span></span>
             </a>
             </div>
           
@@ -250,14 +270,14 @@
             <div style="position: relative; overflow: hidden;">
               
             <a href="#" style="position: relative; display: grid; grid-template-columns: 52px minmax(0px, 1fr) auto; column-gap: 12px; align-items: center; min-height: 52px; padding: 6px 0px; box-sizing: border-box; border-bottom: 1px solid rgba(42, 38, 32, 0.13); color: rgb(42, 38, 32); text-decoration: none; opacity: 1; background: transparent; transform: translateX(0px);">
-              <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(42, 38, 32);"><span class="sc-interp">08:00</span></span>
-              <span style="min-width: 0px; display: flex; align-items: center; gap: 6px;"><span style="min-width: 0px; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Хатха</span></span><span style="flex-shrink: 0; font-size: 13px; color: rgb(90, 81, 68); white-space: nowrap;"><span class="sc-interp">Олена К.</span></span></span>
-              <span style="display: flex; align-items: center; gap: 6px;"><span role="img" aria-label="оплачено" style="width: 20px; height: 20px; border-radius: 10px; border: 1.5px solid rgb(73, 94, 48); box-sizing: border-box; color: rgb(73, 94, 48); font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center;"><span class="sc-interp">₴</span></span><span style="font-size: 14px; font-weight: 600; color: rgb(73, 94, 48); white-space: nowrap;"><span class="sc-interp">записано</span></span></span>
+              <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(42, 38, 32);"><span class="sc-interp">18:30</span></span>
+              <span style="min-width: 0px; display: flex; align-items: center; gap: 6px;"><span style="min-width: 0px; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Pilates для спини</span></span><span style="flex-shrink: 0; font-size: 13px; color: rgb(90, 81, 68); white-space: nowrap;"><span class="sc-interp">Катерина Л.</span></span></span>
+              <span style="display: flex; align-items: center; gap: 6px;"><span role="img" aria-label="абонемент" style="width: 20px; height: 20px; border-radius: 10px; border: 1.5px solid rgb(73, 94, 48); box-sizing: border-box; color: rgb(73, 94, 48); font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center;"><span class="sc-interp">А</span></span><span style="font-size: 14px; font-weight: 600; color: rgb(73, 94, 48); white-space: nowrap;"><span class="sc-interp">записано</span></span></span>
             </a>
             </div>
           
         
-        <div aria-hidden="true" style="position: absolute; left: 0px; right: 0px; bottom: 0px; height: 130px; background: linear-gradient(0deg, rgb(240, 232, 218) 36%, rgba(240, 232, 218, 0)); pointer-events: none;"></div>
+          <div aria-hidden="true" style="position: absolute; left: 0px; right: 0px; bottom: 0px; height: 130px; background: linear-gradient(0deg, rgb(240, 232, 218) 36%, rgba(240, 232, 218, 0)); pointer-events: none;"></div>
       </div>
     
 
@@ -344,7 +364,30 @@
 
     
     
-  </main>
+  <div aria-hidden="true" style="position: absolute; inset: 0px; background: rgba(220, 207, 184, 0.5); backdrop-filter: blur(2px); z-index: 4;"></div><section aria-label="Вечірня віньяса" style="position: absolute; inset: 40px 0px 0px; z-index: 5; background: linear-gradient(rgb(244, 238, 228) 0%, rgb(236, 227, 210) 100%); border-radius: 28px 28px 0px 0px; border-top: 1px solid rgba(42, 38, 32, 0.09); box-shadow: rgba(42, 38, 32, 0.12) 0px -8px 28px; padding: 10px 20px 110px; box-sizing: border-box; overflow: hidden;">
+      <div aria-hidden="true" style="width: 40px; height: 5px; border-radius: 3px; background: rgb(90, 81, 68); opacity: 0.45; margin: 0px auto 14px;"></div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgb(90, 81, 68);">Заняття вже відбулося</div><h2 style="margin:4px 0 0;font-family:&quot;Cormorant Garamond&quot;,Georgia,serif;font-size:28px;font-weight:600;line-height:1.1;">Вечірня віньяса</h2><p style="margin:4px 0 0;font-size:14px;color:rgb(84,75,63);">вт, 13 жовтня · 19:00–20:15</p><p style="margin:4px 0 0;font-size:14px;color:rgb(84,75,63);">Відмітка: <b>немає</b></p><a href="DetailSeriesDates.html" style="display:inline-flex;align-items:center;gap:2px;margin-top:6px;font-size:14px;font-weight:700;color:rgb(73, 94, 48);text-decoration:none;">Усі дати ›</a><div style="display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 0;padding-bottom:5px;border-bottom:1px solid rgba(42,38,32,.45);font-size:13px;font-weight:700;"><span>Де</span></div><div style="display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid rgba(42,38,32,.12);"><span style="flex:1 1 0%;min-width:0;"><span style="display:block;font-size:15px;">Простір Дихання · Світлий зал</span><span style="display:block;font-size:12px;color:rgb(90, 81, 68);">вул. Сагайдачного, 12 · генератор, душ · укриття 150 м</span></span><span style="font-size:13px;font-weight:700;color:rgb(73, 94, 48);flex-shrink:0;">Маршрут</span></div><div style="display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 0;padding-bottom:5px;border-bottom:1px solid rgba(42,38,32,.45);font-size:13px;font-weight:700;"><span>Веде</span></div><div style="display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid rgba(42,38,32,.12);"><span aria-hidden="true" style="width:36px;height:36px;border-radius:18px;background:rgb(201,211,182);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">МБ</span><span style="flex:1 1 0%;min-width:0;"><span style="display:block;font-size:15px;">Марія Бондар</span><span style="display:block;font-size:12px;color:rgb(90, 81, 68);">викладачка</span></span><span style="font-size:13px;font-weight:700;color:rgb(73, 94, 48);flex-shrink:0;">Написати</span></div>
+    </section>
+  
+
+  
+  
+
+  
+
+  
+
+  
+
+  
+  
+
+  
+  
+
+  
+  
+    </main>
 
   
   
@@ -367,12 +410,6 @@
   
   
   
-  
-    <div aria-hidden="true" style="position: absolute; inset: 56px 0px 0px; background: rgba(220, 207, 184, 0.5); backdrop-filter: blur(2px); z-index: 4;"></div>
-    <section aria-label="Записано" style="position: absolute; inset: 110px 0px 0px; z-index: 5; background: linear-gradient(rgb(244, 238, 228) 0%, rgb(236, 227, 210) 100%); border-radius: 28px 28px 0px 0px; border-top: 1px solid rgba(42, 38, 32, 0.09); box-shadow: rgba(42, 38, 32, 0.12) 0px -8px 28px; padding: 10px 20px 110px; box-sizing: border-box; overflow: hidden;">
-      <div aria-hidden="true" style="width: 40px; height: 5px; border-radius: 3px; background: rgb(90, 81, 68); opacity: 0.45; margin: 0px auto 14px;"></div>
-      <h2 style="margin:0;font-family:&quot;Cormorant Garamond&quot;,Georgia,serif;font-weight:600;font-size:26px;line-height:1.1;">Вечірня віньяса</h2><p style="margin:2px 0 0;font-size:15px;color:rgb(84,75,63);">Було · Марія Бондар · Простір Дихання</p><div style="display:flex;align-items:baseline;gap:10px;margin-top:14px;padding:12px 0;border-top:1px solid rgba(42,38,32,.13);border-bottom:1px solid rgba(42,38,32,.13);"><span style="font-family:&quot;Cormorant Garamond&quot;,Georgia,serif;font-size:32px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;">19:00 – 20:15</span><span style="flex:1 1 0%;"></span><span style="font-size:15px;font-weight:700;color:rgb(90, 81, 68);">Відмітки немає</span></div><div style="display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid rgba(42,38,32,.13);"><span style="width:96px;flex-shrink:0;font-size:12px;color:rgb(90, 81, 68);">Де</span><span style="flex:1 1 0%;min-width:0;font-size:15px;">Сагайдачного, 12 · 2 поверх</span></div><div style="display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid rgba(42,38,32,.13);margin-top:6px;"><span style="width:96px;flex-shrink:0;font-size:12px;color:rgb(90, 81, 68);">Веде</span><span style="flex:1 1 0%;min-width:0;display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap;"><span aria-hidden="true" style="width:28px;height:28px;border-radius:14px;background:rgb(201,211,182);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;">МБ</span>Марія Бондар</span><a href="#" style="height:34px;padding:0 14px;border-radius:17px;border:1px solid rgba(88,115,58,.6);background:rgba(110,140,74,.24);display:inline-flex;align-items:center;font-size:13px;font-weight:700;color:rgb(73, 94, 48);text-decoration:none;flex-shrink:0;">Написати</a></div><div style="display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid rgba(42,38,32,.13);"><span style="width:96px;flex-shrink:0;font-size:12px;color:rgb(90, 81, 68);">Серія</span><a href="DetailSeriesDates.html" style="flex:1 1 0%;font-size:15px;font-weight:700;color:rgb(73, 94, 48);text-decoration:none;">Усі дати ›</a></div>
-    </section>
   
   
   
