@@ -2830,6 +2830,52 @@ public sealed class PaymentApplicationTests
         Assert.Equal(RefundSource.ReportedByProvider, payment.RefundSourceKind);
     }
 
+    // #12367 — `reversed` that carries a part of the charge as its returned sum is not the whole charge leaving.
+    [Theory]
+    [InlineData(true, PaymentStatus.Completed)]
+    [InlineData(false, PaymentStatus.Refunded)]
+    public async Task ProcessCallback_ReversedWithARefundAmount_IsRefundedOnlyWhenTheWholeChargeWentBack(bool part, PaymentStatus expected)
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-liqpay-part");
+        var handler = LiqPayCallback(repo, sig, Connections());
+        await handler.HandleAsync(new ProcessLiqPayCallbackCommand(Tenant, "{}", "sig", "order-liqpay-part", "success", null), CancellationToken.None);
+        var charged = (await repo.FindByProviderOrderRefAsync(Tenant, "order-liqpay-part", CancellationToken.None))!.AmountKopecks;
+        var returned = part ? charged / 2 : charged;
+        var json = $$"""{"order_id":"order-liqpay-part","status":"reversed","refund_amount":{{(returned / 100m).ToString(System.Globalization.CultureInfo.InvariantCulture)}}}""";
+        var data = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json));
+
+        await handler.HandleAsync(new ProcessLiqPayCallbackCommand(Tenant, data, "sig", "order-liqpay-part", "reversed", null), CancellationToken.None);
+
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-liqpay-part", CancellationToken.None);
+        Assert.Equal(expected, payment!.Status);
+    }
+
+    [Theory]
+    [InlineData("""{"cancelList":[{"status":"success","amount":4000}]}""", PaymentStatus.Completed)]
+    [InlineData("""{"cancelList":[{"status":"success","amount":4000},{"status":"success","amount":6000}]}""", PaymentStatus.Refunded)]
+    [InlineData("""{"cancelList":[{"status":"processing","amount":4000}]}""", PaymentStatus.Refunded)]
+    [InlineData("{}", PaymentStatus.Refunded)]
+    public async Task ProcessMonobankCallback_Reversed_IsRefundedOnlyWhenTheCancelListReturnsTheWholeCharge(string reversedBody, PaymentStatus expected)
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_part" };
+        var orderRepo = new FakeOrderRepository();
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-part", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+        var sig = new FakeMonobankSignatureService();
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        var handler = new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance);
+        await handler.HandleAsync(new ProcessMonobankCallbackCommand("inv_part", "success", null, "{}", "sig"), CancellationToken.None);
+
+        await handler.HandleAsync(new ProcessMonobankCallbackCommand("inv_part", "reversed", null, reversedBody, "sig"), CancellationToken.None);
+
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_part"), CancellationToken.None);
+        Assert.Equal(expected, payment!.Status);
+    }
+
     // #12365 — the provider took the money on top of the cash the host accepted: the online sum is owed back on its own row, the cash receipt on another.
     [Fact]
     public async Task ProcessCallback_SuccessAfterTheHostAcceptedByHand_RecordsBothSums_Once()

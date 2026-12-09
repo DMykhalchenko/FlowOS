@@ -396,10 +396,18 @@ public sealed class ProcessLiqPayCallbackHandler
         }
         else if (IsReversalOfSettled(payment, command))
         {
-            payment.MarkReversedByProvider(command.Data, now);
-            _logger.LogWarning(
-                "LiqPay reported order {OrderId} reversed after payment {PaymentId} settled; recorded as Refunded.",
-                command.OrderId, payment.Id);
+            var returned = LiqPayCallbackPayload.TryParse(command.Data, out var reversal) ? reversal.RefundAmountKopecks : null;
+            if (payment.IsPartialProviderReturn(returned))
+                _logger.LogWarning(
+                    "LiqPay reported order {OrderId} reversed after payment {PaymentId} settled, but only {Returned} of {Charged} kopecks went back; the charge is left as it is, not recorded as Refunded.",
+                    command.OrderId, payment.Id, returned, payment.AmountKopecks);
+            else
+            {
+                payment.MarkReversedByProvider(command.Data, now, returned);
+                _logger.LogWarning(
+                    "LiqPay reported order {OrderId} reversed after payment {PaymentId} settled; recorded as Refunded.",
+                    command.OrderId, payment.Id);
+            }
         }
         else if (command.Status is "failure" or "error" or "reversed")
         {

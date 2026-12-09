@@ -360,6 +360,24 @@ public sealed class PaymentTests
         Assert.Single(p.DomainEvents.OfType<PaymentRefunded>());
     }
 
+    // #12367
+    [Fact]
+    public void MarkReversedByProvider_WithAPartOfTheChargeReturned_LeavesTheRowAsItIs()
+    {
+        var p = Pending();
+        p.AttachMonobankInvoice(new MonobankInvoiceId("inv_part"), "https://pay.monobank.ua/inv_part", Now);
+        p.MarkCompletedByMonobank("{}", Now);
+
+        p.MarkReversedByProvider("{}", Now, p.AmountKopecks - 1);
+
+        Assert.Equal(PaymentStatus.Completed, p.Status);
+        Assert.Empty(p.DomainEvents.OfType<PaymentRefunded>());
+
+        p.MarkReversedByProvider("{}", Now, p.AmountKopecks);
+
+        Assert.Equal(PaymentStatus.Refunded, p.Status);
+    }
+
     [Fact]
     public void MarkReversedByProvider_FromPending_Throws()
     {
