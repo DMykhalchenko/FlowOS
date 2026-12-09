@@ -167,6 +167,9 @@ public interface IHostPaymentClient
     // or null. Default null so a fake of this interface needs no stub.
     Task<PaymentDto?> GetUnconfirmedRefundAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken) => Task.FromResult<PaymentDto?>(null);
 
+    // #7600 — why a refund of this payment cannot be made (the error code the refund would refuse with), or null when it can. Default null so a fake of this interface needs no stub.
+    Task<string?> GetRefundUnavailableReasonAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
     // #10937 layer 7 — the host's choice: «Повернення пройшло» (`refundMade`) or «Не пройшло». The actor is recorded on the attempt. Default refuses so a fake that is never asked needs no stub.
     Task ResolveUnconfirmedRefundAsync(Guid tenantId, Guid attemptId, bool refundMade, string actorId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
@@ -544,6 +547,13 @@ public sealed class HostPaymentClient : IHostPaymentClient
                 tenant, acting, new PaymentId(paymentId), AmountKopecks: null, reason, callbackUrlBase, returnUrlBase),
             cancellationToken).ConfigureAwait(false);
         return new HostTerminalRefundResult(started.RefundAttemptId.Value, started.DeeplinkUrl);
+    }
+
+    public async Task<string?> GetRefundUnavailableReasonAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GetRefundAvailabilityHandler>()
+            .HandleAsync(new GetRefundAvailabilityQuery(new TenantId(tenantId), new PaymentId(paymentId)), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<PaymentDto?> GetUnconfirmedRefundAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
