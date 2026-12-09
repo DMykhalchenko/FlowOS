@@ -274,6 +274,11 @@ public interface IEventDetailClient
     Task<AttendanceMode?> GetMyAttendanceModeAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
         => Task.FromResult<AttendanceMode?>(null);
 
+    // D52-X76 / #10828 layer 4 — what the attendance record says about the VIEWER on this class («Відмітка: є / немає» on the sheet of a class that has begun). Only the viewer's
+    // own part is read, against the class's own tenant; a double that knows nothing of attendance says NotYet.
+    Task<FlowOS.Modules.Attendance.Application.Queries.StudentMark> GetMyMarkAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+        => Task.FromResult(FlowOS.Modules.Attendance.Application.Queries.StudentMark.NotYet);
+
     // The viewer moves their OWN booking between the hall and online until the class starts. The booking is found from the actor, never taken from the
     // caller, so a booking id of someone else cannot be changed through here.
     Task<AttendanceChangeOutcome> ChangeMyAttendanceModeAsync(Guid slotId, PlatformActorId actor, AttendanceMode mode, CancellationToken cancellationToken)
@@ -1214,6 +1219,24 @@ public sealed class EventDetailClient : IEventDetailClient
             return null;
 
         return (await FindMyBookingAsync(sp, detail, slotId, actor, cancellationToken).ConfigureAwait(false))?.AttendanceMode;
+    }
+
+    public async Task<FlowOS.Modules.Attendance.Application.Queries.StudentMark> GetMyMarkAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        if (detail is null)
+            return FlowOS.Modules.Attendance.Application.Queries.StudentMark.NotYet;
+
+        return await sp.GetRequiredService<FlowOS.Modules.Attendance.Application.Queries.GetStudentMarkOnSlotQueryHandler>().HandleAsync(
+            new FlowOS.Modules.Attendance.Application.Queries.GetStudentMarkOnSlotQuery(
+                new FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId(slotId),
+                detail.TenantId is { } tenant ? new TenantId(tenant) : null,
+                FlowOS.Modules.Attendance.Domain.ValueObjects.TrustSubjectRef.From(actor)),
+            cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<AttendanceChangeOutcome> ChangeMyAttendanceModeAsync(Guid slotId, PlatformActorId actor, AttendanceMode mode, CancellationToken cancellationToken)
