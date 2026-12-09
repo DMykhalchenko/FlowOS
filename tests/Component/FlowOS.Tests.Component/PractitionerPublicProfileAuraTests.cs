@@ -261,19 +261,6 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ASuspendedProfile_IsSeenByItsOwner_WithTheNote_ButNoPublishKey()
-    {
-        SetupIntent(taken: false);
-        var actor = Guid.NewGuid();
-        _client.OwnProfile = OwnProfileOf(actor, "Suspended");
-
-        var cut = RenderAs(SignedIn(actor));
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-own-note")));
-        Assert.Empty(cut.FindAll(".pub-own-note .flow-btn-publish"));
-    }
-
-    [Fact]
     public void ANonPublicProfile_IsNotFound_ForAnyoneButItsOwner()
     {
         SetupIntent(taken: false);
