@@ -10459,6 +10459,15 @@
   <data name="EventStudent.MarkNo" xml:space="preserve">
     <value>немає</value>
   </data>
+  <data name="EventStudent.SectionBring" xml:space="preserve">
+    <value>Що взяти</value>
+  </data>
+  <data name="EventStudent.SectionOthers" xml:space="preserve">
+    <value>Хто ще</value>
+  </data>
+  <data name="EventStudent.Write" xml:space="preserve">
+    <value>Написати</value>
+  </data>
   <data name="EventStudent.QueueMissed" xml:space="preserve">
     <value>Ви були в черзі — місце не звільнилося</value>
   </data>

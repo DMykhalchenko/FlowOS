@@ -4854,7 +4854,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsStudent(id);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='ev-booked-head']")));   // #8301 — the booked head, not the follower view
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='esv-state']")));   // #8301 — the booked head, not the follower view
         Assert.Empty(cut.FindAll(".efv"));
         Assert.Equal(1, access.Calls);   // the positive half: the stored relation WAS read and did say «follow only»; the booking is what overruled it
     }
@@ -5048,7 +5048,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsStudent(id);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=ev-booked-facts]")));   // the positive half: the facts ARE drawn
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=esv]")));   // the positive half: the facts ARE drawn
         Assert.Empty(cut.FindAll("[data-testid=ev-power]"));
     }
 
@@ -5123,7 +5123,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var cut = RenderAsStudentWithIntent(id, EventDetailIntent.Cancel);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-confirm-step]")));
-        Assert.Empty(cut.FindAll("[data-testid='ev-booked-head']"));
+        Assert.Empty(cut.FindAll("[data-testid='esv-state']"));
         Assert.Empty(cut.FindAll(".ev-hero"));
         Assert.Contains("Ранкова Hatha", cut.Find(".fcs-facts").TextContent);
         Assert.Contains("goes to the queue", cut.Find(".fcs-consequences").TextContent, StringComparison.OrdinalIgnoreCase);
@@ -5199,7 +5199,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
         await cut.InvokeAsync(() => cut.FindComponent<FlowConfirmStep>().Instance.EscapePressed());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='ev-booked-head']")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='esv-state']")));
         Assert.Empty(cut.FindAll("[data-confirm-step]"));
         Assert.Empty(_fake!.CancelCalls);
     }
@@ -5214,8 +5214,8 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsStudentWithIntent(id, EventDetailIntent.None);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='ev-booked-head']")));
-        Assert.NotEmpty(cut.FindAll("[data-testid='ev-booked-facts']"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='esv-state']")));
+        Assert.NotEmpty(cut.FindAll("[data-testid='esv']"));
         Assert.Empty(cut.FindAll(".ev-hero"));
     }
 
@@ -5270,7 +5270,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.Equal("true", link.GetAttribute("aria-hidden"));
         // The link is an attribute of the hidden anchor and appears as TEXT nowhere.
         Assert.DoesNotContain(OnlineRoom, cut.Markup.Replace($"href=\"{OnlineRoom}\"", string.Empty));
-        Assert.Contains("Online", cut.Find("[data-testid='ev-booked-facts']").TextContent);   // #8301 — «Де · Онлайн» on the booked sheet
+        Assert.Contains("Online", cut.Find("[data-testid='esv']").TextContent);   // #8301 — «Де · Онлайн» on the booked sheet
     }
 
     // #10376 — a view that REPLACES the body (the follower's here; the host's EventOwnerView is the same shape) used to leave the hidden anchor undrawn while the dock still carried the join key, so pressing it
@@ -7044,7 +7044,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Cancel without a refund"));
-        var row = cut.Find("[data-testid='ev-booked-cancel']").TextContent;
+        var row = cut.Find("[data-testid='esv-cancel']").TextContent;
         Assert.Contains("No refund: the booking was moved after the deadline", row);
         Assert.DoesNotContain("free until", row);
 
@@ -8107,7 +8107,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         // closed — from the same value that gates the key. A class that has begun states neither (the time-state
         // badge already says why). The older «window closed» banner is gone.
         // #7479 — a booked class states it in the «Скасувати» row of its facts (BookedSheet / BookedSheetLate).
-        var cancelRow = cut.FindAll("[data-testid='ev-booked-cancel']");
+        var cancelRow = cut.FindAll("[data-testid='esv-cancel']");
         if (expectedTerms is null)
             Assert.Empty(cancelRow);
         else
@@ -8123,7 +8123,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(user)))
             .Add(p => p.SlotId, model.SlotId));
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='ev-booked-facts']")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='esv']")));
         return cut;
     }
 
@@ -8138,7 +8138,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(user)))
             .Add(p => p.SlotId, model.SlotId));
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='ev-booked-facts']")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='esv']")));
         return cut;
     }
 
@@ -8201,11 +8201,11 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія", null, 8, 4, "BookingOpen", null, null,
             CancellationWindow: TimeSpan.FromHours(4), StreetAddress: "Сагайдачного, 12", AddressLocality: "Київ", WhatToBring: "килимок, вода"));
 
-        var facts = cut.Find("[data-testid='ev-booked-facts']");
+        var facts = cut.Find("[data-testid='esv']");
         Assert.Contains("Сагайдачного, 12", facts.TextContent);
-        Assert.Contains("килимок, вода", cut.Find("[data-testid='ev-bring']").TextContent);
-        Assert.Contains("free until", cut.Find("[data-testid='ev-booked-cancel']").TextContent);
-        Assert.NotEmpty(cut.FindAll("a.ev-bfact-route"));
+        Assert.Contains("килимок, вода", cut.Find("[data-testid='esv-bring']").TextContent);
+        Assert.Contains("free until", cut.Find("[data-testid='esv-cancel']").TextContent);
+        Assert.NotEmpty(cut.FindAll("a.esv-route"));
     }
 
     // D52-P8 (boards EventStudent, BookedSheet): the space's «Уточнення» follows the address on the booked «Де» line; the «Маршрут» link searches for the postal address only.
@@ -8217,9 +8217,9 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія", null, 8, 4, "BookingOpen", null, null,
             CancellationWindow: TimeSpan.FromHours(4), StreetAddress: "Сагайдачного, 12", AddressLocality: "Київ", AddressNote: "2 поверх"));
 
-        var facts = cut.Find("[data-testid='ev-booked-facts']");
+        var facts = cut.Find("[data-testid='esv']");
         Assert.Contains("Сагайдачного, 12, Київ · 2 поверх", facts.TextContent);
-        var href = cut.Find("a.ev-bfact-route").GetAttribute("href")!;
+        var href = cut.Find("a.esv-route").GetAttribute("href")!;
         Assert.Contains(Uri.EscapeDataString("Сагайдачного, 12, Київ"), href);
         Assert.DoesNotContain(Uri.EscapeDataString("2 поверх"), href);
     }
@@ -8272,7 +8272,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія", null, 8, 4, "BookingOpen", null, null,
             CancellationWindow: TimeSpan.FromHours(4)));
 
-        Assert.Empty(cut.FindAll("[data-testid='ev-bring']"));
+        Assert.Empty(cut.FindAll("[data-testid='esv-bring']"));
     }
 
     // The window closed but the class has not begun: the line says so and gives the time the window closed (BookedSheetLate).
@@ -8284,7 +8284,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія", null, 8, 4, "BookingOpen", null, null,
             CancellationWindow: TimeSpan.FromDays(8)));
 
-        var row = cut.Find("[data-testid='ev-booked-cancel']").TextContent;
+        var row = cut.Find("[data-testid='esv-cancel']").TextContent;
         Assert.Contains("no refund", row);
         Assert.Contains("the window closed at", row);
         Assert.DoesNotContain("free until", row);
@@ -8298,19 +8298,12 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddMinutes(75), "Простір Дихання", Guid.NewGuid(), "Марія Бондар", Guid.NewGuid(), 12, 9, "BookingOpen", null, null,
             CancellationWindow: TimeSpan.FromHours(4)));
 
-        var head = cut.Find("[data-testid='ev-booked-head']");
-        Assert.Equal("Вечірня віньяса", head.QuerySelector("h1")!.TextContent.Trim());
-        Assert.Equal("Booked · Марія Бондар · Простір Дихання", head.QuerySelector(".ev-bhead-sub")!.TextContent.Trim());
-        Assert.Matches(@"^\d\d:\d\d – \d\d:\d\d$", head.QuerySelector(".ev-btime-range")!.TextContent.Trim());
-        Assert.StartsWith("in ", head.QuerySelector(".ev-btime-in")!.TextContent.Trim());
-        Assert.NotEmpty(head.QuerySelectorAll(".ev-bhead-date"));   // the class is days ahead: the day is named
-
-        // 1440 (DeskEventStudentBooked): the eyebrow «Записано · через …» and one sub-line «учитель · простір · день час – час» are in the markup beside the phone's, and the stylesheet swaps them.
-        Assert.StartsWith("Booked · in ", head.QuerySelector(".ev-bhead-eyebrow")!.TextContent.Trim());
-        var deskSub = head.QuerySelector(".ev-bhead-sub--desk")!.TextContent.Trim();
-        Assert.StartsWith("Марія Бондар · Простір Дихання · ", deskSub);
-        Assert.Matches(@"\d\d:\d\d – \d\d:\d\d$", deskSub);
-        Assert.DoesNotContain(head.QuerySelector(".ev-bhead-date")!.TextContent.Trim(), deskSub);   // D52-E9: a day that is not today is said under the time, never in the panel's head line
+        // D52-X68 (boards EventStudentBooked, DeskEventStudentBooked): the eyebrow «Записано · через …», the title, the date line, then the sections.
+        Assert.Equal("Вечірня віньяса", cut.Find("[data-testid=esv-title]").TextContent.Trim());
+        Assert.StartsWith("Booked · in ", cut.Find("[data-testid=esv-state]").TextContent.Trim());
+        Assert.Matches(@"\d\d:\d\d", cut.Find("[data-testid=esv-when]").TextContent);
+        Assert.Contains("Марія Бондар", cut.Find("[data-testid=esv-teacher]").TextContent);
+        Assert.Contains("Простір Дихання", cut.Find("[data-testid=esv-space]").TextContent);
         Assert.Empty(cut.FindAll(".ev-status-pill--ok"));            // the board draws no «Ви записані» pill
         Assert.Empty(cut.FindAll(".ev-signup-row"));                 // nor the «Ви» block
         Assert.Empty(cut.FindAll(".ev-hero"));                       // the teacher is not the head any more
@@ -8359,9 +8352,11 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsStudent(id);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='ev-booked-facts']")));
-        var labels = cut.FindAll("[data-testid='ev-booked-facts'] > .ev-bfact > .ev-bfact-label").Select(l => l.TextContent.Trim()).ToList();
-        Assert.Equal(["Where", "What to bring", "Leads", "Who else", "Cancel"], labels);
+        // paid: the sheet of EventStudentBooked (sections of the student sheet); owing: the unpaid head still draws the label rows until its layer
+        var facts = owes ? "[data-testid='ev-booked-facts'] > .ev-bfact > .ev-bfact-label" : "[data-testid='esv'] > .esv-head";
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(facts)));
+        var labels = cut.FindAll(facts).Select(l => l.TextContent.Trim()).ToList();
+        Assert.Equal(["Where", "What to bring", owes ? "Leads" : "Led by", "Who else", "Cancel"], labels);
     }
 
     // D52-E16 — the keys per state: paid «Зберегти як · Перенести · Скасувати запис»; not paid «Скасувати запис · Перенести · Оплатити», no «Зберегти як» before payment.
@@ -8401,9 +8396,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddMinutes(75), "Простір Дихання", Guid.NewGuid(), "Марія Бондар", Guid.NewGuid(), 12, 9, "BookingOpen", null, null,
             CancellationWindow: TimeSpan.FromHours(4)));
 
-        var head = cut.Find("[data-testid='ev-booked-head']");
-        Assert.Empty(head.QuerySelectorAll(".ev-bhead-date"));
-        Assert.Matches(@"Простір Дихання · today \d\d:\d\d – \d\d:\d\d$", head.QuerySelector(".ev-bhead-sub--desk")!.TextContent.Trim());
+        Assert.Contains("today", cut.Find("[data-testid=esv-when]").TextContent, StringComparison.OrdinalIgnoreCase);
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Save as"));
         Assert.Equal("wallet", dock.AllKeys().Single(k => k.Label == "Save as").IconName);
@@ -8418,15 +8411,15 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", space, "Марія Бондар", teacher, 12, 9, "BookingOpen", null, null,
             CancellationWindow: TimeSpan.FromHours(4)));
 
-        var leads = cut.Find("[data-testid='ev-booked-leads']");
+        var leads = cut.Find("[data-testid='esv-teacher']");
         Assert.Contains("Марія Бондар", leads.TextContent);
         // #10305 — written to the space: a booking opens no TeacherStudentEdge, so a link to the teacher led to «not found».
-        Assert.Equal($"/me/messages/c/new?space={space}", leads.QuerySelector("a.ev-bfact-route")!.GetAttribute("href"));
+        Assert.Equal($"/me/messages/c/new?space={space}", leads.QuerySelector("a.esv-route")!.GetAttribute("href"));
 
-        var others = cut.Find("[data-testid='ev-booked-others']").TextContent;
+        var others = cut.Find("[data-testid='esv-others']").TextContent;
         Assert.Contains("9 of 12 booked", others);
         Assert.Contains("3 seats left", others);
-        Assert.Contains("not shown", others);
+        Assert.Contains("do not show", others);
     }
 
     // #10305 (owner, 2026-11-13) — an event with no space has no space to write to: «Написати» goes to its organizer.
@@ -8438,7 +8431,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var cut = RenderBooked(new EventDetailViewModel(id, "Гітара вдома", Upcoming, Upcoming.AddHours(1), string.Empty, null, "Олена", null, 1, 1, "BookingOpen", null, null,
             CancellationWindow: TimeSpan.FromHours(4), OwnerActorId: organizer));
 
-        Assert.Equal($"/me/messages/c/new?with={organizer}", cut.Find("[data-testid='ev-booked-leads'] a.ev-bfact-route").GetAttribute("href"));
+        Assert.Equal($"/me/messages/c/new?with={organizer}", cut.Find("[data-testid='esv-teacher'] a.esv-route").GetAttribute("href"));
     }
 
     // #7479 — a person who holds a booking on a class with no studio can cancel it from the sheet: the dock offers the key (it offered none, a dead end).
@@ -8465,8 +8458,8 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var cut = RenderBooked(new EventDetailViewModel(id, "Гітара вдома", start, start.AddHours(1), string.Empty, null, "Олена", null, 1, 1, "BookingOpen", null, null,
             CancellationWindow: TimeSpan.FromHours(4), Location: "Хрещатик, 1", WhatToBring: "гітару"));
 
-        Assert.Contains("Хрещатик, 1", cut.Find("[data-testid='ev-booked-facts']").TextContent);
-        Assert.Contains("free until", cut.Find("[data-testid='ev-booked-cancel']").TextContent);
+        Assert.Contains("Хрещатик, 1", cut.Find("[data-testid='esv']").TextContent);
+        Assert.Contains("free until", cut.Find("[data-testid='esv-cancel']").TextContent);
     }
 
     // #9239 (BookedSheetSaveAs) — «У календар» / «У Wallet» are no longer pills of the body: the dock carries ONE key «Зберегти як», before the destructive one, and it opens two options.

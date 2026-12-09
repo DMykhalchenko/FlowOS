@@ -142,3 +142,18 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
+
+.esv-eyebrow--booked {
+    color: var(--take-ink);
+}
+
+.esv-cancel--late {
+    color: var(--rose-ink);
+}
+
+.esv-cancel-sub {
+    display: block;
+    margin: 2px 0 0;
+    font: var(--text-sm)/1.45 var(--sans);
+    color: var(--sumi-2);
+}
