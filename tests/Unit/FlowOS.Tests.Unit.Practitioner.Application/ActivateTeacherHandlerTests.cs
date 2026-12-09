@@ -54,19 +54,6 @@ public sealed class ActivateTeacherHandlerTests
     }
 
     [Fact]
-    public async Task Activate_DoesNotLiftASuspension()
-    {
-        var actor = new PlatformActorId(Guid.NewGuid());
-        var existing = PractitionerProfile.Create(actor, "Olena Koval");
-        existing.Suspend("abuse");
-        await _repository.AddAsync(existing, CancellationToken.None);
-
-        await Handler().HandleAsync(Command(actor, existing.Slug.Value), CancellationToken.None);
-
-        Assert.Equal(PractitionerStatus.Suspended, existing.Status);
-    }
-
-    [Fact]
     public async Task Activate_RefusesATakenSlugAndCreatesNothing()
     {
         await Handler().HandleAsync(Command(new PlatformActorId(Guid.NewGuid())), CancellationToken.None);

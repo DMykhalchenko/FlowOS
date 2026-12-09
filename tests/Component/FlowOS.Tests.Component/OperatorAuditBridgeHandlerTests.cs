@@ -32,10 +32,6 @@ public sealed class OperatorAuditBridgeHandlerTests
 
     private LegalDocumentPublishedAuditHandler LegalHandler() => new(new OperatorAuditTrail(_repository));
 
-    private PractitionerProfileSuspendedAuditHandler PractitionerHandler() => new(new OperatorAuditTrail(_repository));
-
-    private PractitionerProfileReinstatedAuditHandler ReinstateHandler() => new(new OperatorAuditTrail(_repository));
-
     private OwnDisciplineTakenDownAuditHandler OwnDisciplineHandler() => new(new OperatorAuditTrail(_repository));
 
     private PlatformTelegramBindingRevokedAuditHandler TelegramRevokeHandler() => new(new OperatorAuditTrail(_repository));
@@ -97,40 +93,6 @@ public sealed class OperatorAuditBridgeHandlerTests
     }
 
     [Fact]
-    public async Task APractitionerSuspension_IsRecordedAgainstThePerson_WithTheReasonCode()
-    {
-        var practitioner = PlatformActorId.New();
-        var message = Message(new PractitionerProfileSuspended(
-            practitioner, PractitionerProfileId.From(Guid.NewGuid()), "fraud", Now, Operator));
-
-        await PractitionerHandler().HandleAsync(message, default);
-
-        var entry = Assert.Single(_repository.Entries);
-        Assert.Equal(Operator, entry.ActorId);
-        Assert.Equal(OperatorAuditActions.PractitionersSuspend, entry.Action);
-        Assert.Equal(OperatorAuditSubjectKind.Practitioner, entry.SubjectKind);
-        Assert.Equal(practitioner.Value, entry.SubjectId);
-        Assert.Equal("fraud", entry.Reason);
-    }
-
-    // #12075 — the exit from a suspension is recorded against the person, by the operator who took it, and listens to its own event only.
-    [Fact]
-    public async Task APractitionerReinstatement_IsRecordedAgainstThePerson()
-    {
-        var practitioner = PlatformActorId.New();
-        var message = Message(new PractitionerProfileReinstated(practitioner, PractitionerProfileId.From(Guid.NewGuid()), Now, Operator));
-
-        await ReinstateHandler().HandleAsync(message, default);
-
-        var entry = Assert.Single(_repository.Entries);
-        Assert.Equal(Operator, entry.ActorId);
-        Assert.Equal(OperatorAuditActions.PractitionersReinstate, entry.Action);
-        Assert.Equal(OperatorAuditSubjectKind.Practitioner, entry.SubjectKind);
-        Assert.Equal(practitioner.Value, entry.SubjectId);
-        Assert.Equal(typeof(PractitionerProfileReinstated).FullName, ReinstateHandler().EventType);
-    }
-
-    [Fact]
     public async Task AnOwnDisciplineTakeDown_IsRecordedAgainstThePerson_WithTheDisciplineAndTheReason()
     {
         var teacher = PlatformActorId.New();
@@ -146,19 +108,6 @@ public sealed class OperatorAuditBridgeHandlerTests
         Assert.Equal(teacher.Value, entry.SubjectId);
         Assert.Equal("«Акройога для пар»: Назва — реклама з телефоном", entry.Reason);
         Assert.Equal(message.Id, entry.SourceEventId);
-    }
-
-    [Fact]
-    public async Task AnEventRaisedBeforeTheOperatorWasCarried_IsSkipped_NotFailedForever()
-    {
-        // A row already in the outbox when #5971 shipped has no OperatorId member at all. Throwing on it would
-        // make the drain redeliver it for ever; there is nobody to attribute it to, so it is skipped.
-        var payload = $$"""{"ActorId":{"Value":"{{Guid.NewGuid()}}"},"ProfileId":{"Value":"{{Guid.NewGuid()}}"},"ReasonCode":"x","OccurredAt":"2026-09-01T00:00:00+00:00"}""";
-        var message = OutboxMessage.For(null, typeof(PractitionerProfileSuspended).FullName!, payload, Now);
-
-        await PractitionerHandler().HandleAsync(message, default);
-
-        Assert.Empty(_repository.Entries);
     }
 
     [Fact]
@@ -191,7 +140,6 @@ public sealed class OperatorAuditBridgeHandlerTests
     public void EachHandlerReadsExactlyTheEventItIsNamedFor()
     {
         Assert.Equal(typeof(LegalDocumentPublished).FullName, LegalHandler().EventType);
-        Assert.Equal(typeof(PractitionerProfileSuspended).FullName, PractitionerHandler().EventType);
         Assert.Equal(typeof(PlatformTelegramBindingRevoked).FullName, TelegramRevokeHandler().EventType);
     }
 

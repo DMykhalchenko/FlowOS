@@ -463,7 +463,7 @@ internal sealed class PublicSurfaceExistenceMiddleware
                 return (true, new IndexSubject(null, profile.ActorId.Value, profile.Bio?.Text));
 
             // D52-P10 — a profile that is not Active has no public page, but its OWNER opens it to see how it will look (and to publish it); anyone else gets the 404.
-            return (profile is { Status: PractitionerStatus.Draft or PractitionerStatus.Suspended }
+            return (profile is { Status: PractitionerStatus.Draft }
                 && await viewerActor().ConfigureAwait(false) is { } viewer
                 && viewer == profile.ActorId.Value, null);
         }

@@ -50,7 +50,6 @@ public sealed class OperatorAuditCompositionTests
             typeof(IssueSubscriptionInvoiceHandler),
             typeof(ConfirmSubscriptionInvoiceSettlementHandler),
             typeof(PublishLegalDocumentHandler),
-            typeof(SuspendPractitionerProfileHandler),
         ];
 
         foreach (var handler in handlers)
@@ -66,6 +65,5 @@ public sealed class OperatorAuditCompositionTests
         var registered = scope.ServiceProvider.GetServices<IOutboxEventHandler>().Select(h => h.EventType).ToHashSet();
 
         Assert.Contains(typeof(LegalDocumentPublished).FullName!, registered);
-        Assert.Contains(typeof(PractitionerProfileSuspended).FullName!, registered);
     }
 }

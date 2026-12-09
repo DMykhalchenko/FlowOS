@@ -7081,7 +7081,9 @@ broken one (#4788).
      The practitioner is removed from discover, search and the sitemap. The UI label stays «hide from catalogue».
   5. **Retiring `Suspend()`.** Operator hiding goes **only** through this layer. `PractitionerStatus.Suspended`
      is left in place but is no longer an operator action; removing it (and `PractitionerProfileSuspended`) is a
-     separate task.
+     separate task. **Done by #12185 (2026-12-09):** the two prod rows that still held the status were moved to Draft plus a
+     CatalogueHide by the owner's decision, then `Suspend`, `Reinstate`, both events, both routes and the status were removed;
+     the column is stored by ordinal, so `Deleted` stays 3 and 2 is unused.
   6. **Consumer census** (2026-09-21, the command in `docs/architecture/domain-event-outbox.md`, controls
      passed: 77 registered handlers = 77 rows, no `UNRESOLVED`). **Feed, schedule and discover have no outbox
      consumer for hiding today.** Discover reads `PractitionerProfile.Status` directly

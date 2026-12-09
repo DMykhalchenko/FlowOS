@@ -138,7 +138,7 @@ stateDiagram-v2
 |---|---|---|
 | `PractitionerProfileCreated` | `CreateProfile` command | Platform analytics |
 | `NamirDeclared` | Profile reaches minimum completeness | PublicPage projection, TrustLedger (initial delta) |
-| `PractitionerProfileSuspended` | Admin suspension | Notifications, StudioCollaboration (pause) |
+| `PractitionerProfileSuspended` | retired (#12185): operator hiding is the `SubjectHiding` layer | — |
 | `PractitionerProfileDeleted` | GDPR erasure | TrustLedger (anonymise), PublicPage (remove), StudioCollaboration (end) |
 | `DisciplineAdded` | `AddDiscipline` command | PublicPage projection |
 | `AvailabilityWindowSet` | `SetAvailability` command | PublicPage projection |

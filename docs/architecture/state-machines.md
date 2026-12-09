@@ -114,13 +114,10 @@ Allowed examples:
 States:
 - Draft
 - Active
-- Suspended
 - Deleted
 
 Allowed examples:
 - Draft -> Active (`Activate`, needs at least one discipline)
-- Draft -> Suspended, Active -> Suspended (`Suspend`, with a reason code)
-- Suspended -> Draft (`Reinstate`, #12075): Suspend overwrote the prior state, so the profile returns to Draft and is published again with `Activate`
 - any state -> Deleted (`Delete`)
 
-An operator hides a practitioner from the catalogue through the reversible `SubjectHiding` layer, not through `Suspend` (DEC-139 §5). `Suspended` remains for profiles suspended before that layer existed, or through the old `/admin/practitioners/…/suspend` route.
+An operator hides a practitioner from the catalogue through the reversible `SubjectHiding` layer; the profile's own status is not touched (DEC-139 §5). `Suspended`, `Suspend` and `Reinstate` were retired in #12185: the status is stored by ordinal (Draft 0, Active 1, Deleted 3), so number 2 stays unused.

@@ -18,7 +18,7 @@
 @inject ILogger<PractitionersPage> Logger
 
 @* Practitioner directory (spec: docs/ui/pages/platform/practitioners/spec.md, #5980) with one action, the catalogue hide
-   (#6043, DEC-139). Grouped by status, not filtered. DEC-139 §5 retires Suspend() from the operator flow: the hide goes
+   (#6043, DEC-139). Grouped by status, not filtered. DEC-139 §5 retired Suspend() (#12185): the hide goes
    through the hiding layer and never touches the profile. No dock. Not a feed cell — PlatformAdmin is authorization,
    not a facet (DEC-075). *@
 
@@ -95,7 +95,6 @@
                 }
                 else
                 {
-                    @Group(PractitionerStatus.Suspended, Localizer["PractDir.GroupSuspended"], "hold")
                     @Group(PractitionerStatus.Active, Localizer["PractDir.GroupActive"], "ok")
                     @Group(PractitionerStatus.Draft, Localizer["PractDir.GroupDraft"], "off")
                     @Group(PractitionerStatus.Deleted, Localizer["PractDir.GroupDeleted"], "off")
@@ -369,7 +368,6 @@
         var parts = new List<string>();
         if (_hidden.Count > 0)
             parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["PractDir.CountHidden"].Value, _hidden.Count));
-        AddCount(parts, counts, PractitionerStatus.Suspended, "PractDir.CountSuspended");
         AddCount(parts, counts, PractitionerStatus.Active, "PractDir.CountActive");
         AddCount(parts, counts, PractitionerStatus.Draft, "PractDir.CountDraft");
         AddCount(parts, counts, PractitionerStatus.Deleted, "PractDir.CountDeleted");
@@ -426,7 +424,6 @@
 
     private string StatusText(PractitionerListItem practitioner) => practitioner.Status switch
     {
-        PractitionerStatus.Suspended => Localizer["PractDir.StatusSuspended"].Value,
         PractitionerStatus.Draft => Localizer["PractDir.StatusDraft"].Value,
         PractitionerStatus.Deleted => Localizer["PractDir.StatusDeleted"].Value,
         _ => Localizer["PractDir.StatusActive"].Value,

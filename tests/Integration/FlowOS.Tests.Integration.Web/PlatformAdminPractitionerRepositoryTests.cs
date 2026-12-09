@@ -18,7 +18,7 @@ namespace FlowOS.Tests.Integration.Web;
 public sealed class PlatformAdminPractitionerRepositoryTests(ScenarioWorld world) : IClassFixture<ScenarioWorld>
 {
     [Fact]
-    public async Task List_ReturnsEveryStatus_IncludingInternalAccounts_SuspendedFirst()
+    public async Task List_ReturnsEveryStatus_IncludingInternalAccounts_ActiveFirst()
     {
         var internalActor = PlatformActorId.New();
         var seed = await SeedAsync(internalActor);
@@ -27,10 +27,11 @@ public sealed class PlatformAdminPractitionerRepositoryTests(ScenarioWorld world
 
         var ours = page.Items.Where(i => seed.Contains(i.Slug)).ToList();
         Assert.Equal(4, ours.Count);
-        Assert.Equal(PractitionerStatus.Suspended, ours[0].Status);
+        Assert.Equal(PractitionerStatus.Active, ours[0].Status);
+        Assert.Equal(PractitionerStatus.Deleted, ours[^1].Status);
         Assert.Contains(ours, i => i.Slug == seed.InternalSlug && i.IsInternal);
         Assert.Contains(ours, i => i.Status == PractitionerStatus.Draft && !i.IsInternal);
-        Assert.True(page.CountsByStatus[PractitionerStatus.Suspended] >= 1);
+        Assert.True(page.CountsByStatus[PractitionerStatus.Deleted] >= 1);
     }
 
     [Fact]
@@ -79,9 +80,9 @@ public sealed class PlatformAdminPractitionerRepositoryTests(ScenarioWorld world
         db.PractitionerProfiles.Add(Profile(PlatformActorId.New(), $"{name} Active", $"{slug}-active", activate: true));
         db.PractitionerProfiles.Add(Profile(PlatformActorId.New(), $"{name} Draft", $"{slug}-draft", activate: false));
         db.PractitionerProfiles.Add(Profile(internalActor, $"{name} Service", internalSlug, activate: true));
-        var suspended = Profile(PlatformActorId.New(), $"{name} Suspended", $"{slug}-suspended", activate: true);
-        suspended.Suspend("test");
-        db.PractitionerProfiles.Add(suspended);
+        var deleted = Profile(PlatformActorId.New(), $"{name} Deleted", $"{slug}-deleted", activate: true);
+        deleted.Delete();
+        db.PractitionerProfiles.Add(deleted);
         await db.SaveChangesAsync();
 
         return new Seeded(name, slug, internalSlug);

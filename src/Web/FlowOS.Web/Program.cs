@@ -1380,8 +1380,6 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyReques
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.LegalDocumentPublishedAuditHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.NotificationRetriedByOperatorAuditHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.NotificationDiscardedByOperatorAuditHandler>();
-builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.PractitionerProfileSuspendedAuditHandler>();
-builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.PractitionerProfileReinstatedAuditHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.OwnDisciplineTakenDownAuditHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.OwnDisciplineTakenDownNotificationHandler>();
 // #5975 — the Telegram-binding revoke (action B) lives in the Telegram module's own DbContext.
@@ -2317,7 +2315,6 @@ app.MapGdprEndpoints();
 app.MapDataExportDownloadEndpoints();
 app.MapPractitionerEndpoints();
 app.MapPractitionerDiscoveryEndpoints();
-app.MapPractitionerModerationEndpoints();
 app.MapPlatformMediaOrphanEndpoints();
 app.MapTrustLedgerEndpoints();
 app.MapExportSignatureVerificationEndpoints();
