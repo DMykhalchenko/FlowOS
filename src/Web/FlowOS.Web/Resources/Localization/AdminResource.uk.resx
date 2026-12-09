@@ -8864,6 +8864,9 @@
   <data name="ClientCard.LearningDone" xml:space="preserve">
     <value>пройдено</value>
   </data>
+  <data name="Payments.RefundSheet.TitleUnavailable" xml:space="preserve">
+    <value>Повернення недоступне</value>
+  </data>
   <data name="Payments.RefundSheet.Title" xml:space="preserve">
     <value>Повернути кошти?</value>
   </data>
