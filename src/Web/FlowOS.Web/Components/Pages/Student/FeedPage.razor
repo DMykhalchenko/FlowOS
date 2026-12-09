@@ -5008,7 +5008,39 @@
             _items[i] = item with { Payment = fresh };
         }
         ClearSelection();
+        if (fresh is not null)
+        {
+            await RereadMoneyRowsAsync(item with { Payment = fresh });
+        }
+
         await RefreshRingCountsAsync();
+    }
+
+    // #12451 — a refund changes more than its own row: money returned on an order that is not voided is owed again, a row of its own. The
+    // list is read again with no skeleton; a read without the refunded payment (a failed source reads empty) changes nothing.
+    private async Task RereadMoneyRowsAsync(PaymentFeedItem settled)
+    {
+        if (_active is not { Role: FeedRole.Payments } group)
+            return;
+
+        var generation = _loadGeneration;
+        IReadOnlyList<IEventFeedItem> read;
+        try
+        {
+            var (from, to) = FeedWindowPolicy.For(group, Clock.GetUtcNow());
+            read = await group.Loader(from, to);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Feed: re-reading the payments after a refund failed");
+            return;
+        }
+
+        if (generation != _loadGeneration || !read.Any(i => i.Id == settled.Payment.Id))
+            return;
+
+        _items = [.. read.Select(i => i.Id == settled.Payment.Id ? settled : i).OrderByDescending(i => IsPending(i)).ThenByDescending(i => i.FeedTime)];
+        _nowItemId = _items.FirstOrDefault(i => !IsPending(i))?.Id;
     }
 
     // #6441 — a pending-online payment settles by the provider's callback while PaymentDetail's own
