@@ -28,7 +28,7 @@ namespace FlowOS.Tests.Component;
 // own dock — and each one's comment justified itself by pointing at the previous one. It stayed invisible
 // while every key beside it happened to be Ukrainian too, and became plainly visible the moment a localized
 // «Follow»/«Invite» landed next to it (#2519/#2543): one dock, two languages.
-public sealed class EventDetailPageTests : FlowOSTestContext
+public sealed partial class EventDetailPageTests : FlowOSTestContext
 {
     // #5178 — the pay key names the VERB only; the amount lives in the body's price row. Held in one
     // constant because two of the five assertions below are DoesNotContain: a label changed in the
