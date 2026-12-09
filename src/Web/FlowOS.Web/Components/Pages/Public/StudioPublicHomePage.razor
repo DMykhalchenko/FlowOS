@@ -23,6 +23,7 @@
 @using FlowOS.Web.Components.Shared
 @using Microsoft.JSInterop
 @inject IStudioPublicHomeClient StudioHome
+@inject StudioHomeHandoff Handoff
 @inject IFollowClient FollowClient
 @inject IPublicContentClient PublicContent
 @inject StudioTime StudioTime
@@ -365,6 +366,9 @@ else
     [SupplyParameterFromQuery(Name = "sheet")] public string? Sheet { get; set; }
     [SupplyParameterFromQuery(Name = "day")] public string? Day { get; set; }
 
+    // The request is there only while the page is prerendered; the circuit that takes it over has none (the same split InvitePage reads).
+    [CascadingParameter] private HttpContext? Http { get; set; }
+
     private StudioPublicHome? _home;
     private IReadOnlyList<StudioContentPageLink> _pages = [];
     private bool _loading = true;
@@ -584,6 +588,15 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        // #12499 — the circuit's first pass takes what the prerender read, so the page on screen is not swapped for «Завантаження…» and back.
+        if (Http is null && Handoff.TryTake(Slug, out var home, out var off, out var pages))
+        {
+            (_home, _off, _pages) = (home, off, pages);
+            await ResolveFollowStateAsync();
+            _loading = false;
+            return;
+        }
+
         _loading = true;
         _home = await StudioHome.GetAsync(Slug, CancellationToken.None);
         _off = _home is null ? await StudioHome.GetSpaceStatusAsync(Slug, CancellationToken.None) : null;
@@ -594,6 +607,9 @@ else
         _pages = _home is null
             ? []
             : await PublicContent.ListPublishedPagesAsync(Slug, CancellationToken.None);
+
+        if (Http is not null)
+            Handoff.Put(Slug, _home, _off, _pages);
 
         await ResolveFollowStateAsync();
 
