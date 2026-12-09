@@ -56,6 +56,9 @@ public interface IShopAdminClient
     Task<ProductDto> SetProductImageAsync(TenantId tenantId, Guid productId, string contentType, Stream stream, CancellationToken cancellationToken);
     Task<ProductDto> UpdateProductAsync(TenantId tenantId, Guid productId, string name, string category, long priceKopecks, int stock, bool isAvailable, CancellationToken cancellationToken);
     Task<ProductDto> DiscontinueProductAsync(TenantId tenantId, Guid productId, CancellationToken cancellationToken);
+
+    // #7602 (DEC-329 S6) — «Немає в наявності» / «Є в наявності»: only the availability changes, either way. Default throws so a fake of this interface needs no stub.
+    Task<ProductDto> SetProductAvailabilityAsync(TenantId tenantId, Guid productId, bool isAvailable, CancellationToken cancellationToken) => throw new NotSupportedException();
     Task<PagedResult<OrderDto>> GetOrdersAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken);
     Task<OrderDto> PlaceOrderAsync(TenantId tenantId, Guid clientId, IReadOnlyList<OrderItemRequest> items, CancellationToken cancellationToken);
     Task<OrderDto> CancelOrderAsync(TenantId tenantId, Guid orderId, CancellationToken cancellationToken);
@@ -172,6 +175,10 @@ public sealed class ShopAdminClient : IShopAdminClient
     public Task<ProductDto> DiscontinueProductAsync(TenantId tenantId, Guid productId, CancellationToken cancellationToken)
         => InScopeAsync<DiscontinueProductHandler, ProductDto>(
             h => h.HandleAsync(new DiscontinueProductCommand(tenantId, new ProductId(productId)), cancellationToken));
+
+    public Task<ProductDto> SetProductAvailabilityAsync(TenantId tenantId, Guid productId, bool isAvailable, CancellationToken cancellationToken)
+        => InScopeAsync<SetProductAvailabilityHandler, ProductDto>(
+            h => h.HandleAsync(new SetProductAvailabilityCommand(tenantId, new ProductId(productId), isAvailable), cancellationToken));
 
     public Task<PagedResult<OrderDto>> GetOrdersAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
         => InScopeAsync<GetTenantOrdersQueryHandler, PagedResult<OrderDto>>(
