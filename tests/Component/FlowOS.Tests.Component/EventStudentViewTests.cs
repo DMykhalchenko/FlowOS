@@ -111,7 +111,8 @@ public sealed class EventStudentViewTests : FlowOSTestContext
         Assert.Contains("Простір Дихання", root.QuerySelector("[data-testid=esv-chip]")!.TextContent);
         Assert.Empty(root.QuerySelectorAll(".esv-hero, .esv-strip, .esv-dots"));
 
-        Assert.Null(Draw(spaceName: string.Empty).QuerySelector("[data-testid=esv-chip]"));
+        // D52-X76 (EventStudentSolo): with no space the teacher stands over the title.
+        Assert.Contains("Марія", Draw(spaceName: string.Empty).QuerySelector("[data-testid=esv-chip]")!.TextContent);
     }
 
     [Fact]
