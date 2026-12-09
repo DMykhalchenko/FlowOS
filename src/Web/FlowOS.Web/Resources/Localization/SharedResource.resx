@@ -5265,6 +5265,9 @@ Submitted: {SubmittedAt}</value>
   <data name="MyNotifications.Action.DoneHallSeekOffer" xml:space="preserve">
     <value>booked</value>
   </data>
+  <data name="MyNotifications.Action.DoneHallSeekMatch" xml:space="preserve">
+    <value>booked</value>
+  </data>
   <data name="Actual.Actions.TeacherSeek" xml:space="preserve">
     <value>{0} is looking</value>
   </data>

@@ -137,6 +137,7 @@ public sealed class ActionItemsClient : IActionItemsClient
         var sessionRequestOf = await ResolveSessionRequestsAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var teacherSeekOf = await ResolveTeacherSeekRequestsAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var hallOfferOf = await ResolveHallSeekOffersAsync(sp, items, cancellationToken).ConfigureAwait(false);
+        var hallMatchOf = await ResolveHallSeekMatchesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var leaderNeededOf = await ResolveLeaderNeededTitlesAsync(sp, items, slotOf, cancellationToken).ConfigureAwait(false);
         var spaceNameOf = await ResolveAlarmSpaceNamesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var alarmSinceOf = await ResolveAlarmSinceAsync(sp, items, cancellationToken).ConfigureAwait(false);
@@ -201,6 +202,10 @@ public sealed class ActionItemsClient : IActionItemsClient
             // D52-X63b (board HallOfferSheet) — «вт, чт 19:00  Світлий зал · пропозиція»: «Світлий зал · пропозиція» and when; the host's name and the price are the sheet's.
             if (hallOfferOf.TryGetValue(item.Id, out var hallOffer))
                 return row with { Title = hallOffer.Title, WhenText = hallOffer.When };
+
+            // D52-X63x (4) (board ActualHallSeekMatch) — «вт, чт 19:00  Камерний зал»: the hall that fits the request and when the request asks; the rest is the sheet's.
+            if (hallMatchOf.TryGetValue(item.Id, out var hallMatch))
+                return row with { Title = hallMatch.Title, WhenText = hallMatch.When };
 
             // D52-V4 (board ActualContact): «Ваші контакти закриті» — the offer names nobody, it is about the person's own contact.
             if (item.Type == ActionItemType.ContactOffer)
@@ -722,6 +727,55 @@ public sealed class ActionItemsClient : IActionItemsClient
 
             var days = string.Join(", ", weekDays.Where(d => offer.Days.HasFlag(d)).Select(d => admin[$"HallSeek.Day.{d}"].Value));
             result[item.Id] = (string.Format(shared["Actual.Actions.HallSeekOffer"].Value, names.GetValueOrDefault(offer.HallId) ?? string.Empty).TrimStart(' ', '·'), $"{days} {offer.StartTime.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}");
+        }
+
+        return result;
+    }
+
+    // D52-X63x (4) (#12375, board ActualHallSeekMatch) — the hall a notice names, and the days and time or part of the day the request asks. A notice, a request or a hall that cannot be read leaves the bare row.
+    private static async Task<Dictionary<Guid, (string Title, string When)>> ResolveHallSeekMatchesAsync(IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var matched = items.Where(i => i is { Type: ActionItemType.HallSeekMatch, SubjectKind: ActionItemSubjectKind.HallSeekNotice }).ToList();
+        var result = new Dictionary<Guid, (string, string)>();
+        if (matched.Count == 0)
+            return result;
+
+        var notices = await sp.GetRequiredService<FlowOS.Modules.Leasing.Application.Queries.IHallSeekNoticeRepository>()
+            .ListByIdsAsync([.. matched.Select(i => FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekNoticeId.From(i.SubjectId))], cancellationToken).ConfigureAwait(false);
+        var names = await sp.GetRequiredService<FlowOS.Modules.Scheduling.Application.Queries.IHallNameLookup>()
+            .GetNamesAsync([.. notices.Select(n => n.HallId).Distinct()], cancellationToken).ConfigureAwait(false);
+        var requests = sp.GetRequiredService<FlowOS.Modules.Leasing.Application.Queries.IHallSeekRepository>();
+        var admin = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.AdminResource>>();
+        var shared = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
+        var weekDays = new[]
+        {
+            FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekDays.Monday, FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekDays.Tuesday, FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekDays.Wednesday,
+            FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekDays.Thursday, FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekDays.Friday, FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekDays.Saturday,
+            FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekDays.Sunday,
+        };
+        foreach (var item in matched)
+        {
+            var notice = notices.FirstOrDefault(n => n.Id.Value == item.SubjectId);
+            if (notice is null || names.GetValueOrDefault(notice.HallId) is not { } hallName)
+                continue;
+
+            var request = await requests.FindByIdAsync(notice.RequestId, cancellationToken).ConfigureAwait(false);
+            var when = string.Empty;
+            if (request is not null)
+            {
+                var days = string.Join(", ", weekDays.Where(d => request.WhenDays.HasFlag(d)).Select(d => admin[$"HallSeek.Day.{d}"].Value));
+                var time = request.WhenTime is { } start
+                    ? start.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)
+                    : string.Join("/", new[]
+                    {
+                        (FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekPartsOfDay.Morning, "TimeField.Morning"),
+                        (FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekPartsOfDay.Day, "TimeField.Day"),
+                        (FlowOS.Modules.Leasing.Domain.HallSeeks.HallSeekPartsOfDay.Evening, "TimeField.Evening"),
+                    }.Where(p => request.WhenParts.HasFlag(p.Item1)).Select(p => shared[p.Item2].Value));
+                when = $"{days} {time}".Trim();
+            }
+
+            result[item.Id] = (hallName, when);
         }
 
         return result;

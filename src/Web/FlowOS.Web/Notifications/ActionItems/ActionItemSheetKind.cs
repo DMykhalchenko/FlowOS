@@ -68,6 +68,9 @@ public enum ActionItemSheetKind
 
     /// <summary>«Світлий зал · пропозиція» (D52-X63b, #12320, board HallOfferSheet): a host offered the person a hall for their request — «Забронювати» or «Відхилити».</summary>
     HallSeekOffer,
+
+    /// <summary>«Камерний зал · Переглянути» (D52-X63x (4), #12375, board ActualHallSeekMatch): a hall fits the teacher's request. It opens no sheet — the row leads to the hall search (/practitioner/find-hall).</summary>
+    HallSeekMatch,
 }
 
 // Which half of a page a host instance stands in: over the page, or as the detail of its master-detail.
@@ -96,6 +99,7 @@ public static class ActionItemSheets
         { Item: { Type: ActionItemType.SessionRequest, SubjectKind: ActionItemSubjectKind.SessionInterestRequest } } => ActionItemSheetKind.SessionRequest,
         { Item: { Type: ActionItemType.TeacherSeekRequest, SubjectKind: ActionItemSubjectKind.TeacherSeekRequest } } => ActionItemSheetKind.TeacherSeekRequest,
         { Item: { Type: ActionItemType.HallSeekOffer, SubjectKind: ActionItemSubjectKind.HallSeekOffer } } => ActionItemSheetKind.HallSeekOffer,
+        { Item: { Type: ActionItemType.HallSeekMatch, SubjectKind: ActionItemSubjectKind.HallSeekNotice } } => ActionItemSheetKind.HallSeekMatch,
         { Item: { Type: ActionItemType.SpaceAccessInvitation, TenantId: not null } } => ActionItemSheetKind.SpaceInvitation,
         { RequestId: not null, Item: { Type: ActionItemType.SubstitutionRequest, TenantId: not null } } => ActionItemSheetKind.SubstitutionRequest,
         { SlotId: not null, Item: { Type: ActionItemType.LeaderNeeded, TenantId: not null } } => ActionItemSheetKind.LeaderNeeded,
@@ -104,6 +108,9 @@ public static class ActionItemSheets
         { RequestId: not null, Item.TenantId: not null } => ActionItemSheetKind.HostingRequest,
         _ => ActionItemSheetKind.None,
     };
+
+    // Where the row of a matched hall leads: the hall search, the one place a teacher finds and books a free hall (the card of that hall is the next layer of #12375).
+    public const string HallSeekMatchHref = "/practitioner/find-hall";
 
     /// <summary>The kinds that are a pane of the page's master-detail rather than a sheet over it.</summary>
     public static bool IsDetail(ActionItemSheetKind kind) => kind is ActionItemSheetKind.ClassPlace;

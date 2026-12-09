@@ -9,6 +9,11 @@ public interface IHallSeekNoticeRepository
     // The ids among these that already have a notice, not tracked.
     Task<IReadOnlySet<Guid>> ListNoticedAsync(IReadOnlyCollection<HallSeekRequestId> requestIds, CancellationToken cancellationToken);
 
+    // The notices of one request (at most one, the unique index), not tracked: the teacher's «Потребує дії» row is about the notice, and it ends with the request.
+    Task<IReadOnlyList<HallSeekNotice>> ListForRequestAsync(HallSeekRequestId requestId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<HallSeekNotice>> ListByIdsAsync(IReadOnlyCollection<HallSeekNoticeId> ids, CancellationToken cancellationToken);
+
     Task AddAsync(HallSeekNotice notice, CancellationToken cancellationToken);
 
     // False when the unique index on the request refuses the write: another handler told the teacher first, which is the answer and not a failure.

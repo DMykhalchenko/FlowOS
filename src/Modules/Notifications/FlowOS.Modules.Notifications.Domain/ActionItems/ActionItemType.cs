@@ -108,4 +108,8 @@ public enum ActionItemType
     // «Світлий зал · пропозиція · Переглянути» (D52-X63b, #12320, board HallOfferSheet): a host offered a hall to the teacher's request for one. Addressed to the person, no tenant; the subject is the HALL SEEK OFFER.
     // No deadline: the offer ends when the teacher answers it, when the request is booked through another offer, withdrawn or expired. Opened by HallSeekOfferMade. Appended — the type is persisted.
     HallSeekOffer,
+
+    // «Камерний зал · Переглянути» (D52-X63x (4), #12375, board ActualHallSeekMatch): a hall that fits the teacher's request for one exists. Addressed to the person, no tenant; the subject is the HALL SEEK NOTICE
+    // (one per request). No deadline: it closes with the request (withdrawn, expired, booked through an offer). Opened by HallSeekHallAvailable. Appended — the type is persisted.
+    HallSeekMatch,
 }
