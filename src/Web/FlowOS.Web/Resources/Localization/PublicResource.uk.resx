@@ -3947,6 +3947,9 @@
   <data name="Legal.Error.Body" xml:space="preserve">
     <value>Не вдалося завантажити документ. Спробуйте ще раз.</value>
   </data>
+  <data name="Legal.Eyebrow" xml:space="preserve">
+    <value>Документ</value>
+  </data>
   <data name="Legal.Contents" xml:space="preserve">
     <value>Зміст</value>
   </data>
