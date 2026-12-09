@@ -170,6 +170,7 @@ public sealed class HallSeekRequest : IPlatformOwned, IHasDomainEvents
             throw new InvalidOperationException("hall_seek.not_open");
 
         Resolve(HallSeekStatus.Booked, now);
+        _domainEvents.Add(new HallSeekRequestBooked(Id, TeacherActorId, now));
     }
 
     // Only a request past its ExpiresAtUtc can expire: a sweep running early must not close one a host can still answer.

@@ -3295,7 +3295,7 @@
                 _openAction = row;
                 break;
             case FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.HallSeekMatch:
-                Nav.NavigateTo(FlowOS.Web.Notifications.ActionItems.ActionItemSheets.HallSeekMatchHref);
+                Nav.NavigateTo(FlowOS.Web.Notifications.ActionItems.ActionItemSheets.HallSeekMatchHref(row.Item.SubjectId));
                 break;
             case FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.Class when row.SlotId is { } slotId:
                 // #10414 — «Приєднатися» does what it says: the sheet opens and joins the meeting at once, not a sheet with the same key to press again.

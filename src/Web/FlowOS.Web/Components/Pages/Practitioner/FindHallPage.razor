@@ -11,6 +11,7 @@
 @using FlowOS.Web.Leasing
 @using FlowOS.Web.Localization
 @inject IFindHallClient FindHall
+@inject IHallSeekMatchCardClient SeekCard
 @inject PhotonGeoSuggestionProvider Places
 @inject ICatalogueReader Catalogue
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -229,7 +230,7 @@
     @if (_selected is { } selected && _selectedStart is { } start && _searcher is { } searcher)
     {
         <BookHallSheet Hall="selected" Start="start" Minutes="_minutes" DurationOptions="BookOptions" Searcher="searcher" OwnStudios="_ownStudios" Gone="_selectedGone"
-                       OnDurationChanged="SetDurationAsync" OnBooked="SearchAfterBookingAsync" OnClose="CloseSheet" />
+                       OnDurationChanged="@(_seekNotice is null ? SetDurationAsync : SeekDurationAsync)" OnBooked="SearchAfterBookingAsync" OnClose="CloseSheet" />
     }
 </div>
 }
@@ -277,6 +278,11 @@
     private bool _enabled;
     private bool _seekEnabled;
     private bool _seekOpen;
+    private Guid? _seekNotice;
+
+    // «Переглянути» on the «Потребує дії» row of a hall that fits the teacher's request (D52-X63x (4), #12375): the page opens with that hall's sheet, on the asked day and length.
+    [SupplyParameterFromQuery(Name = "seek")]
+    public Guid? SeekNotice { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -302,6 +308,42 @@
         _searcher = FindHallSearcher.ActorOf(user);
         _ownStudios = FindHallSearcher.OwnStudiosOf(user);
     }
+
+    // After the first render and not in OnInitialized: that runs twice (prerender, then the circuit), and the card is a read across studios that only the live page needs.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && _enabled && _seekEnabled && SeekNotice is { } notice && _searcher is { } teacher)
+        {
+            await OpenSeekCardAsync(teacher, notice, minutes: null);
+            StateHasChanged();
+        }
+    }
+
+    private async Task OpenSeekCardAsync(PlatformActorId teacher, Guid notice, int? minutes)
+    {
+        try
+        {
+            if (await SeekCard.OpenAsync(teacher, _ownStudios, notice, minutes, CancellationToken.None) is { } card)
+            {
+                _seekNotice = notice;
+                _minutes = card.Minutes;
+                _selected = card.Hall;
+                _selectedStart = card.Start;
+                _selectedGone = false;
+            }
+            else
+            {
+                _selectedGone = _selected is not null;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The hall of a seek match could not be opened");
+        }
+    }
+
+    private Task SeekDurationAsync(int minutes) =>
+        _searcher is { } teacher && _seekNotice is { } notice ? OpenSeekCardAsync(teacher, notice, minutes) : Task.CompletedTask;
 
     private string? _whenInput;
 
@@ -391,6 +433,7 @@
         _selected = null;
         _selectedStart = null;
         _selectedGone = false;
+        _seekNotice = null;
     }
 
     // The request is made; the hour it took is no longer free, so the list is asked again. The sheet stays on its outcome line until it is closed.

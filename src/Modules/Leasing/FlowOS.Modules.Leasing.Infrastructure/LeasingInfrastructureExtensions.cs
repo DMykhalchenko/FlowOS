@@ -43,6 +43,7 @@ public static class LeasingInfrastructureExtensions
         services.AddScoped<CancelHallRentalHandler>();
         services.AddScoped<IHallSeekRepository, HallSeekRequestRepository>();
         services.AddScoped<ExpireHallSeekRequestsHandler>();
+        services.AddScoped<CloseHallSeekRequestOnRentalHandler>();
         services.AddScoped<PublishHallSeekRequestHandler>();
         services.AddScoped<WithdrawHallSeekRequestHandler>();
         services.AddScoped<RenewHallSeekRequestHandler>();

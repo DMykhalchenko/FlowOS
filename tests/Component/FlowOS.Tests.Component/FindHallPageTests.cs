@@ -31,6 +31,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
 
     private readonly FakeFindHallClient _client = new();
     private readonly FakeRentHallClient _rent = new();
+    private readonly FakeSeekCardClient _card = new();
 
     public FindHallPageTests()
     {
@@ -39,6 +40,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
             new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall));
         Services.AddSingleton<IFindHallClient>(_client);
         Services.AddSingleton<IRentHallClient>(_rent);
+        Services.AddSingleton<IHallSeekMatchCardClient>(_card);
         Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICatalogueReader>(
             FlowOS.Modules.Platform.Infrastructure.Catalogue.JsonCatalogueReader.FromJson(Catalogue));
         Services.AddSingleton(new PhotonGeoSuggestionProvider(
@@ -558,6 +560,75 @@ public sealed class FindHallPageTests : FlowOSTestContext
         Assert.Equal(opensWizard, Services.GetRequiredService<NavigationManager>().Uri.Contains("/admin/schedule/new"));
     }
 
+    // D52-X63x (4), #12375: «Переглянути» on the «зал підійшов» row opens this page on that hall's sheet, on the day and for the length the request asks — not on the plain search.
+    [Fact]
+    public void ASeekLink_OpensTheSheetOfTheHallTheTeacherWasToldAbout()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall,
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingSeekHall));
+        var teacher = Guid.NewGuid();
+        var notice = Guid.NewGuid();
+        _card.Card = new HallSeekMatchCard(Hall("Камерний зал", "Студія", 0, 30000, free: false), FreeStart, 90);
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/practitioner/find-hall?seek={notice}");
+
+        _card.Gate = new TaskCompletionSource();
+        var cut = RenderPage(actorId: teacher);
+        _card.Gate.SetResult();
+
+        cut.WaitForElement(".bh-sheet");
+        Assert.Contains("Камерний зал", cut.Find(".bh-sheet").TextContent, StringComparison.Ordinal);
+        Assert.Equal((new PlatformActorId(teacher), notice, (int?)null), _card.Asked.Single());
+        Assert.Empty(cut.FindAll(".fh-item"));
+    }
+
+    [Fact]
+    public void ASeekLinkWhoseHallIsNoLongerFree_ShowsThePlainSearch_NotADeadSheet()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall,
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingSeekHall));
+        _card.Card = null;
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/practitioner/find-hall?seek={Guid.NewGuid()}");
+
+        var cut = RenderPage();
+
+        Assert.Single(cut.FindAll(".fh-note"));
+        Assert.Empty(cut.FindAll(".bh-sheet"));
+        Assert.Single(_card.Asked);
+    }
+
+    [Fact]
+    public void ASeekLink_IsIgnoredWhileTheSeekFlagIsOff()
+    {
+        _card.Card = new HallSeekMatchCard(Hall("Камерний зал", "Студія", 0, 30000, free: false), FreeStart, 90);
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/practitioner/find-hall?seek={Guid.NewGuid()}");
+
+        var cut = RenderPage();
+
+        Assert.Empty(cut.FindAll(".bh-sheet"));
+        Assert.Empty(_card.Asked);
+    }
+
+    [Fact]
+    public async Task ChangingTheLengthOnASeekSheet_AsksTheCardAgainForThatLength_NotTheSearch()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall,
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingSeekHall));
+        _card.Card = new HallSeekMatchCard(Hall("Камерний зал", "Студія", 0, 30000, free: false), FreeStart, 90);
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/practitioner/find-hall?seek={Guid.NewGuid()}");
+        _card.Gate = new TaskCompletionSource();
+        var cut = RenderPage();
+        _card.Gate.SetResult();
+        cut.WaitForElement(".bh-sheet");
+
+        await cut.InvokeAsync(() => cut.FindAll("[aria-labelledby='bh-hours-label'] .bh-seg-opt")[0].Click());
+
+        cut.WaitForAssertion(() => Assert.Equal([null, 60], _card.Asked.Select(a => a.Minutes).ToArray()));
+        Assert.Equal(0, _client.Calls);
+    }
+
     [Fact]
     public async Task ALateQuote_NeverOverwritesTheSumOfTheDurationNowOnScreen()
     {
@@ -627,6 +698,24 @@ public sealed class FindHallPageTests : FlowOSTestContext
         ConfirmationMode confirmation = ConfirmationMode.Manual, Guid? hallId = null) =>
         new(Guid.NewGuid(), hallId ?? Guid.NewGuid(), hall, space, "slug", null, null, null, km, kopecks, kopecks, new TimeOnly(18, 0),
             confirmation, free, amenityKeys ?? [], [FreeStart]);
+
+    private sealed class FakeSeekCardClient : IHallSeekMatchCardClient
+    {
+        public HallSeekMatchCard? Card { get; set; }
+        public List<(PlatformActorId Teacher, Guid Notice, int? Minutes)> Asked { get; } = [];
+
+        /// <summary>The first answer waits for this, as it does on the live page (a read across studios): the render guard judges the first markup, which then holds no sheet.</summary>
+        public TaskCompletionSource? Gate { get; set; }
+
+        public async Task<HallSeekMatchCard?> OpenAsync(PlatformActorId teacher, IReadOnlyCollection<TenantId> ownStudios, Guid noticeId, int? minutes, CancellationToken cancellationToken)
+        {
+            Asked.Add((teacher, noticeId, minutes));
+            if (Gate is { } gate)
+                await gate.Task;
+
+            return Card is { } card && minutes is { } m ? card with { Minutes = m } : Card;
+        }
+    }
 
     private sealed class FakeFindHallClient : IFindHallClient
     {
