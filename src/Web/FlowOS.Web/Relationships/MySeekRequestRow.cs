@@ -17,7 +17,8 @@ public sealed record MySeekRequestRow(
     string? TeacherName,
     MySeekRequestState State,
     DateTimeOffset ExpiresAtUtc,
-    DateTimeOffset? EndedAtUtc)
+    DateTimeOffset? EndedAtUtc,
+    bool TeacherConfirmed = false)
 {
     public bool IsLive => State is MySeekRequestState.Live or MySeekRequestState.Ending;
 }

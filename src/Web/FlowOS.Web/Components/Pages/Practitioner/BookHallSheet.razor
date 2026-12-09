@@ -51,7 +51,7 @@
         @* «Зайнято» only while nothing has been asked: once a request is made the hour is NOT free any more, and saying so beside «Зал заброньовано» would contradict it. *@
         @if (Gone && _outcome is null)
         {
-            <p class="bh-message" role="alert">@Localizer["FindHall.Sheet.Gone"]</p>
+            <p class="bh-message" role="alert">@string.Format(CultureInfo.CurrentCulture, Localizer["FindHall.Sheet.Gone"].Value, StudioTime.ToDisplay(Start).ToString("ddd, d MMM", CultureInfo.CurrentCulture))</p>
         }
         else if (_message is not null)
         {
@@ -116,7 +116,7 @@
         var keys = new List<DockKey>
         {
             _outcome is null
-                ? new(_busy ? "…" : Localizer["FindHall.Sheet.Book"].Value, "check", EventCallback.Factory.Create(this, BookAsync), DockKeyKind.Primary, Enabled: !_busy && !Gone)
+                ? new(_busy ? "…" : Gone ? Localizer["FindHall.Sheet.Taken"].Value : Localizer["FindHall.Sheet.Book"].Value, "check", EventCallback.Factory.Create(this, BookAsync), DockKeyKind.Primary, Enabled: !_busy && !Gone)
                 : new(Localizer["FindHall.Sheet.Close"].Value, "close", OnClose),
         };
         Dock.Exit(_dockToken);

@@ -17,6 +17,7 @@
 .msr-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 .msr-what { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .msr-sub { font-size: 13px; color: var(--sumi-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msr-sub--ok { color: var(--take-ink); }
 .msr-side { flex: none; display: flex; flex-direction: column; text-align: right; }
 .msr-side-top { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .msr-side-sub { font-size: 12px; color: var(--sumi-3); }

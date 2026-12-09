@@ -24,7 +24,7 @@ internal sealed class FakeSessionInterestRequestRepository : ISessionInterestReq
 
     public Task<int> CountOpenAsync(PlatformActorId student, PlatformActorId practitioner, CancellationToken cancellationToken)
         => Task.FromResult(_requests.Count(r =>
-            r.StudentId == student && r.PractitionerId == practitioner && r.Status == RequestStatus.Open));
+            r.StudentId == student && r.PractitionerId == practitioner && r.Status == RequestStatus.Open && r.AcknowledgedAtUtc is null));
 
     public Task<IReadOnlyList<SessionInterestRequest>> GetOpenForPractitionerAsync(PlatformActorId practitioner, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<SessionInterestRequest>>(
