@@ -119,6 +119,17 @@ capabilities do not include.
   **Apache-2.0**, every file carrying `SPDX-License-Identifier: Apache-2.0`. Its domain model is
   `developer-platform-blueprint.md`; installs are available on both Free and Pro tiers.
 
+**Ukrainian-market slices (#12542, 2026-12-10).** The adapters for Ukrainian providers stay in the
+kernel; what `pro/` will hold above them is named here, so the first Pro code has a home that
+was agreed before it was written. Nothing moves today: measured on `main` 2026-12-10, `pro/` holds
+only `LICENSE` and `README.md`, and none of the slices below has code yet.
+
+| Slice | What it will hold | Stays in the kernel |
+|---|---|---|
+| `pro/Payments` | automation above a payment rail: reconciliation, accounting exports, refund and dispute workflow — as §7 item 3 words it; DEC-093 itself ratifies only that connecting an online rail is paid, so this list is **(Confirm.)** | the rail adapters (`src/Modules/Payments/**`: LiqPay, Monobank, the PrivatBank terminal), checkout, the provider webhook, manual record-a-payment. The online rail is still paid (DEC-093): its code stays here and the Pro entitlement gates it (`IProEntitlementQuery`) |
+| `pro/Integrations/Fiscal` | fiscal receipts through a software cash register (ПРРО) | nothing exists yet; a provider adapter, when written, is kernel by the same rule as the payment rails |
+| `pro/Messaging` | automated multi-channel orchestration | **pending the owner's ruling** (§7 item 3, Telegram): until it is given, the whole `src/Modules/Telegram/**` stays in the kernel |
+
 **The one hard rule (enforced by the #1306 architecture test):** **kernel code must never
 reference `pro/`.** `pro/ → kernel` is allowed (same direction as
 `Infrastructure → Application → Domain`); `kernel → pro/` is forbidden. This is the same
