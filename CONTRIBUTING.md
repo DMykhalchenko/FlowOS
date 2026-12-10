@@ -10,8 +10,28 @@ the canonical rule source for every contributor, human or AI.
 ## Prerequisites
 
 - .NET 10 SDK (see [`global.json`](global.json) for the exact version)
+- PowerShell 7 (`pwsh`) — every `./dev.ps1` stage is a PowerShell script
+- Node.js 18+ (stylelint and eslint) and Python with `pipx` or `uv` (yamllint and ruff); `./dev.ps1 setup` installs the tools themselves
 - PostgreSQL (for integration tests — see below)
 - Podman (for containerized local runs; see [`docs/architecture/deployment.md`](docs/architecture/deployment.md))
+
+You do **not** need the `flowos` CLI. It is the maintainers' tool, and `AGENTS.md` mentions it often;
+everything below works without it.
+
+## Your first contribution
+
+1. Fork the repository on GitHub and clone your fork.
+2. Run `./dev.ps1 setup` once. It points git at the repository's hooks (`.githooks`: a secret scan and
+   formatting of staged files before each commit) and installs the lint tools into `.flowos-tooling/bin`
+   and your user profile — no `sudo`.
+3. Create a branch (see *Branch naming* below), make the change, and run `./dev.ps1 fast` and the tests.
+4. Commit with `git commit -s` (see *Contributor sign-off* below).
+5. Push to your fork and open a pull request against `main`. The description starts from the template; fill
+   in every section.
+
+Three checks run on your pull request in GitHub: `ci` (lint, build and tests), `dco` (every commit signed
+off) and `pr-body` (the description follows the template). A maintainer may need to approve the first run
+for a new contributor.
 
 ## Build and test
 
@@ -65,7 +85,8 @@ DCO does and does not cover, and how a DCO-signed contribution relates to that l
 Follow the current [PR template](.github/pull_request_template.md) — body sections
 `Summary`, `Related Issues`, `Scope / Impact`, `Validation`, `Traceability`, `Notes`
 are all required, along with a `Trace IDs:` line and a `Commands run / reason not
-run:` line documenting what you actually verified.
+run:` line documenting what you actually verified. The `pr-body` check reads the description on every edit and
+names what is missing; `N/A` with a reason is a valid value.
 
 A PR is done when it meets the [Definition of Done](docs/process/definition-of-done.md):
 build passes (or the reason is stated), relevant tests are added/updated and run,

@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# FlowOS#12542 item 3 — the PR-body rules (template sections, a non-empty Summary, the `Trace IDs:` and
+# `Commands run / reason not run:` lines, an issue reference) checked in GitHub, so an outside contributor who
+# has no `flowos` CLI meets them on the PR itself instead of only in `flowos pr validate`. The script is
+# scripts/tooling/pr-body-check.ps1; what it does not judge (whether the issue exists, what the ids mean)
+# stays in `flowos pr validate`.
+#
+# Two choices a reviewer should see here rather than deduce:
+# - The script is checked out from the BASE commit, not the PR's head: a PR must not be able to edit the
+#   check that judges it.
+# - The body reaches the script only through the PR_BODY environment variable. A `${{ }}` expression inside
+#   `run:` would paste the body into the script text, and a body is written by whoever opens the PR.
+#
+# Like ci.yml and dco.yml, the runner follows the repository's visibility: Ubicloud while it is private,
+# GitHub's own ubuntu-24.04 once it is public (#12542 item 8).
+name: pr-body
+
+"on":
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+concurrency:
+  group: pr-body-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check-body:
+    runs-on: ${{ github.event.repository.private && 'ubicloud-standard-2-ubuntu-2404' || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: scripts/tooling/pr-body-check.ps1
+          sparse-checkout-cone-mode: false
+
+      - name: Check the PR body against the template
+        shell: pwsh
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        # Until the checker is on the base branch (the PR that adds it, #12542) there is nothing to judge
+        # with; a notice, not a red, so that PR is not blocked by its own first run.
+        run: |
+          if (-not (Test-Path ./scripts/tooling/pr-body-check.ps1)) {
+            Write-Output "::notice::scripts/tooling/pr-body-check.ps1 is not on the base commit yet; nothing to check."
+            exit 0
+          }
+          ./scripts/tooling/pr-body-check.ps1
