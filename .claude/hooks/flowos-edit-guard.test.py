@@ -223,25 +223,25 @@ CASES = [
     (
         "slack team id",
         "AGENTS.md",
-        "the workspace's team id is `T0C4SBJH8JE`",  # flowos-guard:allow
+        "the workspace's team id is `T0EXAMPLE01`",  # flowos-guard:allow
         True,
     ),
     (
         "slack channel id",
         ".claude/agents/flowos-pr-author.md",
-        'Slack__TopicChannels__work = "C0C4W6X7UDA"',  # flowos-guard:allow
+        'Slack__TopicChannels__work = "C0EXAMPLE02"',  # flowos-guard:allow
         True,
     ),
     (
         "slack user id",
         "AGENTS.md",
-        "the owner's member id is `U0C4QGRAVKQ`",  # flowos-guard:allow
+        "the owner's member id is `U0EXAMPLE03`",  # flowos-guard:allow
         True,
     ),
     (
         "slack channel id in a .cs file",
         "src/App/Notify.cs",
-        'var channel = "C0C4W6X7UDA";',  # flowos-guard:allow
+        'var channel = "C0EXAMPLE02";',  # flowos-guard:allow
         True,
     ),
     (
