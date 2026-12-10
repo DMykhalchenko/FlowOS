@@ -146,8 +146,10 @@
     }, true);
 
     // #7608 (D40-A4) — a FOURTH trigger, for a section the visitor actually reached: [data-track-view="<name>"]
-    // fires when the element crosses the middle band of the screen, once per state (event, params, address) and
-    // page load. A render is not a view — the role screens of the landing are all rendered at once, below the fold.
+    // fires when the element crosses the middle band of the screen. Each ELEMENT is observed once (unobserved on its
+    // first view), so a later change of its data-track-view-* attributes does not fire again; the key (event, params,
+    // address) makes a NEW element of a state already seen — the circuit redrawing a prerendered section — no second
+    // view in this page load. A render is not a view — the role screens of the landing are all rendered at once.
     // Optional data-track-view-* attributes become params. Without IntersectionObserver nothing is sent: a guess
     // would count every section of every visit.
     var viewed = {};
