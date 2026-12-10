@@ -255,6 +255,32 @@ public sealed class RentChargeOnHallRentalThroughTheOutboxTests : IClassFixture<
         Assert.Single(charges, c => c.Status == RentChargeStatus.Cancelled);
     }
 
+    // A row written before the snapshot existed carries no FreeCancelHours: the conditions the teacher agreed to are unknown, so the
+    // charge is neither cancelled nor marked late. Rows are rewritten to that shape here because no real one is left to replay.
+    [Fact]
+    public async Task ACancellationWithoutASnapshot_IsNotJudged_TheChargeIsLeftAlone()
+    {
+        await SetTermsAsync(freeCancelHours: 24);
+        var rental = await ConfirmedRentalAsync(TimeSpan.FromHours(5));
+        await DrainAsync();
+        await CancelAsync(rental.Id, RentalParty.Requester);
+
+        await using (var log = Log())
+        {
+            var rewritten = await log.Database.ExecuteSqlRawAsync(
+                "UPDATE flowos.outbox_messages SET payload = regexp_replace(payload, '\"FreeCancelHours\":[0-9]+,?', '') "
+                + "WHERE tenant_id = {0} AND event_type LIKE '%HallRentalCancelled' AND payload LIKE '%FreeCancelHours%'",
+                _landlord.Value);
+            Assert.Equal(1, rewritten);
+        }
+
+        await DrainAsync();
+
+        var charge = Assert.Single(await ChargesAsync());
+        Assert.Equal(RentChargeStatus.Due, charge.Status);
+        Assert.Null(charge.LateCancelledAt);
+    }
+
     // The mark survives Settle, and Settle and Waive keep working: the status never moved.
     [Fact]
     public async Task ALateCancelledCharge_CanStillBeSettled_AndKeepsItsMark()
