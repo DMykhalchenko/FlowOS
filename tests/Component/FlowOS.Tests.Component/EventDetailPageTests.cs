@@ -7167,7 +7167,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsStudent(id);
 
-        cut.WaitForElement(".ev-status");                     // the booked sheet is drawn (the positive half)
+        cut.WaitForElement(".esv-eyebrow--booked");           // the booked sheet is drawn (the positive half)
         Assert.Empty(cut.FindAll("[data-testid=ev-unpaid-banner]"));
     }
 
@@ -8284,10 +8284,28 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія", null, 8, 4, "BookingOpen", null, null,
             CancellationWindow: TimeSpan.FromDays(8)));
 
-        var row = cut.Find("[data-testid='esv-cancel']").TextContent;
-        Assert.Contains("no refund", row);
-        Assert.Contains("the window closed at", row);
-        Assert.DoesNotContain("free until", row);
+        var row = cut.Find("[data-testid='esv-cancel']");
+        // #12490 (DeskEventStudentBooked) — one sentence in the section's own ink: «Без повернення оплати — вікно минуло о 15:00. Місце піде першому в черзі.»
+        Assert.Matches(@"^With no refund — the window closed at \d\d:\d\d\. The seat goes to the first in the queue\.$", row.TextContent.Trim());
+        Assert.DoesNotContain("esv-cancel--late", row.ClassName);
+        Assert.Empty(row.QuerySelectorAll(".esv-cancel-sub"));
+    }
+
+    // #12490 (EventStudentBooked) — inside the window the line is «Без втрат — до 15:00 у день заняття.» when the window closes on the class's own day, and names the day otherwise.
+    [Theory]
+    [InlineData(4, true)]
+    [InlineData(24, false)]
+    public void BookedClass_InTheWindow_SaysUntilWhenAndWhetherItIsTheDayOfTheClass(int windowHours, bool onTheDay)
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2099, 3, 10, 17, 0, 0, TimeSpan.Zero);
+        var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія", null, 8, 4, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(windowHours)));
+
+        var row = cut.Find("[data-testid='esv-cancel']");
+        Assert.StartsWith("Cancel free until ", row.TextContent.Trim());
+        Assert.Equal(onTheDay, row.TextContent.Contains("on the day of the class", StringComparison.Ordinal));
+        Assert.Empty(row.QuerySelectorAll(".esv-cancel-sub"));
     }
 
     // #8301 / D26 — the booked student's head is the CLASS (EventStudentBooked): its title, «Записано · учитель · місце», the time range and the count to it.
@@ -8417,7 +8435,8 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         var others = cut.Find("[data-testid='esv-others']").TextContent;
         Assert.Contains("9 of 12 booked", others);
         Assert.Contains("3 seats left", others);
-        Assert.Contains("do not show", others);
+        Assert.Contains("Other students' names are not shown.", others);   // #12490 — the booked note of EventStudentBooked, not the not-booked one
+        Assert.DoesNotContain("We do not show who is booked", others);
     }
 
     // #10305 (owner, 2026-11-13) — an event with no space has no space to write to: «Написати» goes to its organizer.
@@ -8858,10 +8877,9 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
 
 
-    // Revision 2 (#6668) — ONE status line for ONE fact: «✓ You're booked · <mark>». It replaces the filled
-    // banner, the success notice and the mark that used to sit in the price column.
+    // A paid booking of a class ahead: no status pill, no filled banner, no success notice, no pay choice.
     [Fact]
-    public void BookedViewer_SeesOneStatusLine_WithTheMark_AndNoBannerNoticeOrPriceColumnMark()
+    public void BookedViewer_OfAPaidClassAhead_SeesNoPaymentPill_NoBannerNoticeOrPayChoice()
     {
         var id = Guid.NewGuid();
         var client = new FakeEventDetailClient(
@@ -8882,12 +8900,11 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
-        var status = cut.WaitForElement(".ev-status");
-        Assert.Contains("ev-payment-label--paid", status.InnerHtml);
-        Assert.Single(status.QuerySelectorAll(".ev-status-pill"));                  // #8301 — only the mark: the board draws no «Ви записані» pill
-        Assert.DoesNotContain("·", status.TextContent);
-        // The mark is NOT in the price column any more, and the filled banner / notice are gone.
-        Assert.Empty(cut.FindAll(".ev-row--price .ev-payment-label"));
+        // #12490 (EventStudentBooked, DeskEventStudentBooked) — the booked head draws no payment pill at all: neither «Ви записані» (#8301) nor «Оплачено».
+        cut.WaitForElement("[data-testid='esv-state']");
+        Assert.Empty(cut.FindAll(".ev-status"));
+        Assert.Empty(cut.FindAll(".ev-payment-label"));
+        // The filled banner / notice are gone.
         Assert.Empty(cut.FindAll(".ev-banner"));
         Assert.Empty(cut.FindAll(".ev-notice"));
         // A booked viewer is not offered the pay choice.
