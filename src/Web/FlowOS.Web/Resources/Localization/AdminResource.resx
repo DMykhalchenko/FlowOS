@@ -829,12 +829,6 @@
   <data name="ContentBlockEditor.RemoveImage" xml:space="preserve">
     <value>Delete image</value>
   </data>
-  <data name="LearningPathEditor.StepMoveUp" xml:space="preserve">
-    <value>Move step up</value>
-  </data>
-  <data name="LearningPathEditor.StepMoveDown" xml:space="preserve">
-    <value>Move step down</value>
-  </data>
   <data name="LearningPathEditor.StepRemove" xml:space="preserve">
     <value>Remove step</value>
   </data>
@@ -7933,9 +7927,6 @@
   </data>
   <data name="LearningPathEditor.Cancel" xml:space="preserve">
     <value>Cancel</value>
-  </data>
-  <data name="LearningPathEditor.Back" xml:space="preserve">
-    <value>Back</value>
   </data>
   <data name="LearningPathEditor.Save" xml:space="preserve">
     <value>Save</value>

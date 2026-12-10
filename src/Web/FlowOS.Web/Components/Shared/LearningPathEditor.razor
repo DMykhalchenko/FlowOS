@@ -195,9 +195,9 @@
                                                     OnToggle="@(() => captured.IsRequired = !captured.IsRequired)" />
                                     </div>
                                     <div class="lpe-step-keys">
-                                        <button type="button" class="lpe-step-key" data-testid="plan-step-up" aria-label="@Localizer["LearningPathEditor.StepMoveUp"]"
+                                        <button type="button" class="lpe-step-key" data-testid="plan-step-up"
                                                 disabled="@(_isMutating || idx == 0)" @onclick="@(() => MoveStep(captured, -1))">↑ @Localizer["LearningPathEditor.StepUp"]</button>
-                                        <button type="button" class="lpe-step-key" data-testid="plan-step-down" aria-label="@Localizer["LearningPathEditor.StepMoveDown"]"
+                                        <button type="button" class="lpe-step-key" data-testid="plan-step-down"
                                                 disabled="@(_isMutating || idx == _steps.Count - 1)" @onclick="@(() => MoveStep(captured, 1))">↓ @Localizer["LearningPathEditor.StepDown"]</button>
                                         <button type="button" class="lpe-step-key lpe-step-key--danger" data-testid="plan-step-remove"
                                                 disabled="@_isMutating" @onclick="@(() => _steps.Remove(captured))">@Localizer["LearningPathEditor.StepRemove"]</button>

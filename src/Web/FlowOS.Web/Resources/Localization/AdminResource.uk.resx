@@ -829,12 +829,6 @@
   <data name="ContentBlockEditor.RemoveImage" xml:space="preserve">
     <value>Видалити зображення</value>
   </data>
-  <data name="LearningPathEditor.StepMoveUp" xml:space="preserve">
-    <value>Перемістити крок вгору</value>
-  </data>
-  <data name="LearningPathEditor.StepMoveDown" xml:space="preserve">
-    <value>Перемістити крок вниз</value>
-  </data>
   <data name="LearningPathEditor.StepRemove" xml:space="preserve">
     <value>Прибрати крок</value>
   </data>
@@ -7933,9 +7927,6 @@
   </data>
   <data name="LearningPathEditor.Cancel" xml:space="preserve">
     <value>Скасувати</value>
-  </data>
-  <data name="LearningPathEditor.Back" xml:space="preserve">
-    <value>Назад</value>
   </data>
   <data name="LearningPathEditor.Save" xml:space="preserve">
     <value>Зберегти</value>
