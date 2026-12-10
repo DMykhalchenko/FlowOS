@@ -126,9 +126,9 @@ only `LICENSE` and `README.md`, and none of the slices below has code yet.
 
 | Slice | What it will hold | Stays in the kernel |
 |---|---|---|
-| `pro/Payments` | automation above a payment rail: reconciliation, accounting exports, refund and dispute workflow — as §7 item 3 words it; DEC-093 itself ratifies only that connecting an online rail is paid, so this list is **(Confirm.)** | the rail adapters (`src/Modules/Payments/**`: LiqPay, Monobank, the PrivatBank terminal), checkout, the provider webhook, manual record-a-payment. The online rail is still paid (DEC-093): its code stays here and the Pro entitlement gates it (`IProEntitlementQuery`) |
+| `pro/Payments` | automation above a payment rail: reconciliation, accounting exports, refund and dispute workflow, multiple providers (owner, 2026-12-10, confirming DEC-093) | the rail adapters (`src/Modules/Payments/**`: LiqPay, Monobank, the PrivatBank terminal), checkout, the provider webhook, manual record-a-payment. Online payment connection is a paid feature of the hosted service; the adapter code is open and free for self-hosting. On the hosted service the Pro entitlement gates it (`IProEntitlementQuery`) |
 | `pro/Integrations/Fiscal` | fiscal receipts through a software cash register (ПРРО) | nothing exists yet; a provider adapter, when written, is kernel by the same rule as the payment rails |
-| `pro/Messaging` | automated multi-channel orchestration | **pending the owner's ruling** (§7 item 3, Telegram): until it is given, the whole `src/Modules/Telegram/**` stays in the kernel |
+| `pro/Messaging` | multi-channel orchestration, message sequences, schedules (owner, 2026-12-10) | the messages an act needs — confirm, remind, cancel — over every channel, Telegram included (`src/Modules/Telegram/**`) |
 
 **The one hard rule (enforced by the #1306 architecture test):** **kernel code must never
 reference `pro/`.** `pro/ → kernel` is allowed (same direction as
@@ -223,6 +223,8 @@ cases in the same item are still open and are decided by the same test.
      checkout and receiving the provider webhook, plus everything above the rail —
      automated reconciliation, accounting/bookkeeping and exports, refund/dispute
      workflow. The line is «is the payer in the room?».
+     **Owner, 2026-12-10 (DEC-093 confirmed):** online payment connection is a paid feature of the
+     hosted service; the adapter code is open and free for self-hosting.
      > *Superseded reading, kept because it is the intuitive one:* DEC-082 (#4163,
      > 2026-08-18) ratified the rail as **free** — cash, POS, manual record *and* taking
      > money online through **one** provider — with Pro beginning at reconciliation and
@@ -267,8 +269,9 @@ cases in the same item are still open and are decided by the same test.
      `SubscriptionPlan.Pro` enum the search was for.)
    - **Memberships:** issuing/holding a membership = free; automated usage-metering /
      recurring-billing automation = Pro. (Confirm.)
-   - **Telegram / channels:** a manual delivery channel = free (basic notifications);
-     automated multi-channel orchestration = Pro. (Confirm.)
+   - **Telegram / channels:** the messages the act needs (confirm, remind, cancel) = free,
+     in the kernel; multi-channel orchestration, sequences and schedules = Pro, in
+     `pro/Messaging` (owner, 2026-12-10).
    - **ContentHub:** the practitioner's own pages/announcements = free (manual
      self-presentation, §18 Axis 1); templated/multi-site/automated content = Pro. (Confirm.)
 4. **CLA** — the predicate for the deferred governance transfer; still open and is the

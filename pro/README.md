@@ -45,6 +45,7 @@ same contract model the modular monolith already uses between modules.
 ## Status
 
 Scaffold (#1306). Pro capability slices are added under this directory as they are built.
-Several boundary specifics (this directory's exact contents, base-capacity thresholds, and
-the definitive commercial license terms) are owner/legal decisions tracked in the
-blueprint §7 and the CLA node (#1308).
+The license terms are set (#12542, 2026-12-10; a lawyer's review follows later): source available —
+anyone may read the code and run it for development, testing and evaluation; production use only
+under a paid subscription; no rights to the FlowOS marks. Still open, as owner decisions tracked in the blueprint §7 and
+the CLA node (#1308): this directory's exact contents and the base-capacity thresholds.
