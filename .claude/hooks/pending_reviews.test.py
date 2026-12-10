@@ -106,6 +106,13 @@ def run():
         not pr.is_unreviewed(info(["flowos-qualityassurance"])),
     )
     check("a merged PR is not awaiting", not pr.is_unreviewed(info([], state="MERGED")))
+    # flowos-ops#3349: a CLOSED PR whose review request still stands in `flowos review list` is left out of the prompt line,
+    # and the same PR reopened is back (the positive half, so the filter is shown to answer both ways).
+    check(
+        "a closed PR with its review request standing is not awaiting; reopened, it is",
+        pr.pending(TABLE, fetch=lambda repo, n: info([], state="CLOSED")) == []
+        and len(pr.pending(TABLE, fetch=lambda repo, n: info([], state="OPEN"))) == 1,
+    )
 
     # flowos-ops#2942: a PR whose own title says nobody is to review or merge it is not waiting on anyone.
     def titled(title, **extra):
