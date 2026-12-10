@@ -7856,14 +7856,14 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Detail.Booked.Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="Detail.Booked.CancelFreeOnTheDay" xml:space="preserve">
+    <value>Cancel free until {0} on the day of the class.</value>
+  </data>
   <data name="Detail.Booked.CancelFree" xml:space="preserve">
-    <value>free until {0}</value>
+    <value>Cancel free until {0}.</value>
   </data>
   <data name="Detail.Booked.CancelNoRefund" xml:space="preserve">
-    <value>no refund</value>
-  </data>
-  <data name="Detail.Booked.CancelNoRefundSince" xml:space="preserve">
-    <value>the window closed at {0} · the seat goes to the first in the queue</value>
+    <value>With no refund — the window closed at {0}. The seat goes to the first in the queue.</value>
   </data>
   <data name="Detail.Booked.SaveAs" xml:space="preserve">
     <value>Save as</value>

@@ -7859,14 +7859,14 @@
   <data name="Detail.Booked.Cancel" xml:space="preserve">
     <value>Скасувати</value>
   </data>
+  <data name="Detail.Booked.CancelFreeOnTheDay" xml:space="preserve">
+    <value>Без втрат — до {0} у день заняття.</value>
+  </data>
   <data name="Detail.Booked.CancelFree" xml:space="preserve">
-    <value>безкоштовно до {0}</value>
+    <value>Без втрат — до {0}.</value>
   </data>
   <data name="Detail.Booked.CancelNoRefund" xml:space="preserve">
-    <value>без повернення оплати</value>
-  </data>
-  <data name="Detail.Booked.CancelNoRefundSince" xml:space="preserve">
-    <value>вікно минуло о {0} · місце піде першому в черзі</value>
+    <value>Без повернення оплати — вікно минуло о {0}. Місце піде першому в черзі.</value>
   </data>
   <data name="Detail.Booked.SaveAs" xml:space="preserve">
     <value>Зберегти як</value>
