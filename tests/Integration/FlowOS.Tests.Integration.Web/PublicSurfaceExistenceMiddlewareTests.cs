@@ -6,6 +6,7 @@ using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 using FlowOS.Modules.Integrations.Infrastructure.Persistence;
 using FlowOS.Modules.Leasing.Infrastructure.Persistence;
+using FlowOS.Modules.LearningPaths.Infrastructure.Persistence;
 using FlowOS.Modules.Memberships.Infrastructure.Persistence;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -105,6 +106,7 @@ public sealed class PublicSurfaceWorld : IAsyncLifetime
         await MigrateAsync(new MessengerDbContext(Options<MessengerDbContext>(connectionString)));
         // #10318 — same reason: the teacher's held-class count is read through AttendanceDbContext.
         await MigrateAsync(new AttendanceDbContext(Options<AttendanceDbContext>(connectionString)));
+        await MigrateAsync(new LearningPathsDbContext(Options<LearningPathsDbContext>(connectionString)));
 
         await SeedAsync(connectionString);
 
@@ -836,6 +838,8 @@ public sealed class PublicSurfaceWebFactory : WebApplicationFactory<Program>
             Repoint<MessengerDbContext>(services);
             // #10318 — same reason: the profile head reads the teacher's held-class count via AttendanceDbContext (GetConductedClassCountQueryHandler).
             Repoint<AttendanceDbContext>(services);
+            // #12528 layer 9 — same reason: /p/{slug} and /s/{slug} list the owner's published learning plans via LearningPathsDbContext.
+            Repoint<LearningPathsDbContext>(services);
         });
     }
 
