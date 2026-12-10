@@ -145,6 +145,35 @@
         window.flowosAnalytics.track(el.getAttribute('data-track-click'), params);
     }, true);
 
+    // #7608 (D40-A4) — a FOURTH trigger, for a section the visitor actually reached: [data-track-view="<name>"]
+    // fires when the element crosses the middle band of the screen, once per state (event, params, address) and
+    // page load. A render is not a view — the role screens of the landing are all rendered at once, below the fold.
+    // Optional data-track-view-* attributes become params. Without IntersectionObserver nothing is sent: a guess
+    // would count every section of every visit.
+    var viewed = {};
+    var viewObserver = typeof IntersectionObserver === 'function'
+        ? new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                var el = entry.target;
+                viewObserver.unobserve(el);
+                var name = el.getAttribute('data-track-view');
+                var params = paramsFromPrefix(el, 'data-track-view-', 'data-track-view');
+                var key = name + '|' + JSON.stringify(params) + '|' + window.location.pathname + window.location.search;
+                if (viewed[key]) return;
+                viewed[key] = true;
+                window.flowosAnalytics.track(name, params);
+            });
+        }, { rootMargin: '-35% 0px -35% 0px', threshold: 0 })
+        : null;
+
+    function watchViews(root) {
+        if (!viewObserver || !root) return;
+        if (root.matches && root.matches('[data-track-view]:not([data-track-watched])')) watch(root);
+        if (root.querySelectorAll) root.querySelectorAll('[data-track-view]:not([data-track-watched])').forEach(watch);
+        function watch(el) { el.setAttribute('data-track-watched', ''); viewObserver.observe(el); }
+    }
+
     // Route-agnostic one-shot for server-side redirects that can't render a marker on the landing page
     // (e.g. registration → the disciplines gate, a shared page): ?fos_evt=<name> fires once and is
     // stripped from the URL so a refresh never re-fires it.
@@ -169,6 +198,7 @@
 
     function init() {
         scan(document, revisit);
+        watchViews(document);
         emitFromUrl();
         // #5661 — attributes: true / attributeFilter, in addition to the original childList-only watch.
         // A marker that only exists once the interactive circuit is up (rendered from OnAfterRender's
@@ -188,6 +218,7 @@
                     if (node.nodeType !== 1) continue;
                     if (node.matches && node.matches('[data-track-event]')) emitFrom(node);
                     if (node.querySelectorAll) scan(node);
+                    watchViews(node);
                 }
             }
         });

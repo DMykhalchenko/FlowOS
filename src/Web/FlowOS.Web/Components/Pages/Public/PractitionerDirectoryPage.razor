@@ -114,17 +114,17 @@
             @foreach (var city in PhoneCities)
             {
                 var chosen = string.Equals(city, _localityValue, StringComparison.OrdinalIgnoreCase);
-                <button type="button" class="pd-chip pd-chip--city @(chosen ? "pd-chip--on" : null)" aria-pressed="@(chosen ? "true" : "false")"
+                <button type="button" class="pd-chip pd-chip--city @(chosen ? "pd-chip--on" : null)" aria-pressed="@(chosen ? "true" : "false")" data-track-click="catalog_filter" data-track-click-filter="city"
                         @onclick="() => SelectLocality(chosen ? null : city)">@city</button>
             }
             <button type="button" class="pd-chip @(_online ? "pd-chip--on" : null)" aria-pressed="@(_online ? "true" : "false")"
-                    @onclick="() => ToggleChip(online: !_online)">@Localizer["Directory.Chip.Online"]</button>
+                    @onclick="() => ToggleChip(online: !_online)" data-track-click="catalog_filter" data-track-click-filter="online">@Localizer["Directory.Chip.Online"]</button>
             <button type="button" class="pd-chip @(_today ? "pd-chip--on" : null)" aria-pressed="@(_today ? "true" : "false")"
-                    @onclick="() => ToggleChip(today: !_today)">@Localizer["Directory.Chip.Today"]</button>
+                    @onclick="() => ToggleChip(today: !_today)" data-track-click="catalog_filter" data-track-click-filter="today">@Localizer["Directory.Chip.Today"]</button>
             @if (!IsTeachersFeed)
             {
                 <button type="button" class="pd-chip pd-chip--rental @(_rental ? "pd-chip--on" : null)" aria-pressed="@(_rental ? "true" : "false")"
-                        @onclick="() => ToggleChip(rental: !_rental)">@Localizer["Directory.Chip.Rental"]</button>
+                        @onclick="() => ToggleChip(rental: !_rental)" data-track-click="catalog_filter" data-track-click-filter="rental">@Localizer["Directory.Chip.Rental"]</button>
             }
         </div>
 
@@ -144,7 +144,7 @@
                         var on = IsAmenitySelected(entry.Key);
                         <button type="button" class="pd-cond-pill @(on ? "pd-cond-pill--on" : null)"
                                 aria-pressed="@(on ? "true" : "false")"
-                                @onclick="() => ToggleAmenity(entry.Key)">@AmenityName(entry)</button>
+                                @onclick="() => ToggleAmenity(entry.Key)" data-track-click="catalog_filter" data-track-click-filter="conditions">@AmenityName(entry)</button>
                     }
                 </div>
                 <button type="button" class="pd-cond-all" aria-haspopup="dialog"
@@ -177,7 +177,7 @@
                                     var on = IsAmenitySelected(entry.Key);
                                     <button type="button" class="pd-cond-pill @(on ? "pd-cond-pill--on" : null)"
                                             aria-pressed="@(on ? "true" : "false")"
-                                            @onclick="() => ToggleAmenity(entry.Key)">@AmenityName(entry)</button>
+                                            @onclick="() => ToggleAmenity(entry.Key)" data-track-click="catalog_filter" data-track-click-filter="conditions">@AmenityName(entry)</button>
                                 }
                             </div>
                         </div>
@@ -204,7 +204,7 @@
                                     Label="@Localizer["Directory.FilterByDiscipline"]" />
             @if (HasFilter)
             {
-                <button type="button" class="pd-clear" @onclick="ClearFilter">@Localizer["Directory.Clear"]</button>
+                <button type="button" class="pd-clear" @onclick="ClearFilter" data-track-click="catalog_filter" data-track-click-filter="clear">@Localizer["Directory.Clear"]</button>
             }
         </div>
         }
@@ -254,13 +254,13 @@
                 <p class="pd-note">@Localizer["Directory.Seek.Empty"] <a class="pd-seek-link" href="@SeekRoutes.GeneralPath">@Localizer["Directory.Seek.Link"]</a></p>
                 @if (HasAnyFilter)
                 {
-                    <button type="button" class="pd-key" @onclick="ClearFilter">@Localizer["Directory.ClearFilter"]</button>
+                    <button type="button" class="pd-key" @onclick="ClearFilter" data-track-click="catalog_filter" data-track-click-filter="clear">@Localizer["Directory.ClearFilter"]</button>
                 }
             }
             else if (HasAnyFilter)
             {
                 <p class="pd-note">@Localizer[IsTeachersFeed ? "Directory.EmptyFiltered" : "Directory.EmptyFiltered.Any"] @Localizer["Directory.EmptyFiltered.Relax"] <span class="pd-relax">@ActiveFilterNames</span>.</p>
-                <button type="button" class="pd-key" @onclick="ClearFilter">@Localizer["Directory.ClearFilter"]</button>
+                <button type="button" class="pd-key" @onclick="ClearFilter" data-track-click="catalog_filter" data-track-click-filter="clear">@Localizer["Directory.ClearFilter"]</button>
             }
             else
             {
@@ -322,12 +322,12 @@
         @if (IsStudiosFeed)
         {
             <p class="pd-forprac-text">@Localizer["Directory.ForSpaces.Prompt"]</p>
-            <a class="pd-key" href="/account/sign-in?intent=host">@Localizer["Directory.ForSpaces.Action"]</a>
+            <a class="pd-key" href="/account/sign-in?intent=host" data-track-click="sign_in_start" data-track-click-place="catalog" data-track-click-intent="host">@Localizer["Directory.ForSpaces.Action"]</a>
         }
         else
         {
             <p class="pd-forprac-text">@Localizer["Directory.ForPractitioners.Prompt"]</p>
-            <a class="pd-key" href="/account/sign-in?intent=teach">@Localizer["Directory.ForPractitioners.Action"]</a>
+            <a class="pd-key" href="/account/sign-in?intent=teach" data-track-click="sign_in_start" data-track-click-place="catalog" data-track-click-intent="teach">@Localizer["Directory.ForPractitioners.Action"]</a>
         }
     </div>
 </div>

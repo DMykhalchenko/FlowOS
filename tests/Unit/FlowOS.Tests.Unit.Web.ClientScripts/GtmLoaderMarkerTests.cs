@@ -21,7 +21,10 @@ public sealed class GtmLoaderMarkerTests
             hasAttribute(n) { return this.attributes.some(function (a) { return a.name === n; }); }
             getAttribute(n) { var a = this.attributes.find(function (x) { return x.name === n; }); return a ? a.value : null; }
             setAttribute(n, v) { if (!this.hasAttribute(n)) this.attributes.push({ name: n, value: v }); }
-            matches(s) { return s === '[data-track-event]' && this.hasAttribute('data-track-event'); }
+            matches(s) {
+                if (s === '[data-track-view]:not([data-track-watched])') return this.hasAttribute('data-track-view') && !this.hasAttribute('data-track-watched');
+                return s === '[data-track-event]' && this.hasAttribute('data-track-event');
+            }
             querySelectorAll() { return []; }
         }
         var page = [];
@@ -33,10 +36,14 @@ public sealed class GtmLoaderMarkerTests
             head: { appendChild: function () { } },
             querySelector: function () { return null; },
             addEventListener: function () { },
-            querySelectorAll: function () { return page.filter(function (e) { return e.hasAttribute('data-track-event') && !e.hasAttribute('data-tracked'); }); }
+            querySelectorAll: function (sel) {
+                if (sel.indexOf('[data-track-view]') === 0) return page.filter(function (e) { return e.hasAttribute('data-track-view') && !e.hasAttribute('data-track-watched'); });
+                return page.filter(function (e) { return e.hasAttribute('data-track-event') && !e.hasAttribute('data-tracked'); });
+            }
         };
         function marker(source) { return new El({ 'data-track-event': 'generate_lead', 'data-track-source': source || 'conversion_form' }); }
         function circuitRedraws(el) { observer([{ type: 'childList', addedNodes: [el] }]); }
+        function views() { return window.dataLayer.filter(function (e) { return e && e.event === 'role_section_view'; }).length; }
         function leads() { return window.dataLayer.filter(function (e) { return e && e.event === 'generate_lead'; }).length; }
         """;
 
@@ -69,6 +76,41 @@ public sealed class GtmLoaderMarkerTests
         js.Execute("circuitRedraws(marker('another_surface'));");
 
         Assert.Equal(2, js.Evaluate("leads()").AsNumber());
+    }
+
+    // #7608 — [data-track-view] fires when the section reaches the screen, not when it is rendered, and once per state.
+    private const string Viewport = """
+        var io = null;
+        class IntersectionObserver { constructor(fn) { io = { fn: fn, watched: [] }; } observe(el) { io.watched.push(el); } unobserve() { } }
+        function section(role) { return new El({ 'data-track-view': 'role_section_view', 'data-track-view-role': role }); }
+        function reaches(el, yes) { io.fn([{ target: el, isIntersecting: yes }]); }
+        """;
+
+    [Fact]
+    public void ARenderedSection_IsNotAView_UntilItReachesTheScreen_AndThenCountsOnce()
+    {
+        var js = Load("navigate", Viewport + "var teacher = section('teacher'); page.push(teacher);");
+
+        Assert.Equal(0, js.Evaluate("views()").AsNumber());
+        Assert.Equal(1, js.Evaluate("io.watched.length").AsNumber());
+        js.Execute("reaches(teacher, false);");
+        Assert.Equal(0, js.Evaluate("views()").AsNumber());
+
+        js.Execute("reaches(teacher, true); reaches(teacher, true);");
+        Assert.Equal(1, js.Evaluate("views()").AsNumber());
+        Assert.Equal("teacher", js.Evaluate("window.dataLayer.find(function (e) { return e && e.event === 'role_section_view'; }).role").AsString());
+    }
+
+    // The control: another role is another state, and the circuit's redraw of one already seen is not a second view.
+    [Fact]
+    public void AnotherSection_IsAnotherView_ButTheRedrawOfOneSeenIsNot()
+    {
+        var js = Load("navigate", Viewport + "var teacher = section('teacher'); page.push(teacher);");
+        js.Execute("reaches(teacher, true);");
+        js.Execute("var redrawn = section('teacher'); circuitRedraws(redrawn); reaches(redrawn, true);");
+        js.Execute("var space = section('space'); circuitRedraws(space); reaches(space, true);");
+
+        Assert.Equal(2, js.Evaluate("views()").AsNumber());
     }
 
     private static Engine Load(string navType, string seed)

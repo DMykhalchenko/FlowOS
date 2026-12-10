@@ -58,7 +58,7 @@
                 <div class="lp-nav-lang"><FlowLanguageSwitcher Separated="true" /></div>
                 @if (!_authenticated)
                 {
-                    <a class="lp-nav-key lp-nav-signin" href="/account/sign-in">@Localizer["PublicHeader.SignIn"]</a>
+                    <a class="lp-nav-key lp-nav-signin" href="/account/sign-in" data-track-click="sign_in_start" data-track-click-place="header">@Localizer["PublicHeader.SignIn"]</a>
                 }
                 else
                 {
@@ -92,7 +92,7 @@
             </nav>
             @if (!_authenticated)
             {
-                <a class="lp-btn lp-btn-glass lp-menu-key" href="/account/sign-in">@Localizer["PublicHeader.SignIn"]</a>
+                <a class="lp-btn lp-btn-glass lp-menu-key" href="/account/sign-in" data-track-click="sign_in_start" data-track-click-place="menu">@Localizer["PublicHeader.SignIn"]</a>
             }
             else
             {
@@ -136,8 +136,8 @@
                        this exposure is new with the move. *@
                     @if (!_authenticated)
                     {
-                        <a class="lp-link" href="@TeachHref">@Localizer["Home.CreateYourPractice"]</a>
-                        <a class="lp-link" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
+                        <a class="lp-link" href="@TeachHref" data-track-click="sign_in_start" data-track-click-place="footer" data-track-click-intent="teach">@Localizer["Home.CreateYourPractice"]</a>
+                        <a class="lp-link" href="/account/sign-in" data-track-click="sign_in_start" data-track-click-place="footer">@Localizer["Home.SignIn"]</a>
                     }
                     <a class="lp-link" href="@Href("/pricing")">@Localizer["Home.Pricing"]</a>
                     @* #6975 — absolute `/#…`, never a bare `#lp-faq-title`: the FAQ title element lives

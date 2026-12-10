@@ -85,8 +85,13 @@ public static class ConversionEndpoints
         // so the lead counts once. Otherwise the page's marker counts it, as before.
         var counted = ctx.RequestServices.GetService<IServerConversions>()?.TryCount(
             ctx, "generate_lead", new Dictionary<string, string> { ["source"] = "conversion_form" }) == true;
-        return Results.Redirect(counted ? $"{Page}?done=1&{CountedQuery}" : $"{Page}?done=1");
+        // #7608 (D40-A4) — `bring_flowos_submit` with the role only, fired once by gtm-loader.js from the address and stripped from it.
+        // The city is typed free text and may carry anything, so it does not leave the server (DEC-332, no personal data).
+        var submitted = $"fos_evt={SubmitEvent}&fos_ep_role={role!.Value.ToString().ToLowerInvariant()}";
+        return Results.Redirect(counted ? $"{Page}?done=1&{CountedQuery}&{submitted}" : $"{Page}?done=1&{submitted}");
     }
+
+    internal const string SubmitEvent = "bring_flowos_submit";
 
     internal const string CountedQuery = "counted=1";
 
