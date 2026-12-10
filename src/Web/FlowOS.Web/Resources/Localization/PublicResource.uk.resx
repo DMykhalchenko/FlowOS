@@ -6060,6 +6060,9 @@
   <data name="Feed.ClientsOrigin.Import" xml:space="preserve">
     <value>імпорт</value>
   </data>
+  <data name="Feed.ClientsOrigin.LearningPlan" xml:space="preserve">
+    <value>план</value>
+  </data>
   <data name="Feed.ClientsMembershipUntil" xml:space="preserve">
     <value>{0} · до {1}</value>
   </data>
@@ -10626,5 +10629,65 @@
   </data>
   <data name="LearningPlans.PersonalFor" xml:space="preserve">
     <value>{0} · для {1}</value>
+  </data>
+  <data name="PublicPlans.Section" xml:space="preserve">
+    <value>Плани</value>
+  </data>
+  <data name="PublicPlans.ListTitle" xml:space="preserve">
+    <value>Плани навчання</value>
+  </data>
+  <data name="PublicPlans.ListLead" xml:space="preserve">
+    <value>Почніть план — і кожне заняття з нього рахуватиметься в прогрес.</value>
+  </data>
+  <data name="PublicPlans.Progress" xml:space="preserve">
+    <value>Прогрес</value>
+  </data>
+  <data name="PublicPlans.Inside" xml:space="preserve">
+    <value>Що всередині</value>
+  </data>
+  <data name="PublicPlans.ByHand" xml:space="preserve">
+    <value>вручну</value>
+  </data>
+  <data name="PublicPlans.ByDiscipline" xml:space="preserve">
+    <value>будь-яке заняття · {0}</value>
+  </data>
+  <data name="PublicPlans.BySeries" xml:space="preserve">
+    <value>серія</value>
+  </data>
+  <data name="PublicPlans.BySeriesWhen" xml:space="preserve">
+    <value>серія · {0}</value>
+  </data>
+  <data name="PublicPlans.More.One" xml:space="preserve">
+    <value>Ще {0} крок</value>
+  </data>
+  <data name="PublicPlans.More.Few" xml:space="preserve">
+    <value>Ще {0} кроки</value>
+  </data>
+  <data name="PublicPlans.More.Many" xml:space="preserve">
+    <value>Ще {0} кроків</value>
+  </data>
+  <data name="PublicPlans.Levels.One" xml:space="preserve">
+    <value>{0} рівень</value>
+  </data>
+  <data name="PublicPlans.Levels.Few" xml:space="preserve">
+    <value>{0} рівні</value>
+  </data>
+  <data name="PublicPlans.Levels.Many" xml:space="preserve">
+    <value>{0} рівнів</value>
+  </data>
+  <data name="PublicPlans.Free" xml:space="preserve">
+    <value>План безкоштовний. Заняття оплачуються як звичайно — разово чи абонементом. Прогрес бачите ви і {0}.</value>
+  </data>
+  <data name="PublicPlans.Start" xml:space="preserve">
+    <value>Почати</value>
+  </data>
+  <data name="PublicPlans.Actions" xml:space="preserve">
+    <value>Дії з планом</value>
+  </data>
+  <data name="PublicPlans.SignInTitle" xml:space="preserve">
+    <value>Увійдіть, щоб почати план</value>
+  </data>
+  <data name="PublicPlans.StartFailed" xml:space="preserve">
+    <value>Не вдалося почати план. Спробуйте ще раз.</value>
   </data>
 </root>

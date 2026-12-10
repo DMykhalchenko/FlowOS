@@ -1,0 +1,151 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards PublicProfilePlans and PublicPlanStart: a display title, the owner under it, 58px rows with a hairline, a 13px note, and the one round key at the foot. */
+.pp {
+    display: flex;
+    flex-direction: column;
+    padding: 0 20px 12px;
+    color: var(--sumi);
+}
+
+.pp-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.pp-sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 0 0;
+    font-size: 15px;
+    color: var(--sumi-2);
+}
+
+.pp-note {
+    margin: 10px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.pp-label {
+    margin: 16px 0 4px;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.pp-rows,
+.pp-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.pp-row,
+.pp-line,
+.pp-step,
+.pp-more {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 58px;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.pp-row {
+    color: inherit;
+    text-decoration: none;
+}
+
+.pp-row:focus-visible,
+.pp-more:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.pp-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+}
+
+.pp-dot--none {
+    background: var(--sumi-2);
+    opacity: 0.35;
+}
+
+.pp-text {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.pp-name,
+.pp-meta,
+.pp-step-name,
+.pp-step-how {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pp-name,
+.pp-step-name {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.pp-meta,
+.pp-step-how {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.pp-step {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0;
+}
+
+.pp-line-name {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 15px;
+}
+
+.pp-line-value {
+    font-size: 14px;
+    white-space: nowrap;
+    color: var(--sumi-2);
+}
+
+.pp-more {
+    width: 100%;
+    padding: 0;
+    border-top: 0;
+    border-right: 0;
+    border-left: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.pp-more span {
+    flex: 1 1 0;
+}
+
+.pp-foot {
+    position: sticky;
+    bottom: 0;
+    margin-top: 16px;
+    padding: 10px 0 4px;
+    background: var(--paper-1);
+}

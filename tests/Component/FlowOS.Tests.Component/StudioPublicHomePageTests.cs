@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Memberships.Application.Queries;
@@ -1474,6 +1476,50 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
                 "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", telephone, mapUrl,
                 slots, teachers, plans, isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages,
                 RentingTeachers: rentingTeachers, Conditions: conditions, Halls: halls, SocialLinks: socials, AddressNote: addressNote, Business: business, OperatingMode: mode, Rental: rental));
+    }
+
+    // #12528 (board PublicProfilePlans, «the same section on /s»): the space's learning plans are their own key «Плани», beside «Абонементи» (which keeps
+    // `sheet=plans`), read for THIS space's tenant; `?plan={slug}` opens the plan's sheet over the page.
+    private sealed class HomeWithTenant(IStudioPublicHomeClient inner, Guid tenant) : IStudioPublicHomeClient
+    {
+        public async Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken) =>
+            await inner.GetAsync(tenantSlug, cancellationToken) is { } home ? home with { TenantId = tenant } : null;
+
+        public Task<PublicSpaceStatus?> GetSpaceStatusAsync(string tenantSlug, CancellationToken cancellationToken) => inner.GetSpaceStatusAsync(tenantSlug, cancellationToken);
+    }
+
+    private sealed class SpacePlans : FlowOS.Web.LearningPaths.IPlanStartClient
+    {
+        public List<FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner> Asked { get; } = [];
+
+        public Task<IReadOnlyList<FlowOS.Web.LearningPaths.PublicPlanView>> GetPlansAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, CancellationToken cancellationToken)
+        {
+            Asked.Add(owner);
+            return Task.FromResult<IReadOnlyList<FlowOS.Web.LearningPaths.PublicPlanView>>(
+                [new(Guid.NewGuid(), "basics", "Vinyasa basics", FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathForm.Steps, "Vinyasa", null, 0, null, 0, [])]);
+        }
+
+        public Task<Guid> StartAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid planId, PlatformActorId student, CancellationToken cancellationToken) =>
+            Task.FromResult(Guid.NewGuid());
+    }
+
+    [Fact]
+    public void LearningPlansKey_StandsBesideMemberships_ReadsThisSpace_AndAPlanAddressOpensItsSheet()
+    {
+        var tenant = Guid.NewGuid();
+        var plans = new SpacePlans();
+        Services.AddSingleton<FlowOS.Web.LearningPaths.IPlanStartClient>(plans);
+        Services.AddSingleton<IStudioPublicHomeClient>(new HomeWithTenant(
+            new FakeStudioPublicHomeClient([], [], [Plan(Guid.NewGuid())], true, null, mode: OperatingMode.OwnSchedule), tenant));
+        Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/s/{Slug}?plan=basics");
+
+        var cut = Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=public-plan-start]")));
+        var hrefs = cut.FindAll("a.pub-hero-section").Select(a => a.GetAttribute("href")).ToList();
+        Assert.Equal(hrefs.IndexOf($"/s/{Slug}?sheet=plans") + 1, hrefs.IndexOf($"/s/{Slug}?sheet=learning"));
+        Assert.Equal(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Studio(new TenantId(tenant)), Assert.Single(plans.Asked.Distinct()));
     }
 
     private sealed class FakePublicContentClient(IReadOnlyList<StudioContentPageLink>? pages = null) : IPublicContentClient

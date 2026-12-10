@@ -6057,6 +6057,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Feed.ClientsOrigin.Import" xml:space="preserve">
     <value>import</value>
   </data>
+  <data name="Feed.ClientsOrigin.LearningPlan" xml:space="preserve">
+    <value>plan</value>
+  </data>
   <data name="Feed.ClientsMembershipUntil" xml:space="preserve">
     <value>{0} · until {1}</value>
   </data>
@@ -10620,5 +10623,65 @@ If you did not add this address, you can ignore this letter.</value>
   </data>
   <data name="LearningPlans.PersonalFor" xml:space="preserve">
     <value>{0} · for {1}</value>
+  </data>
+  <data name="PublicPlans.Section" xml:space="preserve">
+    <value>Plans</value>
+  </data>
+  <data name="PublicPlans.ListTitle" xml:space="preserve">
+    <value>Learning plans</value>
+  </data>
+  <data name="PublicPlans.ListLead" xml:space="preserve">
+    <value>Start a plan, and every class of it counts towards your progress.</value>
+  </data>
+  <data name="PublicPlans.Progress" xml:space="preserve">
+    <value>Progress</value>
+  </data>
+  <data name="PublicPlans.Inside" xml:space="preserve">
+    <value>What's inside</value>
+  </data>
+  <data name="PublicPlans.ByHand" xml:space="preserve">
+    <value>by hand</value>
+  </data>
+  <data name="PublicPlans.ByDiscipline" xml:space="preserve">
+    <value>any class · {0}</value>
+  </data>
+  <data name="PublicPlans.BySeries" xml:space="preserve">
+    <value>series</value>
+  </data>
+  <data name="PublicPlans.BySeriesWhen" xml:space="preserve">
+    <value>series · {0}</value>
+  </data>
+  <data name="PublicPlans.More.One" xml:space="preserve">
+    <value>{0} more step</value>
+  </data>
+  <data name="PublicPlans.More.Few" xml:space="preserve">
+    <value>{0} more steps</value>
+  </data>
+  <data name="PublicPlans.More.Many" xml:space="preserve">
+    <value>{0} more steps</value>
+  </data>
+  <data name="PublicPlans.Levels.One" xml:space="preserve">
+    <value>{0} level</value>
+  </data>
+  <data name="PublicPlans.Levels.Few" xml:space="preserve">
+    <value>{0} levels</value>
+  </data>
+  <data name="PublicPlans.Levels.Many" xml:space="preserve">
+    <value>{0} levels</value>
+  </data>
+  <data name="PublicPlans.Free" xml:space="preserve">
+    <value>The plan is free. Classes are paid as usual — one at a time or with a membership. Progress is seen by you and {0}.</value>
+  </data>
+  <data name="PublicPlans.Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="PublicPlans.Actions" xml:space="preserve">
+    <value>Plan actions</value>
+  </data>
+  <data name="PublicPlans.SignInTitle" xml:space="preserve">
+    <value>Sign in to start the plan</value>
+  </data>
+  <data name="PublicPlans.StartFailed" xml:space="preserve">
+    <value>The plan could not be started. Try again.</value>
   </data>
 </root>

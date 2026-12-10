@@ -83,6 +83,50 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".pub-desk-held"));
     }
 
+    // #12528 (board PublicProfilePlans) — the hero key «Плани» stands between «Галерея» and «Зв'язок» only when the teacher has a plan anyone may start,
+    // reads the TEACHER's plans, and opens the list; `?plan={slug}` on the real page opens that plan's sheet.
+    private sealed class OnePlan : FlowOS.Web.LearningPaths.IPlanStartClient
+    {
+        public List<FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner> Asked { get; } = [];
+
+        public Task<IReadOnlyList<FlowOS.Web.LearningPaths.PublicPlanView>> GetPlansAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, CancellationToken cancellationToken)
+        {
+            Asked.Add(owner);
+            return Task.FromResult<IReadOnlyList<FlowOS.Web.LearningPaths.PublicPlanView>>(
+                [new(Guid.NewGuid(), "basics", "Vinyasa basics", FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathForm.Steps, "Vinyasa", null, 0, null, 0, [])]);
+        }
+
+        public Task<Guid> StartAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid planId, PlatformActorId student, CancellationToken cancellationToken) =>
+            Task.FromResult(Guid.NewGuid());
+    }
+
+    [Fact]
+    public void PlansKey_OpensTheTeachersPublishedPlans_AndAPlanAddressOpensItsSheet()
+    {
+        var plans = new OnePlan();
+        Services.AddSingleton<FlowOS.Web.LearningPaths.IPlanStartClient>(plans);
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/p/slug?plan=basics");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=public-plan-start]")));
+        var key = cut.FindAll("a.pub-hero-section").Single(a => a.TextContent.Contains("Plans", StringComparison.Ordinal));
+        Assert.Equal("/p/slug?sheet=learning", key.GetAttribute("href"));
+        Assert.Equal(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Practitioner(new PlatformActorId(_client.Profile.ActorId)), Assert.Single(plans.Asked.Distinct()));
+    }
+
+    [Fact]
+    public void NoPlan_NoPlansKey()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-hero-meta")));
+        Assert.DoesNotContain(cut.FindAll("a.pub-hero-section"), a => a.GetAttribute("href")!.Contains("sheet=learning", StringComparison.Ordinal));
+    }
+
     private sealed class RecordingFollowClient : IFollowClient
     {
         public bool Following { get; set; }

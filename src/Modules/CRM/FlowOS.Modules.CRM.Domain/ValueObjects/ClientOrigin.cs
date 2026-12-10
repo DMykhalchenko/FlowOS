@@ -18,4 +18,6 @@ public enum ClientOrigin
     Membership,
     // «імпорт» — the host brought the person in from a file or a pasted table (DEC-277 D27-S1, the student import of #10255).
     Import,
+    // «план» — the person started one of the studio's published learning plans before ever booking (D52-J, #12528).
+    LearningPlan,
 }
