@@ -16,4 +16,10 @@ public sealed class LearningPlanDraft
 
     // The audience id: a CRM client for a studio, a person for a teacher. Set only when the plan is for one student.
     public Guid? StudentId { get; set; }
+
+    // Boards LearningPlanLevels / LearningPlanHours (D52-J3, J4): the ordered level names of a «Рівні» plan and the goal of a «Години» plan, in whole hours.
+    // Both edited on the plan sheet until the first student fixes them.
+    public List<string> Levels { get; set; } = [];
+
+    public int HoursGoal { get; set; }
 }

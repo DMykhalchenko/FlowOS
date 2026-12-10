@@ -1025,6 +1025,10 @@ public static class DomainErrorCodes
 
         // D52-X77 — a personal plan is for one student; anyone else reads it as «not yours».
         public const string NotYourPlan = "enrollment.not_your_plan";
+
+        // D52-J3 (#12528) — the teacher raises a student's level from the plan sheet; reached from a stale row.
+        public const string LevelNotHigher = "enrollment.level_not_higher";
+        public const string LevelOutOfRange = "enrollment.level_out_of_range";
     }
 
     public static class LearningPath
@@ -1042,6 +1046,12 @@ public static class DomainErrorCodes
 
         // D52-X77 — the student of a personal plan must be the kind of subject the owner enrols.
         public const string AudienceInvalid = "learning_path.audience_invalid";
+
+        // D52-J3/J4 (#12528) — the levels and the hours goal edited on the plan sheet (boards LearningPlanLevels / LearningPlanHours).
+        public const string FormLocked = "learning_path.form_locked";
+        public const string LevelNameInvalid = "learning_path.level_name_invalid";
+        public const string LevelNameDuplicate = "learning_path.level_name_duplicate";
+        public const string HoursGoalOutOfRange = "learning_path.hours_goal_out_of_range";
     }
 
     public static class Platform

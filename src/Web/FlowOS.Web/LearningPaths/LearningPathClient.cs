@@ -25,7 +25,9 @@ public sealed record LearningPathEnrollmentView(
     DateTimeOffset EnrolledAt,
     DateTimeOffset? CompletedAt,
     int RequiredTotal,
-    int RequiredComplete);
+    int RequiredComplete,
+    int? LevelIndex = null,
+    int HoursMinutes = 0);
 
 public interface ILearningPathClient
 {
@@ -75,6 +77,9 @@ public interface ILearningPathClient
     // people, by the owner's kind; an id nobody can name has no name rather than a guess. Default: nobody (the fakes of the other sheets do not need it).
     Task<IReadOnlyList<LearningPathEnrollmentView>> GetPlanStudentsAsync(PlanOwner owner, Guid pathId, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<LearningPathEnrollmentView>>([]);
+
+    // D52-J3 (board LearningPlanLevels, #12528): the teacher raises one student's level from the student's row, to a higher level of the plan (zero-based).
+    Task RaiseLevelAsync(PlanOwner owner, Guid enrollmentId, int toLevelIndex, CancellationToken cancellationToken) => Task.CompletedTask;
 
     // D52-J — «8 учнів» on a list row: students per plan of the owner, by plan id, in one read. A plan nobody is on has no entry.
     Task<IReadOnlyDictionary<Guid, int>> GetStudentCountsAsync(PlanOwner owner, CancellationToken cancellationToken)
@@ -260,8 +265,15 @@ public sealed class LearningPathClient : ILearningPathClient
             var required = e.Progress.Where(p => p.IsRequired).ToList();
             return new LearningPathEnrollmentView(
                 e.EnrollmentId, e.SubjectId, names.GetValueOrDefault(e.SubjectId),
-                e.Status, e.EnrolledAt, e.CompletedAt, required.Count, required.Count(p => p.IsComplete));
+                e.Status, e.EnrolledAt, e.CompletedAt, required.Count, required.Count(p => p.IsComplete), e.LevelIndex, e.HoursMinutes);
         })];
+    }
+
+    public async Task RaiseLevelAsync(PlanOwner owner, Guid enrollmentId, int toLevelIndex, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<RaiseEnrollmentLevelHandler>()
+            .HandleAsync(new RaiseEnrollmentLevelCommand(owner, new EnrollmentId(enrollmentId), toLevelIndex), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyDictionary<Guid, int>> GetStudentCountsAsync(PlanOwner owner, CancellationToken cancellationToken)

@@ -118,6 +118,12 @@
                         <LearningPlanNewFields Draft="_draft" DisciplineOptions="_planDisciplineOptions" Disabled="@_isMutating"
                                                Editing="true" FormLocked="@_formLocked" Personal="@_personal" />
 
+                        @if (_draft.Form != PathForm.Steps)
+                        {
+                            <LearningPlanFormSection Draft="_draft" Locked="@_formLocked" Disabled="@_isMutating" DisciplineName="@DisciplineName" />
+                        }
+                        else
+                        {
                         <div class="lpe-steps-head">
                             <span class="lpe-steps-label">@Localizer["LearningPathEditor.Steps"]</span>
                         </div>
@@ -187,8 +193,11 @@
                         {
                             <p class="flow-muted lpe-hint">@PublicLocalizer["LearningPath.RequiresStepHint"]</p>
                         }
+                        }
 
-                        <LearningPlanStudents Students="_students" Personal="@_personal" ForName="@_forName" />
+                        <LearningPlanStudents Students="_students" Personal="@_personal" ForName="@_forName"
+                                              Form="@_loadedForm" Levels="@_loadedLevels" HoursGoal="@_loadedHoursGoal" Disabled="@_isMutating"
+                                              OnRaise="RaiseLevelAsync" />
                     }
 
                     @if (!string.IsNullOrWhiteSpace(_message))
@@ -243,6 +252,8 @@
     private bool _personal;
     private string? _forName;
     private PathForm _loadedForm;
+    private IReadOnlyList<string> _loadedLevels = [];
+    private int _loadedHoursGoal;
     private string? _loadedDiscipline;
     private string? _loadedSecondDiscipline;
     private EditContext _editContext = default!;
@@ -351,6 +362,9 @@
         _draft.Discipline = _loadedDiscipline = dto.DisciplineKey;
         _draft.SecondDiscipline = _loadedSecondDiscipline = dto.SecondDisciplineKey;
         _draft.Form = _loadedForm = Enum.Parse<PathForm>(dto.Form);
+        _loadedLevels = dto.Levels is { Count: > 0 } levels ? [.. levels] : DefaultLevels();
+        _draft.Levels = [.. _loadedLevels];
+        _draft.HoursGoal = _loadedHoursGoal = (dto.HoursGoalMinutes ?? DefaultHoursGoalMinutes) / 60;
         _formLocked = dto.IsFormLocked;
         _personal = dto.IsPersonal;
     }
@@ -371,7 +385,8 @@
     private async Task ReconcileSheetAsync()
     {
         LearningPathDetailDto? latest = null;
-        if (!_formLocked && _draft.Form != _loadedForm)
+        // Boards LearningPlanLevels / LearningPlanHours: a renamed or added level, or a new goal, is a new form spec — the same command, refused once a student is in.
+        if (!_formLocked && (_draft.Form != _loadedForm || FormDataChanged))
             latest = await LearningPaths.ChangeFormAsync(_owner!.Value, _pathId!.Value, BuildForm(), CancellationToken.None);
 
         if (!_formLocked && (_draft.Discipline != _loadedDiscipline || _draft.SecondDiscipline != _loadedSecondDiscipline))
@@ -429,10 +444,55 @@
 
     private PathFormSpec BuildForm() => _draft.Form switch
     {
-        PathForm.Levels => PathFormSpec.Levelled([PublicLocalizer["LearningPlans.DefaultLevel1"].Value, PublicLocalizer["LearningPlans.DefaultLevel2"].Value, PublicLocalizer["LearningPlans.DefaultLevel3"].Value]),
-        PathForm.Hours => PathFormSpec.Hourly(DefaultHoursGoalMinutes),
+        PathForm.Levels => PathFormSpec.Levelled(_draft.Levels.Count > 0 ? _draft.Levels : DefaultLevels()),
+        PathForm.Hours => PathFormSpec.Hourly(_draft.HoursGoal > 0 ? _draft.HoursGoal * 60 : DefaultHoursGoalMinutes),
         _ => PathFormSpec.Steps,
     };
+
+    private List<string> DefaultLevels() =>
+        [PublicLocalizer["LearningPlans.DefaultLevel1"].Value, PublicLocalizer["LearningPlans.DefaultLevel2"].Value, PublicLocalizer["LearningPlans.DefaultLevel3"].Value];
+
+    private bool FormDataChanged => _draft.Form switch
+    {
+        PathForm.Levels => !_draft.Levels.Select(l => l.Trim()).SequenceEqual(_loadedLevels),
+        PathForm.Hours => _draft.HoursGoal != _loadedHoursGoal,
+        _ => false,
+    };
+
+    // Board LearningPlanHours: «Рахуються години на заняттях …» names the plan's discipline as the owner sees it.
+    private string? DisciplineName => _draft.Discipline is { Length: > 0 } key
+        ? _planDisciplineOptions.FirstOrDefault(o => string.Equals(o.Value, key, StringComparison.OrdinalIgnoreCase))?.Label ?? key
+        : null;
+
+    // Board LearningPlanLevels: the teacher raises one student's level from the student's row; the rows read again so the new level shows.
+    private async Task RaiseLevelAsync((Guid EnrollmentId, int ToLevelIndex) raise)
+    {
+        if (_isMutating || _pathId is not { } pathId) return;
+
+        _isMutating = true;
+        _message = null;
+        try
+        {
+            await LearningPaths.RaiseLevelAsync(_owner!.Value, raise.EnrollmentId, raise.ToLevelIndex, CancellationToken.None);
+            _students = await LearningPaths.GetPlanStudentsAsync(_owner!.Value, pathId, CancellationToken.None);
+            await OnChanged.InvokeAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Raising the level of enrolment {EnrollmentId} failed", raise.EnrollmentId);
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
 
     // The board names no goal at creation; the plan sheet (board LearningPlanHours) is where it is set. Asked of the owner in the chat on 10.12 — until answered, 40 hours.
     private const int DefaultHoursGoalMinutes = 40 * 60;

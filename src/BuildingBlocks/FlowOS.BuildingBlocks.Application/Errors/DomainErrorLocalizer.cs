@@ -624,6 +624,12 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.LearningPath.StepDisciplineTooLong] = "Назва дисципліни задовга.",
         [DomainErrorCodes.LearningPath.AudienceInvalid] = "Цей учень не підходить для такого плану.",
         [DomainErrorCodes.Enrollment.NotYourPlan] = "Цей план навчання створено для іншої людини.",
+        [DomainErrorCodes.LearningPath.FormLocked] = "Після першого учня форму плану змінити не можна.",
+        [DomainErrorCodes.LearningPath.LevelNameInvalid] = "Назвіть кожен рівень — до 60 знаків.",
+        [DomainErrorCodes.LearningPath.LevelNameDuplicate] = "Два рівні не можуть називатися однаково.",
+        [DomainErrorCodes.LearningPath.HoursGoalOutOfRange] = "Мета — від 1 до 1000 годин.",
+        [DomainErrorCodes.Enrollment.LevelNotHigher] = "Учень уже на цьому рівні або вище.",
+        [DomainErrorCodes.Enrollment.LevelOutOfRange] = "Такого рівня в плані немає.",
     };
 
     private static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -1229,6 +1235,12 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.LearningPath.StepDisciplineTooLong] = "That discipline name is too long.",
         [DomainErrorCodes.LearningPath.AudienceInvalid] = "That student does not fit this kind of plan.",
         [DomainErrorCodes.Enrollment.NotYourPlan] = "This learning plan was made for someone else.",
+        [DomainErrorCodes.LearningPath.FormLocked] = "The plan's form cannot change once a student has started.",
+        [DomainErrorCodes.LearningPath.LevelNameInvalid] = "Name every level — up to 60 characters.",
+        [DomainErrorCodes.LearningPath.LevelNameDuplicate] = "Two levels cannot have the same name.",
+        [DomainErrorCodes.LearningPath.HoursGoalOutOfRange] = "The goal is 1 to 1000 hours.",
+        [DomainErrorCodes.Enrollment.LevelNotHigher] = "The student is already at this level or above.",
+        [DomainErrorCodes.Enrollment.LevelOutOfRange] = "The plan has no such level.",
     };
 
     // Anything a code does not name is a refusal of the request itself: 422. The table is data, not control flow (#11443):
