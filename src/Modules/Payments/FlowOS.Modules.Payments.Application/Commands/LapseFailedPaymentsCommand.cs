@@ -76,6 +76,16 @@ public sealed class LapseFailedPaymentsHandler
     /// <returns>true when this call lapsed the row.</returns>
     private async Task<bool> LapseOneAsync(Payment payment, LapseFailedPaymentsCommand command, CancellationToken cancellationToken)
     {
+        // #10908 — a refused Monobank invoice still takes a payment until its own validity ends (a declined card is retried on the same page). Lapsing it
+        // inside that window released the seat and let a second invoice open beside one the payer could still pay; the row waits for the validity instead.
+        if (payment.IsMonobankInvoiceStillPayable(command.Now))
+        {
+            _logger.LogInformation(
+                "Payment {PaymentId} (tenant {TenantId}, invoice {InvoiceId}) refused at {FailedAt} with {FailureCode} is not lapsed: its invoice can still be paid until {PayableUntil}.",
+                payment.Id, payment.TenantId.Value, payment.MonobankInvoiceId?.Value, payment.FailedAt, payment.FailureCode, payment.CreatedAt + Payment.MonobankInvoiceValidity);
+            return false;
+        }
+
         var giveUp = command.Now - payment.FailedAt > command.Grace + UnansweredBound;
 
         // #10905 (audit B2) — the lapse is a presumption ("no retry arrived"), so the provider is asked first: a payer who retried on the same
