@@ -456,6 +456,14 @@ path filter. The Slack shapes were added in #6466, after the chat cut over from 
 these files does **not** redact **git history**, which still carries every value; that is
 #4183's scope, deliberately not this section's (see DEC-090/DEC-103, `docs/domain/decision-log.md`).
 
+**The tracker is public too.** Issues, PRs, reviews and comments in this repository are read by
+anyone once it is public, and an edit keeps the old text in its revisions. Never write there:
+personal data (a person's name with contact details, phone, e-mail, chat id), a host address, ssh
+details, key paths, output of a production command (`printenv`, `sops`, logs with tenant data), SQL
+or ids of real tenants and actors, or access-bypass rules. Say what was measured and where; a
+value goes in flowos-ops, by the name above. A slip is fixed by editing the text **and deleting
+its earlier revisions** (the cleanup of #12542, flowos-ops#3342), not by a follow-up comment.
+
 ## Team chat (Slack)
 
 The team coordinates in one Slack workspace (flowos-ops ADR-0002, cut over 2026-09-27; Telegram before
