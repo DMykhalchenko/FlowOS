@@ -88,16 +88,16 @@ public interface ILearningPathClient
     // D52-J2 — the progress form; refused once the first student is enrolled (the sheet shows «не змінити — уже є учні» instead of a key).
     Task<LearningPathDetailDto> ChangeFormAsync(PlanOwner owner, Guid pathId, PathFormSpec form, CancellationToken cancellationToken);
     Task<LearningPathDetailDto> AddStepAsync(
-        PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
+        PlanOwner owner, Guid pathId, string title, Guid? contentPageId, bool isRequired,
         CancellationToken cancellationToken);
 
     // D20-L3 (#7392, boards LearningPlanEdit / LearningPlanStep): a step that closes by an attended class names its discipline. A default
     // implementation keeps every other implementer working: without a discipline it is the plain AddStepAsync above.
     Task<LearningPathDetailDto> AddStepAsync(
-        PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired, string? disciplineKey,
+        PlanOwner owner, Guid pathId, string title, Guid? contentPageId, bool isRequired, string? disciplineKey,
         CancellationToken cancellationToken)
         => disciplineKey is null
-            ? AddStepAsync(owner, pathId, title, contentPageId, classTypeId, isRequired, cancellationToken)
+            ? AddStepAsync(owner, pathId, title, contentPageId, isRequired, cancellationToken)
             : throw new NotSupportedException("learning_path.step_discipline_unsupported");
 
     // D20-L3 (#7392): change the discipline of a step that already exists (null — closed by hand). Only the editor's save of a changed step reaches it.
@@ -305,12 +305,12 @@ public sealed class LearningPathClient : ILearningPathClient
     }
 
     public Task<LearningPathDetailDto> AddStepAsync(
-        PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
+        PlanOwner owner, Guid pathId, string title, Guid? contentPageId, bool isRequired,
         CancellationToken cancellationToken)
-        => AddStepAsync(owner, pathId, title, contentPageId, classTypeId, isRequired, disciplineKey: null, cancellationToken);
+        => AddStepAsync(owner, pathId, title, contentPageId, isRequired, disciplineKey: null, cancellationToken);
 
     public async Task<LearningPathDetailDto> AddStepAsync(
-        PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired, string? disciplineKey,
+        PlanOwner owner, Guid pathId, string title, Guid? contentPageId, bool isRequired, string? disciplineKey,
         CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -323,7 +323,7 @@ public sealed class LearningPathClient : ILearningPathClient
 
         return await scope.ServiceProvider.GetRequiredService<AddStepHandler>()
             .HandleAsync(
-                new AddStepCommand(owner, new LearningPathId(pathId), title, contentPageId, classTypeId, isRequired, disciplineKey),
+                new AddStepCommand(owner, new LearningPathId(pathId), title, contentPageId, isRequired, disciplineKey),
                 cancellationToken)
             .ConfigureAwait(false);
     }

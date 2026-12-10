@@ -36,7 +36,7 @@ public sealed class MoveLearningPathsOnMergeTests(SharedPostgresContainer postgr
     private static LearningPath Published(PlanOwner owner, string slug)
     {
         var path = LearningPath.Create(owner, slug, "Plan", Now);
-        path.AddStep("Lesson", null, null, isRequired: true, Now);
+        path.AddStep("Lesson", null, isRequired: true, Now);
         path.Publish(Now);
         return path;
     }

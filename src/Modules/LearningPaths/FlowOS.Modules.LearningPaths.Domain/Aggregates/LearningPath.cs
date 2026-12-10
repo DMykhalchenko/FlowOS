@@ -144,21 +144,16 @@ public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
         HoursGoalMinutes = form.HoursGoalMinutes;
     }
 
-    public PathStep AddStep(string title, Guid? contentPageId, Guid? classTypeId, bool isRequired, DateTimeOffset now, string? disciplineKey = null, Guid? seriesId = null)
+    public PathStep AddStep(string title, Guid? contentPageId, bool isRequired, DateTimeOffset now, string? disciplineKey = null, Guid? seriesId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
-
-        // A class type is a studio's catalogue entry; a teacher's own plan has no studio to hold one
-        // (DEC-146 rule 3).
-        if (classTypeId.HasValue && OwnerKind != PlanOwnerKind.Studio)
-            throw new InvalidOperationException("learning_path.class_type_requires_studio_owner");
 
         var discipline = string.IsNullOrWhiteSpace(disciplineKey) ? null : disciplineKey.Trim();
         if (discipline is { Length: > PathStep.MaxDisciplineKeyLength })
             throw new InvalidOperationException("learning_path.step_discipline_too_long");
 
         var order = _steps.Count == 0 ? 1 : _steps.Max(s => s.Order) + 1;
-        var step = new PathStep(StepId.New(), order, title.Trim(), contentPageId, classTypeId, isRequired, discipline, NoEmptySeries(seriesId));
+        var step = new PathStep(StepId.New(), order, title.Trim(), contentPageId, isRequired, discipline, NoEmptySeries(seriesId));
         _steps.Add(step);
         UpdatedAt = now;
         _events.Add(new LearningPathStepAdded(TenantId, Owner, Id, step.Id, step.Title, now));

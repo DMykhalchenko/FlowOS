@@ -16,7 +16,7 @@ public class StepSeriesTests
     private static (LearningPath Path, Enrollment Enrollment) Enrolled(Guid? series)
     {
         var path = LearningPath.Create(Owner, "plan", "Plan", Now);
-        path.AddStep("Sun salutations", null, null, isRequired: true, Now, disciplineKey: "Vinyasa", seriesId: series);
+        path.AddStep("Sun salutations", null, isRequired: true, Now, disciplineKey: "Vinyasa", seriesId: series);
         path.Publish(Now);
         var enrollment = Enrollment.Enrol(path, EnrollmentSubject.OfClient(Guid.NewGuid()), Now);
         return (path, enrollment);

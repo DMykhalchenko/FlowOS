@@ -24,7 +24,7 @@ internal static class DemoLearningPlans
         FlowOS.Modules.LearningPaths.Application.Queries.LearningPathDetailDto? detail = null;
         foreach (var stepTitle in stepTitles)
             detail = await addStep
-                .HandleAsync(new AddStepCommand(owner, pathId, stepTitle, ContentPageId: null, ClassTypeId: null, IsRequired: true),
+                .HandleAsync(new AddStepCommand(owner, pathId, stepTitle, ContentPageId: null, IsRequired: true),
                     cancellationToken)
                 .ConfigureAwait(false);
 

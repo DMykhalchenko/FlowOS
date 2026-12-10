@@ -18,7 +18,7 @@ public class PersonalPlanHandlerTests
     private static LearningPath Personal(EnrollmentSubject? audience = null)
     {
         var path = LearningPath.Create(Teacher, "for-her", "For her", Now, audience: audience ?? Student);
-        path.AddStep("Step", null, null, isRequired: true, Now);
+        path.AddStep("Step", null, isRequired: true, Now);
         path.Publish(Now);
         return path;
     }

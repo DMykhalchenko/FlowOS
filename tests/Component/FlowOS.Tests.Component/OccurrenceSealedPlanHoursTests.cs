@@ -47,7 +47,7 @@ public sealed class OccurrenceSealedPlanHoursTests
     private Enrollment HoursPlan(string discipline)
     {
         var plan = LearningPath.Create(Teacher, "hours", "Практика", Now, PathFormSpec.Hourly(2400));
-        plan.AddStep("Класи", null, null, isRequired: true, Now, discipline);
+        plan.AddStep("Класи", null, isRequired: true, Now, discipline);
         plan.Publish(Now);
         var enrollment = Enrollment.Enrol(plan, EnrollmentSubject.OfActor(StudentId), Now);
         _plans.Add(plan);
@@ -59,7 +59,7 @@ public sealed class OccurrenceSealedPlanHoursTests
     private (LearningPath Plan, Enrollment Enrollment) SeriesStepPlan(string discipline, Guid series)
     {
         var plan = LearningPath.Create(Teacher, "steps", "Основи", Now);
-        plan.AddStep("Сонячні вітання", null, null, isRequired: true, Now, discipline, series);
+        plan.AddStep("Сонячні вітання", null, isRequired: true, Now, discipline, series);
         plan.Publish(Now);
         var enrollment = Enrollment.Enrol(plan, EnrollmentSubject.OfActor(StudentId), Now);
         _plans.Add(plan);

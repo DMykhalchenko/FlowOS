@@ -25,8 +25,8 @@ public sealed class MoveEnrollmentsOnClientsMergedHandlerTests
     private static LearningPath PublishedPath(TenantId tenant, string slug = "path")
     {
         var path = LearningPath.Create(PlanOwner.Studio(tenant), slug, "Path", Now);
-        path.AddStep("Step 1", null, null, isRequired: true, Now);
-        path.AddStep("Step 2", null, null, isRequired: true, Now);
+        path.AddStep("Step 1", null, isRequired: true, Now);
+        path.AddStep("Step 2", null, isRequired: true, Now);
         path.Publish(Now);
         return path;
     }
@@ -94,7 +94,7 @@ public sealed class MoveEnrollmentsOnClientsMergedHandlerTests
         var other = TenantId.New();
         var foreign = Enrollment.Enrol(PublishedPath(other), EnrollmentSubject.OfClient(RetiredId), Now);
         var teacherPath = LearningPath.Create(PlanOwner.Practitioner(PlatformActorId.New()), "plan", "Plan", Now);
-        teacherPath.AddStep("Step 1", null, null, isRequired: true, Now);
+        teacherPath.AddStep("Step 1", null, isRequired: true, Now);
         teacherPath.Publish(Now);
         var actor = Enrollment.Enrol(teacherPath, EnrollmentSubject.OfActor(PlatformActorId.From(RetiredId)), Now);
         var repository = new FakeEnrollmentRepository(foreign, actor);

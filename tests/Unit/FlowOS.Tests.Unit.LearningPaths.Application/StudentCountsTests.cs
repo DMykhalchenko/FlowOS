@@ -14,7 +14,7 @@ public class StudentCountsTests
     private static LearningPath Plan(PlanOwner owner, string slug)
     {
         var path = LearningPath.Create(owner, slug, slug, Now);
-        path.AddStep("Step 1", null, null, isRequired: true, Now);
+        path.AddStep("Step 1", null, isRequired: true, Now);
         path.Publish(Now);
         return path;
     }

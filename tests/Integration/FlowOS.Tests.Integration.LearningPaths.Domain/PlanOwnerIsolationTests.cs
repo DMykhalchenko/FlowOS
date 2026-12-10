@@ -42,7 +42,7 @@ public sealed class PlanOwnerIsolationTests(SharedPostgresContainer postgres) : 
     private static LearningPath Published(PlanOwner owner, string slug = "intro")
     {
         var path = LearningPath.Create(owner, slug, "Intro", Now);
-        path.AddStep("Lesson", null, null, isRequired: true, Now);
+        path.AddStep("Lesson", null, isRequired: true, Now);
         path.Publish(Now);
         return path;
     }

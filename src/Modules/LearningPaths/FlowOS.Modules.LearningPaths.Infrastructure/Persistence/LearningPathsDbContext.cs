@@ -74,7 +74,6 @@ public sealed class LearningPathsDbContext : DbContext
                 s.Property(x => x.Order).HasColumnName("order");
                 s.Property(x => x.Title).HasColumnName("title").HasMaxLength(300);
                 s.Property(x => x.ContentPageId).HasColumnName("content_page_id");
-                s.Property(x => x.ClassTypeId).HasColumnName("class_type_id");
                 s.Property(x => x.IsRequired).HasColumnName("is_required");
                 s.Property(x => x.DisciplineKey).HasColumnName("discipline_key").HasMaxLength(PathStep.MaxDisciplineKeyLength);
                 s.Property(x => x.SeriesId).HasColumnName("series_id");

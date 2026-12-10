@@ -15,7 +15,6 @@ public sealed class PathStep
     public int Order { get; private set; }
     public string Title { get; private set; } = string.Empty;
     public Guid? ContentPageId { get; private set; }
-    public Guid? ClassTypeId { get; private set; }
     public bool IsRequired { get; private set; }
 
     /// <summary>D20-L3 (#7392): the discipline a class must be of to close this step on its own — «any class of vinyasa». Null: the step
@@ -29,13 +28,12 @@ public sealed class PathStep
     // Required by EF Core.
     private PathStep() { }
 
-    internal PathStep(StepId id, int order, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired, string? disciplineKey, Guid? seriesId = null)
+    internal PathStep(StepId id, int order, string title, Guid? contentPageId, bool isRequired, string? disciplineKey, Guid? seriesId = null)
     {
         Id = id;
         Order = order;
         Title = title;
         ContentPageId = contentPageId;
-        ClassTypeId = classTypeId;
         IsRequired = isRequired;
         DisciplineKey = disciplineKey;
         SeriesId = seriesId;

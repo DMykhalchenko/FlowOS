@@ -64,7 +64,7 @@ Asked of the aggregate, not assumed: `Enrollment.Withdraw(now)` takes only the c
 
 ## Open
 
-- **Where a step's own content is reached from.** A step may name a `ContentPageId` and/or a `ClassTypeId` (`PathStep.cs`); whether tapping a step's TITLE (as opposed to its completion input) navigates to that lesson page or class listing is left to wiring time (#5242) — recorded here as a real gap, not assumed away, because the epic's own AC ("a student sees their own progress") is silent on whether progress alone is the whole surface or a launchpad into the content itself.
+- **Where a step's own content is reached from.** A step may name a `ContentPageId` (`PathStep.cs`; the old `ClassTypeId` is removed, #10469); whether tapping a step's TITLE (as opposed to its completion input) navigates to that lesson page is left to wiring time (#5242) — recorded here as a real gap, not assumed away, because the epic's own AC ("a student sees their own progress") is silent on whether progress alone is the whole surface or a launchpad into the content itself.
 
 ## Sheet grammar (#6726)
 
