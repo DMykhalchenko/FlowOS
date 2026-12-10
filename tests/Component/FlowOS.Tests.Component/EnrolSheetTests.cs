@@ -20,6 +20,7 @@ public sealed class EnrolSheetTests : FlowOSTestContext
     private static readonly ClientDto Client = new(
         Guid.NewGuid(), "Марта", "Дорошенко", null, null, "Active", true, false);
     private static readonly Guid PathId = Guid.NewGuid();
+    private static readonly DateTimeOffset Stamp = new(2026, 12, 10, 9, 0, 0, TimeSpan.Zero);
 
     private static IReadOnlyList<LearningPathListItemDto> Paths() =>
     [
@@ -106,6 +107,31 @@ public sealed class EnrolSheetTests : FlowOSTestContext
     }
 
     [Fact]
+    public void APlanMadeForOneStudent_IsOfferedForThatStudentOnly()
+    {
+        var forThisClient = Guid.NewGuid();
+        var forAnother = Guid.NewGuid();
+        var paths = new List<LearningPathListItemDto>(Paths())
+        {
+            new(forThisClient, "english-b1", "Англійська B1", "Published", 3, Stamp, Stamp,
+                Audience: FlowOS.Modules.LearningPaths.Domain.ValueObjects.EnrollmentSubject.OfClient(Client.Id)),
+            new(forAnother, "english-c1", "Англійська C1", "Published", 3, Stamp, Stamp,
+                Audience: FlowOS.Modules.LearningPaths.Domain.ValueObjects.EnrollmentSubject.OfClient(Guid.NewGuid())),
+        };
+        RegisterClients(new FakeLearningPathClient(paths), new FakeEnrollmentClient());
+
+        var cut = Render<EnrolSheet>(p => p
+            .Add(c => c.TenantId, Tenant.Value)
+            .Add(c => c.PresetClient, Client));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".es-opt").Count));
+        var text = cut.Markup;
+        Assert.Contains("Yoga for beginners", text);
+        Assert.Contains("Англійська B1", text);
+        Assert.DoesNotContain("Англійська C1", text);
+    }
+
+    [Fact]
     public void NoPublishedPaths_RendersTheEmptyState_NotAnEmptyRadiogroup()
     {
         RegisterClients(new FakeLearningPathClient([]), new FakeEnrollmentClient());
@@ -147,6 +173,9 @@ public sealed class EnrolSheetTests : FlowOSTestContext
             => Task.FromResult<IReadOnlyList<PublishedStepDto>?>([]);
 
         public Task<LearningPathDetailDto?> GetAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathDetailDto> CreateAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, string slug, string title, FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathFormSpec form, FlowOS.Modules.LearningPaths.Domain.ValueObjects.EnrollmentSubject? audience, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathDetailDto> SetDisciplinesAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, string? disciplineKey, string? secondDisciplineKey, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathDetailDto> ChangeFormAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathFormSpec form, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<LearningPathDetailDto> CreateAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, string slug, string title, CancellationToken ct) => throw new NotSupportedException();
         public Task<LearningPathDetailDto> AddStepAsync(
             FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,

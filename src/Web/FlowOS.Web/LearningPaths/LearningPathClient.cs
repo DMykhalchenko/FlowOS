@@ -56,6 +56,18 @@ public interface ILearningPathClient
     // #6305): the studio route passes PlanOwner.Studio(tenant), the teacher route PlanOwner.Practitioner(actor).
     Task<LearningPathDetailDto?> GetAsync(PlanOwner owner, Guid id, CancellationToken cancellationToken);
     Task<LearningPathDetailDto> CreateAsync(PlanOwner owner, string slug, string title, CancellationToken cancellationToken);
+
+    // D52-J1/J2/J5 (#12528) — the new-plan sheet: the form is chosen at creation, and a plan «for one student» names its audience. The overload above is the
+    // old editor's, which makes a Steps plan for everyone.
+    Task<LearningPathDetailDto> CreateAsync(
+        PlanOwner owner, string slug, string title, PathFormSpec form, EnrollmentSubject? audience, CancellationToken cancellationToken);
+
+    // D52-J1 — the plan's discipline and an optional second one; refused once the first student is enrolled.
+    Task<LearningPathDetailDto> SetDisciplinesAsync(
+        PlanOwner owner, Guid pathId, string? disciplineKey, string? secondDisciplineKey, CancellationToken cancellationToken);
+
+    // D52-J2 — the progress form; refused once the first student is enrolled (the sheet shows «не змінити — уже є учні» instead of a key).
+    Task<LearningPathDetailDto> ChangeFormAsync(PlanOwner owner, Guid pathId, PathFormSpec form, CancellationToken cancellationToken);
     Task<LearningPathDetailDto> AddStepAsync(
         PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
         CancellationToken cancellationToken);
@@ -169,6 +181,32 @@ public sealed class LearningPathClient : ILearningPathClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<CreateLearningPathHandler>()
             .HandleAsync(new CreateLearningPathCommand(owner, slug, title), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<LearningPathDetailDto> CreateAsync(
+        PlanOwner owner, string slug, string title, PathFormSpec form, EnrollmentSubject? audience, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<CreateLearningPathHandler>()
+            .HandleAsync(new CreateLearningPathCommand(owner, slug, title, form, audience), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<LearningPathDetailDto> SetDisciplinesAsync(
+        PlanOwner owner, Guid pathId, string? disciplineKey, string? secondDisciplineKey, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<SetPlanDisciplinesHandler>()
+            .HandleAsync(new SetPlanDisciplinesCommand(owner, new LearningPathId(pathId), disciplineKey, secondDisciplineKey), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<LearningPathDetailDto> ChangeFormAsync(PlanOwner owner, Guid pathId, PathFormSpec form, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ChangeLearningPathFormHandler>()
+            .HandleAsync(new ChangeLearningPathFormCommand(owner, new LearningPathId(pathId), form), cancellationToken)
             .ConfigureAwait(false);
     }
 

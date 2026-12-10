@@ -110,7 +110,8 @@
             var page = await LearningPaths.GetTenantPathsAsync(
                 new TenantId(TenantId), LearningPathStatus.Published,
                 FlowOS.BuildingBlocks.Application.Pagination.PageRequest.Of(1, 500), CancellationToken.None);
-            _paths = page.Items;
+            // D52-X77: a plan made for one student is offered for that student only.
+            _paths = [.. page.Items.Where(p => p.Audience is null || p.Audience.Value.Id == PresetClient.Id)];
         }
         catch (Exception ex)
         {
