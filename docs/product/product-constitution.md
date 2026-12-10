@@ -3,11 +3,15 @@
 Trace ID: TRC-CONSTITUTION-001
 Related: TRC-MISSION-001, TRC-VISION-001, TRC-TRUST-ECONOMY-001
 
-Version: 1.2
+Version: 1.3
 Status: Active
 Adopted: 2026-06-05
-Amended: 2026-12-10 — see constitution-governance.md §Amendment History (1.2:
-III-B.1 links the published weights; 1.1: Щаблі removal, DEC-068)
+Amended: 2026-12-10 — see constitution-governance.md §Amendment History (1.3:
+Ukrainian text, governing language, outdated terms replaced; 1.2: III-B.1 links
+the published weights; 1.1: Щаблі removal, DEC-068)
+
+**English** · [Українська](product-constitution.uk.md) — the Ukrainian text is a
+translation; where the two differ, this English text governs.
 
 This document is versioned in the repository. Every amendment is a matter of
 public record. Reverting or removing it is itself a public act visible to anyone
@@ -41,8 +45,9 @@ right side of it — in writing, in public, permanently.
 FlowOS exists to give people tools for building stable, sustainable relationships
 grounded in trust, intention, and personal responsibility.
 
-A practitioner who uses FlowOS should be able to build a real professional
-reputation — portable, owned by them, not locked to any platform or studio.
+A practitioner who uses FlowOS should be able to build real trust in their
+work — earned through acts, portable, owned by them, not locked to any platform
+or studio.
 
 A studio that uses FlowOS should be able to attract practitioners and students
 because it is genuinely good, not because it has paid for algorithmic advantage.
@@ -60,8 +65,8 @@ These are unconditional. They are not subject to business model pressure,
 investor requests, growth targets, or competitive dynamics.
 
 **II.1 — The Довіра system will never be sold.**
-Trust signals, reputation scores, milestone credentials, and act history
-cannot be purchased, rented, advertised against, or made available
+Довіра in any form — its balance, the trust signals derived from it, and the
+act history it is earned through — cannot be purchased, rented, advertised against, or made available
 to third parties for any commercial purpose.
 
 **II.2 — Actors will never be ranked by willingness to pay.**
@@ -124,7 +129,7 @@ This constitution is the tiebreaker.
 ## Article III-B — Trust weight governance is a community prerogative
 
 The numerical parameters of the trust system — act base deltas, multiplier values,
-milestone thresholds — are **not set unilaterally by the platform**.
+and every other weight in the published configuration — are **not set unilaterally by the platform**.
 
 A platform that claims trust is participant-driven but sets the rules of trust
 formation centrally contradicts itself. The weights that determine how much an
@@ -196,7 +201,7 @@ must be declined. The mission is not a negotiable asset.
 Success is not a valuation, a user count, or a revenue figure.
 
 Success is a practitioner who built a ten-year career on this platform and
-owns every relationship, every review, every credential they earned —
+owns every relationship, every review, all the Довіра they earned —
 independently of what happens to FlowOS the company.
 
 Success is a student who found a teacher worth trusting and was trusted in return.
