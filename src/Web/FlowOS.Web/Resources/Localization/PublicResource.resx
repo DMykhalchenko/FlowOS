@@ -10516,4 +10516,55 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="LearningPlans.ListLabel" xml:space="preserve">
     <value>Learning plans</value>
   </data>
+  <data name="LearningPlans.Discipline" xml:space="preserve">
+    <value>Discipline</value>
+  </data>
+  <data name="LearningPlans.SecondDiscipline" xml:space="preserve">
+    <value>Second discipline</value>
+  </data>
+  <data name="LearningPlans.NoSecondDiscipline" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="LearningPlans.HowCounted" xml:space="preserve">
+    <value>How progress is counted</value>
+  </data>
+  <data name="LearningPlans.ForWhom" xml:space="preserve">
+    <value>Who it is for</value>
+  </data>
+  <data name="LearningPlans.AudienceAll" xml:space="preserve">
+    <value>Everyone</value>
+  </data>
+  <data name="LearningPlans.AudienceOne" xml:space="preserve">
+    <value>One student</value>
+  </data>
+  <data name="LearningPlans.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="LearningPlans.Create" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="LearningPlans.DefaultLevel1" xml:space="preserve">
+    <value>Beginner</value>
+  </data>
+  <data name="LearningPlans.DefaultLevel2" xml:space="preserve">
+    <value>Intermediate</value>
+  </data>
+  <data name="LearningPlans.DefaultLevel3" xml:space="preserve">
+    <value>Advanced</value>
+  </data>
+  <data name="LearningPlans.FormHint.Steps" xml:space="preserve">
+    <value>Steps — one after another, each closes by itself or by you. The form cannot be changed after the first student.</value>
+  </data>
+  <data name="LearningPlans.FormHint.Levels" xml:space="preserve">
+    <value>Levels — from beginner to advanced, you raise the student. The form cannot be changed after the first student.</value>
+  </data>
+  <data name="LearningPlans.FormHint.Hours" xml:space="preserve">
+    <value>Hours — counted from the attended classes of the plan's discipline. The form cannot be changed after the first student.</value>
+  </data>
+  <data name="LearningPlans.AudienceHint.All" xml:space="preserve">
+    <value>once published, students start it themselves on your page</value>
+  </data>
+  <data name="LearningPlans.AudienceHint.One" xml:space="preserve">
+    <value>a personal plan, only this student sees it</value>
+  </data>
 </root>
