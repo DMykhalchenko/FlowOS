@@ -1,0 +1,15 @@
+# FlowOS#12542 item 8(h) — the only actions this repository's workflows may use, as `owner/repo`.
+#
+# The same list is the repository's Actions setting: Settings -> Actions -> General -> Actions permissions ->
+# «Allow DMykhalchenko, and select non-DMykhalchenko, actions and reusable workflows», with «Allow actions created
+# by GitHub» and «Allow actions by Marketplace verified creators» unticked, and one pattern per line below written
+# as `owner/repo@*` (the version is held by the SHA pin, which the setting «Require actions to be pinned to a
+# full-length commit SHA» and WorkflowActionsAllowlistGuardTests both enforce).
+#
+# Adding an action is two steps in one change: a line here, in the same PR as the workflow that uses it, and the
+# owner adding the same pattern in the setting — a workflow run that uses an unlisted action is refused by GitHub.
+# WorkflowActionsAllowlistGuardTests fails on a `uses:` not listed here, and on a line here no workflow uses.
+actions/cache
+actions/checkout
+actions/setup-dotnet
+actions/upload-artifact
