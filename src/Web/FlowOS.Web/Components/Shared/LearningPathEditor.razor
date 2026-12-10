@@ -53,7 +53,7 @@
 
 <FlowCreatePanel Title="@PanelTitle"
                  ParentLabel="@Localizer["LearningPathEditor.ParentLabel"]"
-                 ParentHref="/settings?active=learning-paths">
+                 ParentHref="@($"/settings?active={CatalogueId}")">
 
     @if (_forbidden)
     {
@@ -79,13 +79,11 @@
     {
         @if (_pathId is not null)
         {
-            <div class="flow-field-row flow-field-row-meta">
-                @if (SubtitleText is { Length: > 0 })
-                {
-                    <span class="lpe-sub" data-testid="plan-sub">@SubtitleText</span>
-                }
-                <span class="@BadgeClass">@StatusLabel</span>
-            </div>
+            @* Board LearningPlanDetail (PR #12568): one line under the name — the discipline's dot, the discipline, whose plan it is when personal, and the state. *@
+            <p class="lpe-sub" data-testid="plan-sub">
+                <span class="@($"flow-el-dot {(DisciplineElement is { } el ? $"flow-el-{el}" : "lpe-dot--none")}")" aria-hidden="true"></span>
+                <span>@SubtitleText</span>
+            </p>
         }
 
         <section aria-label="@Localizer["LearningPathEditor.FormAria"]">
@@ -124,9 +122,7 @@
                         }
                         else
                         {
-                        <div class="lpe-steps-head">
-                            <span class="lpe-steps-label">@Localizer["LearningPathEditor.Steps"]</span>
-                        </div>
+                        <p class="lpe-steps-label">@string.Format(Localizer["LearningPathEditor.StepsCount"].Value, _steps.Count)</p>
 
                         @if (_steps.Count == 0)
                         {
@@ -138,19 +134,13 @@
                             {
                                 var captured = step;
                                 var idx = _steps.IndexOf(captured);
-                                <div class="lpe-step">
-                                    <div class="lpe-step-order">
-                                        <FlowButton Icon="chevron-up" AriaLabel="@Localizer["LearningPathEditor.StepMoveUp"]" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
-                                                    Disabled="@(_isMutating || idx == 0)"
-                                                    Click="@(() => MoveStep(captured, -1))" />
-                                        <FlowButton Icon="chevron-down" AriaLabel="@Localizer["LearningPathEditor.StepMoveDown"]" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
-                                                    Disabled="@(_isMutating || idx == _steps.Count - 1)"
-                                                    Click="@(() => MoveStep(captured, 1))" />
-                                    </div>
-                                    <input class="flow-input lpe-step-title"
+                                @* Board LearningPlanDetail (PR #12568): a step is edited in place — «Крок N» over its name, how it closes, «Обов’язковий», and «Вище · Нижче · Прибрати крок» as text keys. *@
+                                <div class="lpe-step" data-testid="plan-step">
+                                    <label class="lpe-step-number" for="@($"lpe-step-title-{idx}")">@string.Format(Localizer["LearningPathEditor.StepNumber"].Value, idx + 1)</label>
+                                    <input class="lpe-step-title"
+                                           id="@($"lpe-step-title-{idx}")"
                                            name="@($"lpe-step-title-{idx}")"
                                            placeholder="@Localizer["LearningPathEditor.StepTitlePlaceholder"]"
-                                           aria-label="@Localizer["LearningPathEditor.StepTitlePlaceholder"]"
                                            disabled="@_isMutating"
                                            value="@captured.Title"
                                            @onchange="@(e => captured.Title = e.Value?.ToString() ?? string.Empty)" />
@@ -189,28 +179,37 @@
                                                           Value="captured.SeriesId"
                                                           ValueChanged="@((Guid? v) => SetSeries(captured, v))" />
                                         }
-                                        @if (captured.Closing != StepClosing.Manual)
-                                        {
-                                            <p class="flow-muted lpe-step-closing-hint" data-testid="plan-step-closing-hint">
-                                                @Localizer[captured.Closing == StepClosing.Series ? "LearningPathEditor.StepClosesBySeries" : "LearningPathEditor.StepClosesByDiscipline"]
-                                            </p>
-                                        }
+                                        <p class="flow-muted lpe-step-closing-hint" data-testid="plan-step-closing-hint">
+                                            @Localizer[captured.Closing switch
+                                            {
+                                                StepClosing.Series => "LearningPathEditor.StepClosesBySeries",
+                                                StepClosing.Discipline => "LearningPathEditor.StepClosesByDiscipline",
+                                                _ => "LearningPathEditor.StepClosesByHand",
+                                            }]
+                                        </p>
                                     </div>
-                                    <FlowCheckbox Value="@captured.IsRequired"
-                                                  ValueChanged="@(v => captured.IsRequired = v)"
-                                                  Disabled="@_isMutating"
-                                                  Label="@Localizer["LearningPathEditor.StepRequired"]" />
-                                    <FlowButton Icon="remove" AriaLabel="@Localizer["LearningPathEditor.StepRemove"]" Style="FlowButtonStyle.Destructive" Size="FlowButtonSize.Small"
-                                                Disabled="@_isMutating"
-                                                Click="@(() => _steps.Remove(captured))" />
+                                    <div class="lpe-step-required">
+                                        <span id="@($"lpe-step-required-{idx}")">@Localizer["LearningPathEditor.StepRequired"]</span>
+                                        <FlowSwitch Checked="@captured.IsRequired" Disabled="@_isMutating"
+                                                    aria-labelledby="@($"lpe-step-required-{idx}")"
+                                                    OnToggle="@(() => captured.IsRequired = !captured.IsRequired)" />
+                                    </div>
+                                    <div class="lpe-step-keys">
+                                        <button type="button" class="lpe-step-key" data-testid="plan-step-up" aria-label="@Localizer["LearningPathEditor.StepMoveUp"]"
+                                                disabled="@(_isMutating || idx == 0)" @onclick="@(() => MoveStep(captured, -1))">↑ @Localizer["LearningPathEditor.StepUp"]</button>
+                                        <button type="button" class="lpe-step-key" data-testid="plan-step-down" aria-label="@Localizer["LearningPathEditor.StepMoveDown"]"
+                                                disabled="@(_isMutating || idx == _steps.Count - 1)" @onclick="@(() => MoveStep(captured, 1))">↓ @Localizer["LearningPathEditor.StepDown"]</button>
+                                        <button type="button" class="lpe-step-key lpe-step-key--danger" data-testid="plan-step-remove"
+                                                disabled="@_isMutating" @onclick="@(() => _steps.Remove(captured))">@Localizer["LearningPathEditor.StepRemove"]</button>
+                                    </div>
                                 </div>
                             }
                         }
 
-                        <FlowButton Text="@Localizer["LearningPathEditor.AddStep"].Value" Icon="add"
-                                    Style="FlowButtonStyle.Secondary" Size="FlowButtonSize.Small"
-                                    Disabled="@_isMutating"
-                                    Click="AddStepLocal" />
+                        <button type="button" class="lpe-add-step" data-testid="plan-add-step" disabled="@_isMutating" @onclick="AddStepLocal">
+                            <span>+ @Localizer["LearningPathEditor.AddStep"]</span>
+                            <span aria-hidden="true">›</span>
+                        </button>
 
                         @if (_pathId is not null && _status == "Draft" && _steps.Count == 0)
                         {
@@ -304,13 +303,18 @@
         get
         {
             var discipline = _planDisciplineOptions.FirstOrDefault(o => o.Value == _loadedDiscipline)?.Label ?? string.Empty;
-            return _personal && !string.IsNullOrWhiteSpace(_forName)
+            var who = _personal && !string.IsNullOrWhiteSpace(_forName)
                 ? string.Format(PublicLocalizer["LearningPlans.PersonalFor"].Value, discipline, _forName).Trim(' ', '·')
                 : discipline;
+            var state = StatusLabel.ToLower(System.Globalization.CultureInfo.CurrentCulture);
+            return who.Length > 0 ? $"{who} · {state}" : state;
         }
     }
 
-    private string BadgeClass => $"flow-status-badge flow-status-badge-{_status.ToLowerInvariant()}";
+    // The discipline's element colours the dot before the line, as on the plan list (board LearningPlanDetail).
+    private string? DisciplineElement => _loadedDiscipline is { Length: > 0 } key && DisciplineTaxonomy.TryGetElement(key, out var el)
+        ? el.ToLowerInvariant()
+        : null;
 
     // Reuses PublicResource's own LearningPath.Draft/Published/Archived — the same status pills
     // LearningPathDetail/the feed cell already render, not a second copy of the same three words.
@@ -614,10 +618,9 @@
         }
         else
         {
-            keys.Add(new DockKey(Localizer["LearningPathEditor.Back"].Value, "close",
-                EventCallback.Factory.Create(this, GoBack), DockKeyKind.Default, Enabled: !_isMutating));
+            // Board LearningPlanDetail (PR #12568): at most three keys and no «Назад» — the phone's own back, «‹ Плани навчання» at 1440.
             keys.Add(new DockKey(saveLabel, "save",
-                EventCallback.Factory.Create(this, DockSaveAsync), DockKeyKind.Default, Enabled: !_isMutating));
+                EventCallback.Factory.Create(this, DockSaveAsync), _status == "Published" ? DockKeyKind.Primary : DockKeyKind.Default, Enabled: !_isMutating));
 
             if (_status == "Draft" && _steps.Count > 0)
             {
@@ -644,15 +647,6 @@
     private string PlanPagesBase => OwnerKind == PlanOwnerKind.Studio ? "/admin/learning-paths" : "/practitioner/learning-paths";
 
     private string CatalogueId => OwnerKind == PlanOwnerKind.Studio ? SettingsTree.SpaceLearningPaths : "learning-paths";
-
-    private Task GoBack()
-    {
-        if (Embedded)
-            return OnClosed.InvokeAsync(null);
-
-        Navigation.NavigateTo($"/settings?active={CatalogueId}");
-        return Task.CompletedTask;
-    }
 
     // #6198 — Слаг has no field of its own; it is derived from Назва on every keystroke, create mode
     // only (edit mode's Title is Disabled, so this never fires there). Uniqueness is still the

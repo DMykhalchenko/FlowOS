@@ -326,7 +326,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         cut.Find("button:contains('Add step')").Click();
         cut.Find("input[name=lpe-step-title-0]").Change("First class");
         Assert.Equal("true", cut.Find(".lpe-step-closing .seg-item:contains('By hand')").GetAttribute("aria-checked"));
-        Assert.Empty(cut.FindAll("[data-testid=plan-step-closing-hint]"));
+        Assert.Contains("You close this step yourself", cut.Find("[data-testid=plan-step-closing-hint]").TextContent);
 
         cut.Find(".lpe-step-closing .seg-item:contains('By discipline')").Click();
         cut.Find(".lpe-step-closing button:contains('Vinyasa')").Click();
@@ -415,6 +415,30 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input[name=lp-slug]"));
     }
 
+    // Board LearningPlanDetail (PR #12568): no «Назад» in the dock, «Кроки · N» over «Крок N», the order as text keys, and the plan's address in place of the slug.
+    [Fact]
+    public void ThePlanPage_FollowsTheBoard_NoBackKey_NumberedSteps_TextOrderKeys()
+    {
+        var pathId = Guid.NewGuid();
+        _learningPathClient.SeedForEdit(pathId, [new PathStepDto(Guid.NewGuid(), 1, "First", null, true), new PathStepDto(Guid.NewGuid(), 2, "Second", null, false)]);
+
+        var cut = RenderEditPage(pathId);
+
+        var keys = Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys!;
+        Assert.DoesNotContain(keys, k => k.Label == "Back");
+        Assert.Contains(keys, k => k.Label == "Save");
+        Assert.InRange(keys.Count, 1, 3);
+        Assert.Equal("Steps · 2", cut.Find(".lpe-steps-label").TextContent.Trim());
+        Assert.Equal(["Step 1", "Step 2"], cut.FindAll(".lpe-step-number").Select(l => l.TextContent.Trim()));
+        Assert.True(cut.FindAll("[data-testid=plan-step-up]")[0].HasAttribute("disabled"));
+        Assert.True(cut.FindAll("[data-testid=plan-step-down]")[^1].HasAttribute("disabled"));
+        Assert.Contains("Plan address", cut.Markup);
+
+        cut.FindAll("[data-testid=plan-step-down]")[0].Click();
+
+        Assert.Equal("Second", cut.Find("input[name=lpe-step-title-0]").GetAttribute("value"));
+    }
+
     [Fact]
     public void Should_Remove_Step_Via_Save_In_Edit_Mode()
     {
@@ -426,7 +450,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         var cut = RenderEditPage(pathId);
 
         // The second step row's remove (✕) button — rows render in order, so its selector is the last one.
-        cut.FindAll(".lpe-step button.flow-button-destructive")[^1].Click();
+        cut.FindAll("[data-testid=plan-step-remove]")[^1].Click();
         cut.Find("form").Submit();
 
         Assert.Contains(removedStep.Id, _learningPathClient.RemovedStepIds);

@@ -836,7 +836,7 @@
     <value>Перемістити крок вниз</value>
   </data>
   <data name="LearningPathEditor.StepRemove" xml:space="preserve">
-    <value>Видалити крок</value>
+    <value>Прибрати крок</value>
   </data>
   <data name="ContentBlockEditor.HeadingLevel" xml:space="preserve">
     <value>Рівень заголовка</value>
@@ -7908,7 +7908,7 @@
     <value>Назва</value>
   </data>
   <data name="LearningPathEditor.FieldSlug" xml:space="preserve">
-    <value>Слаг</value>
+    <value>Адреса плану</value>
   </data>
   <data name="LearningPathEditor.Steps" xml:space="preserve">
     <value>Кроки</value>
@@ -7923,7 +7923,7 @@
     <value>Заняття</value>
   </data>
   <data name="LearningPathEditor.StepRequired" xml:space="preserve">
-    <value>Обов'язковий</value>
+    <value>Обов’язковий</value>
   </data>
   <data name="LearningPathEditor.AddStep" xml:space="preserve">
     <value>Додати крок</value>
@@ -12184,5 +12184,20 @@
   </data>
   <data name="LearningPathEditor.StudentRequired" xml:space="preserve">
     <value>Оберіть учня, для якого цей план.</value>
+  </data>
+  <data name="LearningPathEditor.StepsCount" xml:space="preserve">
+    <value>Кроки · {0}</value>
+  </data>
+  <data name="LearningPathEditor.StepNumber" xml:space="preserve">
+    <value>Крок {0}</value>
+  </data>
+  <data name="LearningPathEditor.StepUp" xml:space="preserve">
+    <value>Вище</value>
+  </data>
+  <data name="LearningPathEditor.StepDown" xml:space="preserve">
+    <value>Нижче</value>
+  </data>
+  <data name="LearningPathEditor.StepClosesByHand" xml:space="preserve">
+    <value>Цей крок закриваєте ви.</value>
   </data>
 </root>

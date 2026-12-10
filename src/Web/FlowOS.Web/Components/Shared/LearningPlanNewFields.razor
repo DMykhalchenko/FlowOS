@@ -14,7 +14,7 @@
 @if (FormLocked)
 {
     @* Board LearningPlanDetail: once a student is in, the form is a fact, not a choice — «не змінити — уже є учні». *@
-    <span class="lpn-fact-label">@Localizer["LearningPlans.HowCounted"]</span>
+    <span class="lpn-fact-label">@Localizer["LearningPlans.Progress"]</span>
     <p class="lpn-fact" data-testid="plan-form-fact">@Localizer[$"LearningPlans.Form.{Draft.Form}"]</p>
     <p class="lpn-hint" data-testid="plan-form-hint">@Localizer[Personal ? "LearningPlans.PersonalPlan" : "LearningPlans.FormLocked"]</p>
 }

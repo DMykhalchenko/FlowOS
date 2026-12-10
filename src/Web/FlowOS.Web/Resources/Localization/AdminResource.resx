@@ -836,7 +836,7 @@
     <value>Move step down</value>
   </data>
   <data name="LearningPathEditor.StepRemove" xml:space="preserve">
-    <value>Delete step</value>
+    <value>Remove step</value>
   </data>
   <data name="ContentBlockEditor.HeadingLevel" xml:space="preserve">
     <value>Heading level</value>
@@ -7908,7 +7908,7 @@
     <value>Title</value>
   </data>
   <data name="LearningPathEditor.FieldSlug" xml:space="preserve">
-    <value>Slug</value>
+    <value>Plan address</value>
   </data>
   <data name="LearningPathEditor.Steps" xml:space="preserve">
     <value>Steps</value>
@@ -12184,5 +12184,20 @@
   </data>
   <data name="LearningPathEditor.StudentRequired" xml:space="preserve">
     <value>Choose the student this plan is for.</value>
+  </data>
+  <data name="LearningPathEditor.StepsCount" xml:space="preserve">
+    <value>Steps · {0}</value>
+  </data>
+  <data name="LearningPathEditor.StepNumber" xml:space="preserve">
+    <value>Step {0}</value>
+  </data>
+  <data name="LearningPathEditor.StepUp" xml:space="preserve">
+    <value>Up</value>
+  </data>
+  <data name="LearningPathEditor.StepDown" xml:space="preserve">
+    <value>Down</value>
+  </data>
+  <data name="LearningPathEditor.StepClosesByHand" xml:space="preserve">
+    <value>You close this step yourself.</value>
   </data>
 </root>
