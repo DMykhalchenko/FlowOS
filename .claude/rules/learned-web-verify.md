@@ -15,7 +15,7 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 
 ### A scratch request that «stopped being listed» was the evening tariff, not a regression
 - **Symptom:** the host's «Шукають зал» block vanished after a rebuild though the probe fixture was unchanged (#12320 layer 4).
-- **Cause / check:** the request (19:00, ceiling 400 ₴) is read against `RentalTerms.PriceOf`, and the demo hall's evening price is 600 ₴ from 18:00 — correct since the layer-3 pricing fix. Before debugging the page, set `max_hour_price_kopecks = null`: if the block returns, the fit rule is the answer. Also a fixed dock key matches `button` text (`/Надіслати/` with width > 0), not `.fpa-key`.
+- **Cause / check:** the request (19:00, ceiling 400 ₴) is read against `RentalTerms.PriceOf`, and the demo hall's evening price is 600 ₴ from 18:00. Before debugging the page, set `max_hour_price_kopecks = null`: if the block returns, the fit rule is the answer.
 - 2026-12-07 · Tesseract
 
 ### A scratch row seeded `from <table> limit 1` takes ANOTHER tenant's id, and the probe reads the old state
@@ -27,21 +27,21 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 - **Cause / check:** the sheet is fixed, so the stitched capture draws it once per viewport; for a sheet shoot the viewport after `scrollIntoView` of the action (`Page.captureScreenshot`, no `captureBeyondViewport`). `podman exec flowos_db_1 psql … <<'E'` reads no stdin without `-i` and prints nothing: read the row back after every scratch write.
 - 2026-12-02 · Tesseract
 
-### A live read of a staging URL behind Access: `secret-guard` refuses `sed`/`cat` of `~/.flowos/cf-access`, and a Node script is the sanctioned way
-- **Symptom:** `ID=$(sed -n 1p ~/.flowos/cf-access)` → «would read or send … a credential or key file».
-- **Cause / check:** the guard reads the command text. `verify/scripts/_cdp.js` exports `cfAccessCredentials()`; a script in the scratchpad that `require`s it and sends the two headers in Node never prints the token (used for the staging `.ics` of #11913: `fetch(base + path, { headers, redirect: 'manual' })`, print only the lines asked for). Never the override.
-- 2026-12-01 · Tesseract
+### A credential reaches the probe only inside the command that uses it: never `cat`/`sed`/`grep` it, never mask it by shape
+- **Symptom:** `ID=$(sed -n 1p ~/.flowos/cf-access)` and a `grep` of `stand-session.ps1` output → «would read or send … a credential or key file»; a `sed` mask keyed on `:` printed a two-line token in full (11-23, rotated; path guarded since flowos-ops#3143).
+- **Cause / check:** the guard reads the command text. Access headers: a scratchpad Node script that `require`s `verify/scripts/_cdp.js` → `cfAccessCredentials()` and prints only the lines asked for. A stand cookie: `O=$(pwsh scripts/tooling/stand-session.ps1 …); C="--cookie=${O##*--cookie=}"`, pass `"$C"` (twice refused 12-10 before this). A file's shape: `wc -l` / `wc -c`. Against a LOCAL stand the script reads `~/.flowos/stand-secret` first and gets 404: run it with `HOME=<mktemp -d>` holding only a symlink `.flowos/stand-secret-local`. Never the override.
+- 2026-11-23 … 12-10 · Tesseract
 
 ### A staging guest walk: «signed out» in a new process proves nothing, and a fixed button needs `el.click()`
-- **Cause / check:** every `H.open` clears cookies, so read the session in the SAME process that booked; `clickSelector` drops `offsetParent === null` (a fixed confirm/dock button) — print the rect, use `el.click()` and say so. A `+999…` number plus `stand-session.ps1 -Phone` gives the code; a NEW number per walk (a repeat booking returned the empty form, #11911); ~10 sign-ins an hour gave `/error/429`. Delete throwaways via «Приватність → Видалити обліковий запис», never SQL.
+- **Cause / check:** every `H.open` clears cookies, so read the session in the SAME process that booked; `clickSelector` drops `offsetParent === null` (a fixed button): print the rect, use `el.click()` and say so. `stand-session.ps1 -Phone` with a NEW `+999…` number per walk (#11911); ~10 sign-ins an hour → `/error/429`. Delete throwaways via «Приватність → Видалити обліковий запис», never SQL.
 - 2026-12-01 · Tesseract
 
 ### A scripted card sale and phone sign-up on a local stand stop silently in three places
-- **Cause / check:** the card is refused unless the studio has Pro and its LiqPay key does not start `flowos_placeholder_`; a made-up pair works if the provider form is blocked and `/payments/callback` is POSTed, signed base64(sha1(key+data+key)). The phone field prefixes +380 on key typing: set `.value` whole. Smooth scroll never ends in headless Chrome: scroll `instant`.
+- **Cause / check:** the card is refused unless the studio has Pro and its LiqPay key does not start `flowos_placeholder_`; a made-up pair works with a POSTed, signed `/payments/callback`. The phone field prefixes +380 on key typing: set `.value` whole. Smooth scroll never ends in headless Chrome: scroll `instant`.
 - 2026-11-29 · Brushka
 
-### A probe's sign-in fails «email/password not found inside the auth sheet» — the door is phone-first, and the tab keeps the last run's viewport
-- **Cause / check:** the email form is behind «Продовжити з email» (1440) or «Інші способи» (phone); `H.open` signs in BEFORE it sets the viewport, so the door is drawn for whatever the tab still emulates (four failures in a row on 11-28, a 390 run included). `node .claude/skills/verify/scripts/chrome-up.js --force` resets the container; for 1440 open at 390, then `s.viewport(1440, 900, { mobile: false })`. At 390 a real click can miss while `el.click()` works — say so in the PR. Proof: the path after sign-in is not `/account/sign-in`.
+### A probe's sign-in fails «email/password not found inside the auth sheet»: the tab keeps the last run's viewport
+- **Cause / check:** `H.open` signs in BEFORE it sets the viewport, so the door (its shape: verify `SKILL.md`, gate 6) is drawn for whatever the tab still emulates. `chrome-up.js --force` resets the container; for 1440 open at 390, then `s.viewport(1440, 900, { mobile: false })`. Proof: the path after sign-in is not `/account/sign-in`.
 - 2026-11-26 … 11-28 · Tesseract
 
 ### `board-gate` refusals: a whole Bash call, a worktree, a PR body that is not a file
@@ -50,31 +50,17 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 - 2026-11-05 … 11-28 · Brushka, Tesseract
 
 ### A read in a Web client BEFORE a handler that locks and re-reads, in the SAME DI scope, hands the handler stale values
-- **Symptom / cause:** `HostPaymentClient.RemindAsync` read the order to learn its payee, then the handler took its advisory lock and read again: EF returns the tracked instance unrefreshed, so the 24 h limit could be passed twice (#11704, found by `/code-review`; green tests, since they call the handler alone).
-- **Check:** pre-read in its own `CreateAsyncScope`; the test gives each scope its own store and asserts `lock` before `read` (`TheRemindersUnitOfWork_ReadsTheOrderOnlyAfterItsLock`).
+- **Cause / check:** EF returns the tracked instance unrefreshed, so the handler's re-read after its lock sees the client's copy (#11704, the 24 h limit passable twice). Pre-read in its own `CreateAsyncScope`; test lock before read with a store per scope.
 - 2026-11-29 · Brushka
 
-### `stand-session.ps1` against a LOCAL stand answers 404: it reads the staging secret first
-- **Cause / check:** it takes `~/.flowos/stand-secret` before `stand-secret-local`, so the server (started with `staging-flags.js --stand`) refuses the token. Run it with `HOME=<mktemp -d>` holding only a symlink `.flowos/stand-secret-local`; never `cat` either file (secret-guard).
-- 2026-12-01 · Tesseract
-
-### A layer that must not close its issue: `issue start` links the branch, and the link closes the issue on merge anyway
-- **Symptom:** `flowos issue finish 11164` opened PR #11211 with `Related:` only, then `pr validate` said `LINKED_BUT_NOT_CLOSING`; auto-merge was already armed.
-- **Cause / check:** for a non-last layer use `flowos pr open --issue N --relates --stack k/n --body-file …` (it unlinks first), not `issue finish`; if already open, `gh pr merge <N> --disable-auto`, close and reopen that way; `gh pr view <N> --json closingIssuesReferences` must be empty. Prose «does not close #N» reads as a closing verb (write «leaves the issue open»). An approved PR merges within minutes: read `flowos pr checks <N>` for a `MERGED` line before every push, carry the rest from a fresh `main`, and never rewrite a merged PR's body. A side-fix PR on a branch named `…-<issue>` closes that issue on merge too (#6274, 2026-12-01): name it without the number, or reopen at once.
-- 2026-11-23 · Brushka
-
 ### A scratch payment inserted by SQL is invisible in «Оплати» unless it has an order whose payee is the studio
-- **Cause / check:** `PaymentRepository.GetByTenantInWindowAsync` INNER JOINs `payments.orders` with `payee_kind = Studio AND payee_id = tenant_id`; a random `order_id` has no order, a cloned order keeps ITS payee (set `payee_id = tenant_id`). Read the repository query before inserting rows for a cell, pick amounts unique on screen, delete the scratch rows and orders after (local DB only).
+- **Cause / check:** `PaymentRepository.GetByTenantInWindowAsync` INNER JOINs `payments.orders` with `payee_kind = Studio AND payee_id = tenant_id`; a random `order_id` has no order, a cloned order keeps ITS payee (set `payee_id = tenant_id`). Pick amounts unique on screen; delete rows and orders after (local DB only).
 - 2026-11-24 · Tesseract
 
 ### A «the step is gone» check passes when the step never opened — assert the open step in the same run
 - **Symptom:** a staging probe printed `PASS … the step is gone` twice with 0 radio rows before and after: the pay key had not been found (#11046).
 - **Cause / check:** an absence passes for every reason it can be absent: open the step with the real click, assert its rows are drawn (`radios >= 3`), then the absence, then what must be back. Chain a guarded push with `&&` to the end — a `;` pushes whatever is checked out.
 - 2026-11-23 · Brushka
-
-### A credential file's shape is not fixed, so a mask keyed on `:` or `=` prints it
-- **Cause / check:** `sed -E 's/([:=]).*/\1 <masked>/' ~/.flowos/cf-access` printed the token in full (two raw lines, no separator; it needs rotating): the path was not in the guard's list (fixed in flowos-ops#3143). Never display such a file to see its shape: `wc -l` / `wc -c`, or read it into a variable inside the command that uses it.
-- 2026-11-23 · Tesseract
 
 ### A capture that misses every selector at step 1 of every variant did not reach the page — read the URL first
 - **Cause / check:** `HelpArticleCaptureTests` said «selector .bkl-shell is not on /b/<token>» for all 16 variants because the base URL carried a trailing `/` (`https://host//b/…`) or `staging=<url>` from `~/.flowos/stand-urls`. Strip both; `curl` the exact address the browser got (Access headers read inside the command) before theorising.
@@ -105,5 +91,5 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 - 2026-11-28 · Brushka
 
 ### `board-authoring.md` §4 renders with Playwright, which does not launch on this host — headless Chrome renders a board
-- **Cause / check:** `google-chrome --headless=new --window-size=500,844 --force-device-scale-factor=2 --virtual-time-budget=4000 --screenshot=<png> file://<board>` (a fresh `--user-data-dir` in the scratchpad), then crop to 780×1688 with PIL (the window cannot be 390 wide, the board is). `cdpshot.js` refuses a board (no viewport meta).
+- **Cause / check:** `google-chrome --headless=new --window-size=500,844 --force-device-scale-factor=2 --virtual-time-budget=4000 --screenshot=<png> file://<board>` (a fresh `--user-data-dir`), then crop to 780×1688 with PIL. `cdpshot.js` refuses a board (no viewport meta).
 - 2026-11-28 · Brushka

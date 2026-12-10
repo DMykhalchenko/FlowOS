@@ -19,6 +19,9 @@ public static class TeacherStudentSegments
     // #9279 (owner 02.11): «Прибрати зі списку» hides the person from the teacher's own list — the history stays, the row goes.
     public static bool IsListed(PersonRowDto row) => !row.IsHidden && IsKnown(row);
 
+    // DEC-435 (owner 10.12, #12528): the teacher may put a person who came to their class on their own plan without an open channel — unless the teacher hid or blocked them.
+    public static bool MayEnrolWithoutChannel(PersonRowDto row) => row.Relations.HasFlag(PersonRelation.Client) && !row.IsHidden && !row.IsBlocked;
+
     // Pressing a numeral narrows to its segment; «all» is the whole list.
     public static IReadOnlyList<PersonRowDto> Narrow(IReadOnlyList<PersonRowDto> rows, string view, DateTimeOffset now) =>
         view switch

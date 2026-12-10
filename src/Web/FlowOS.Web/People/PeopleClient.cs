@@ -16,6 +16,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Modules.LearningPaths.Application.Commands;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
@@ -71,7 +72,7 @@ public interface IPeopleClient
     // The teacher's published plans, each marked when the student is already on it.
     Task<IReadOnlyList<PlanChoice>> GetTeacherPlanChoicesAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken);
 
-    // Enrols the student into one of the teacher's own plans; the open-edge gate and the plan rules are the enrolment client's (DEC-146 rule 4).
+    // Enrols the student into one of the teacher's own plans: a student on the teacher's «Мої учні» directly (DEC-435), anyone else through the open-edge gate of the enrolment client (DEC-146 item 4).
     Task EnrolTeacherStudentIntoPlanAsync(PlatformActorId teacherId, PlatformActorId studentId, Guid learningPathId, CancellationToken cancellationToken);
 
     Task<string?> GetTeacherStudentPhoneAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken);
@@ -296,7 +297,21 @@ public sealed class PeopleClient : IPeopleClient
     public async Task EnrolTeacherStudentIntoPlanAsync(PlatformActorId teacherId, PlatformActorId studentId, Guid learningPathId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<FlowOS.Web.LearningPaths.IEnrollmentClient>()
+        var sp = scope.ServiceProvider;
+
+        // DEC-435 (owner 10.12, #12528): a person on the teacher's own «Мої учні» may be enrolled without an open channel;
+        // a personal plan is made from that list, and its student cannot start it from a public page. Anyone else still needs the open TeacherStudentEdge (DEC-146 item 4).
+        var listed = (await LoadComposedAsync(sp, teacherId, cancellationToken).ConfigureAwait(false))
+            .Any(p => p.ActorId == studentId && TeacherStudentSegments.MayEnrolWithoutChannel(p));
+        if (listed)
+        {
+            await sp.GetRequiredService<EnrolStudentHandler>().HandleAsync(
+                new EnrolStudentCommand(PlanOwner.Practitioner(teacherId), new LearningPathId(learningPathId), EnrollmentSubject.OfActor(studentId)),
+                cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        await sp.GetRequiredService<FlowOS.Web.LearningPaths.IEnrollmentClient>()
             .EnrolIntoTeacherPlanAsync(teacherId, learningPathId, studentId, cancellationToken).ConfigureAwait(false);
     }
 

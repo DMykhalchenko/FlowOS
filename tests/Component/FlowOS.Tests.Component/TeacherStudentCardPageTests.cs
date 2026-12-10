@@ -195,6 +195,25 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=enrol-plan-option]")));
     }
 
+    // #12528 staging walk: a refusal the domain names shows its own sentence, not «an unexpected error», and the sheet stays open.
+    [Fact]
+    public void ARefusedEnrolment_ShowsTheDomainsOwnSentence()
+    {
+        var student = Row(channelOpen: false);
+        var plan = new PlanChoice(Guid.NewGuid(), "Ранкова практика", 5, AlreadyOn: false);
+        var cut = RenderCard([student], student.ActorId.Value, choices: [plan]);
+        _people.EnrolRefusal = FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Enrollment.NoOpenTeacherEdge;
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=my-student-card-enrol]"));
+        cut.Find("[data-testid=my-student-card-enrol]").Click();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=enrol-plan-option]"));
+        cut.Find("[data-testid=enrol-plan-option]").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("You can only enrol your own students.", cut.Find("[data-testid=enrol-plan-error]").TextContent));
+        Assert.Null(_people.EnrolledInto);
+        Assert.NotEmpty(cut.FindAll("[data-testid=enrol-plan-option]"));
+    }
+
     [Fact]
     public void WithoutPublishedPlansThePickerOffersToCreateOne()
     {
@@ -525,8 +544,12 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
 
         public Task<IReadOnlyList<PlanChoice>> GetTeacherPlanChoicesAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken) => Task.FromResult(choices);
 
+        public string? EnrolRefusal { get; set; }
+
         public Task EnrolTeacherStudentIntoPlanAsync(PlatformActorId teacherId, PlatformActorId studentId, Guid learningPathId, CancellationToken cancellationToken)
         {
+            if (EnrolRefusal is not null)
+                throw new InvalidOperationException(EnrolRefusal);
             EnrolledInto = learningPathId;
             return Task.CompletedTask;
         }

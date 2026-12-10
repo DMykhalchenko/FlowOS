@@ -133,7 +133,8 @@ What went wrong more than once while moving a change from a working tree to `mai
 ### A PR body that says it does NOT close #N closes it — and the daemon closes it AGAIN after a reopen
 - **Symptom:** a PR opened with `Related: #2902` merged and the issue closed «through» it (flowos-ops#2902, #2936); after a manual reopen the daemon closed it a second time within three seconds and commented «GitHub did not close this on merge … so the daemon closed it».
 - **Cause / check:** GitHub's linker and the daemon's merge safety-net read the verb directly before the number — «does NOT close #N» is a closing keyword whatever the negation (flowos-ops#2029); `pr open` printed `RELATED_BUT_CLOSING` and the line was not read. Check: `gh pr view <PR> --json closingIssuesReferences` must be empty for a PR that leaves its issue open. The fix is the body, not the reopen: `flowos pr body <PR> --file …` with the sentence reworded («the issue stays open»), then reopen; a reopen first is closed again.
-- 2026-11-21 · Tesseract
+- **A non-last layer:** `issue start` links the branch and the link closes the issue on merge whatever the body says (`pr validate` → `LINKED_BUT_NOT_CLOSING`, #11211). Open it with `flowos pr open --issue N --relates --stack k/n --body-file …` (it unlinks first), not `issue finish`; already open → `gh pr merge <N> --disable-auto`, close and reopen that way. A side-fix PR on a branch named `…-<issue>` closes that issue too (#6274): name it without the number.
+- 2026-11-21 · Tesseract; 2026-11-23, 12-01 · Brushka
 
 ### gitleaks blocks a doc line that spells a password assignment
 - **Symptom:** the pre-commit secret scan refused prose in `hooks.md` that listed secret shapes (`flowos-connection-string-password`).
