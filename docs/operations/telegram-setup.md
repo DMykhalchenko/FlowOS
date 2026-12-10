@@ -164,6 +164,14 @@ curl "https://api.telegram.org/bot<PlatformBot:BotToken>/setWebhook" \
   -d "secret_token=<PlatformBot:WebhookSecret>"
 ```
 
+**One platform bot per stand, never shared** (flowos-ops#3328). Telegram keeps one webhook per
+bot, so two stands on one token take it from each other: prod's Telegram sign-in went to staging
+on 2026-12-09. Each stand has its own bot, with its own `Telegram__PlatformBot__BotToken`,
+`BotUsername`, `WebhookToken` and `WebhookSecret` in its own store: prod `@flowos_verification_bot`,
+staging `@flowos_staging_bot`. A staging value reaches the host `.env` through
+`flowos secrets set … --stand staging --confirm`. A commit straight to `secrets/staging.sops.env`
+does not reach the host (flowos-ops#3338). Recreate the stand after either.
+
 This was lost silently once already (#5399): after a prod promotion made Telegram the
 only sign-in door besides social login, the webhook was found unregistered days later,
 with no error anywhere — the endpoint answers `200 OK` to every request including an
