@@ -1,0 +1,8 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board LearningPlanNew: the line under a choice that says what it means (the form is fixed once a student is in; who sees the plan). */
+.lpn-hint {
+    margin: 6px 0 14px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}

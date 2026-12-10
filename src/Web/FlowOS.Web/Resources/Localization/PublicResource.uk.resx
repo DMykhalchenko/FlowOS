@@ -10522,4 +10522,55 @@
   <data name="LearningPlans.ListLabel" xml:space="preserve">
     <value>Плани навчання</value>
   </data>
+  <data name="LearningPlans.Discipline" xml:space="preserve">
+    <value>Дисципліна</value>
+  </data>
+  <data name="LearningPlans.SecondDiscipline" xml:space="preserve">
+    <value>Друга дисципліна</value>
+  </data>
+  <data name="LearningPlans.NoSecondDiscipline" xml:space="preserve">
+    <value>немає</value>
+  </data>
+  <data name="LearningPlans.HowCounted" xml:space="preserve">
+    <value>Як рахується прогрес</value>
+  </data>
+  <data name="LearningPlans.ForWhom" xml:space="preserve">
+    <value>Для кого</value>
+  </data>
+  <data name="LearningPlans.AudienceAll" xml:space="preserve">
+    <value>Усім</value>
+  </data>
+  <data name="LearningPlans.AudienceOne" xml:space="preserve">
+    <value>Одному учню</value>
+  </data>
+  <data name="LearningPlans.Student" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="LearningPlans.Create" xml:space="preserve">
+    <value>Створити</value>
+  </data>
+  <data name="LearningPlans.DefaultLevel1" xml:space="preserve">
+    <value>Початковий</value>
+  </data>
+  <data name="LearningPlans.DefaultLevel2" xml:space="preserve">
+    <value>Середній</value>
+  </data>
+  <data name="LearningPlans.DefaultLevel3" xml:space="preserve">
+    <value>Просунутий</value>
+  </data>
+  <data name="LearningPlans.FormHint.Steps" xml:space="preserve">
+    <value>Кроки — по черзі, кожен закривається сам або вами. Після першого учня форму не змінити.</value>
+  </data>
+  <data name="LearningPlans.FormHint.Levels" xml:space="preserve">
+    <value>Рівні — від початкового до просунутого, учня піднімаєте ви. Після першого учня форму не змінити.</value>
+  </data>
+  <data name="LearningPlans.FormHint.Hours" xml:space="preserve">
+    <value>Години — рахуються із відвіданих занять дисципліни плану. Після першого учня форму не змінити.</value>
+  </data>
+  <data name="LearningPlans.AudienceHint.All" xml:space="preserve">
+    <value>опублікуєте — учні почнуть самі на вашій сторінці</value>
+  </data>
+  <data name="LearningPlans.AudienceHint.One" xml:space="preserve">
+    <value>особистий план, видно лише цьому учневі</value>
+  </data>
 </root>

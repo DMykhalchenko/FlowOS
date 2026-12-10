@@ -22,6 +22,7 @@
 @using System.ComponentModel.DataAnnotations
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Modules.LearningPaths.Application.Queries
 @using FlowOS.Modules.LearningPaths.Domain.ValueObjects
@@ -30,9 +31,13 @@
 @using FlowOS.Web.Settings
 @using FlowOS.Web.LearningPaths
 @using FlowOS.Web.Localization
+@using FlowOS.Web.People
+@using FlowOS.Web.Practitioner
 @inject ILearningPathClient LearningPaths
 @inject ILearningPathStepContent StepContent
 @inject IDisciplineTaxonomyReader DisciplineTaxonomy
+@inject IPractitionerClient Practitioners
+@inject IPeopleClient People
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
@@ -97,93 +102,81 @@
                                        @bind-Value="_model.Slug" />
                     }
 
-                    <div class="lpe-steps-head">
-                        <span class="lpe-steps-label">@Localizer["LearningPathEditor.Steps"]</span>
-                    </div>
-
-                    @if (_steps.Count == 0)
+                    @if (_pathId is null)
                     {
-                        <p class="flow-muted lpe-empty-steps">@Localizer["LearningPathEditor.NoSteps"]</p>
-
-                        @* Starter-preset picker — create mode only (a preset fires CreateLearningPathCommand,
-                           which has no meaning once _pathId already exists): component-canon.md §4a's
-                           Learning-path row, docs/ui/pages/admin/learning-paths/spec.md, #6128. *@
-                        @if (_pathId is null)
-                        {
-                            <div class="lpe-presets">
-                                @foreach (var preset in LearningPathPresets.All)
-                                {
-                                    var captured = preset;
-                                    <button type="button" class="lpe-preset"
-                                            disabled="@_isMutating"
-                                            @onclick="@(() => SelectPresetAsync(captured))">
-                                        @Localizer[captured.TitleKey]
-                                    </button>
-                                }
-                            </div>
-                            <p class="flow-muted lpe-hint">@Localizer["LearningPathEditor.PresetHint"]</p>
-                        }
+                        <LearningPlanNewFields Draft="_draft" DisciplineOptions="_planDisciplineOptions" StudentOptions="_studentOptions" Disabled="@_isMutating" />
                     }
                     else
                     {
-                        @foreach (var step in _steps)
+                        <div class="lpe-steps-head">
+                            <span class="lpe-steps-label">@Localizer["LearningPathEditor.Steps"]</span>
+                        </div>
+
+                        @if (_steps.Count == 0)
                         {
-                            var captured = step;
-                            var idx = _steps.IndexOf(captured);
-                            <div class="lpe-step">
-                                <div class="lpe-step-order">
-                                    <FlowButton Icon="chevron-up" AriaLabel="@Localizer["LearningPathEditor.StepMoveUp"]" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
-                                                Disabled="@(_isMutating || idx == 0)"
-                                                Click="@(() => MoveStep(captured, -1))" />
-                                    <FlowButton Icon="chevron-down" AriaLabel="@Localizer["LearningPathEditor.StepMoveDown"]" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
-                                                Disabled="@(_isMutating || idx == _steps.Count - 1)"
-                                                Click="@(() => MoveStep(captured, 1))" />
-                                </div>
-                                <input class="flow-input lpe-step-title"
-                                       name="@($"lpe-step-title-{idx}")"
-                                       placeholder="@Localizer["LearningPathEditor.StepTitlePlaceholder"]"
-                                       aria-label="@Localizer["LearningPathEditor.StepTitlePlaceholder"]"
-                                       disabled="@_isMutating"
-                                       value="@captured.Title"
-                                       @onchange="@(e => captured.Title = e.Value?.ToString() ?? string.Empty)" />
-                                <div class="lpe-step-lesson">
-                                    <OptionPicker TValue="Guid?"
-                                                  Name="@($"lpe-step-lesson-{idx}")"
-                                                  Label="@Localizer["LearningPathEditor.StepLesson"]"
-                                                  Options="_contentPageOptions"
-                                                  Clearable="true"
-                                                  Disabled="@_isMutating"
-                                                  @bind-Value="captured.ContentPageId" />
-                                </div>
-                                <div class="lpe-step-discipline">
-                                    <OptionPicker TValue="string"
-                                                  Name="@($"lpe-step-discipline-{idx}")"
-                                                  Label="@Localizer["LearningPathEditor.StepDiscipline"]"
-                                                  Placeholder="@Localizer["LearningPathEditor.StepByHand"]"
-                                                  Options="_disciplineOptions"
-                                                  Clearable="true"
-                                                  Disabled="@_isMutating"
-                                                  @bind-Value="captured.DisciplineKey" />
-                                </div>
-                                <FlowCheckbox Value="@captured.IsRequired"
-                                              ValueChanged="@(v => captured.IsRequired = v)"
-                                              Disabled="@_isMutating"
-                                              Label="@Localizer["LearningPathEditor.StepRequired"]" />
-                                <FlowButton Icon="remove" AriaLabel="@Localizer["LearningPathEditor.StepRemove"]" Style="FlowButtonStyle.Destructive" Size="FlowButtonSize.Small"
-                                            Disabled="@_isMutating"
-                                            Click="@(() => _steps.Remove(captured))" />
-                            </div>
+                            <p class="flow-muted lpe-empty-steps">@Localizer["LearningPathEditor.NoSteps"]</p>
                         }
-                    }
+                        else
+                        {
+                            @foreach (var step in _steps)
+                            {
+                                var captured = step;
+                                var idx = _steps.IndexOf(captured);
+                                <div class="lpe-step">
+                                    <div class="lpe-step-order">
+                                        <FlowButton Icon="chevron-up" AriaLabel="@Localizer["LearningPathEditor.StepMoveUp"]" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
+                                                    Disabled="@(_isMutating || idx == 0)"
+                                                    Click="@(() => MoveStep(captured, -1))" />
+                                        <FlowButton Icon="chevron-down" AriaLabel="@Localizer["LearningPathEditor.StepMoveDown"]" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
+                                                    Disabled="@(_isMutating || idx == _steps.Count - 1)"
+                                                    Click="@(() => MoveStep(captured, 1))" />
+                                    </div>
+                                    <input class="flow-input lpe-step-title"
+                                           name="@($"lpe-step-title-{idx}")"
+                                           placeholder="@Localizer["LearningPathEditor.StepTitlePlaceholder"]"
+                                           aria-label="@Localizer["LearningPathEditor.StepTitlePlaceholder"]"
+                                           disabled="@_isMutating"
+                                           value="@captured.Title"
+                                           @onchange="@(e => captured.Title = e.Value?.ToString() ?? string.Empty)" />
+                                    <div class="lpe-step-lesson">
+                                        <OptionPicker TValue="Guid?"
+                                                      Name="@($"lpe-step-lesson-{idx}")"
+                                                      Label="@Localizer["LearningPathEditor.StepLesson"]"
+                                                      Options="_contentPageOptions"
+                                                      Clearable="true"
+                                                      Disabled="@_isMutating"
+                                                      @bind-Value="captured.ContentPageId" />
+                                    </div>
+                                    <div class="lpe-step-discipline">
+                                        <OptionPicker TValue="string"
+                                                      Name="@($"lpe-step-discipline-{idx}")"
+                                                      Label="@Localizer["LearningPathEditor.StepDiscipline"]"
+                                                      Placeholder="@Localizer["LearningPathEditor.StepByHand"]"
+                                                      Options="_disciplineOptions"
+                                                      Clearable="true"
+                                                      Disabled="@_isMutating"
+                                                      @bind-Value="captured.DisciplineKey" />
+                                    </div>
+                                    <FlowCheckbox Value="@captured.IsRequired"
+                                                  ValueChanged="@(v => captured.IsRequired = v)"
+                                                  Disabled="@_isMutating"
+                                                  Label="@Localizer["LearningPathEditor.StepRequired"]" />
+                                    <FlowButton Icon="remove" AriaLabel="@Localizer["LearningPathEditor.StepRemove"]" Style="FlowButtonStyle.Destructive" Size="FlowButtonSize.Small"
+                                                Disabled="@_isMutating"
+                                                Click="@(() => _steps.Remove(captured))" />
+                                </div>
+                            }
+                        }
 
-                    <FlowButton Text="@Localizer["LearningPathEditor.AddStep"].Value" Icon="add"
-                                Style="FlowButtonStyle.Secondary" Size="FlowButtonSize.Small"
-                                Disabled="@_isMutating"
-                                Click="AddStepLocal" />
+                        <FlowButton Text="@Localizer["LearningPathEditor.AddStep"].Value" Icon="add"
+                                    Style="FlowButtonStyle.Secondary" Size="FlowButtonSize.Small"
+                                    Disabled="@_isMutating"
+                                    Click="AddStepLocal" />
 
-                    @if (_pathId is not null && _status == "Draft" && _steps.Count == 0)
-                    {
-                        <p class="flow-muted lpe-hint">@PublicLocalizer["LearningPath.RequiresStepHint"]</p>
+                        @if (_pathId is not null && _status == "Draft" && _steps.Count == 0)
+                        {
+                            <p class="flow-muted lpe-hint">@PublicLocalizer["LearningPath.RequiresStepHint"]</p>
+                        }
                     }
 
                     @if (!string.IsNullOrWhiteSpace(_message))
@@ -221,6 +214,9 @@
     private bool _everLoaded;
 
     private readonly LearningPathEditorModel _model = new();
+    private readonly LearningPlanDraft _draft = new();
+    private IReadOnlyList<PickerOption<string>> _planDisciplineOptions = [];
+    private IReadOnlyList<PickerOption<Guid?>> _studentOptions = [];
     private EditContext _editContext = default!;
     private List<StepEditorItem> _steps = [];
     private IReadOnlyList<PathStepDto> _serverSteps = [];
@@ -268,6 +264,7 @@
 
         if (Id is null)
         {
+            await LoadCreateOptionsAsync();
             _status = "Draft";
             _model.Title = null;
             _model.Slug = null;
@@ -318,22 +315,39 @@
     private void AddStepLocal() =>
         _steps.Add(new StepEditorItem { Title = string.Empty, IsRequired = false });
 
-    // Single-select-fire (component-canon.md §4a): the tap IS the action, no separate confirm. Seeds
-    // _steps from the preset's own (localized) titles/IsRequired flags, then reuses DockSaveAsync's
-    // existing create branch verbatim — same CreateLearningPathCommand + one AddStepCommand per step,
-    // same Назва/Слаг validation an ordinary manual create already requires.
-    private Task SelectPresetAsync(LearningPathPreset preset)
+    // Board LearningPlanNew: the discipline comes from the owner's own list — a teacher's «Що викладаю», else the whole taxonomy — and the student of a personal plan from the owner's people.
+    private async Task LoadCreateOptionsAsync()
     {
-        if (_isMutating || _pathId is not null) return Task.CompletedTask;
-
-        _steps = [.. preset.Steps.Select(s => new StepEditorItem
+        var taxonomy = DisciplineTaxonomy.GetAll();
+        var own = new List<string>();
+        if (OwnerKind == PlanOwnerKind.Practitioner && _owner!.Value.Id is var actor)
         {
-            Title = Localizer[s.TitleKey].Value,
-            IsRequired = s.IsRequired,
-        })];
+            var profile = await Practitioners.GetOwnProfileAsync(new PlatformActorId(actor), CancellationToken.None);
+            own = [.. profile?.Disciplines.Select(d => d.Name) ?? []];
+        }
 
-        return DockSaveAsync();
+        _planDisciplineOptions = [.. taxonomy
+            .Where(d => own.Count == 0 || own.Contains(d.Name, StringComparer.OrdinalIgnoreCase))
+            .Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d)))];
+
+        var query = new PeopleQuery(PeopleRelationFilter.Students, PeopleStateFilter.All, 0, 200);
+        var page = OwnerKind == PlanOwnerKind.Studio
+            ? await People.GetSpacePeopleAsync(new TenantId(_owner!.Value.Id), query, CancellationToken.None)
+            : await People.GetTeacherPeopleAsync(new PlatformActorId(_owner!.Value.Id), query, CancellationToken.None);
+        _studentOptions = [.. page.Rows
+            .Where(r => r.ClientId is not null || !r.IsUnlinked)
+            .Select(r => new PickerOption<Guid?>(OwnerKind == PlanOwnerKind.Studio ? r.ClientId : r.ActorId.Value, r.DisplayName))];
     }
+
+    private PathFormSpec BuildForm() => _draft.Form switch
+    {
+        PathForm.Levels => PathFormSpec.Levelled([PublicLocalizer["LearningPlans.DefaultLevel1"].Value, PublicLocalizer["LearningPlans.DefaultLevel2"].Value, PublicLocalizer["LearningPlans.DefaultLevel3"].Value]),
+        PathForm.Hours => PathFormSpec.Hourly(DefaultHoursGoalMinutes),
+        _ => PathFormSpec.Steps,
+    };
+
+    // The board names no goal at creation; the plan sheet (board LearningPlanHours) is where it is set. Asked of the owner in the chat on 10.12 — until answered, 40 hours.
+    private const int DefaultHoursGoalMinutes = 40 * 60;
 
     private void MoveStep(StepEditorItem step, int delta)
     {
@@ -350,9 +364,8 @@
 
         if (_pathId is null)
         {
-            keys.Add(new DockKey(Localizer["LearningPathEditor.Cancel"].Value, "close",
-                EventCallback.Factory.Create(this, GoBack), DockKeyKind.Default, Enabled: !_isMutating));
-            keys.Add(new DockKey(saveLabel, "save",
+            // Board LearningPlanNew: the dock is «Створити» alone, centred (K20).
+            keys.Add(new DockKey(_isMutating ? "…" : PublicLocalizer["LearningPlans.Create"].Value, "save",
                 EventCallback.Factory.Create(this, DockSaveAsync), DockKeyKind.Primary, Enabled: !_isMutating));
         }
         else
@@ -431,23 +444,23 @@
         {
             if (_pathId is null)
             {
+                if (_draft.ForOneStudent && _draft.StudentId is null)
+                {
+                    _isSuccess = false;
+                    _message = Localizer["LearningPathEditor.StudentRequired"];
+                    return;
+                }
+
+                var audience = _draft.ForOneStudent
+                    ? (OwnerKind == PlanOwnerKind.Studio ? EnrollmentSubject.OfClient(_draft.StudentId!.Value) : EnrollmentSubject.OfActor(new PlatformActorId(_draft.StudentId!.Value)))
+                    : (EnrollmentSubject?)null;
                 var created = await LearningPaths.CreateAsync(
-                    _owner!.Value, _model.Slug!, _model.Title!, CancellationToken.None);
+                    _owner!.Value, _model.Slug!, _model.Title!, BuildForm(), audience, CancellationToken.None);
                 _pathId = created.Id;
                 _serverSteps = created.Steps;
 
-                // Each landed step adopts its server Id at once: if a later step is refused (a lesson out of
-                // the owner's scope, #6305), the page stays here with _pathId set, and the next Save's
-                // ReconcileStepsAsync must not add the steps that already landed a second time.
-                foreach (var local in _steps)
-                {
-                    var known = _serverSteps.Select(s => s.Id).ToHashSet();
-                    var updated = await LearningPaths.AddStepAsync(
-                        _owner.Value, created.Id, local.Title, local.ContentPageId, null, local.IsRequired, local.DisciplineKey,
-                        CancellationToken.None);
-                    local.Id = updated.Steps.First(s => !known.Contains(s.Id)).Id;
-                    _serverSteps = updated.Steps;
-                }
+                if (_draft.Discipline is not null || _draft.SecondDiscipline is not null)
+                    await LearningPaths.SetDisciplinesAsync(_owner.Value, created.Id, _draft.Discipline, _draft.SecondDiscipline, CancellationToken.None);
 
                 // D52-C8 (#8849, boards LearningPlansCreated / DeskLearningPlansCreated): the person returns to the
                 // «Плани навчання» category they began in, with the new plan named for the highlight and the toast.

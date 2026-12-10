@@ -12161,4 +12161,7 @@
   <data name="HallSeek.Host.ClosedElsewhere" xml:space="preserve">
     <value>{0} · {1} — запит закрито, обрано інший зал</value>
   </data>
+  <data name="LearningPathEditor.StudentRequired" xml:space="preserve">
+    <value>Оберіть учня, для якого цей план.</value>
+  </data>
 </root>

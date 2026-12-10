@@ -10,6 +10,10 @@ using FlowOS.Web.Components;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Pages.Admin.LearningPaths;
 using FlowOS.Web.LearningPaths;
+using FlowOS.Web.People;
+using FlowOS.Web.Practitioner;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using NSubstitute;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +22,8 @@ namespace FlowOS.Tests.Component;
 
 public sealed class CreateLearningPathPageTests : FlowOSTestContext
 {
+    private static readonly DateTimeOffset Stamp = new(2026, 12, 10, 9, 0, 0, TimeSpan.Zero);
+
     private readonly FakeLearningPathClient _learningPathClient = new();
     private readonly FakeStepContent _stepContent = new();
 
@@ -25,6 +31,15 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
     {
         Services.AddSingleton<ILearningPathClient>(_learningPathClient);
         Services.AddSingleton<ILearningPathStepContent>(_stepContent);
+        var practitioners = Substitute.For<IPractitionerClient>();
+        practitioners.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns((PractitionerProfileDto?)null);
+        Services.AddSingleton(practitioners);
+        var people = Substitute.For<IPeopleClient>();
+        people.GetSpacePeopleAsync(Arg.Any<TenantId>(), Arg.Any<PeopleQuery>(), Arg.Any<CancellationToken>())
+            .Returns(new PeoplePageDto([], 0, new PeopleCountsDto(0, 0, 0, 0, 0)));
+        people.GetTeacherPeopleAsync(Arg.Any<PlatformActorId>(), Arg.Any<PeopleQuery>(), Arg.Any<CancellationToken>())
+            .Returns(new PeoplePageDto([], 0, new PeopleCountsDto(0, 0, 0, 0, 0)));
+        Services.AddSingleton(people);
     }
 
     [Fact]
@@ -68,12 +83,54 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         Assert.EndsWith($"/settings?active=space-learning-paths&created={_learningPathClient.LastCreatedId}", nav.Uri);
     }
 
+    // Board LearningPlanNew (D52-J1, J2, J5): the form below the name asks the form and the audience; a Steps plan for everyone is the default and sends nothing else.
+    [Fact]
+    public void TheNewPlanForm_DefaultsToAStepsPlanForEveryone()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=lp-title]").Change("Yoga for beginners");
+        cut.Find("form").Submit();
+
+        Assert.Equal(PathForm.Steps, _learningPathClient.LastCreatedPlan!.Value.Form.Form);
+        Assert.Null(_learningPathClient.LastCreatedPlan!.Value.Audience);
+        Assert.Null(_learningPathClient.LastDisciplines);
+    }
+
+    [Fact]
+    public void ChoosingLevels_CreatesALevelsPlan_AndTheHintSaysTheFormIsFixedAfterTheFirstStudent()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=lp-title]").Change("Hatha levels");
+        cut.FindAll(".seg-item").First(b => b.TextContent.Trim() == "levels").Click();
+        Assert.Contains("cannot be changed after the first student", cut.Find("[data-testid=plan-form-hint]").TextContent);
+        cut.Find("form").Submit();
+
+        var form = _learningPathClient.LastCreatedPlan!.Value.Form;
+        Assert.Equal(PathForm.Levels, form.Form);
+        Assert.Equal(["Beginner", "Intermediate", "Advanced"], form.Levels);
+    }
+
+    [Fact]
+    public void APlanForOneStudent_NeedsTheStudent_AndNothingIsCreatedWithout()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=lp-title]").Change("English B1");
+        cut.FindAll(".seg-item").First(b => b.TextContent.Trim() == "One student").Click();
+        Assert.Contains("only this student sees it", cut.Find("[data-testid=plan-audience-hint]").TextContent);
+        cut.Find("form").Submit();
+
+        Assert.False(_learningPathClient.Created);
+        Assert.Contains("Choose the student", cut.Markup);
+    }
+
     // #7392 (D20-L3, boards LearningPlanEdit / LearningPlanStep): «Закривається заняттям» — «Вручну» by default, a taxonomy discipline closes the step by an attended class.
     [Fact]
     public void A_Step_Is_Closed_By_Hand_Until_A_Discipline_Is_Chosen_And_The_Choice_Is_Saved()
     {
-        var cut = RenderPage();
-        cut.Find("input[name=lp-title]").Change("Yoga for beginners");
+        var cut = RenderEmptyPlan();
         cut.Find("button:contains('Add step')").Click();
         cut.Find("input[name=lpe-step-title-0]").Change("First class");
         Assert.Equal("true", cut.Find(".lpe-step-discipline button:contains('By hand')").GetAttribute("aria-checked"));
@@ -87,8 +144,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
     [Fact]
     public void A_Step_With_No_Discipline_Is_Saved_Without_One()
     {
-        var cut = RenderPage();
-        cut.Find("input[name=lp-title]").Change("Yoga for beginners");
+        var cut = RenderEmptyPlan();
         cut.Find("button:contains('Add step')").Click();
         cut.Find("input[name=lpe-step-title-0]").Change("Reading");
         cut.Find("form").Submit();
@@ -99,14 +155,11 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
     [Fact]
     public void Should_Add_Step_Locally_And_Persist_It_On_Save()
     {
-        var cut = RenderPage();
-
-        cut.Find("input[name=lp-title]").Change("Yoga for beginners");
+        var cut = RenderEmptyPlan();
         cut.Find("button:contains('Add step')").Click();
         cut.Find("input[name=lpe-step-title-0]").Change("Intro class");
         cut.Find("form").Submit();
 
-        Assert.True(_learningPathClient.Created);
         Assert.Single(_learningPathClient.AddedSteps);
         Assert.Equal("Intro class", _learningPathClient.AddedSteps[0].Title);
     }
@@ -130,25 +183,6 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         var cut = RenderPage(includeTenant: false);
 
         Assert.Contains("Access unavailable", cut.Markup);
-    }
-
-    [Fact]
-    public void Should_Show_Preset_Picker_When_Zero_Steps_In_Create_Mode()
-    {
-        var cut = RenderPage();
-
-        Assert.NotEmpty(cut.FindAll("button.lpe-preset"));
-        Assert.Contains("Welcome series", cut.Markup);
-    }
-
-    [Fact]
-    public void Should_Hide_Preset_Picker_Once_A_Step_Exists()
-    {
-        var cut = RenderPage();
-
-        cut.Find("button:contains('Add step')").Click();
-
-        Assert.Empty(cut.FindAll("button.lpe-preset"));
     }
 
     [Fact]
@@ -184,39 +218,6 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         Assert.Empty(cut.FindAll("input[name=lp-slug]"));
-    }
-
-    [Fact]
-    public void Should_Create_Path_And_Add_Preset_Steps_On_Preset_Selection()
-    {
-        var cut = RenderPage();
-
-        cut.Find("input[name=lp-title]").Change("Yoga for beginners");
-        cut.Find("button:contains('Onboarding + assessment')").Click();
-
-        Assert.True(_learningPathClient.Created);
-        Assert.Equal(4, _learningPathClient.AddedSteps.Count);
-        Assert.Equal(
-            ["Introductory material", "Practice", "Final assessment", "Additional materials"],
-            _learningPathClient.AddedSteps.Select(s => s.Title));
-        Assert.Equal(
-            [true, true, true, false],
-            _learningPathClient.AddedSteps.Select(s => s.IsRequired));
-
-        var nav = Services.GetRequiredService<NavigationManager>();
-        // D52-C8 (#8849): back to the studio's «Плани навчання» category, the new plan named for the highlight.
-        Assert.EndsWith($"/settings?active=space-learning-paths&created={_learningPathClient.LastCreatedId}", nav.Uri);
-    }
-
-    [Fact]
-    public void Should_Not_Fire_Preset_When_Title_Missing()
-    {
-        var cut = RenderPage();
-
-        cut.Find("button:contains('Single module')").Click();
-
-        Assert.False(_learningPathClient.Created);
-        Assert.Contains("Title is required", cut.Markup);
     }
 
     [Fact]
@@ -290,7 +291,9 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         _stepContent.StudioPages.AddRange([new(Guid.NewGuid(), "Studio timetable page"), new(Guid.NewGuid(), "Studio prices page")]);
         _stepContent.TeacherPages.AddRange([new(Guid.NewGuid(), "My breathing lesson"), new(Guid.NewGuid(), "My posture lesson")]);
         var actorId = Guid.NewGuid();
-        var cut = RenderTeacherPage(actorId);
+        var planId = Guid.NewGuid();
+        _learningPathClient.SeedForEdit(planId, []);
+        var cut = RenderTeacherPage(actorId, planId);
 
         cut.Find("button:contains('Add step')").Click();
 
@@ -305,7 +308,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         // Two per owner: with a single option the picker renders as a static fact, not a list of labels.
         _stepContent.StudioPages.AddRange([new(Guid.NewGuid(), "Studio timetable page"), new(Guid.NewGuid(), "Studio prices page")]);
         _stepContent.TeacherPages.AddRange([new(Guid.NewGuid(), "My breathing lesson"), new(Guid.NewGuid(), "My posture lesson")]);
-        var cut = RenderPage();
+        var cut = RenderEmptyPlan();
 
         cut.Find("button:contains('Add step')").Click();
 
@@ -327,12 +330,10 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
     // Review of #6305: the create landed and the first step with it, then the second step was refused (a
     // lesson outside the owner's scope). Fixing that step and saving again must not add the first twice.
     [Fact]
-    public void A_Step_Refused_After_Create_Does_Not_Duplicate_The_Steps_That_Landed_On_The_Next_Save()
+    public void A_Step_Refused_On_Save_Does_Not_Duplicate_The_Steps_That_Landed_On_The_Next_Save()
     {
         _learningPathClient.RefuseStepTitled = "Bad lesson";
-        var cut = RenderPage();
-
-        cut.Find("input[name=lp-title]").Change("Yoga for beginners");
+        var cut = RenderEmptyPlan();
         cut.Find("button:contains('Add step')").Click();
         cut.Find("input[name=lpe-step-title-0]").Change("Intro class");
         cut.Find("button:contains('Add step')").Click();
@@ -346,7 +347,15 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         Assert.Equal(["Intro class", "Bad lesson"], _learningPathClient.AddedSteps.Select(s => s.Title));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderTeacherPage(Guid? actorId)
+    // A plan that exists with no steps: the steps live on the plan's own page now, the create form asks only for the name, discipline, form and audience (board LearningPlanNew).
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderEmptyPlan()
+    {
+        var id = Guid.NewGuid();
+        _learningPathClient.SeedForEdit(id, []);
+        return RenderEditPage(id);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderTeacherPage(Guid? actorId, Guid? planId = null)
     {
         var claims = new List<Claim>
         {
@@ -359,7 +368,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<PractitionerLearningPathPage>());
+            .AddChildContent<PractitionerLearningPathPage>(p => p.Add(x => x.Id, planId)));
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderEditPage(Guid id)
@@ -462,8 +471,18 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
                 DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, _steps));
         }
 
-        public Task<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathDetailDto> CreateAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, string slug, string title, FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathFormSpec form, FlowOS.Modules.LearningPaths.Domain.ValueObjects.EnrollmentSubject? audience, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathDetailDto> SetDisciplinesAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, string? disciplineKey, string? secondDisciplineKey, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public (FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathFormSpec Form, FlowOS.Modules.LearningPaths.Domain.ValueObjects.EnrollmentSubject? Audience)? LastCreatedPlan { get; private set; }
+        public Task<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathDetailDto> CreateAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, string slug, string title, FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathFormSpec form, FlowOS.Modules.LearningPaths.Domain.ValueObjects.EnrollmentSubject? audience, CancellationToken cancellationToken)
+        {
+            LastCreatedPlan = (form, audience);
+            return CreateAsync(owner, slug, title, cancellationToken);
+        }
+        public (string? First, string? Second)? LastDisciplines { get; private set; }
+        public Task<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathDetailDto> SetDisciplinesAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, string? disciplineKey, string? secondDisciplineKey, CancellationToken cancellationToken)
+        {
+            LastDisciplines = (disciplineKey, secondDisciplineKey);
+            return Task.FromResult(new LearningPathDetailDto(pathId, "x", "x", "Draft", Stamp, Stamp, null, _steps));
+        }
         public Task<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathDetailDto> ChangeFormAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathFormSpec form, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<LearningPathDetailDto> CreateAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, string slug, string title, CancellationToken cancellationToken)
         {

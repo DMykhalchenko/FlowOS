@@ -12161,4 +12161,7 @@
   <data name="HallSeek.Host.ClosedElsewhere" xml:space="preserve">
     <value>{0} · {1} — request closed, another hall was chosen</value>
   </data>
+  <data name="LearningPathEditor.StudentRequired" xml:space="preserve">
+    <value>Choose the student this plan is for.</value>
+  </data>
 </root>
