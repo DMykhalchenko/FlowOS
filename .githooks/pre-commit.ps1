@@ -454,7 +454,10 @@ if ($stagedHookFiles -and $hookTestPython) {
     # repository: five passing suites reported failing, and a run with them set rewrote the worktree's index with
     # objects from the suites' temp repositories and set core.bare=true in the shared clone (measured 2026-12-10).
     # So the suites run without git's local variables, restored afterwards for the rest of this hook.
-    $gitLocalVars = @(git rev-parse --local-env-vars)
+    # The temp variables too (layer 2): flowos-local-env.ps1 points TMP/TEMP into <repo>/.flowos-tooling/tmp, so a suite's
+    # "throwaway" repository was created inside this checkout and board-gate, which reads the nearest .git up from a file,
+    # found the real one: 3 of its 92 checks failed only under this hook. Without them Python falls back to the system temp.
+    $gitLocalVars = @(git rev-parse --local-env-vars) + @("TMPDIR", "TMP", "TEMP")
     $savedGitVars = @{}
     foreach ($name in $gitLocalVars) {
         # Remove-Item, not SetEnvironmentVariable($name, $null): on Linux pwsh the latter left GIT_DIR= set to an empty
