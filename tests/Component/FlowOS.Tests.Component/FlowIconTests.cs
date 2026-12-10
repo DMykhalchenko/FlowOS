@@ -153,12 +153,43 @@ public sealed class FlowIconTests : FlowOSTestContext
     [InlineData("person")]
     [InlineData("studio")]
     [InlineData("ticket")]
+    [InlineData("learning")]
     public void NewBases_HaveAGlyphOfTheirOwn_NotTheFallbackCircle(string name)
     {
         var cut = Render<FlowIcon>(p => p.Add(x => x.Name, name));
 
         Assert.DoesNotContain(cut.FindAll("circle"), c => c.GetAttribute("r") == "9");
         Assert.Empty(cut.FindAll("mask"));
+    }
+
+    // D33-I3 (#7548): `learning` is the board IconLearning's book at 16 / 20 / 24, the line 1.1 px on screen, and every
+    // state of the matrix cuts the corner without touching it (the book lies below y = 11.1).
+    private const string Book = "M12 13.5C10 12 6.5 11.7 3 12.2v8c3.5-.5 7 0 9 1.5 2-1.5 5.5-2 9-1.5v-8c-3.5-.5-7-.2-9 1.3zM12 13.5v8";
+
+    [Theory]
+    [InlineData(16)]
+    [InlineData(20)]
+    [InlineData(24)]
+    public void Learning_IsTheBoardsBook_AtEverySize(int size)
+    {
+        var cut = Render<FlowIcon>(p => p.Add(x => x.Name, "learning").Add(x => x.Size, size));
+
+        Assert.Equal(Book, cut.Find("svg > path").GetAttribute("d"));
+        Assert.Equal(1.1 * 24 / size, double.Parse(cut.Find("svg").GetAttribute("stroke-width")!, CultureInfo.InvariantCulture), precision: 2);
+    }
+
+    [Theory]
+    [InlineData(FlowIconState.Plus)]
+    [InlineData(FlowIconState.Check)]
+    [InlineData(FlowIconState.Clock)]
+    [InlineData(FlowIconState.Cross)]
+    [InlineData(FlowIconState.TakeDot)]
+    [InlineData(FlowIconState.FireDot)]
+    public void Learning_WithAState_IsTheBookUnderTheMask(FlowIconState state)
+    {
+        var cut = Render<FlowIcon>(p => p.Add(x => x.Name, "learning").Add(x => x.State, state));
+
+        Assert.Equal(Book, cut.Find("g[mask] > path").GetAttribute("d"));
     }
 
     // D33-K-I2: the other names are not touched — `calendar`, `mail` and `bell` without a State keep their glyph.

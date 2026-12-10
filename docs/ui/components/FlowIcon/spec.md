@@ -81,7 +81,7 @@ Board: `canvas/IconAudit.html`, the matrix «Основа × стан»; the hig
 - **The bases are drawn on the board's geometry** (`pair:*` cases in `FlowIcon.razor`) so the corner carries no meaning: the ⌀11.2 cut-out at (18.5, 5.5) takes nothing the glyph needs. `calendar`, `mail` and `bell` keep their existing glyph with no `State` (the other names are untouched, D33-K-I2) and use the board's base only when a `State` is set; `person`, `studio` and `ticket` had no glyph before (they drew the fallback circle) and always use it.
 - **The signs are the board's**, not an approximation: plus `M18.5 2.4v6.2M15.4 5.5h6.2`, check `M15.6 5.6l2 2 3.6-3.8`, clock ⌀6.6 with its hands, cross `M16.3 3.3l4.4 4.4M20.7 3.3l-4.4 4.4`, dots ⌀5.4 (`--take`, `--fire`). The other combinations of the matrix are allowed and render, but nothing draws them until a surface needs one.
 - Rendered at 16, 20 and 24 px in both themes: the line stays 1.1 px on screen (`FlowIconTests`), the colour is `currentColor`, only the dots carry colour.
-- **`learning` (a book), the one new base of D33-I3, is not drawn here:** no board draws it (`board-index.md`: a new glyph without a board is «нет доски»), so it waits for a board the owner ratifies.
+- **`learning` (a book), the one new base of D33-I3** — board `canvas/IconLearning.html`, ratified by the owner (PR #11441): an open book, two pages and the spine, below the corner so a `State` cut-out removes nothing. A new name, so it always draws the book; no surface uses it yet, and where it stands is decided with the surface that asks for it.
 
 ## Names added by #7181
 

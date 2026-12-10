@@ -1159,6 +1159,12 @@
             <path d="M10 20.5a2 2 0 0 0 4 0"/>
             break;
 
+        @* D33-I3 (#7548) — `learning`, an open book (two pages and the spine), the one new base; drawn on the
+           board IconLearning (ratified, PR #11441). It lies below the corner, so a State cut-out removes nothing. *@
+        case "pair:learning":
+            <path d="M12 13.5C10 12 6.5 11.7 3 12.2v8c3.5-.5 7 0 9 1.5 2-1.5 5.5-2 9-1.5v-8c-3.5-.5-7-.2-9 1.3zM12 13.5v8"/>
+            break;
+
         // ── Fallback ───────────────────────────────────────────────────────
         default:
             <circle cx="12" cy="12" r="9"/>
@@ -1196,17 +1202,17 @@
     private bool HasState => State != FlowIconState.None;
 
     // D33-I3 (#7548) — the bases that have a drawing of their own for the base+state pairs. `person`,
-    // `studio` and `ticket` have no other glyph (they drew the fallback circle); `calendar`, `mail` and
+    // `studio`, `ticket` and `learning` have no other glyph (they drew the fallback circle); `calendar`, `mail` and
     // `bell` keep theirs unless a State is set, so the ~118 names the pair package does not own render
     // as before.
     private static readonly HashSet<string> PairBases = new(StringComparer.OrdinalIgnoreCase)
     {
-        "calendar", "person", "mail", "studio", "ticket", "bell",
+        "calendar", "person", "mail", "studio", "ticket", "bell", "learning",
     };
 
     private static readonly HashSet<string> PairOnlyBases = new(StringComparer.OrdinalIgnoreCase)
     {
-        "person", "studio", "ticket",
+        "person", "studio", "ticket", "learning",
     };
 
     private string _glyph => PairBases.Contains(Name) && (HasState || PairOnlyBases.Contains(Name))
