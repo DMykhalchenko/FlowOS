@@ -26,6 +26,7 @@ public sealed partial class KeyDocumentTwinGuardTests
         "CODE_OF_CONDUCT.md",
         "SECURITY.md",
         "DCO.md",
+        "TRADEMARKS.md",
         "docs/README.md",
     };
 

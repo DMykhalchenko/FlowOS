@@ -155,3 +155,6 @@ Notifications, Payments, Platform, Practitioner, Relationships, Scheduling, Shop
 
 Ліцензовано за Apache License, Version 2.0. Див. [LICENSE](LICENSE) — чинний лише англійський текст
 ліцензії.
+
+Назви «FlowOS» і «Довіра» та логотип FlowOS не ліцензовано за Apache-2.0: форк бере власну назву.
+Що можна без запиту — у [TRADEMARKS.uk.md](TRADEMARKS.uk.md).

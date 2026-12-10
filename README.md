@@ -154,3 +154,6 @@ Opt in to synchronous local gates with `FLOWOS_HOOK_BUILD=1` (pre-commit runs `f
 ## License
 
 Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
+
+The names «FlowOS» and «Довіра» and the FlowOS logo are not licensed under Apache-2.0: a fork uses its own
+name. What is allowed without asking is in [TRADEMARKS.md](TRADEMARKS.md).
