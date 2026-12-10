@@ -173,6 +173,7 @@ public sealed class LearningPathsSettingsBodyTests : FlowOSTestContext
         _client.GetAudienceNamesAsync(Arg.Any<PlanOwner>(), Arg.Any<IReadOnlyCollection<EnrollmentSubject>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string> { [student] = "Ольга К." });
 
+        JSInterop.Mode = JSRuntimeMode.Loose;
         var cut = RenderBody(ownPage: true);
 
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("button.lpl-row").Count));
@@ -205,6 +206,42 @@ public sealed class LearningPathsSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.lpl-row")));
         Assert.Empty(cut.FindAll("h1.lpl-title"));
         Assert.Contains("/practitioner/learning-paths/new", cut.FindAll("a.asr").Select(a => a.GetAttribute("href")));
+    }
+
+    // D52-D1, boards DeskLearningPlanDetail / DeskLearningPlanNew: from 1024 px the own page stands as a list with the plan's panel beside it, and «Новий план» opens that panel instead of leaving for a page.
+    [Fact]
+    public void OwnPage_AtADesk_StandsAsAListWithItsPanel_AndNewPlanIsAKeyNotALink()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupModule($"./js/viewport.js?v={FlowOS.Web.AssetVersion.Current}").Setup<bool>("isAtLeast", 1024).SetResult(true);
+        _client.GetOwnedPathsAsync(Arg.Any<PlanOwner>(), Arg.Any<LearningPathStatus?>(), Arg.Any<PageRequest>(), Arg.Any<CancellationToken>())
+            .Returns(PagedResult<LearningPathListItemDto>.From([Plan(Guid.NewGuid(), "Рання практика", "Published", 5)], 1, PageRequest.Of(1, 500)));
+
+        var cut = RenderBody(ownPage: true);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".lps-frame"));
+            Assert.Single(cut.FindAll("aside.lps-panel"));
+            Assert.Single(cut.FindAll("button.lpl-new"));
+        });
+        Assert.Empty(cut.FindAll("a.lpl-new"));
+    }
+
+    [Fact]
+    public void OwnPage_BelowTheDesk_HasNoPanel_AndNewPlanStaysALink()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupModule($"./js/viewport.js?v={FlowOS.Web.AssetVersion.Current}").Setup<bool>("isAtLeast", 1024).SetResult(false);
+        _client.GetOwnedPathsAsync(Arg.Any<PlanOwner>(), Arg.Any<LearningPathStatus?>(), Arg.Any<PageRequest>(), Arg.Any<CancellationToken>())
+            .Returns(PagedResult<LearningPathListItemDto>.From([Plan(Guid.NewGuid(), "Рання практика", "Published", 5)], 1, PageRequest.Of(1, 500)));
+
+        var cut = RenderBody(ownPage: true);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.lpl-row")));
+        Assert.Empty(cut.FindAll(".lps-frame"));
+        Assert.Empty(cut.FindAll("aside.lps-panel"));
+        Assert.Single(cut.FindAll("a.lpl-new"));
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody(TenantId? studioTenant = null, bool studio = false, bool ownPage = false)
