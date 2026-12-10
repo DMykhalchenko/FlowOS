@@ -78,6 +78,40 @@ public sealed class GtmLoaderMarkerTests
         Assert.Equal(2, js.Evaluate("leads()").AsNumber());
     }
 
+    // #7608 — the success address also carries ?fos_evt=bring_flowos_submit, which the loader strips. Measured on staging
+    // 2026-12-10: the prerendered marker was keyed under the address WITH fos_evt, the circuit's redraw under the stripped
+    // one, so one success state pushed generate_lead twice. The address is stripped before the first scan.
+    [Fact]
+    public void TheSuccessState_ReachedByAnAddressWithAnEvent_CountsTheLeadOnce_AndTheEventOnce()
+    {
+        var js = Load("navigate", """
+            window.location = { pathname: '/bring-flowos', search: '?done=1&fos_evt=bring_flowos_submit&fos_ep_role=owner',
+                href: 'https://flowos.test/bring-flowos?done=1&fos_evt=bring_flowos_submit&fos_ep_role=owner' };
+            class URL {
+                constructor(href) {
+                    var q = href.indexOf('?'), self = this;
+                    this.base = q < 0 ? href : href.slice(0, q);
+                    this.pathname = this.base.replace(/^https?:\/\/[^/]+/, '');
+                    this.pairs = q < 0 ? [] : href.slice(q + 1).split('&').filter(Boolean).map(function (p) { var i = p.indexOf('='); return [p.slice(0, i), p.slice(i + 1)]; });
+                    this.searchParams = {
+                        get: function (k) { var p = self.pairs.find(function (x) { return x[0] === k; }); return p ? p[1] : null; },
+                        keys: function () { return self.pairs.map(function (x) { return x[0]; }); },
+                        delete: function (k) { self.pairs = self.pairs.filter(function (x) { return x[0] !== k; }); }
+                    };
+                }
+                get search() { return this.pairs.length ? '?' + this.pairs.map(function (x) { return x[0] + '=' + x[1]; }).join('&') : ''; }
+                toString() { return this.base + this.search; }
+            }
+            window.history = { state: null, replaceState: function (s, t, url) { var u = new URL(url); window.location = { pathname: u.pathname, search: u.search, href: url }; } };
+            page.push(marker());
+            """);
+        js.Execute("circuitRedraws(marker());");
+
+        Assert.Equal(1, js.Evaluate("leads()").AsNumber());
+        Assert.Equal(1, js.Evaluate("window.dataLayer.filter(function (e) { return e && e.event === 'bring_flowos_submit'; }).length").AsNumber());
+        Assert.Equal("?done=1", js.Evaluate("window.location.search").AsString());
+    }
+
     // #7608 — [data-track-view] fires when the section reaches the screen, not when it is rendered, and once per state.
     private const string Viewport = """
         var io = null;

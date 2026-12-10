@@ -199,9 +199,12 @@
     }
 
     function init() {
+        // The address first: a marker is keyed by the address it was seen on, and ?fos_evt= is stripped from it. Scanning before
+        // the strip keyed the prerendered /bring-flowos?done=1 marker under the address WITH fos_evt and the circuit's redraw
+        // under the stripped one, and generate_lead counted twice (#7608, measured on staging 2026-12-10).
+        emitFromUrl();
         scan(document, revisit);
         watchViews(document);
-        emitFromUrl();
         // #5661 — attributes: true / attributeFilter, in addition to the original childList-only watch.
         // A marker that only exists once the interactive circuit is up (rendered from OnAfterRender's
         // first-render callback, so it's absent from the prerendered HTML entirely — see BookingPage.razor
