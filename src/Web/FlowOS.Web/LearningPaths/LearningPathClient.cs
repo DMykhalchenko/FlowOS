@@ -71,6 +71,11 @@ public interface ILearningPathClient
     Task<IReadOnlyDictionary<Guid, string>> GetAudienceNamesAsync(PlanOwner owner, IReadOnlyCollection<EnrollmentSubject> audiences, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
 
+    // D52-J2 — the plan sheet's «Учні · N»: everyone on ONE plan of this owner, named, with the required steps each has done. The studio's CRM clients or the teacher's
+    // people, by the owner's kind; an id nobody can name has no name rather than a guess. Default: nobody (the fakes of the other sheets do not need it).
+    Task<IReadOnlyList<LearningPathEnrollmentView>> GetPlanStudentsAsync(PlanOwner owner, Guid pathId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<LearningPathEnrollmentView>>([]);
+
     // D52-J — «8 учнів» on a list row: students per plan of the owner, by plan id, in one read. A plan nobody is on has no entry.
     Task<IReadOnlyDictionary<Guid, int>> GetStudentCountsAsync(PlanOwner owner, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyDictionary<Guid, int>>(new Dictionary<Guid, int>());
@@ -234,6 +239,29 @@ public sealed class LearningPathClient : ILearningPathClient
         }
 
         return names;
+    }
+
+    public async Task<IReadOnlyList<LearningPathEnrollmentView>> GetPlanStudentsAsync(PlanOwner owner, Guid pathId, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<EnrollmentProgressView> enrollments;
+        await using (var scope = _scopeFactory.CreateAsyncScope())
+        {
+            enrollments = await scope.ServiceProvider.GetRequiredService<GetEnrollmentsForLearningPathQueryHandler>()
+                .HandleAsync(new GetEnrollmentsForLearningPathQuery(owner, new LearningPathId(pathId)), cancellationToken).ConfigureAwait(false);
+        }
+
+        if (enrollments.Count == 0) return [];
+
+        var kind = EnrollmentSubject.KindFor(owner.Kind);
+        var names = await GetAudienceNamesAsync(owner, [.. enrollments.Select(e => new EnrollmentSubject(kind, e.SubjectId)).DistinctBy(a => a.Id)], cancellationToken).ConfigureAwait(false);
+
+        return [.. enrollments.Select(e =>
+        {
+            var required = e.Progress.Where(p => p.IsRequired).ToList();
+            return new LearningPathEnrollmentView(
+                e.EnrollmentId, e.SubjectId, names.GetValueOrDefault(e.SubjectId),
+                e.Status, e.EnrolledAt, e.CompletedAt, required.Count, required.Count(p => p.IsComplete));
+        })];
     }
 
     public async Task<IReadOnlyDictionary<Guid, int>> GetStudentCountsAsync(PlanOwner owner, CancellationToken cancellationToken)

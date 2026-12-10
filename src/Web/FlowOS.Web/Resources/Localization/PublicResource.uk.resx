@@ -10573,4 +10573,25 @@
   <data name="LearningPlans.AudienceHint.One" xml:space="preserve">
     <value>особистий план, видно лише цьому учневі</value>
   </data>
+  <data name="LearningPlans.FormLocked" xml:space="preserve">
+    <value>не змінити — уже є учні</value>
+  </data>
+  <data name="LearningPlans.PersonalPlan" xml:space="preserve">
+    <value>особистий план</value>
+  </data>
+  <data name="LearningPlans.StudentsHeader" xml:space="preserve">
+    <value>Учні · {0}</value>
+  </data>
+  <data name="LearningPlans.StudentProgress" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="LearningPlans.MoreStudents" xml:space="preserve">
+    <value>Ще {0} учнів</value>
+  </data>
+  <data name="LearningPlans.PersonalNote" xml:space="preserve">
+    <value>Цей план бачить лише {0}.</value>
+  </data>
+  <data name="LearningPlans.PersonalFor" xml:space="preserve">
+    <value>{0} · для {1}</value>
+  </data>
 </root>

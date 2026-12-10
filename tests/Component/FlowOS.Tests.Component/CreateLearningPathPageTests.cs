@@ -110,6 +110,83 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         Assert.Equal(("Vinyasa", null), _learningPathClient.LastDisciplines);
     }
 
+    // Board LearningPlanDetail (D52-J1, J2): the plan sheet names the discipline under the title; with a student on the plan the form is a fact and the discipline is fixed.
+    [Fact]
+    public void ThePlanSheet_NamesTheDiscipline_AndFixesTheFormOnceAStudentIsIn()
+    {
+        var id = Guid.NewGuid();
+        _learningPathClient.SeedForEdit(id, []);
+        _learningPathClient.SeededDiscipline = "Vinyasa";
+        _learningPathClient.SeededLocked = true;
+
+        var cut = RenderEditPage(id);
+
+        Assert.Contains("Vinyasa", cut.Find("[data-testid=plan-sub]").TextContent);
+        Assert.Contains("steps", cut.Find("[data-testid=plan-form-fact]").TextContent);
+        Assert.Contains("there are students already", cut.Find("[data-testid=plan-form-hint]").TextContent);
+        Assert.Empty(cut.FindAll(".seg-item"));
+    }
+
+    [Fact]
+    public void ChangingTheFormOfAPlanWithNoStudents_IsSavedAsTheNewForm()
+    {
+        var id = Guid.NewGuid();
+        _learningPathClient.SeedForEdit(id, []);
+        var cut = RenderEditPage(id);
+
+        cut.FindAll(".seg-item").First(b => b.TextContent.Trim() == "hours").Click();
+        cut.Find("form").Submit();
+
+        Assert.Equal(PathForm.Hours, _learningPathClient.LastFormChange!.Value.Form.Form);
+    }
+
+    [Fact]
+    public void ANewDisciplineOnAnExistingPlan_IsSavedThroughSetDisciplines()
+    {
+        var id = Guid.NewGuid();
+        _learningPathClient.SeedForEdit(id, []);
+        var cut = RenderEditPage(id);
+
+        cut.FindAll("button:contains('Vinyasa')").First().Click();
+        cut.Find("form").Submit();
+
+        Assert.Equal(("Vinyasa", null), _learningPathClient.LastDisciplines);
+    }
+
+    [Fact]
+    public void TheStudentsOfAPlan_ShowTwoRowsAndTheRestOnRequest()
+    {
+        var id = Guid.NewGuid();
+        _learningPathClient.SeedForEdit(id, []);
+        foreach (var (name, done) in new[] { ("Olga Koval", 3), ("Iryna Moroz", 1), ("Taras Lis", 0) })
+            _learningPathClient.SeededStudents.Add(new LearningPathEnrollmentView(Guid.NewGuid(), Guid.NewGuid(), name, "Active", Stamp, null, 8, done));
+
+        var cut = RenderEditPage(id);
+
+        Assert.Contains("Students · 3", cut.Markup);
+        Assert.Equal(2, cut.FindAll(".lpst-row").Count);
+        Assert.Contains("3 of 8", cut.Markup);
+        cut.Find(".lpst-more").Click();
+        Assert.Equal(3, cut.FindAll(".lpst-row").Count);
+        Assert.Empty(cut.FindAll(".lpst-more"));
+    }
+
+    // Board LearningPlanPersonal (D52-J5): a personal plan has no list of students, only the line that says who sees it.
+    [Fact]
+    public void APersonalPlan_NamesWhoSeesIt_AndHasNoStudentList()
+    {
+        var id = Guid.NewGuid();
+        _learningPathClient.SeedForEdit(id, []);
+        _learningPathClient.SeededAudience = EnrollmentSubject.OfActor(PlatformActorId.From(Guid.NewGuid()));
+        _learningPathClient.SeededStudents.Add(new LearningPathEnrollmentView(Guid.NewGuid(), Guid.NewGuid(), "Not shown", "Active", Stamp, null, 1, 0));
+
+        var cut = RenderEditPage(id);
+
+        Assert.Contains("Only Olga Koval sees this plan.", cut.Find("[data-testid=plan-personal-note]").TextContent);
+        Assert.Empty(cut.FindAll(".lpst-row"));
+        Assert.Contains("for Olga Koval", cut.Find("[data-testid=plan-sub]").TextContent);
+    }
+
     [Fact]
     public void ChoosingLevels_CreatesALevelsPlan_AndTheHintSaysTheFormIsFixedAfterTheFirstStudent()
     {
@@ -453,6 +530,17 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
 
         // Edit-mode seed: GetAsync returns this for a matching id, and every mutation below reads/writes it.
         public Guid? SeededPathId { get; set; }
+        public string? SeededDiscipline { get; set; }
+        public string SeededForm { get; set; } = nameof(PathForm.Steps);
+        public bool SeededLocked { get; set; }
+        public EnrollmentSubject? SeededAudience { get; set; }
+        public List<LearningPathEnrollmentView> SeededStudents { get; } = [];
+
+        public Task<IReadOnlyList<LearningPathEnrollmentView>> GetPlanStudentsAsync(PlanOwner owner, Guid pathId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<LearningPathEnrollmentView>>(SeededStudents);
+
+        public Task<IReadOnlyDictionary<Guid, string>> GetAudienceNamesAsync(PlanOwner owner, IReadOnlyCollection<EnrollmentSubject> audiences, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyDictionary<Guid, string>>(audiences.ToDictionary(a => a.Id, _ => "Olga Koval"));
         private List<PathStepDto> _steps = [];
 
         public void SeedForEdit(Guid pathId, IReadOnlyList<PathStepDto> steps)
@@ -481,7 +569,9 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
             if (SeededPathId != id) return Task.FromResult<LearningPathDetailDto?>(null);
             return Task.FromResult<LearningPathDetailDto?>(new LearningPathDetailDto(
                 id, "yoga-for-beginners", "Yoga for beginners", "Draft",
-                DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, _steps));
+                Stamp, Stamp, null, _steps,
+                Form: SeededForm, Levels: SeededForm == nameof(PathForm.Levels) ? ["A", "B"] : null, HoursGoalMinutes: SeededForm == nameof(PathForm.Hours) ? 600 : null,
+                IsFormLocked: SeededLocked, DisciplineKey: SeededDiscipline, Audience: SeededAudience));
         }
 
         public (FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathFormSpec Form, FlowOS.Modules.LearningPaths.Domain.ValueObjects.EnrollmentSubject? Audience)? LastCreatedPlan { get; private set; }
@@ -497,7 +587,12 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
             LastDisciplines = (disciplineKey, secondDisciplineKey);
             return Task.FromResult(new LearningPathDetailDto(pathId, "x", "x", "Draft", Stamp, Stamp, null, _steps));
         }
-        public Task<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathDetailDto> ChangeFormAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathFormSpec form, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public (PathFormSpec Form, int Calls)? LastFormChange { get; private set; }
+        public Task<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathDetailDto> ChangeFormAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathFormSpec form, CancellationToken cancellationToken)
+        {
+            LastFormChange = (form, (LastFormChange?.Calls ?? 0) + 1);
+            return Task.FromResult(new LearningPathDetailDto(pathId, "x", "x", "Draft", Stamp, Stamp, null, _steps, Form: form.Form.ToString(), Levels: form.Levels, HoursGoalMinutes: form.HoursGoalMinutes));
+        }
         public Task<LearningPathDetailDto> CreateAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, string slug, string title, CancellationToken cancellationToken)
         {
             if (ThrowOnCreate) throw new InvalidOperationException("Unexpected error occurred.");

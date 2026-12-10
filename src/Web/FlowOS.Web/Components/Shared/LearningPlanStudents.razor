@@ -1,0 +1,46 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Board LearningPlanDetail / LearningPlanPersonal (D52-J2, J5): «Учні · N» under the steps — two rows and «Ще N учнів ›» that opens the rest in place; a personal plan has no list,
+   only the line that says who sees it. *@
+@using FlowOS.Web.LearningPaths
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (Personal)
+{
+    <p class="lpst-note" data-testid="plan-personal-note">@string.Format(Localizer["LearningPlans.PersonalNote"].Value, ForName ?? string.Empty)</p>
+}
+else if (Students.Count > 0)
+{
+    <section class="lpst" aria-label="@string.Format(Localizer["LearningPlans.StudentsHeader"].Value, Students.Count)">
+        <h3 class="lpst-head">@string.Format(Localizer["LearningPlans.StudentsHeader"].Value, Students.Count)</h3>
+        @foreach (var student in _expanded ? Students : [.. Students.Take(Collapsed)])
+        {
+            <div class="lpst-row">
+                <span class="lpst-avatar" aria-hidden="true">@Initials(student.ClientDisplayName)</span>
+                <span class="lpst-name">@(student.ClientDisplayName ?? string.Empty)</span>
+                <span class="lpst-progress">@string.Format(Localizer["LearningPlans.StudentProgress"].Value, student.RequiredComplete, student.RequiredTotal)</span>
+            </div>
+        }
+        @if (!_expanded && Students.Count > Collapsed)
+        {
+            <button type="button" class="lpst-more" @onclick="() => _expanded = true">@string.Format(Localizer["LearningPlans.MoreStudents"].Value, Students.Count - Collapsed)</button>
+        }
+    </section>
+}
+
+@code {
+    private const int Collapsed = 2;
+    private bool _expanded;
+
+    [Parameter] public IReadOnlyList<LearningPathEnrollmentView> Students { get; set; } = [];
+
+    [Parameter] public bool Personal { get; set; }
+
+    [Parameter] public string? ForName { get; set; }
+
+    private static string Initials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return string.Empty;
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length == 1 ? parts[0][..1].ToUpperInvariant() : string.Concat(parts[0][0], parts[^1][0]).ToUpperInvariant();
+    }
+}
