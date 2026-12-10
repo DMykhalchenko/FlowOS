@@ -5150,6 +5150,27 @@ public sealed class PaymentApplicationTests
         Assert.Equal(expected, lapsed);
     }
 
+    // #10908 — a refused Monobank invoice can still be paid on the same page until its validity ends; past the grace but inside the validity the row is held
+    // (seat kept, no second invoice), and the provider is not even asked. Past the validity the ordinary lapse runs.
+    [Theory]
+    [InlineData(40, 0)]
+    [InlineData(75, 1)]
+    public async Task LapseFailedPayments_ARefusedMonobankInvoiceStillPayable_IsHeldUntilItsValidityEnds(int minutesAfterCreation, int expected)
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, "mono-declined-in-validity");
+        payment.MarkFailedByMonobank("63", "{\"status\":\"failure\",\"errCode\":\"63\"}", payment.CreatedAt + TimeSpan.FromMinutes(5));
+        var api = new FakeMonobankApiClient { StatusResult = new MonobankInvoiceStatusResult("failure", "63", "{\"status\":\"failure\",\"errCode\":\"63\"}") };
+
+        var lapsed = await Lapse(repo, orders, api).HandleAsync(
+            new LapseFailedPaymentsCommand(payment.CreatedAt + TimeSpan.FromMinutes(minutesAfterCreation), TimeSpan.FromMinutes(30)), CancellationToken.None);
+
+        Assert.Equal(expected, lapsed);
+        Assert.Equal(expected == 1, payment.FailureLapsedAt is not null);
+        Assert.Equal(expected == 1, api.LastStatusInvoiceId is not null);
+    }
+
     private static LapseFailedPaymentsHandler Lapse(IPaymentRepository payments, IOrderRepository orders, IMonobankApiClient api) =>
         new(payments, Reconcile(payments, orders, api), LiqPayCheck(payments, new FakeLiqPayStatusClient()), NullLogger<LapseFailedPaymentsHandler>.Instance);
 
