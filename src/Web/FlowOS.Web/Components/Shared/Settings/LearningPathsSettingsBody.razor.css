@@ -48,7 +48,7 @@
     flex: 0 0 auto;
     min-width: 48px;
     text-decoration: none;
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .lpl-new:focus-visible {
@@ -140,7 +140,7 @@
 }
 
 .lpl-state--published {
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .lpl-section {

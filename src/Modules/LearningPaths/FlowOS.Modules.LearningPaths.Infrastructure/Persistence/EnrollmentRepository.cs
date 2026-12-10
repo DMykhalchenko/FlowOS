@@ -75,6 +75,7 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
             .Where(e => e.PlanOwnerKind == owner.Kind && e.PlanOwnerId == owner.Id && e.Status != EnrollmentStatus.Withdrawn)
             .GroupBy(e => e.LearningPathId)
             .Select(g => new { PathId = g.Key, Count = g.Count() })
+            // order-free: folded into a dictionary keyed by plan, never read as a list
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
