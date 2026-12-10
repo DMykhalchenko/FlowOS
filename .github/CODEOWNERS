@@ -15,6 +15,7 @@
 
 # ── Constitution and Mission (quorum required) ──────────────────────────────
 docs/product/product-constitution.md  @DMykhalchenko
+docs/product/product-constitution.uk.md  @DMykhalchenko
 docs/product/mission.md               @DMykhalchenko
 .github/CODEOWNERS                    @DMykhalchenko
 
