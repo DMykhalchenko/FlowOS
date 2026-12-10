@@ -296,6 +296,11 @@ namespace FlowOS.Modules.LearningPaths.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("DisciplineKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("discipline_key");
+
                     b.Property<DateTimeOffset?>("FirstEnrolledAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("first_enrolled_at");
@@ -325,6 +330,11 @@ namespace FlowOS.Modules.LearningPaths.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("PublishedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("published_at");
+
+                    b.Property<string>("SecondDisciplineKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("second_discipline_key");
 
                     b.Property<string>("Slug")
                         .IsRequired()
@@ -388,7 +398,6 @@ namespace FlowOS.Modules.LearningPaths.Infrastructure.Migrations
                                 .HasColumnType("uuid");
 
                             b1.Property<Guid>("OccurrenceId")
-                                .ValueGeneratedOnAdd()
                                 .HasColumnType("uuid")
                                 .HasColumnName("occurrence_id");
 
