@@ -37,6 +37,31 @@ public class PersonalPlanHandlerTests
         Assert.Equal(Student, plan.Audience);
     }
 
+    // Review of #12533: the disciplines are part of the one create, so a refusal leaves no plan behind.
+    [Fact]
+    public async Task Create_WithDisciplines_SavesThemInTheSameCommit()
+    {
+        var repo = new FakeLearningPathRepository();
+
+        await new CreateLearningPathHandler(repo).HandleAsync(new CreateLearningPathCommand(Teacher, "both", "Both", DisciplineKey: "yoga", SecondDisciplineKey: "pilates"), CancellationToken.None);
+
+        var plan = Assert.Single(repo.All);
+        Assert.Equal("yoga", plan.DisciplineKey);
+        Assert.Equal("pilates", plan.SecondDisciplineKey);
+    }
+
+    [Fact]
+    public async Task Create_WithTheSameDisciplineTwice_IsRefusedAndSavesNothing()
+    {
+        var repo = new FakeLearningPathRepository();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new CreateLearningPathHandler(repo).HandleAsync(
+            new CreateLearningPathCommand(Teacher, "dup", "Dup", DisciplineKey: "yoga", SecondDisciplineKey: "yoga"), CancellationToken.None));
+
+        Assert.Equal("learning_path.disciplines_must_differ", ex.Message);
+        Assert.Empty(repo.All);
+    }
+
     [Fact]
     public void Create_WithoutAnAudience_IsNotPersonal()
         => Assert.False(LearningPath.Create(Teacher, "open", "Open", Now).IsPersonal);

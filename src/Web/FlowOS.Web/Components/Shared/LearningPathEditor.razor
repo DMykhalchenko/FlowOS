@@ -455,12 +455,9 @@
                     ? (OwnerKind == PlanOwnerKind.Studio ? EnrollmentSubject.OfClient(_draft.StudentId!.Value) : EnrollmentSubject.OfActor(new PlatformActorId(_draft.StudentId!.Value)))
                     : (EnrollmentSubject?)null;
                 var created = await LearningPaths.CreateAsync(
-                    _owner!.Value, _model.Slug!, _model.Title!, BuildForm(), audience, CancellationToken.None);
+                    _owner!.Value, _model.Slug!, _model.Title!, BuildForm(), audience, _draft.Discipline, _draft.SecondDiscipline, CancellationToken.None);
                 _pathId = created.Id;
                 _serverSteps = created.Steps;
-
-                if (_draft.Discipline is not null || _draft.SecondDiscipline is not null)
-                    await LearningPaths.SetDisciplinesAsync(_owner.Value, created.Id, _draft.Discipline, _draft.SecondDiscipline, CancellationToken.None);
 
                 // D52-C8 (#8849, boards LearningPlansCreated / DeskLearningPlansCreated): the person returns to the
                 // «Плани навчання» category they began in, with the new plan named for the highlight and the toast.

@@ -94,7 +94,20 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
 
         Assert.Equal(PathForm.Steps, _learningPathClient.LastCreatedPlan!.Value.Form.Form);
         Assert.Null(_learningPathClient.LastCreatedPlan!.Value.Audience);
-        Assert.Null(_learningPathClient.LastDisciplines);
+        Assert.Equal((null, null), _learningPathClient.LastDisciplines);
+    }
+
+    // Review of #12533: the discipline travels in the create command itself — a refused discipline must not leave a plan behind with the fields gone from the form.
+    [Fact]
+    public void TheChosenDiscipline_TravelsInTheCreateCall()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=lp-title]").Change("Vinyasa basics");
+        cut.FindAll("button:contains('Vinyasa')").First().Click();
+        cut.Find("form").Submit();
+
+        Assert.Equal(("Vinyasa", null), _learningPathClient.LastDisciplines);
     }
 
     [Fact]
@@ -472,9 +485,10 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         }
 
         public (FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathFormSpec Form, FlowOS.Modules.LearningPaths.Domain.ValueObjects.EnrollmentSubject? Audience)? LastCreatedPlan { get; private set; }
-        public Task<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathDetailDto> CreateAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, string slug, string title, FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathFormSpec form, FlowOS.Modules.LearningPaths.Domain.ValueObjects.EnrollmentSubject? audience, CancellationToken cancellationToken)
+        public Task<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathDetailDto> CreateAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, string slug, string title, FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathFormSpec form, FlowOS.Modules.LearningPaths.Domain.ValueObjects.EnrollmentSubject? audience, string? disciplineKey, string? secondDisciplineKey, CancellationToken cancellationToken)
         {
             LastCreatedPlan = (form, audience);
+            LastDisciplines = (disciplineKey, secondDisciplineKey);
             return CreateAsync(owner, slug, title, cancellationToken);
         }
         public (string? First, string? Second)? LastDisciplines { get; private set; }

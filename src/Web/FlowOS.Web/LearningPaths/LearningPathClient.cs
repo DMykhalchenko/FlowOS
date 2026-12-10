@@ -60,7 +60,7 @@ public interface ILearningPathClient
     // D52-J1/J2/J5 (#12528) — the new-plan sheet: the form is chosen at creation, and a plan «for one student» names its audience. The overload above is the
     // old editor's, which makes a Steps plan for everyone.
     Task<LearningPathDetailDto> CreateAsync(
-        PlanOwner owner, string slug, string title, PathFormSpec form, EnrollmentSubject? audience, CancellationToken cancellationToken);
+        PlanOwner owner, string slug, string title, PathFormSpec form, EnrollmentSubject? audience, string? disciplineKey, string? secondDisciplineKey, CancellationToken cancellationToken);
 
     // D52-J1 — the plan's discipline and an optional second one; refused once the first student is enrolled.
     Task<LearningPathDetailDto> SetDisciplinesAsync(
@@ -194,11 +194,11 @@ public sealed class LearningPathClient : ILearningPathClient
     }
 
     public async Task<LearningPathDetailDto> CreateAsync(
-        PlanOwner owner, string slug, string title, PathFormSpec form, EnrollmentSubject? audience, CancellationToken cancellationToken)
+        PlanOwner owner, string slug, string title, PathFormSpec form, EnrollmentSubject? audience, string? disciplineKey, string? secondDisciplineKey, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<CreateLearningPathHandler>()
-            .HandleAsync(new CreateLearningPathCommand(owner, slug, title, form, audience), cancellationToken)
+            .HandleAsync(new CreateLearningPathCommand(owner, slug, title, form, audience, disciplineKey, secondDisciplineKey), cancellationToken)
             .ConfigureAwait(false);
     }
 
