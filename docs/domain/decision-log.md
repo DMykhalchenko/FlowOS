@@ -7522,7 +7522,7 @@ broken one (#4788).
      by any teacher leaving. Ownership is never transferred; a copy would be a new plan under a new
      owner, filed separately if ever asked for. A teacher plan's steps reference only that teacher's
      own `PlatformContentPage`s and carry no `ClassTypeId`.
-  4. **A teacher may enrol only an actor who holds an open `TeacherStudentEdge` with them**; the
+  4. **A teacher may enrol only an actor who holds an open `TeacherStudentEdge` with them** (narrowed by DEC-435: a person on the teacher's own «Мої учні» needs no open channel); the
      student may withdraw at any time (DEC-032 consent, DEC-123 counterweight). Walk-in clients with
      no platform account use studio plans. Student self-enrolment from a public page is a later
      Feature with its own discovery surface.
@@ -12687,3 +12687,14 @@ broken one (#4788).
 - Context: `Payment.MarkReversedByProvider` (#5890) set Refunded for the full amount on the word alone. Documentation read on 2026-12-09: (1) **monobank** (`invoice/status`, `invoice/cancel`): `cancel` takes an optional `amount` for a partial refund and the invoice carries `cancelList`, one entry per accepted cancellation with its own `status` and `amount`; `finalAmount` is «the final amount after refunds»; the status enum contains `reversed`; the documentation does not say which status follows a partial refund. (2) **LiqPay** (`callback`, `refund`): a refund «may be full or partial», the callback status `reversed` is «Платіж повернений», and the callback carries `refund_amount` («Сума повернення») and `refund_date_last`; the documentation does not say which status follows a partial refund either. So neither provider rules a partial refund out of `reversed`, and each gives the returned sum in the same body.
 - Decision: monobank — the returned sum is the sum of the `success` entries of `cancelList`; LiqPay — `refund_amount`. A sum that is read and is below the charge is a PART: the row stays Completed / Accepted / RefundOwed, nothing is recorded as Refunded, and a warning is logged. A sum that is absent, unreadable or equal to the charge keeps the word's old meaning (Refunded). An unknown never reads as a part.
 - Consequences: the ledger no longer says the whole sum left the studio after a part refund done in the provider's own dashboard. It does NOT record that part as its own refund row: nothing in the body names an attempt of ours, so the part is only logged and stays unrecorded until the host attests it (`MarkRefundedManually`). `cancelList` is read rather than `finalAmount` because a full reversal might leave `finalAmount` untouched, which the documentation does not exclude. Not verified against a live provider.
+
+## DEC-435
+- Title: A teacher may put a person from their own «Мої учні» on their plan without an open channel
+- Status: Decided (owner, 2026-12-10, in chat: «да, разреши записывать своих учеников из «Мої учні»»)
+- Priority: P2
+- Owner: Danylo
+- Narrows: DEC-146 item 4 («a teacher may enrol only an actor who holds an open `TeacherStudentEdge`»)
+- Related: #12528, #9279, DEC-146, DEC-153, D52-J
+- Context: the staging walk of #12528 (2026-12-10). «Мої учні» lists the people who came to the teacher's classes (the CLIENT relation), and the personal plan (D52-J) is made for one of them. But «Записати на план» on the card refused with `enrollment.no_open_teacher_edge` for everyone whose channel was closed, which is most of that list («Контакт · не розкрито»). A personal plan has no public address, so its student could not start it either: the plan could be made and never reach the person it was made for.
+- Decision: `IPeopleClient.EnrolTeacherStudentIntoPlanAsync` enrols the person directly when they are on the teacher's own list: they came to the teacher's class, and the teacher has neither hidden («Прибрати зі списку») nor blocked them (`TeacherStudentSegments.MayEnrolWithoutChannel`). For anyone else the open-channel gate of DEC-146 item 4 still applies (`IEnrollmentClient.EnrolIntoTeacherPlanAsync`). The plan rules of the domain (published, a personal plan only for its own student, not twice) are unchanged.
+- Consequences: an enrolment does not open the channel and discloses no contact. The student still sees the plan in their own enrolments and may withdraw at any time (DEC-032 / DEC-123 unchanged). A refusal the domain names is now shown on the picker in its own words instead of «Сталася неочікувана помилка».

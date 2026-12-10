@@ -182,7 +182,7 @@
 
 @if (_enrolOpen && _row is { } enrolling)
 {
-    <EnrolPlanSheet Choices="_choices" StudentName="@NameOf(enrolling)" Busy="_enrolBusy" Failed="_enrolFailed" OnPick="EnrolAsync" OnClose="CloseEnrol" />
+    <EnrolPlanSheet Choices="_choices" StudentName="@NameOf(enrolling)" Busy="_enrolBusy" Failed="_enrolFailed" Reason="@_enrolReason" OnPick="EnrolAsync" OnClose="CloseEnrol" />
 }
 
 @code {
@@ -210,6 +210,7 @@
     private bool _enrolOpen;
     private bool _enrolBusy;
     private bool _enrolFailed;
+    private string? _enrolReason;
     private IReadOnlyList<PlanChoice>? _choices;
     private bool _inviteOpen;
     private bool _inviteBusy;
@@ -433,9 +434,18 @@
 
         _enrolBusy = true;
         _enrolFailed = false;
+        _enrolReason = null;
+        var student = _row.ActorId;
         try
         {
-            await PeopleClient.EnrolTeacherStudentIntoPlanAsync(teacher, _row.ActorId, learningPathId, CancellationToken.None);
+            if (await FlowOS.Web.Errors.DomainAction.TryAsync(() => PeopleClient.EnrolTeacherStudentIntoPlanAsync(teacher, student, learningPathId, CancellationToken.None)) is { } refused)
+            {
+                Logger.LogWarning("Enrolling the teacher's student into a plan was refused: {Code}", refused.Code);
+                _enrolFailed = true;
+                _enrolReason = refused.IsKnown ? refused.Message : null;
+                return;
+            }
+
             var page = await PeopleClient.GetTeacherPeopleAsync(teacher, new PeopleQuery(PeopleRelationFilter.Clients, PeopleStateFilter.All, 0, 500), CancellationToken.None);
             _row = page.Rows.FirstOrDefault(r => r.ActorId.Value == PersonId && TeacherStudentSegments.IsListed(r)) ?? _row;
             _enrolOpen = false;
