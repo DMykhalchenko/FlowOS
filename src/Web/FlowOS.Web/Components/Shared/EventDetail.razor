@@ -299,7 +299,7 @@
                               BringLine="@_model.WhatToBring"
                               TeacherName="@(BookedTeacherName ?? string.Empty)" TeacherAvatarRef="@_model.TeacherAvatarRef" WriteHref="@BookedWriteHref"
                               OthersLine="@(!_model.IsIndividual && _model.Capacity > 0 && _bookedCountVisible ? BookedOthersLine : null)"
-                              CancelLine="@BookedCancelLine" CancelSub="@BookedCancelSub" CancelLate="@(CancelIsBarredByLateMove || CancelIsWithoutRefund)"
+                              CancelLine="@BookedCancelLine" CancelSub="@BookedCancelSub" CancelLate="@CancelIsBarredByLateMove"
                               LeaderLine="@BookedLeaderLine" PowerLine="@BookedPowerLine"
                               PowerSourceHref="@FlowOS.Modules.Integrations.Application.PowerSchedule.PowerScheduleSource.Url" PowerSourceLabel="@Localizer["PowerOutage.Source"].Value" />
         }
@@ -316,7 +316,8 @@
            show (a host on their own class sees none). *@
         var payOptions = _step == Step.None && CanBookNow ? PayTimings : [];
         var selectedTiming = SelectedPayTiming;
-        var showStatus = _myBookingId is not null && _step != Step.Pay && (!BookedHeadShown || (_paymentState is { Mark: not BookingPaymentMark.None } && !UnpaidBannerShown));
+        @* #12490 (EventStudentBooked, DeskEventStudentBooked) — the booked head draws no payment pill; only a membership booking keeps its mark until EventStudentBookedMembership is redrawn. *@
+        var showStatus = _myBookingId is not null && _step != Step.Pay && (!BookedHeadShown || (_paymentState is { Mark: BookingPaymentMark.Membership } && !UnpaidBannerShown));
         @if (!StepSheetShown && ((_model.PriceKopecks is { } && !BookedHeadShown) || showStatus || payOptions.Length > 0 || ShowCancelTerms || JoinOpensLineShown || JoinLinkRevealed || BookedFactsShown))
         {
             @if (!BookedHeadShown)
@@ -5019,12 +5020,14 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     private bool BookedViewShown => BookedHeadShown;
 
     private string? BookedCancelLine => CancelIsBarredByLateMove ? Localizer["Detail.Booked.CancelMovedLate"].Value
-        : CancelIsWithoutRefund ? Localizer["Detail.Booked.CancelNoRefund"].Value
-        : Localizer["Detail.Booked.CancelFree", CancelFreeUntil].Value;
+        : CancelIsWithoutRefund ? Localizer["Detail.Booked.CancelNoRefund", CancelWindowClosedAt].Value
+        : Localizer[CancelFreeIsOnTheDay ? "Detail.Booked.CancelFreeOnTheDay" : "Detail.Booked.CancelFree", CancelFreeUntil].Value;
 
-    private string? BookedCancelSub => CancelIsBarredByLateMove ? Localizer["Detail.Booked.CancelMovedLateSub"].Value
-        : CancelIsWithoutRefund ? Localizer["Detail.Booked.CancelNoRefundSince", CancelWindowClosedAt].Value
-        : null;
+    // #12490 (EventStudentBooked, DeskEventStudentBooked) — each case is one sentence of the section; only a late move keeps a second line until its board is redrawn.
+    private string? BookedCancelSub => CancelIsBarredByLateMove ? Localizer["Detail.Booked.CancelMovedLateSub"].Value : null;
+
+    private bool CancelFreeIsOnTheDay =>
+        StudioTime.ToDisplay(_model!.StartUtc - _model.CancellationWindow).Date == StudioTime.ToDisplay(_model.StartUtc).Date;
 
     // The two facts the booked sheet has besides its sections: the leader changed after the booking (DEC-255) and the planned outage inside the class (DEC-409, #10379).
     private string? BookedLeaderLine => _leaderOffer is { } o
