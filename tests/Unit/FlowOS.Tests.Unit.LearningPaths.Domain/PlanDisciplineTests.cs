@@ -14,7 +14,7 @@ public class PlanDisciplineTests
     private static LearningPath Plan()
     {
         var path = LearningPath.Create(Owner, "plan", "Plan", Now);
-        path.AddStep("Step 1", null, null, isRequired: true, Now);
+        path.AddStep("Step 1", null, isRequired: true, Now);
         path.Publish(Now);
         return path;
     }

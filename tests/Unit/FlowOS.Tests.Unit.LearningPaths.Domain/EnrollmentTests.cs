@@ -18,7 +18,7 @@ public class EnrollmentTests
     {
         var path = LearningPath.Create(owner, "path", "Path", Now);
         for (var i = 0; i < required.Length; i++)
-            path.AddStep($"Step {i + 1}", null, null, required[i], Now);
+            path.AddStep($"Step {i + 1}", null, required[i], Now);
         path.Publish(Now);
         return path;
     }
@@ -61,7 +61,7 @@ public class EnrollmentTests
     public void Enrol_DraftPath_Throws()
     {
         var draft = LearningPath.Create(PlanOwner.Studio(Tenant), "path", "Path", Now);
-        draft.AddStep("Step 1", null, null, isRequired: true, Now);
+        draft.AddStep("Step 1", null, isRequired: true, Now);
 
         var ex = Assert.Throws<InvalidOperationException>(() => Enrollment.Enrol(draft, ClientSubject, Now));
         Assert.Equal("enrollment.path_not_published", ex.Message);

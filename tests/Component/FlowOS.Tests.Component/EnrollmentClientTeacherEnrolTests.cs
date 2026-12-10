@@ -42,7 +42,7 @@ public sealed class EnrollmentClientTeacherEnrolTests
     {
         var owner = PlanOwner.Practitioner(Teacher);
         var path = LearningPath.Create(owner, "mine", "Mine", Now);
-        path.AddStep("Lesson", null, null, isRequired: true, Now);
+        path.AddStep("Lesson", null, isRequired: true, Now);
         path.Publish(Now);
 
         var edges = Substitute.For<ITeacherStudentEdgeClient>();

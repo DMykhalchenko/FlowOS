@@ -19,7 +19,7 @@ public class TeacherPlanMergeAndExportTests
     private static LearningPath PublishedPlan(PlanOwner owner)
     {
         var path = LearningPath.Create(owner, "breath", "Breath daily", Now);
-        path.AddStep("Full breath", null, null, isRequired: true, Now);
+        path.AddStep("Full breath", null, isRequired: true, Now);
         path.Publish(Now);
         return path;
     }

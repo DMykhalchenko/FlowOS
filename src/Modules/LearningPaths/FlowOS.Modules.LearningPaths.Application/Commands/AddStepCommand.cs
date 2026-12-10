@@ -6,7 +6,7 @@ namespace FlowOS.Modules.LearningPaths.Application.Commands;
 
 public sealed record AddStepCommand(
     PlanOwner Owner, LearningPathId PathId,
-    string Title, Guid? ContentPageId, Guid? ClassTypeId, bool IsRequired, string? DisciplineKey = null, Guid? SeriesId = null);
+    string Title, Guid? ContentPageId, bool IsRequired, string? DisciplineKey = null, Guid? SeriesId = null);
 
 public sealed class AddStepHandler
 {
@@ -18,7 +18,7 @@ public sealed class AddStepHandler
         var path = await _repository.FindAsync(command.PathId, command.Owner, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("learning_path.not_found");
 
-        path.AddStep(command.Title, command.ContentPageId, command.ClassTypeId, command.IsRequired, DateTimeOffset.UtcNow, command.DisciplineKey, command.SeriesId);
+        path.AddStep(command.Title, command.ContentPageId, command.IsRequired, DateTimeOffset.UtcNow, command.DisciplineKey, command.SeriesId);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return LearningPathDetailDto.From(path);
     }

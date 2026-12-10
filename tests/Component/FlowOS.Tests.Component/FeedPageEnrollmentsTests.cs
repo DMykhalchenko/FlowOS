@@ -304,7 +304,7 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
         public Task<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathDetailDto> CreateAsync(
             FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, string slug, string title, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathDetailDto> AddStepAsync(
-            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, string title, Guid? contentPageId, bool isRequired,
             CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathDetailDto> RemoveStepAsync(
             FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, Guid stepId, CancellationToken cancellationToken) => throw new NotSupportedException();

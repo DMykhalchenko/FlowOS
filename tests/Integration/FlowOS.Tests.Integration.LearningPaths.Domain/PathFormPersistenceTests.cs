@@ -34,7 +34,7 @@ public sealed class PathFormPersistenceTests(SharedPostgresContainer postgres) :
     private static LearningPath Published(PathFormSpec form, string slug = "plan")
     {
         var path = LearningPath.Create(Owner, slug, "Plan", Now, form);
-        path.AddStep("Lesson", null, null, isRequired: true, Now);
+        path.AddStep("Lesson", null, isRequired: true, Now);
         path.Publish(Now);
         return path;
     }

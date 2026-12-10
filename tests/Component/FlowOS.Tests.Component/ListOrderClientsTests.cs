@@ -68,7 +68,7 @@ public sealed class ListOrderClientsTests
         var plans = new[] { "Яхонт", "Бета", "Бета", "Альфа" }.Select((title, i) =>
         {
             var plan = LearningPath.Create(owner, $"plan-{i}", title, Now.AddMinutes(-i));
-            plan.AddStep("Урок", null, null, isRequired: true, Now);
+            plan.AddStep("Урок", null, isRequired: true, Now);
             plan.Publish(Now.AddMinutes(-i));
             return plan;
         }).ToList();
@@ -91,7 +91,7 @@ public sealed class ListOrderClientsTests
         var plans = new[] { "Яхонт", "Бета", "Бета", "Альфа" }.Select((title, i) =>
         {
             var plan = LearningPath.Create(owner, $"plan-{i}", title, Now.AddMinutes(-i));
-            plan.AddStep("Урок", null, null, isRequired: true, Now);
+            plan.AddStep("Урок", null, isRequired: true, Now);
             plan.Publish(Now.AddMinutes(-i));
             return plan;
         }).ToList();

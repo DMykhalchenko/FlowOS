@@ -41,7 +41,7 @@ public sealed class LearningPathListOrderTests(SharedPostgresContainer postgres)
         LearningPath New(DateTimeOffset at)
         {
             var path = LearningPath.Create(owner, $"plan-{n++}", "План", at);
-            path.AddStep("Урок", null, null, isRequired: true, at);
+            path.AddStep("Урок", null, isRequired: true, at);
             return path;
         }
 
@@ -85,7 +85,7 @@ public sealed class LearningPathListOrderTests(SharedPostgresContainer postgres)
         var plans = Enumerable.Range(0, 4).Select(n =>
         {
             var path = LearningPath.Create(owner, $"enrol-{n}", "План", T0);
-            path.AddStep("Урок", null, null, isRequired: true, T0);
+            path.AddStep("Урок", null, isRequired: true, T0);
             path.Publish(T0);
             return path;
         }).ToList();

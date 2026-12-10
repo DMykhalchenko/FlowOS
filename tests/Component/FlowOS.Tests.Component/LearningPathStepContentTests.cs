@@ -80,7 +80,7 @@ public sealed class LearningPathStepContentTests
         // AddStepHandler is deliberately NOT registered: reaching it would throw a DI error, not this key.
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => client.AddStepAsync(
             PlanOwner.Practitioner(PlatformActorId.From(Guid.NewGuid())), Guid.NewGuid(), "Step",
-            Guid.NewGuid(), null, false, CancellationToken.None));
+            Guid.NewGuid(), false, CancellationToken.None));
 
         Assert.Equal("learning_path.step_content_out_of_scope", ex.Message);
     }
