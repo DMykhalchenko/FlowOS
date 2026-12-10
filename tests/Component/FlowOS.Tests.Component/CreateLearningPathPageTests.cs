@@ -542,7 +542,8 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
     }
 
     // Board MyStudentCardPlans (#12528): «Скласти особистий план» on a student's card opens the new plan with «Одному учню» set to that student —
-    // only one of the teacher's own students; any other id leaves «Усім».
+    // only one of the teacher's own students; any other id leaves «Усім». The people client answers only the CLIENTS relation, as «Мої учні» reads it:
+    // the picker asked for `Students`, got nothing on staging, and this test, answering any query, could not see it.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -552,8 +553,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         var student = new PlatformActorId(Guid.NewGuid());
         var row = new PersonRowDto(student, "Olena Koval", null, PersonRelation.Client, false, false, true,
             DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, 1, [], Source: PersonSource.InPerson);
-        Services.GetRequiredService<IPeopleClient>().GetTeacherPeopleAsync(Arg.Any<PlatformActorId>(), Arg.Any<PeopleQuery>(), Arg.Any<CancellationToken>())
-            .Returns(new PeoplePageDto([row], 1, new PeopleCountsDto(1, 0, 0, 0, 0)));
+        AnswerClientsOnly(teacher: [row]);
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo($"/practitioner/learning-paths/new?student={(ownStudent ? student.Value : Guid.NewGuid())}");
 
@@ -563,6 +563,50 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
 
         Assert.True(_learningPathClient.Created);
         Assert.Equal(ownStudent ? EnrollmentSubject.OfActor(student) : null, _learningPathClient.LastCreatedPlan!.Value.Audience);
+    }
+
+    // «Прибрати зі списку» takes a person off «Мої учні»; the picker offers the same people, so a hidden one is not preset.
+    [Fact]
+    public void TeacherRoute_AStudentHiddenFromTheList_IsNotPreset()
+    {
+        var student = new PlatformActorId(Guid.NewGuid());
+        var hidden = new PersonRowDto(student, "Olena Koval", null, PersonRelation.Client, IsHidden: true, false, true,
+            DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, 1, [], Source: PersonSource.InPerson);
+        AnswerClientsOnly(teacher: [hidden]);
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/practitioner/learning-paths/new?student={student.Value}");
+
+        var cut = RenderTeacherPage(Guid.NewGuid());
+        cut.Find("input[name=lp-title]").Change("English B1");
+        cut.Find("form").Submit();
+
+        Assert.Null(_learningPathClient.LastCreatedPlan!.Value.Audience);
+    }
+
+    // A space's personal plan chooses among the space's clients; `GetSpacePeopleAsync` returns rows only for the CLIENTS relation, so the picker must ask for it.
+    [Fact]
+    public void StudioRoute_OneStudent_OffersTheSpacesClients()
+    {
+        var clientId = Guid.NewGuid();
+        var client = new PersonRowDto(default, "Maria Stand", null, PersonRelation.Client, false, false, false,
+            DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, 1, [], ClientId: clientId, IsUnlinked: true, Source: PersonSource.InPerson);
+        AnswerClientsOnly(space: [client]);
+
+        var cut = RenderPage();
+        cut.FindAll(".seg-item").First(b => b.TextContent.Trim() == "One student").Click();
+
+        var offered = Assert.Single(cut.FindComponent<FlowOS.Web.Components.Shared.LearningPlanNewFields>().Instance.StudentOptions);
+        Assert.Equal((clientId, "Maria Stand"), (offered.Value, offered.Label));
+    }
+
+    private void AnswerClientsOnly(IReadOnlyList<PersonRowDto>? teacher = null, IReadOnlyList<PersonRowDto>? space = null)
+    {
+        var people = Services.GetRequiredService<IPeopleClient>();
+        if (teacher is not null)
+            people.GetTeacherPeopleAsync(Arg.Any<PlatformActorId>(), Arg.Is<PeopleQuery>(q => q.Relation == PeopleRelationFilter.Clients), Arg.Any<CancellationToken>())
+                .Returns(new PeoplePageDto(teacher, teacher.Count, new PeopleCountsDto(teacher.Count, 0, 0, 0, 0)));
+        if (space is not null)
+            people.GetSpacePeopleAsync(Arg.Any<TenantId>(), Arg.Is<PeopleQuery>(q => q.Relation == PeopleRelationFilter.Clients), Arg.Any<CancellationToken>())
+                .Returns(new PeoplePageDto(space, space.Count, new PeopleCountsDto(space.Count, 0, 0, 0, 0)));
     }
 
     [Fact]
