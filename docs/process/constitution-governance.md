@@ -55,6 +55,7 @@ owners, and is recorded as a versioned change in git history.
 
 Any PR that modifies:
 - `docs/product/product-constitution.md`
+- `docs/product/product-constitution.uk.md` (the Ukrainian text)
 - `docs/product/mission.md`
 - `.github/CODEOWNERS` (the ownership list itself)
 - This document
@@ -81,6 +82,18 @@ PRs that weaken, narrow, or remove Article II commitments
 ("What FlowOS will never do") require an elevated justification:
 the PR description must explain why the removal *serves users better*,
 not why it *removes a business constraint*.
+
+### Language
+
+The constitution is kept in two languages: `product-constitution.md` (English) and
+`product-constitution.uk.md` (Ukrainian). **The English text governs**: where the two
+differ, the English text is the one in force, and the difference is a defect of the
+translation, fixed by the next amendment PR.
+
+An amendment changes both texts in the same PR, so they never carry different
+version numbers. A PR that only corrects the Ukrainian translation without changing
+the meaning still goes through the quorum above, because the Ukrainian text is the
+one most readers of the platform read.
 
 ---
 
@@ -110,6 +123,7 @@ structurally harder.
 | 1.0 | 2026-06-05 | Initial adoption | Platform founding | @DMykhalchenko |
 | 1.1 | 2026-08-19 | Щаблі removal (RES-007) left a void trigger in three places: `product-constitution.md` Article III-B.2 (weight-parameter quorum), this file's Expansion policy row 1, and `trust-economy.md` §"Trust Milestones — Щаблі" (described the removed mechanism as live). Ratifies **DEC-068**: re-key Article III-B.2 off the active Довіра-bearing participant base (non-seniority); replace the Expansion-policy trigger with the dual-gate skeleton/flesh readiness signal (Option C, `governance-transfer-trigger-blueprint.md`) that obliges a deliberative quorum rather than firing automatically; archive `trust-economy.md` §Щаблі (Option A, `governance-proposal-щаблі-removal.md`). GDPR-portability (DEC-026, orphaned by this removal) is deliberately deferred as a separate tracked post-MVP task, not silently dropped. | Owner ruling 2026-08-19: "Щаблі is a rudiment, remove it" — mastery is not relocated, only removed; two prior proposals for the same articles (`governance-proposal-щаблі-removal.md` T6-5, `governance-transfer-trigger-blueprint.md` #1307) disagreed on the Expansion-trigger replacement — owner selected the blueprint's Option C over the simpler retire-without-replacement text | @DMykhalchenko |
 | 1.2 | 2026-12-10 | Article III-B.1 gains one sentence linking `docs/product/trust-weights.md` (with its Ukrainian twin): the values in force, what each means, their changelog. No rule changes. | III-B.1 promised publication, but the values lived only in `config/trust/weights.neutral-v1.json` with no explanation; a reader of the article could not find them. The page also states openly that III-B.4's prior community review did not happen (#12542 item 6). Impact: III-B.1 only; `TrustWeightsPublishedGuardTests` keeps the page equal to the file. | pending owner approval on the PR |
+| 1.3 | 2026-12-10 | A Ukrainian text (`product-constitution.uk.md`), and §Language here: the English text governs, an amendment changes both. Four outdated terms replaced in the English text: Article I «a real professional reputation» → «real trust in their work — earned through acts»; II.1 «Trust signals, reputation scores, milestone credentials, and act history» → «Довіра in any form — its balance, the trust signals derived from it, and the act history it is earned through»; III-B preamble «milestone thresholds» → «every other weight in the published configuration»; VI «every credential they earned» → «all the Довіра they earned». | Most people the platform serves read Ukrainian, and the open-core release (#12542 item 4) publishes the text. «Reputation scores» and «milestone credentials» named things that no longer exist (Щаблі removed, DEC-068), so II.1 read as a narrower list than it means; «Довіра in any form» keeps every protected thing in scope and does not narrow II.1. Impact: Articles I, II.1, III-B preamble, VI; no rule changes; CODEOWNERS gains the Ukrainian file. | pending owner approval on the PR |
 
 ---
 
