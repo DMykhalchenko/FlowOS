@@ -3197,8 +3197,32 @@
   <data name="Payments.CreditReceived" xml:space="preserve">
     <value>Отримано</value>
   </data>
-  <data name="Order.Fact.Placed" xml:space="preserve">
-    <value>Оформлено</value>
+  <data name="Order.Record.Title" xml:space="preserve">
+    <value>Замовлення</value>
+  </data>
+  <data name="Order.Record.IssuedOn" xml:space="preserve">
+    <value>видано {0}</value>
+  </data>
+  <data name="Order.Record.CancelledOn" xml:space="preserve">
+    <value>скасовано {0}</value>
+  </data>
+  <data name="Order.Record.Line" xml:space="preserve">
+    <value>{0} · {1} шт.</value>
+  </data>
+  <data name="Order.Record.Payment" xml:space="preserve">
+    <value>Оплата</value>
+  </data>
+  <data name="Order.Record.NoPayment" xml:space="preserve">
+    <value>не було</value>
+  </data>
+  <data name="Order.Record.Issued" xml:space="preserve">
+    <value>Видано</value>
+  </data>
+  <data name="Order.Record.Cancelled" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
+  <data name="Order.Record.RefundNote" xml:space="preserve">
+    <value>Якщо замовлення було оплачене, повернення — у «Оплати» (рядок «Потрібно повернути»).</value>
   </data>
   <data name="RentCharge.ReasonFact" xml:space="preserve">
     <value>Причина</value>

@@ -3197,8 +3197,32 @@
   <data name="Payments.CreditReceived" xml:space="preserve">
     <value>Received</value>
   </data>
-  <data name="Order.Fact.Placed" xml:space="preserve">
-    <value>Placed</value>
+  <data name="Order.Record.Title" xml:space="preserve">
+    <value>Order</value>
+  </data>
+  <data name="Order.Record.IssuedOn" xml:space="preserve">
+    <value>handed over {0}</value>
+  </data>
+  <data name="Order.Record.CancelledOn" xml:space="preserve">
+    <value>cancelled {0}</value>
+  </data>
+  <data name="Order.Record.Line" xml:space="preserve">
+    <value>{0} · {1} pcs</value>
+  </data>
+  <data name="Order.Record.Payment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="Order.Record.NoPayment" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="Order.Record.Issued" xml:space="preserve">
+    <value>Handed over</value>
+  </data>
+  <data name="Order.Record.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Order.Record.RefundNote" xml:space="preserve">
+    <value>If the order was paid, the refund is in «Payments» (the row «To refund»).</value>
   </data>
   <data name="RentCharge.ReasonFact" xml:space="preserve">
     <value>Reason</value>

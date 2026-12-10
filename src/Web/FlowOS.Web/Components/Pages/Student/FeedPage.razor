@@ -1468,7 +1468,7 @@
             }
             else if (_selectedOrder is { IsOpen: false } orderItem)
             {
-                <OrderDetail Order="orderItem.Order" ClientName="@orderItem.ClientName" StatusLabel="@orderItem.StatusLabel" OnClose="ClearSelection" />
+                <OrderDetail Order="orderItem.Order" ClientName="@orderItem.ClientName" Tenant="@(_tenantId ?? default)" OnClose="ClearSelection" />
             }
             @* The nested create-menus (#2964) — «Записати платіж»/«Надіслати»/«Записати в чергу». They used
                to be bespoke `.pay-*` sheets opened over the feed's FlowMasterDetail master, the exact
