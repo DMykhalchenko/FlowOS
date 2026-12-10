@@ -46,9 +46,17 @@
     max-width: 40%;
 }
 
-.lpe-step-discipline {
-    width: 200px;
-    max-width: 35%;
+/* Board LearningPlanStepSeries: the closing choice takes its own line under the step's title. */
+.lpe-step-closing {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 100%;
+}
+
+.lpe-step-closing-hint {
+    margin: 0;
+    font-size: 13px;
 }
 
 .lpe-hint {

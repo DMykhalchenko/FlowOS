@@ -26,12 +26,14 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
 
     private readonly FakeLearningPathClient _learningPathClient = new();
     private readonly FakeStepContent _stepContent = new();
+    private readonly FakePlanSeries _series = new();
     private readonly IPractitionerClient _practitioners = Substitute.For<IPractitionerClient>();
 
     public CreateLearningPathPageTests()
     {
         Services.AddSingleton<ILearningPathClient>(_learningPathClient);
         Services.AddSingleton<ILearningPathStepContent>(_stepContent);
+        Services.AddSingleton<IPlanSeriesClient>(_series);
         Services.AddSingleton(_practitioners);
         _practitioners.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns((PractitionerProfileDto?)null);
         var people = Substitute.For<IPeopleClient>();
@@ -323,9 +325,12 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         var cut = RenderEmptyPlan();
         cut.Find("button:contains('Add step')").Click();
         cut.Find("input[name=lpe-step-title-0]").Change("First class");
-        Assert.Equal("true", cut.Find(".lpe-step-discipline button:contains('By hand')").GetAttribute("aria-checked"));
+        Assert.Equal("true", cut.Find(".lpe-step-closing .seg-item:contains('By hand')").GetAttribute("aria-checked"));
+        Assert.Empty(cut.FindAll("[data-testid=plan-step-closing-hint]"));
 
-        cut.Find(".lpe-step-discipline button:contains('Vinyasa')").Click();
+        cut.Find(".lpe-step-closing .seg-item:contains('By discipline')").Click();
+        cut.Find(".lpe-step-closing button:contains('Vinyasa')").Click();
+        Assert.Contains("a class of this discipline", cut.Find("[data-testid=plan-step-closing-hint]").TextContent);
         cut.Find("form").Submit();
 
         Assert.Equal("Vinyasa", Assert.Single(_learningPathClient.AddedDisciplines));
@@ -438,7 +443,8 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         _learningPathClient.SeedForEdit(pathId, [first, second]);
 
         var cut = RenderEditPage(pathId);
-        cut.FindAll(".lpe-step-discipline")[1].QuerySelector("button:contains('Hatha')")!.Click();
+        cut.FindAll(".lpe-step-closing")[1].QuerySelector(".seg-item:nth-child(2)")!.Click();
+        cut.FindAll(".lpe-step-closing")[1].QuerySelector("button:contains('Hatha')")!.Click();
         cut.Find("form").Submit();
 
         var change = Assert.Single(_learningPathClient.DisciplineChanges);
@@ -453,10 +459,71 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         _learningPathClient.SeedForEdit(pathId, [step]);
 
         var cut = RenderEditPage(pathId);
-        cut.Find(".lpe-step-discipline button:contains('By hand')").Click();
+        cut.Find(".lpe-step-closing .seg-item:contains('By hand')").Click();
         cut.Find("form").Submit();
 
         Assert.Equal((step.Id, (string?)null), Assert.Single(_learningPathClient.DisciplineChanges));
+    }
+
+    // D52-J4, board LearningPlanStepSeries: «Серією» offers the owner's series of the step's discipline, and the chosen one is saved on the step.
+    [Fact]
+    public void A_Step_Bound_To_A_Series_Offers_Only_The_Series_Of_Its_Discipline_And_Saves_The_Choice()
+    {
+        var pathId = Guid.NewGuid();
+        var step = new PathStepDto(Guid.NewGuid(), 1, "Sun salutations", null, null, false, "Vinyasa");
+        _learningPathClient.SeedForEdit(pathId, [step]);
+        _series.Add("Vinyasa morning", "mon 08:00", "Vinyasa");
+        var vinyasa = _series.Add("Vinyasa evening", "tue, thu 19:00", "Vinyasa");
+        _series.Add("Hatha morning", "wed 08:00", "Hatha");
+
+        var cut = RenderEditPage(pathId);
+        Assert.Equal("true", cut.Find(".lpe-step-closing .seg-item:contains('By discipline')").GetAttribute("aria-checked"));
+        cut.Find(".lpe-step-closing .seg-item:contains('By series')").Click();
+
+        Assert.Contains("Vinyasa evening", cut.Markup);
+        Assert.Contains("tue, thu 19:00", cut.Markup);
+        Assert.DoesNotContain("Hatha morning", cut.Markup);
+        Assert.Contains("a class of this series", cut.Find("[data-testid=plan-step-closing-hint]").TextContent);
+
+        cut.Find(".lpe-step-closing button:contains('Vinyasa evening')").Click();
+        cut.Find("form").Submit();
+
+        Assert.Equal((step.Id, (Guid?)vinyasa), Assert.Single(_learningPathClient.SeriesChanges));
+        Assert.Empty(_learningPathClient.DisciplineChanges);
+    }
+
+    // The owner's only series is shown as a fact (TS-001 §4.2) and is the step's without a further tap.
+    [Fact]
+    public void A_New_Step_Bound_To_The_Only_Series_Is_Added_With_Its_Discipline_Then_Bound()
+    {
+        var vinyasa = _series.Add("Vinyasa evening", "tue, thu 19:00", "Vinyasa");
+        var cut = RenderEmptyPlan();
+        cut.Find("button:contains('Add step')").Click();
+        cut.Find("input[name=lpe-step-title-0]").Change("First class");
+        cut.Find(".lpe-step-closing .seg-item:contains('By series')").Click();
+        Assert.Contains("Vinyasa evening", cut.Find(".lpe-step-closing .op-static-value").TextContent);
+        cut.Find("form").Submit();
+
+        Assert.Equal("Vinyasa", Assert.Single(_learningPathClient.AddedDisciplines));
+        Assert.Equal(vinyasa, Assert.Single(_learningPathClient.SeriesChanges).SeriesId);
+    }
+
+    [Fact]
+    public void A_Step_Bound_To_A_Series_Shows_It_And_Choosing_By_Discipline_Unbinds_It()
+    {
+        var pathId = Guid.NewGuid();
+        var vinyasa = _series.Add("Vinyasa evening", "tue, thu 19:00", "Vinyasa");
+        var step = new PathStepDto(Guid.NewGuid(), 1, "Sun salutations", null, null, false, "Vinyasa", vinyasa);
+        _learningPathClient.SeedForEdit(pathId, [step]);
+
+        var cut = RenderEditPage(pathId);
+        Assert.Equal("true", cut.Find(".lpe-step-closing .seg-item:contains('By series')").GetAttribute("aria-checked"));
+
+        cut.Find(".lpe-step-closing .seg-item:contains('By discipline')").Click();
+        cut.Find("form").Submit();
+
+        Assert.Equal((step.Id, (Guid?)null), Assert.Single(_learningPathClient.SeriesChanges));
+        Assert.Empty(_learningPathClient.DisciplineChanges);
     }
 
     // #6305, DEC-146 (item 5 is DEC-154's) — the teacher route authors a plan owned by the signed-in actor, with no studio at all.
@@ -597,6 +664,21 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
 
     // The owner-scoped lesson source (#6305): records which owner the editor asked for, and serves a
     // different page list per owner kind so a test can tell whose pages the picker shows.
+    private sealed class FakePlanSeries : IPlanSeriesClient
+    {
+        private readonly List<PlanSeriesOption> _options = [];
+
+        public Guid Add(string title, string when, string discipline)
+        {
+            var id = Guid.NewGuid();
+            _options.Add(new PlanSeriesOption(id, title, when, [discipline]));
+            return id;
+        }
+
+        public Task<IReadOnlyList<PlanSeriesOption>> GetAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, string? discipline, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PlanSeriesOption>>(_options);
+    }
+
     private sealed class FakeStepContent : ILearningPathStepContent
     {
         public PlanOwner? AskedFor { get; private set; }
@@ -625,6 +707,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         public List<(string Title, Guid? ContentPageId, Guid? ClassTypeId, bool IsRequired)> AddedSteps { get; } = [];
         public List<string?> AddedDisciplines { get; } = [];
         public List<(Guid StepId, string? Discipline)> DisciplineChanges { get; } = [];
+        public List<(Guid StepId, Guid? SeriesId)> SeriesChanges { get; } = [];
         public List<Guid> RemovedStepIds { get; } = [];
         public List<IReadOnlyList<Guid>> ReorderCalls { get; } = [];
 
@@ -738,6 +821,16 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         {
             DisciplineChanges.Add((stepId, disciplineKey));
             _steps = [.. _steps.Select(s => s.Id == stepId ? s with { DisciplineKey = disciplineKey } : s)];
+            return Task.FromResult(new LearningPathDetailDto(
+                pathId, "yoga-for-beginners", "Yoga for beginners", "Draft",
+                DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, null, _steps));
+        }
+
+        public Task<LearningPathDetailDto> SetStepSeriesAsync(
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, Guid stepId, Guid? seriesId, CancellationToken cancellationToken)
+        {
+            SeriesChanges.Add((stepId, seriesId));
+            _steps = [.. _steps.Select(s => s.Id == stepId ? s with { SeriesId = seriesId } : s)];
             return Task.FromResult(new LearningPathDetailDto(
                 pathId, "yoga-for-beginners", "Yoga for beginners", "Draft",
                 DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, null, _steps));

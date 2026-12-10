@@ -144,7 +144,7 @@ public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
         HoursGoalMinutes = form.HoursGoalMinutes;
     }
 
-    public PathStep AddStep(string title, Guid? contentPageId, Guid? classTypeId, bool isRequired, DateTimeOffset now, string? disciplineKey = null)
+    public PathStep AddStep(string title, Guid? contentPageId, Guid? classTypeId, bool isRequired, DateTimeOffset now, string? disciplineKey = null, Guid? seriesId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
 
@@ -158,7 +158,7 @@ public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("learning_path.step_discipline_too_long");
 
         var order = _steps.Count == 0 ? 1 : _steps.Max(s => s.Order) + 1;
-        var step = new PathStep(StepId.New(), order, title.Trim(), contentPageId, classTypeId, isRequired, discipline);
+        var step = new PathStep(StepId.New(), order, title.Trim(), contentPageId, classTypeId, isRequired, discipline, NoEmptySeries(seriesId));
         _steps.Add(step);
         UpdatedAt = now;
         _events.Add(new LearningPathStepAdded(TenantId, Owner, Id, step.Id, step.Title, now));
@@ -179,6 +179,21 @@ public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
         step.SetDiscipline(discipline);
         UpdatedAt = now;
     }
+
+    /// <summary>D52-J4 (board LearningPlanStepSeries): binds — or unbinds, with null — the step to a recurring series whose attended class closes it. The discipline
+    /// is kept beside it (the series' own), so unbinding falls back to closing by that discipline. Completed steps stay completed, as with a discipline.</summary>
+    public void SetStepSeries(StepId stepId, Guid? seriesId, DateTimeOffset now)
+    {
+        var step = _steps.FirstOrDefault(s => s.Id == stepId)
+            ?? throw new InvalidOperationException("learning_path.invalid_status_transition");
+
+        step.SetSeries(NoEmptySeries(seriesId));
+        UpdatedAt = now;
+    }
+
+    private static Guid? NoEmptySeries(Guid? seriesId) => seriesId == Guid.Empty
+        ? throw new InvalidOperationException("learning_path.step_series_invalid")
+        : seriesId;
 
     public void ReorderSteps(IReadOnlyList<Guid> orderedStepIds, DateTimeOffset now)
     {

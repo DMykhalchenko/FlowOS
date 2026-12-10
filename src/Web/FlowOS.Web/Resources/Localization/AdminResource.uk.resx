@@ -10389,10 +10389,31 @@
     <value>Поки область не визначено, тривогу й відбій оголошуєте вручну. Сповіщень немає.</value>
   </data>
   <data name="LearningPathEditor.StepDiscipline" xml:space="preserve">
-    <value>Закривається заняттям</value>
+    <value>Дисципліна</value>
   </data>
   <data name="LearningPathEditor.StepByHand" xml:space="preserve">
     <value>Вручну</value>
+  </data>
+  <data name="LearningPathEditor.StepClosing" xml:space="preserve">
+    <value>Як закривається</value>
+  </data>
+  <data name="LearningPathEditor.StepByDiscipline" xml:space="preserve">
+    <value>Дисципліною</value>
+  </data>
+  <data name="LearningPathEditor.StepBySeries" xml:space="preserve">
+    <value>Серією</value>
+  </data>
+  <data name="LearningPathEditor.StepSeries" xml:space="preserve">
+    <value>Серія</value>
+  </data>
+  <data name="LearningPathEditor.StepSeriesNone" xml:space="preserve">
+    <value>Оберіть серію</value>
+  </data>
+  <data name="LearningPathEditor.StepClosesByDiscipline" xml:space="preserve">
+    <value>Крок закриється сам, коли ви закриєте заняття цієї дисципліни, а учень був на ньому.</value>
+  </data>
+  <data name="LearningPathEditor.StepClosesBySeries" xml:space="preserve">
+    <value>Крок закриється сам, коли учень прийде на заняття цієї серії, а ви закриєте заняття.</value>
   </data>
   <data name="Settings.State.Cancellation" xml:space="preserve">
     <value>скасування за {0} год</value>

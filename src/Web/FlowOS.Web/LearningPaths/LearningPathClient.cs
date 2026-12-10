@@ -104,6 +104,10 @@ public interface ILearningPathClient
     Task<LearningPathDetailDto> SetStepDisciplineAsync(PlanOwner owner, Guid pathId, Guid stepId, string? disciplineKey, CancellationToken cancellationToken)
         => throw new NotSupportedException("learning_path.step_discipline_unsupported");
 
+    // D52-J4 (board LearningPlanStepSeries): bind a step to the owner's recurring series, or unbind it with null.
+    Task<LearningPathDetailDto> SetStepSeriesAsync(PlanOwner owner, Guid pathId, Guid stepId, Guid? seriesId, CancellationToken cancellationToken)
+        => throw new NotSupportedException("learning_path.step_series_unsupported");
+
     Task<LearningPathDetailDto> RemoveStepAsync(PlanOwner owner, Guid pathId, Guid stepId, CancellationToken cancellationToken);
     Task<LearningPathDetailDto> ReorderStepsAsync(
         PlanOwner owner, Guid pathId, IReadOnlyList<Guid> orderedStepIds, CancellationToken cancellationToken);
@@ -330,6 +334,15 @@ public sealed class LearningPathClient : ILearningPathClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<SetStepDisciplineHandler>()
             .HandleAsync(new SetStepDisciplineCommand(owner, new LearningPathId(pathId), new StepId(stepId), disciplineKey), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<LearningPathDetailDto> SetStepSeriesAsync(
+        PlanOwner owner, Guid pathId, Guid stepId, Guid? seriesId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<SetStepSeriesHandler>()
+            .HandleAsync(new SetStepSeriesCommand(owner, new LearningPathId(pathId), new StepId(stepId), seriesId), cancellationToken)
             .ConfigureAwait(false);
     }
 

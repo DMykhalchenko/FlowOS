@@ -90,3 +90,9 @@
     line-height: 1.45;
     color: var(--sumi-2);
 }
+
+.lpf-input:focus-visible,
+.lpf-add:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

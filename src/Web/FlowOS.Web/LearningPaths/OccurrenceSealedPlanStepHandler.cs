@@ -9,6 +9,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.LearningPaths.Application.Commands;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Web.LearningPaths;
@@ -52,7 +53,11 @@ public sealed class OccurrenceSealedPlanStepHandler : IOutboxEventHandler
             .Distinct()
             .ToList();
 
-        var minutes = await ClassMinutesAsync(sp, payload, cancellationToken).ConfigureAwait(false);
+        var slot = await SlotAsync(sp, payload, cancellationToken).ConfigureAwait(false);
+        var minutes = ClassMinutes(slot);
+
+        // D52-J4: a step bound to a series closes only by a class of that series; a one-off class carries none.
+        var seriesId = slot?.RecurrenceGroupId;
 
         var clients = sp.GetRequiredService<IClientRepository>();
         var complete = sp.GetRequiredService<CompleteStepsForAttendanceHandler>();
@@ -65,7 +70,7 @@ public sealed class OccurrenceSealedPlanStepHandler : IOutboxEventHandler
                 .Select(c => EnrollmentSubject.OfClient(c.Id.Value)));
 
             foreach (var discipline in disciplines)
-                await complete.HandleAsync(new CompleteStepsForAttendanceCommand(actor, subjects, discipline, payload.OccurrenceId.Value), cancellationToken)
+                await complete.HandleAsync(new CompleteStepsForAttendanceCommand(actor, subjects, discipline, payload.OccurrenceId.Value, seriesId), cancellationToken)
                     .ConfigureAwait(false);
 
             // One call per student, not per discipline: a class of two practices adds its minutes once to a plan that names both.
@@ -74,18 +79,19 @@ public sealed class OccurrenceSealedPlanStepHandler : IOutboxEventHandler
         }
     }
 
-    // The slot's scheduled length, in whole minutes; 0 (counts nothing) when the slot cannot be read or has no range. A class that ran long is not
-    // measured: the plan counts what was scheduled, which is what a teacher promised and a student signed up for.
-    private static async Task<int> ClassMinutesAsync(IServiceProvider sp, OccurrenceSealedPayload payload, CancellationToken cancellationToken)
+    private static async Task<ScheduleSlot?> SlotAsync(IServiceProvider sp, OccurrenceSealedPayload payload, CancellationToken cancellationToken)
     {
         var slots = sp.GetRequiredService<IScheduleSlotRepository>();
         var slotId = new ScheduleSlotId(payload.SlotId.Value);
-        var slot = payload.TenantId is { } tenant
+        return payload.TenantId is { } tenant
             ? await slots.FindAsync(slotId, tenant, cancellationToken).ConfigureAwait(false)
             : await slots.FindByIdAsync(slotId, cancellationToken).ConfigureAwait(false);
-
-        return slot?.TimeRange is { } range ? (int)Math.Round((range.EndUtc - range.StartUtc).TotalMinutes) : 0;
     }
+
+    // The slot's scheduled length, in whole minutes; 0 (counts nothing) when the slot cannot be read or has no range. A class that ran long is not
+    // measured: the plan counts what was scheduled, which is what a teacher promised and a student signed up for.
+    private static int ClassMinutes(ScheduleSlot? slot) =>
+        slot?.TimeRange is { } range ? (int)Math.Round((range.EndUtc - range.StartUtc).TotalMinutes) : 0;
 
     // TenantId is null for a class with no studio (DEC-364).
     private sealed record OccurrenceSealedPayload(ActOccurrenceId OccurrenceId, SlotRef SlotId, TenantId? TenantId);

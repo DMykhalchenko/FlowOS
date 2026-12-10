@@ -1052,6 +1052,9 @@ public static class DomainErrorCodes
         public const string LevelNameInvalid = "learning_path.level_name_invalid";
         public const string LevelNameDuplicate = "learning_path.level_name_duplicate";
         public const string HoursGoalOutOfRange = "learning_path.hours_goal_out_of_range";
+
+        // D52-J4 (board LearningPlanStepSeries) — a step bound to no real series; reached only from a stale picker.
+        public const string StepSeriesInvalid = "learning_path.step_series_invalid";
     }
 
     public static class Platform

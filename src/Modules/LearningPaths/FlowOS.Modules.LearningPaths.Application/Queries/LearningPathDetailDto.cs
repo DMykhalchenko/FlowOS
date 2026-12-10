@@ -5,10 +5,10 @@ using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 namespace FlowOS.Modules.LearningPaths.Application.Queries;
 
 public sealed record PathStepDto(
-    Guid Id, int Order, string Title, Guid? ContentPageId, Guid? ClassTypeId, bool IsRequired, string? DisciplineKey = null)
+    Guid Id, int Order, string Title, Guid? ContentPageId, Guid? ClassTypeId, bool IsRequired, string? DisciplineKey = null, Guid? SeriesId = null)
 {
     public static PathStepDto From(PathStep step) => new(
-        step.Id.Value, step.Order, step.Title, step.ContentPageId, step.ClassTypeId, step.IsRequired, step.DisciplineKey);
+        step.Id.Value, step.Order, step.Title, step.ContentPageId, step.ClassTypeId, step.IsRequired, step.DisciplineKey, step.SeriesId);
 }
 
 // The editor's own read (#5244) — LearningPathListItemDto's StepCount is enough for the feed cell, but

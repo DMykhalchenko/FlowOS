@@ -31,6 +31,7 @@ public static class LearningPathsInfrastructureExtensions
         services.AddScoped<ReorderStepsHandler>();
         services.AddScoped<RemoveStepHandler>();
         services.AddScoped<SetStepDisciplineHandler>();
+        services.AddScoped<SetStepSeriesHandler>();
         services.AddScoped<PublishLearningPathHandler>();
         services.AddScoped<UnpublishLearningPathHandler>();
         services.AddScoped<ArchiveLearningPathHandler>();

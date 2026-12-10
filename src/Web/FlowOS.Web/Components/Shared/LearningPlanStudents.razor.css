@@ -128,3 +128,9 @@
     font-size: 14px;
     color: var(--sumi-2);
 }
+
+.lpst-row--key:focus-visible,
+.lpst-raise-key:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

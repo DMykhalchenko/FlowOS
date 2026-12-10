@@ -55,7 +55,19 @@ public sealed class OccurrenceSealedPlanHoursTests
         return enrollment;
     }
 
-    private OutboxMessage SealedClass(string discipline, int minutes)
+    // D52-J4: a step bound to a series closes only by a class of that series.
+    private (LearningPath Plan, Enrollment Enrollment) SeriesStepPlan(string discipline, Guid series)
+    {
+        var plan = LearningPath.Create(Teacher, "steps", "Основи", Now);
+        plan.AddStep("Сонячні вітання", null, null, isRequired: true, Now, discipline, series);
+        plan.Publish(Now);
+        var enrollment = Enrollment.Enrol(plan, EnrollmentSubject.OfActor(StudentId), Now);
+        _plans.Add(plan);
+        _stored.Add(enrollment);
+        return (plan, enrollment);
+    }
+
+    private OutboxMessage SealedClass(string discipline, int minutes, Guid? series = null)
     {
         var occurrence = ActOccurrence.Open(null, ActSlotId.New(), Host, Now.AddHours(-1), discipline, practicedDisciplines: [discipline]);
         occurrence.RecordTeacherPresent(TrustSubjectRef.From(PlatformActorId.New()), Host);
@@ -63,7 +75,8 @@ public sealed class OccurrenceSealedPlanHoursTests
         occurrence.SealOnTimeout(new AlwaysAssembled());
         _occurrences.FindAsync(occurrence.Id, null, Arg.Any<CancellationToken>()).Returns(occurrence);
 
-        var slot = ScheduleSlot.CreateHistoricalFixture(TenantId.New(), "Клас", new TimeRange(Now.AddHours(-2), Now.AddHours(-2).AddMinutes(minutes)), 10, discipline, null);
+        var slot = ScheduleSlot.CreateHistoricalFixture(TenantId.New(), "Клас", new TimeRange(Now.AddHours(-2), Now.AddHours(-2).AddMinutes(minutes)), 10, discipline, null,
+            recurrenceGroupId: series, eventType: series is null ? ScheduleEventType.Class : ScheduleEventType.Series);
         _slots.FindByIdAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<CancellationToken>()).Returns(slot);
 
         var sealedEvent = occurrence.DomainEvents.OfType<OccurrenceSealed>().Single();
@@ -136,5 +149,29 @@ public sealed class OccurrenceSealedPlanHoursTests
         await Deliver(message);
 
         Assert.Equal(0, enrollment.HoursMinutes);
+    }
+
+    [Fact]
+    public async Task AClassOfTheStepsSeries_ClosesTheStep()
+    {
+        var series = Guid.NewGuid();
+        var (plan, enrollment) = SeriesStepPlan("yoga", series);
+
+        await Deliver(SealedClass("yoga", 60, series));
+
+        Assert.True(enrollment.Progress.Single(p => p.StepId == plan.Steps[0].Id).IsComplete);
+    }
+
+    // The control: the same discipline in another series, or in no series, leaves the step open — the series id read off the slot is what decides.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AClassOfTheSameDisciplineOutsideTheSeries_LeavesTheStepOpen(bool anotherSeries)
+    {
+        var (plan, enrollment) = SeriesStepPlan("yoga", Guid.NewGuid());
+
+        await Deliver(SealedClass("yoga", 60, anotherSeries ? Guid.NewGuid() : null));
+
+        Assert.False(enrollment.Progress.Single(p => p.StepId == plan.Steps[0].Id).IsComplete);
     }
 }
