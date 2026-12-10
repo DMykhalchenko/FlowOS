@@ -50,6 +50,8 @@ public sealed class LearningPathsDbContext : DbContext
             b.Property<List<string>>("_levels").HasColumnName("levels").HasDefaultValueSql("ARRAY[]::text[]");
             b.Ignore(p => p.Levels);
             b.Property(p => p.HoursGoalMinutes).HasColumnName("hours_goal_minutes");
+            b.Property(p => p.DisciplineKey).HasColumnName("discipline_key").HasMaxLength(PathStep.MaxDisciplineKeyLength);
+            b.Property(p => p.SecondDisciplineKey).HasColumnName("second_discipline_key").HasMaxLength(PathStep.MaxDisciplineKeyLength);
             b.Property(p => p.FirstEnrolledAt).HasColumnName("first_enrolled_at");
             b.Ignore(p => p.IsFormLocked);
             // ADR-0029 — «the form is fixed from the first enrolment» is a rule about two writers (a form change, a first enrolment), so the plan

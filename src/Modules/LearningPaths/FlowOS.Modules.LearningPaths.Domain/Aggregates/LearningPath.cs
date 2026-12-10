@@ -46,6 +46,12 @@ public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
 
     public bool IsFormLocked => FirstEnrolledAt is not null;
 
+    /// <summary>D52-J1: the discipline the plan teaches; the hours of an <see cref="PathForm.Hours"/> plan are the attended classes of it. Null until named.</summary>
+    public string? DisciplineKey { get; private set; }
+
+    /// <summary>D52-J1: an optional second discipline of the same plan; never set without <see cref="DisciplineKey"/>.</summary>
+    public string? SecondDisciplineKey { get; private set; }
+
     public IReadOnlyList<PathStep> Steps => _steps.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -89,6 +95,28 @@ public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("learning_path.form_locked");
 
         ApplyForm(form);
+        UpdatedAt = now;
+    }
+
+    /// <summary>D52-J1: names the plan's discipline and an optional second one. Fixed with the form after the first enrolment, because the hours an
+    /// enrolment has counted must not move to another discipline under it. Null clears; a second without a first, or the same one twice, is refused.</summary>
+    public void SetDisciplines(string? disciplineKey, string? secondDisciplineKey, DateTimeOffset now)
+    {
+        if (IsFormLocked)
+            throw new InvalidOperationException("learning_path.discipline_locked");
+
+        var first = string.IsNullOrWhiteSpace(disciplineKey) ? null : disciplineKey.Trim();
+        var second = string.IsNullOrWhiteSpace(secondDisciplineKey) ? null : secondDisciplineKey.Trim();
+
+        if (second is not null && first is null)
+            throw new InvalidOperationException("learning_path.second_discipline_needs_first");
+        if (first is { Length: > PathStep.MaxDisciplineKeyLength } || second is { Length: > PathStep.MaxDisciplineKeyLength })
+            throw new InvalidOperationException("learning_path.step_discipline_too_long");
+        if (first is not null && string.Equals(first, second, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("learning_path.disciplines_must_differ");
+
+        DisciplineKey = first;
+        SecondDisciplineKey = second;
         UpdatedAt = now;
     }
 
