@@ -449,10 +449,30 @@ $stagedHookFiles = $allStagedFiles | Where-Object { $_ -like ".claude/hooks/*" }
 $hookTestPython = if ($stagedHookFiles) { Resolve-PythonInterpreter } else { $null }
 if ($stagedHookFiles -and $hookTestPython) {
     Write-Host "FlowOS pre-commit: running hook test suites (staged .claude/hooks changes)"
+    # flowos-ops#3343: git runs this hook with GIT_DIR / GIT_INDEX_FILE (and, in a worktree, more) set, and the
+    # suites build their own repositories with git. Inherited, those variables point every such git call at THIS
+    # repository: five passing suites reported failing, and a run with them set rewrote the worktree's index with
+    # objects from the suites' temp repositories and set core.bare=true in the shared clone (measured 2026-12-10).
+    # So the suites run without git's local variables, restored afterwards for the rest of this hook.
+    $gitLocalVars = @(git rev-parse --local-env-vars)
+    $savedGitVars = @{}
+    foreach ($name in $gitLocalVars) {
+        # Remove-Item, not SetEnvironmentVariable($name, $null): on Linux pwsh the latter left GIT_DIR= set to an empty
+        # string, which git still honours, and every suite then failed.
+        if (Test-Path "Env:$name") {
+            $savedGitVars[$name] = (Get-Item "Env:$name").Value
+            Remove-Item "Env:$name"
+        }
+    }
     $hookTestFailures = @()
-    foreach ($suite in (Get-ChildItem ".claude/hooks/*.test.py" | Sort-Object Name)) {
-        & $hookTestPython.Source $suite.FullName *> $null
-        if ($LASTEXITCODE -ne 0) { $hookTestFailures += $suite.Name }
+    try {
+        foreach ($suite in (Get-ChildItem ".claude/hooks/*.test.py" | Sort-Object Name)) {
+            & $hookTestPython.Source $suite.FullName *> $null
+            if ($LASTEXITCODE -ne 0) { $hookTestFailures += $suite.Name }
+        }
+    }
+    finally {
+        foreach ($name in $savedGitVars.Keys) { Set-Item "Env:$name" $savedGitVars[$name] }
     }
     if ($hookTestFailures) {
         $joined = $hookTestFailures -join ", "
