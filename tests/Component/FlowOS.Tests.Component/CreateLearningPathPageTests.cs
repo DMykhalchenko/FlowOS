@@ -419,8 +419,8 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
     public void Should_Remove_Step_Via_Save_In_Edit_Mode()
     {
         var pathId = Guid.NewGuid();
-        var keptStep = new PathStepDto(Guid.NewGuid(), 1, "Keep this", null, null, false);
-        var removedStep = new PathStepDto(Guid.NewGuid(), 2, "Remove this", null, null, false);
+        var keptStep = new PathStepDto(Guid.NewGuid(), 1, "Keep this", null, false);
+        var removedStep = new PathStepDto(Guid.NewGuid(), 2, "Remove this", null, false);
         _learningPathClient.SeedForEdit(pathId, [keptStep, removedStep]);
 
         var cut = RenderEditPage(pathId);
@@ -438,8 +438,8 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
     public void Changing_The_Discipline_Of_An_Existing_Step_Is_Saved_And_An_Untouched_One_Is_Not()
     {
         var pathId = Guid.NewGuid();
-        var first = new PathStepDto(Guid.NewGuid(), 1, "First", null, null, false, "Vinyasa");
-        var second = new PathStepDto(Guid.NewGuid(), 2, "Second", null, null, false);
+        var first = new PathStepDto(Guid.NewGuid(), 1, "First", null, false, "Vinyasa");
+        var second = new PathStepDto(Guid.NewGuid(), 2, "Second", null, false);
         _learningPathClient.SeedForEdit(pathId, [first, second]);
 
         var cut = RenderEditPage(pathId);
@@ -455,7 +455,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
     public void Choosing_By_Hand_Clears_The_Discipline_Of_An_Existing_Step()
     {
         var pathId = Guid.NewGuid();
-        var step = new PathStepDto(Guid.NewGuid(), 1, "First", null, null, false, "Vinyasa");
+        var step = new PathStepDto(Guid.NewGuid(), 1, "First", null, false, "Vinyasa");
         _learningPathClient.SeedForEdit(pathId, [step]);
 
         var cut = RenderEditPage(pathId);
@@ -470,7 +470,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
     public void A_Step_Bound_To_A_Series_Offers_Only_The_Series_Of_Its_Discipline_And_Saves_The_Choice()
     {
         var pathId = Guid.NewGuid();
-        var step = new PathStepDto(Guid.NewGuid(), 1, "Sun salutations", null, null, false, "Vinyasa");
+        var step = new PathStepDto(Guid.NewGuid(), 1, "Sun salutations", null, false, "Vinyasa");
         _learningPathClient.SeedForEdit(pathId, [step]);
         _series.Add("Vinyasa morning", "mon 08:00", "Vinyasa");
         var vinyasa = _series.Add("Vinyasa evening", "tue, thu 19:00", "Vinyasa");
@@ -513,7 +513,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
     {
         var pathId = Guid.NewGuid();
         var vinyasa = _series.Add("Vinyasa evening", "tue, thu 19:00", "Vinyasa");
-        var step = new PathStepDto(Guid.NewGuid(), 1, "Sun salutations", null, null, false, "Vinyasa", vinyasa);
+        var step = new PathStepDto(Guid.NewGuid(), 1, "Sun salutations", null, false, "Vinyasa", vinyasa);
         _learningPathClient.SeedForEdit(pathId, [step]);
 
         var cut = RenderEditPage(pathId);
@@ -704,7 +704,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         public Guid LastCreatedId { get; private set; }
         public FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner? LastCreatedOwner { get; private set; }
         public string? LastCreatedSlug { get; private set; }
-        public List<(string Title, Guid? ContentPageId, Guid? ClassTypeId, bool IsRequired)> AddedSteps { get; } = [];
+        public List<(string Title, Guid? ContentPageId, bool IsRequired)> AddedSteps { get; } = [];
         public List<string?> AddedDisciplines { get; } = [];
         public List<(Guid StepId, string? Discipline)> DisciplineChanges { get; } = [];
         public List<(Guid StepId, Guid? SeriesId)> SeriesChanges { get; } = [];
@@ -796,21 +796,21 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         }
 
         public Task<LearningPathDetailDto> AddStepAsync(
-            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, string title, Guid? contentPageId, bool isRequired,
             string? disciplineKey, CancellationToken cancellationToken)
         {
             AddedDisciplines.Add(disciplineKey);
-            return AddStepAsync(owner, pathId, title, contentPageId, classTypeId, isRequired, cancellationToken);
+            return AddStepAsync(owner, pathId, title, contentPageId, isRequired, cancellationToken);
         }
 
         public Task<LearningPathDetailDto> AddStepAsync(
-            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired,
+            FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, string title, Guid? contentPageId, bool isRequired,
             CancellationToken cancellationToken)
         {
             if (title == RefuseStepTitled)
                 throw new InvalidOperationException("learning_path.step_content_out_of_scope");
-            AddedSteps.Add((title, contentPageId, classTypeId, isRequired));
-            _steps.Add(new PathStepDto(Guid.NewGuid(), _steps.Count + 1, title, contentPageId, classTypeId, isRequired));
+            AddedSteps.Add((title, contentPageId, isRequired));
+            _steps.Add(new PathStepDto(Guid.NewGuid(), _steps.Count + 1, title, contentPageId, isRequired));
             return Task.FromResult(new LearningPathDetailDto(
                 pathId, "yoga-for-beginners", "Yoga for beginners", "Draft",
                 DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, _steps));

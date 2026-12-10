@@ -18,7 +18,7 @@ public class LearningPathTests
     private static LearningPath DraftWithStep()
     {
         var path = NewDraft();
-        path.AddStep("Lesson 1", null, null, isRequired: true, Now);
+        path.AddStep("Lesson 1", null, isRequired: true, Now);
         return path;
     }
 
@@ -47,8 +47,8 @@ public class LearningPathTests
     {
         var path = NewDraft();
 
-        var step1 = path.AddStep("Step 1", null, null, isRequired: true, Now);
-        var step2 = path.AddStep("Step 2", null, null, isRequired: false, Now);
+        var step1 = path.AddStep("Step 1", null, isRequired: true, Now);
+        var step2 = path.AddStep("Step 2", null, isRequired: false, Now);
 
         Assert.Equal(2, path.Steps.Count);
         Assert.Equal(1, step1.Order);
@@ -60,8 +60,8 @@ public class LearningPathTests
     public void ReorderSteps_ChangesStepOrder()
     {
         var path = NewDraft();
-        var s1 = path.AddStep("A", null, null, true, Now);
-        var s2 = path.AddStep("B", null, null, true, Now);
+        var s1 = path.AddStep("A", null, true, Now);
+        var s2 = path.AddStep("B", null, true, Now);
 
         path.ReorderSteps([s2.Id.Value, s1.Id.Value], Now);
 
@@ -84,9 +84,9 @@ public class LearningPathTests
     public void RemoveStep_DecreasesCountAndRenumbers()
     {
         var path = NewDraft();
-        var s1 = path.AddStep("A", null, null, true, Now);
-        var s2 = path.AddStep("B", null, null, true, Now);
-        var s3 = path.AddStep("C", null, null, true, Now);
+        var s1 = path.AddStep("A", null, true, Now);
+        var s2 = path.AddStep("B", null, true, Now);
+        var s3 = path.AddStep("C", null, true, Now);
 
         path.RemoveStep(s2.Id, Now);
 
@@ -234,33 +234,12 @@ public class LearningPathTests
     }
 
     [Fact]
-    public void AddStep_ClassTypeOnATeacherPlan_Throws()
-    {
-        var path = LearningPath.Create(PlanOwner.Practitioner(PlatformActorId.From(Guid.NewGuid())), "p", "P", Now);
-
-        var ex = Assert.Throws<InvalidOperationException>(
-            () => path.AddStep("Class", null, Guid.NewGuid(), isRequired: true, Now));
-        Assert.Equal("learning_path.class_type_requires_studio_owner", ex.Message);
-    }
-
-    [Fact]
     public void AddStep_ContentOnlyStepOnATeacherPlan_IsAllowed()
     {
         var path = LearningPath.Create(PlanOwner.Practitioner(PlatformActorId.From(Guid.NewGuid())), "p", "P", Now);
 
-        var step = path.AddStep("Lesson", Guid.NewGuid(), null, isRequired: true, Now);
+        var step = path.AddStep("Lesson", Guid.NewGuid(), isRequired: true, Now);
 
-        Assert.Single(path.Steps);
-        Assert.Null(step.ClassTypeId);
-    }
-
-    [Fact]
-    public void AddStep_ClassTypeOnAStudioPlan_IsAllowed()
-    {
-        var path = NewDraft();
-
-        var step = path.AddStep("Class", null, Guid.NewGuid(), isRequired: true, Now);
-
-        Assert.NotNull(step.ClassTypeId);
+        Assert.Equal(step, Assert.Single(path.Steps));
     }
 }

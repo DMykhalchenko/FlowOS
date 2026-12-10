@@ -14,7 +14,7 @@ public class PathFormTests
     private static LearningPath Published(PathFormSpec? form = null)
     {
         var path = LearningPath.Create(Owner, "path", "Path", Now, form);
-        path.AddStep("Step 1", null, null, isRequired: true, Now);
+        path.AddStep("Step 1", null, isRequired: true, Now);
         path.Publish(Now);
         return path;
     }

@@ -17,8 +17,8 @@ public class EnrollmentHandlerTests
     private static LearningPath PublishedPath()
     {
         var path = LearningPath.Create(PlanOwner.Studio(Tenant), "path", "Path", Now);
-        path.AddStep("Step 1", null, null, isRequired: true, Now);
-        path.AddStep("Step 2", null, null, isRequired: true, Now);
+        path.AddStep("Step 1", null, isRequired: true, Now);
+        path.AddStep("Step 2", null, isRequired: true, Now);
         path.Publish(Now);
         return path;
     }
@@ -28,7 +28,7 @@ public class EnrollmentHandlerTests
     private static LearningPath PublishedPath(PathFormSpec form)
     {
         var path = LearningPath.Create(PlanOwner.Studio(Tenant), "path", "Path", Now, form);
-        path.AddStep("Step 1", null, null, isRequired: true, Now);
+        path.AddStep("Step 1", null, isRequired: true, Now);
         path.Publish(Now);
         return path;
     }
@@ -119,7 +119,7 @@ public class EnrollmentHandlerTests
     public async Task EnrolStudent_PathNotPublished_Throws()
     {
         var path = LearningPath.Create(PlanOwner.Studio(Tenant), "path", "Path", Now);
-        path.AddStep("Step", null, null, true, Now);
+        path.AddStep("Step", null, true, Now);
         var pathRepo = new FakeLearningPathRepository(path);
         var handler = new EnrolStudentHandler(pathRepo, new FakeEnrollmentRepository());
 
@@ -206,7 +206,7 @@ public class EnrollmentHandlerTests
         var path = PublishedPath();
         var e1 = Enrollment.Enrol(path, EnrollmentSubject.OfClient(Client), Now);
         var otherTenantPath = LearningPath.Create(PlanOwner.Studio(TenantId.New()), "path", "Path", Now);
-        otherTenantPath.AddStep("Step", null, null, isRequired: true, Now);
+        otherTenantPath.AddStep("Step", null, isRequired: true, Now);
         otherTenantPath.Publish(Now);
         var e2 = Enrollment.Enrol(otherTenantPath, EnrollmentSubject.OfClient(Client), Now);
         var enrollRepo = new FakeEnrollmentRepository(e1, e2);
@@ -292,10 +292,10 @@ public class EnrollmentHandlerTests
         var tenantA = TenantId.New();
         var tenantB = TenantId.New();
         var pathA = LearningPath.Create(PlanOwner.Studio(tenantA), "path-a", "Path A", Now);
-        pathA.AddStep("Step", null, null, isRequired: true, Now);
+        pathA.AddStep("Step", null, isRequired: true, Now);
         pathA.Publish(Now);
         var pathB = LearningPath.Create(PlanOwner.Studio(tenantB), "path-b", "Path B", Now);
-        pathB.AddStep("Step", null, null, isRequired: true, Now);
+        pathB.AddStep("Step", null, isRequired: true, Now);
         pathB.Publish(Now);
 
         var clientInA = Guid.NewGuid();
@@ -310,7 +310,7 @@ public class EnrollmentHandlerTests
         // A third tenant's enrollment for a client id NOT in the query's set must not leak in — the
         // guard the cross-tenant read exists to be, mirroring CRM's own GetByLinkedActorAcrossTenantsAsync.
         var pathC = LearningPath.Create(PlanOwner.Studio(TenantId.New()), "path-c", "Path C", Now);
-        pathC.AddStep("Step", null, null, isRequired: true, Now);
+        pathC.AddStep("Step", null, isRequired: true, Now);
         pathC.Publish(Now);
         await new EnrolStudentHandler(new FakeLearningPathRepository(pathC), enrollRepo)
             .HandleAsync(new EnrolStudentCommand(pathC.Owner, pathC.Id, EnrollmentSubject.OfClient(unrelatedClient)), CancellationToken.None);
@@ -334,8 +334,8 @@ public class EnrollmentHandlerTests
         // from GetEnrollmentsForLearningPathQueryHandler's own test above, which deliberately leaves the
         // filter unapplied and pushes it to the Web client instead — this handler applies it itself.
         var path = LearningPath.Create(PlanOwner.Studio(Tenant), "path", "Path", Now);
-        path.AddStep("Required", null, null, isRequired: true, Now);
-        path.AddStep("Optional", null, null, isRequired: false, Now);
+        path.AddStep("Required", null, isRequired: true, Now);
+        path.AddStep("Optional", null, isRequired: false, Now);
         path.Publish(Now);
 
         var enrollRepo = new FakeEnrollmentRepository();
@@ -366,7 +366,7 @@ public class EnrollmentHandlerTests
         // PointsOnEnrollmentCompletedHandler (Web, Component tests) are what gate on TenantId being null.
         var teacher = PlanOwner.Practitioner(PlatformActorId.From(Guid.NewGuid()));
         var path = LearningPath.Create(teacher, "mine", "Mine", Now);
-        path.AddStep("Lesson", Guid.NewGuid(), null, isRequired: true, Now);
+        path.AddStep("Lesson", Guid.NewGuid(), isRequired: true, Now);
         path.Publish(Now);
         var enrollRepo = new FakeEnrollmentRepository();
         var student = EnrollmentSubject.OfActor(PlatformActorId.From(Guid.NewGuid()));
@@ -401,7 +401,7 @@ public class EnrollmentHandlerTests
         var studioPath = PublishedPath();
         var teacher = PlanOwner.Practitioner(PlatformActorId.From(Guid.NewGuid()));
         var teacherPath = LearningPath.Create(teacher, "mine", "Mine", Now);
-        teacherPath.AddStep("Lesson", null, null, isRequired: true, Now);
+        teacherPath.AddStep("Lesson", null, isRequired: true, Now);
         teacherPath.Publish(Now);
         var enrollRepo = new FakeEnrollmentRepository();
 

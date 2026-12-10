@@ -16,7 +16,7 @@ public class LearningPathHandlerTests
     private static LearningPath PathWithStep(TenantId tenantId, string slug = "intro")
     {
         var path = LearningPath.Create(PlanOwner.Studio(tenantId), slug, "Intro", DateTimeOffset.UtcNow);
-        path.AddStep("Step 1", null, null, true, DateTimeOffset.UtcNow);
+        path.AddStep("Step 1", null, true, DateTimeOffset.UtcNow);
         return path;
     }
 
@@ -91,7 +91,7 @@ public class LearningPathHandlerTests
         var handler = new AddStepHandler(repo);
 
         var dto = await handler.HandleAsync(
-            new AddStepCommand(PlanOwner.Studio(Tenant), path.Id, "Step 1", null, null, true),
+            new AddStepCommand(PlanOwner.Studio(Tenant), path.Id, "Step 1", null, true),
             CancellationToken.None);
 
         Assert.Single(dto.Steps);

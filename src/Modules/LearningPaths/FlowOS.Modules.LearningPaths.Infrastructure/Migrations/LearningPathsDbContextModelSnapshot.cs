@@ -472,10 +472,6 @@ namespace FlowOS.Modules.LearningPaths.Infrastructure.Migrations
                                 .HasColumnType("uuid")
                                 .HasColumnName("id");
 
-                            b1.Property<Guid?>("ClassTypeId")
-                                .HasColumnType("uuid")
-                                .HasColumnName("class_type_id");
-
                             b1.Property<Guid?>("ContentPageId")
                                 .HasColumnType("uuid")
                                 .HasColumnName("content_page_id");

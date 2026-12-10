@@ -54,7 +54,7 @@ public sealed class PlanStartClientTests
     private LearningPath Published(PlanOwner owner)
     {
         var path = LearningPath.Create(owner, "basics", "Vinyasa basics", At);
-        path.AddStep("Breath", null, null, true, At);
+        path.AddStep("Breath", null, true, At);
         path.Publish(At);
         _paths.FindAsync(path.Id, owner, Arg.Any<CancellationToken>()).Returns(path);
         return path;

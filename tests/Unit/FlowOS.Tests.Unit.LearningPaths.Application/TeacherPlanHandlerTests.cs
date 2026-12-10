@@ -17,7 +17,7 @@ public class TeacherPlanHandlerTests
     private static LearningPath PublishedPlan(PlanOwner owner, string slug = "breath")
     {
         var path = LearningPath.Create(owner, slug, "Breath daily", Now);
-        path.AddStep("Full breath", null, null, isRequired: true, Now);
+        path.AddStep("Full breath", null, isRequired: true, Now);
         path.Publish(Now);
         return path;
     }
@@ -43,7 +43,7 @@ public class TeacherPlanHandlerTests
         var intruder = PlanOwner.Practitioner(PlatformActorId.From(Guid.NewGuid()));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new AddStepHandler(repo).HandleAsync(
-            new AddStepCommand(intruder, plan.Id, "Sneaky", null, null, false), CancellationToken.None));
+            new AddStepCommand(intruder, plan.Id, "Sneaky", null, false), CancellationToken.None));
 
         Assert.Equal("learning_path.not_found", ex.Message);
         Assert.Single(plan.Steps);

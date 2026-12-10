@@ -17,7 +17,7 @@ public sealed class PractitionerPlanStudentFactTests
     private static LearningPath PublishedPath(PlanOwner owner)
     {
         var path = LearningPath.Create(owner, "plan", "Plan", Now);
-        path.AddStep("Lesson", Guid.NewGuid(), null, isRequired: true, Now);
+        path.AddStep("Lesson", Guid.NewGuid(), isRequired: true, Now);
         path.Publish(Now);
         return path;
     }

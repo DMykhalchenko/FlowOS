@@ -15,7 +15,7 @@ public class PublicPlansTests
     private static LearningPath Published(PlanOwner owner, string slug, DateTimeOffset at, PathFormSpec? form = null, EnrollmentSubject? audience = null)
     {
         var path = LearningPath.Create(owner, slug, slug, at, form, audience);
-        path.AddStep("Step 1", null, null, isRequired: true, at);
+        path.AddStep("Step 1", null, isRequired: true, at);
         path.Publish(at);
         return path;
     }
@@ -42,9 +42,9 @@ public class PublicPlansTests
     {
         var plan = LearningPath.Create(Teacher, "basics", "Basics", Now, PathFormSpec.Levelled(["A", "B", "C"]));
         var series = Guid.NewGuid();
-        plan.AddStep("Breath", null, null, isRequired: true, Now);
-        plan.AddStep("First class", null, null, isRequired: true, Now, disciplineKey: "vinyasa");
-        plan.AddStep("Sun", null, null, isRequired: true, Now, disciplineKey: "vinyasa", seriesId: series);
+        plan.AddStep("Breath", null, isRequired: true, Now);
+        plan.AddStep("First class", null, isRequired: true, Now, disciplineKey: "vinyasa");
+        plan.AddStep("Sun", null, isRequired: true, Now, disciplineKey: "vinyasa", seriesId: series);
         plan.SetDisciplines("vinyasa", null, Now);
         plan.Publish(Now);
         var enrollments = new FakeEnrollmentRepository(

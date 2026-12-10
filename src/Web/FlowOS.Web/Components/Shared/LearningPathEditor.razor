@@ -17,8 +17,7 @@
    actually on screen, not last-saved state.
 
    The dock is STATUS-GATED (admin/content's precedent) — every action lives there, never a page-level
-   button row (§4a). No class-type picker: `ClassTypeId` has no backing catalogue anywhere in the
-   codebase (verified 2026-09-22) — see the canon spec's Discrepancies. *@
+   button row (§4a). A step closes by hand, by a discipline or by a series (D20-L3); the dangling `ClassTypeId` is gone (#10469). *@
 @using System.ComponentModel.DataAnnotations
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -754,7 +753,7 @@
         foreach (var local in desired.Where(l => l.Id is null))
         {
             latest = await LearningPaths.AddStepAsync(
-                _owner!.Value, _pathId!.Value, local.Title, local.ContentPageId, null, local.IsRequired, local.DisciplineKey,
+                _owner!.Value, _pathId!.Value, local.Title, local.ContentPageId, local.IsRequired, local.DisciplineKey,
                 CancellationToken.None);
             var newStep = latest.Steps.First(s => !knownIds.Contains(s.Id));
             local.Id = newStep.Id;

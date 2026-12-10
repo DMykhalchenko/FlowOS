@@ -23,7 +23,7 @@ public class AttendanceStepCompletionTests
     {
         var path = LearningPath.Create(PlanOwner.Studio(Tenant), "vinyasa", "Основи віньяси", Now);
         foreach (var (discipline, i) in disciplines.Select((d, i) => (d, i)))
-            path.AddStep($"Step {i + 1}", null, null, isRequired: true, Now, discipline);
+            path.AddStep($"Step {i + 1}", null, isRequired: true, Now, discipline);
         path.Publish(Now);
         var enrollment = Enrollment.Enrol(path, EnrollmentSubject.OfClient(Client), Now);
         _paths.Add(path);
@@ -146,7 +146,7 @@ public class AttendanceStepCompletionTests
     {
         var path = LearningPath.Create(PlanOwner.Studio(Tenant), "vinyasa", "Практика", Now, PathFormSpec.Hourly(2400));
         foreach (var (discipline, i) in disciplines.Select((d, i) => (d, i)))
-            path.AddStep($"Step {i + 1}", null, null, isRequired: true, Now, discipline);
+            path.AddStep($"Step {i + 1}", null, isRequired: true, Now, discipline);
         path.Publish(Now);
         var enrollment = Enrollment.Enrol(path, EnrollmentSubject.OfClient(Client), Now);
         _paths.Add(path);

@@ -194,13 +194,13 @@ The authored curriculum template. Authoring lifecycle mirrors ContentPage
 | `Slug` | `Slug` | unique per tenant |
 | `Title` | `string` | |
 | `Status` | `LearningPathStatus` | Draft / Published / Archived |
-| `Steps` | ordered `IReadOnlyList<PathStep>` | each: `StepId, Order, Title, ContentPageId?, ClassTypeId?, IsRequired` |
+| `Steps` | ordered `IReadOnlyList<PathStep>` | each: `StepId, Order, Title, ContentPageId?, IsRequired, DisciplineKey?, SeriesId?` (`ClassTypeId` removed, #10469) |
 
 Behaviours: `Create`, `AddStep`, `ReorderSteps`, `RemoveStep`, `Publish` (throws
 `learning_path.requires_step` if no steps), `Unpublish`, `Archive`.
 
-`PathStep` references a `ContentPageId` (a lesson, Content Hub) and/or a
-`ClassTypeId` (a session requirement, Scheduling) **by value** — no cross-context FK
+`PathStep` references a `ContentPageId` (a lesson, Content Hub), a discipline key and/or a
+series id (Scheduling) **by value** — no cross-context FK
 navigation; cross-context reads go through query contracts.
 
 ## B3. Aggregate: Enrollment (ITenantOwned)

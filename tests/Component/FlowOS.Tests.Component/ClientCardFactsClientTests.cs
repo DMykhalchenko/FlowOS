@@ -357,7 +357,7 @@ public sealed class ClientCardFactsClientTests
     {
         var path = LearningPath.Create(PlanOwner.Studio(Tenant), "vinyasa", "Основи віньяси", Now.AddDays(-60));
         for (var i = 0; i < steps; i++)
-            path.AddStep($"Крок {i + 1}", null, null, isRequired: true, Now.AddDays(-60));
+            path.AddStep($"Крок {i + 1}", null, isRequired: true, Now.AddDays(-60));
         path.Publish(Now.AddDays(-59));
         return path;
     }
