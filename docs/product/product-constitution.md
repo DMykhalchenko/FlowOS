@@ -3,11 +3,11 @@
 Trace ID: TRC-CONSTITUTION-001
 Related: TRC-MISSION-001, TRC-VISION-001, TRC-TRUST-ECONOMY-001
 
-Version: 1.1
+Version: 1.2
 Status: Active
 Adopted: 2026-06-05
-Amended: 2026-08-19 — see constitution-governance.md §Amendment History (Щаблі
-removal, DEC-068)
+Amended: 2026-12-10 — see constitution-governance.md §Amendment History (1.2:
+III-B.1 links the published weights; 1.1: Щаблі removal, DEC-068)
 
 This document is versioned in the repository. Every amendment is a matter of
 public record. Reverting or removing it is itself a public act visible to anyone
@@ -133,6 +133,8 @@ trust, not by the platform that benefits from operating it.
 
 **III-B.1** — All act weight parameters are published openly in a versioned,
 auditable configuration. No trust parameter is a hidden implementation detail.
+The values in force, what each one means and their changelog:
+[trust-weights.md](trust-weights.md).
 
 **III-B.2** — Changes to weight parameters require a quorum drawn from the
 active Довіра-bearing participant base — actors with sustained trust constancy
