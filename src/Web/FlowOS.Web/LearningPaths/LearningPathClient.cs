@@ -66,6 +66,15 @@ public interface ILearningPathClient
     Task<LearningPathDetailDto> SetDisciplinesAsync(
         PlanOwner owner, Guid pathId, string? disciplineKey, string? secondDisciplineKey, CancellationToken cancellationToken);
 
+    // D52-J5 — «для Ольги К.»: the name of the one student a personal plan is for, by the audience id. A studio plan's audience is a CRM client, a teacher's is a person; an id
+    // nobody can name is left out and the row says no name rather than a guess. Default: no names (the fakes of the other sheets do not need them).
+    Task<IReadOnlyDictionary<Guid, string>> GetAudienceNamesAsync(PlanOwner owner, IReadOnlyCollection<EnrollmentSubject> audiences, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
+
+    // D52-J — «8 учнів» on a list row: students per plan of the owner, by plan id, in one read. A plan nobody is on has no entry.
+    Task<IReadOnlyDictionary<Guid, int>> GetStudentCountsAsync(PlanOwner owner, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyDictionary<Guid, int>>(new Dictionary<Guid, int>());
+
     // D52-J2 — the progress form; refused once the first student is enrolled (the sheet shows «не змінити — уже є учні» instead of a key).
     Task<LearningPathDetailDto> ChangeFormAsync(PlanOwner owner, Guid pathId, PathFormSpec form, CancellationToken cancellationToken);
     Task<LearningPathDetailDto> AddStepAsync(
@@ -191,6 +200,47 @@ public sealed class LearningPathClient : ILearningPathClient
         return await scope.ServiceProvider.GetRequiredService<CreateLearningPathHandler>()
             .HandleAsync(new CreateLearningPathCommand(owner, slug, title, form, audience), cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, string>> GetAudienceNamesAsync(
+        PlanOwner owner, IReadOnlyCollection<EnrollmentSubject> audiences, CancellationToken cancellationToken)
+    {
+        if (audiences.Count == 0)
+            return new Dictionary<Guid, string>();
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var names = new Dictionary<Guid, string>();
+
+        if (owner.Kind == PlanOwnerKind.Studio && owner.TenantId is { } tenant)
+        {
+            var clients = await sp.GetRequiredService<GetClientsByIdsQueryHandler>()
+                .HandleAsync(new GetClientsByIdsQuery(tenant, [.. audiences.Select(a => a.Id).Distinct()]), cancellationToken).ConfigureAwait(false);
+            foreach (var c in clients.Where(c => !c.IsErased))
+                names[c.Id] = $"{c.FirstName} {c.LastName}".Trim();
+            return names;
+        }
+
+        var students = sp.GetRequiredService<FlowOS.Web.Student.IStudentClient>();
+        var practitioners = sp.GetRequiredService<FlowOS.Web.Practitioner.IPractitionerClient>();
+        foreach (var id in audiences.Select(a => a.Id).Distinct())
+        {
+            var actor = new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(id);
+            var name = (await students.GetOwnProfileAsync(actor, cancellationToken).ConfigureAwait(false))?.DisplayName;
+            if (string.IsNullOrWhiteSpace(name))
+                name = (await practitioners.GetOwnProfileAsync(actor, cancellationToken).ConfigureAwait(false))?.DisplayName;
+            if (!string.IsNullOrWhiteSpace(name))
+                names[id] = name;
+        }
+
+        return names;
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, int>> GetStudentCountsAsync(PlanOwner owner, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GetStudentCountsForOwnerQueryHandler>()
+            .HandleAsync(new GetStudentCountsForOwnerQuery(owner), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<LearningPathDetailDto> SetDisciplinesAsync(

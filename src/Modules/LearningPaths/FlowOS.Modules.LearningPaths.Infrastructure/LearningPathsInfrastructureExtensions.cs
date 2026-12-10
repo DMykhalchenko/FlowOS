@@ -55,6 +55,7 @@ public static class LearningPathsInfrastructureExtensions
         services.AddScoped<GetEnrollmentProgressQueryHandler>();
         services.AddScoped<GetEnrollmentsForLearningPathQueryHandler>();
         services.AddScoped<GetEnrollmentsForSubjectsQueryHandler>();
+        services.AddScoped<GetStudentCountsForOwnerQueryHandler>();
 
         // #6305, DEC-146 (item 5 is DEC-154's) — the module holds person references of its own (teacher plans, actor enrolments),
         // so it now takes part in the account merge and the emptiness indicator.

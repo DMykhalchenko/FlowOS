@@ -69,6 +69,18 @@ public sealed class EnrollmentRepository : IEnrollmentRepository
         return results;
     }
 
+    public async Task<IReadOnlyDictionary<LearningPathId, int>> CountStudentsByPlanAsync(PlanOwner owner, CancellationToken cancellationToken)
+    {
+        var rows = await _db.Enrollments
+            .Where(e => e.PlanOwnerKind == owner.Kind && e.PlanOwnerId == owner.Id && e.Status != EnrollmentStatus.Withdrawn)
+            .GroupBy(e => e.LearningPathId)
+            .Select(g => new { PathId = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.ToDictionary(r => r.PathId, r => r.Count);
+    }
+
     public async Task<IReadOnlyList<Enrollment>> GetByLearningPathAsync(
         PlanOwner owner, LearningPathId learningPathId, CancellationToken cancellationToken)
     {
