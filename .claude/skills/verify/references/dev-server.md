@@ -51,8 +51,8 @@ staging does not show (#10083: a false defect; «no rail» at 1440: a wrong conc
 prove it on the process, not on the shell that launched it:
 
 ```bash
-env $(node .claude/skills/verify/scripts/staging-flags.js) dotnet run --no-build --project src/Web/FlowOS.Web/FlowOS.Web.csproj
-node .claude/skills/verify/scripts/staging-flags.js --check <pid>     # 24/24 staging Release flags are set on pid …  (exit 1 otherwise)
+env $(node scripts/tooling/staging-flags.js) dotnet run --no-build --project src/Web/FlowOS.Web/FlowOS.Web.csproj
+node scripts/tooling/staging-flags.js --check <pid>     # 24/24 staging Release flags are set on pid …  (exit 1 otherwise)
 ```
 
 `--stand` adds `VerificationStand__Enabled` and a throwaway secret kept in `~/.flowos/stand-secret-local` (mode 600), so
