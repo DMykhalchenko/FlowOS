@@ -54,9 +54,8 @@ public sealed class PasskeyIsAReserveAuthenticatorTests : IClassFixture<AccountK
         var stored = await users.AddOrUpdatePasskeyAsync(user, NewPasskey(credentialId, name: "iPhone"));
         Assert.True(stored.Succeeded, string.Join("; ", stored.Errors.Select(e => e.Description)));
 
-        var listed = await users.GetPasskeysAsync(user);
-        Assert.Equal("iPhone", Assert.Single(listed).Name);
-
+        // #12557: since Identity 10.0.16 `GetPasskeysAsync` projects the fields of the JSON column, which this in-memory store cannot run; the list
+        // read is proven on PostgreSQL (`PasskeyStoreOnPostgresTests`). Here the app's own wiring must store and find the key.
         // The lookup the DOOR makes: a credential id alone, with no account named, resolves the account.
         // This is what lets the sign-in ask for nothing but a gesture.
         var resolved = await users.FindByPasskeyIdAsync(credentialId);
@@ -71,7 +70,7 @@ public sealed class PasskeyIsAReserveAuthenticatorTests : IClassFixture<AccountK
         // unrevokable — the failure this feature owes protection from, not one it may cause.
         var removed = await users.RemovePasskeyAsync(user, credentialId);
         Assert.True(removed.Succeeded);
-        Assert.Empty(await users.GetPasskeysAsync(user));
+        Assert.Null(await users.FindByPasskeyIdAsync(credentialId));
     }
 
     /// DEC-116, asserted rather than asserted-about: a passkey the platform has never seen signs nobody
