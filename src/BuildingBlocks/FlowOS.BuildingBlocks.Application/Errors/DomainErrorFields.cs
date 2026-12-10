@@ -706,6 +706,12 @@ public static class DomainErrorFields
         [DomainErrorCodes.LearningPath.StepDisciplineTooLong] = Names.General,
         [DomainErrorCodes.LearningPath.AudienceInvalid] = Names.General,
         [DomainErrorCodes.Enrollment.NotYourPlan] = Names.General,
+        [DomainErrorCodes.LearningPath.FormLocked] = Names.General,
+        [DomainErrorCodes.LearningPath.LevelNameInvalid] = Names.General,
+        [DomainErrorCodes.LearningPath.LevelNameDuplicate] = Names.General,
+        [DomainErrorCodes.LearningPath.HoursGoalOutOfRange] = Names.General,
+        [DomainErrorCodes.Enrollment.LevelNotHigher] = Names.General,
+        [DomainErrorCodes.Enrollment.LevelOutOfRange] = Names.General,
 
         // Platform
         [DomainErrorCodes.Platform.ProRequired] = Names.General,

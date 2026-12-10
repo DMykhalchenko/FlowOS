@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* Board LearningPlanDetail / LearningPlanPersonal (D52-J2, J5): «Учні · N» under the steps — two rows and «Ще N учнів ›» that opens the rest in place; a personal plan has no list,
    only the line that says who sees it. *@
+@using FlowOS.Modules.LearningPaths.Domain.ValueObjects
 @using FlowOS.Web.LearningPaths
 @inject IStringLocalizer<PublicResource> Localizer
 
@@ -14,11 +15,47 @@ else if (Students.Count > 0)
         <h3 class="lpst-head">@string.Format(Localizer["LearningPlans.StudentsHeader"].Value, Students.Count)</h3>
         @foreach (var student in _expanded ? Students : [.. Students.Take(Collapsed)])
         {
-            <div class="lpst-row">
-                <span class="lpst-avatar" aria-hidden="true">@Initials(student.ClientDisplayName)</span>
-                <span class="lpst-name">@(student.ClientDisplayName ?? string.Empty)</span>
-                <span class="lpst-progress">@string.Format(Localizer["LearningPlans.StudentProgress"].Value, student.RequiredComplete, student.RequiredTotal)</span>
-            </div>
+            var row = student;
+            @if (CanRaise(row))
+            {
+                @* Board LearningPlanLevels: «Рівень учня піднімаєте ви — з його рядка нижче.» The row opens the levels above the student's own. *@
+                <button type="button" class="lpst-row lpst-row--key" data-testid="plan-student-row" aria-expanded="@(_open == row.EnrollmentId ? "true" : "false")"
+                        @onclick="@(() => _open = _open == row.EnrollmentId ? null : row.EnrollmentId)">
+                    <span class="lpst-avatar" aria-hidden="true">@Initials(row.ClientDisplayName)</span>
+                    <span class="lpst-name">@(row.ClientDisplayName ?? string.Empty)</span>
+                    <span class="lpst-value">
+                        <span class="lpst-progress">@ProgressText(row)</span>
+                        <svg class="lpst-bar" width="64" height="4" viewBox="0 0 64 4" aria-hidden="true"><rect class="lpst-bar-track" width="64" height="4" rx="2" /><rect class="lpst-bar-fill" width="@(Share(row) * 64 / 100)" height="4" rx="2" /></svg>
+                    </span>
+                    <span class="lpst-chev" aria-hidden="true">›</span>
+                </button>
+                @if (_open == row.EnrollmentId)
+                {
+                    <div class="lpst-raise" data-testid="plan-raise">
+                        @for (var i = row.LevelIndex!.Value + 1; i < Levels.Count; i++)
+                        {
+                            var to = i;
+                            <button type="button" class="lpst-raise-key" disabled="@Disabled" @onclick="@(() => RaiseAsync(row, to))">
+                                @string.Format(Localizer["LearningPlans.RaiseTo"].Value, Levels[to])
+                            </button>
+                        }
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="lpst-row">
+                    <span class="lpst-avatar" aria-hidden="true">@Initials(row.ClientDisplayName)</span>
+                    <span class="lpst-name">@(row.ClientDisplayName ?? string.Empty)</span>
+                    <span class="lpst-value">
+                        <span class="lpst-progress">@ProgressText(row)</span>
+                        @if (Form != PathForm.Steps)
+                        {
+                            <svg class="lpst-bar" width="64" height="4" viewBox="0 0 64 4" aria-hidden="true"><rect class="lpst-bar-track" width="64" height="4" rx="2" /><rect class="lpst-bar-fill" width="@(Share(row) * 64 / 100)" height="4" rx="2" /></svg>
+                        }
+                    </span>
+                </div>
+            }
         }
         @if (!_expanded && Students.Count > Collapsed)
         {
@@ -36,6 +73,44 @@ else if (Students.Count > 0)
     [Parameter] public bool Personal { get; set; }
 
     [Parameter] public string? ForName { get; set; }
+
+    // Boards LearningPlanLevels / LearningPlanHours (D52-J3, J4): what each row says — the student's level, or hours against the goal — instead of steps.
+    [Parameter] public PathForm Form { get; set; } = PathForm.Steps;
+
+    [Parameter] public IReadOnlyList<string> Levels { get; set; } = [];
+
+    [Parameter] public int HoursGoal { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    // Raises one enrolment to a higher level; absent where the sheet cannot raise (then the rows are plain).
+    [Parameter] public EventCallback<(Guid EnrollmentId, int ToLevelIndex)> OnRaise { get; set; }
+
+    private Guid? _open;
+
+    private bool CanRaise(LearningPathEnrollmentView row) =>
+        Form == PathForm.Levels && OnRaise.HasDelegate && row.Status == "Active" && row.LevelIndex is { } level && level < Levels.Count - 1;
+
+    private string ProgressText(LearningPathEnrollmentView row) => Form switch
+    {
+        PathForm.Levels => row.LevelIndex is { } level && level < Levels.Count ? Levels[level] : string.Empty,
+        PathForm.Hours => string.Format(Localizer["LearningPlans.StudentHours"].Value, row.HoursMinutes / 60, HoursGoal),
+        _ => string.Format(Localizer["LearningPlans.StudentProgress"].Value, row.RequiredComplete, row.RequiredTotal),
+    };
+
+    // The bar under the value, as on the boards: the level reached of all levels, or the hours of the goal; never past full.
+    private int Share(LearningPathEnrollmentView row) => Form switch
+    {
+        PathForm.Levels when Levels.Count > 0 && row.LevelIndex is { } level => Math.Min(100, (level + 1) * 100 / Levels.Count),
+        PathForm.Hours when HoursGoal > 0 => Math.Min(100, row.HoursMinutes * 100 / (HoursGoal * 60)),
+        _ => 0,
+    };
+
+    private async Task RaiseAsync(LearningPathEnrollmentView row, int to)
+    {
+        _open = null;
+        await OnRaise.InvokeAsync((row.EnrollmentId, to));
+    }
 
     private static string Initials(string? name)
     {

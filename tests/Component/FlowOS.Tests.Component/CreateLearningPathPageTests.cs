@@ -171,6 +171,90 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".lpst-more"));
     }
 
+    // Board LearningPlanLevels (D52-J3): before the first student the levels are named in place and «+ Додати рівень» adds one; saving sends the new form spec.
+    [Fact]
+    public void ALevelsPlanWithNoStudents_RenamesAndAddsLevels_AndSavesThem()
+    {
+        var id = Guid.NewGuid();
+        _learningPathClient.SeedForEdit(id, []);
+        _learningPathClient.SeededForm = nameof(PathForm.Levels);
+        var cut = RenderEditPage(id);
+
+        Assert.Empty(cut.FindAll(".lpe-steps-head"));
+        cut.Find("input[name=lpf-level-1]").Change("Basic");
+        cut.Find("[data-testid=plan-add-level]").Click();
+        cut.Find("form").Submit();
+
+        Assert.Equal(["A", "Basic", "Level 3"], _learningPathClient.LastFormChange!.Value.Form.Levels);
+    }
+
+    [Fact]
+    public void ALevelsPlanSavedUnchanged_SendsNoFormChange()
+    {
+        var id = Guid.NewGuid();
+        _learningPathClient.SeedForEdit(id, []);
+        _learningPathClient.SeededForm = nameof(PathForm.Levels);
+        var cut = RenderEditPage(id);
+
+        cut.Find("form").Submit();
+
+        Assert.Null(_learningPathClient.LastFormChange);
+    }
+
+    // Board LearningPlanLevels: once a student is in, the levels are facts, each row names the student's level, and the row raises it.
+    [Fact]
+    public void ALockedLevelsPlan_ShowsEachStudentsLevel_AndRaisesItFromTheRow()
+    {
+        var id = Guid.NewGuid();
+        var enrollment = Guid.NewGuid();
+        _learningPathClient.SeedForEdit(id, []);
+        _learningPathClient.SeededForm = nameof(PathForm.Levels);
+        _learningPathClient.SeededLocked = true;
+        _learningPathClient.SeededStudents.Add(new LearningPathEnrollmentView(enrollment, Guid.NewGuid(), "Olga Koval", "Active", Stamp, null, 0, 0, LevelIndex: 0));
+        var cut = RenderEditPage(id);
+
+        Assert.Empty(cut.FindAll("input[name^=lpf-level]"));
+        Assert.Contains("1 · A", cut.Find("[data-testid=plan-levels]").TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=plan-add-level]"));
+        cut.Find("[data-testid=plan-student-row]").Click();
+        cut.FindAll("[data-testid=plan-raise] button").Single(b => b.TextContent.Contains("Raise to: B")).Click();
+
+        Assert.Equal([(enrollment, 1)], _learningPathClient.Raises);
+    }
+
+    [Fact]
+    public void AStudentOnTheTopLevel_HasNoRowToRaise()
+    {
+        var id = Guid.NewGuid();
+        _learningPathClient.SeedForEdit(id, []);
+        _learningPathClient.SeededForm = nameof(PathForm.Levels);
+        _learningPathClient.SeededLocked = true;
+        _learningPathClient.SeededStudents.Add(new LearningPathEnrollmentView(Guid.NewGuid(), Guid.NewGuid(), "Olga Koval", "Active", Stamp, null, 0, 0, LevelIndex: 1));
+        var cut = RenderEditPage(id);
+
+        Assert.Empty(cut.FindAll("[data-testid=plan-student-row]"));
+        Assert.Contains("B", cut.Find(".lpst-progress").TextContent);
+    }
+
+    // Board LearningPlanHours (D52-J4): the goal in hours, set before the first student; each student's hours against it.
+    [Fact]
+    public void AnHoursPlan_SavesANewGoal_AndCountsEachStudentsHours()
+    {
+        var id = Guid.NewGuid();
+        _learningPathClient.SeedForEdit(id, []);
+        _learningPathClient.SeededForm = nameof(PathForm.Hours);
+        _learningPathClient.SeededDiscipline = "Vinyasa";
+        _learningPathClient.SeededStudents.Add(new LearningPathEnrollmentView(Guid.NewGuid(), Guid.NewGuid(), "Olga Koval", "Active", Stamp, null, 0, 0, HoursMinutes: 180));
+        var cut = RenderEditPage(id);
+
+        Assert.Contains("3 of 10 h", cut.Find(".lpst-progress").TextContent);
+        Assert.Contains("Vinyasa", cut.Find("[data-testid=plan-hours-hint]").TextContent);
+        cut.Find("input[name=lpf-hours]").Change("40");
+        cut.Find("form").Submit();
+
+        Assert.Equal(40 * 60, _learningPathClient.LastFormChange!.Value.Form.HoursGoalMinutes);
+    }
+
     // Board LearningPlanPersonal (D52-J5): a personal plan has no list of students, only the line that says who sees it.
     [Fact]
     public void APersonalPlan_NamesWhoSeesIt_AndHasNoStudentList()
@@ -603,6 +687,14 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
             LastDisciplines = (disciplineKey, secondDisciplineKey);
             return Task.FromResult(new LearningPathDetailDto(pathId, "x", "x", "Draft", Stamp, Stamp, null, _steps));
         }
+        public List<(Guid EnrollmentId, int ToLevelIndex)> Raises { get; } = [];
+
+        public Task RaiseLevelAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid enrollmentId, int toLevelIndex, CancellationToken cancellationToken)
+        {
+            Raises.Add((enrollmentId, toLevelIndex));
+            return Task.CompletedTask;
+        }
+
         public (PathFormSpec Form, int Calls)? LastFormChange { get; private set; }
         public Task<FlowOS.Modules.LearningPaths.Application.Queries.LearningPathDetailDto> ChangeFormAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid pathId, FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathFormSpec form, CancellationToken cancellationToken)
         {

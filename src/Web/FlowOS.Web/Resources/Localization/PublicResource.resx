@@ -10567,6 +10567,39 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="LearningPlans.AudienceHint.One" xml:space="preserve">
     <value>a personal plan, only this student sees it</value>
   </data>
+  <data name="LearningPlans.Levels" xml:space="preserve">
+    <value>Levels</value>
+  </data>
+  <data name="LearningPlans.LevelRow" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="LearningPlans.LevelName" xml:space="preserve">
+    <value>Level {0}</value>
+  </data>
+  <data name="LearningPlans.AddLevel" xml:space="preserve">
+    <value>+ Add level</value>
+  </data>
+  <data name="LearningPlans.LevelsHint" xml:space="preserve">
+    <value>You raise a student's level — from their row below.</value>
+  </data>
+  <data name="LearningPlans.RaiseTo" xml:space="preserve">
+    <value>Raise to: {0}</value>
+  </data>
+  <data name="LearningPlans.HoursGoal" xml:space="preserve">
+    <value>Goal, hours</value>
+  </data>
+  <data name="LearningPlans.HoursValue" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="LearningPlans.HoursHint" xml:space="preserve">
+    <value>Hours count from the classes of «{0}» since the day the student started the plan — the same record as the mastery of the discipline, only from the start of the plan.</value>
+  </data>
+  <data name="LearningPlans.HoursHintNoDiscipline" xml:space="preserve">
+    <value>Hours count from the classes of the plan's discipline since the day the student started the plan.</value>
+  </data>
+  <data name="LearningPlans.StudentHours" xml:space="preserve">
+    <value>{0} of {1} h</value>
+  </data>
   <data name="LearningPlans.FormLocked" xml:space="preserve">
     <value>cannot be changed — there are students already</value>
   </data>

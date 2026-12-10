@@ -1,0 +1,79 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* Boards LearningPlanLevels / LearningPlanHours (D52-J3, J4, DEC-246): under the form, what a «Рівні» or «Години» plan counts by. The levels in order and
+   «+ Додати рівень» while no student is in; the hours goal and the line that says where the hours come from. Fixed with the form once a student is in. *@
+@using FlowOS.Modules.LearningPaths.Domain.ValueObjects
+@using FlowOS.Web.LearningPaths
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (Draft.Form == PathForm.Levels)
+{
+    <section class="lpf" data-testid="plan-levels">
+        <h3 class="lpf-head">@Localizer["LearningPlans.Levels"]</h3>
+        @for (var i = 0; i < Draft.Levels.Count; i++)
+        {
+            var index = i;
+            <div class="lpf-row">
+                @if (Locked)
+                {
+                    <span class="lpf-level">@string.Format(Localizer["LearningPlans.LevelRow"].Value, index + 1, Draft.Levels[index])</span>
+                }
+                else
+                {
+                    <span class="lpf-num" aria-hidden="true">@(index + 1) ·</span>
+                    <input class="lpf-input" name="@($"lpf-level-{index}")" maxlength="@PathFormSpec.MaxLevelNameLength"
+                           aria-label="@string.Format(Localizer["LearningPlans.LevelName"].Value, index + 1)" disabled="@Disabled"
+                           value="@Draft.Levels[index]" @onchange="@(e => Draft.Levels[index] = e.Value?.ToString() ?? string.Empty)" />
+                }
+            </div>
+        }
+        @if (!Locked && Draft.Levels.Count < PathFormSpec.MaxLevels)
+        {
+            <button type="button" class="lpf-add" data-testid="plan-add-level" disabled="@Disabled" @onclick="AddLevel">
+                <span>@Localizer["LearningPlans.AddLevel"]</span><span aria-hidden="true">›</span>
+            </button>
+        }
+        <p class="lpf-hint">@Localizer["LearningPlans.LevelsHint"]</p>
+    </section>
+}
+else if (Draft.Form == PathForm.Hours)
+{
+    <section class="lpf" data-testid="plan-hours">
+        <div class="lpf-row">
+            @if (Locked)
+            {
+                <span class="lpf-label">@Localizer["LearningPlans.HoursGoal"]</span>
+                <span class="lpf-value" data-testid="plan-hours-goal">@string.Format(Localizer["LearningPlans.HoursValue"].Value, Draft.HoursGoal)</span>
+            }
+            else
+            {
+                <label class="lpf-label" for="lpf-hours">@Localizer["LearningPlans.HoursGoal"]</label>
+                <input id="lpf-hours" class="lpf-input lpf-hours" type="number" inputmode="numeric" min="1" max="@(PathFormSpec.MaxHoursGoalMinutes / 60)"
+                       name="lpf-hours" disabled="@Disabled" value="@Draft.HoursGoal" @onchange="OnHours" />
+            }
+        </div>
+        <p class="lpf-hint" data-testid="plan-hours-hint">@HoursHint</p>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public LearningPlanDraft Draft { get; set; } = default!;
+
+    [Parameter] public bool Locked { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    // The name the plan's discipline is shown by; null when the plan has none yet.
+    [Parameter] public string? DisciplineName { get; set; }
+
+    private string HoursHint => DisciplineName is { Length: > 0 } name
+        ? string.Format(Localizer["LearningPlans.HoursHint"].Value, name)
+        : Localizer["LearningPlans.HoursHintNoDiscipline"].Value;
+
+    private void AddLevel() => Draft.Levels.Add(string.Format(Localizer["LearningPlans.LevelName"].Value, Draft.Levels.Count + 1));
+
+    private void OnHours(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var hours))
+            Draft.HoursGoal = hours;
+    }
+}

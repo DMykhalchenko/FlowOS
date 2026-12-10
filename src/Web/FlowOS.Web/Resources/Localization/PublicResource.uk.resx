@@ -10573,6 +10573,39 @@
   <data name="LearningPlans.AudienceHint.One" xml:space="preserve">
     <value>особистий план, видно лише цьому учневі</value>
   </data>
+  <data name="LearningPlans.Levels" xml:space="preserve">
+    <value>Рівні</value>
+  </data>
+  <data name="LearningPlans.LevelRow" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="LearningPlans.LevelName" xml:space="preserve">
+    <value>Рівень {0}</value>
+  </data>
+  <data name="LearningPlans.AddLevel" xml:space="preserve">
+    <value>+ Додати рівень</value>
+  </data>
+  <data name="LearningPlans.LevelsHint" xml:space="preserve">
+    <value>Рівень учня піднімаєте ви — з його рядка нижче.</value>
+  </data>
+  <data name="LearningPlans.RaiseTo" xml:space="preserve">
+    <value>Підняти до: {0}</value>
+  </data>
+  <data name="LearningPlans.HoursGoal" xml:space="preserve">
+    <value>Мета, годин</value>
+  </data>
+  <data name="LearningPlans.HoursValue" xml:space="preserve">
+    <value>{0} год</value>
+  </data>
+  <data name="LearningPlans.HoursHint" xml:space="preserve">
+    <value>Рахуються години на заняттях «{0}» від дня, коли учень почав план, — той самий облік, що й майстерність у дисципліні, лише від старту плану.</value>
+  </data>
+  <data name="LearningPlans.HoursHintNoDiscipline" xml:space="preserve">
+    <value>Рахуються години на заняттях дисципліни плану від дня, коли учень почав план.</value>
+  </data>
+  <data name="LearningPlans.StudentHours" xml:space="preserve">
+    <value>{0} з {1} год</value>
+  </data>
   <data name="LearningPlans.FormLocked" xml:space="preserve">
     <value>не змінити — уже є учні</value>
   </data>
