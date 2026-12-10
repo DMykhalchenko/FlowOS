@@ -563,7 +563,9 @@
     color: var(--sumi-3);
 }
 
-.bk-consent-line a {
+/* #7619 — the two links come from a localized MarkupString, which carries no scope attribute: without ::deep this rule never
+   reached them, and they stood out from the line by colour alone (axe link-in-text-block, 1.17 : 1). */
+.bk-consent-line ::deep a {
     color: inherit;
     text-decoration: underline;
 }
