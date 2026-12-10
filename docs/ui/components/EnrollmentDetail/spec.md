@@ -5,7 +5,7 @@
 | **Type** | `EnrollmentDetail` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/EnrollmentDetail.razor` (new — spec-first #5241) |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
-| **Family** | [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) · [`RentChargeDetail`](../RentChargeDetail/spec.md) · [`HostLeaseDetail`](../HostLeaseDetail/spec.md) · [`LearningPathDetail`](../LearningPathDetail/spec.md) · **EnrollmentDetail** |
+| **Family** | [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) · [`RentChargeDetail`](../RentChargeDetail/spec.md) · [`HostLeaseDetail`](../HostLeaseDetail/spec.md) · **EnrollmentDetail** |
 | **Vocabulary** | FeedItem (expanded) — **enrollment** kind, `EnrollmentFeedItem` |
 | **Board** | `canvas/StudentCard.html`, `canvas/DeskStudents.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-first, not yet implemented (#5241, epic #4900 — the domain shipped with no surface at all) |
@@ -58,7 +58,7 @@ Asked of the aggregate, not assumed: `Enrollment.Withdraw(now)` takes only the c
 
 ## What this sheet deliberately does not offer
 
-- **No editing the curriculum's own steps, title, or lifecycle.** That is the studio's [`LearningPathDetail`](../LearningPathDetail/spec.md)/editor; a student enrolled in a path has no authoring right over it.
+- **No editing the curriculum's own steps, title, or lifecycle.** That is the owner's plan sheet (board LearningPlanDetail); a student enrolled in a path has no authoring right over it.
 - **No re-enrolling from a `Withdrawn` state.** `Enrollment` carries no "reactivate"; a fresh commitment is a new `Enrol()` call from wherever enrolling itself happens — a surface `docs/ui/pages/me/feed/spec.md`'s own Discrepancies section already records as not-yet-specced.
 - **No un-completing a step.** See *Step list* above — the domain has no such transition, so the UI must not pretend one exists.
 

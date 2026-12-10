@@ -12,7 +12,7 @@ using FlowOS.Web.People;
 
 namespace FlowOS.Web.LearningPaths;
 
-// A row of LearningPathDetail's progress section (component-canon §6b, docs/ui/components/LearningPathDetail/spec.md):
+// A row of the plan sheet's «Учні» section (board LearningPlanDetail, #12528):
 // one enrolled client, named, with the REQUIRED-steps fraction — the same gate Enrollment.MarkStepComplete
 // itself uses to decide completion, so the studio's read and the domain's own "is this done" question
 // never disagree. LearningPaths owns a ClientId and never a name — CRM owns names — composed here in the
@@ -44,7 +44,7 @@ public interface ILearningPathClient
     Task<PagedResult<LearningPathListItemDto>> GetOwnedPathsAsync(
         PlanOwner owner, LearningPathStatus? statusFilter, PageRequest page, CancellationToken cancellationToken);
 
-    // LearningPathDetail's progress section — everyone enrolled in ONE path, named, with each one's
+    // The plan sheet's «Учні» section — everyone enrolled in ONE path, named, with each one's
     // required-steps fraction. Not paged: the same "a studio's own enrollment set is small" assumption
     // the cell itself makes of the tenant's path set (page-canon §6, this task's own DoD).
     Task<IReadOnlyList<LearningPathEnrollmentView>> GetEnrollmentsForPathAsync(

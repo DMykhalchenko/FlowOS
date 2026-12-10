@@ -241,6 +241,10 @@
     // Board DeskLearningPlanDetail / DeskLearningPlanNew (D52-D1, #12528): from 1024 px the sheet is the page's right-hand panel beside the list, not a page of its own — so it answers its host instead of navigating.
     [Parameter] public bool Embedded { get; set; }
 
+    // Board MyStudentCardPlans (D52-J, #12528): «Скласти особистий план» on the student's card opens the new plan with «Одному учню» set to that student.
+    // Honoured only for one of the owner's own students — an id that is not among them leaves the form as it is.
+    [Parameter] public Guid? ForStudent { get; set; }
+
     /// <summary>Embedded only: the panel is finished — «Назад», or a new plan was made (its id).</summary>
     [Parameter] public EventCallback<Guid?> OnClosed { get; set; }
 
@@ -504,6 +508,12 @@
         _studentOptions = [.. page.Rows
             .Where(r => r.ClientId is not null || !r.IsUnlinked)
             .Select(r => new PickerOption<Guid?>(OwnerKind == PlanOwnerKind.Studio ? r.ClientId : r.ActorId.Value, r.DisplayName))];
+
+        if (ForStudent is { } student && _studentOptions.Any(o => o.Value == student))
+        {
+            _draft.ForOneStudent = true;
+            _draft.StudentId = student;
+        }
     }
 
     // A plan keeps the discipline it was given even when the teacher no longer lists it under «Що викладаю» — it stays on the list so the sheet can name it.
@@ -628,6 +638,8 @@
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
     }
 
+    private string PlanPagesBase => OwnerKind == PlanOwnerKind.Studio ? "/admin/learning-paths" : "/practitioner/learning-paths";
+
     private string CatalogueId => OwnerKind == PlanOwnerKind.Studio ? SettingsTree.SpaceLearningPaths : "learning-paths";
 
     private Task GoBack()
@@ -697,15 +709,15 @@
                 _pathId = created.Id;
                 _serverSteps = created.Steps;
 
-                // D52-C8 (#8849, boards LearningPlansCreated / DeskLearningPlansCreated): the person returns to the
-                // «Плани навчання» category they began in, with the new plan named for the highlight and the toast.
+                // Board LearningPlanNew (D52-J, #12528; replaces LearningPlansCreated and its «Створено» toast): «Створити» opens the new plan's own sheet,
+                // where its steps are added — a plan with none cannot be published.
                 if (Embedded)
                 {
                     await OnClosed.InvokeAsync(created.Id);
                     return;
                 }
 
-                Navigation.NavigateTo(CreatedItem.WithCreated($"/settings?active={CatalogueId}", created.Id));
+                Navigation.NavigateTo($"{PlanPagesBase}/{created.Id}");
                 return;
             }
 

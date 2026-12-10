@@ -88,6 +88,22 @@ public sealed class PlanStartClientTests
         await _edges.DidNotReceiveWithAnyArgs().AddTeacherEdgeAsync(default!, default);
     }
 
+    // #12553 review: a studio plan unpublished between the sheet and the tap, or a personal one, is refused before the studio's client is resolved —
+    // no client «план» is created for a plan the person is not on.
+    [Fact]
+    public async Task AStudiosPlanThatIsNoLongerPublished_IsRefused_BeforeAnyClientIsMade()
+    {
+        var owner = PlanOwner.Studio(Studio);
+        var path = Published(owner);
+        path.Unpublish(At);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Start().StartAsync(owner, path.Id.Value, Student, CancellationToken.None));
+
+        Assert.Equal("enrollment.path_not_published", ex.Message);
+        await _lookup.DidNotReceiveWithAnyArgs().ForAsync(default, default, default, default);
+        await _clients.DidNotReceiveWithAnyArgs().FindByLinkedActorAsync(default, default, default);
+    }
+
     [Fact]
     public async Task PressedTwice_LandsOnTheSameEnrolment()
     {

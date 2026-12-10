@@ -16,6 +16,7 @@
 @inject FlowOS.Web.Relationships.IContactAskClient ContactAsk
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate Release
 @inject IStringLocalizer<SharedResource> Shared
+@inject FlowOS.Web.LearningPaths.IPlanStartClient PlanStart
 @inject ILogger<TeacherStudentCardPage> Logger
 
 <PageTitle>@Shared["MyStudents.Title"] — FlowOS</PageTitle>
@@ -119,10 +120,31 @@
             </div>
         }
 
+        @if (row.Plan is { } plan)
+        {
+            <div class="tc-line" data-testid="my-student-card-plan">
+                <span class="tc-line-k">@Shared["MyStudentCard.Learning"]</span>
+                <span class="tc-line-v">@PlanText(plan)</span>
+            </div>
+        }
+
+        @* Board MyStudentCardPlans (D52-J, #12528): «Навчання», then «Записати на план · N опубліковані», then «Скласти особистий план» — the new plan with
+           «Одному учню» set to this student (the tutor's case). *@
         <button type="button" class="tc-line tc-line--act" @onclick="OpenEnrolAsync" data-testid="my-student-card-enrol">
-            <span class="tc-line-v tc-line-v--act">@Shared["MyStudentCard.Enrol"]</span>
+            <span class="tc-line-v tc-line-v--act">
+                @Shared["MyStudentCard.Enrol"]
+                @if (_publishedPlans > 0)
+                {
+                    <span class="tc-line-count" data-testid="my-student-card-enrol-count"> · @FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Shared, "MyStudentCard.PublishedPlans", _publishedPlans)</span>
+                }
+            </span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
         </button>
+
+        <a class="tc-line tc-line--act" href="@($"/practitioner/learning-paths/new?student={row.ActorId.Value}")" data-testid="my-student-card-personal-plan">
+            <span class="tc-line-v tc-line-v--act">@Shared["MyStudentCard.PersonalPlan"]</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+        </a>
 
         <label class="tc-note">
             @Shared["MyStudentCard.Note"]
@@ -131,14 +153,6 @@
         @if (_noteFailed)
         {
             <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="my-student-card-note-error">@Shared["Common.UnexpectedError"]</p>
-        }
-
-        @if (row.Plan is { } plan)
-        {
-            <div class="tc-line" data-testid="my-student-card-plan">
-                <span class="tc-line-k">@Shared["MyStudentCard.Learning"]</span>
-                <span class="tc-line-v">@PlanText(plan)</span>
-            </div>
         }
 
         @if (FromWhere(row) is { } from)
@@ -189,6 +203,7 @@
     private string? _note;
     private bool _noteFailed;
     private PlatformActorId? _teacher;
+    private int _publishedPlans;
     private bool _moreOpen;
     private bool _moreBusy;
     private bool _moreFailed;
@@ -232,6 +247,8 @@
                 _lastPayment = await PeopleClient.GetTeacherStudentLastPaymentAsync(teacherId, _row.ActorId, Clock.GetUtcNow(), CancellationToken.None);
             if (_row is not null)
                 _invitations = await Invitations.GetOpenInvitationsAsync(teacherId, _row.ActorId, CancellationToken.None);
+            if (_row is not null)
+                _publishedPlans = (await PlanStart.GetPlansAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Practitioner(teacherId), CancellationToken.None)).Count;
             if (_row is { ContactShared: true })
                 _phone = await PeopleClient.GetTeacherStudentPhoneAsync(teacherId, _row.ActorId, CancellationToken.None);
             await LoadAskStateAsync();

@@ -6,6 +6,7 @@ using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.LearningPaths.Application.Commands;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
+using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Localization;
@@ -92,6 +93,15 @@ internal sealed class PlanStartClient(
 
         await using var scope = scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
+
+        // Before anything is written for the person: a plan that was unpublished between the sheet and the tap, or a personal plan (it is made on the
+        // student's card, never started from the public page), is refused here, so the studio is not left with a client «план» on no plan (#12553 review).
+        var path = await sp.GetRequiredService<ILearningPathRepository>()
+            .FindAsync(new LearningPathId(planId), owner, cancellationToken).ConfigureAwait(false);
+        if (path is not { Status: LearningPathStatus.Published })
+            throw new InvalidOperationException(DomainErrorCodes.Enrollment.PathNotPublished);
+        if (path.IsPersonal)
+            throw new InvalidOperationException(DomainErrorCodes.Enrollment.NotYourPlan);
 
         // A studio's plan is followed by the studio's client of this person: found, linked by a confirmed e-mail, or created — the same rule a first
         // booking uses (DEC-032: the person's own act is the consent). A teacher's plan is the person's own.
