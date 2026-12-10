@@ -37,6 +37,7 @@
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
     <!-- #3078 — a JS interpreter, so `dotnet test` can execute wwwroot/js/crop-geometry.js itself
          rather than a C# port that could drift from what ships. Test-only; MIT. -->
