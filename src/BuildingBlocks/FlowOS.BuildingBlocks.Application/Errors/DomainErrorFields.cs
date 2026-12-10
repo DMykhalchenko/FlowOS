@@ -700,6 +700,12 @@ public static class DomainErrorFields
 
         // LearningPath
         [DomainErrorCodes.LearningPath.StepContentOutOfScope] = Names.General,
+        [DomainErrorCodes.LearningPath.DisciplineLocked] = Names.General,
+        [DomainErrorCodes.LearningPath.SecondDisciplineNeedsFirst] = Names.General,
+        [DomainErrorCodes.LearningPath.DisciplinesMustDiffer] = Names.General,
+        [DomainErrorCodes.LearningPath.StepDisciplineTooLong] = Names.General,
+        [DomainErrorCodes.LearningPath.AudienceInvalid] = Names.General,
+        [DomainErrorCodes.Enrollment.NotYourPlan] = Names.General,
 
         // Platform
         [DomainErrorCodes.Platform.ProRequired] = Names.General,

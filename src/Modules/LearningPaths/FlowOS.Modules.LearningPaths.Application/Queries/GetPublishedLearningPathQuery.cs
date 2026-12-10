@@ -13,7 +13,7 @@ public sealed record PublishedLearningPathDto(
     DateTimeOffset PublishedAt,
     IReadOnlyList<PublishedStepDto> Steps);
 
-public sealed record GetPublishedLearningPathQuery(PlanOwner Owner, string Slug);
+public sealed record GetPublishedLearningPathQuery(PlanOwner Owner, string Slug, EnrollmentSubject? Viewer = null);
 
 public sealed class GetPublishedLearningPathQueryHandler
 {
@@ -28,6 +28,10 @@ public sealed class GetPublishedLearningPathQueryHandler
             .ConfigureAwait(false);
 
         if (path is null || path.Status != LearningPathStatus.Published)
+            return null;
+
+        // A personal plan reads as absent to everyone but its student (D52-X77).
+        if (path.Audience is { } audience && audience != query.Viewer)
             return null;
 
         return new PublishedLearningPathDto(

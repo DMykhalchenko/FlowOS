@@ -83,6 +83,9 @@ public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents
         if (path.Status != LearningPathStatus.Published)
             throw new InvalidOperationException("enrollment.path_not_published");
 
+        if (path.Audience is { } audience && audience != subject)
+            throw new InvalidOperationException("enrollment.not_your_plan");
+
         if (subject.Kind != EnrollmentSubject.KindFor(path.OwnerKind))
             throw new InvalidOperationException("enrollment.subject_kind_mismatch");
 

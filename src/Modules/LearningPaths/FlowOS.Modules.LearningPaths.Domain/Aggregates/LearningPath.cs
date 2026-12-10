@@ -46,6 +46,13 @@ public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
 
     public bool IsFormLocked => FirstEnrolledAt is not null;
 
+    /// <summary>D52-J4 / D52-X77: the one student a personal plan is for; null for a plan anyone may start. Two scalars like <see cref="Owner"/>, for the same
+    /// EF reason, and fixed at creation: a personal plan never becomes public and never changes its student.</summary>
+    public EnrollmentSubjectKind? AudienceKind { get; private set; }
+    public Guid? AudienceId { get; private set; }
+    public EnrollmentSubject? Audience => AudienceKind is { } kind && AudienceId is { } id ? new EnrollmentSubject(kind, id) : null;
+    public bool IsPersonal => Audience is not null;
+
     /// <summary>D52-J1: the discipline the plan teaches; the hours of an <see cref="PathForm.Hours"/> plan are the attended classes of it. Null until named.</summary>
     public string? DisciplineKey { get; private set; }
 
@@ -60,7 +67,7 @@ public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
     // Required by EF Core.
     private LearningPath() { }
 
-    private LearningPath(LearningPathId id, PlanOwner owner, string slug, string title, PathFormSpec form, DateTimeOffset now)
+    private LearningPath(LearningPathId id, PlanOwner owner, string slug, string title, PathFormSpec form, DateTimeOffset now, EnrollmentSubject? audience)
     {
         Id = id;
         OwnerKind = owner.Kind;
@@ -72,9 +79,11 @@ public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
         CreatedAt = now;
         UpdatedAt = now;
         ApplyForm(form);
+        AudienceKind = audience?.Kind;
+        AudienceId = audience?.Id;
     }
 
-    public static LearningPath Create(PlanOwner owner, string slug, string title, DateTimeOffset now, PathFormSpec? form = null)
+    public static LearningPath Create(PlanOwner owner, string slug, string title, DateTimeOffset now, PathFormSpec? form = null, EnrollmentSubject? audience = null)
     {
         if (owner.IsUnowned)
             throw new InvalidOperationException("learning_path.owner_required");
@@ -82,7 +91,12 @@ public sealed class LearningPath : INullableTenantOwned, IHasDomainEvents
         ArgumentException.ThrowIfNullOrWhiteSpace(slug);
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
 
-        var path = new LearningPath(LearningPathId.New(), owner, slug.Trim().ToLowerInvariant(), title.Trim(), form ?? PathFormSpec.Steps, now);
+        if (audience is { } who && (who.Id == Guid.Empty || who.Kind != EnrollmentSubject.KindFor(owner.Kind)))
+            throw new InvalidOperationException("learning_path.audience_invalid");
+        if (audience is { } student && owner.Kind == PlanOwnerKind.Practitioner && student.Id == owner.Id)
+            throw new InvalidOperationException("enrollment.cannot_enrol_in_own_plan");
+
+        var path = new LearningPath(LearningPathId.New(), owner, slug.Trim().ToLowerInvariant(), title.Trim(), form ?? PathFormSpec.Steps, now, audience);
         path._events.Add(new LearningPathCreated(path.TenantId, owner, path.Id, path.Slug, path.Title, now));
         return path;
     }

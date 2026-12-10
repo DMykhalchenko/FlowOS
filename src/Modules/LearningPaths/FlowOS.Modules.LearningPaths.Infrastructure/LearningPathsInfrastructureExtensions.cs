@@ -35,6 +35,7 @@ public static class LearningPathsInfrastructureExtensions
         services.AddScoped<UnpublishLearningPathHandler>();
         services.AddScoped<ArchiveLearningPathHandler>();
         services.AddScoped<ChangeLearningPathFormHandler>();
+        services.AddScoped<SetPlanDisciplinesHandler>();
         services.AddScoped<RaiseEnrollmentLevelHandler>();
         services.AddScoped<RecordEnrollmentHoursHandler>();
         services.AddScoped<RecordHoursForAttendanceHandler>();

@@ -50,6 +50,10 @@ public sealed class LearningPathsDbContext : DbContext
             b.Property<List<string>>("_levels").HasColumnName("levels").HasDefaultValueSql("ARRAY[]::text[]");
             b.Ignore(p => p.Levels);
             b.Property(p => p.HoursGoalMinutes).HasColumnName("hours_goal_minutes");
+            b.Property(p => p.AudienceKind).HasColumnName("audience_kind").HasConversion<string>().HasMaxLength(32);
+            b.Property(p => p.AudienceId).HasColumnName("audience_id");
+            b.Ignore(p => p.Audience);
+            b.Ignore(p => p.IsPersonal);
             b.Property(p => p.DisciplineKey).HasColumnName("discipline_key").HasMaxLength(PathStep.MaxDisciplineKeyLength);
             b.Property(p => p.SecondDisciplineKey).HasColumnName("second_discipline_key").HasMaxLength(PathStep.MaxDisciplineKeyLength);
             b.Property(p => p.FirstEnrolledAt).HasColumnName("first_enrolled_at");
