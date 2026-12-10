@@ -6309,4 +6309,10 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Notifications.Type.DemandNearby" xml:space="preserve">
     <value>Попит поруч</value>
   </data>
+  <data name="Swipe.ShopUnavailable" xml:space="preserve">
+    <value>Немає в наявності</value>
+  </data>
+  <data name="Swipe.ShopAvailable" xml:space="preserve">
+    <value>Є в наявності</value>
+  </data>
 </root>
