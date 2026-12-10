@@ -26,14 +26,14 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
 
     private readonly FakeLearningPathClient _learningPathClient = new();
     private readonly FakeStepContent _stepContent = new();
+    private readonly IPractitionerClient _practitioners = Substitute.For<IPractitionerClient>();
 
     public CreateLearningPathPageTests()
     {
         Services.AddSingleton<ILearningPathClient>(_learningPathClient);
         Services.AddSingleton<ILearningPathStepContent>(_stepContent);
-        var practitioners = Substitute.For<IPractitionerClient>();
-        practitioners.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns((PractitionerProfileDto?)null);
-        Services.AddSingleton(practitioners);
+        Services.AddSingleton(_practitioners);
+        _practitioners.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns((PractitionerProfileDto?)null);
         var people = Substitute.For<IPeopleClient>();
         people.GetSpacePeopleAsync(Arg.Any<TenantId>(), Arg.Any<PeopleQuery>(), Arg.Any<CancellationToken>())
             .Returns(new PeoplePageDto([], 0, new PeopleCountsDto(0, 0, 0, 0, 0)));
@@ -185,6 +185,22 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         Assert.Contains("Only Olga Koval sees this plan.", cut.Find("[data-testid=plan-personal-note]").TextContent);
         Assert.Empty(cut.FindAll(".lpst-row"));
         Assert.Contains("for Olga Koval", cut.Find("[data-testid=plan-sub]").TextContent);
+    }
+
+    // A plan keeps its discipline even when the teacher's own list no longer has it: the sheet still names it.
+    [Fact]
+    public void AStoredDiscipline_StaysNamedWhenTheTeacherNoLongerListsIt()
+    {
+        var actorId = Guid.NewGuid();
+        var profile = new PractitionerProfileDto(Guid.NewGuid(), actorId, "Teacher", "teacher", "Active", [new DisciplineDto("Hatha", "Yoga", "Earth")], [], null, null, Stamp);
+        _practitioners.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(profile);
+        var planId = Guid.NewGuid();
+        _learningPathClient.SeedForEdit(planId, []);
+        _learningPathClient.SeededDiscipline = "Vinyasa";
+
+        var cut = RenderTeacherPage(actorId, planId);
+
+        Assert.Contains("Vinyasa", cut.Find("[data-testid=plan-sub]").TextContent);
     }
 
     [Fact]

@@ -396,6 +396,10 @@
             .Select(r => new PickerOption<Guid?>(OwnerKind == PlanOwnerKind.Studio ? r.ClientId : r.ActorId.Value, r.DisplayName))];
     }
 
+    // A plan keeps the discipline it was given even when the teacher no longer lists it under «Що викладаю» — it stays on the list so the sheet can name it.
+    private bool IsStored(string name)
+        => string.Equals(name, _loadedDiscipline, StringComparison.OrdinalIgnoreCase) || string.Equals(name, _loadedSecondDiscipline, StringComparison.OrdinalIgnoreCase);
+
     private async Task LoadDisciplineOptionsAsync()
     {
         var taxonomy = DisciplineTaxonomy.GetAll();
@@ -407,7 +411,7 @@
         }
 
         _planDisciplineOptions = [.. taxonomy
-            .Where(d => own.Count == 0 || own.Contains(d.Name, StringComparer.OrdinalIgnoreCase))
+            .Where(d => own.Count == 0 || own.Contains(d.Name, StringComparer.OrdinalIgnoreCase) || IsStored(d.Name))
             .Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d)))];
     }
 
