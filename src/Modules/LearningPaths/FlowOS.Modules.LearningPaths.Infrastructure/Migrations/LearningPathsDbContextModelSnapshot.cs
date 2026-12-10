@@ -19,7 +19,7 @@ namespace FlowOS.Modules.LearningPaths.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.8")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -492,6 +492,10 @@ namespace FlowOS.Modules.LearningPaths.Infrastructure.Migrations
                             b1.Property<int>("Order")
                                 .HasColumnType("integer")
                                 .HasColumnName("order");
+
+                            b1.Property<Guid?>("SeriesId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("series_id");
 
                             b1.Property<string>("Title")
                                 .IsRequired()

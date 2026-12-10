@@ -38,6 +38,7 @@
 @inject IDisciplineTaxonomyReader DisciplineTaxonomy
 @inject IPractitionerClient Practitioners
 @inject IPeopleClient People
+@inject IPlanSeriesClient PlanSeries
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
@@ -163,15 +164,38 @@
                                                       Disabled="@_isMutating"
                                                       @bind-Value="captured.ContentPageId" />
                                     </div>
-                                    <div class="lpe-step-discipline">
-                                        <OptionPicker TValue="string"
-                                                      Name="@($"lpe-step-discipline-{idx}")"
-                                                      Label="@Localizer["LearningPathEditor.StepDiscipline"]"
-                                                      Placeholder="@Localizer["LearningPathEditor.StepByHand"]"
-                                                      Options="_disciplineOptions"
-                                                      Clearable="true"
-                                                      Disabled="@_isMutating"
-                                                      @bind-Value="captured.DisciplineKey" />
+                                    @* Board LearningPlanStepSeries (D52-J4): «Як закривається» Вручну · Дисципліною · Серією; the closing line names what closes it. *@
+                                    <div class="lpe-step-closing" data-testid="plan-step-closing">
+                                        <FlowSegmented Filled="true" Label="@Localizer["LearningPathEditor.StepClosing"]"
+                                                       Items="_closingItems" ActiveIndex="@((int)captured.Closing)"
+                                                       ActiveIndexChanged="@(i => SetClosing(captured, (StepClosing)i))" />
+                                        @if (captured.Closing == StepClosing.Discipline)
+                                        {
+                                            <OptionPicker TValue="string"
+                                                          Name="@($"lpe-step-discipline-{idx}")"
+                                                          Label="@Localizer["LearningPathEditor.StepDiscipline"]"
+                                                          Options="_disciplineOptions"
+                                                          Disabled="@_isMutating"
+                                                          @bind-Value="captured.DisciplineKey" />
+                                        }
+                                        else if (captured.Closing == StepClosing.Series)
+                                        {
+                                            <OptionPicker TValue="Guid?"
+                                                          Name="@($"lpe-step-series-{idx}")"
+                                                          Label="@Localizer["LearningPathEditor.StepSeries"]"
+                                                          Placeholder="@Localizer["LearningPathEditor.StepSeriesNone"]"
+                                                          Options="@SeriesOptionsFor(captured)"
+                                                          Clearable="true"
+                                                          Disabled="@_isMutating"
+                                                          Value="captured.SeriesId"
+                                                          ValueChanged="@((Guid? v) => SetSeries(captured, v))" />
+                                        }
+                                        @if (captured.Closing != StepClosing.Manual)
+                                        {
+                                            <p class="flow-muted lpe-step-closing-hint" data-testid="plan-step-closing-hint">
+                                                @Localizer[captured.Closing == StepClosing.Series ? "LearningPathEditor.StepClosesBySeries" : "LearningPathEditor.StepClosesByDiscipline"]
+                                            </p>
+                                        }
                                     </div>
                                     <FlowCheckbox Value="@captured.IsRequired"
                                                   ValueChanged="@(v => captured.IsRequired = v)"
@@ -260,6 +284,8 @@
     private List<StepEditorItem> _steps = [];
     private IReadOnlyList<PathStepDto> _serverSteps = [];
     private IReadOnlyList<PickerOption<Guid?>> _contentPageOptions = [];
+    private IReadOnlyList<PlanSeriesOption> _series = [];
+    private string[] _closingItems = [];
 
     private string PanelTitle => _pathId is null
         ? Localizer["LearningPathEditor.NewTitle"].Value
@@ -287,7 +313,11 @@
     // LearningPathDetail/the feed cell already render, not a second copy of the same three words.
     private string StatusLabel => PublicLocalizer[$"LearningPath.{_status}"];
 
-    protected override void OnInitialized() => _editContext = new EditContext(_model);
+    protected override void OnInitialized()
+    {
+        _editContext = new EditContext(_model);
+        _closingItems = [.. ClosingKeys.Select(k => Localizer[k].Value)];
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -336,6 +366,7 @@
 
         ApplyDetail(dto);
         await LoadDisciplineOptionsAsync();
+        await LoadSeriesAsync();
         await LoadSheetPeopleAsync(dto);
         _loading = false;
     }
@@ -352,7 +383,8 @@
         _serverSteps = dto.Steps;
         _steps = [.. dto.Steps.Select(s => new StepEditorItem
         {
-            Id = s.Id, Title = s.Title, ContentPageId = s.ContentPageId, IsRequired = s.IsRequired, DisciplineKey = s.DisciplineKey,
+            Id = s.Id, Title = s.Title, ContentPageId = s.ContentPageId, IsRequired = s.IsRequired, DisciplineKey = s.DisciplineKey, SeriesId = s.SeriesId,
+            Closing = s.SeriesId is not null ? StepClosing.Series : s.DisciplineKey is not null ? StepClosing.Discipline : StepClosing.Manual,
         })];
     }
 
@@ -408,6 +440,58 @@
 
     private void AddStepLocal() =>
         _steps.Add(new StepEditorItem { Title = string.Empty, IsRequired = false });
+
+    // D52-J4: the owner's series, read once; the picker of a step shows those of the step's discipline.
+    private async Task LoadSeriesAsync()
+    {
+        try
+        {
+            _series = await PlanSeries.GetAsync(_owner!.Value, null, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Learning plan editor: the owner's series could not be read");
+            _series = [];
+        }
+    }
+
+    private IReadOnlyList<PickerOption<Guid?>> SeriesOptionsFor(StepEditorItem step)
+    {
+        var discipline = step.DisciplineKey ?? _draft.Discipline;
+        return [.. _series
+            .Where(o => discipline is null || o.Disciplines.Any(d => string.Equals(d, discipline, StringComparison.OrdinalIgnoreCase)))
+            .Select(o => new PickerOption<Guid?>(o.SeriesId, $"{o.Title} · {o.When}", Detail: o.When))];
+    }
+
+    // «Дисципліною» takes the plan's discipline by default (board LearningPlanStepSeries); «Вручну» clears both rules.
+    private static readonly string[] ClosingKeys = ["LearningPathEditor.StepByHand", "LearningPathEditor.StepByDiscipline", "LearningPathEditor.StepBySeries"];
+
+    private void SetClosing(StepEditorItem step, StepClosing closing)
+    {
+        step.Closing = closing;
+        if (closing == StepClosing.Manual)
+        {
+            step.DisciplineKey = null;
+            step.SeriesId = null;
+            return;
+        }
+
+        step.DisciplineKey ??= _draft.Discipline;
+        if (closing == StepClosing.Discipline)
+            step.SeriesId = null;
+        // The picker shows a single series as a fact (TS-001 §4.2), so the one series there is is the step's.
+        else if (step.SeriesId is null && SeriesOptionsFor(step) is [{ Value: { } only }])
+            SetSeries(step, only);
+    }
+
+    // A series closes the step by itself; its discipline is kept beside it, so unbinding later falls back to that discipline.
+    private void SetSeries(StepEditorItem step, Guid? seriesId)
+    {
+        step.SeriesId = seriesId;
+        if (_series.FirstOrDefault(o => o.SeriesId == seriesId) is { Disciplines.Count: > 0 } series
+            && !series.Disciplines.Contains(step.DisciplineKey ?? string.Empty, StringComparer.OrdinalIgnoreCase))
+            step.DisciplineKey = series.Disciplines[0];
+    }
 
     // Board LearningPlanNew: the discipline comes from the owner's own list — a teacher's «Що викладаю», else the whole taxonomy — and the student of a personal plan from the owner's people.
     private async Task LoadCreateOptionsAsync()
@@ -675,6 +759,8 @@
             var newStep = latest.Steps.First(s => !knownIds.Contains(s.Id));
             local.Id = newStep.Id;
             knownIds.Add(newStep.Id);
+            if (local.SeriesId is not null)
+                latest = await LearningPaths.SetStepSeriesAsync(_owner!.Value, _pathId!.Value, newStep.Id, local.SeriesId, CancellationToken.None);
         }
 
         // D20-L3 (#7392): a step that already exists keeps its place and changes only what closes it — a discipline named or cleared.
@@ -683,6 +769,9 @@
             var current = (latest?.Steps ?? _serverSteps).FirstOrDefault(s => s.Id == local.Id);
             if (current is not null && !string.Equals(current.DisciplineKey ?? string.Empty, local.DisciplineKey ?? string.Empty, StringComparison.Ordinal))
                 latest = await LearningPaths.SetStepDisciplineAsync(_owner!.Value, _pathId!.Value, local.Id!.Value, local.DisciplineKey, CancellationToken.None);
+            current = (latest?.Steps ?? _serverSteps).FirstOrDefault(s => s.Id == local.Id);
+            if (current is not null && current.SeriesId != local.SeriesId)
+                latest = await LearningPaths.SetStepSeriesAsync(_owner!.Value, _pathId!.Value, local.Id!.Value, local.SeriesId, CancellationToken.None);
         }
 
         var desiredOrder = desired.Select(l => l.Id!.Value).ToList();
@@ -840,5 +929,14 @@
         public Guid? ContentPageId { get; set; }
         public bool IsRequired { get; set; }
         public string? DisciplineKey { get; set; }
+        public Guid? SeriesId { get; set; }
+        public StepClosing Closing { get; set; }
+    }
+
+    private enum StepClosing
+    {
+        Manual = 0,
+        Discipline = 1,
+        Series = 2,
     }
 }

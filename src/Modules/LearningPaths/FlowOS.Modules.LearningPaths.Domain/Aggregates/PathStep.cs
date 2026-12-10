@@ -22,10 +22,14 @@ public sealed class PathStep
     /// is closed by hand (content, practice). A key as <c>ActOccurrence.Discipline</c> carries it, never a catalogue id.</summary>
     public string? DisciplineKey { get; private set; }
 
+    /// <summary>D52-J4 (board LearningPlanStepSeries, DEC-246 D20-L3): the recurring series (Scheduling's <c>RecurrenceGroupId</c>) whose attended class closes this
+    /// step. When set it is the whole rule — a class of the same discipline outside the series does not close it. A plain id: LearningPaths never reads Scheduling.</summary>
+    public Guid? SeriesId { get; private set; }
+
     // Required by EF Core.
     private PathStep() { }
 
-    internal PathStep(StepId id, int order, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired, string? disciplineKey)
+    internal PathStep(StepId id, int order, string title, Guid? contentPageId, Guid? classTypeId, bool isRequired, string? disciplineKey, Guid? seriesId = null)
     {
         Id = id;
         Order = order;
@@ -34,9 +38,17 @@ public sealed class PathStep
         ClassTypeId = classTypeId;
         IsRequired = isRequired;
         DisciplineKey = disciplineKey;
+        SeriesId = seriesId;
     }
 
     internal void SetOrder(int order) => Order = order;
 
     internal void SetDiscipline(string? disciplineKey) => DisciplineKey = disciplineKey;
+
+    internal void SetSeries(Guid? seriesId) => SeriesId = seriesId;
+
+    /// <summary>Whether an attended class of <paramref name="discipline"/>, in the series <paramref name="seriesId"/> (null for a one-off class), closes this step.</summary>
+    internal bool ClosesFor(string discipline, Guid? seriesId) => SeriesId is { } own
+        ? seriesId == own
+        : string.Equals(DisciplineKey, discipline, StringComparison.OrdinalIgnoreCase);
 }

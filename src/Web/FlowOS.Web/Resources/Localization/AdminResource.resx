@@ -10389,10 +10389,31 @@
     <value>While the region is not known, you announce the alarm and the all-clear by hand. There are no notifications.</value>
   </data>
   <data name="LearningPathEditor.StepDiscipline" xml:space="preserve">
-    <value>Closed by a class of</value>
+    <value>Discipline</value>
   </data>
   <data name="LearningPathEditor.StepByHand" xml:space="preserve">
     <value>By hand</value>
+  </data>
+  <data name="LearningPathEditor.StepClosing" xml:space="preserve">
+    <value>How it closes</value>
+  </data>
+  <data name="LearningPathEditor.StepByDiscipline" xml:space="preserve">
+    <value>By discipline</value>
+  </data>
+  <data name="LearningPathEditor.StepBySeries" xml:space="preserve">
+    <value>By series</value>
+  </data>
+  <data name="LearningPathEditor.StepSeries" xml:space="preserve">
+    <value>Series</value>
+  </data>
+  <data name="LearningPathEditor.StepSeriesNone" xml:space="preserve">
+    <value>Choose a series</value>
+  </data>
+  <data name="LearningPathEditor.StepClosesByDiscipline" xml:space="preserve">
+    <value>The step closes by itself when you close a class of this discipline and the student was in it.</value>
+  </data>
+  <data name="LearningPathEditor.StepClosesBySeries" xml:space="preserve">
+    <value>The step closes by itself when the student comes to a class of this series and you close the class.</value>
   </data>
   <data name="Settings.State.Cancellation" xml:space="preserve">
     <value>cancel up to {0} h</value>

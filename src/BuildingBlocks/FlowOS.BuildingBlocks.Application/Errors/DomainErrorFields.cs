@@ -710,6 +710,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.LearningPath.LevelNameInvalid] = Names.General,
         [DomainErrorCodes.LearningPath.LevelNameDuplicate] = Names.General,
         [DomainErrorCodes.LearningPath.HoursGoalOutOfRange] = Names.General,
+        [DomainErrorCodes.LearningPath.StepSeriesInvalid] = Names.General,
         [DomainErrorCodes.Enrollment.LevelNotHigher] = Names.General,
         [DomainErrorCodes.Enrollment.LevelOutOfRange] = Names.General,
 

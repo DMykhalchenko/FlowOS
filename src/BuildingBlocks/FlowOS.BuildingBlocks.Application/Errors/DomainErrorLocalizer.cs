@@ -628,6 +628,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.LearningPath.LevelNameInvalid] = "Назвіть кожен рівень — до 60 знаків.",
         [DomainErrorCodes.LearningPath.LevelNameDuplicate] = "Два рівні не можуть називатися однаково.",
         [DomainErrorCodes.LearningPath.HoursGoalOutOfRange] = "Мета — від 1 до 1000 годин.",
+        [DomainErrorCodes.LearningPath.StepSeriesInvalid] = "Оберіть серію ще раз — цієї вже немає.",
         [DomainErrorCodes.Enrollment.LevelNotHigher] = "Учень уже на цьому рівні або вище.",
         [DomainErrorCodes.Enrollment.LevelOutOfRange] = "Такого рівня в плані немає.",
     };
@@ -1239,6 +1240,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.LearningPath.LevelNameInvalid] = "Name every level — up to 60 characters.",
         [DomainErrorCodes.LearningPath.LevelNameDuplicate] = "Two levels cannot have the same name.",
         [DomainErrorCodes.LearningPath.HoursGoalOutOfRange] = "The goal is 1 to 1000 hours.",
+        [DomainErrorCodes.LearningPath.StepSeriesInvalid] = "Choose the series again — this one is no longer available.",
         [DomainErrorCodes.Enrollment.LevelNotHigher] = "The student is already at this level or above.",
         [DomainErrorCodes.Enrollment.LevelOutOfRange] = "The plan has no such level.",
     };

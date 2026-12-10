@@ -101,18 +101,18 @@ public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents
         return enrollment;
     }
 
-    /// <summary>D20-L3 (#7392): an attended class closes the first step of this plan that is waiting for its discipline. Idempotent per class: a
+    /// <summary>D20-L3 (#7392): an attended class closes the first step of this plan that is waiting for it — its series when the step is bound to one (D52-J4),
+    /// else its discipline. <paramref name="seriesId"/> is the class's series, null for a one-off class. Idempotent per class: a
     /// class that already closed a step here closes nothing more, so an outbox redelivery never walks the plan one step further. Returns the
     /// step closed, or null when this class changed nothing.</summary>
-    public StepId? CompleteStepForAttendance(IReadOnlyList<PathStep> steps, string discipline, Guid occurrenceId, DateTimeOffset now)
+    public StepId? CompleteStepForAttendance(IReadOnlyList<PathStep> steps, string discipline, Guid occurrenceId, DateTimeOffset now, Guid? seriesId = null)
     {
         if (Status != EnrollmentStatus.Active || _progress.Any(p => p.CompletedByOccurrenceId == occurrenceId))
             return null;
 
         var step = steps
             .OrderBy(s => s.Order)
-            .FirstOrDefault(s => string.Equals(s.DisciplineKey, discipline, StringComparison.OrdinalIgnoreCase)
-                                 && _progress.Any(p => p.StepId == s.Id && !p.IsComplete));
+            .FirstOrDefault(s => s.ClosesFor(discipline, seriesId) && _progress.Any(p => p.StepId == s.Id && !p.IsComplete));
         if (step is null)
             return null;
 
