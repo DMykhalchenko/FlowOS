@@ -618,6 +618,12 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Enrollment.CannotEnrolInOwnPlan] = "Не можна записатися на власний план навчання.",
         [DomainErrorCodes.Enrollment.NoOpenTeacherEdge] = "Ви можете записувати лише своїх учнів.",
         [DomainErrorCodes.LearningPath.StepContentOutOfScope] = "Цей урок не належить до ваших сторінок — оберіть інший.",
+        [DomainErrorCodes.LearningPath.DisciplineLocked] = "Після першого запису учня дисципліни плану змінити не можна.",
+        [DomainErrorCodes.LearningPath.SecondDisciplineNeedsFirst] = "Спершу оберіть першу дисципліну, потім другу.",
+        [DomainErrorCodes.LearningPath.DisciplinesMustDiffer] = "Друга дисципліна має відрізнятися від першої.",
+        [DomainErrorCodes.LearningPath.StepDisciplineTooLong] = "Назва дисципліни задовга.",
+        [DomainErrorCodes.LearningPath.AudienceInvalid] = "Цей учень не підходить для такого плану.",
+        [DomainErrorCodes.Enrollment.NotYourPlan] = "Цей план навчання створено для іншої людини.",
     };
 
     private static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -1217,6 +1223,12 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Enrollment.CannotEnrolInOwnPlan] = "You cannot enrol in your own learning plan.",
         [DomainErrorCodes.Enrollment.NoOpenTeacherEdge] = "You can only enrol your own students.",
         [DomainErrorCodes.LearningPath.StepContentOutOfScope] = "That lesson is not one of your pages — pick another.",
+        [DomainErrorCodes.LearningPath.DisciplineLocked] = "The plan's disciplines cannot change once a student has started.",
+        [DomainErrorCodes.LearningPath.SecondDisciplineNeedsFirst] = "Pick the first discipline before the second.",
+        [DomainErrorCodes.LearningPath.DisciplinesMustDiffer] = "The second discipline must differ from the first.",
+        [DomainErrorCodes.LearningPath.StepDisciplineTooLong] = "That discipline name is too long.",
+        [DomainErrorCodes.LearningPath.AudienceInvalid] = "That student does not fit this kind of plan.",
+        [DomainErrorCodes.Enrollment.NotYourPlan] = "This learning plan was made for someone else.",
     };
 
     // Anything a code does not name is a refusal of the request itself: 422. The table is data, not control flow (#11443):

@@ -1022,6 +1022,9 @@ public static class DomainErrorCodes
         // with them. Raised by the Web layer (EnrollmentClient), which composes the Relationships read
         // BEFORE calling EnrolStudentHandler — LearningPaths itself never learns this code exists.
         public const string NoOpenTeacherEdge = "enrollment.no_open_teacher_edge";
+
+        // D52-X77 — a personal plan is for one student; anyone else reads it as «not yours».
+        public const string NotYourPlan = "enrollment.not_your_plan";
     }
 
     public static class LearningPath
@@ -1030,6 +1033,15 @@ public static class DomainErrorCodes
         // studio plan, the teacher's own page for a teacher plan. The picker offers only those, so this is
         // reached from a stale tab or a page id the picker never listed — localized all the same.
         public const string StepContentOutOfScope = "learning_path.step_content_out_of_scope";
+
+        // D52-J1 — the plan's discipline and an optional second; fixed with the form after the first enrolment.
+        public const string DisciplineLocked = "learning_path.discipline_locked";
+        public const string SecondDisciplineNeedsFirst = "learning_path.second_discipline_needs_first";
+        public const string DisciplinesMustDiffer = "learning_path.disciplines_must_differ";
+        public const string StepDisciplineTooLong = "learning_path.step_discipline_too_long";
+
+        // D52-X77 — the student of a personal plan must be the kind of subject the owner enrols.
+        public const string AudienceInvalid = "learning_path.audience_invalid";
     }
 
     public static class Platform
