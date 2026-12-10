@@ -341,7 +341,7 @@
 
     private PathFormSpec BuildForm() => _draft.Form switch
     {
-        PathForm.Levels => PathFormSpec.Levelled([Localizer["LearningPlans.DefaultLevel1"].Value, Localizer["LearningPlans.DefaultLevel2"].Value, Localizer["LearningPlans.DefaultLevel3"].Value]),
+        PathForm.Levels => PathFormSpec.Levelled([PublicLocalizer["LearningPlans.DefaultLevel1"].Value, PublicLocalizer["LearningPlans.DefaultLevel2"].Value, PublicLocalizer["LearningPlans.DefaultLevel3"].Value]),
         PathForm.Hours => PathFormSpec.Hourly(DefaultHoursGoalMinutes),
         _ => PathFormSpec.Steps,
     };

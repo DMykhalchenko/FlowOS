@@ -109,7 +109,7 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
 
         var form = _learningPathClient.LastCreatedPlan!.Value.Form;
         Assert.Equal(PathForm.Levels, form.Form);
-        Assert.Equal(3, form.Levels.Count);
+        Assert.Equal(["Beginner", "Intermediate", "Advanced"], form.Levels);
     }
 
     [Fact]
