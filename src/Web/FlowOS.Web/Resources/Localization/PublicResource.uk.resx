@@ -10489,4 +10489,37 @@
   <data name="EventStudent.ProposeTime" xml:space="preserve">
     <value>Запропонувати свій час</value>
   </data>
+  <data name="LearningPlans.New" xml:space="preserve">
+    <value>Новий план</value>
+  </data>
+  <data name="LearningPlans.Personal" xml:space="preserve">
+    <value>Особисті</value>
+  </data>
+  <data name="LearningPlans.ForStudent" xml:space="preserve">
+    <value>для {0}</value>
+  </data>
+  <data name="LearningPlans.NoStudents" xml:space="preserve">
+    <value>ще немає учнів</value>
+  </data>
+  <data name="LearningPlans.Form.Steps" xml:space="preserve">
+    <value>кроки</value>
+  </data>
+  <data name="LearningPlans.Form.Levels" xml:space="preserve">
+    <value>рівні</value>
+  </data>
+  <data name="LearningPlans.Form.Hours" xml:space="preserve">
+    <value>години</value>
+  </data>
+  <data name="LearningPlans.Students.One" xml:space="preserve">
+    <value>{0} учень</value>
+  </data>
+  <data name="LearningPlans.Students.Few" xml:space="preserve">
+    <value>{0} учні</value>
+  </data>
+  <data name="LearningPlans.Students.Many" xml:space="preserve">
+    <value>{0} учнів</value>
+  </data>
+  <data name="LearningPlans.ListLabel" xml:space="preserve">
+    <value>Плани навчання</value>
+  </data>
 </root>

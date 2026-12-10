@@ -10486,4 +10486,34 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="EventStudent.ProposeTime" xml:space="preserve">
     <value>Propose your own time</value>
   </data>
+  <data name="LearningPlans.New" xml:space="preserve">
+    <value>New plan</value>
+  </data>
+  <data name="LearningPlans.Personal" xml:space="preserve">
+    <value>Personal</value>
+  </data>
+  <data name="LearningPlans.ForStudent" xml:space="preserve">
+    <value>for {0}</value>
+  </data>
+  <data name="LearningPlans.NoStudents" xml:space="preserve">
+    <value>no students yet</value>
+  </data>
+  <data name="LearningPlans.Form.Steps" xml:space="preserve">
+    <value>steps</value>
+  </data>
+  <data name="LearningPlans.Form.Levels" xml:space="preserve">
+    <value>levels</value>
+  </data>
+  <data name="LearningPlans.Form.Hours" xml:space="preserve">
+    <value>hours</value>
+  </data>
+  <data name="LearningPlans.Students.One" xml:space="preserve">
+    <value>{0} student</value>
+  </data>
+  <data name="LearningPlans.Students.Many" xml:space="preserve">
+    <value>{0} students</value>
+  </data>
+  <data name="LearningPlans.ListLabel" xml:space="preserve">
+    <value>Learning plans</value>
+  </data>
 </root>
