@@ -9,6 +9,10 @@
 # FlowOS#7803 — runs on an Ubicloud GitHub Actions runner, like ci.yml. This check is only a `git
 # rev-list` + `grep` over the PR's own commits, so it is sized at standard-2 (the smallest tier)
 # rather than ci.yml's standard-4; there is no build and no apt work here.
+#
+# FlowOS#12542 item 8 — like ci.yml, the runner follows the repository's visibility: Ubicloud while it
+# is private, GitHub's own ubuntu-24.04 (free on a public repository) once it is public, so a fork's PR
+# never spends paid Ubicloud minutes.
 name: dco
 
 "on":
@@ -27,7 +31,7 @@ permissions:
 
 jobs:
   check-signoff:
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ github.event.repository.private && 'ubicloud-standard-2-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
