@@ -31,6 +31,7 @@
 @inject FlowOS.Web.Scheduling.IPublicScheduleClient Schedule
 @inject FlowOS.Web.Practitioner.ICollaborationClient Collaborations
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject FlowOS.Web.LearningPaths.IPlanStartClient PlanStart
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
@@ -188,7 +189,16 @@ else
                 break;
         }
     </PublicDeskFrame>
-    
+
+    @* #12528 (boards PublicProfilePlans, PublicPlanStart, D52-J) — the teacher's published plans and «Почати», as sheets over this page. *@
+    <PublicLearningPlans Owner="@FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Practitioner(new PlatformActorId(Profile.ActorId))"
+                         OwnerName="@Profile.DisplayName"
+                         BasePath="@($"/p/{Uri.EscapeDataString(Slug)}")"
+                         Plans="_plans"
+                         ListOpen="@(Sheet == LearningSheet)"
+                         PlanSlug="@Plan"
+                         Resume="@(Start == "1")" />
+
     @* #7319 3a-2 (board PublicLoginFollow, D52-S10; the pattern of D19-R4, purchase → sign-in → payment): a guest's «В обране» opens the sheet of ways to sign in,
        titled by the action; the person is a card under the title, not a declined name in it (D52-E5). Every way comes
        back to `?follow=1`, which finishes the follow once the visitor is signed in. *@
@@ -580,6 +590,9 @@ else
         _sessionsExpanded = false;
         _studios = studios;
         _conducted = profile is null ? 0 : await Conducted.CountAsync(profile.ActorId, CancellationToken.None);
+        _plans = profile is null
+            ? []
+            : await PlanStart.GetPlansAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Practitioner(new PlatformActorId(profile.ActorId)), CancellationToken.None);
 
 
         await ResolveFollowStateAsync();
@@ -794,6 +807,9 @@ else
                 sections.Add(new(SectionHref("pub-sessions"), Localizer["PractitionerPublic.SectionSchedule"], "calendar"));
             if (!string.IsNullOrWhiteSpace(Profile?.Bio))
                 sections.Add(new(SectionHref("pub-about"), Localizer["PractitionerPublic.SectionAbout"], "profile"));
+            // Board PublicProfilePlans (D52-J): «Плани» only when the teacher has a plan anyone may start, without a counter (owner edit 19.11).
+            if (_plans.Count > 0)
+                sections.Add(new($"/p/{Slug}?sheet={LearningSheet}", Localizer["PublicPlans.Section"], "home"));
             if (Profile is not null && ContactLinks.Count > 0)
                 sections.Add(new(SectionHref("pub-contact"), Localizer["PractitionerPublic.SectionContact"], "mail"));
             return sections;
@@ -812,6 +828,13 @@ else
 
     // #7319 3a-2 — the address every sign-in way of the sheet returns to; `follow=1` is what finishes the follow afterwards.
     [SupplyParameterFromQuery(Name = "follow")] public string? Follow { get; set; }
+
+    // #12528 — `sheet=learning` opens the list of published plans, `plan={slug}` one plan, `start=1` the way back from sign-in.
+    private const string LearningSheet = "learning";
+    [SupplyParameterFromQuery(Name = "sheet")] public string? Sheet { get; set; }
+    [SupplyParameterFromQuery(Name = "plan")] public string? Plan { get; set; }
+    [SupplyParameterFromQuery(Name = "start")] public string? Start { get; set; }
+    private IReadOnlyList<FlowOS.Web.LearningPaths.PublicPlanView> _plans = [];
 
     // #7319 3b-2 — the class whose booking sheet stands over the page.
     [SupplyParameterFromQuery(Name = "book")] public Guid? Book { get; set; }

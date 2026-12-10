@@ -94,8 +94,16 @@ public sealed class GiftLinkSecrecyTests
     [InlineData("/x/breath/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?send=1", false)]
     [InlineData("//s/breath/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?send=1", false)]
     [InlineData("/s/a%2F..%2Fadmin/%D1%88%D1%83%D0%BA%D0%B0%D1%8E?send=1", false)]
+    [InlineData("/p/maria-bondar?plan=vinyasa-basics&start=1", true)]
+    [InlineData("/s/syntez?plan=vinyasa-basics&start=1", true)]
+    [InlineData("/p/maria-bondar?plan=vinyasa-basics", false)]
+    [InlineData("/p/maria-bondar?start=1&plan=vinyasa-basics", false)]
+    [InlineData("/p/maria-bondar?plan=vinyasa-basics&start=1&x=1", false)]
+    [InlineData("/p/maria-bondar?plan=a%2F..%2Fadmin&start=1", false)]
+    [InlineData("/x/maria-bondar?plan=vinyasa-basics&start=1", false)]
+    [InlineData("/p/maria-bondar/book?plan=vinyasa-basics&start=1", false)]
     [InlineData(null, false)]
-    public void OnlyAGiftItsPurchaseStepAndASeekForm_AreKeptAcrossTheNameGate(string? returnUrl, bool kept)
+    public void OnlyAGiftItsPurchaseStepASeekFormAndAPlanStart_AreKeptAcrossTheNameGate(string? returnUrl, bool kept)
         => Assert.Equal(kept, RegistrationReturnCookie.IsCarried(returnUrl));
 
     [Theory]

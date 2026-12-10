@@ -35,6 +35,7 @@
 @inject ILogger<StudioPublicHomePage> Logger
 @inject TimeProvider Clock
 @inject FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader Taxonomy
+@inject FlowOS.Web.LearningPaths.IPlanStartClient PlanStart
 @implements IAsyncDisposable
 
 @* #3629 — the studio's public front door: the link a studio puts in its Instagram bio.
@@ -329,6 +330,19 @@ else
     {
         <StudioRequestSheet Home="_home" Slug="@Slug" Open="@(Sheet == ProposeSheet)" ViewerId="_viewerId" />
     }
+
+    @* #12528 (boards PublicProfilePlans — «the same section on /s for a space's plans» — and PublicPlanStart, D52-J): the space's published learning plans and
+       «Почати», as sheets over the page. «Абонементи» keeps the key `plans`; the learning plans are `learning`. *@
+    @if (_home.TenantId is { } planTenant)
+    {
+        <PublicLearningPlans Owner="@FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Studio(new TenantId(planTenant))"
+                             OwnerName="@_home.Name"
+                             BasePath="@($"/s/{Uri.EscapeDataString(Slug)}")"
+                             Plans="_learningPlans"
+                             ListOpen="@(Sheet == LearningSheet)"
+                             PlanSlug="@Plan"
+                             Resume="@(Start == "1")" />
+    }
 }
 
 
@@ -363,7 +377,12 @@ else
     private const string ProposeSheet = "propose";
     private const string TeachersSheet = "teachers";
     private const string PagesSheet = "pages";
+    private const string LearningSheet = "learning";
     [SupplyParameterFromQuery(Name = "sheet")] public string? Sheet { get; set; }
+    // #12528 — `plan={slug}` opens one learning plan, `start=1` is the way back from sign-in.
+    [SupplyParameterFromQuery(Name = "plan")] public string? Plan { get; set; }
+    [SupplyParameterFromQuery(Name = "start")] public string? Start { get; set; }
+    private IReadOnlyList<FlowOS.Web.LearningPaths.PublicPlanView> _learningPlans = [];
     [SupplyParameterFromQuery(Name = "day")] public string? Day { get; set; }
 
     // The request is there only while the page is prerendered; the circuit that takes it over has none (the same split InvitePage reads).
@@ -475,6 +494,10 @@ else
             var plans = _home.Plans.Count > 0 && !RentalAccent
                 ? new PublicHeroSection($"/s/{Slug}?sheet={PlansSheet}", Localizer["StudioHome.PlansHeading"], "membership")
                 : null;
+            // Board PublicProfilePlans («the same section on /s»): the learning plans, without a counter, beside the memberships.
+            var learning = _learningPlans.Count > 0
+                ? new PublicHeroSection($"/s/{Slug}?sheet={LearningSheet}", Localizer["PublicPlans.Section"], "home")
+                : null;
             var conditions = _home.HasConditionsSheet
                 ? new PublicHeroSection($"/s/{Slug}?sheet={CondSheet}", Conditions["Conditions.Heading"], "info")
                 : null;
@@ -492,7 +515,7 @@ else
 
             PublicHeroSection?[] ordered = RentalAccent
                 ? [halls, conditions, schedule, teachersTile, pages]
-                : [schedule, plans, conditions, halls, teachersTile, pages];
+                : [schedule, plans, learning, conditions, halls, teachersTile, pages];
             return [.. ordered.OfType<PublicHeroSection>()];
         }
     }
@@ -592,6 +615,7 @@ else
         if (Http is null && Handoff.TryTake(Slug, out var home, out var off, out var pages))
         {
             (_home, _off, _pages) = (home, off, pages);
+            await LoadLearningPlansAsync();
             await ResolveFollowStateAsync();
             _loading = false;
             return;
@@ -611,10 +635,16 @@ else
         if (Http is not null)
             Handoff.Put(Slug, _home, _off, _pages);
 
+        await LoadLearningPlansAsync();
         await ResolveFollowStateAsync();
 
         _loading = false;
     }
+
+    private async Task LoadLearningPlansAsync() =>
+        _learningPlans = _home?.TenantId is { } tenant
+            ? await PlanStart.GetPlansAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Studio(new TenantId(tenant)), CancellationToken.None)
+            : [];
 
     private async Task ResolveFollowStateAsync()
     {

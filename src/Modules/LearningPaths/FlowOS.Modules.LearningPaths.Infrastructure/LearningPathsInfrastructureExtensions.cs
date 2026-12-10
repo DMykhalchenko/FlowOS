@@ -42,6 +42,7 @@ public static class LearningPathsInfrastructureExtensions
         services.AddScoped<RecordHoursForAttendanceHandler>();
         services.AddScoped<GetOwnedLearningPathsQueryHandler>();
         services.AddScoped<GetPublishedLearningPathQueryHandler>();
+        services.AddScoped<GetPublicPlansQueryHandler>();
         services.AddScoped<GetLearningPathQueryHandler>();
         services.AddScoped<GetLearningPathStepsQueryHandler>();
 

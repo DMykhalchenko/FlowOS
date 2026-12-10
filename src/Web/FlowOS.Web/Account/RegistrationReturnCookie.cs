@@ -4,9 +4,9 @@ using FlowOS.Modules.Memberships.Domain.ValueObjects;
 namespace FlowOS.Web.Account;
 
 // #11551 — the errand a NEW account came to the door with, kept across the name gate. The phone door replaces the return address with the gate (as it does the intent, see RegistrationIntentCookie), so a
-// recipient who registered to activate a gift ended on the disciplines gate with the link gone. Only three addresses are kept — a gift's link, a membership's purchase step (D52-X39c: «після входу — та
-// сама вкладка») and a «Шукаю» form with its chips (D52-X63g: the request is sent on return); everything else goes on from the gate as before. Not data-protected, deliberately: what is read back is judged by the same rule as what was written, so a forged value can only name one of
-// those three kinds of local page. HttpOnly and short-lived: a gift's link is its credential.
+// recipient who registered to activate a gift ended on the disciplines gate with the link gone. Only four addresses are kept — a gift's link, a membership's purchase step (D52-X39c: «після входу — та
+// сама вкладка»), a «Шукаю» form with its chips (D52-X63g: the request is sent on return) and a published plan's «Почати» (D52-J); everything else goes on from the gate as before. Not data-protected, deliberately: what is read back is judged by the same rule as what was written, so a forged value can only name one of
+// those four kinds of local page. HttpOnly and short-lived: a gift's link is its credential.
 internal static class RegistrationReturnCookie
 {
     internal const string Name = "flowos_reg_return";
@@ -23,7 +23,7 @@ internal static class RegistrationReturnCookie
         if (returnUrl.StartsWith(GiftPrefix, StringComparison.Ordinal))
             return GiftCode.TryParse(returnUrl[GiftPrefix.Length..], out var code) && returnUrl.Length == GiftPrefix.Length + code.Value.Length;
 
-        if (IsSeekForm(returnUrl))
+        if (IsSeekForm(returnUrl) || IsPlanStart(returnUrl))
             return true;
 
         // /s/{slug}/buy/{planId}, with ?gift=1 or nothing after it.
@@ -36,6 +36,24 @@ internal static class RegistrationReturnCookie
                && slug.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')
                && Guid.TryParseExact(plan, "D", out _);
     }
+
+    // #12528 (D52-J) — /p/{slug}?plan={plan}&start=1 or /s/{slug}?plan={plan}&start=1: the published plan a guest pressed «Почати» on. It starts only on
+    // the mark of the tap (plan-intent.js), so what is read back can at most open that plan's sheet.
+    private static bool IsPlanStart(string returnUrl)
+    {
+        var query = returnUrl.IndexOf('?', StringComparison.Ordinal);
+        if (query < 0)
+            return false;
+
+        return returnUrl[..query].Split('/') is ["", "s" or "p", { Length: > 0 } slug]
+               && IsSlug(slug)
+               && returnUrl[(query + 1)..].Split('&') is [var plan, "start=1"]
+               && plan.StartsWith("plan=", StringComparison.Ordinal)
+               && plan.Length > "plan=".Length
+               && IsSlug(plan["plan=".Length..]);
+    }
+
+    private static bool IsSlug(string value) => value.All(c => char.IsAsciiLetterOrDigit(c) || c == '-');
 
     // /шукаю, /s/{slug}/шукаю or /p/{slug}/шукаю, the segment escaped as SeekRoutes writes it, with only the form's own keys after it and
     // every value already escaped — so what is read back can only open that form with some chips chosen.

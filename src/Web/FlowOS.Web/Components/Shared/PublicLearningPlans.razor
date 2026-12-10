@@ -1,0 +1,285 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* PublicLearningPlans — the published plans of a teacher (/p) or a space (/s), and «Почати» (D52-J, #12528; boards PublicProfilePlans, PublicPlanStart).
+   The page's hero key «Плани» (no counter, owner edit 19.11) opens the list sheet (`?sheet=learning`): the title, the owner, one line of why, and a row per
+   plan — the discipline's dot, the title over «discipline · N кроків · N учнів». A row opens the plan's sheet (`?plan={slug}`): the title, «discipline · owner»,
+   «Прогрес» with the plan's measure, «Що всередині» — the first three steps with how each closes and «Ще N кроків», which unfolds the rest — the line that the
+   plan is free and classes are paid as usual, and the one key «Почати», alone in the middle (K20). A personal plan is never listed (the query leaves it out).
+   «Почати» puts the signed-in visitor on the plan and opens it in their «Навчання». A guest gets the sheet of ways to sign in; the way back is
+   `?plan={slug}&start=1`, and the plan is started only on the mark of the tap (plan-intent.js) — a link alone starts nothing. The plan's own teacher
+   sees no key. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.LearningPaths.Domain.ValueObjects
+@using FlowOS.Web.Components
+@using FlowOS.Web.Errors
+@using FlowOS.Web.LearningPaths
+@using FlowOS.Web.Profile
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IPlanStartClient PlanStart
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<PublicLearningPlans> Logger
+@implements IAsyncDisposable
+
+@if (ListOpen && Plans.Count > 0)
+{
+    <FlowSheet Label="@Localizer["PublicPlans.ListTitle"].Value" LabelledBy="pp-list-title" OnClose="CloseList" CssClass="pp-sheet" HidesDock="true">
+        <div class="pp" data-testid="public-plans-list">
+            <h2 class="pp-title" id="pp-list-title">@Localizer["PublicPlans.ListTitle"]</h2>
+            <p class="pp-sub">@OwnerName</p>
+            <p class="pp-note">@Localizer["PublicPlans.ListLead"]</p>
+            <ul class="pp-rows">
+                @foreach (var plan in Plans)
+                {
+                    <li>
+                        <a class="pp-row" href="@PlanHref(plan)" data-testid="public-plan-row">
+                            <span class="@($"pp-dot {(plan.DisciplineElement is { } element ? $"flow-el-{element}" : "pp-dot--none")}")" aria-hidden="true"></span>
+                            <span class="pp-text">
+                                <span class="pp-name">@plan.Title</span>
+                                <span class="pp-meta">@RowMeta(plan)</span>
+                            </span>
+                            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+                        </a>
+                    </li>
+                }
+            </ul>
+        </div>
+    </FlowSheet>
+}
+
+@if (OpenPlan is { } open)
+{
+    <FlowSheet Label="@open.Title" LabelledBy="pp-plan-title" OnClose="ClosePlan" CssClass="pp-sheet" HidesDock="true">
+        <div class="pp" data-testid="public-plan-start">
+            <h2 class="pp-title" id="pp-plan-title">@open.Title</h2>
+            <p class="pp-sub">
+                @if (open.DisciplineElement is { } element)
+                {
+                    <span class="@($"pp-dot flow-el-{element}")" aria-hidden="true"></span>
+                }
+                @string.Join(" · ", new[] { open.DisciplineName, OwnerName }.Where(s => !string.IsNullOrWhiteSpace(s)))
+            </p>
+            <div class="pp-line">
+                <span class="pp-line-name">@Localizer["PublicPlans.Progress"]</span>
+                <span class="pp-line-value" data-testid="public-plan-measure">@Measure(open)</span>
+            </div>
+            @if (open.Steps.Count > 0)
+            {
+                <p class="pp-label">@Localizer["PublicPlans.Inside"]</p>
+                <ul class="pp-steps">
+                    @foreach (var step in _stepsUnfolded ? open.Steps : open.Steps.Take(FoldedSteps))
+                    {
+                        <li class="pp-step" data-testid="public-plan-step">
+                            <span class="pp-step-name">@step.Title</span>
+                            <span class="pp-step-how">@Closing(step)</span>
+                        </li>
+                    }
+                </ul>
+                @if (!_stepsUnfolded && open.Steps.Count > FoldedSteps)
+                {
+                    <button type="button" class="pp-more" data-testid="public-plan-more" @onclick="() => _stepsUnfolded = true">
+                        <span>@ProfileMetaFormatter.Plural(Localizer, "PublicPlans.More", open.Steps.Count - FoldedSteps)</span>
+                        <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+                    </button>
+                }
+            }
+            <p class="pp-note">@string.Format(Localizer["PublicPlans.Free"].Value, OwnerName)</p>
+            @if (_error is not null)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="public-plan-error">@_error</p>
+            }
+            @if (!ViewerOwnsPlans)
+            {
+                <div class="pp-foot">
+                    <ActionRow Keys="StartKeys" Label="@Localizer["PublicPlans.Actions"].Value" ButtonClass="pp-start" />
+                </div>
+            }
+        </div>
+    </FlowSheet>
+}
+
+@if (_signInOpen && OpenPlan is { } toStart)
+{
+    <SignInWaysSheet Title="@Localizer["PublicPlans.SignInTitle"]"
+                     PersonName="@toStart.Title"
+                     ReturnUrl="@StartReturnPath(toStart)"
+                     OnClose="@(() => _signInOpen = false)" />
+}
+
+@code {
+    // The board shows three steps and folds the rest into «Ще N кроків».
+    internal const int FoldedSteps = 3;
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    [Parameter, EditorRequired] public PlanOwner Owner { get; set; }
+
+    /// <summary>The teacher's or the space's name: the list's subtitle, and who sees the progress («Прогрес бачите ви і Марія»).</summary>
+    [Parameter, EditorRequired] public string OwnerName { get; set; } = string.Empty;
+
+    /// <summary>The page the sheets stand over (`/p/{slug}`, `/s/{slug}`), escaped as it appears in an address.</summary>
+    [Parameter, EditorRequired] public string BasePath { get; set; } = "/";
+
+    [Parameter, EditorRequired] public IReadOnlyList<PublicPlanView> Plans { get; set; } = [];
+
+    [Parameter] public bool ListOpen { get; set; }
+
+    [Parameter] public string? PlanSlug { get; set; }
+
+    /// <summary>`start=1` — the way back from sign-in; the plan starts only if this browser holds the mark of the tap.</summary>
+    [Parameter] public bool Resume { get; set; }
+
+    private PlatformActorId? _viewer;
+    private bool _guest;
+    private bool _busy;
+    private bool _signInOpen;
+    private bool _stepsUnfolded;
+    private bool _interactive;
+    private bool _resumed;
+    private string? _error;
+    private string? _shownPlan;
+    private IJSObjectReference? _intentModule;
+
+    private PublicPlanView? OpenPlan => PlanSlug is { Length: > 0 } slug
+        ? Plans.FirstOrDefault(p => string.Equals(p.Slug, slug, StringComparison.OrdinalIgnoreCase))
+        : null;
+
+    // A teacher never starts their own plan (Enrollment.Enrol refuses it): their own page shows the plan without the key.
+    private bool ViewerOwnsPlans => Owner.Kind == PlanOwnerKind.Practitioner && _viewer is { } viewer && viewer.Value == Owner.Id;
+
+    private IReadOnlyList<DockKey> StartKeys =>
+        [new DockKey(Localizer["PublicPlans.Start"].Value, "play", EventCallback.Factory.Create(this, StartAsync), DockKeyKind.Primary, Enabled: !_busy)];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_shownPlan != PlanSlug)
+        {
+            _shownPlan = PlanSlug;
+            _stepsUnfolded = false;
+            _error = null;
+        }
+
+        _viewer = null;
+        _guest = false;
+        if (AuthState is null)
+            return;
+
+        var user = (await AuthState).User;
+        if (user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value is { } raw && Guid.TryParse(raw, out var id))
+            _viewer = new PlatformActorId(id);
+        else
+            _guest = user.Identity?.IsAuthenticated != true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _interactive = true;
+            StateHasChanged();
+        }
+
+        // Only on the interactive pass and once; the marker leaves the address so a reload does not ask again. A guest who arrives with it has not signed in
+        // yet, so the mark is left for the return that follows.
+        if (_resumed || !_interactive || !Resume || _viewer is null || OpenPlan is not { } plan)
+            return;
+
+        _resumed = true;
+        var tapped = await OptionalJsModule.InvokeAsync<bool>(await IntentAsync(), Logger, "take", IntentKey(plan));
+        if (tapped && !ViewerOwnsPlans)
+            await StartAsync();
+        else
+            Nav.NavigateTo(PlanHref(plan), replace: true);
+    }
+
+    private async Task StartAsync()
+    {
+        if (_busy || OpenPlan is not { } plan)
+            return;
+
+        if (_viewer is not { } viewer)
+        {
+            if (!_guest)
+                return;
+
+            await OptionalJsModule.InvokeVoidAsync(await IntentAsync(), Logger, "mark", IntentKey(plan));
+            _signInOpen = true;
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var (enrollmentId, rejection) = await DomainAction.TryAsync(() => PlanStart.StartAsync(Owner, plan.Id, viewer, CancellationToken.None));
+            if (rejection is null)
+            {
+                Nav.NavigateTo($"/me/feed?group=enrollments&item={enrollmentId}");
+                return;
+            }
+
+            _error = rejection.IsKnown ? rejection.Message : Localizer["PublicPlans.StartFailed"].Value;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Starting a published plan failed");
+            _error = Localizer["PublicPlans.StartFailed"].Value;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string PlanHref(PublicPlanView plan) => $"{BasePath}?plan={Uri.EscapeDataString(plan.Slug)}";
+
+    private string StartReturnPath(PublicPlanView plan) => $"{PlanHref(plan)}&start=1";
+
+    private string IntentKey(PublicPlanView plan) => $"{BasePath}|{plan.Slug}";
+
+    private void CloseList() => Nav.NavigateTo(BasePath);
+
+    // Closing a plan goes back to the list it was opened from.
+    private void ClosePlan() => Nav.NavigateTo(Plans.Count > 0 ? $"{BasePath}?sheet=learning" : BasePath);
+
+    private async Task<IJSObjectReference?> IntentAsync() =>
+        _intentModule ??= await OptionalJsModule.ImportAsync(JS, "plan-intent", Logger);
+
+    // «Віньяса · 8 кроків · 8 учнів», «Хатха · 3 рівні»: the discipline, the plan's measure, and the students only when there are any.
+    private string RowMeta(PublicPlanView plan)
+    {
+        var parts = new List<string>(3);
+        if (!string.IsNullOrWhiteSpace(plan.DisciplineName))
+            parts.Add(plan.DisciplineName);
+        parts.Add(Measure(plan));
+        if (plan.StudentCount > 0)
+            parts.Add(ProfileMetaFormatter.Plural(Localizer, "LearningPlans.Students", plan.StudentCount));
+        return string.Join(" · ", parts);
+    }
+
+    // What progress on the plan is counted in: its steps, its levels, or its goal in hours.
+    private string Measure(PublicPlanView plan) => plan.Form switch
+    {
+        PathForm.Levels => ProfileMetaFormatter.Plural(Localizer, "PublicPlans.Levels", plan.LevelCount),
+        PathForm.Hours when plan.HoursGoalMinutes is { } goal => string.Format(Localizer["LearningPlans.HoursValue"].Value, goal / 60),
+        _ => ProfileMetaFormatter.Plural(Localizer, "LearningPath.StepCount", plan.Steps.Count),
+    };
+
+    // «вручну», «будь-яке заняття · Віньяса», «серія · вт, чт 19:00». The discipline is named, not declined (D52-E5), so the board's «з віньяси» reads «· Віньяса».
+    private string Closing(PublicPlanStepView step) => step.Closing switch
+    {
+        PublicStepClosing.Series when step.SeriesWhen is { } line => string.Format(Localizer["PublicPlans.BySeriesWhen"].Value, line),
+        PublicStepClosing.Series => Localizer["PublicPlans.BySeries"].Value,
+        PublicStepClosing.Discipline when step.DisciplineName is { } name => string.Format(Localizer["PublicPlans.ByDiscipline"].Value, name),
+        _ => Localizer["PublicPlans.ByHand"].Value,
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_intentModule is not null)
+        {
+            try { await _intentModule.DisposeAsync(); }
+            catch (JSDisconnectedException) { }
+        }
+    }
+}

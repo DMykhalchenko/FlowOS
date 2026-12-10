@@ -557,6 +557,8 @@ public abstract class FlowOSTestContext : BunitContext
         // #10318 — the block «Інші викладачі напряму …» and the held-class line of /p: none unless a test says so.
         Services.TryAddScoped<FlowOS.Web.ClassCatalogue.IClassCataloguePeers, NullClassCataloguePeers>();
         Services.TryAddScoped<FlowOS.Web.Practitioner.IConductedClassesClient, NullConductedClassesClient>();
+        // #12528 — the published learning plans of /p and /s: none unless a test says so, so no page draws a «Плани» key.
+        Services.TryAddScoped<FlowOS.Web.LearningPaths.IPlanStartClient, NullPlanStartClient>();
         // #8317 — «Із ваших занять» on the space's disciplines; no classes unless a test says so.
         Services.TryAddScoped<FlowOS.Web.Scheduling.ISpaceTaughtDisciplinesClient, NullSpaceTaughtDisciplinesClient>();
         // «Для кого» on /p (#9311) names the audiences through the catalogue; the real document, as in production.
@@ -1896,6 +1898,15 @@ public abstract class FlowOSTestContext : BunitContext
     private sealed class NullClassCataloguePeers : FlowOS.Web.ClassCatalogue.IClassCataloguePeers
     {
         public Task<FlowOS.Web.ClassCatalogue.ClassCataloguePeers?> ForTeacherAsync(string teacherSlug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCataloguePeers?>(null);
+    }
+
+    private sealed class NullPlanStartClient : FlowOS.Web.LearningPaths.IPlanStartClient
+    {
+        public Task<IReadOnlyList<FlowOS.Web.LearningPaths.PublicPlanView>> GetPlansAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<FlowOS.Web.LearningPaths.PublicPlanView>>([]);
+
+        public Task<Guid> StartAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid planId, PlatformActorId student, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("No plan is offered in this test.");
     }
 
     private sealed class NullConductedClassesClient : FlowOS.Web.Practitioner.IConductedClassesClient
