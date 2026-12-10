@@ -343,6 +343,44 @@ public sealed class ShopProductListPageTests : FlowOSTestContext
         Assert.EndsWith($"/me/messages/c/new?with={_buyerActor}&as={_tenantId.Value}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
     }
 
+    // Board SwipeShop (D39-S6, #7602): one key per product row, «Немає в наявності» for a product on sale and «Є в наявності» for one off the shelf; a click switches only the availability.
+    [Fact]
+    public void EachProductRow_HasOneSwipeKey_AndItSwitchesOnlyTheAvailability()
+    {
+        var onSale = new ProductDto(Guid.NewGuid(), "Блок", "Інвентар", 35_000, 5, true, null);
+        var off = new ProductDto(Guid.NewGuid(), "Ремінь", "Інвентар", 28_000, 8, false, null);
+        _shop.GetAllProductsAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns([onSale, off]);
+        _shop.SetProductAvailabilityAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult(onSale with { IsAvailable = call.ArgAt<bool>(2) }));
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-fsr]").Count(r => r.QuerySelector("[data-testid=shop-product]") is not null)));
+        var rows = cut.FindAll("[data-fsr]").Where(r => r.QuerySelector("[data-testid=shop-product]") is not null).ToList();
+        var keys = rows.Select(r => Assert.Single(r.QuerySelectorAll(".fsr-key")).TextContent.Trim()).ToList();
+        Assert.Equal(["Out of stock", "In stock"], keys.OrderByDescending(k => k.StartsWith("Out", StringComparison.Ordinal)));
+
+        rows.Single(r => r.TextContent.Contains("Блок")).QuerySelector(".fsr-key")!.Click();
+
+        cut.WaitForAssertion(() => _shop.Received(1).SetProductAvailabilityAsync(_tenantId, onSale.Id, false, Arg.Any<CancellationToken>()));
+        _shop.DidNotReceiveWithAnyArgs().UpdateProductAsync(default, default, default!, default!, default, default, default, default);
+    }
+
+    [Fact]
+    public void ARefusedSwitch_SaysWhy_AndKeepsTheList()
+    {
+        var product = new ProductDto(Guid.NewGuid(), "Блок", "Інвентар", 35_000, 5, false, null);
+        _shop.GetAllProductsAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns([product]);
+        _shop.SetProductAvailabilityAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns<Task<ProductDto>>(_ => throw new InvalidOperationException("shop.product_not_found"));
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fsr-key")));
+        cut.Find(".fsr-key").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shp-error[role=alert]")));
+        Assert.Single(cut.FindAll("[data-testid=shop-product]"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim("tenant_id", _tenantId.Value.ToString())], "test"));

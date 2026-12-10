@@ -16,6 +16,7 @@
 @inject ShellSpaceNameState SpaceName
 @inject TimeProvider Clock
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<ProductListPage> Logger
 
 @* «Магазин» (owner 04.11, boards Shop / ShopIssue / DeskShop): ONE working page — the new orders to hand over above the goods — not a settings
@@ -93,12 +94,19 @@
         {
             var product = p;
             @* Below 1024 px the row is the link it always was; from 1024 px the same row opens the right panel (board DeskShopProduct, #10601) — two elements and a media query, because a link cannot decide by width. *@
-            <a class="shp-product shp-product--link" href="@($"/admin/shop/products/{p.Id}/edit")" data-testid="shop-product">
-                @ProductRow(p)
-            </a>
-            <button type="button" class="shp-product shp-product--open @(_selectedProduct?.Id == p.Id ? "shp-product--on" : string.Empty)" aria-haspopup="dialog" data-testid="shop-product-open" @onclick="() => SelectProduct(product)">
-                @ProductRow(p)
-            </button>
+            @* Board SwipeShop (D39-S6, #7602): one key, «Немає в наявності» / «Є в наявності»; a swipe is only an accelerator, the same switch is on the edit form (D15-W1). *@
+            <FlowSwipeRow Keys="ProductSwipeKeys(product)">
+                <a class="shp-product shp-product--link" href="@($"/admin/shop/products/{p.Id}/edit")" data-testid="shop-product">
+                    @ProductRow(p)
+                </a>
+                <button type="button" class="shp-product shp-product--open @(_selectedProduct?.Id == p.Id ? "shp-product--on" : string.Empty)" aria-haspopup="dialog" data-testid="shop-product-open" @onclick="() => SelectProduct(product)">
+                    @ProductRow(p)
+                </button>
+            </FlowSwipeRow>
+        }
+        @if (_productError is not null)
+        {
+            <p class="shp-error" role="alert">@_productError</p>
         }
         @if (_selectedProduct is { } chosen)
         {
@@ -139,6 +147,31 @@
     private Guid? _issuing;
     private List<OrderRow> _orders = [];
     private IReadOnlyList<ProductDto> _products = [];
+    private string? _productError;
+
+    private IReadOnlyList<FlowSwipeKey> ProductSwipeKeys(ProductDto product)
+        => [new FlowSwipeKey(Shared[product.IsAvailable ? "Swipe.ShopUnavailable" : "Swipe.ShopAvailable"], FlowSwipeTone.Quiet,
+            EventCallback.Factory.Create(this, () => SetAvailabilityAsync(product)))];
+
+    // Only the availability changes, either way (SetProductAvailabilityHandler); the list is re-read so the row sorts into its half and the counter follows.
+    private async Task SetAvailabilityAsync(ProductDto product)
+    {
+        if (_tenant is not { } tenant) return;
+        _productError = null;
+        try
+        {
+            await Shop.SetProductAvailabilityAsync(tenant, product.Id, !product.IsAvailable, CancellationToken.None);
+            _products = Order(await Shop.GetAllProductsAsync(tenant, CancellationToken.None));
+            _quota = await Shop.GetProductQuotaAsync(tenant, CancellationToken.None);
+            if (_selectedProduct?.Id == product.Id)
+                _selectedProduct = _products.FirstOrDefault(p => p.Id == product.Id);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Setting the availability of product {ProductId} failed", product.Id);
+            _productError = ex is InvalidOperationException ? DomainErrorLocalizer.Localize(ex.Message) : Localizer["Shop.Page.LoadError"];
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
