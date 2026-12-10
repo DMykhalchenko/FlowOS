@@ -29,7 +29,10 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject NavigationManager Navigation
 @inject ShellNotices Notices
+@inject IJSRuntime JS
+@inject ILogger<LearningPathsSettingsBody> Logger
 
+<div class="@(Split ? "lps-frame" : null)">
 <div class="learning-paths-settings-body">
     @if (OwnPage)
     {
@@ -39,10 +42,21 @@
                 <p class="lpl-eyebrow">@Localizer[Studio ? "Settings.SectionStudio" : "Help.Role.Teaching"]</p>
                 <h1 class="lpl-title">@Localizer["LearningPlans.ListLabel"]</h1>
             </div>
-            <a class="lpl-new" href="@($"{EditorBase}/new")" data-testid="plans-new">
-                <span class="lpl-new-key" aria-hidden="true"><FlowIcon Name="plus" Size="20" /></span>
-                <span class="lpl-new-label">@Localizer["LearningPlans.New"]</span>
-            </a>
+            @if (_desk)
+            {
+                @* From 1024 px the form is the page's right-hand panel (D52-D1, board DeskLearningPlanNew), not a page of its own. *@
+                <button type="button" class="lpl-new" data-testid="plans-new" @onclick="OpenNew">
+                    <span class="lpl-new-key" aria-hidden="true"><FlowIcon Name="plus" Size="20" /></span>
+                    <span class="lpl-new-label">@Localizer["LearningPlans.New"]</span>
+                </button>
+            }
+            else
+            {
+                <a class="lpl-new" href="@($"{EditorBase}/new")" data-testid="plans-new">
+                    <span class="lpl-new-key" aria-hidden="true"><FlowIcon Name="plus" Size="20" /></span>
+                    <span class="lpl-new-label">@Localizer["LearningPlans.New"]</span>
+                </a>
+            }
         </header>
     }
     else
@@ -60,7 +74,7 @@
     }
     else if (_failed)
     {
-        <FlowErrorState Title="@Localizer["Settings.LearningPaths.LoadError"]" OnRetry="LoadAsync" />
+        <FlowErrorState Title="@Localizer["Settings.LearningPaths.LoadError"]" OnRetry="@(() => LoadAsync())" />
     }
     else if (_paths.Count > 0)
     {
@@ -84,6 +98,18 @@
         }
     }
 </div>
+@if (Split)
+{
+    <aside class="lps-panel" aria-label="@Localizer["LearningPlans.ListLabel"]">
+        @if (_panelNew || _panelId is not null)
+        {
+            <LearningPathEditor @key="@(_panelId?.ToString() ?? "new")" Id="_panelId" Embedded="true"
+                                OwnerKind="@(Studio ? PlanOwnerKind.Studio : PlanOwnerKind.Practitioner)"
+                                OnClosed="PanelClosed" OnChanged="PanelChanged" />
+        }
+    </aside>
+}
+</div>
 
 @if (_selected is { } selected)
 {
@@ -100,7 +126,7 @@
     private RenderFragment PlanRowView(PlanRow row) => __builder =>
     {
         <div role="listitem" class="@(row.Item.Path.Id == _createdId ? "lps-row--created" : null)">
-            <button type="button" class="lpl-row" data-testid="plan-row" @onclick="@(() => _selected = row.Item)">
+            <button type="button" class="lpl-row" data-testid="plan-row" @onclick="@(() => OpenRow(row.Item))">
                 <span class="@($"lpl-dot {(row.Element is null ? "lpl-dot--none" : $"flow-el-{row.Element}")}")" aria-hidden="true"></span>
                 <span class="lpl-text">
                     <span class="lpl-name">@row.Item.Path.Title</span>
@@ -138,6 +164,55 @@
     private bool _loading = true;
     private bool _failed;
 
+    // From 1024 px the own page is a list with the plan beside it (D52-D1, boards DeskLearningPlanDetail / DeskLearningPlanNew): a row or «Новий план» fills the right-hand panel instead of leaving the page.
+    private bool _desk;
+    private Guid? _panelId;
+    private bool _panelNew;
+    private bool Split => OwnPage && _desk;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !OwnPage)
+            return;
+
+        if (await DeskViewport.IsDeskAsync(JS, Logger))
+        {
+            _desk = true;
+            StateHasChanged();
+        }
+    }
+
+    private void OpenNew()
+    {
+        _panelId = null;
+        _panelNew = true;
+    }
+
+    private void OpenRow(LearningPathFeedItem item)
+    {
+        if (Split)
+        {
+            _panelNew = false;
+            _panelId = item.Path.Id;
+            return;
+        }
+
+        _selected = item;
+    }
+
+    private async Task PanelClosed(Guid? created)
+    {
+        _panelNew = false;
+        _panelId = created;
+        if (created is not null)
+        {
+            _createdId = created;
+            await LoadAsync();
+        }
+    }
+
+    private async Task PanelChanged() => await LoadAsync(quiet: true);
+
     // #8849 / D52-C8 — the plan form returns here naming the plan it made: its row is drawn highlighted and one toast offers it («Відкрити» opens its sheet).
     private Guid? _createdId;
 
@@ -160,9 +235,9 @@
         });
     }
 
-    private async Task LoadAsync()
+    private async Task LoadAsync(bool quiet = false)
     {
-        _loading = true;
+        _loading = !quiet;
         _failed = false;
         try
         {
