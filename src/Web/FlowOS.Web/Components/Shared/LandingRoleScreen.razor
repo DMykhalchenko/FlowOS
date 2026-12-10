@@ -5,7 +5,7 @@
    blocks (a glyph, a title, a plain text; «· незабаром» where the product has not shipped it), and from 1100px one action
    and a product screen in a phone. The comparison «Як зараз → Як з FlowOS» the first boards drew is gone. The words are
    the boards', verbatim, in the caller's resources; the screen of the product is the caller's, as a fragment. *@
-<section id="@Id" class="lrs" aria-labelledby="@(Id)-title">
+<section id="@Id" class="lrs" aria-labelledby="@(Id)-title" data-track-view="@(TrackRole is null ? null : "role_section_view")" data-track-view-role="@TrackRole">
     <div class="lrs-inner">
         <p class="lrs-eyebrow">@Eyebrow</p>
         <h2 id="@(Id)-title" class="lrs-title">@Title</h2>
@@ -37,6 +37,9 @@
 
 @code {
     [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+
+    // #7608 (D40-A4) — `role_section_view` with this role when the screen is reached; null draws no marker.
+    [Parameter] public string? TrackRole { get; set; }
     [Parameter, EditorRequired] public string Eyebrow { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Lede { get; set; } = string.Empty;

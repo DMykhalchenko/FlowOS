@@ -42,18 +42,45 @@ Define the growth architecture for FlowOS public properties and tenant public pa
 
 ## Conversion Events
 
-A small, stable set of named conversion events measured consistently across properties:
+### The plan of events (DEC-332 / D40-A4, #7608)
 
-| Event | Meaning |
-|---|---|
-| ~~`view_storefront`~~ | **Out of the GTM layer (DEC-331 K2, #7607).** A public storefront/offering page viewed — counted by the product measurement (`EventRollup`), not a tag event |
-| ~~`begin_booking`~~ | **Out of the GTM layer (DEC-331 K2, #7607).** Booking flow entered — the funnel is counted by the server |
-| ~~`complete_booking`~~ | **Out of the GTM layer (DEC-331 K2, #7607).** Booking confirmed — counted by the server (`EventRollup`, `PaymentFunnelRollup`) |
-| `signup_complete` | Registration completed |
-| `generate_lead` | Locale-density conversion-form lead captured (param `source`: `conversion_form`) |
-| `start_trial` / `subscribe` | Plan funnel (ties to packaging/billing) |
+**One plan, checked against the code both ways:** `EventPlanFidelityGuardTests` (`tests/Architecture`) reads the table
+between the two markers below and every emitter under `src/Web/FlowOS.Web` (`data-track-event`, `data-track-click`,
+`data-track-view`, `?fos_evt=`, `track('…')`), and fails when an event is emitted but not planned or planned but not
+emitted, or when a parameter is not named in the table or looks like personal data. **Consent:** every row is the
+`analytics` category — GTM, and with it everything below, loads only after the analytics consent (*Consent gate*); no
+row is a marketing (advertising) tag. **Personal data:** no parameter carries a name, phone, e-mail, person id or
+`TraceId` (DEC-332 item 1); a public slug is allowed. `bring_flowos_submit` carries the role and **not the city**: the
+city is free text a visitor types, so it may carry anything, and the no-personal-data rule wins over D40-A4's
+«роль, город».
 
-- Events are defined once (a shared taxonomy) and emitted by the relevant surfaces; names are stable to keep historical comparability.
+<!-- event-plan:start -->
+| Event | Where | Parameters | Trigger | GA4 key event |
+|---|---|---|---|---|
+| `landing_cta` | `/`: the hero keys «Почати безкоштовно» and «Знайти заняття»; the key of each role screen | `cta` (`start`, `find`), `place` (`hero`, `teacher`, `space`, `student`) | click | no |
+| `role_section_view` | `/`: a role screen reaching the middle band of the screen, once per page load | `role` (`teacher`, `space`, `student`) | view | no |
+| `pricing_view` | `/pricing`, once per page load | — | state | no |
+| `catalog_filter` | `/practitioners`: the city chips (phone), «Онлайн», «Є місця сьогодні», «Зали погодинно», the conditions pills, the clear keys | `filter` (`city`, `online`, `today`, `rental`, `conditions`, `clear`) | click | no |
+| `catalog_card_open` | `/practitioners`: a card's cover or its page link | `kind` (`practitioner`, `space`), `slug` (the public `/p` or `/s` slug) | click | no |
+| `bring_flowos_submit` | `/bring-flowos`: the address after an application was saved | `role` (`owner`, `teacher`, `student`) | `?fos_evt=` | to be marked (D40-A4; the owner's action in GA4) |
+| `sign_in_start` | the sign-in keys of the public header, its menu and footer (`LandingLayout`), the sign-in keys of the `/pricing` tiers, the two keys under the `/practitioners` feed | `place` (`header`, `menu`, `footer`, `pricing`, `catalog`), `intent` (`teach`, `host`) where the key carries one, `tier` (`student`, `free`, `pro`) on `/pricing` | click | to be marked (D40-A4; the owner's action in GA4) |
+| `generate_lead` | `/bring-flowos?done=1`, unless the server already counted it (#11962) | `source` (`conversion_form`) | state; server-side for a consented visitor | yes |
+| `signup_complete` | the first screen after an account is created (#11954) | `intent` (`teach`, `host`, `learn`) | `?fos_evt=`; server-side for a consented visitor | yes |
+| `cta_click` | `/guides`, `/guides/{slug}` (*Guide events*) | `guide`, `cta` (`find_class`, `start_free`, `add_space`) | click | no |
+| `video_start` | `/guides/{slug}`, the first play of a clip | `guide`, `clip` | `track('…')` | no |
+| `video_complete` | `/guides/{slug}`, the first end of a clip | `guide`, `clip` | `track('…')` | no |
+| `workspace_tile_open` | «Меню» of the app, `route_kind = app` (the exception below) | `facet`, `tile` | click | no |
+<!-- event-plan:end -->
+
+**Triggers:** *state* is `[data-track-event]`, *click* is `[data-track-click]`, *view* is `[data-track-view]` (#7608: an
+`IntersectionObserver` over the middle band of the screen, once per state and page load — a render is not a view, the
+three role screens are all rendered at once), `?fos_evt=` is a server redirect (*Emission mechanism*). **The GTM side is
+the owner's:** a GA4 event tag per new row, and marking `bring_flowos_submit` and `sign_in_start` as key events
+(DEC-332 item 6) — until then the events reach the dataLayer and stop there.
+
+**Not in the plan, on purpose:** `view_storefront`, `begin_booking` and `complete_booking` left the tag layer (DEC-331 K2,
+#7607; `GtmTagLayerGuardTests` keeps them out). `start_trial` / `subscribe`, the plan funnel this section used to list,
+have no surface that emits them (*Coverage audit*, `PricingPage`): they enter the plan with the surface that sends them.
 
 ### Guide events (#12020, #12036)
 

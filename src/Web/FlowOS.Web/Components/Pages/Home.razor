@@ -60,8 +60,8 @@
             <div class="lp-hero-rule" aria-hidden="true"></div>
             <p class="lp-hero-lede lp-reveal lp-d2">@Localizer["Home.HeroLede"] <b>@Localizer["Home.HeroLedeStrong"]</b></p>
             <div class="lp-hero-cta lp-reveal lp-d3">
-                <a class="lp-btn lp-btn-fill lp-btn-lg" href="@TeachHref">@Localizer["Home.HeroStart"]</a>
-                <a class="lp-btn lp-btn-glass lp-btn-lg" href="@LearnHref">@Localizer["Home.HeroFind"]</a>
+                <a class="lp-btn lp-btn-fill lp-btn-lg" href="@TeachHref" data-track-click="landing_cta" data-track-click-cta="start" data-track-click-place="hero">@Localizer["Home.HeroStart"]</a>
+                <a class="lp-btn lp-btn-glass lp-btn-lg" href="@LearnHref" data-track-click="landing_cta" data-track-click-cta="find" data-track-click-place="hero">@Localizer["Home.HeroFind"]</a>
             </div>
             @* A row leads to the role's own screen below (W20-02…04), which carries the matching id. The role captions
                «знання / гостинність / допитливість» are off the boards since the owner's ruling of 2026-10-24. *@
@@ -89,7 +89,7 @@
        the promise, a paragraph, «Що відкривається» as seven blocks (the teacher) or six, one action and, from 1100px, the product in a phone. The
        comparison «Як зараз → Як з FlowOS» is off the boards. The words are the boards', verbatim; each screen takes the id
        the hero's role row points at. «· незабаром» stays on «Зал на годину» and «Оренда вільних годин» at every width. *@
-    <LandingRoleScreen Id="lp-role-teacher"
+    <LandingRoleScreen Id="lp-role-teacher" TrackRole="teacher"
                        Eyebrow="@Localizer["Home.TeacherEyebrow"]"
                        Title="@Localizer["Home.TeacherTitle"]"
                        Lede="@Localizer["Home.TeacherLede"]"
@@ -97,7 +97,7 @@
                        SoonLabel="@Localizer["Home.RoleSoon"]"
                        Blocks="TeacherBlocks">
         <Action>
-            <a class="lp-btn lp-btn-fill lp-btn-lg" href="@TeachHref">@Localizer["Home.TeacherCta"]</a>
+            <a class="lp-btn lp-btn-fill lp-btn-lg" href="@TeachHref" data-track-click="landing_cta" data-track-click-cta="start" data-track-click-place="teacher">@Localizer["Home.TeacherCta"]</a>
         </Action>
         <Screen>
             <div class="lp-phone">
@@ -118,7 +118,7 @@
         </Screen>
     </LandingRoleScreen>
 
-    <LandingRoleScreen Id="lp-role-space"
+    <LandingRoleScreen Id="lp-role-space" TrackRole="space"
                        Eyebrow="@Localizer["Home.SpaceEyebrow"]"
                        Title="@Localizer["Home.SpaceTitle"]"
                        Lede="@Localizer["Home.SpaceLede"]"
@@ -126,7 +126,7 @@
                        SoonLabel="@Localizer["Home.RoleSoon"]"
                        Blocks="SpaceBlocks">
         <Action>
-            <a class="lp-btn lp-btn-fill lp-btn-lg" href="@HostHref">@Localizer["Home.SpaceCta"]</a>
+            <a class="lp-btn lp-btn-fill lp-btn-lg" href="@HostHref" data-track-click="landing_cta" data-track-click-cta="start" data-track-click-place="space">@Localizer["Home.SpaceCta"]</a>
         </Action>
         <Screen>
             <div class="lp-phone">
@@ -147,7 +147,7 @@
         </Screen>
     </LandingRoleScreen>
 
-    <LandingRoleScreen Id="lp-role-student"
+    <LandingRoleScreen Id="lp-role-student" TrackRole="student"
                        Eyebrow="@Localizer["Home.StudentEyebrow"]"
                        Title="@Localizer["Home.StudentTitle"]"
                        Lede="@Localizer["Home.StudentLede"]"
@@ -155,7 +155,7 @@
                        SoonLabel="@Localizer["Home.RoleSoon"]"
                        Blocks="StudentBlocks">
         <Action>
-            <a class="lp-btn lp-btn-fill lp-btn-lg" href="@LearnHref">@Localizer["Home.StudentCta"]</a>
+            <a class="lp-btn lp-btn-fill lp-btn-lg" href="@LearnHref" data-track-click="landing_cta" data-track-click-cta="find" data-track-click-place="student">@Localizer["Home.StudentCta"]</a>
         </Action>
         <Screen>
             <div class="lp-phone">

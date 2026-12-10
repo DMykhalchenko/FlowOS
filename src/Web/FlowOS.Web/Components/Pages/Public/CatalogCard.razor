@@ -10,7 +10,7 @@
    what the page shows; the board is canvas/PractitionersPhone.html + canvas/Practitioners.html. The cover is the
    board's dark wash — no photo has a source here yet (spec.md → Catalog cards). *@
 <article class="cc @(IsSpace ? "cc--space" : "cc--person")" aria-labelledby="@NameId">
-    <a class="cc-cover" href="@Href" tabindex="-1" aria-hidden="true">
+    <a class="cc-cover" href="@Href" tabindex="-1" aria-hidden="true" data-track-click="catalog_card_open" data-track-click-kind="@TrackKind" data-track-click-slug="@TrackSlug">
         @if (HasPhoto)
         {
             <img class="cc-photo" src="@MediaImage.Src(CoverSrc, MediaVariant.Small)" srcset="@MediaImage.SrcSet(CoverSrc)" sizes="(min-width: 48rem) 360px, 100vw" alt="" loading="lazy" decoding="async" data-cover-focus="@CoverFocusAttribute.Format(CoverFocusX, CoverFocusY)" />
@@ -85,7 +85,7 @@
                 <span class="cc-key-sub">@PrimarySub</span>
             </a>
         }
-        <a class="cc-page" href="@Href">@Localizer["Directory.Card.Page"]</a>
+        <a class="cc-page" href="@Href" data-track-click="catalog_card_open" data-track-click-kind="@TrackKind" data-track-click-slug="@TrackSlug">@Localizer["Directory.Card.Page"]</a>
     </div>
 </article>
 
@@ -95,6 +95,11 @@
     [Parameter, EditorRequired] public string Href { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
     [Parameter] public bool IsSpace { get; set; }
+
+    // #7608 (D40-A4) — `catalog_card_open`: the kind and the public slug of the page the card opens (DEC-332 allows a
+    // public slug), read off Href so the two cannot disagree.
+    private string TrackKind => IsSpace ? "space" : "practitioner";
+    private string TrackSlug => Href[(Href.LastIndexOf('/') + 1)..];
     [Parameter] public string Initials { get; set; } = string.Empty;
     [Parameter] public string? ImageSrc { get; set; }
 

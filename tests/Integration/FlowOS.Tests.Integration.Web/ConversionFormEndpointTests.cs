@@ -55,7 +55,7 @@ public sealed class ConversionFormEndpointTests(ConversionWebFactory factory) : 
         ]));
 
         Assert.Equal(HttpStatusCode.Redirect, ok.StatusCode);
-        Assert.Equal("/bring-flowos?done=1", ok.Headers.Location?.OriginalString);
+        Assert.Equal("/bring-flowos?done=1&fos_evt=bring_flowos_submit&fos_ep_role=owner", ok.Headers.Location?.OriginalString);
 
         using (var scope = _factory.Services.CreateScope())
         {
@@ -130,7 +130,7 @@ public sealed class ConversionFormEndpointTests(ConversionWebFactory factory) : 
             locations.Add(response.Headers.Location?.OriginalString ?? string.Empty);
         }
 
-        Assert.Equal("/bring-flowos?done=1", locations[0]);          // the genuine first submission is never blocked
+        Assert.Equal("/bring-flowos?done=1&fos_evt=bring_flowos_submit&fos_ep_role=owner", locations[0]);          // the genuine first submission is never blocked
         Assert.Contains("/error/429", locations[permitLimit]);      // the over-threshold one is rejected, not "done"
 
         using var scope = _factory.Services.CreateScope();

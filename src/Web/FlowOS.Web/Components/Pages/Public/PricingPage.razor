@@ -51,7 +51,7 @@
 <PageTitle>@Localizer["Pricing.PageTitle"] — FlowOS</PageTitle>
 <PublicPageMeta Title="@($"{Localizer["Pricing.PageTitle"]} — FlowOS")" Description="@Localizer["Pricing.MetaDescription"]" />
 
-<section class="pr" aria-labelledby="pr-title">
+<section class="pr" aria-labelledby="pr-title" data-track-event="pricing_view">
     <header class="pr-head">
         <h1 id="pr-title" class="pr-title">@Localizer["Pricing.Title"]</h1>
         <p class="pr-lead">@Localizer[_limitsOn ? "Pricing.Limits.Lead" : "Pricing.Lead"]</p>
@@ -112,7 +112,7 @@
                     }
                 </ul>
                 <div class="pr-cta">
-                    <a class="lp-btn @(tier.IsAccent ? "lp-btn-fill" : "lp-btn-glass")" href="@tier.CtaHref">@Localizer[tier.CtaKey]</a>
+                    <a class="lp-btn @(tier.IsAccent ? "lp-btn-fill" : "lp-btn-glass")" href="@tier.CtaHref" data-track-click="@(tier.CtaHref.StartsWith(SignInPath, StringComparison.Ordinal) ? "sign_in_start" : null)" data-track-click-place="pricing" data-track-click-tier="@tier.Key">@Localizer[tier.CtaKey]</a>
                 </div>
                 @if (tier.FootnoteKey is not null)
                 {
@@ -225,6 +225,8 @@
     // nobody to charge: a checkout exists (#4477) but is in-app and entitlement-aware, so the key leads to the sign-in door and the
     // person finds «Налаштування → Підписка» in the app (owner 2026-10-26). /bring-flowos is the request «bring FlowOS to my space»
     // (DEC-312), not an activation of Pro, so it is not this key's target.
+    private const string SignInPath = "/account/sign-in";
+
     private TierView[] Tiers =>
     [
         new("student", "Pricing.Student.Eyebrow", "Pricing.Student.Name", "Pricing.Student.CapsAria", "",
