@@ -11,6 +11,7 @@
 # build-node fleet, briefly made the sole + required executor (FlowOS#4951, 2026-09-02), then
 # disabled again when the fleet was un-paused and the daemon's `flowos/ci` context was restored as
 # main's required check (2026-09-14). #7803 re-enables it, now on Ubicloud rather than ubuntu-latest.
+# #12542 item 8: once the repository is public, the job runs on GitHub's ubuntu-24.04 again (see `runs-on`).
 #
 # GATING IS STAGED — READ THE LIVE STATE, DON'T TRUST THIS COMMENT. When this change lands, main's
 # required status check is still the daemon-posted `flowos/ci` (the self-hosted fleet). Re-enabling
@@ -61,10 +62,13 @@ permissions:
 
 jobs:
   ci:
-    # FlowOS#7803 — Ubicloud standard-4 (4 vCPU) matches the GitHub-hosted ubuntu-latest baseline
-    # this replaces. ubuntu-2404 is pinned deliberately; see the file header for why it is coupled to
-    # the apt-source cleanup step.
-    runs-on: ubicloud-standard-4-ubuntu-2404
+    # FlowOS#12542 item 8 — the runner follows the repository's visibility. While it is private: Ubicloud
+    # standard-4 (FlowOS#7803), since GitHub-hosted minutes on a private repository are metered and its
+    # standard runner has 2 vCPU. Once it is public: GitHub's own ubuntu-24.04 runner, which has 4 vCPU
+    # and costs nothing there, and a fork's PR no longer spends paid Ubicloud minutes. Both are pinned to
+    # 24.04 deliberately (not ubuntu-latest); see the file header for why that is coupled to the
+    # apt-source cleanup step.
+    runs-on: ${{ github.event.repository.private && 'ubicloud-standard-4-ubuntu-2404' || 'ubuntu-24.04' }}
     # A ceiling on money, not on patience. A node run of the same stage measured 43m07s wall; this
     # stops a hung step from spending the monthly quota unattended rather than predicting a duration.
     timeout-minutes: 60
