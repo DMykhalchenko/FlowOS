@@ -63,11 +63,17 @@
     { "name": "domain:attendance",         "color": "ededed", "description": "Owner Role: attendance" },
     { "name": "domain:auth",               "color": "ededed", "description": "Owner Role: auth" },
     { "name": "domain:booking",            "color": "ededed", "description": "Owner Role: booking" },
+    { "name": "domain:ci",                 "color": "ededed", "description": "Owner Role: Platform Engineer — CI, pipelines, build nodes" },
+    { "name": "domain:content",            "color": "0E8A16", "description": "Public-facing page copy and content structure — docs/ui pages canon, not the ContentHub module" },
+    { "name": "domain:content-hub",        "color": "ededed", "description": "Owner Role: ContentHub module" },
+    { "name": "domain:conversations",      "color": "ededed", "description": "Owner Role: Conversations module" },
     { "name": "domain:crm",                "color": "ededed", "description": "Owner Role: crm" },
+    { "name": "domain:developer-platform", "color": "ededed", "description": "Third-party developer apps / DeveloperPlatform module" },
     { "name": "domain:documentation",      "color": "ededed", "description": "Owner Role: documentation" },
     { "name": "domain:gamification",       "color": "ededed", "description": "Owner Role: gamification" },
     { "name": "domain:infra",              "color": "ededed", "description": "Owner Role: infrastructure" },
     { "name": "domain:integrations",       "color": "ededed", "description": "Owner Role: integrations" },
+    { "name": "domain:leasing",            "color": "ededed", "description": "Owner Role: Leasing module" },
     { "name": "domain:memberships",        "color": "ededed", "description": "Owner Role: memberships" },
     { "name": "domain:notifications",      "color": "ededed", "description": "Owner Role: notifications" },
     { "name": "domain:ops",                "color": "ededed", "description": "Owner Role: ops / devops" },
@@ -77,12 +83,15 @@
     { "name": "domain:process",            "color": "ededed", "description": "Owner Role: process / governance" },
     { "name": "domain:project-management", "color": "ededed", "description": "Owner Role: project management / planning" },
     { "name": "domain:quality",            "color": "ededed", "description": "Owner Role: quality" },
+    { "name": "domain:relationships",      "color": "ededed", "description": "Owner Role: Relationships module" },
     { "name": "domain:scheduling",         "color": "ededed", "description": "Owner Role: scheduling" },
     { "name": "domain:security",           "color": "ededed", "description": "Owner Role: security" },
     { "name": "domain:shop",               "color": "ededed", "description": "Owner Role: shop / content" },
     { "name": "domain:telegram",           "color": "ededed", "description": "Owner Role: telegram" },
     { "name": "domain:telegram-bot",       "color": "ededed", "description": "Owner Role: telegram bot" },
     { "name": "domain:telegram-miniapp",   "color": "ededed", "description": "Owner Role: telegram mini-app" },
+    { "name": "domain:testing",            "color": "ededed", "description": "Owner Role: QA/Test Engineer — test suites and test infrastructure" },
+    { "name": "domain:tooling",            "color": "ededed", "description": "Owner Role: Delivery Owner — developer tooling, hooks, scripts" },
     { "name": "domain:trust",              "color": "8b5cf6", "description": "Owner Role: trust" },
     { "name": "domain:ui",                 "color": "ededed", "description": "Owner Role: ui" },
 
@@ -90,7 +99,9 @@
     { "name": "tenant",     "color": "0e8a16", "description": "Touches tenancy — cross-cutting, orthogonal to domain" },
     { "name": "audit",      "color": "5319e7", "description": "Audit trail / traceability work" },
     { "name": "marketing-blocker", "color": "b60205", "description": "A main scenario does not work, so marketing content cannot be made; fix before publication" },
-    { "name": "tech-debt",  "color": "fbca04", "description": "Deliberate debt being repaid" }
+    { "name": "tech-debt",  "color": "fbca04", "description": "Deliberate debt being repaid" },
+    { "name": "dependencies", "color": "0366d6", "description": "Pull requests that update a dependency file — set by dependabot.yml" },
+    { "name": "good first issue", "color": "7057ff", "description": "Needs no internal context — a first contribution from outside (#12542 item 5)" }
   ],
 
   "retired": [
@@ -143,12 +154,17 @@
     { "name": "question",             "replaceWith": null, "reason": "GitHub default. Never applied." },
     { "name": "wontfix",              "replaceWith": null, "reason": "GitHub default. Never applied." },
     { "name": "help wanted",          "replaceWith": null, "reason": "GitHub default; this repo is agent-driven. Never applied." },
-    { "name": "good first issue",     "replaceWith": null, "reason": "GitHub default; spaced twin of good-first-issue. Never applied." },
-    { "name": "good-first-issue",     "replaceWith": null, "reason": "No outside contributors. Never applied." },
+    { "name": "good-first-issue",     "replaceWith": null,                       "reason": "Hyphenated twin of good first issue, the name GitHub's contributor pages look for. Never applied." },
     { "name": "gdpr",                 "replaceWith": null, "reason": "Never applied; GDPR work carries domain:security / risk:security." },
     { "name": "privacy",              "replaceWith": null, "reason": "Never applied." },
     { "name": "traceability",         "replaceWith": null, "reason": "Never applied; the audit label covers it." },
     { "name": "tenant-aware",         "replaceWith": null, "reason": "Never applied; tenant + risk:tenant-isolation carry it." },
-    { "name": "needs-decision",       "replaceWith": null, "reason": "Never applied; human-only + status:needs-info carry it." }
+    { "name": "needs-decision",       "replaceWith": null, "reason": "Never applied; human-only + status:needs-info carry it." },
+    { "name": "domain:billing",       "replaceWith": null,                       "reason": "Never applied (0 issues, 2026-12-10); platform billing is domain:platform." },
+    { "name": "domain:buildingblocks","replaceWith": "domain:architecture",      "reason": "Not mapped by IssueFieldValueInferrer, so it routed nowhere; 2 closed issues, none open (2026-12-10)." },
+    { "name": "domain:devops",        "replaceWith": "domain:ops",               "reason": "Unmapped duplicate of domain:ops; 3 closed issues, none open (2026-12-10)." },
+    { "name": "area:redesign",        "replaceWith": "domain:ui",                "reason": "area:* is read by no tool (#2313); 46 issues, the 1 open one (#7357) already carries domain:ui (2026-12-10)." },
+    { "name": "severity:severity:S3", "replaceWith": "severity:S3",              "reason": "Doubled-prefix typo of severity:S3 — invisible to exact-match reads; 3 closed issues, none open (2026-12-10)." },
+    { "name": "javascript",           "replaceWith": "dependencies",             "reason": "Dependabot default for npm; dependabot.yml sets its own labels, so nothing adds it again. None open (2026-12-10)." }
   ]
 }
