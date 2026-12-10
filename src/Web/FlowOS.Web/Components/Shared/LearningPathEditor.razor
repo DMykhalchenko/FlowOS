@@ -501,13 +501,16 @@
     {
         await LoadDisciplineOptionsAsync();
 
-        var query = new PeopleQuery(PeopleRelationFilter.Students, PeopleStateFilter.All, 0, 200);
-        var page = OwnerKind == PlanOwnerKind.Studio
-            ? await People.GetSpacePeopleAsync(new TenantId(_owner!.Value.Id), query, CancellationToken.None)
-            : await People.GetTeacherPeopleAsync(new PlatformActorId(_owner!.Value.Id), query, CancellationToken.None);
-        _studentOptions = [.. page.Rows
-            .Where(r => r.ClientId is not null || !r.IsUnlinked)
-            .Select(r => new PickerOption<Guid?>(OwnerKind == PlanOwnerKind.Studio ? r.ClientId : r.ActorId.Value, r.DisplayName))];
+        // The owner's students are the people of its «Учні» / «Мої учні» list: the CLIENTS relation (people who came). `Students` is the channel relationship, and a
+        // space answers it with no rows at all, so asking for it left the picker empty for both owners (staging walk of #12528).
+        var query = new PeopleQuery(PeopleRelationFilter.Clients, PeopleStateFilter.All, 0, 200);
+        _studentOptions = OwnerKind == PlanOwnerKind.Studio
+            ? [.. (await People.GetSpacePeopleAsync(new TenantId(_owner!.Value.Id), query, CancellationToken.None)).Rows
+                .Where(r => r.ClientId is not null)
+                .Select(r => new PickerOption<Guid?>(r.ClientId, r.DisplayName))]
+            : [.. (await People.GetTeacherPeopleAsync(new PlatformActorId(_owner!.Value.Id), query, CancellationToken.None)).Rows
+                .Where(TeacherStudentSegments.IsListed)
+                .Select(r => new PickerOption<Guid?>(r.ActorId.Value, r.DisplayName))];
 
         if (ForStudent is { } student && _studentOptions.Any(o => o.Value == student))
         {
