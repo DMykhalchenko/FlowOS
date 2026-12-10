@@ -53,5 +53,5 @@
   // itself — AGENTS.md declares ITSELF the authoritative rule source, above everything under docs/,
   // so excluding it while covering docs/ would check the subordinate tree and skip the one that
   // outranks it. Verified zero-finding before being added (2026-08-20), same as docs/ itself.
-  "globs": ["docs/**/*.md", "AGENTS.md", "CLAUDE.md", "README.md", "CONTRIBUTING.md"]
+  "globs": ["docs/**/*.md", "AGENTS.md", "CLAUDE.md", "README.md", "README.uk.md", "CONTRIBUTING.md", "CONTRIBUTING.uk.md"]
 }

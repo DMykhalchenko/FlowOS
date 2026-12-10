@@ -1,5 +1,8 @@
 # Developer Certificate of Origin — and how it fits FlowOS's open-core plan
 
+**English** · [Українська](DCO.uk.md) — the English text governs, and the certificate itself is the
+Developer Certificate of Origin 1.1 as published, in English only; the Ukrainian page explains it.
+
 ## Why this exists
 
 Epic [#1080](https://github.com/DMykhalchenko/FlowOS/issues/1080) commits FlowOS to a

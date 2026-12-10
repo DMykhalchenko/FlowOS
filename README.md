@@ -1,5 +1,7 @@
 # FlowOS
 
+**English** · [Українська](README.uk.md)
+
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com)
 [![C#](https://img.shields.io/badge/C%23-language-239120?logo=csharp&logoColor=white)](https://learn.microsoft.com/en-us/dotnet/csharp/)
 [![Blazor](https://img.shields.io/badge/Blazor-UI-512BD4?logo=blazor&logoColor=white)](https://blazor.net)
@@ -10,8 +12,37 @@ FlowOS is a platform for stable, sustainable human interaction — grounded in t
 intention, and personal responsibility. It gives practitioners, studios, and students
 tools to build real relationships based on earned reputation, not lock-in.
 
-See [Product Constitution](docs/product/product-constitution.md) for the platform's
+The product is live at **[flowos.in.ua](https://flowos.in.ua)** (production since 2026-08-17), in
+Ukrainian. See [Product Constitution](docs/product/product-constitution.md) for the platform's
 public commitments and [Mission](docs/product/mission.md) for the philosophical foundation.
+
+## Start Here
+
+Pick the line that describes you; each lands on the right page in one click.
+
+| You are | Start with | Then |
+|---|---|---|
+| A practitioner, teacher or studio that wants to **use** FlowOS | [flowos.in.ua](https://flowos.in.ua) | [Help centre](https://flowos.in.ua/help) — how-to articles, sources in [`docs/help/articles/`](docs/help/articles/) |
+| Someone deciding whether to **trust** it | [Constitution](docs/product/product-constitution.md) | [Mission](docs/product/mission.md) · [Vision](docs/product/vision.md) · [Довіра — trust economy](docs/product/trust-economy.md) |
+| A developer who wants to **contribute** | [CONTRIBUTING.md](CONTRIBUTING.md) | [AGENTS.md](AGENTS.md) — the rules for code, tests and PRs · [Code of Conduct](CODE_OF_CONDUCT.md) |
+| A developer who wants to **understand the design** | [Architecture overview](docs/architecture/architecture.md) | [Documentation map](docs/README.md) — every area of `docs/` · [Decision Log](docs/domain/decision-log.md) |
+| Reporting a **vulnerability** | [SECURITY.md](SECURITY.md) | — never a public issue |
+
+## Repository Status
+
+20 bounded-context modules live under `src/Modules/` (Attendance, Booking, Compliance, ContentHub,
+Conversations, CRM, Gamification, Integrations, LearningPaths, Leasing, Memberships, Messenger,
+Notifications, Payments, Platform, Practitioner, Relationships, Scheduling, Shop, Telegram); the
+`src/Web` host composes them. **Production has served real users at
+[flowos.in.ua](https://flowos.in.ua) since 2026-08-17.** Staging is redeployed on every merge to
+`main`; production is promoted by hand, by image digest, on a weekly release window
+([release windows](docs/process/project-management/release-windows.md)).
+
+Current milestone and active work are tracked live on the
+[GitHub Milestones](https://github.com/DMykhalchenko/FlowOS/milestones) and
+[Issues](https://github.com/DMykhalchenko/FlowOS/issues) — there is no static status snapshot here,
+because it would go stale. Roadmap *phases* (design intent, not live state):
+[Development Roadmap](docs/planning/development-roadmap.md).
 
 ## Quality Signals
 
@@ -48,55 +79,23 @@ number:
 - a run that reached no verdict — abandoned, superseded, still running — is skipped rather than shown
   as failing. It measured nothing about the commit.
 
-There is no `lint-ps1`/`lint-yaml`/`lint-py`/`lint-md`/`lint-sh` badge, **and the reason this
-paragraph used to give was wrong.** It said both were pull-request steps that the default-branch
-health run does not dispatch, so their endpoints could only ever answer `not measured`. Measured
-2026-08-22, neither half holds: run `7466a0bb` on `main` (`bd1b0372`) carries all five, and every one
-of the five badge endpoints answers `passing` today — with a bogus step name returning nothing at
-all, so the endpoint can say "no" and these are real measurements, not a default.
+There is no separate badge for `lint-ps1`/`lint-yaml`/`lint-py`/`lint-md`/`lint-sh`: each is a step
+of the run, so a red one turns **ci** red and the run names the step.
 
-So the missing badges are an unmade decision, not a truthful silence, and adding them is its own
-change rather than a consequence of this one — the argument the paragraph was making ("a badge that
-can only ever be grey teaches you to stop reading the row") is sound and simply did not apply here.
-
-CI runs as a GitHub Actions workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) —
-`main`'s required status check is `ci`, that workflow's own verdict. The `flowos-ops` daemon also
-posts a `flowos/ci` status from its own build-node pipeline, but that fleet is currently paused by
-owner decision, so `flowos/ci` no longer gates merges; see AGENTS.md → *Implementation Lifecycle* for
-the full history and current state. These badges resolve against the daemon's published results
-rather than the GitHub Actions run directly. See [flowos-ops#1325](https://github.com/DMykhalchenko/flowos-ops/issues/1325)
-for the endpoint contract and [Quality Gates](docs/process/quality-gates.md) for what each gate
-enforces.
-
-## Repository Status
-
-Implementation is underway — 18 bounded-context modules are live under `src/Modules/`
-(Attendance, Booking, ContentHub, CRM, Gamification, Integrations, LearningPaths, Leasing,
-Memberships, Messenger, Notifications, Payments, Platform, Practitioner, Relationships,
-Scheduling, Shop, Telegram), with 70+ UI page specs under `docs/ui/pages/`. Staging is
-deployed. Current milestone and active work are tracked live on the
-[GitHub Milestones](https://github.com/DMykhalchenko/FlowOS/milestones) and
-[Issues](https://github.com/DMykhalchenko/FlowOS/issues) — there is no static status
-snapshot here, since it would go stale immediately (milestones are added continuously —
-see AGENTS.md → *Current Roadmap*). Roadmap *phases* (design intent, not live state):
-[Development Roadmap](docs/planning/development-roadmap.md). A third-party developer/app
-ecosystem — outside developers building modules studios can install, alongside studios'
-own custom modules — is under active design; see the open Epics under
-[GitHub Milestones](https://github.com/DMykhalchenko/FlowOS/milestones) for current status.
-
-## Start Here
-
-| What you need | Where to look |
-|---|---|
-| Why this exists | [Mission](docs/product/mission.md) · [Vision](docs/product/vision.md) · [Constitution](docs/product/product-constitution.md) |
-| Trust economy mechanics | [Довіра](docs/product/trust-economy.md) |
-| Domain design rules | [Domain Design Process](docs/architecture/domain-design-process.md) |
-| Practitioner context (current focus) | [Practitioner-First Blueprint](docs/architecture/domain/practitioner-first-blueprint.md) |
-| All decisions | [Decision Log](docs/domain/decision-log.md) |
-| A doc by area | [Documentation map](docs/README.md) — top-level areas; run `flowos context` for the full ranked per-file index |
+`main`'s required status check is `ci`, the verdict of the GitHub Actions workflow
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) (read from branch protection 2026-12-10). The
+`flowos-ops` daemon also posts a `flowos/ci` status from its own build-node pipeline; which of the two
+gates `main` is an owner setting, described in
+[GitHub review and protection](docs/process/github-review-and-protection.md). The badges resolve
+against the daemon's published results — see
+[flowos-ops#1325](https://github.com/DMykhalchenko/flowos-ops/issues/1325) for the endpoint contract
+and [Quality Gates](docs/process/quality-gates.md) for what each gate enforces.
 
 ## Core References
 
+- [Documentation map](docs/README.md) — the areas of `docs/`, each with its starting page
+- [Domain Design Process](docs/architecture/domain-design-process.md) ·
+  [Practitioner-First Blueprint](docs/architecture/domain/practitioner-first-blueprint.md)
 - [Architecture overview](docs/architecture/architecture.md)
 - [Canonical stack](docs/architecture/stack.md)
 - [Solution structure](docs/architecture/solution-structure.md)
@@ -120,9 +119,9 @@ for the full structural and licensing model.
 - Read and follow [AGENTS.md](AGENTS.md) before making changes — the canonical operating rules
   (architecture order, module boundaries, testing, GitHub workflow). Claude Code sessions also
   read [CLAUDE.md](CLAUDE.md), which layers on subagents/skills/session-memory guidance.
-- Issue, PR, and CI/CD lifecycle are driven by the `flowos` CLI (the `flowos-ops` daemon tool),
-  not raw `gh`/GitHub Actions — see AGENTS.md → *Tooling, Build & Deploy* and the `flowos-tooling`
-  skill for the full command reference.
+- The team's own issue, PR and deploy lifecycle runs through the `flowos` CLI (the `flowos-ops`
+  daemon tool) — see AGENTS.md → *Tooling, Build & Deploy*. An outside contributor does not need it:
+  fork, branch, `git commit -s`, open a PR from the template ([CONTRIBUTING.md](CONTRIBUTING.md)).
 - Keep module boundaries explicit and tenant-aware by default.
 - Prefer event-driven module interaction over direct coupling.
 
@@ -132,22 +131,25 @@ Stage-based local entrypoint (`./dev.ps1 <stage>`; PowerShell — install `pwsh`
 
 - `fast` — restore + build only (**no tests**).
 - `build` — explicit build stage.
-- `test` — build + unit tests, no coverage.
-- `coverage` — unit tests + Coverlet XML/HTML report.
-- `ci` — build + unit tests + coverage + format check (the full local gate).
-- `integration` — `ci` plus container tests (`RequiresContainer`); needs Podman/Docker.
-- `e2e` — build + `RequiresE2E` browser tests.
+- `test` — build + the test suites, no coverage.
+- `coverage` — tests + Coverlet XML/HTML report.
+- `ci` — the local mirror of the `ci` workflow: lint, NuGet audit, strict build, tests, whitespace
+  format check, secret scan, release publish check.
+- `integration` — build + every suite including the container-backed ones (`RequiresContainer`),
+  with coverage; needs Podman/Docker.
+- `e2e` — `RequiresE2E` browser tests against a container stack.
 - `setup` — configures `core.hooksPath` to `.githooks`.
+
+`./dev.ps1` accepts more stages (`guards`, `lint`, `format`, `security`, `local`, `demo`, …); the
+`ValidateSet` at the top of [`dev.ps1`](dev.ps1) lists every one.
 
 **Gates are non-blocking by default.** Pre-commit runs only fast, non-build checks (secret scan,
 staged-file formatting, plus warn-only canon/diagram-drift checks); pre-push skips local CI
-entirely. The real build+test gate runs in GitHub Actions (`ci`, `.github/workflows/ci.yml`),
-which is `main`'s required status check; the `flowos-ops` daemon also posts a `flowos/ci` status
-from its own pipeline, but that build-node fleet is paused by owner decision and no longer gates
-merges (see AGENTS.md → *Implementation Lifecycle*). Deployment stays daemon/CLI-driven regardless
-(see `docs/adr/0008-cloud-hosting-and-cloudflare-edge.md`).
+entirely. The real build+test gate runs on push, in `ci`. Deployment is daemon/CLI-driven: the `image`
+workflow only builds and pushes the container image, and the daemon decides what reaches a stand (see
+`docs/adr/0008-cloud-hosting-and-cloudflare-edge.md`).
 Opt in to synchronous local gates with `FLOWOS_HOOK_BUILD=1` (pre-commit runs `fast`) or
-`FLOWOS_HOOK_CI=1` (pre-push runs `ci`). Full detail: the `flowos-build` skill.
+`FLOWOS_HOOK_CI=1` (pre-push runs `ci`).
 
 ## License
 

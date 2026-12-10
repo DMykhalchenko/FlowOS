@@ -1,5 +1,7 @@
 # Contributor Covenant Code of Conduct
 
+**English** · [Українська](CODE_OF_CONDUCT.uk.md) — the English text governs; the Ukrainian one is a translation.
+
 ## Our Pledge
 
 We as members, contributors, and leaders pledge to make participation in our
