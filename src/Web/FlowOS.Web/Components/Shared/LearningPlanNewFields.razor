@@ -6,23 +6,36 @@
 @inject IStringLocalizer<PublicResource> Localizer
 
 <OptionPicker TValue="string" Name="lp-discipline" Label="@Localizer["LearningPlans.Discipline"]"
-              Options="DisciplineOptions" Disabled="Disabled" @bind-Value="Draft.Discipline" />
+              Options="DisciplineOptions" Disabled="@(Disabled || FormLocked)" @bind-Value="Draft.Discipline" />
 <OptionPicker TValue="string" Name="lp-discipline-second" Label="@Localizer["LearningPlans.SecondDiscipline"]"
               Placeholder="@Localizer["LearningPlans.NoSecondDiscipline"]"
-              Options="DisciplineOptions" Clearable="true" Disabled="Disabled" @bind-Value="Draft.SecondDiscipline" />
+              Options="DisciplineOptions" Clearable="true" Disabled="@(Disabled || FormLocked)" @bind-Value="Draft.SecondDiscipline" />
 
-<FlowSegmented Filled="true" Label="@Localizer["LearningPlans.HowCounted"]"
-               Items="_forms" ActiveIndex="@((int)Draft.Form)" ActiveIndexChanged="OnForm" />
-<p class="lpn-hint" data-testid="plan-form-hint">@Localizer[$"LearningPlans.FormHint.{Draft.Form}"]</p>
-
-<FlowSegmented Filled="true" Label="@Localizer["LearningPlans.ForWhom"]"
-               Items="_audiences" ActiveIndex="@(Draft.ForOneStudent ? 1 : 0)" ActiveIndexChanged="OnAudience" />
-<p class="lpn-hint" data-testid="plan-audience-hint">@Localizer[Draft.ForOneStudent ? "LearningPlans.AudienceHint.One" : "LearningPlans.AudienceHint.All"]</p>
-
-@if (Draft.ForOneStudent)
+@if (FormLocked)
 {
-    <OptionPicker TValue="Guid?" Name="lp-student" Label="@Localizer["LearningPlans.Student"]"
-                  Options="StudentOptions" Disabled="Disabled" @bind-Value="Draft.StudentId" />
+    @* Board LearningPlanDetail: once a student is in, the form is a fact, not a choice — «не змінити — уже є учні». *@
+    <span class="lpn-fact-label">@Localizer["LearningPlans.HowCounted"]</span>
+    <p class="lpn-fact" data-testid="plan-form-fact">@Localizer[$"LearningPlans.Form.{Draft.Form}"]</p>
+    <p class="lpn-hint" data-testid="plan-form-hint">@Localizer[Personal ? "LearningPlans.PersonalPlan" : "LearningPlans.FormLocked"]</p>
+}
+else
+{
+    <FlowSegmented Filled="true" Label="@Localizer["LearningPlans.HowCounted"]"
+                   Items="_forms" ActiveIndex="@((int)Draft.Form)" ActiveIndexChanged="OnForm" />
+    <p class="lpn-hint" data-testid="plan-form-hint">@Localizer[Personal ? "LearningPlans.PersonalPlan" : $"LearningPlans.FormHint.{Draft.Form}"]</p>
+}
+
+@if (!Editing)
+{
+    <FlowSegmented Filled="true" Label="@Localizer["LearningPlans.ForWhom"]"
+                   Items="_audiences" ActiveIndex="@(Draft.ForOneStudent ? 1 : 0)" ActiveIndexChanged="OnAudience" />
+    <p class="lpn-hint" data-testid="plan-audience-hint">@Localizer[Draft.ForOneStudent ? "LearningPlans.AudienceHint.One" : "LearningPlans.AudienceHint.All"]</p>
+
+    @if (Draft.ForOneStudent)
+    {
+        <OptionPicker TValue="Guid?" Name="lp-student" Label="@Localizer["LearningPlans.Student"]"
+                      Options="StudentOptions" Disabled="Disabled" @bind-Value="Draft.StudentId" />
+    }
 }
 
 @code {
@@ -36,6 +49,13 @@
     [Parameter] public IReadOnlyList<PickerOption<Guid?>> StudentOptions { get; set; } = [];
 
     [Parameter] public bool Disabled { get; set; }
+
+    // The plan sheet of an existing plan (board LearningPlanDetail): no audience (it was chosen at the start), and once a student is in the discipline and the form are fixed.
+    [Parameter] public bool Editing { get; set; }
+
+    [Parameter] public bool FormLocked { get; set; }
+
+    [Parameter] public bool Personal { get; set; }
 
     protected override void OnInitialized()
     {

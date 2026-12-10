@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards LearningPlanDetail / LearningPlanPersonal: the students of a plan as flat line rows — a round initials mark, the name, how far each is. */
+.lpst {
+    margin-top: 18px;
+}
+
+.lpst-head {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--sumi-2);
+}
+
+.lpst-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    border-bottom: 1px solid var(--line);
+}
+
+.lpst-avatar {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--take) 18%, transparent);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+.lpst-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--sumi);
+}
+
+.lpst-progress {
+    flex: none;
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.lpst-more {
+    display: block;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 700;
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.lpst-more:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.lpst-note {
+    margin: 18px 0 0;
+    font-size: 14px;
+    color: var(--sumi-2);
+}

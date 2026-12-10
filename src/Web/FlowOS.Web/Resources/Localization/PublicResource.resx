@@ -10567,4 +10567,25 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="LearningPlans.AudienceHint.One" xml:space="preserve">
     <value>a personal plan, only this student sees it</value>
   </data>
+  <data name="LearningPlans.FormLocked" xml:space="preserve">
+    <value>cannot be changed — there are students already</value>
+  </data>
+  <data name="LearningPlans.PersonalPlan" xml:space="preserve">
+    <value>a personal plan</value>
+  </data>
+  <data name="LearningPlans.StudentsHeader" xml:space="preserve">
+    <value>Students · {0}</value>
+  </data>
+  <data name="LearningPlans.StudentProgress" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="LearningPlans.MoreStudents" xml:space="preserve">
+    <value>{0} more students</value>
+  </data>
+  <data name="LearningPlans.PersonalNote" xml:space="preserve">
+    <value>Only {0} sees this plan.</value>
+  </data>
+  <data name="LearningPlans.PersonalFor" xml:space="preserve">
+    <value>{0} · for {1}</value>
+  </data>
 </root>

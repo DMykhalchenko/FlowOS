@@ -60,7 +60,7 @@ public interface ILearningPathClient
     // D52-J1/J2/J5 (#12528) — the new-plan sheet: the form is chosen at creation, and a plan «for one student» names its audience. The overload above is the
     // old editor's, which makes a Steps plan for everyone.
     Task<LearningPathDetailDto> CreateAsync(
-        PlanOwner owner, string slug, string title, PathFormSpec form, EnrollmentSubject? audience, CancellationToken cancellationToken);
+        PlanOwner owner, string slug, string title, PathFormSpec form, EnrollmentSubject? audience, string? disciplineKey, string? secondDisciplineKey, CancellationToken cancellationToken);
 
     // D52-J1 — the plan's discipline and an optional second one; refused once the first student is enrolled.
     Task<LearningPathDetailDto> SetDisciplinesAsync(
@@ -70,6 +70,11 @@ public interface ILearningPathClient
     // nobody can name is left out and the row says no name rather than a guess. Default: no names (the fakes of the other sheets do not need them).
     Task<IReadOnlyDictionary<Guid, string>> GetAudienceNamesAsync(PlanOwner owner, IReadOnlyCollection<EnrollmentSubject> audiences, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
+
+    // D52-J2 — the plan sheet's «Учні · N»: everyone on ONE plan of this owner, named, with the required steps each has done. The studio's CRM clients or the teacher's
+    // people, by the owner's kind; an id nobody can name has no name rather than a guess. Default: nobody (the fakes of the other sheets do not need it).
+    Task<IReadOnlyList<LearningPathEnrollmentView>> GetPlanStudentsAsync(PlanOwner owner, Guid pathId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<LearningPathEnrollmentView>>([]);
 
     // D52-J — «8 учнів» on a list row: students per plan of the owner, by plan id, in one read. A plan nobody is on has no entry.
     Task<IReadOnlyDictionary<Guid, int>> GetStudentCountsAsync(PlanOwner owner, CancellationToken cancellationToken)
@@ -194,11 +199,11 @@ public sealed class LearningPathClient : ILearningPathClient
     }
 
     public async Task<LearningPathDetailDto> CreateAsync(
-        PlanOwner owner, string slug, string title, PathFormSpec form, EnrollmentSubject? audience, CancellationToken cancellationToken)
+        PlanOwner owner, string slug, string title, PathFormSpec form, EnrollmentSubject? audience, string? disciplineKey, string? secondDisciplineKey, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<CreateLearningPathHandler>()
-            .HandleAsync(new CreateLearningPathCommand(owner, slug, title, form, audience), cancellationToken)
+            .HandleAsync(new CreateLearningPathCommand(owner, slug, title, form, audience, disciplineKey, secondDisciplineKey), cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -234,6 +239,29 @@ public sealed class LearningPathClient : ILearningPathClient
         }
 
         return names;
+    }
+
+    public async Task<IReadOnlyList<LearningPathEnrollmentView>> GetPlanStudentsAsync(PlanOwner owner, Guid pathId, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<EnrollmentProgressView> enrollments;
+        await using (var scope = _scopeFactory.CreateAsyncScope())
+        {
+            enrollments = await scope.ServiceProvider.GetRequiredService<GetEnrollmentsForLearningPathQueryHandler>()
+                .HandleAsync(new GetEnrollmentsForLearningPathQuery(owner, new LearningPathId(pathId)), cancellationToken).ConfigureAwait(false);
+        }
+
+        if (enrollments.Count == 0) return [];
+
+        var kind = EnrollmentSubject.KindFor(owner.Kind);
+        var names = await GetAudienceNamesAsync(owner, [.. enrollments.Select(e => new EnrollmentSubject(kind, e.SubjectId)).DistinctBy(a => a.Id)], cancellationToken).ConfigureAwait(false);
+
+        return [.. enrollments.Select(e =>
+        {
+            var required = e.Progress.Where(p => p.IsRequired).ToList();
+            return new LearningPathEnrollmentView(
+                e.EnrollmentId, e.SubjectId, names.GetValueOrDefault(e.SubjectId),
+                e.Status, e.EnrolledAt, e.CompletedAt, required.Count, required.Count(p => p.IsComplete));
+        })];
     }
 
     public async Task<IReadOnlyDictionary<Guid, int>> GetStudentCountsAsync(PlanOwner owner, CancellationToken cancellationToken)

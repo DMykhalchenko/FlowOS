@@ -78,3 +78,10 @@
     cursor: default;
     color: var(--sumi-3);
 }
+
+/* Board LearningPlanDetail: the discipline (and, for a personal plan, whose it is) in line with the status badge. */
+.lpe-sub {
+    margin-right: 10px;
+    font-size: 14px;
+    color: var(--sumi-2);
+}

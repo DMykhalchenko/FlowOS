@@ -77,6 +77,10 @@
         @if (_pathId is not null)
         {
             <div class="flow-field-row flow-field-row-meta">
+                @if (SubtitleText is { Length: > 0 })
+                {
+                    <span class="lpe-sub" data-testid="plan-sub">@SubtitleText</span>
+                }
                 <span class="@BadgeClass">@StatusLabel</span>
             </div>
         }
@@ -108,6 +112,9 @@
                     }
                     else
                     {
+                        <LearningPlanNewFields Draft="_draft" DisciplineOptions="_planDisciplineOptions" Disabled="@_isMutating"
+                                               Editing="true" FormLocked="@_formLocked" Personal="@_personal" />
+
                         <div class="lpe-steps-head">
                             <span class="lpe-steps-label">@Localizer["LearningPathEditor.Steps"]</span>
                         </div>
@@ -177,6 +184,8 @@
                         {
                             <p class="flow-muted lpe-hint">@PublicLocalizer["LearningPath.RequiresStepHint"]</p>
                         }
+
+                        <LearningPlanStudents Students="_students" Personal="@_personal" ForName="@_forName" />
                     }
 
                     @if (!string.IsNullOrWhiteSpace(_message))
@@ -217,6 +226,13 @@
     private readonly LearningPlanDraft _draft = new();
     private IReadOnlyList<PickerOption<string>> _planDisciplineOptions = [];
     private IReadOnlyList<PickerOption<Guid?>> _studentOptions = [];
+    private IReadOnlyList<LearningPathEnrollmentView> _students = [];
+    private bool _formLocked;
+    private bool _personal;
+    private string? _forName;
+    private PathForm _loadedForm;
+    private string? _loadedDiscipline;
+    private string? _loadedSecondDiscipline;
     private EditContext _editContext = default!;
     private List<StepEditorItem> _steps = [];
     private IReadOnlyList<PathStepDto> _serverSteps = [];
@@ -229,6 +245,18 @@
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
+
+    // Board LearningPlanDetail / LearningPlanPersonal: «Віньяса» under the title, and «Англійська · для Ольги Коваль» for a personal plan.
+    private string SubtitleText
+    {
+        get
+        {
+            var discipline = _planDisciplineOptions.FirstOrDefault(o => o.Value == _loadedDiscipline)?.Label ?? string.Empty;
+            return _personal && !string.IsNullOrWhiteSpace(_forName)
+                ? string.Format(PublicLocalizer["LearningPlans.PersonalFor"].Value, discipline, _forName).Trim(' ', '·')
+                : discipline;
+        }
+    }
 
     private string BadgeClass => $"flow-status-badge flow-status-badge-{_status.ToLowerInvariant()}";
 
@@ -284,6 +312,8 @@
         }
 
         ApplyDetail(dto);
+        await LoadDisciplineOptionsAsync();
+        await LoadSheetPeopleAsync(dto);
         _loading = false;
     }
 
@@ -291,6 +321,7 @@
 
     private void ApplyDetail(LearningPathDetailDto dto)
     {
+        ApplySheet(dto);
         _pathId = dto.Id;
         _status = dto.Status;
         _model.Title = dto.Title;
@@ -300,6 +331,42 @@
         {
             Id = s.Id, Title = s.Title, ContentPageId = s.ContentPageId, IsRequired = s.IsRequired, DisciplineKey = s.DisciplineKey,
         })];
+    }
+
+    // Board LearningPlanDetail: what the plan sheet shows above the steps — the discipline, how progress is counted, and whether the first student has fixed both.
+    private void ApplySheet(LearningPathDetailDto dto)
+    {
+        _draft.Discipline = _loadedDiscipline = dto.DisciplineKey;
+        _draft.SecondDiscipline = _loadedSecondDiscipline = dto.SecondDisciplineKey;
+        _draft.Form = _loadedForm = Enum.Parse<PathForm>(dto.Form);
+        _formLocked = dto.IsFormLocked;
+        _personal = dto.IsPersonal;
+    }
+
+    private async Task LoadSheetPeopleAsync(LearningPathDetailDto dto)
+    {
+        if (dto.Audience is { } audience)
+        {
+            var names = await LearningPaths.GetAudienceNamesAsync(_owner!.Value, [audience], CancellationToken.None);
+            _forName = names.GetValueOrDefault(audience.Id);
+            _students = [];
+            return;
+        }
+
+        _students = await LearningPaths.GetPlanStudentsAsync(_owner!.Value, dto.Id, CancellationToken.None);
+    }
+
+    private async Task ReconcileSheetAsync()
+    {
+        LearningPathDetailDto? latest = null;
+        if (!_formLocked && _draft.Form != _loadedForm)
+            latest = await LearningPaths.ChangeFormAsync(_owner!.Value, _pathId!.Value, BuildForm(), CancellationToken.None);
+
+        if (!_formLocked && (_draft.Discipline != _loadedDiscipline || _draft.SecondDiscipline != _loadedSecondDiscipline))
+            latest = await LearningPaths.SetDisciplinesAsync(_owner!.Value, _pathId!.Value, _draft.Discipline, _draft.SecondDiscipline, CancellationToken.None);
+
+        if (latest is not null)
+            ApplySheet(latest);
     }
 
     private IReadOnlyList<PickerOption<string>> _disciplineOptions = [];
@@ -318,6 +385,23 @@
     // Board LearningPlanNew: the discipline comes from the owner's own list — a teacher's «Що викладаю», else the whole taxonomy — and the student of a personal plan from the owner's people.
     private async Task LoadCreateOptionsAsync()
     {
+        await LoadDisciplineOptionsAsync();
+
+        var query = new PeopleQuery(PeopleRelationFilter.Students, PeopleStateFilter.All, 0, 200);
+        var page = OwnerKind == PlanOwnerKind.Studio
+            ? await People.GetSpacePeopleAsync(new TenantId(_owner!.Value.Id), query, CancellationToken.None)
+            : await People.GetTeacherPeopleAsync(new PlatformActorId(_owner!.Value.Id), query, CancellationToken.None);
+        _studentOptions = [.. page.Rows
+            .Where(r => r.ClientId is not null || !r.IsUnlinked)
+            .Select(r => new PickerOption<Guid?>(OwnerKind == PlanOwnerKind.Studio ? r.ClientId : r.ActorId.Value, r.DisplayName))];
+    }
+
+    // A plan keeps the discipline it was given even when the teacher no longer lists it under «Що викладаю» — it stays on the list so the sheet can name it.
+    private bool IsStored(string name)
+        => string.Equals(name, _loadedDiscipline, StringComparison.OrdinalIgnoreCase) || string.Equals(name, _loadedSecondDiscipline, StringComparison.OrdinalIgnoreCase);
+
+    private async Task LoadDisciplineOptionsAsync()
+    {
         var taxonomy = DisciplineTaxonomy.GetAll();
         var own = new List<string>();
         if (OwnerKind == PlanOwnerKind.Practitioner && _owner!.Value.Id is var actor)
@@ -327,16 +411,8 @@
         }
 
         _planDisciplineOptions = [.. taxonomy
-            .Where(d => own.Count == 0 || own.Contains(d.Name, StringComparer.OrdinalIgnoreCase))
+            .Where(d => own.Count == 0 || own.Contains(d.Name, StringComparer.OrdinalIgnoreCase) || IsStored(d.Name))
             .Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d)))];
-
-        var query = new PeopleQuery(PeopleRelationFilter.Students, PeopleStateFilter.All, 0, 200);
-        var page = OwnerKind == PlanOwnerKind.Studio
-            ? await People.GetSpacePeopleAsync(new TenantId(_owner!.Value.Id), query, CancellationToken.None)
-            : await People.GetTeacherPeopleAsync(new PlatformActorId(_owner!.Value.Id), query, CancellationToken.None);
-        _studentOptions = [.. page.Rows
-            .Where(r => r.ClientId is not null || !r.IsUnlinked)
-            .Select(r => new PickerOption<Guid?>(OwnerKind == PlanOwnerKind.Studio ? r.ClientId : r.ActorId.Value, r.DisplayName))];
     }
 
     private PathFormSpec BuildForm() => _draft.Form switch
@@ -455,12 +531,9 @@
                     ? (OwnerKind == PlanOwnerKind.Studio ? EnrollmentSubject.OfClient(_draft.StudentId!.Value) : EnrollmentSubject.OfActor(new PlatformActorId(_draft.StudentId!.Value)))
                     : (EnrollmentSubject?)null;
                 var created = await LearningPaths.CreateAsync(
-                    _owner!.Value, _model.Slug!, _model.Title!, BuildForm(), audience, CancellationToken.None);
+                    _owner!.Value, _model.Slug!, _model.Title!, BuildForm(), audience, _draft.Discipline, _draft.SecondDiscipline, CancellationToken.None);
                 _pathId = created.Id;
                 _serverSteps = created.Steps;
-
-                if (_draft.Discipline is not null || _draft.SecondDiscipline is not null)
-                    await LearningPaths.SetDisciplinesAsync(_owner.Value, created.Id, _draft.Discipline, _draft.SecondDiscipline, CancellationToken.None);
 
                 // D52-C8 (#8849, boards LearningPlansCreated / DeskLearningPlansCreated): the person returns to the
                 // «Плани навчання» category they began in, with the new plan named for the highlight and the toast.
@@ -468,6 +541,7 @@
                 return;
             }
 
+            await ReconcileSheetAsync();
             await ReconcileStepsAsync();
             _isSuccess = true;
             _message = Localizer["LearningPathEditor.Saved"];
@@ -547,6 +621,7 @@
 
         try
         {
+            await ReconcileSheetAsync();
             await ReconcileStepsAsync();
             var updated = await LearningPaths.PublishAsync(_owner!.Value, _pathId.Value, CancellationToken.None);
             ApplyDetail(updated);

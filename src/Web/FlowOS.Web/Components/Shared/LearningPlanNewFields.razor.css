@@ -6,3 +6,15 @@
     line-height: 1.4;
     color: var(--sumi-2);
 }
+.lpn-fact-label {
+    display: block;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.lpn-fact {
+    margin: 4px 0 0;
+    font-size: 16px;
+    color: var(--sumi);
+}
