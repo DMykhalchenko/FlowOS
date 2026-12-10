@@ -46,7 +46,10 @@
 @inject ShellDockState Dock
 @implements IDisposable
 
-<PageTitle>@PanelTitle — FlowOS</PageTitle>
+@if (!Embedded)
+{
+    <PageTitle>@PanelTitle — FlowOS</PageTitle>
+}
 
 <FlowCreatePanel Title="@PanelTitle"
                  ParentLabel="@Localizer["LearningPathEditor.ParentLabel"]"
@@ -202,6 +205,15 @@
 
 @code {
     [Parameter] public Guid? Id { get; set; }
+
+    // Board DeskLearningPlanDetail / DeskLearningPlanNew (D52-D1, #12528): from 1024 px the sheet is the page's right-hand panel beside the list, not a page of its own — so it answers its host instead of navigating.
+    [Parameter] public bool Embedded { get; set; }
+
+    /// <summary>Embedded only: the panel is finished — «Назад», or a new plan was made (its id).</summary>
+    [Parameter] public EventCallback<Guid?> OnClosed { get; set; }
+
+    /// <summary>Embedded only: a save, publish, withdrawal or archive went through, so the list beside the panel can read again.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
 
     // Which of the two owners this route authors for. Never an owner id — that comes from the claims.
     [Parameter, EditorRequired] public PlanOwnerKind OwnerKind { get; set; }
@@ -475,7 +487,14 @@
 
     private string CatalogueId => OwnerKind == PlanOwnerKind.Studio ? SettingsTree.SpaceLearningPaths : "learning-paths";
 
-    private void GoBack() => Navigation.NavigateTo($"/settings?active={CatalogueId}");
+    private Task GoBack()
+    {
+        if (Embedded)
+            return OnClosed.InvokeAsync(null);
+
+        Navigation.NavigateTo($"/settings?active={CatalogueId}");
+        return Task.CompletedTask;
+    }
 
     // #6198 — Слаг has no field of its own; it is derived from Назва on every keystroke, create mode
     // only (edit mode's Title is Disabled, so this never fires there). Uniqueness is still the
@@ -537,6 +556,12 @@
 
                 // D52-C8 (#8849, boards LearningPlansCreated / DeskLearningPlansCreated): the person returns to the
                 // «Плани навчання» category they began in, with the new plan named for the highlight and the toast.
+                if (Embedded)
+                {
+                    await OnClosed.InvokeAsync(created.Id);
+                    return;
+                }
+
                 Navigation.NavigateTo(CreatedItem.WithCreated($"/settings?active={CatalogueId}", created.Id));
                 return;
             }
@@ -545,6 +570,7 @@
             await ReconcileStepsAsync();
             _isSuccess = true;
             _message = Localizer["LearningPathEditor.Saved"];
+            await OnChanged.InvokeAsync();
         }
         catch (InvalidOperationException ex)
         {
@@ -627,6 +653,7 @@
             ApplyDetail(updated);
             _isSuccess = true;
             _message = Localizer["LearningPathEditor.PublishedMsg"];
+            await OnChanged.InvokeAsync();
         }
         catch (InvalidOperationException ex)
         {
@@ -661,6 +688,7 @@
             ApplyDetail(updated);
             _isSuccess = true;
             _message = Localizer["LearningPathEditor.UnpublishedMsg"];
+            await OnChanged.InvokeAsync();
         }
         catch (InvalidOperationException ex)
         {
@@ -695,6 +723,7 @@
             ApplyDetail(updated);
             _isSuccess = true;
             _message = Localizer["LearningPathEditor.ArchivedMsg"];
+            await OnChanged.InvokeAsync();
         }
         catch (InvalidOperationException ex)
         {

@@ -151,3 +151,21 @@
     text-transform: uppercase;
     color: var(--sumi-2);
 }
+
+/* D52-D1, boards DeskLearningPlanDetail / DeskLearningPlanNew (#12528): from 1024 px the list and the open plan stand side by side; the panel is the plan's own sheet, never a window over the list. */
+.lps-frame {
+    display: grid;
+    grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+}
+
+.lps-panel {
+    min-width: 0;
+    border-left: 1px solid var(--line);
+    padding-left: 32px;
+}
+
+.lps-panel:empty {
+    border-left-color: transparent;
+}
