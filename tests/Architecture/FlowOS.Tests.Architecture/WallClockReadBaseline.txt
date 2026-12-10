@@ -300,7 +300,7 @@ tests/Component/FlowOS.Tests.Component/ConversionLeadNotificationHandlerTests.cs
 tests/Component/FlowOS.Tests.Component/ConversionLeadsPageTests.cs	1
 tests/Component/FlowOS.Tests.Component/CreateBookingPageTests.cs	4
 tests/Component/FlowOS.Tests.Component/CreateContentPageTests.cs	4
-tests/Component/FlowOS.Tests.Component/CreateLearningPathPageTests.cs	10
+tests/Component/FlowOS.Tests.Component/CreateLearningPathPageTests.cs	8
 tests/Component/FlowOS.Tests.Component/CreatePlatformContentPageTests.cs	4
 tests/Component/FlowOS.Tests.Component/CreateSlotPageTests.cs	36
 tests/Component/FlowOS.Tests.Component/CreateVenuelessEventPageTests.cs	9

@@ -16,7 +16,7 @@
     align-items: center;
     gap: 12px;
     min-height: 48px;
-    border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.12));
+    border-bottom: 1px solid var(--line);
 }
 
 .lpst-avatar {
@@ -60,7 +60,7 @@
 }
 
 .lpst-more:focus-visible {
-    outline: 2px solid var(--take);
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
