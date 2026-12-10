@@ -37,7 +37,7 @@ The values live in one file: [`config/trust/weights.neutral-v1.json`](../../conf
 | `SpaceStrengthened` | +1 | After a class, a student says the space strengthened their trust. | Yes |
 | `SpaceWeakened` | −1 | After a class, a student says it weakened that trust. | Yes |
 | `BookingMadeOnTime` | +1 | Planned: a student books and keeps the booking on time; credits the student. | No — priced, not emitted |
-| `SessionCompleted` | +1 | Planned: a teacher delivers the session; credits the teacher. | No — priced, not emitted |
+| `SessionCompleted` | +1 | Planned: a teacher delivers the session; credits the teacher. | No — priced, not emitted; only the demo seed writes it, and seeding is off in production |
 | `ReviewLeftForSession` | +1 | Planned: a student leaves a review of a session. | No — priced, not emitted |
 | `CancellationWithSufficientNotice` | +1 | Planned: a cancellation made with the notice the class asks for. | No — priced, not emitted |
 | `SubstitutionHandledWithNotice` | +1 | Planned: a studio arranges a replacement teacher with notice. | No — priced, not emitted |
