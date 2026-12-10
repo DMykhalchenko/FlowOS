@@ -20,6 +20,11 @@ concurrency:
   group: dco-${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+# FlowOS#12542 item 8(d) — the check only reads the PR's commits, so its token reads and nothing more. Without this block
+# the job got the repository's default token permissions, which a public repository's fork PRs must not depend on.
+permissions:
+  contents: read
+
 jobs:
   check-signoff:
     runs-on: ubicloud-standard-2-ubuntu-2404
