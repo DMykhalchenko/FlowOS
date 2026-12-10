@@ -16,8 +16,7 @@
 @if (_ownPage)
 {
     <PageTitle>@Localizer["Settings.Section.SpaceLearningPaths"] — FlowOS</PageTitle>
-    <SettingsBackLink Place="SettingsPlace.Space" />
-    <LearningPathsSettingsBody Studio="true" Tenant="_tenantId" />
+    <LearningPathsSettingsBody Studio="true" Tenant="_tenantId" OwnPage="true" />
 }
 
 @code {

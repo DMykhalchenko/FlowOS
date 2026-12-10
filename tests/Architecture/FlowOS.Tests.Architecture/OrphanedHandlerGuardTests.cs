@@ -95,7 +95,6 @@ public sealed class OrphanedHandlerGuardTests
         // #7585 (DEC-321): the platform flag «verified» of a sign-in provider, layer 1 of the stack. Its caller is the «Позначити перевіреним» of /platform/integrations, layer 4 of the same issue — it leaves this list when wired.
         ["SignInProviderVerificationHandler"] = "#7585 — the «Позначити перевіреним» of /platform/integrations calls it (layer 4 of the same stack)",
         // #12528 (D52-J1): learning plans, layer 2 of the stack. Its caller is the new-plan form and the plan sheet, layer 3 of the same issue — it leaves this list when wired.
-        ["SetPlanDisciplinesHandler"] = "#12528 — the new-plan form and the plan sheet call it (layer 3 of the same stack)",
         ["MergeClientsHandler"] = "#7486 — the host's «Обʼєднати» (UI layer of the same stack) calls it",
         ["CreateTeacherMembershipPlanHandler"] = "#9266 — the teacher's package form calls it (later layer of the same stack)",
         ["SellTeacherMembershipHandler"] = "#9266 — the sale step and the payment to the teacher's payee call it (later layer of the same stack)",
@@ -194,7 +193,6 @@ public sealed class OrphanedHandlerGuardTests
         ["ActivateTenantCalendarSyncHandler"] = "#7978 — Settings UI calendar sync toggle, not yet built (the command layer is #4397, closed)",
         ["DeactivateTenantCalendarSyncHandler"] = "#7978 — Settings UI calendar sync toggle, not yet built (the command layer is #4397, closed)",
         // #7395 (DEC-246): the plan form and the level of an enrolment are built; the surfaces that call them are #10459 (the plan editor, the teacher's «raise level»).
-        ["ChangeLearningPathFormHandler"] = "#10459 — the plan editor's form picker, not yet built",
         ["RaiseEnrollmentLevelHandler"] = "#10459 — the teacher's «raise level» on an enrolment, not yet built",
 
         // TRC-INTEREST-001 (#6232) — the session-interest command layer, landed ahead of the surfaces that call

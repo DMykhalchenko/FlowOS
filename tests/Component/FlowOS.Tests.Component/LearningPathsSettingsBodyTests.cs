@@ -8,6 +8,8 @@ using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.LearningPaths;
+using FlowOS.Web.Practitioner;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,9 +25,17 @@ public sealed class LearningPathsSettingsBodyTests : FlowOSTestContext
 {
     private readonly ILearningPathClient _client = Substitute.For<ILearningPathClient>();
 
+    private readonly IPractitionerClient _practitioners = Substitute.For<IPractitionerClient>();
+
     public LearningPathsSettingsBodyTests()
     {
+        _practitioners.GetDisciplineTaxonomy().Returns([new DisciplineTaxonomyEntry("Vinyasa", "Fire")]);
+        _client.GetStudentCountsAsync(Arg.Any<PlanOwner>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, int>());
+        _client.GetAudienceNamesAsync(Arg.Any<PlanOwner>(), Arg.Any<IReadOnlyCollection<EnrollmentSubject>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, string>());
         Services.AddSingleton(_client);
+        Services.AddSingleton(_practitioners);
     }
 
     private static LearningPathListItemDto Plan(Guid id, string title, string status, int steps) =>
@@ -46,7 +56,7 @@ public sealed class LearningPathsSettingsBodyTests : FlowOSTestContext
             // The add-row is a link straight to the create route.
             Assert.Contains("/practitioner/learning-paths/new", cut.FindAll("a.asr").Select(a => a.GetAttribute("href")));
             // A plan row opens the detail sheet — a button (OnClick), not a navigating anchor.
-            Assert.NotEmpty(cut.FindAll("button.asr"));
+            Assert.NotEmpty(cut.FindAll("button.lpl-row"));
         });
     }
 
@@ -81,7 +91,7 @@ public sealed class LearningPathsSettingsBodyTests : FlowOSTestContext
 
         var cut = RenderBody();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.asr")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.lpl-row")));
         Assert.Empty(cut.FindAll(".lps-row--created"));
         Assert.Null(Services.GetRequiredService<ShellNotices>().Toast);
     }
@@ -143,7 +153,61 @@ public sealed class LearningPathsSettingsBodyTests : FlowOSTestContext
         _client.DidNotReceiveWithAnyArgs().GetOwnedPathsAsync(default!, default, default!, default);
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody(TenantId? studioTenant = null, bool studio = false)
+    // D52-J, board LearningPlans: the page of its own draws the head (the place, the h1, «Новий план» as a key), a row is the discipline's element dot over «form · students», and a
+    // plan made for one student stands apart under «Особисті» as «для <name> · form».
+    [Fact]
+    public void OwnPage_DrawsTheHead_TheElementDot_TheStudentCount_AndThePersonalSection()
+    {
+        var open = Guid.NewGuid();
+        var personal = Guid.NewGuid();
+        var student = Guid.NewGuid();
+        var plans = new[]
+        {
+            Plan(open, "Основи віньяси", "Published", 8) with { DisciplineKey = "Vinyasa" },
+            Plan(Guid.NewGuid(), "Медитація: 40 годин", "Draft", 0) with { Form = "Hours" },
+            Plan(personal, "Англійська B1", "Draft", 12) with { Audience = EnrollmentSubject.OfActor(new PlatformActorId(student)) },
+        };
+        _client.GetOwnedPathsAsync(Arg.Any<PlanOwner>(), Arg.Any<LearningPathStatus?>(), Arg.Any<PageRequest>(), Arg.Any<CancellationToken>())
+            .Returns(PagedResult<LearningPathListItemDto>.From(plans, 3, PageRequest.Of(1, 500)));
+        _client.GetStudentCountsAsync(Arg.Any<PlanOwner>(), Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, int> { [open] = 8 });
+        _client.GetAudienceNamesAsync(Arg.Any<PlanOwner>(), Arg.Any<IReadOnlyCollection<EnrollmentSubject>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, string> { [student] = "Ольга К." });
+
+        var cut = RenderBody(ownPage: true);
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("button.lpl-row").Count));
+        Assert.Single(cut.FindAll("h1.lpl-title"));
+        Assert.Equal("/practitioner/learning-paths/new", Assert.Single(cut.FindAll("a.lpl-new")).GetAttribute("href"));
+        Assert.Empty(cut.FindAll("a.asr"));
+
+        var rows = cut.FindAll("button.lpl-row");
+        Assert.Contains("flow-el-fire", rows[0].QuerySelector(".lpl-dot")!.ClassName);
+        Assert.Contains("8", rows[0].QuerySelector(".lpl-sub")!.TextContent);
+        Assert.Contains("lpl-dot--none", rows[1].QuerySelector(".lpl-dot")!.ClassName);
+        Assert.Contains("no students yet", rows[1].QuerySelector(".lpl-sub")!.TextContent);
+
+        // The personal plan is under its own heading, not among the plans anyone can start.
+        var section = cut.Find("h2.lpl-section");
+        Assert.Contains("Personal", section.TextContent);
+        Assert.Contains("for Ольга К.", rows[2].QuerySelector(".lpl-sub")!.TextContent);
+        Assert.Equal(2, cut.FindAll(".lps-list").Count);
+        Assert.Single(cut.FindAll(".lps-list")[1].QuerySelectorAll("button.lpl-row"));
+    }
+
+    [Fact]
+    public void NotAnOwnPage_KeepsTheCreateRow_AndDrawsNoHead()
+    {
+        _client.GetOwnedPathsAsync(Arg.Any<PlanOwner>(), Arg.Any<LearningPathStatus?>(), Arg.Any<PageRequest>(), Arg.Any<CancellationToken>())
+            .Returns(PagedResult<LearningPathListItemDto>.From([Plan(Guid.NewGuid(), "Рання практика", "Published", 5)], 1, PageRequest.Of(1, 500)));
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.lpl-row")));
+        Assert.Empty(cut.FindAll("h1.lpl-title"));
+        Assert.Contains("/practitioner/learning-paths/new", cut.FindAll("a.asr").Select(a => a.GetAttribute("href")));
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody(TenantId? studioTenant = null, bool studio = false, bool ownPage = false)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -156,6 +220,7 @@ public sealed class LearningPathsSettingsBodyTests : FlowOSTestContext
             .Add(p => p.Value, authState)
             .AddChildContent<LearningPathsSettingsBody>(c => c
                 .Add(b => b.Studio, studio || studioTenant is not null)
-                .Add(b => b.Tenant, studioTenant)));
+                .Add(b => b.Tenant, studioTenant)
+                .Add(b => b.OwnPage, ownPage)));
     }
 }

@@ -486,6 +486,12 @@ internal sealed class FakeEnrollmentRepository : IEnrollmentRepository
     public async Task<IReadOnlyList<Enrollment>> GetForSubjectsAsync(IReadOnlyCollection<EnrollmentSubject> subjects, CancellationToken cancellationToken)
         => await Task.FromResult(_store.Where(e => subjects.Contains(e.Subject)).ToList());
 
+    public Task<IReadOnlyDictionary<LearningPathId, int>> CountStudentsByPlanAsync(PlanOwner owner, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyDictionary<LearningPathId, int>>(_store
+            .Where(e => e.PlanOwner == owner && e.Status != EnrollmentStatus.Withdrawn)
+            .GroupBy(e => e.LearningPathId)
+            .ToDictionary(g => g.Key, g => g.Count()));
+
     public Task<IReadOnlyList<Enrollment>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<Enrollment>>(_store.Where(e =>
             (e.PlanOwnerKind == PlanOwnerKind.Practitioner && e.PlanOwnerId == actorId.Value)

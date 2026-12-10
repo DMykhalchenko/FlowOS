@@ -81,15 +81,16 @@ public sealed class MenuOwnPagesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void FlagOn_TheTeachersLearningPaths_IsAPageWithTheBodyAndTheBackLinkOfItsPlace()
+    public void FlagOn_TheTeachersLearningPaths_IsAPageWithTheBody_AndNoSettingsBackLink()
     {
         FlagOn();
         ComponentFactories.AddStub<LearningPathsSettingsBody>();
 
         var cut = Render<TeacherLearningPathsPage>();
 
+        // Board LearningPlans has no «‹ Налаштування» head: the body draws its own (D52-J).
         Assert.NotNull(cut.FindComponent<Stub<LearningPathsSettingsBody>>());
-        Assert.Single(cut.FindAll("[data-testid=settings-back]"));
+        Assert.Empty(cut.FindAll("[data-testid=settings-back]"));
         Assert.DoesNotContain("/settings", PathAndQuery);
     }
 

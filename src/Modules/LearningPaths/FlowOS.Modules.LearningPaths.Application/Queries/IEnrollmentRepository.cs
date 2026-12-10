@@ -26,6 +26,10 @@ public interface IEnrollmentRepository
     // section (component-canon §6b's read-only region). Distinct from GetBySubjectAsync, which is the
     // opposite axis (one client, every path they hold).
     Task<IReadOnlyList<Enrollment>> GetByLearningPathAsync(PlanOwner owner, LearningPathId learningPathId, CancellationToken cancellationToken);
+    // D52-J: the list of an owner's plans says «8 учнів» per plan — one grouped read instead of one per plan. A plan nobody is enrolled in has no entry; a withdrawn
+    // student is not counted (a completed one is: they did the plan).
+    Task<IReadOnlyDictionary<LearningPathId, int>> CountStudentsByPlanAsync(PlanOwner owner, CancellationToken cancellationToken);
+
     // The account-merge step (#6305): every enrolment naming this actor as the teacher-plan owner OR as the
     // subject. Kind-qualified on both sides — a client whose id equals the actor's is not matched.
     Task<IReadOnlyList<Enrollment>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);

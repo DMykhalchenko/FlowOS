@@ -23,11 +23,16 @@ public sealed record LearningPathDetailDto(
     string Form = nameof(PathForm.Steps),
     IReadOnlyList<string>? Levels = null,
     int? HoursGoalMinutes = null,
-    bool IsFormLocked = false)
+    bool IsFormLocked = false,
+    string? DisciplineKey = null,
+    string? SecondDisciplineKey = null,
+    EnrollmentSubject? Audience = null)
 {
+    public bool IsPersonal => Audience is not null;
+
     public static LearningPathDetailDto From(LearningPath p) => new(
         p.Id.Value, p.Slug, p.Title, p.Status.ToString(),
         p.CreatedAt, p.UpdatedAt, p.PublishedAt,
         [.. p.Steps.OrderBy(s => s.Order).Select(PathStepDto.From)],
-        p.Form.ToString(), p.Levels, p.HoursGoalMinutes, p.IsFormLocked);
+        p.Form.ToString(), p.Levels, p.HoursGoalMinutes, p.IsFormLocked, p.DisciplineKey, p.SecondDisciplineKey, p.Audience);
 }
