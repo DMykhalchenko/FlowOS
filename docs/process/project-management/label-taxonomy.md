@@ -61,11 +61,17 @@ Policy*). Count blocked issues by this label on GitHub, not by `project-health`,
 why the parallel `area:*` family was retired in #2313: it said the same thing and nothing listened.
 
 `domain:analytics` · `domain:architecture` · `domain:attendance` · `domain:auth` · `domain:booking` ·
-`domain:crm` · `domain:documentation` · `domain:gamification` · `domain:infra` · `domain:integrations` ·
-`domain:memberships` · `domain:notifications` · `domain:ops` · `domain:payments` · `domain:platform` ·
-`domain:practitioner` · `domain:process` · `domain:project-management` · `domain:quality` ·
-`domain:scheduling` · `domain:security` · `domain:shop` · `domain:telegram` · `domain:telegram-bot` ·
-`domain:telegram-miniapp` · `domain:trust` · `domain:ui`
+`domain:ci` · `domain:content` · `domain:content-hub` · `domain:conversations` · `domain:crm` ·
+`domain:developer-platform` · `domain:documentation` · `domain:gamification` · `domain:infra` ·
+`domain:integrations` · `domain:leasing` · `domain:memberships` · `domain:notifications` · `domain:ops` ·
+`domain:payments` · `domain:platform` · `domain:practitioner` · `domain:process` ·
+`domain:project-management` · `domain:quality` · `domain:relationships` · `domain:scheduling` ·
+`domain:security` · `domain:shop` · `domain:telegram` · `domain:telegram-bot` ·
+`domain:telegram-miniapp` · `domain:testing` · `domain:tooling` · `domain:trust` · `domain:ui`
+
+The nine labels #12546 declared here had grown in the GitHub UI; each is one `IssueFieldValueInferrer`
+(flowos-ops) already maps to an Owner Role. Those it does not map routed nowhere and were retired onto the
+label they duplicate.
 
 ## Risk
 
@@ -90,6 +96,9 @@ Orthogonal to domain — an issue may carry these alongside any other family.
   says, so that material cannot be made or published. Set on a `type:bug` together with `priority:P1`; a closed
   issue keeps it as the record ([release-windows.md](release-windows.md) → *After a promotion*).
 - `tech-debt` — deliberate debt being repaid.
+- `dependencies` — a dependency update; `.github/dependabot.yml` sets it on every Dependabot PR.
+- `good first issue` — needs no internal context: an outside contributor can start from the issue body alone
+  (#12542 item 5). The spaced name is the one GitHub's contributor pages look for.
 
 ## See also
 

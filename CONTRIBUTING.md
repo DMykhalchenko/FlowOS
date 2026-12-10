@@ -1,5 +1,7 @@
 # Contributing to FlowOS
 
+**English** · [Українська](CONTRIBUTING.uk.md) — the English text governs; the Ukrainian one is a translation.
+
 Thanks for your interest in FlowOS. This document covers the mechanics of getting a
 change built, tested, and reviewed — for the rules governing the code itself
 (architecture, domain modeling, testing, code style), see [`AGENTS.md`](AGENTS.md),
@@ -14,21 +16,21 @@ the canonical rule source for every contributor, human or AI.
 ## Build and test
 
 ```powershell
-./dev.ps1 fast   # build + unit tests — run before every commit
-./dev.ps1 ci      # full CI: build + all tests + coverage + format check
+./dev.ps1 fast   # restore + build, no tests
+./dev.ps1 test   # build + the test suites
+./dev.ps1 ci     # the local mirror of the `ci` check: lint, audit, strict build, tests, format, secret scan
 ```
 
-`./dev.ps1 fast` is diff-routed and can skip whole test projects unrelated to your
-change — before opening a PR, also run the full filtered sweep if you touched test
-code or shared infrastructure:
+Before opening a PR, run the tests — `./dev.ps1 test`, or directly, without the container-backed suites:
 
 ```powershell
 dotnet test FlowOS.sln --filter "Category!=RequiresContainer&Category!=RequiresE2E&Category!=RequiresDocker"
 ```
 
 Tests requiring a running container (`Category=RequiresContainer`) run via
-`./dev.ps1 integration`; tests requiring a live browser (`Category=RequiresE2E`) run
-via `dotnet test --filter "Category=RequiresE2E"`. Neither runs in `fast`/`ci`.
+`./dev.ps1 integration`; `./dev.ps1 ci` includes them only when it finds a container runtime, and
+prints which case it took. Tests requiring a live browser (`Category=RequiresE2E`) run via
+`dotnet test --filter "Category=RequiresE2E"` and are in no gate.
 
 Formatting is enforced by `.editorconfig` via `dotnet format` — the CI `format`
 step blocks the build if violated. Run `dotnet format` locally before committing if

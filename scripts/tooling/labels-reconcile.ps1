@@ -94,10 +94,11 @@ foreach ($label in $manifest.retired) {
     if (-not $liveByName.ContainsKey($label.name)) { continue }
 
     if ($label.replaceWith) {
-        $carriers = gh issue list --repo $Repo --label $label.name --state open --limit 300 --json number,labels |
-            ConvertFrom-Json
-        $carriers += gh pr list --repo $Repo --label $label.name --state open --limit 300 --json number,labels |
-            ConvertFrom-Json
+        # @() — one carrier converts to a single object, which has no `+` (#12546: area:redesign, one open item).
+        $carriers = @(gh issue list --repo $Repo --label $label.name --state open --limit 300 --json number,labels |
+                ConvertFrom-Json)
+        $carriers += @(gh pr list --repo $Repo --label $label.name --state open --limit 300 --json number,labels |
+                ConvertFrom-Json)
 
         foreach ($item in $carriers) {
             if ($item.labels.name -contains $label.replaceWith) { continue }
