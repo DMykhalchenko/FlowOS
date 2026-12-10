@@ -12,7 +12,7 @@
 
 @* D52-X63l (#12147, boards ActualSeekRequest → FeedInterestSheet) — the sheet a «… · запит» row of «Потребує дії» opens: the teacher's own SessionInterestDetail over the page. The row holds
    only the request's id, so the sheet reads the open inbox for it. Opening it marks its notification read, so the one e-mail after 48 hours is not sent for a request already looked at. *@
-<FlowSheet Label="@AdminLocalizer["SessionInterest.SheetLabel"].Value" OnClose="OnClose">
+<FlowSheet Label="@AdminLocalizer["SessionInterest.SheetLabel"].Value" OnClose="CloseAsync">
     @if (_loading)
     {
         <p role="status">@Shared["Common.Loading"]</p>
@@ -23,7 +23,7 @@
     }
     else
     {
-        <SessionInterestDetail Request="_request" ActorId="Actor" OverPage="true" OnResolved="@(_ => OnAnswered.InvokeAsync())" OnClose="OnClose" />
+        <SessionInterestDetail Request="_request" ActorId="Actor" OverPage="true" OnResolved="@(_ => OnAnswered.InvokeAsync())" OnAcknowledged="@(() => _answered = true)" OnClose="CloseAsync" />
     }
 </FlowSheet>
 
@@ -39,6 +39,9 @@
     private SessionInterestFeedItem? _request;
     private bool _loading = true;
     private Guid _loadedId;
+    // #12537 — the request was confirmed here, or the open inbox no longer holds it: either way the row is answered, and closing the sheet drops it.
+    // A FAILED read is not «gone»: that row stays, so a passing outage cannot clear a teacher's open request from the list.
+    private bool _answered;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -47,10 +50,12 @@
 
         _loadedId = RequestId;
         _loading = true;
+        _answered = false;
         try
         {
             var row = (await Interest.GetInboxAsync(Actor, CancellationToken.None)).FirstOrDefault(r => r.Request.Id == RequestId);
             _request = row is null ? null : new SessionInterestFeedItem(row, StudioTime);
+            _answered = row is null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -68,4 +73,6 @@
             Logger.LogWarning(ex, "Marking the notifications of request {Request} read failed", RequestId);
         }
     }
+
+    private Task CloseAsync() => _answered ? OnAnswered.InvokeAsync() : OnClose.InvokeAsync();
 }
