@@ -42,4 +42,11 @@ jobs:
         shell: pwsh
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
-        run: ./scripts/tooling/pr-body-check.ps1
+        # Until the checker is on the base branch (the PR that adds it, #12542) there is nothing to judge
+        # with; a notice, not a red, so that PR is not blocked by its own first run.
+        run: |
+          if (-not (Test-Path ./scripts/tooling/pr-body-check.ps1)) {
+            Write-Output "::notice::scripts/tooling/pr-body-check.ps1 is not on the base commit yet; nothing to check."
+            exit 0
+          }
+          ./scripts/tooling/pr-body-check.ps1
