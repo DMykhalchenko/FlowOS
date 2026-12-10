@@ -19,8 +19,7 @@ namespace FlowOS.Tests.Component;
 
 // #6954 — «Плани навчання» catalogue body, the plan index moved out of the «Шляхи» feed cell into the
 // settings tree (Викладач → Плани навчання). Reads the actor's OWN plans (PlanOwner.Practitioner). A plan
-// row opens the LearningPathDetail sheet (a button, not a link) — the editor is one «Редагувати» away
-// inside it; the add-row navigates straight to the create route.
+// row (a button) opens the plan's own sheet (#12528); the add-row navigates straight to the create route.
 public sealed class LearningPathsSettingsBodyTests : FlowOSTestContext
 {
     private readonly ILearningPathClient _client = Substitute.For<ILearningPathClient>();
@@ -60,40 +59,25 @@ public sealed class LearningPathsSettingsBodyTests : FlowOSTestContext
         });
     }
 
-    // #8849 / D52-C8 (boards LearningPlansCreated, DeskLearningPlansCreated) — the plan form returns here naming the plan it made: that row is drawn highlighted and one toast offers it («Відкрити» opens its sheet).
+    // #12528 (board LearningPlanDetail; LearningPlansCreated and the old read-only sheet are gone): on the phone a row opens the plan's own sheet at its route,
+    // and an address that still names a created plan draws neither a highlight nor a toast.
     [Fact]
-    public void APlanJustCreated_IsHighlighted_AndOfferedByOneToastThatOpensItsSheet()
+    public void ARow_OpensThePlansOwnSheet_AndACreatedAddressDrawsNoToast()
     {
-        var made = Guid.NewGuid();
+        var plan = Guid.NewGuid();
         _client.GetOwnedPathsAsync(Arg.Any<PlanOwner>(), Arg.Any<LearningPathStatus?>(), Arg.Any<PageRequest>(), Arg.Any<CancellationToken>())
-            .Returns(PagedResult<LearningPathListItemDto>.From([Plan(Guid.NewGuid(), "Рання практика", "Published", 5), Plan(made, "Основи дихання", "Draft", 3)], 2, PageRequest.Of(1, 500)));
+            .Returns(PagedResult<LearningPathListItemDto>.From([Plan(plan, "Основи дихання", "Draft", 3)], 1, PageRequest.Of(1, 500)));
         var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo(nav.GetUriWithQueryParameter("created", made));
+        nav.NavigateTo(nav.GetUriWithQueryParameter("created", plan));
 
         var cut = RenderBody();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".lps-row--created")));
-        Assert.Contains("Основи дихання", cut.Find(".lps-row--created").TextContent);
-        var notices = Services.GetRequiredService<ShellNotices>();
-        Assert.NotNull(notices.Toast);
-        Assert.NotNull(notices.Toast!.ActionLabel);
-
-        cut.InvokeAsync(() => notices.Toast!.Undo!());
-
-        cut.WaitForAssertion(() => Assert.Contains("Основи дихання", string.Concat(cut.FindAll(".lpd-hero, .lpd-title, h1, h2").Select(n => n.TextContent))));
-    }
-
-    [Fact]
-    public void NoCreatedPlan_MeansNoHighlight_AndNoToast()
-    {
-        _client.GetOwnedPathsAsync(Arg.Any<PlanOwner>(), Arg.Any<LearningPathStatus?>(), Arg.Any<PageRequest>(), Arg.Any<CancellationToken>())
-            .Returns(PagedResult<LearningPathListItemDto>.From([Plan(Guid.NewGuid(), "Рання практика", "Published", 5)], 1, PageRequest.Of(1, 500)));
-
-        var cut = RenderBody();
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.lpl-row")));
-        Assert.Empty(cut.FindAll(".lps-row--created"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.lpl-row")));
         Assert.Null(Services.GetRequiredService<ShellNotices>().Toast);
+
+        cut.Find("button.lpl-row").Click();
+
+        Assert.EndsWith($"/practitioner/learning-paths/{plan}", nav.Uri);
     }
 
     [Fact]

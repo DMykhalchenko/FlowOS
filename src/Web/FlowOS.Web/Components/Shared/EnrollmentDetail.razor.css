@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Mirrors LearningPathDetail.razor.css's .lpd-shell/.lpd-hero rhythm under this component's own prefix
+/* The detail-sheet shell/hero rhythm (once shared with the removed LearningPathDetail, #12528) under this component's own prefix
    (component-canon §6b — each family member declares its own scoped shell; a Blazor stylesheet applies
    only to the component that owns it, so a borrowed class name inherits the name and none of the rules). */
 .end-shell {

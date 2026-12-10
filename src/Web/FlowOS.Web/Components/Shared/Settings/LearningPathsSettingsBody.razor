@@ -3,11 +3,9 @@
    teacher's own learning-path catalogue, moved out of the «Шляхи» feed cell (#5243/#6270) into settings per the
    epic principle: a catalogue of what a role offers lives in settings.
 
-   Unlike the page catalogues, a learning-path row opens the LearningPathDetail SHEET rather than navigating
-   straight to the editor (settings spec rows L2/L3, me/feed spec §322): a curriculum carries something worth
-   reviewing before you edit it — who is enrolled and how far they have gotten. The EDITOR is one «Редагувати»
-   dock key away inside that sheet (/practitioner/learning-paths/{id}); the create trigger goes straight to
-   /practitioner/learning-paths/new (there is nothing to review before a plan exists).
+   A row opens the plan's own sheet (board LearningPlanDetail, #12528): beside the list from 1024 px on the own page, else its route
+   (/practitioner/learning-paths/{id}, /admin/learning-paths/{id}). The old read-only LearningPathDetail sheet and the «Створено» toast are gone
+   with the boards that replaced them (LearningPlanNew, LearningPlanDetail; D52-J).
 
    Teacher facet only (the tree places «Плани навчання» under Викладач): reads the actor's OWN plans via
    ILearningPathClient.GetOwnedPathsAsync(PlanOwner.Practitioner) — the same source PlatformLearningPathsFeedSource
@@ -28,7 +26,6 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject NavigationManager Navigation
-@inject ShellNotices Notices
 @inject IJSRuntime JS
 @inject ILogger<LearningPathsSettingsBody> Logger
 
@@ -111,21 +108,11 @@
 }
 </div>
 
-@if (_selected is { } selected)
-{
-    @* No OnResolved: the sheet makes no mutation of its own — Publish/Unpublish/Archive and step edits live on
-       the editor the sheet's «Редагувати» key opens (docs/ui/components/LearningPathDetail/spec.md). TenantId is
-       Guid.Empty: a teacher plan is actor-owned (PlanOwnerKind.Practitioner), never tenant-owned. *@
-    <LearningPathDetail Path="selected" TenantId="@(Studio ? Tenant?.Value ?? Guid.Empty : Guid.Empty)"
-                        OwnerKind="@(Studio ? PlanOwnerKind.Studio : PlanOwnerKind.Practitioner)"
-                        OnClose="@(() => _selected = null)" />
-}
-
 @code {
     // Board LearningPlans: the discipline's element dot, the name over «form · students», the state on the right. The row opens the plan's sheet, as it always did.
     private RenderFragment PlanRowView(PlanRow row) => __builder =>
     {
-        <div role="listitem" class="@(row.Item.Path.Id == _createdId ? "lps-row--created" : null)">
+        <div role="listitem">
             <button type="button" class="lpl-row" data-testid="plan-row" @onclick="@(() => OpenRow(row.Item))">
                 <span class="@($"lpl-dot {(row.Element is null ? "lpl-dot--none" : $"flow-el-{row.Element}")}")" aria-hidden="true"></span>
                 <span class="lpl-text">
@@ -160,7 +147,6 @@
 
     private IReadOnlyList<LearningPathFeedItem> _paths = [];
     private IReadOnlyList<PlanRow> _rows = [];
-    private LearningPathFeedItem? _selected;
     private bool _loading = true;
     private bool _failed;
 
@@ -197,7 +183,8 @@
             return;
         }
 
-        _selected = item;
+        // #12528 — the old read-only sheet is gone: on the phone a row opens the plan's own sheet (board LearningPlanDetail).
+        Navigation.NavigateTo($"{(Studio ? "/admin/learning-paths" : "/practitioner/learning-paths")}/{item.Path.Id}");
     }
 
     private async Task PanelClosed(Guid? created)
@@ -205,35 +192,12 @@
         _panelNew = false;
         _panelId = created;
         if (created is not null)
-        {
-            _createdId = created;
             await LoadAsync();
-        }
     }
 
     private async Task PanelChanged() => await LoadAsync(quiet: true);
 
-    // #8849 / D52-C8 — the plan form returns here naming the plan it made: its row is drawn highlighted and one toast offers it («Відкрити» opens its sheet).
-    private Guid? _createdId;
-
-    protected override async Task OnInitializedAsync()
-    {
-        _createdId = CreatedItem.CreatedFrom(Navigation);
-        await LoadAsync();
-        OfferCreated();
-    }
-
-    private void OfferCreated()
-    {
-        if (_createdId is not { } created || _paths.All(p => p.Path.Id != created))
-            return;
-
-        Notices.ShowToast(Shared["Created.Toast"].Value, Shared["Created.Open"].Value, () =>
-        {
-            _selected = _paths.FirstOrDefault(p => p.Path.Id == created);
-            return InvokeAsync(StateHasChanged);
-        });
-    }
+    protected override async Task OnInitializedAsync() => await LoadAsync();
 
     private async Task LoadAsync(bool quiet = false)
     {

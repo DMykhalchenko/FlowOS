@@ -6315,4 +6315,16 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Swipe.ShopAvailable" xml:space="preserve">
     <value>Є в наявності</value>
   </data>
+  <data name="MyStudentCard.PersonalPlan" xml:space="preserve">
+    <value>Скласти особистий план</value>
+  </data>
+  <data name="MyStudentCard.PublishedPlans.One" xml:space="preserve">
+    <value>{0} опублікований</value>
+  </data>
+  <data name="MyStudentCard.PublishedPlans.Few" xml:space="preserve">
+    <value>{0} опубліковані</value>
+  </data>
+  <data name="MyStudentCard.PublishedPlans.Many" xml:space="preserve">
+    <value>{0} опублікованих</value>
+  </data>
 </root>

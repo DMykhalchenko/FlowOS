@@ -56,7 +56,7 @@ public sealed class HelpPagesTests : FlowOSTestContext
         teaching.QuerySelector("button.hi-all")!.Click();
 
         var opened = cut.FindAll(".hi-group").Single(g => g.QuerySelector(".hf-group")!.TextContent.Contains("ВИКЛАДАННЯ", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(7, opened.QuerySelectorAll("a.hf-link").Length);
+        Assert.Equal(Services.GetRequiredService<IHelpCatalogue>().OfRole(HelpRole.Teaching).Count, opened.QuerySelectorAll("a.hf-link").Length);
         Assert.Empty(opened.QuerySelectorAll("button.hi-all"));
     }
 

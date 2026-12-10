@@ -163,6 +163,7 @@
 
 .tc-line--act {
     width: 100%;
+    text-decoration: none;
     padding: 0;
     border-top: 0;
     border-left: 0;
@@ -253,4 +254,10 @@
     .tc-from.tc-line--desk {
         display: flex;
     }
+}
+
+/* Board MyStudentCardPlans: «· 2 опубліковані» after «Записати на план» is the quiet part of the row. */
+.tc-line-count {
+    font-weight: 400;
+    color: var(--sumi-2);
 }

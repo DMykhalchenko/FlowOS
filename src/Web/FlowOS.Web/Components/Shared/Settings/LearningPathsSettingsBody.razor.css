@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* «Плани навчання» catalogue body (#6954) — rows only, on the shared row law; no boxed card
-   (component-canon §0/§2). A row opens the LearningPathDetail sheet, which brings its own chrome. */
+   (component-canon §0/§2). A row opens the plan's own sheet (#12528). */
 
 
 /* #8849 / D52-C8, boards LearningPlansCreated / DeskLearningPlansCreated: the plan just created — a take bar on the left and a take tint, no card, no depth. */

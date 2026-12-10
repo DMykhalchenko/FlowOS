@@ -8,8 +8,11 @@
 @attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
 @using FlowOS.Modules.LearningPaths.Domain.ValueObjects
 
-<LearningPathEditor Id="Id" OwnerKind="PlanOwnerKind.Practitioner" />
+<LearningPathEditor Id="Id" OwnerKind="PlanOwnerKind.Practitioner" ForStudent="Student" />
 
 @code {
     [Parameter] public Guid? Id { get; set; }
+
+    // Board MyStudentCardPlans: `?student={personId}` from the student's card presets «Одному учню».
+    [SupplyParameterFromQuery(Name = "student")] public Guid? Student { get; set; }
 }

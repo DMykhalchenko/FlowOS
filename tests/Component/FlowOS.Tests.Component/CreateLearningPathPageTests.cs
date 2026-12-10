@@ -81,8 +81,8 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
         Assert.True(_learningPathClient.Created);
         Assert.Equal("yoga-for-beginners", _learningPathClient.LastCreatedSlug);
         var nav = Services.GetRequiredService<NavigationManager>();
-        // D52-C8 (#8849): back to the studio's «Плани навчання» category, the new plan named for the highlight.
-        Assert.EndsWith($"/settings?active=space-learning-paths&created={_learningPathClient.LastCreatedId}", nav.Uri);
+        // Board LearningPlanNew (#12528; replaces LearningPlansCreated): «Створити» opens the new plan's own sheet, where its steps are added.
+        Assert.EndsWith($"/admin/learning-paths/{_learningPathClient.LastCreatedId}", nav.Uri);
     }
 
     // Board LearningPlanNew (D52-J1, J2, J5): the form below the name asks the form and the audience; a Steps plan for everyone is the default and sends nothing else.
@@ -538,7 +538,31 @@ public sealed class CreateLearningPathPageTests : FlowOSTestContext
 
         Assert.Equal(PlanOwner.Practitioner(PlatformActorId.From(actorId)), _learningPathClient.LastCreatedOwner);
         var nav = Services.GetRequiredService<NavigationManager>();
-        Assert.EndsWith($"/settings?active=learning-paths&created={_learningPathClient.LastCreatedId}", nav.Uri);
+        Assert.EndsWith($"/practitioner/learning-paths/{_learningPathClient.LastCreatedId}", nav.Uri);
+    }
+
+    // Board MyStudentCardPlans (#12528): «Скласти особистий план» on a student's card opens the new plan with «Одному учню» set to that student —
+    // only one of the teacher's own students; any other id leaves «Усім».
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TeacherRoute_AStudentFromTheCard_PresetsTheOneStudentPlan_OnlyForTheTeachersOwnStudent(bool ownStudent)
+    {
+        var actorId = Guid.NewGuid();
+        var student = new PlatformActorId(Guid.NewGuid());
+        var row = new PersonRowDto(student, "Olena Koval", null, PersonRelation.Client, false, false, true,
+            DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, 1, [], Source: PersonSource.InPerson);
+        Services.GetRequiredService<IPeopleClient>().GetTeacherPeopleAsync(Arg.Any<PlatformActorId>(), Arg.Any<PeopleQuery>(), Arg.Any<CancellationToken>())
+            .Returns(new PeoplePageDto([row], 1, new PeopleCountsDto(1, 0, 0, 0, 0)));
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo($"/practitioner/learning-paths/new?student={(ownStudent ? student.Value : Guid.NewGuid())}");
+
+        var cut = RenderTeacherPage(actorId);
+        cut.Find("input[name=lp-title]").Change("English B1");
+        cut.Find("form").Submit();
+
+        Assert.True(_learningPathClient.Created);
+        Assert.Equal(ownStudent ? EnrollmentSubject.OfActor(student) : null, _learningPathClient.LastCreatedPlan!.Value.Audience);
     }
 
     [Fact]

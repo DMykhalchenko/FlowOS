@@ -6342,4 +6342,16 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Swipe.ShopAvailable" xml:space="preserve">
     <value>In stock</value>
   </data>
+  <data name="MyStudentCard.PersonalPlan" xml:space="preserve">
+    <value>Make a personal plan</value>
+  </data>
+  <data name="MyStudentCard.PublishedPlans.One" xml:space="preserve">
+    <value>{0} published</value>
+  </data>
+  <data name="MyStudentCard.PublishedPlans.Few" xml:space="preserve">
+    <value>{0} published</value>
+  </data>
+  <data name="MyStudentCard.PublishedPlans.Many" xml:space="preserve">
+    <value>{0} published</value>
+  </data>
 </root>

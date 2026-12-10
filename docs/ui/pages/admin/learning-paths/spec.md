@@ -13,7 +13,7 @@
 
 ## Purpose
 
-Author and publish one `LearningPath`: its title/slug, its ordered list of `PathStep`s, and its lifecycle (Draft → Published → Archived). Reached from the «Плани навчання» feed cell's create trigger (`/admin/learning-paths/new`) and from [`LearningPathDetail`](../../../components/LearningPathDetail/spec.md)'s «Редагувати» dock key (`/admin/learning-paths/{Id}`) — never from a second, competing edit surface.
+Author and publish one `LearningPath`: its title/slug, its ordered list of `PathStep`s, and its lifecycle (Draft → Published → Archived). Reached from the «Плани навчання» feed cell's create trigger (`/admin/learning-paths/new`) and from a row of the studio's plan list (`/admin/learning-paths/{Id}`; the old `LearningPathDetail` sheet is removed, #12528) — never from a second, competing edit surface.
 
 ## Two owners, one form (DEC-146, #6305)
 

@@ -127,6 +127,42 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         Assert.Equal("Місце біля вікна", _people.SavedNote);
     }
 
+    // #12528, board MyStudentCardPlans (D52-J): «Записати на план · N опубліковані» counts the teacher's published plans, and «Скласти особистий план»
+    // opens the new plan with this student set as its one student.
+    private sealed class TwoPublished : FlowOS.Web.LearningPaths.IPlanStartClient
+    {
+        public Task<IReadOnlyList<FlowOS.Web.LearningPaths.PublicPlanView>> GetPlansAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<FlowOS.Web.LearningPaths.PublicPlanView>>([Plan("a"), Plan("b")]);
+
+        public Task<Guid> StartAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner owner, Guid planId, PlatformActorId student, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        private static FlowOS.Web.LearningPaths.PublicPlanView Plan(string slug) =>
+            new(Guid.NewGuid(), slug, slug, FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathForm.Steps, null, null, 0, null, 0, []);
+    }
+
+    [Fact]
+    public void ThePlanRows_CountThePublishedPlans_AndOfferAPersonalPlanForThisStudent()
+    {
+        Services.AddSingleton<FlowOS.Web.LearningPaths.IPlanStartClient>(new TwoPublished());
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.Equal(" · 2 published", cut.Find("[data-testid=my-student-card-enrol-count]").TextContent));
+        Assert.Equal($"/practitioner/learning-paths/new?student={student.ActorId.Value}",
+            cut.Find("[data-testid=my-student-card-personal-plan]").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void NoPublishedPlan_NoCount()
+    {
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=my-student-card-personal-plan]"));
+        Assert.Empty(cut.FindAll("[data-testid=my-student-card-enrol-count]"));
+    }
+
     [Fact]
     public void ThePlanRowOpensThePickerWithThePlans_AndThePlanTheyAreOnIsMutedWithItsReason()
     {

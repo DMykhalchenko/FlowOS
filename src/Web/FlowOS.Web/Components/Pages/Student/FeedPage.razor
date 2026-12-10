@@ -1405,7 +1405,7 @@
                                        OnClose="ClearSelection" />
             }
             @* The «Шляхи» detail sheet moved with its catalogue to the settings tree (#6954): the plan row
-               now opens LearningPathDetail inside LearningPathsSettingsBody, not here. *@
+               now opens the plan's own sheet (#12528), not here. *@
             else if (_selectedEnrollment is { } enrollment)
             {
                 @* #5246 — cross-tenant unlike every sibling above: the sheet reads Enrollment.Summary.PlanOwner
