@@ -35,8 +35,9 @@ public interface ITelegramSignInRegistration
     Task<TelegramSignInOutcome> BirthByIdAsync(long telegramUserId, long chatId, CancellationToken cancellationToken);
 
     /// <summary>#12209 — the same birth for a person Telegram itself vouched for through «Log In With Telegram» (OpenID Connect): no code to resolve. <paramref name="chatId"/> is the
-    /// private chat the bot may write to (the user id), or null when the person did not grant `telegram:bot_access`, in which case no binding is written.</summary>
-    Task<TelegramSignInOutcome> BirthByOidcAsync(long telegramUserId, long? chatId, CancellationToken cancellationToken);
+    /// private chat the bot may write to (the user id), or null when the person did not grant `telegram:bot_access`, in which case no binding is written.
+    /// <paramref name="name"/> is the usable name of Telegram's ID token (#12539, AccountEndpoints.UsableProviderName), or null for the placeholder and the name gate.</summary>
+    Task<TelegramSignInOutcome> BirthByOidcAsync(long telegramUserId, long? chatId, string? name, CancellationToken cancellationToken);
 }
 
 public enum TelegramSignInOutcome
@@ -240,7 +241,7 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         if (code is null)
             return TelegramSignInOutcome.NotARegistration;
 
-        var outcome = await BirthAsync(telegramUserId, chatId, cancellationToken).ConfigureAwait(false);
+        var outcome = await BirthAsync(telegramUserId, chatId, name: null, cancellationToken).ConfigureAwait(false);
         if (outcome != TelegramSignInOutcome.Completed)
             return outcome;
 
@@ -250,10 +251,10 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         return TelegramSignInOutcome.Completed;
     }
 
-    public Task<TelegramSignInOutcome> BirthByOidcAsync(long telegramUserId, long? chatId, CancellationToken cancellationToken) =>
-        BirthAsync(telegramUserId, chatId, cancellationToken);
+    public Task<TelegramSignInOutcome> BirthByOidcAsync(long telegramUserId, long? chatId, string? name, CancellationToken cancellationToken) =>
+        BirthAsync(telegramUserId, chatId, name, cancellationToken);
 
-    private async Task<TelegramSignInOutcome> BirthAsync(long telegramUserId, long? chatId, CancellationToken cancellationToken)
+    private async Task<TelegramSignInOutcome> BirthAsync(long telegramUserId, long? chatId, string? name, CancellationToken cancellationToken)
     {
         // The caller reaches here only when this id has no active binding, so an account already keyed by it has lost its binding — revoked by an
         // operator, or never written. Signing in would hand it over on a binding nobody re-proved; a second account cannot exist (the key is unique).
@@ -280,10 +281,10 @@ public sealed class TelegramSignInRegistration : ITelegramSignInRegistration
         var now = _clock.GetUtcNow();
         try
         {
-            // No name comes with the update (TelegramUpdate carries none, and Telegram's name is theirs to give): a placeholder until the
-            // new-account name gate, which the browser's completion sends a Telegram-keyed newcomer to.
+            // The code door's update carries no name: a placeholder until the new-account name gate. «Log In With Telegram» does — Telegram gives it with
+            // the `profile` scope — and it names the account, as Google's and Facebook's do (#12539, owner 2026-12-10).
             await AccountEndpoints.ProvisionStudentForNewUserAsync(
-                user, _placeholderName, _userManager, _roleManager, _activateStudent, cancellationToken)
+                user, name ?? _placeholderName, _userManager, _roleManager, _activateStudent, cancellationToken)
                 .ConfigureAwait(false);
 
             // Activated at once: the person has just typed, in this Telegram chat, the number shown on the screen that asked for the sign-in.

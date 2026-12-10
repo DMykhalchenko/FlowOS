@@ -123,11 +123,13 @@ public sealed class TelegramOidcSignIn
 
         var discovery = await Discovery.GetConfigurationAsync(ct).ConfigureAwait(false);
         var identity = await ValidateAsync(exchanged.IdToken, clientId, discovery.SigningKeys, flow.Value.Nonce, _clock.GetUtcNow()).ConfigureAwait(false);
-        if (identity is not { } telegramUserId)
+        if (identity is not { } verified)
         {
             logger.LogWarning("A Telegram ID token was refused at the callback");
             return Results.Redirect("/account/sign-in?error=telegram_link_expired");
         }
+
+        var telegramUserId = verified.TelegramUserId;
 
         // An account is found the way the code door finds it (an active binding), then by the `tg-` key (DEC-432 item 9): one Telegram is the key of one account only.
         FlowOSUser? user = null;
@@ -147,7 +149,7 @@ public sealed class TelegramOidcSignIn
 
             // The private chat of a user is the user id. Written only when Telegram says the person granted `telegram:bot_access`; a missing scope is no binding, not a guess.
             long? chatId = exchanged.GrantsBotAccess ? telegramUserId : null;
-            var outcome = await registration.BirthByOidcAsync(telegramUserId, chatId, ct).ConfigureAwait(false);
+            var outcome = await registration.BirthByOidcAsync(telegramUserId, chatId, verified.Name, ct).ConfigureAwait(false);
             if (outcome != TelegramSignInOutcome.Completed)
                 return Results.Redirect("/account/sign-in?error=telegram_no_account");
 
@@ -158,12 +160,13 @@ public sealed class TelegramOidcSignIn
         if (user is null)
             return Results.Redirect("/account/sign-in?error=telegram_no_account");
 
-        return await TelegramSignInEndpoints.FinishSignInAsync(ctx, signInManager, user, isNew).ConfigureAwait(false);
+        // #12539 — an account born with Telegram's own name needs no name gate.
+        return await TelegramSignInEndpoints.FinishSignInAsync(ctx, signInManager, user, isNew, named: isNew && verified.Name is not null).ConfigureAwait(false);
     }
 
-    /// <summary>Validates the ID token and answers the Telegram user id (the `id` claim, never `sub`), or null for any refusal: bad signature, wrong `iss`, wrong `aud`, expired, a `nonce`
-    /// that is missing or different, or no numeric `id`.</summary>
-    internal static async Task<long?> ValidateAsync(
+    /// <summary>Validates the ID token and answers the Telegram user id (the `id` claim, never `sub`) with the usable `name` the `profile` scope gives (#12539; null when there is
+    /// none), or null for any refusal: bad signature, wrong `iss`, wrong `aud`, expired, a `nonce` that is missing or different, or no numeric `id`.</summary>
+    internal static async Task<TelegramIdToken?> ValidateAsync(
         string idToken, string clientId, IEnumerable<SecurityKey> signingKeys, string expectedNonce, DateTimeOffset now)
     {
         var result = await new JsonWebTokenHandler().ValidateTokenAsync(idToken, new TokenValidationParameters
@@ -185,7 +188,10 @@ public sealed class TelegramOidcSignIn
         if (!token.TryGetPayloadValue<string>("nonce", out var nonce) || !FixedEquals(nonce, expectedNonce))
             return null;
 
-        return token.TryGetPayloadValue<long>("id", out var id) && id > 0 ? id : null;
+        if (!token.TryGetPayloadValue<long>("id", out var id) || id <= 0)
+            return null;
+
+        return new TelegramIdToken(id, FlowOS.Web.Account.AccountEndpoints.UsableProviderName(token.TryGetPayloadValue<string>("name", out var name) ? name : null));
     }
 
     private static async Task<TokenResponse?> ExchangeAsync(
@@ -261,4 +267,6 @@ public sealed class TelegramOidcSignIn
     private static string RandomToken() => Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
 
     private sealed record TokenResponse(string IdToken, bool GrantsBotAccess);
+
+    internal sealed record TelegramIdToken(long TelegramUserId, string? Name);
 }

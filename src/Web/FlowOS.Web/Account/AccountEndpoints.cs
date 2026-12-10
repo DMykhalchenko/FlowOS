@@ -2432,13 +2432,10 @@ public static class AccountEndpoints
             return Results.Redirect(BuildSignInUrl(returnUrl, failureCode));
         }
 
-        var providerName = info.Principal.FindFirstValue(ClaimTypes.Name)?.Trim();
-        var named = !string.IsNullOrWhiteSpace(providerName)
-            && providerName.Length <= DisplayNameMaxLength
-            && !DisplayNameLooksLikeEmailPattern.IsMatch(providerName);
-        var displayName = named
-            ? providerName!
-            : ctx.RequestServices.GetRequiredService<IStringLocalizer<PublicResource>>()["Account.NewAccountPlaceholderName"].Value;
+        var providerName = UsableProviderName(info.Principal.FindFirstValue(ClaimTypes.Name));
+        var named = providerName is not null;
+        var displayName = providerName
+            ?? ctx.RequestServices.GetRequiredService<IStringLocalizer<PublicResource>>()["Account.NewAccountPlaceholderName"].Value;
 
         await ProvisionStudentForNewUserAsync(
             newUser,
@@ -3153,6 +3150,14 @@ public static class AccountEndpoints
     // PUBLIC display name field.
     private static readonly Regex DisplayNameLooksLikeEmailPattern =
         new(@"^\S+@\S+\.\S+$", RegexOptions.Compiled);
+
+    /// <summary>The name a sign-in provider sent, when it can name a new account (DEC-432): not blank, within the column, not an address. Null means the account takes the
+    /// placeholder and goes to the new-account name gate (DEC-121). One rule for Google, Facebook and Telegram (#12539).</summary>
+    internal static string? UsableProviderName(string? providerName)
+    {
+        var name = providerName?.Trim();
+        return !string.IsNullOrWhiteSpace(name) && name.Length <= DisplayNameMaxLength && !DisplayNameLooksLikeEmailPattern.IsMatch(name) ? name : null;
+    }
 
     // #11917 — no number in the address: it rides the sealed cookie the send stored (CodeStepPhoneCookie).
     private static string CompletePhoneSignupCodeStepUrl(
