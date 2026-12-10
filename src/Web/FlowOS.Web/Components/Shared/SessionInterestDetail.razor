@@ -133,6 +133,10 @@
 
     [Parameter] public EventCallback OnClose { get; set; }
 
+    // #12537 — raised once «Підтвердити» succeeded and the sheet stays open for «Створити сесію». A sheet over a page has no «Назад», so its host
+    // closes by swipe, scrim or Esc and must count that close as the answer, or the row stays in «Потребує дії» and reopens as a gone request.
+    [Parameter] public EventCallback OnAcknowledged { get; set; }
+
     // Inside a sheet over a page («Потребує дії», D52-X63l) the keys stand over the page's own dock and, from 768, in the sheet itself.
     [Parameter] public bool OverPage { get; set; }
 
@@ -284,6 +288,7 @@
                 _acknowledged = true;
                 RefreshDock();
                 StateHasChanged();
+                await OnAcknowledged.InvokeAsync();
                 return;
             }
 
