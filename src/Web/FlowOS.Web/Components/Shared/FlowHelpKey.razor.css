@@ -40,3 +40,23 @@
 .fhk[aria-expanded="true"] {
     color: var(--take-ink);
 }
+
+/* Board DeskHelpPanel (D52-D1, #10828 layer 3c): from 1024 px with the rail, the key at the right end of the page head — 22 px from the top, on the page's 24 px gutter; while the help panel is open
+   (12 px from the edge, 440 px wide) it stands 40 px left of the panel and above its layer, so the second press reaches it. Fixed: the page scrolls inside .flow-content, the head row does not move. */
+.fhk-desk {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .flow-shell--rail .fhk-desk {
+        position: fixed;
+        top: 22px;
+        right: 24px;
+        z-index: 29;
+        display: block;
+    }
+
+    .flow-shell--rail .fhk-desk--open {
+        right: calc(12px + 440px + 40px);
+    }
+}

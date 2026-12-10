@@ -99,6 +99,15 @@
                 </AuthorizeView>
             </div>
         </header>
+        @if (Rail)
+        {
+            @* Board DeskHelpPanel (#10828 layer 3c): the header above is not drawn from 1024 px with the rail, so the «?» key stands in the page head there instead; FlowHelpKey shows this copy only from 1024 px. *@
+            <AuthorizeView>
+                <Authorized>
+                    <FlowHelpKey Desk="true" />
+                </Authorized>
+            </AuthorizeView>
+        }
 
         <main id="@MainLandmarkId" class="flow-content" tabindex="-1">
             <ErrorBoundary>
