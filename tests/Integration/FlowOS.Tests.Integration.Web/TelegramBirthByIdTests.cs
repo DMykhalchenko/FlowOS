@@ -2,6 +2,7 @@
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Telegram;
 using Microsoft.AspNetCore.Hosting;
@@ -179,11 +180,35 @@ public sealed class TelegramBirthByIdTests : IClassFixture<TelegramBirthByIdTest
         Assert.Single(scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>().Users, u => u.UserName == key);
     }
 
-    private async Task<TelegramSignInOutcome> BirthByOidcAsync(long telegramUserId, long? chatId)
+    // #12539 — Telegram's own name names the account; with none it is the placeholder the name gate replaces.
+    [Theory]
+    [InlineData(880_014L, "Ірина Мороз", "Ірина Мороз")]
+    [InlineData(880_015L, null, "Новий учасник")]
+    public async Task AnOidcBirth_IsNamedByTelegram_OrByThePlaceholder(long telegramUserId, string? name, string expected)
+    {
+        var previous = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("uk");
+        try
+        {
+            Assert.Equal(TelegramSignInOutcome.Completed, await BirthByOidcAsync(telegramUserId, chatId: null, name));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = previous;
+        }
+
+        var user = await FindByKeyAsync(_fixture.FlagOn, telegramUserId);
+        using var scope = _fixture.FlagOn.Services.CreateScope();
+        var profile = await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Relationships.Application.Queries.IStudentProfileRepository>()
+            .FindByActorAsync(PlatformActorId.From(user!.Id), CancellationToken.None);
+        Assert.Equal(expected, profile?.DisplayName);
+    }
+
+    private async Task<TelegramSignInOutcome> BirthByOidcAsync(long telegramUserId, long? chatId, string? name = null)
     {
         using var scope = _fixture.FlagOn.Services.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<ITelegramSignInRegistration>()
-            .BirthByOidcAsync(telegramUserId, chatId, CancellationToken.None);
+            .BirthByOidcAsync(telegramUserId, chatId, name, CancellationToken.None);
     }
 
     // The control: the flag off, the identical walk — the bot asks for the contact and no tg- account appears.

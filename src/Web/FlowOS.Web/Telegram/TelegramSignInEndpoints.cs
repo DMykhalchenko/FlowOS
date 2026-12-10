@@ -313,7 +313,7 @@ internal static class TelegramSignInEndpoints
 
     /// <summary>The end of every Telegram sign-in, whichever door found the account: the cookie, then where the person lands. Shared by the code door and the OIDC door (#12209) so the
     /// landing cannot differ between them.</summary>
-    internal static async Task<IResult> FinishSignInAsync(HttpContext ctx, SignInManager<FlowOSUser> signInManager, FlowOSUser user, bool isNewAccountRegistration)
+    internal static async Task<IResult> FinishSignInAsync(HttpContext ctx, SignInManager<FlowOSUser> signInManager, FlowOSUser user, bool isNewAccountRegistration, bool named = false)
     {
         var back = TakeReturnUrl(ctx);
         if (isNewAccountRegistration)
@@ -321,8 +321,8 @@ internal static class TelegramSignInEndpoints
         await signInManager.SignInAsync(user, isPersistent: true).ConfigureAwait(false);
 
         // DEC-432 — an account born by its Telegram id holds a placeholder name, so it goes to the new-account name gate (DEC-121) first, and the page
-        // it came for is remembered for after the gate.
-        if (isNewAccountRegistration && user.KeyKind == AccountKeyKind.Telegram)
+        // it came for is remembered for after the gate. One born through OIDC with Telegram's own name goes straight on, as Google's does (#12539).
+        if (isNewAccountRegistration && user.KeyKind == AccountKeyKind.Telegram && !named)
         {
             RegistrationReturnCookie.Remember(ctx, back);
             return Results.Redirect(SignupCompleteEvent.ForNewAccount(ctx, "/settings?active=profile&gate=new-account", RegistrationIntentCookie.Read(ctx)));

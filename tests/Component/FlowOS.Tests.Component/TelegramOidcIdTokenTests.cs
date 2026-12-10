@@ -21,10 +21,31 @@ public sealed class TelegramOidcIdTokenTests
     [Fact]
     public async Task AValidToken_AnswersTheTelegramId_NotSub()
     {
-        var id = await Validate(Token());
+        var verified = await Validate(Token());
 
-        Assert.Equal(TelegramId, id);
+        Assert.Equal(TelegramId, verified?.TelegramUserId);
     }
+
+    // #12539 — the `profile` scope's name names a new account, by the rule Google and Facebook use.
+    [Fact]
+    public async Task AValidToken_CarriesTheNameTelegramGave() =>
+        Assert.Equal("Ірина Мороз", (await Validate(Token(name: "  Ірина Мороз ")))?.Name);
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    [InlineData("someone@example.com")]
+    public async Task ANameThatCannotNameAnAccount_IsNone_AndTheTokenStillSignsIn(string? name)
+    {
+        var verified = await Validate(Token(name: name));
+
+        Assert.Equal(TelegramId, verified?.TelegramUserId);
+        Assert.Null(verified?.Name);
+    }
+
+    [Fact]
+    public async Task ANameLongerThanTheColumn_IsNone() =>
+        Assert.Null((await Validate(Token(name: new string('я', FlowOS.BuildingBlocks.Domain.Platform.ProfileDisplayName.MaxLength + 1))))?.Name);
 
     [Fact]
     public async Task AWrongIssuer_IsRefused() =>
@@ -54,7 +75,7 @@ public sealed class TelegramOidcIdTokenTests
     public async Task ATokenWithoutANumericId_IsRefused() =>
         Assert.Null(await Validate(Token(includeId: false)));
 
-    private static Task<long?> Validate(string token) =>
+    private static Task<TelegramOidcSignIn.TelegramIdToken?> Validate(string token) =>
         TelegramOidcSignIn.ValidateAsync(token, ClientId, [Key], Nonce, Now);
 
     private static string Token(
@@ -64,9 +85,12 @@ public sealed class TelegramOidcIdTokenTests
         DateTimeOffset? expires = null,
         SecurityKey? signWith = null,
         string? nonce = Nonce,
-        bool includeId = true)
+        bool includeId = true,
+        string? name = "Test")
     {
-        var claims = new Dictionary<string, object> { ["sub"] = "15015750865968788478", ["name"] = "Test" };
+        var claims = new Dictionary<string, object> { ["sub"] = "15015750865968788478" };
+        if (name is not null)
+            claims["name"] = name;
         if (includeId)
             claims["id"] = TelegramId;
         if (nonce is not null)
