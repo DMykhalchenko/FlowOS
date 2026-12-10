@@ -59,7 +59,11 @@
    (`flowos status` → review identity).
 6. Git: в репозитории было `user.name=t`, `user.email=t@example.com`; глобально `user.name=Danylo`, email пуст.
    **Исправлено на `flowos-dev-host` 2026-11-17:** глобально и в репозитории `Tesseract <flowos-engineering@proton.me>`.
-   `brushka-host` не замерялся. `.mailmap` в репозитории (#10697) показывает старые коммиты под каноническими именами.
+   **`brushka-host` измерен 2026-12-10:** `git config --show-origin` даёт `Brushka <flowos-brushka@proton.me>` и в
+   `~/.gitconfig`, и в конфиге репозитория; `example.com` нет ни в одном git-конфиге хоста. 218 коммитов
+   `Test <test@example.com>` (25–29 октября) приписаны этому хосту по датам: имя Brushka появляется 31 октября, а
+   Tesseract в те же дни коммитил под своим именем — это вывод, не замер. `.mailmap` в репозитории (#10697, #12542)
+   показывает старые коммиты, включая эти, под каноническими именами.
 
 ## 3. Правила
 
