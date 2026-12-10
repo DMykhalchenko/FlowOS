@@ -6,7 +6,7 @@
 // /me/account look like a list page and filed a defect that was not one (#10083). So:
 //
 //   node scripts/staging-flags.js                    # prints Release__Area__Name=true, one per line
-//   env $(node .claude/skills/verify/scripts/staging-flags.js) dotnet run --no-build --project src/Web/FlowOS.Web
+//   env $(node scripts/tooling/staging-flags.js) dotnet run --no-build --project src/Web/FlowOS.Web
 //   node scripts/staging-flags.js --stand            # prints VerificationStand__Enabled/__Secret for a LOCAL server (below)
 //   node scripts/staging-flags.js --check <pid>      # proves the RUNNING process has them: exit 1 unless all are set
 //
@@ -15,7 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const file = path.join(__dirname, '..', '..', '..', '..', 'src', 'Web', 'FlowOS.Web', 'appsettings.Staging.json');
+const file = path.join(__dirname, '..', '..', 'src', 'Web', 'FlowOS.Web', 'appsettings.Staging.json');
 
 function flags() {
   const out = [];
