@@ -10684,4 +10684,7 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="PublicPlans.StartFailed" xml:space="preserve">
     <value>The plan could not be started. Try again.</value>
   </data>
+  <data name="LearningPlans.Progress" xml:space="preserve">
+    <value>Progress</value>
+  </data>
 </root>

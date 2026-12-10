@@ -35,7 +35,6 @@ src/Web/FlowOS.Web/Components/Shared/FlowThemeSwitch.razor.css	2
 src/Web/FlowOS.Web/Components/Shared/FlowUpload.razor.css	8
 src/Web/FlowOS.Web/Components/Shared/FlowWordmark.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/Gallery.razor.css	18
-src/Web/FlowOS.Web/Components/Shared/LearningPathEditor.razor.css	4
 src/Web/FlowOS.Web/Components/Shared/OgImagePicker.razor.css	4
 src/Web/FlowOS.Web/Components/Shared/PasskeyPrompt.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/PlaceSuggestField.razor.css	1

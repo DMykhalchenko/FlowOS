@@ -10690,4 +10690,7 @@
   <data name="PublicPlans.StartFailed" xml:space="preserve">
     <value>Не вдалося почати план. Спробуйте ще раз.</value>
   </data>
+  <data name="LearningPlans.Progress" xml:space="preserve">
+    <value>Прогрес</value>
+  </data>
 </root>

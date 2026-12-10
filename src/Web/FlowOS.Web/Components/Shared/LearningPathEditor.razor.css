@@ -2,20 +2,15 @@
 /* §4a flat line-fields, hairline-separated — no boxed card (§0), matching admin/content's own .cf-*
    scoped shell. Steps reuse ContentBlockEditor's own row rhythm (.cbe-block-bar), not a fresh design. */
 
-.lpe-steps-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: 18px;
-    padding-top: 10px;
-    border-top: 1px solid var(--line, #e0ddd8);
-}
-
+/* Board LearningPlanDetail (PR #12568): «Кроки · N», then each step edited in place under a hairline. */
 .lpe-steps-label {
+    margin: 22px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
     font-size: 11px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--sumi-3, #6b6560);
+    color: var(--sumi-3);
 }
 
 .lpe-empty-steps {
@@ -24,34 +19,89 @@
 
 .lpe-step {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 0;
-    border-top: 1px solid var(--line, #e0ddd8);
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
 }
 
-.lpe-step-order {
-    display: flex;
-    flex-direction: column;
+.lpe-step-number {
+    font-size: 12px;
+    color: var(--sumi-3);
 }
 
 .lpe-step-title {
-    flex: 1 1 260px;
+    width: 100%;
     min-width: 0;
+    border: none;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    padding: 4px 0 8px;
+    font: inherit;
+    font-size: 16px;
+    color: inherit;
+}
+
+.lpe-step-title:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .lpe-step-lesson {
-    width: 220px;
-    max-width: 40%;
+    width: 100%;
 }
 
-/* Board LearningPlanStepSeries: the closing choice takes its own line under the step's title. */
 .lpe-step-closing {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    flex: 1 1 100%;
+}
+
+.lpe-step-required {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 15px;
+}
+
+.lpe-step-keys {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.lpe-step-key {
+    background: none;
+    border: none;
+    padding: 4px 0;
+    font: inherit;
+    font-size: 14px;
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.lpe-step-key:disabled {
+    cursor: default;
+    color: var(--sumi-3);
+}
+
+.lpe-step-key--danger {
+    margin-left: auto;
+    color: var(--ouchre-ink);
+}
+
+.lpe-add-step {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--line);
+    padding: 14px 0;
+    font: inherit;
+    font-size: 15px;
+    color: var(--take-ink);
+    cursor: pointer;
 }
 
 .lpe-step-closing-hint {
@@ -78,7 +128,7 @@
     text-align: left;
     font: inherit;
     font-size: 14px;
-    color: var(--take-ink, #4b6132);
+    color: var(--take-ink);
     cursor: pointer;
 }
 
@@ -89,7 +139,15 @@
 
 /* Board LearningPlanDetail: the discipline (and, for a personal plan, whose it is) in line with the status badge. */
 .lpe-sub {
-    margin-right: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
     font-size: 14px;
     color: var(--sumi-2);
+}
+
+.lpe-dot--none {
+    background: var(--sumi-2);
+    opacity: 0.35;
 }

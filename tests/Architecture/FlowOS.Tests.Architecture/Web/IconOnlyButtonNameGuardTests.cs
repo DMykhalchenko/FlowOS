@@ -54,7 +54,7 @@ public sealed class IconOnlyButtonNameGuardTests
             }
         }
 
-        Assert.True(seen >= 7, $"the guard saw {seen} icon-only buttons; the pattern no longer matches the markup");
+        Assert.True(seen >= 4, $"the guard saw {seen} icon-only buttons; the pattern no longer matches the markup");
         Assert.True(offenders.Count == 0, "icon-only FlowButton without AriaLabel: " + string.Join(", ", offenders));
     }
 

@@ -98,9 +98,9 @@
 @if (Split)
 {
     <aside class="lps-panel" aria-label="@Localizer["LearningPlans.ListLabel"]">
-        @if (_panelNew || _panelId is not null)
+        @if (_panelNew)
         {
-            <LearningPathEditor @key="@(_panelId?.ToString() ?? "new")" Id="_panelId" Embedded="true"
+            <LearningPathEditor @key="@("new")" Embedded="true"
                                 OwnerKind="@(Studio ? PlanOwnerKind.Studio : PlanOwnerKind.Practitioner)"
                                 OnClosed="PanelClosed" OnChanged="PanelChanged" />
         }
@@ -152,7 +152,6 @@
 
     // From 1024 px the own page is a list with the plan beside it (D52-D1, boards DeskLearningPlanDetail / DeskLearningPlanNew): a row or «Новий план» fills the right-hand panel instead of leaving the page.
     private bool _desk;
-    private Guid? _panelId;
     private bool _panelNew;
     private bool Split => OwnPage && _desk;
 
@@ -170,29 +169,19 @@
 
     private void OpenNew()
     {
-        _panelId = null;
         _panelNew = true;
     }
 
-    private void OpenRow(LearningPathFeedItem item)
-    {
-        if (Split)
-        {
-            _panelNew = false;
-            _panelId = item.Path.Id;
-            return;
-        }
+    // Board LearningPlanDetail / DeskLearningPlanDetail (PR #12568): a plan opens as its own edit page at every width; only «Новий план» stays beside the list from 1024 px.
+    private void OpenRow(LearningPathFeedItem item) => Navigation.NavigateTo(PlanPage(item.Path.Id));
 
-        // #12528 — the old read-only sheet is gone: on the phone a row opens the plan's own sheet (board LearningPlanDetail).
-        Navigation.NavigateTo($"{(Studio ? "/admin/learning-paths" : "/practitioner/learning-paths")}/{item.Path.Id}");
-    }
+    private string PlanPage(Guid id) => $"{(Studio ? "/admin/learning-paths" : "/practitioner/learning-paths")}/{id}";
 
-    private async Task PanelClosed(Guid? created)
+    private void PanelClosed(Guid? created)
     {
         _panelNew = false;
-        _panelId = created;
-        if (created is not null)
-            await LoadAsync();
+        if (created is { } id)
+            Navigation.NavigateTo(PlanPage(id));
     }
 
     private async Task PanelChanged() => await LoadAsync(quiet: true);
