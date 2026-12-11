@@ -276,9 +276,9 @@ else
     // Read once: the sheet lives only while it is open, and any navigation closes it.
     private string _currentUri = "";
 
-    // D52-N17 (#10622, behind Release.Menu.OwnPages): the three entries that left the settings tree lead to their own pages; every other id stays a settings category.
+    // D52-N17 (#10622): the three entries that left the settings tree lead to their own pages; every other id stays a settings category.
     private string? OwnPageHref(string id) =>
-        FlowOS.Web.Settings.SettingsDeepLinks.OwnPageFor(id, ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages));
+        FlowOS.Web.Settings.SettingsDeepLinks.OwnPageFor(id);
 
     // «Усе про …» (boards MenuPlacesSpaceAll…, D52-N13): the groups of one place — rows of a plain list, a count only on an action (D52-N7) — and the way into that place's settings (the page `/settings?place=…`, D52-N9 / D52-N12). A row exists only for a page
     // the person holds: no row whose page does not exist.
