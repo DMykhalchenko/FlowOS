@@ -10,6 +10,9 @@ public sealed class ShellNotices : IDisposable
     // life is a decision of the canon, not of a page.
     public static readonly TimeSpan MaxToastLifetime = TimeSpan.FromSeconds(10);
 
+    // D41-L1: a toast is on screen at least five seconds, whatever a page asks for — a shorter one is a message nobody has time to read.
+    public static readonly TimeSpan MinToastLifetime = TimeSpan.FromSeconds(5);
+
     private readonly TimeProvider _time;
     private readonly object _gate = new();
     private ITimer? _timer;
@@ -56,7 +59,7 @@ public sealed class ShellNotices : IDisposable
 
     private void Show(string text, string? actionLabel, Func<Task>? undo, Func<Task>? commit, TimeSpan? lifetime)
     {
-        var life = lifetime is { } l && l > TimeSpan.Zero && l < MaxToastLifetime ? l : MaxToastLifetime;
+        var life = lifetime is { } l && l > TimeSpan.Zero ? (l < MinToastLifetime ? MinToastLifetime : l < MaxToastLifetime ? l : MaxToastLifetime) : MaxToastLifetime;
         ShellToast? replaced;
         lock (_gate)
         {

@@ -49,6 +49,18 @@ public sealed class ShellNoticesTests
     }
 
     [Fact]
+    public void ALifeUnderFiveSeconds_IsRaisedToFive()
+    {
+        var notices = Notices();
+        notices.ShowToast("Gone", "Undo", Undo, TimeSpan.FromSeconds(1));
+
+        _time.Advance(TimeSpan.FromSeconds(4.9));
+        Assert.NotNull(notices.Toast);
+        _time.Advance(TimeSpan.FromSeconds(0.2));
+        Assert.Null(notices.Toast);
+    }
+
+    [Fact]
     public void ANewToast_ReplacesTheOldOne_AndTheOldClockDoesNotDismissIt()
     {
         var notices = Notices();

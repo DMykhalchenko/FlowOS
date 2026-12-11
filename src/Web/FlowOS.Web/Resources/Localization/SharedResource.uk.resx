@@ -217,6 +217,9 @@
   <data name="Common.AccessUnavailable" xml:space="preserve">
     <value>Немає доступу</value>
   </data>
+  <data name="Actions.NewAnnounce" xml:space="preserve">
+    <value>У «Потребує дії» з’явилося нове — тепер {0}.</value>
+  </data>
   <data name="Common.UnexpectedError" xml:space="preserve">
     <value>Сталася неочікувана помилка. Спробуйте ще раз.</value>
   </data>
