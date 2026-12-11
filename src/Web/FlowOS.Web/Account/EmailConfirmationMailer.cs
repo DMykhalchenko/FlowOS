@@ -30,7 +30,8 @@ internal sealed class EmailConfirmationMailer(
                 "Confirmation email for {Email} was NOT sent: no SMTP host is configured (Email:Host). " +
                 "The account is created and usable regardless (account CREATION is not gated on " +
                 "confirmation), but #4787 refuses booking/enrollment while the address stays unverified — " +
-                "fix this before the operator hears about it that way: {Link}", email, link);
+                "fix this before the operator hears about it that way. The link is not logged: it carries a token (#12621).",
+                EmailMask.Mask(email));
             return false;
         }
 
@@ -53,7 +54,7 @@ internal sealed class EmailConfirmationMailer(
         {
             var sent = await sender.SendAsync(message, cancellationToken).ConfigureAwait(false);
             if (!sent)
-                logger.LogError("Confirmation email for {Email} could not be sent (transport reported a transient failure).", email);
+                logger.LogError("Confirmation email for {Email} could not be sent (transport reported a transient failure).", EmailMask.Mask(email));
 
             return sent;
         }
@@ -61,7 +62,7 @@ internal sealed class EmailConfirmationMailer(
         {
             // Permanent refusal (bad/rejected address) — nothing to retry, and registration must not fail
             // because of it: the account is real and the person is already signed in.
-            logger.LogError(ex, "Confirmation email for {Email} was refused permanently ({Reason}).", email, ex.Message);
+            logger.LogError(ex, "Confirmation email for {Email} was refused permanently ({Reason}).", EmailMask.Mask(email), ex.Message);
             return false;
         }
     }
