@@ -14,3 +14,5 @@ actions/checkout
 actions/dependency-review-action
 actions/setup-dotnet
 actions/upload-artifact
+github/codeql-action
+ossf/scorecard-action

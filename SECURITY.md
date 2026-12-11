@@ -6,7 +6,7 @@
 
 **Do not open a public GitHub issue for a security vulnerability.**
 
-Report it privately via [GitHub Security Advisories](../../security/advisories/new)
+Report it privately via [GitHub Security Advisories](https://github.com/DMykhalchenko/FlowOS/security/advisories/new)
 for this repository, or by email to the maintainer listed in
 [`.github/CODEOWNERS`](.github/CODEOWNERS). Ukrainian or English, either is fine.
 
