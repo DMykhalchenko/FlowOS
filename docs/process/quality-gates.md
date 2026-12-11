@@ -643,7 +643,7 @@ A new screen passes **axe A/AA = 0** before hand-over. The check lives in the co
 
 | | |
 |---|---|
-| Dependencies | `axe-core` **4.10.3** (MPL-2.0 — a test-time tool, not shipped) and `jsdom` **26.1.0** (MIT), both exact devDependencies in the root `package.json`, locked in `package-lock.json`. 34 new packages in the lock (26 MIT, the rest ISC / BSD / Apache-2.0 / MIT-0 and the one MPL-2.0), about 7 MB in `node_modules` (axe-core 2.8 MB, jsdom 4.5 MB) |
+| Dependencies | `axe-core` **4.14.1** (MPL-2.0 — a test-time tool, not shipped) and `jsdom` **26.1.0** (MIT), both exact devDependencies in the root `package.json`, locked in `package-lock.json`. 34 new packages in the lock (26 MIT, the rest ISC / BSD / Apache-2.0 / MIT-0 and the one MPL-2.0), about 7 MB in `node_modules` (axe-core 2.8 MB, jsdom 4.5 MB) |
 | Network | none at test time: the packages come from `npm ci` (which `ci.yml` and `nightly.yml` run before the tests), jsdom is given no `resources` and loads nothing — checked by running the runner in a network-less namespace (`unshare -rn`) on a page with a remote image |
 | What it sees | the structure jsdom can compute: names, roles, labels, landmarks, language. **`color-contrast` is off** — jsdom has no layout and no cascade from the app's stylesheets, so the rule could only answer «incomplete»; the contrast of the tokens is held by `InkContrastGuardTests` and `IdentityAvatarContrastGuardTests`, and the live pass reads the rest |
 | Themes | `<html data-theme>` is carried as the app does; the structure does not change with it, so a screen is audited under both |
