@@ -282,6 +282,61 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         Assert.True(order.IsSettled([]));
     }
 
+    // #7424 (DEC-250 D21-K2) — a class that offers its first class at a percent off owes the class price less that percent, to the kopeck,
+    // whatever the studio's own policy says (off here, and a fixed price that would give a different number in the next test).
+    [Fact]
+    public async Task DiscountedTrialBooking_OnASlotThatOffersAPercent_OwesTheClassPriceLessThePercent_WithTheStudioPolicyOff()
+    {
+        var orders = OrderRepository();
+        var trialPolicies = TrialPolicyRepository(enabled: false, TrialPricingMode.Free, discountedPriceKopecks: null);
+
+        await Handler(orders, Offering(PricedSlot(33335), TrialOffer.OfPercent(30)), trialPolicies: trialPolicies)
+            .HandleAsync(Message(isTrial: true, isDiscountedTrial: true), CancellationToken.None);
+
+        Assert.Equal(23335, Captured(orders).AmountDueKopecks);
+    }
+
+    [Fact]
+    public async Task DiscountedTrialBooking_OnASlotThatOffersAPercent_IsNotPricedByTheStudiosFixedPrice()
+    {
+        var orders = OrderRepository();
+        var trialPolicies = TrialPolicyRepository(enabled: true, TrialPricingMode.Discounted, discountedPriceKopecks: 15000);
+
+        await Handler(orders, Offering(PricedSlot(50000), TrialOffer.OfPercent(50)), trialPolicies: trialPolicies)
+            .HandleAsync(Message(isTrial: true, isDiscountedTrial: true), CancellationToken.None);
+
+        Assert.Equal(25000, Captured(orders).AmountDueKopecks);
+    }
+
+    [Fact]
+    public async Task FreeTrialBooking_OnASlotThatOffersAFreeClass_OwesZero()
+    {
+        var orders = OrderRepository();
+        var trialPolicies = TrialPolicyRepository(enabled: true, TrialPricingMode.Discounted, discountedPriceKopecks: 15000);
+
+        await Handler(orders, Offering(PricedSlot(50000), TrialOffer.Free), trialPolicies: trialPolicies)
+            .HandleAsync(Message(isTrial: true, isDiscountedTrial: false), CancellationToken.None);
+
+        Assert.Equal(0, Captured(orders).AmountDueKopecks);
+    }
+
+    [Fact]
+    public async Task NonTrialBooking_OnASlotThatOffersAPercent_OwesTheFullPrice()
+    {
+        var orders = OrderRepository();
+
+        await Handler(orders, Offering(PricedSlot(50000), TrialOffer.OfPercent(50)))
+            .HandleAsync(Message(), CancellationToken.None);
+
+        Assert.Equal(50000, Captured(orders).AmountDueKopecks);
+    }
+
+    private static ScheduleSlot? Offering(ScheduleSlot? slot, TrialOffer offer)
+    {
+        slot!.SetPaymentTerms(PaymentTerms.Create(PaymentTiming.Prepay, offer), hasBookings: false);
+        return slot;
+    }
+
     // A policy edited (repriced, disabled, or switched back to Free) between the claim and this drain must
     // not invent an amount — the handler falls through to the zero-debt default rather than throwing or
     // guessing, since an outbox handler exception over a policy-edit race would jam retries, not surface a
