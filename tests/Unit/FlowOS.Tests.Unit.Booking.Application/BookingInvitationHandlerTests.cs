@@ -104,7 +104,7 @@ public sealed class BookingInvitationHandlerTests
     }
 
     [Fact]
-    public async Task DecliningAndWithdrawingFreeTheSeat()
+    public async Task DecliningFreesTheSeat()
     {
         var repo = new FakeBookingRepository();
         var clock = new Clock(T0);
@@ -114,16 +114,12 @@ public sealed class BookingInvitationHandlerTests
         var slot = SlotId.New();
         var invite = new InviteStudentToClassHandler(repo, clock);
         var a = await invite.HandleAsync(Invite(teacher, first, slot, capacity: 2), CancellationToken.None);
-        var b = await invite.HandleAsync(Invite(teacher, second, slot, capacity: 2), CancellationToken.None);
+        await invite.HandleAsync(Invite(teacher, second, slot, capacity: 2), CancellationToken.None);
 
         await new DeclineBookingInvitationHandler(repo, clock).HandleAsync(new DeclineBookingInvitationCommand(first, new BookingId(a.BookingId)), CancellationToken.None);
-        var notTheTeacher = await Assert.ThrowsAsync<InvalidOperationException>(() => new WithdrawBookingInvitationHandler(repo, clock)
-            .HandleAsync(new WithdrawBookingInvitationCommand(PlatformActorId.New(), new BookingId(b.BookingId)), CancellationToken.None));
-        Assert.Equal("booking.invitation_not_found", notTheTeacher.Message);
-        await new WithdrawBookingInvitationHandler(repo, clock).HandleAsync(new WithdrawBookingInvitationCommand(teacher, new BookingId(b.BookingId)), CancellationToken.None);
 
         var held = await repo.CountHeldInvitationsForSlotsAsync([slot], clock.Now, CancellationToken.None);
-        Assert.False(held.ContainsKey(slot));
+        Assert.Equal(1, held[slot]);
     }
 
     [Fact]

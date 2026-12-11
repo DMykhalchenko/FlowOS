@@ -273,11 +273,9 @@ public sealed class OrphanedHandlerGuardTests
         ["MoveTeacherPartHandler"] = "#7432 — the host's sheet «Заміна викладача» on an open class is the first caller (#7428 built the command)",
         // #7427 — the leader-replacement command layer, landed ahead of the surfaces that call it (DEC-255). The host's sheet «Заміна викладача» and the actions in
         // «Потребує дії» («Прийняти / Відмовитись», «Замінити») are #7432, which is blocked by this task; the student's free cancel is on #7432 too.
-        // #11245 — the guard no longer counts the file that DEFINES a handler as its caller; six were hidden by it (#11313). Two were deleted (superseded: GetLiveCollaborationsByTenant; the bell count is the length of the open list); two wait for #9266; two wait for a surface that does not exist yet.
-        ["FilterMarketingRecipientsHandler"] = "#11313 — no mailing path calls it yet; wire it to the first marketing send or delete it",
+        // #11245 — the guard no longer counts the file that DEFINES a handler as its caller; six were hidden by it (#11313). Four were deleted (superseded: GetLiveCollaborationsByTenant; the bell count is the length of the open list; the mailing filter and the teacher's withdraw of an invitation had no surface, owner 11.12); two wait for #9266.
         ["GetTeacherMembershipPlansHandler"] = "#9266 (DEC-417) — read only by a test; the teacher's own packages stack is its first caller (the sale surface is still to come)",
         ["GetTeacherMembershipsForStudentsHandler"] = "#9266 (DEC-417) — read only by a test; the teacher's own packages stack is its first caller (the student row is still to come)",
-        ["WithdrawBookingInvitationHandler"] = "#11313 — read only by a unit test; the teacher's withdraw of an invitation has no surface yet",
     };
 
     [Fact]

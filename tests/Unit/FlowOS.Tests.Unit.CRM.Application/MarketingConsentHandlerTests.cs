@@ -8,7 +8,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.CRM.Application;
 
-// DEC-281 item 2 — «Новини простору»: a mailing of the space skips a client without the consent, and a withdrawal by link takes effect at once.
+// DEC-281 item 2 — «Новини простору»: a withdrawal by link takes effect at once.
 public sealed class MarketingConsentHandlerTests
 {
     private static readonly TenantId Space = TenantId.New();
@@ -25,48 +25,7 @@ public sealed class MarketingConsentHandlerTests
     }
 
     [Fact]
-    public async Task AMailing_SkipsAClientWithoutTheConsent_AndKeepsOneWith()
-    {
-        var consenting = AClient("a@example.com");
-        consenting.GiveMarketingConsent(1, MarketingConsentChannel.PublicPage, Now);
-        var silent = AClient("b@example.com");
-        var repo = await WithAsync(consenting, silent);
-
-        var recipients = await new FilterMarketingRecipientsHandler(repo)
-            .HandleAsync(new FilterMarketingRecipientsQuery(Space, [consenting.Id, silent.Id]), default);
-
-        Assert.Equal([consenting.Id], recipients);
-    }
-
-    [Fact]
-    public async Task AMailing_NeverReachesAnErasedOrBlockedClient_EvenWithAConsentOnTheRow()
-    {
-        var blocked = AClient("c@example.com");
-        blocked.GiveMarketingConsent(1, MarketingConsentChannel.Widget, Now);
-        blocked.Block();
-        var repo = await WithAsync(blocked);
-
-        var recipients = await new FilterMarketingRecipientsHandler(repo)
-            .HandleAsync(new FilterMarketingRecipientsQuery(Space, [blocked.Id]), default);
-
-        Assert.Empty(recipients);
-    }
-
-    [Fact]
-    public async Task AMailing_OfAnotherSpace_DoesNotSeeThisSpacesClients()
-    {
-        var consenting = AClient("d@example.com");
-        consenting.GiveMarketingConsent(1, MarketingConsentChannel.PublicPage, Now);
-        var repo = await WithAsync(consenting);
-
-        var recipients = await new FilterMarketingRecipientsHandler(repo)
-            .HandleAsync(new FilterMarketingRecipientsQuery(TenantId.New(), [consenting.Id]), default);
-
-        Assert.Empty(recipients);
-    }
-
-    [Fact]
-    public async Task AWithdrawalByLink_TakesEffectAtOnce_AndTheMailingSkipsThem()
+    public async Task AWithdrawalByLink_TakesEffectAtOnce()
     {
         var client = AClient("e@example.com");
         client.GiveMarketingConsent(1, MarketingConsentChannel.PublicPage, Now);
@@ -75,7 +34,6 @@ public sealed class MarketingConsentHandlerTests
         await new WithdrawMarketingConsentHandler(repo, new FixedClock(Now)).HandleAsync(new WithdrawMarketingConsentCommand(Space, client.Id), default);
 
         Assert.Null(client.MarketingConsent);
-        Assert.Empty(await new FilterMarketingRecipientsHandler(repo).HandleAsync(new FilterMarketingRecipientsQuery(Space, [client.Id]), default));
     }
 
     [Fact]
