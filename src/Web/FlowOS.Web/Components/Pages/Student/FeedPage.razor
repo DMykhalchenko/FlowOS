@@ -1270,9 +1270,8 @@
                    top-anchored and reads flat (#2283). Marker only; no style hangs off it.
                    #3334 — the CLIENT/STUDENT facet reads as a flat LIVING STREAM, not a dated timeline:
                    .fd--stream retires the «зараз» foreshortening/lit-focus (the same flat list the drum
-                   already falls back to under @@supports-not/reduced-motion), and Stream="true" drops the
-                   ended-class past-mark so a finished row ages out unmarked. The operational teacher/host
-                   commitment feeds (the other roles reaching this branch) keep the drum and the mark. *@
+                   already falls back to under @@supports-not/reduced-motion). The operational teacher/host
+                   commitment feeds (the other roles reaching this branch) keep the drum. *@
                 <div class="fd @(_active?.Role == FeedRole.Student ? "fd--stream" : "")" @ref="_drum">
                     @{
                         var rows = Visible;
@@ -1296,7 +1295,7 @@
                         <div class="fd-item" data-fd-now="@(item.Id == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
                             <FlowSwipeRow Keys="SwipeKeysOf(item)">
                                 <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio"
-                                          ClassAlert="@ClassAlertFor(item)" ClassAlertKind="@ClassAlertKindFor(item)" Stream="@(_active?.Role == FeedRole.Student)" />
+                                          ClassAlert="@ClassAlertFor(item)" ClassAlertKind="@ClassAlertKindFor(item)" />
                             </FlowSwipeRow>
                         </div>
                     }
@@ -1788,9 +1787,6 @@
     {
         get
         {
-            if (!ClassRowOn)
-                return _actionRows;
-
             var now = DateTimeOffset.UtcNow;
             var culture = System.Globalization.CultureInfo.CurrentUICulture;
             var own = _items
@@ -2110,9 +2106,6 @@
     {
         get
         {
-            if (!ClassRowOn)
-                return null;
-
             if (!ReferenceEquals(_studioSet, _items))
             {
                 _studioSet = _items;
@@ -2455,17 +2448,13 @@
 
     private static string? SoonRoute(FeedEventItemDto soon) => FlowOS.Web.Scheduling.StudioDirections.BuildAddressUrl(ActualBannerPolicy.PlaceText(soon));
 
-    private bool ClassRowOn => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow);
-
-    // The money an open item stands for, per class — read with the items (#8142), only while the class row is on.
+    // The money an open item stands for, per class — read with the items (#8142).
     private IReadOnlyDictionary<Guid, FlowOS.Web.Notifications.ActionItems.ClassMoney> _classMoney = new Dictionary<Guid, FlowOS.Web.Notifications.ActionItems.ClassMoney>();
 
     // D14-H8: the alert line of a class row is read from the open ActionItem of the class — never computed in the row. One line at most, the one that asks for the
     // next move: attendance to be marked, then a refund owed, then a debt to chase (a refund and a debt on one class would be a cancelled class with a late payer).
     private (ClassRowAlertKind Kind, string? Text) ClassAlertOf(IEventFeedItem item)
     {
-        if (!ClassRowOn)
-            return (ClassRowAlertKind.None, null);
         if (_attendanceSlots.Contains(item.Id))
             return (ClassRowAlertKind.MarkAttendance, Localizer["ClassRow.AlertMarkAttendance"].Value);
         if (_classMoney.TryGetValue(item.Id, out var money))
@@ -3202,12 +3191,9 @@
     private int _actionsGeneration;
     private bool _disposed;
 
-    // #8142 — the sums behind the money lines, only while the class row is on. A failed read leaves the rows without those lines, never the page.
+    // #8142 — the sums behind the money lines. A failed read leaves the rows without those lines, never the page.
     private async Task<IReadOnlyDictionary<Guid, FlowOS.Web.Notifications.ActionItems.ClassMoney>> LoadClassMoneyAsync(IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow> rows)
     {
-        if (!ClassRowOn)
-            return new Dictionary<Guid, FlowOS.Web.Notifications.ActionItems.ClassMoney>();
-
         try
         {
             return await ClassMoneyClient.GetAsync(rows, CancellationToken.None);
@@ -3239,8 +3225,8 @@
 
     private async Task RefreshActionsAsync()
     {
-        // The block of «Актуальне» reads the open items; so does the class row's alert line (#7315) while its flag is on, in every cell that draws classes.
-        if (_actorId is not { } actor || (_activeId != FeedGroupPolicy.ActualId && !ClassRowOn))
+        // The block of «Актуальне» reads the open items; so does the class row's alert line (#7315), in every cell that draws classes.
+        if (_actorId is not { } actor)
             return;
 
         var generation = ++_actionsGeneration;

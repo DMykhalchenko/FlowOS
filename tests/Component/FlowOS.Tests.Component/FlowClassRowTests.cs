@@ -228,22 +228,12 @@ public sealed class FlowClassRowTests : FlowOSTestContext
         Assert.Equal("DIV", Render(Item()).Find(".cr").TagName);
     }
 
-    // ── the flag: FlowCard hands a class to the row only while Release.Feed.ClassRow is on ──
-
-    [Fact]
-    public void WithTheFlagOff_AClass_IsStillTheCard()
-    {
-        var cut = Render<FlowCard>(p => p.Add(x => x.Item, Item()));
-
-        Assert.NotEmpty(cut.FindAll(".fc-card"));
-        Assert.Empty(cut.FindAll(".cr"));
-    }
+    // ── FlowCard hands every timed class to the row ──
 
     // Caught by the live run: `Alert="ClassAlert"` in Razor is the literal word, not the parameter — the row drew «ClassAlert» as its alert line.
     [Fact]
-    public void WithTheFlagOn_TheHostsAlertText_ReachesTheRow_NotTheNameOfTheParameter()
+    public void TheHostsAlertText_ReachesTheRow_NotTheNameOfTheParameter()
     {
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
 
         var cut = Render<FlowCard>(p => p
             .Add(x => x.Item, Item(startsIn: TimeSpan.FromHours(-5)))
@@ -257,7 +247,6 @@ public sealed class FlowClassRowTests : FlowOSTestContext
     [Fact]
     public void HideStudio_OverridesTheEyebrowRule_ForAClassRow_AndNullFollowsIt()
     {
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
 
         var named = Render<FlowCard>(p => p.Add(x => x.Item, Item()).Add(x => x.HideEyebrow, false).Add(x => x.HideStudio, false));
         Assert.Contains("Простір Дихання", named.Find(".cr-b").TextContent);
@@ -270,9 +259,8 @@ public sealed class FlowClassRowTests : FlowOSTestContext
     }
 
     [Fact]
-    public void WithTheFlagOn_AClass_IsTheClassRow()
+    public void AClass_IsTheClassRow()
     {
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
 
         var cut = Render<FlowCard>(p => p.Add(x => x.Item, Item()));
 

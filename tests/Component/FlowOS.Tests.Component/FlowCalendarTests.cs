@@ -1519,9 +1519,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         Assert.Single(cut.FindAll(".fcal-panel"));
         Assert.Single(cut.FindAll(".fcal-shell--has-panel"));
-        // #6495 — the day-panel row is CalendarDayRow now (own .cdr class), not FlowCard inside a
-        // .fcal-panel-item wrapper.
-        Assert.Single(cut.FindAll(".fcal-panel .cdr"));
+        // #6495 / #10828 — the day-panel row is CalendarDayRow, which draws a timed class as the class row.
+        Assert.Single(cut.FindAll(".fcal-panel .cdr-cr"));
     }
 
     // #8154 — the class row names its studio only on a day that MIXES studios. A one-class day is not mixed, whatever the eyebrow rule says (it needs 2+ rows to be constant, so a
@@ -1529,7 +1528,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_ClassRowDayPanel_NamesNoStudio_OnADayOfOneClass()
     {
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
         var cut = RenderMonth([MakeItem("Wood class", StudioToday, instructorName: "Марія Бондар", studioName: "Простір Дихання")]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
@@ -1544,7 +1542,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_ClassRowDayPanel_AnOwnClassBesideOneStudioClass_IsNotAMixedDay()
     {
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
         var cut = RenderMonth(
         [
             MakeItem("Own class", StudioToday, instructorName: "Марія Бондар", studioName: ""),
@@ -1562,7 +1559,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_ClassRowDayPanel_NamesTheStudio_OnADayThatMixesStudios()
     {
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
         var cut = RenderMonth(
         [
             MakeItem("Wood class", StudioToday, instructorName: "Марія Бондар", studioName: "Простір Дихання"),
@@ -1584,6 +1580,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_IndividualSession_GetsALabelledDayRow_GroupClassDoesNot()
     {
+        const string IndividualWord = "Individual";
         var today = StudioToday;
         var individual = MakeItem("Практика 1:1", today) with { IndividualFlag = true };
         var group = MakeItem("Група", today);
@@ -1592,10 +1589,11 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-ev").Count == 2);
 
         await cut.FindAll(".fcal-cell--today").First().ClickAsync(new());
-        var rows = cut.FindAll(".fcal-panel .cdr");
+        // #10828 layer 7c — a timed class is the class row; the type word follows the teacher (CalendarDayRow spec).
+        var rows = cut.FindAll(".fcal-panel .cdr-cr");
         Assert.Equal(2, rows.Count);
-        Assert.Single(cut.FindAll(".fcal-panel .cdr-type"));
-        Assert.Contains(rows, r => r.QuerySelector(".cdr-type") is null && r.TextContent.Contains("Група"));
+        Assert.Contains(rows, r => r.TextContent.Contains("Практика 1:1") && r.TextContent.Contains(IndividualWord));
+        Assert.Contains(rows, r => r.TextContent.Contains("Група") && !r.TextContent.Contains(IndividualWord));
     }
 
     // #2245 — selecting a class row raises OnItemSelected (the host opens EventDetail) and closes the
@@ -1615,8 +1613,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         // The default-today panel already lists today's class rows on load (#1779). CalendarDayRow has
         // no chevron (#6495) — the whole row is the click target, matching its role="button".
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr").Count > 0);
-        await cut.Find(".fcal-panel .cdr").ClickAsync(new());
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count > 0);
+        await cut.Find(".fcal-panel .cdr-cr button").ClickAsync(new());
 
         Assert.NotNull(selected);
         Assert.Equal("Yoga", selected!.Title);
@@ -1638,7 +1636,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         {
             Assert.Single(cut.FindAll(".fcal-panel .fcal-panel-date"));
             Assert.Empty(cut.FindAll(".fcal-panel p"));
-            Assert.Empty(cut.FindAll(".fcal-panel .cdr"));
+            Assert.Empty(cut.FindAll(".fcal-panel .cdr-cr"));
         });
     }
 
@@ -1680,8 +1678,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var todayCell = cut.FindAll(".fcal-cell--today").First();
         await todayCell.ClickAsync(new());
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr").Count >= 3);
-        Assert.Equal(3, cut.FindAll(".fcal-panel .cdr").Count);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count >= 3);
+        Assert.Equal(3, cut.FindAll(".fcal-panel .cdr-cr").Count);
     }
 
     // #6495 — with a named instructor, the instructor is the essence and Detail becomes "hall · class"
@@ -1692,10 +1690,11 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var today = StudioToday;
         var cut = RenderMonth([MakeItem("Hatha Yoga", today, instructorName: "Харитина Мамій", location: "Зал 1")]);
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr").Count > 0);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count > 0);
 
-        Assert.Equal("Харитина Мамій", cut.Find(".cdr-title").TextContent);
-        Assert.Equal("Зал 1 · Hatha Yoga", cut.Find(".cdr-detail").TextContent);
+        Assert.Equal("Hatha Yoga", cut.Find(".cr-n").TextContent);
+        Assert.StartsWith("Харитина", cut.Find(".cr-w").TextContent);
+        Assert.Equal("Зал 1", cut.Find(".cr-h").TextContent);
     }
 
     // With no named instructor, the class name takes the essence line (matching FlowCard's own rule) and
@@ -1706,23 +1705,11 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var today = StudioToday;
         var cut = RenderMonth([MakeItem("Morning Meditation", today, location: "Зал 1")]);
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr").Count > 0);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count > 0);
 
-        Assert.Equal("Morning Meditation", cut.Find(".cdr-title").TextContent);
-        Assert.Equal("Зал 1", cut.Find(".cdr-detail").TextContent);
-    }
-
-    // #5948 — a lone row's eyebrow is its only context (FeedEyebrowPolicy.IsConstant needs ≥2 rows to
-    // decide constancy), so it shows even though there is nothing to compare it against.
-    [Fact]
-    public async Task Month_DayPanelRow_SingleRow_ShowsEyebrow()
-    {
-        var today = StudioToday;
-        var cut = RenderMonth([MakeItem("Class", today, studioName: "Sunrise Yoga")]);
-
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr").Count > 0);
-
-        Assert.Equal("Sunrise Yoga", cut.Find(".cdr-eyebrow").TextContent);
+        Assert.Equal("Morning Meditation", cut.Find(".cr-n").TextContent);
+        Assert.Empty(cut.FindAll(".cr-w"));
+        Assert.Equal("Зал 1", cut.Find(".cr-h").TextContent);
     }
 
     [Fact]
@@ -1734,9 +1721,9 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             MakeItem("Class B", today, studioName: "Sunrise Yoga"),
         ]);
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr").Count >= 2);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count >= 2);
 
-        Assert.Empty(cut.FindAll(".fcal-panel .cdr-eyebrow"));
+        Assert.DoesNotContain("Sunrise Yoga", cut.Find(".fcal-panel").TextContent);
     }
 
     [Fact]
@@ -1748,9 +1735,11 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             MakeItem("Class B", today, studioName: "Prana Pilates"),
         ]);
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr").Count >= 2);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count >= 2);
 
-        Assert.Equal(2, cut.FindAll(".fcal-panel .cdr-eyebrow").Count);
+        var rows = cut.FindAll(".fcal-panel .cdr-cr");
+        Assert.Contains(rows, r => r.TextContent.Contains("Sunrise Yoga"));
+        Assert.Contains(rows, r => r.TextContent.Contains("Prana Pilates"));
     }
 
     [Fact]
@@ -2398,15 +2387,15 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
         cut.Find(".fcal-cell--today").Click();
 
-        var words = cut.FindAll(".cdr .csm").Select(w => w.TextContent).ToList();
-        Assert.Equal(["following", "following"], words);
-
-        var sides = cut.FindAll(".cdr .cdr-side");
-        Assert.Equal(3, sides.Count);
+        var rows = cut.FindAll(".fcal-panel .cdr-cr");
+        Assert.Equal(3, rows.Count);
+        var chips = rows.Select(r => r.QuerySelector(".csm")).OfType<AngleSharp.Dom.IElement>().ToList();
+        Assert.Equal(2, chips.Count);
+        Assert.All(chips, c => Assert.Contains("following", c.TextContent));
         // #11449 — the three rows share one start, so their order is the id's, not the order the source listed them in: the own row is found, not assumed first.
-        var own = Assert.Single(sides, s => s.QuerySelectorAll(".csm").Length == 0);
-        Assert.NotNull(own.QuerySelector(".cdr-time"));
-        Assert.All(sides.Where(s => !ReferenceEquals(s, own)), s => Assert.True(s.FirstElementChild!.ClassList.Contains("csm")));
+        var own = Assert.Single(rows, s => s.QuerySelectorAll(".csm").Length == 0);
+        Assert.Empty(own.QuerySelectorAll(".cr-sc"));
+        Assert.All(rows.Where(s => !ReferenceEquals(s, own)), s => Assert.True(s.QuerySelector(".cr-sc")!.FirstElementChild!.ClassList.Contains("csm")));
         Assert.Empty(cut.FindAll(".csm-shape"));
     }
 
@@ -2438,7 +2427,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
         cut.Find(".fcal-cell--today").Click();
 
-        Assert.NotEmpty(cut.FindAll(".cdr"));
+        Assert.NotEmpty(cut.FindAll(".cdr-cr"));
         Assert.Empty(cut.FindAll(".csm"));
     }
 
@@ -2521,7 +2510,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.HighlightId, created.Id)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([created, other]))));
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr").Count == 2);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count == 2);
 
         var highlighted = cut.FindAll(".fcal-panel .fcal-created");
         Assert.Single(highlighted);
@@ -2543,7 +2532,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var today = StudioToday;
         var cut = RenderMonth([MakeItem("Class", today)]);
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr").Count == 1);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count == 1);
 
         Assert.Empty(cut.FindAll(".fcal-created"));
     }

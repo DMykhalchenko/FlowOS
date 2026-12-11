@@ -66,17 +66,6 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "«Шукаю» kind 3 (#12320, D52-X63b): a teacher's hall request, the host's offer and the public page. Dark in production until the whole path is walked on staging; then the flag goes.");
 
-    /// <summary>The one-line class row of the feed and the calendar (D13-R1…R7 = DEC-201, #7315): one state, at most two marks, an alert line only when someone must
-    /// act, in place of the person-focus row for a class. It is built in slices — the row, then the alerts that need order data, then the calendar's day list — and
-    /// each slice merges dark: a half-built row must never replace the row a studio and its students read today. Flipped on by the owner once the slices are done and
-    /// verified on staging with the real action; the person-focus row for a class is then deleted with this flag.</summary>
-    public static readonly ReleaseFlag FeedClassRow = new(
-        name: "Release.Feed.ClassRow",
-        owner: "DMykhalchenko",
-        removalDeadline: new DateOnly(2027, 3, 31),
-        purpose: "The one-line class row (#7315, D13-R1…R7) in place of the person-focus row for a class. Dark until the row, its alerts and the calendar "
-            + "day list are built and verified on staging with the real action; then the old row goes with the flag.");
-
     /// <summary>The door to the sheet «Як пройшло?» as a row of «Потребує дії» (D20-T1, board ActualReflect, #12046): «вчора 19:00 · Вечірня віньяса · як пройшло? ·
     /// Відповісти», in place of the trust card in the stream. Dark until the row is verified on staging with the real action; then the card goes with the flag.</summary>
     public static readonly ReleaseFlag FeedReflectionRow = new(
@@ -388,5 +377,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The metrics by city on /platform/metrics (#7581, DEC-316): spaces, the week's bookings and Pro spaces per city with a floor of 3, and the week's SMS estimate. Dark in production until it is walked on staging; then the flag goes.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, FeedClassRow, NotificationsClassTermsChanged, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity];
 }

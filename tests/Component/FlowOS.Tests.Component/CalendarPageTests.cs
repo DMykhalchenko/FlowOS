@@ -124,8 +124,8 @@ public sealed class CalendarPageTests : FlowOSTestContext
             .AddChildContent<CalendarPage>());
 
         // The default today-focus already lists today's class; open its EventDetail from that row.
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr").Count > 0);
-        await cut.Find(".fcal-panel .cdr").ClickAsync(new());
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count > 0);
+        await cut.Find(".fcal-panel .cdr-cr button").ClickAsync(new());
 
         await cut.WaitForStateAsync(() => cut.FindAll(".ev-shell").Count > 0);
         Assert.Empty(cut.FindAll(".fcal-panel"));
@@ -204,8 +204,8 @@ public sealed class CalendarPageTests : FlowOSTestContext
             .Add(p => p.Value, authState)
             .AddChildContent<CalendarPage>());
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr").Count > 0);
-        await cut.Find(".fcal-panel .cdr").ClickAsync(new());
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .cdr-cr").Count > 0);
+        await cut.Find(".fcal-panel .cdr-cr button").ClickAsync(new());
 
         var dock = Services.GetRequiredService<ShellDockState>();
         await cut.WaitForStateAsync(() => cut.FindAll(".ev-shell").Count > 0);

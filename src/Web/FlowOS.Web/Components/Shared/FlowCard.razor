@@ -8,9 +8,8 @@
 @using FlowOS.Web.Profile
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
-@* #7315 — behind `Release.Feed.ClassRow` a class is drawn by the one-line class row (FlowClassRow); every other item, and every class while the flag is off, is the card below. *@
+@* #7315 — a timed class is drawn by the one-line class row (FlowClassRow); every other item is the card below. *@
 @if (_classRow)
 {
     <FlowClassRow Item="@Item" OnOpen="@OnOpen" HideEyebrow="@(HideStudio ?? HideEyebrow)" Alert="@ClassAlert" AlertKind="@ClassAlertKind" />
@@ -100,72 +99,6 @@ else
         {
             <span class="fc-rtime">@_startTime</span>
         }
-        @* #3081 / canon §6c — a class that has ENDED gets the completed mark INSTEAD of the occupancy,
-           never beside it: capacity answers "can I still get in", a question a finished class does not
-           have, and «Заброньовано» on it is a commitment in the wrong tense. The mark is a text label,
-           not opacity — the drum spends opacity on scroll distance, so a finished class at the centre
-           would otherwise read brighter than tomorrow's at the rim. Today it says only «Відбулося»:
-           saying «Відвідано» needs attendance the feed contract does not carry (#3110), and BookingId
-           would answer a different question — booked is not attended. *@
-        @* #3110 — render whichever mark the projection handed us; do NOT read BookingId to decide,
-           because booked is not attended. Standing is enforced upstream (the source only fills the mark
-           it may show), so a viewer with no standing arrives here with Unknown/null → plain «Відбулося». *@
-        @if (_showPastMark)
-        {
-            @if (Item.RunAttendedCount is { } attendedCount)
-            {
-                <span class="fc-past-label fc-past-label--count">@Localizer["Feed.AttendedCount", attendedCount]</span>
-            }
-            else if (Item.ViewerPastMark == ViewerAttendanceMark.Attended)
-            {
-                <span class="fc-past-label fc-past-label--present">@Localizer["Feed.Attended"]</span>
-            }
-            else if (Item.ViewerPastMark == ViewerAttendanceMark.Missed)
-            {
-                <span class="fc-past-label fc-past-label--missed">@Localizer["Feed.Missed"]</span>
-            }
-            else
-            {
-                <span class="fc-past-label">@Localizer["Feed.Happened"]</span>
-            }
-        }
-        else
-        {
-        <div class="fc-cap" aria-label="@_capAriaLabel">
-            @if (Item.IsIndividual)
-            {
-                @* #6767 — one seat has no «how full»: the type word replaces the whole meter. *@
-                <span class="fc-cap-individual">@Localizer["Feed.EventTypeIndividual"]</span>
-            }
-            else if (Item.CapacityTotal > 0 && Item.CapacityBooked.HasValue)
-            {
-                @if (Item.CapacityBooked.Value >= Item.CapacityTotal)
-                {
-                    <span class="fc-cap-full">@Localizer["Feed.Full"]</span>
-                }
-                else
-                {
-                    @for (var d = 0; d < 6; d++)
-                    {
-                        var dot = d;
-                        <span class="fc-dot @(dot < _filledDots ? "fc-dot--on" : "")"></span>
-                    }
-                    @* #3342 — the dots and the ratio are ONE block, not alternatives. Six dots resolve a
-                       16-place class to twelfths, so the dots alone cannot say 1 from 2; and the a11y rule
-                       (capacity has dots AND text) was satisfied only by the aria-label, which a sighted
-                       reader never hears. The number is the exact channel beside the glanceable one. *@
-                    <span class="fc-cap-count">@_capRatio</span>
-                }
-            }
-            else if (Item.CapacityTotal > 0)
-            {
-                <span class="fc-cap-count">@ProfileMetaFormatter.Plural(Localizer, "Feed.Spots", Item.CapacityTotal)</span>
-            }
-        </div>
-        @* #5598 — «У вас є запис» is a present-tense commitment; on a row whose class already ended it
-           reads as still ahead of the viewer. This is a separate gate from _showPastMark: a Stream row
-           (#3334) drops the past-MARK but this label was never conditioned on _isPast at all, so a
-           finished booking kept claiming the present tense even outside the timeline facet. *@
         @if (Item.SeriesMore > 0)
         {
             @* #6833 — the next occurrence stands for its folded series; «ще N» says the rest exist. *@
@@ -174,20 +107,6 @@ else
         @if (Item.BookingId.HasValue && !_isPast)
         {
             <span class="fc-booked-label">@Localizer["Feed.Booked"]</span>
-        }
-        }
-        @* #5622 — whether the SEAT is paid for, orthogonal to whether it happened (_showPastMark above)
-           or is still ahead (fc-booked-label above): a refund can land on a class already attended, and
-           a payment can still be awaited on one that has not started. Rendered outside both branches so
-           it survives on a past row too. None (not booked, or a free class) renders nothing — the owner
-           ruling was that absence is more honest than a false «Оплачено» for something that cost nothing.
-           #5765 owner ruling narrows this for ONE state only: AwaitingPayment on a row whose class has
-           already passed gives way to the past-mark above instead of coexisting — money still owed for a
-           finished class is an out-of-band/collections concern, not a live "pay before it starts" nudge.
-           Paid/Membership/Refunded keep the original #5622 orthogonality (see _showPaymentMark). *@
-        @if (_showPaymentMark)
-        {
-            <span class="fc-payment-label fc-payment-label--@_paymentMarkModifier">@_paymentMarkLabel</span>
         }
         @* A pending trust reflection is the one row in the feed that ASKS something rather than telling
            you something, so it has to read as a question — otherwise it is indistinguishable from the
@@ -218,11 +137,6 @@ else
 
     /// <summary>#6962/#7226 — draw the calendar source chip (followed teacher / studio; nothing for own). Only the student's calendar Week list sets it.</summary>
     [Parameter] public bool ShowSource { get; set; }
-    /// True when the row sits in a LIVING STREAM (the client/student feed, #3334) rather than a dated
-    /// timeline: the «зараз» drum is retired for a flat list, so the ended-class past-mark (fc-card--past
-    /// grayscale + «Відбулося», §6c) has no opacity-ladder to route around and is suppressed — a finished
-    /// row reads as ordinary and ages out unmarked. Per-row time is unaffected; a stream still says WHEN.
-    [Parameter] public bool Stream { get; set; }
     /// #5948 — the cell's context eyebrow is identical on every loaded row (FeedEyebrowPolicy), so it is
     /// not row data and the row drops it. Decided by the host over the whole loaded set, never per row.
     [Parameter] public bool HideEyebrow { get; set; }
@@ -238,8 +152,7 @@ else
     // #8239 — a person with an upcoming class is not a class: their card keeps the person's name and carries the class as one line (board ActualPractitioners).
     private bool _personRow => Item is FlowOS.Web.Feed.PractitionerFeedItemDto;
 
-    private bool _classRow => Item.Kind == FeedItemKind.Schedule && Item.HasTime && !_personRow
-        && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow);
+    private bool _classRow => Item.Kind == FeedItemKind.Schedule && Item.HasTime && !_personRow;
 
     private string _initial = "?";
     private bool _hasTeacher;
@@ -257,9 +170,6 @@ else
         FeedStatusTone.Warning => " fc-status-label--warning",
         _ => string.Empty,
     };
-    private string _capAriaLabel = string.Empty;
-    private string _capRatio = string.Empty;
-    private int _filledDots;
 
     private bool _clickable => OnOpen.HasDelegate;
 
@@ -268,47 +178,12 @@ else
     // product, #2512) has no past to be in.
     private bool _isPast => Item.HasTime && Item.EndUtc <= DateTimeOffset.UtcNow;
 
-    // #3334 — a living-stream row never wears the past-mark (§6c is timeline-facet only): the drum whose
-    // opacity ladder the mark routes around is gone here, so a finished class reads as ordinary and ages
-    // out. Only the mark is gated; the row's own time (fc-rtime) still says when.
-    // #5597 / canon §6c — three gates, in this order: the row's SUBJECT must be an event in time (a
-    // payment or a client relationship is not one, whatever its timestamp says), that event must have
-    // ENDED, and the facet must not be a living stream. The subject gate defaults to false, so a
-    // projection that says nothing about its subject renders no mark.
-    private bool _showPastMark => Item.SubjectIsEventInTime && _isPast && !Stream;
-
-    // #5765 — owner ruling: AwaitingPayment gives way to the past-mark once the class has ended;
-    // every other non-None state (Paid/Membership/Refunded) keeps #5622's original orthogonality.
-    private bool _showPaymentMark => Item.PaymentMark != BookingPaymentMark.None
-        && !(_showPastMark && Item.PaymentMark == BookingPaymentMark.AwaitingPayment);
-
-    // #5622 — CSS modifier + localized label for the payment mark. None never reaches here (gated at
-    // the call site), so the switch has no default arm left unhandled by construction.
-    private string _paymentMarkModifier => Item.PaymentMark switch
-    {
-        BookingPaymentMark.Paid => "paid",
-        BookingPaymentMark.AwaitingPayment => "awaiting",
-        BookingPaymentMark.Membership => "membership",
-        BookingPaymentMark.Refunded => "refunded",
-        _ => "paid",
-    };
-
-    private string _paymentMarkLabel => Item.PaymentMark switch
-    {
-        BookingPaymentMark.Paid => Localizer["Feed.PaymentPaid"],
-        BookingPaymentMark.AwaitingPayment => Localizer["Feed.PaymentAwaiting"],
-        BookingPaymentMark.Membership => Localizer["Feed.PaymentMembership"],
-        BookingPaymentMark.Refunded => Localizer["Feed.PaymentRefunded"],
-        _ => string.Empty,
-    };
-
     private string _cardClass =>
-        (BeltManaged
+        BeltManaged
             ? $"fc-card {_elementClass}" + (Item.BookingId.HasValue ? " fc-card--booked" : "")
             : $"fc-card {_elementClass} fc-depth-{Math.Min(Depth, 4)}"
               + (Depth == 0 ? " fc-focus" : "")
-              + (Item.BookingId.HasValue ? " fc-card--booked" : ""))
-        + (_showPastMark ? " fc-card--past" : "");
+              + (Item.BookingId.HasValue ? " fc-card--booked" : "");
 
     protected override void OnParametersSet()
     {
@@ -372,27 +247,7 @@ else
         {
             _startTime = string.Empty;
         }
-
-        if (Item.CapacityBooked.HasValue && Item.CapacityTotal > 0 && !Item.IsIndividual)
-        {
-            _filledDots   = FilledDots(Item.CapacityBooked.Value, Item.CapacityTotal);
-            _capRatio     = $"{Item.CapacityBooked.Value}/{Item.CapacityTotal}";
-            _capAriaLabel = $"{Item.CapacityBooked.Value} {Localizer["Feed.Of"]} {ProfileMetaFormatter.Plural(Localizer, "Feed.Spots", Item.CapacityTotal)}";
-        }
-        else
-        {
-            _filledDots   = 0;
-            _capRatio     = string.Empty;
-            _capAriaLabel = string.Empty;
-        }
     }
-
-    // #3342 — ceil, not round: round(6 · 1/16) = 0 drew a class with someone already in it as six identical
-    // grey dots, pixel-identical to one nobody has booked. The first booking lights the first dot; the sixth
-    // stays dark until the class is full, because six lit dots is what «Заповнено» looks like and that state
-    // is rendered by its own branch, never here.
-    private static int FilledDots(int booked, int total) =>
-        booked <= 0 ? 0 : Math.Clamp((int)Math.Ceiling(6.0 * booked / total), 1, 5);
 
     // Candidates in order of what best names the row: the person, then the row's own essence. "?" survives
     // only when NEITHER carries a letter or digit — a row that genuinely names nothing.

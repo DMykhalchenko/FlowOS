@@ -50,32 +50,6 @@ public sealed class FlowCardAccentLetterEntityLawTests : FlowOSTestContext
         Assert.Equal("К", cut.Find(".lr-disc").TextContent);
     }
 
-    [Fact]
-    public void Slot_LetterNamesTheClassTitle_NotItsDraftStatus()
-    {
-        var item = new SlotFeedItem(
-            new ScheduleSlotDto(Guid.NewGuid(), "Вечірня практика", DateTimeOffset.UtcNow.AddHours(1),
-                DateTimeOffset.UtcNow.AddHours(2), 10, "Draft"),
-            "Чернетка");
-
-        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item));
-
-        Assert.Equal("В", cut.Find(".fc-avatar text").TextContent);
-    }
-
-    [Fact]
-    public void ScheduleSlot_LetterNamesTheClassTitle_NotItsCancelledStatus()
-    {
-        var item = new ScheduleSlotFeedItem(
-            new ScheduleSlotDto(Guid.NewGuid(), "Ранкова Хатха", DateTimeOffset.UtcNow.AddHours(1),
-                DateTimeOffset.UtcNow.AddHours(2), 10, "Cancelled"),
-            "Скасовано");
-
-        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item));
-
-        Assert.Equal("Р", cut.Find(".fc-avatar text").TextContent);
-    }
-
     // («Сторінки» no longer renders as a FlowCard — the catalogue moved to settings, #6954 — so the
     // ContentPageFeedItem accent-letter case is retired; the law is still pinned by the rows above/below.)
 
@@ -110,7 +84,7 @@ public sealed class FlowCardAccentLetterEntityLawTests : FlowOSTestContext
         public Guid Id => new("4046e0e0-0000-4000-8000-000000000001");
         public string Title => "Ранкова Хатха";
         public string? AccentElement => "wood";
-        public FeedItemKind Kind => FeedItemKind.Schedule;
+        public FeedItemKind Kind => FeedItemKind.Other;
         public DateTimeOffset FeedTime => DateTimeOffset.UtcNow;
         public DateTimeOffset StartUtc => DateTimeOffset.UtcNow.AddHours(2);
         public DateTimeOffset EndUtc => DateTimeOffset.UtcNow.AddHours(3);

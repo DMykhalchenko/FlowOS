@@ -1,7 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* FlowClassRow — the one-line row of a class (D13-R1…R7 = DEC-201, #7315; components/FlowFeedItem/spec.md → *The class row*). `time · title · teacher short · format mark ·
    state`, up to two marks beside the state, and a second line only for an alert. It draws what ClassRowPolicy decided; the order of the states and the muting rule are
-   there. Behind `Release.Feed.ClassRow` — FlowCard hands a class to this row only while the flag is on. *@
+   there. FlowCard hands every timed class to this row. *@
 @using FlowOS.Web.Feed
 @using FlowOS.BuildingBlocks.Domain.Online
 @inject IStringLocalizer<PublicResource> Localizer

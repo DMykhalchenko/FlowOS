@@ -190,7 +190,8 @@ public sealed class FeedSourceScopeIsolationTests
     {
         var repository = Substitute.For<IScheduleSlotRepository>();
         var gate = new ConcurrencyGate(probe);
-        repository.GetBookingOpenByDateRangeAsync(default, default, default, default)
+        // The host feed reads the paused-inclusive window (#8134, always on since #10828 layer 7c).
+        repository.GetInWindowAsync(default, default, default, default)
             .ReturnsForAnyArgs(_ => gate.EnterAsync<ScheduleSlot>());
         return repository;
     }

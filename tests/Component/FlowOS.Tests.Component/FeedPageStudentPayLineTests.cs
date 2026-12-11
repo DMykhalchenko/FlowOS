@@ -36,7 +36,7 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
     [Fact]
     public void AStudentsUnpaidBooking_SaysWhatIsOwedAndByWhen_OnItsAlertLine()
     {
-        var cut = RenderStudentFeed(Item(BookingPaymentMark.AwaitingPayment, dueKopecks: 35_000, payBy: DateTimeOffset.UtcNow.AddHours(5)), classRowOn: true);
+        var cut = RenderStudentFeed(Item(BookingPaymentMark.AwaitingPayment, dueKopecks: 35_000, payBy: DateTimeOffset.UtcNow.AddHours(5)));
 
         var line = cut.Find(".cr .cr-al").TextContent;
 
@@ -58,7 +58,7 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
                 FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemStatus.Open, null, ForSpace: false, TenantId: null),
             "Later reminder", Guid.NewGuid());
 
-        var cut = RenderStudentFeed(booking, classRowOn: true, storedRows: [later]);
+        var cut = RenderStudentFeed(booking, storedRows: [later]);
 
         cut.WaitForAssertion(() => Assert.Contains("Later reminder", cut.Markup));
         Assert.True(cut.Markup.IndexOf("Mat Pilates", StringComparison.Ordinal) < cut.Markup.IndexOf("Later reminder", StringComparison.Ordinal));
@@ -67,7 +67,7 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
     [Fact]
     public void WithNoDeadline_ItSaysOnlyTheSum()
     {
-        var cut = RenderStudentFeed(Item(BookingPaymentMark.AwaitingPayment, dueKopecks: 35_000, payBy: null), classRowOn: true);
+        var cut = RenderStudentFeed(Item(BookingPaymentMark.AwaitingPayment, dueKopecks: 35_000, payBy: null));
 
         Assert.Equal("Pay · 350 ₴", cut.Find(".cr .cr-al").TextContent.Trim());
     }
@@ -75,7 +75,7 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
     [Fact]
     public void APaidBooking_HasNoPayLine()
     {
-        var cut = RenderStudentFeed(Item(BookingPaymentMark.Paid, dueKopecks: null, payBy: null), classRowOn: true);
+        var cut = RenderStudentFeed(Item(BookingPaymentMark.Paid, dueKopecks: null, payBy: null));
 
         Assert.NotEmpty(cut.FindAll(".cr"));
         Assert.Empty(cut.FindAll(".cr .cr-al"));
@@ -86,7 +86,7 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
     public void AClassThePersonWaitsFor_ShowsInQueueAndThePlace_OnTheStudentsFeed()
     {
         var item = Item(BookingPaymentMark.None, dueKopecks: null, payBy: null) with { BookingId = null, QueuePlace = 2 };
-        var cut = RenderStudentFeed(item, classRowOn: true);
+        var cut = RenderStudentFeed(item);
 
         Assert.Equal("in queue · 2", cut.Find(".cr .cr-s").TextContent.Trim());
         Assert.Empty(cut.FindAll(".cr .cr-al"));
@@ -96,7 +96,7 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
     [Fact]
     public void AnUnpaidOwnBooking_IsARowOfNeedsAction_WithTheSumInThePill()
     {
-        var cut = RenderStudentFeed(Item(BookingPaymentMark.AwaitingPayment, dueKopecks: 35_000, payBy: null), classRowOn: true);
+        var cut = RenderStudentFeed(Item(BookingPaymentMark.AwaitingPayment, dueKopecks: 35_000, payBy: null));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".na-row")));
         Assert.Equal("1", cut.Find(".na-title .na-count").TextContent.Trim());
@@ -109,19 +109,10 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
     [Fact]
     public void APaidBooking_HasNoNeedsActionRow_TheBlockSaysNothingWaits()
     {
-        var cut = RenderStudentFeed(Item(BookingPaymentMark.Paid, dueKopecks: null, payBy: null), classRowOn: true);
+        var cut = RenderStudentFeed(Item(BookingPaymentMark.Paid, dueKopecks: null, payBy: null));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".na-empty")));
         Assert.Empty(cut.FindAll(".na-row"));
-    }
-
-    [Fact]
-    public void WithTheClassRowOff_ThereIsNoRowAndNoLine()
-    {
-        var cut = RenderStudentFeed(Item(BookingPaymentMark.AwaitingPayment, dueKopecks: 35_000, payBy: null), classRowOn: false);
-
-        Assert.NotEmpty(cut.FindAll(".fd-item"));
-        Assert.Empty(cut.FindAll(".cr"));
     }
 
     private static FeedEventItemDto Item(BookingPaymentMark mark, long? dueKopecks, DateTimeOffset? payBy) => new(
@@ -129,14 +120,12 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
         StudioName: "Studio", InstructorDisplayName: "Катерина Лис", BookingId: Guid.NewGuid(), PaymentMark: mark, DueKopecks: dueKopecks, PayBy: payBy);
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderStudentFeed(
-        FeedEventItemDto item, bool classRowOn, IReadOnlyList<ActionItemRow>? storedRows = null)
+        FeedEventItemDto item, IReadOnlyList<ActionItemRow>? storedRows = null)
     {
         Services.AddScoped<IActiveFeedStore>(_ => new OneItemStore(item));
         Services.AddSingleton<IFeedAssistProvider>(new NullAssist());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         Services.AddSingleton<IActionItemsClient>(new NoActionItems(storedRows ?? []));
-        if (classRowOn)
-            Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
 
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={FeedGroupPolicy.ActualId}");

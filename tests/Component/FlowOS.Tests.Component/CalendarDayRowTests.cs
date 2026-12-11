@@ -20,9 +20,8 @@ public sealed class CalendarDayRowTests : FlowOSTestContext
         new(Guid.NewGuid(), "Вечірня віньяса", Start, Start.AddHours(1), "Простір Дихання", "Марія Бондар", CapacityTotal: 12, CapacityBooked: 5, IsIndividual: individual);
 
     private IRenderedComponent<CalendarDayRow> RenderHosted(
-        bool flagOn, bool mixedStudios = false, CalendarEventSource source = CalendarEventSource.Own, bool showSource = false, string? typeLabel = null)
+        bool mixedStudios = false, CalendarEventSource source = CalendarEventSource.Own, bool showSource = false, string? typeLabel = null)
     {
-        Services.AddSingleton<IReleaseFlagGate>(flagOn ? new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow) : new OffReleaseFlagGate());
         return Render<CalendarDayRow>(p => p
             .Add(c => c.Item, ClassItem())
             .Add(c => c.Title, "Вечірня віньяса")
@@ -33,36 +32,23 @@ public sealed class CalendarDayRowTests : FlowOSTestContext
             .Add(c => c.OnOpen, EventCallback.Empty));
     }
 
-    // #8135 — the day list takes the class row only while Release.Feed.ClassRow is on; off, the shipped row is untouched.
     [Fact]
-    public void WithTheFlagOff_TheShippedRowIsDrawn_NotTheClassRow()
+    public void ADayRowOfAClass_IsTheClassRow()
     {
-        var cut = RenderHosted(flagOn: false);
-
-        Assert.NotEmpty(cut.FindAll(".cdr"));
-        Assert.Empty(cut.FindAll(".cr"));
-    }
-
-    [Fact]
-    public void WithTheFlagOn_ADayRowOfAClass_IsTheClassRow()
-    {
-        var cut = RenderHosted(flagOn: true);
+        var cut = RenderHosted();
 
         Assert.NotEmpty(cut.FindAll(".cr"));
         Assert.Empty(cut.FindAll(".cdr"));
         Assert.Equal("5/12", cut.Find(".cr-s").TextContent.Trim());
     }
 
-    // #8258 — the phone list by the boards draws the one-line row whatever Release.Feed.ClassRow says: time · name · state, no avatar, no chevron.
+    // #8258 — the one-line row: time · name · state, no avatar, no chevron.
     [Fact]
-    public void OnThePhoneBoard_AClassIsTheOneLineRow_WithTheClassRowFlagOff()
+    public void AClassIsTheOneLineRow_WithNoAvatar()
     {
-        Services.AddSingleton<IReleaseFlagGate>(new OffReleaseFlagGate());
-
         var cut = Render<CalendarDayRow>(p => p
             .Add(c => c.Item, ClassItem())
             .Add(c => c.Title, "Вечірня віньяса")
-            .Add(c => c.PhoneBoard, true)
             .Add(c => c.OnOpen, EventCallback.Empty));
 
         Assert.NotEmpty(cut.FindAll(".cr"));
@@ -73,18 +59,8 @@ public sealed class CalendarDayRowTests : FlowOSTestContext
     }
 
     [Fact]
-    public void OffThePhoneBoard_TheFlagOffRow_IsUnchanged()
+    public void NoItem_KeepsTheShippedRow()
     {
-        var cut = RenderHosted(flagOn: false);
-
-        Assert.NotEmpty(cut.FindAll(".cdr-av"));
-        Assert.Empty(cut.FindAll(".cr"));
-    }
-
-    [Fact]
-    public void WithTheFlagOn_NoItem_KeepsTheShippedRow()
-    {
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
 
         var cut = Render<CalendarDayRow>(p => p.Add(c => c.Title, "Class").Add(c => c.OnOpen, EventCallback.Empty));
 
@@ -96,7 +72,7 @@ public sealed class CalendarDayRowTests : FlowOSTestContext
     [Fact]
     public void TheSourceChip_RidesAboveTheState_AndIsPartOfTheRowsName()
     {
-        var cut = RenderHosted(flagOn: true, source: CalendarEventSource.FollowedTeacher, showSource: true);
+        var cut = RenderHosted(source: CalendarEventSource.FollowedTeacher, showSource: true);
 
         var column = cut.Find(".cr-sc");
         Assert.NotNull(column.QuerySelector(".csm"));
@@ -110,7 +86,6 @@ public sealed class CalendarDayRowTests : FlowOSTestContext
     [Fact]
     public void ACalendarItemWithNoCapacity_StillDrawsTheRow_WithTheChipAndAnEmptyState()
     {
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
 
         var cut = Render<CalendarDayRow>(p => p
             .Add(c => c.Item, new FeedEventItemDto(Guid.NewGuid(), "Вечірня віньяса", Start, Start.AddHours(1), "Простір Дихання", "Марія Бондар"))
@@ -127,7 +102,7 @@ public sealed class CalendarDayRowTests : FlowOSTestContext
     [Fact]
     public void AnOwnClass_DrawsNoChip_AndNoWrapper()
     {
-        var cut = RenderHosted(flagOn: true, source: CalendarEventSource.Own, showSource: true);
+        var cut = RenderHosted(source: CalendarEventSource.Own, showSource: true);
 
         Assert.Empty(cut.FindAll(".csm"));
         Assert.Empty(cut.FindAll(".cr-sc"));
@@ -136,7 +111,7 @@ public sealed class CalendarDayRowTests : FlowOSTestContext
     [Fact]
     public void TheIndividualWord_FollowsTheTeacher_AsAPlainWord_NotInTheStateSlot()
     {
-        var cut = RenderHosted(flagOn: true, typeLabel: "Individual");
+        var cut = RenderHosted(typeLabel: "Individual");
 
         var words = cut.FindAll(".cr-w").Select(w => w.TextContent).ToList();
         Assert.Equal(["Марія Б.", "Individual"], words);
@@ -146,11 +121,11 @@ public sealed class CalendarDayRowTests : FlowOSTestContext
     // The positive half and the negative half are two tests: a context takes its services once.
     [Fact]
     public void ADayThatMixesStudios_NamesTheStudio_AfterTheTeacher() =>
-        Assert.Contains("Простір Дихання", RenderHosted(flagOn: true, mixedStudios: true).Find(".cr-b").TextContent);
+        Assert.Contains("Простір Дихання", RenderHosted(mixedStudios: true).Find(".cr-b").TextContent);
 
     [Fact]
     public void ADayOfOneStudio_DropsTheStudio() =>
-        Assert.DoesNotContain("Простір Дихання", RenderHosted(flagOn: true, mixedStudios: false).Find(".cr-b").TextContent);
+        Assert.DoesNotContain("Простір Дихання", RenderHosted(mixedStudios: false).Find(".cr-b").TextContent);
 
     [Fact]
     public void RendersTitleDetailAndTime()
