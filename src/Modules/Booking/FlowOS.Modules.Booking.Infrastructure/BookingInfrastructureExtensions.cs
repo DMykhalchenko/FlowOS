@@ -44,7 +44,6 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<InviteStudentToClassHandler>();
         services.AddScoped<AcceptBookingInvitationHandler>();
         services.AddScoped<DeclineBookingInvitationHandler>();
-        services.AddScoped<WithdrawBookingInvitationHandler>();
         services.AddScoped<ExpireBookingInvitationsHandler>();
         services.AddScoped<ProposeBookingTransferHandler>();
         services.AddScoped<AcceptBookingTransferHandler>();
