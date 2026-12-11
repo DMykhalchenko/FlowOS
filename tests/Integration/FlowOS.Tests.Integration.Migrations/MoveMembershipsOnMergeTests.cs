@@ -51,10 +51,13 @@ public sealed class MoveMembershipsOnMergeTests(SharedPostgresContainer postgres
         var soldByRetired = otherPlan.Sell(_other, new DateOnly(2026, 12, 1), Now);   // a package of ANOTHER teacher to ANOTHER student: a control
         var soldByRetiredTeacher = retiredPlan.Sell(_other, new DateOnly(2026, 12, 1), Now);
         var heldByRetiredStudent = otherPlan.Sell(_retired, new DateOnly(2026, 12, 1), Now);
+        var saleByRetiredTeacher = retiredPlan.StartSale(_other, new DateOnly(2026, 12, 1), Now);   // #12666 — a sale awaiting payment moves too
+        var saleToRetiredStudent = otherPlan.StartSale(_retired, new DateOnly(2026, 12, 1), Now);
+        var saleControl = otherPlan.StartSale(_survivor, new DateOnly(2026, 12, 1), Now);
 
         await using (var ctx = new MembershipsDbContext(Options()))
         {
-            ctx.AddRange(retiredPlan, otherPlan, soldByRetired, soldByRetiredTeacher, heldByRetiredStudent);
+            ctx.AddRange(retiredPlan, otherPlan, soldByRetired, soldByRetiredTeacher, heldByRetiredStudent, saleByRetiredTeacher, saleToRetiredStudent, saleControl);
             await ctx.SaveChangesAsync();
         }
 
@@ -73,6 +76,13 @@ public sealed class MoveMembershipsOnMergeTests(SharedPostgresContainer postgres
 
         var control = await verify.TeacherMemberships.SingleAsync(m => m.Id == soldByRetired.Id);
         Assert.Equal((_other, _other), (control.ActorId, control.StudentId));
+
+        var saleTeacherSide = await verify.TeacherMembershipSales.SingleAsync(x => x.Id == saleByRetiredTeacher.Id);
+        Assert.Equal((_survivor, _other), (saleTeacherSide.ActorId, saleTeacherSide.StudentId));
+        var saleStudentSide = await verify.TeacherMembershipSales.SingleAsync(x => x.Id == saleToRetiredStudent.Id);
+        Assert.Equal((_other, _survivor), (saleStudentSide.ActorId, saleStudentSide.StudentId));
+        var saleUntouched = await verify.TeacherMembershipSales.SingleAsync(x => x.Id == saleControl.Id);
+        Assert.Equal((_other, _survivor), (saleUntouched.ActorId, saleUntouched.StudentId));
     }
 
     [Fact]

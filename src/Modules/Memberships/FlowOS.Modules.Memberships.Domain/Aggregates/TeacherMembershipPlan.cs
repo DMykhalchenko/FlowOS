@@ -104,6 +104,15 @@ public sealed class TeacherMembershipPlan : IPlatformOwned, IHasDomainEvents
 
     public void Activate() => IsActive = true;
 
+    // #12666 — «Продати абонемент» starts a sale awaiting payment; the abonement is issued when the teacher accepts the money (TeacherMembershipSale.AcceptPayment).
+    public TeacherMembershipSale StartSale(PlatformActorId studentId, DateOnly firstDay, DateTimeOffset now)
+    {
+        if (!IsActive)
+            throw new InvalidOperationException("membership.plan_not_offered");
+
+        return TeacherMembershipSale.Start(this, studentId, firstDay, now);
+    }
+
     // Sells the plan to a student: the membership carries the plan's visits and window, never its price (payment-patterns.md
     // §Entitlement Mapping — the amount stays on the Payments record of the purchase).
     public TeacherMembership Sell(PlatformActorId studentId, DateOnly firstDay, DateTimeOffset now)

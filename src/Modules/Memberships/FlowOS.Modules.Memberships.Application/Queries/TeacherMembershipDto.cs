@@ -26,3 +26,23 @@ public sealed record TeacherMembershipDto(
         new(m.Id.Value, m.StudentId.Value, m.PlanName, m.RemainingVisits, m.IsUnlimited, m.Status.ToString(),
             m.ValidFrom, m.ValidUntil, m.Scope);
 }
+
+// #12666 — a teacher's sale as «Оплати» and the student card show it: what was sold, to whom, for how much, and whether the money is in.
+public sealed record TeacherMembershipSaleDto(
+    Guid Id,
+    Guid StudentId,
+    string PlanName,
+    int VisitCount,
+    bool IsUnlimited,
+    int ValidityDays,
+    long PriceKopecks,
+    DateOnly FirstDay,
+    TeacherMembershipSaleStatus Status,
+    TeacherSalePaymentMethod? PaidWith,
+    DateTimeOffset SoldAt,
+    Guid? MembershipId)
+{
+    public static TeacherMembershipSaleDto From(TeacherMembershipSale s) =>
+        new(s.Id.Value, s.StudentId.Value, s.PlanName, s.VisitCount, s.IsUnlimited, s.ValidityDays, s.PriceKopecks, s.FirstDay, s.Status, s.PaidWith,
+            s.SoldAt, s.MembershipId?.Value);
+}

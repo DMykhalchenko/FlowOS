@@ -68,6 +68,24 @@ public sealed class TeacherMembershipPersistenceTests
     }
 
     [Fact]
+    public async Task Probe_AnswersForASaleAwaitingPayment_ByItsTeacherAndItsStudent()
+    {
+        var name = Guid.NewGuid().ToString();
+        var teacher = PlatformActorId.New();
+        var student = PlatformActorId.New();
+        await using var db = NewContext(name);
+        var plan = TeacherMembershipPlan.Create(teacher, "Пакет", 4, false, 30, 80000, Now);
+        var sale = plan.StartSale(student, Today, Now);
+        db.Add(sale);
+        await db.SaveChangesAsync();
+        var probe = new TeacherMembershipsEmptinessProbe(db);
+
+        Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(teacher, default));
+        Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(student, default));
+        Assert.Equal(ProbeAnswer.Zero, await probe.ProbeAsync(PlatformActorId.New(), default));
+    }
+
+    [Fact]
     public async Task Probe_IsNotAnsweredByAStudiosMembershipSharingTheActorsGuid()
     {
         var name = Guid.NewGuid().ToString();
