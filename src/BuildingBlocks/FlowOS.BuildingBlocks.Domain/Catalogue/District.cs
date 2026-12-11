@@ -7,7 +7,7 @@ namespace FlowOS.BuildingBlocks.Domain.Catalogue;
 /// <c>/classes/{city}/{group}/{district}</c> route, so it never changes once a space holds it; <c>LocativeUk</c> («на Подолі») is
 /// written, never derived. <c>AlternateNames</c> are the other spellings of the place (DEC-412 item 6): see <see cref="IHasAlternateNames"/>.
 /// </summary>
-public sealed record District(string Slug, string NameUk, string LocativeUk, IReadOnlyList<string>? AlternateNames = null) : IHasAlternateNames
+public sealed record District(string Slug, string NameUk, string LocativeUk, IReadOnlyList<string>? AlternateNames = null, string? NameEn = null) : IHasAlternateNames
 {
     IReadOnlyList<string> IHasAlternateNames.AlternateNames => AlternateNames ?? [];
 }
