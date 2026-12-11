@@ -12215,4 +12215,166 @@
   <data name="LearningPathEditor.StepClosesByHand" xml:space="preserve">
     <value>You close this step yourself.</value>
   </data>
+  <data name="PlatformProviders.PanelEmpty" xml:space="preserve">
+    <value>Choose a service to see its card.</value>
+  </data>
+  <data name="PlatformProviders.PanelBack" xml:space="preserve">
+    <value>Integrations</value>
+  </data>
+  <data name="PlatformProviders.ColService" xml:space="preserve">
+    <value>Service</value>
+  </data>
+  <data name="PlatformProviders.ColState" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="PlatformProviders.ColLastEvent" xml:space="preserve">
+    <value>Last event</value>
+  </data>
+  <data name="PlatformProviders.ColFailures" xml:space="preserve">
+    <value>Failures · 24 h</value>
+  </data>
+  <data name="PlatformProviders.NoSecrets" xml:space="preserve">
+    <value>Keys and secrets are not shown or edited here — only the state, the last event and the key's expiry date.</value>
+  </data>
+  <data name="PlatformProviders.Name.Monobank" xml:space="preserve">
+    <value>monobank</value>
+  </data>
+  <data name="PlatformProviders.Name.LiqPay" xml:space="preserve">
+    <value>LiqPay</value>
+  </data>
+  <data name="PlatformProviders.Name.Sms" xml:space="preserve">
+    <value>SMS provider</value>
+  </data>
+  <data name="PlatformProviders.Name.Telegram" xml:space="preserve">
+    <value>Telegram bot</value>
+  </data>
+  <data name="PlatformProviders.Name.Google" xml:space="preserve">
+    <value>Google</value>
+  </data>
+  <data name="PlatformProviders.Name.Facebook" xml:space="preserve">
+    <value>Facebook</value>
+  </data>
+  <data name="PlatformProviders.Purpose.Monobank" xml:space="preserve">
+    <value>class payments and Pro</value>
+  </data>
+  <data name="PlatformProviders.Purpose.LiqPay" xml:space="preserve">
+    <value>class payments</value>
+  </data>
+  <data name="PlatformProviders.Purpose.Sms" xml:space="preserve">
+    <value>sign-in codes</value>
+  </data>
+  <data name="PlatformProviders.Purpose.Telegram" xml:space="preserve">
+    <value>codes, notifications</value>
+  </data>
+  <data name="PlatformProviders.Purpose.Google" xml:space="preserve">
+    <value>sign-in · Calendar</value>
+  </data>
+  <data name="PlatformProviders.Purpose.Facebook" xml:space="preserve">
+    <value>sign-in</value>
+  </data>
+  <data name="PlatformProviders.Event.Monobank" xml:space="preserve">
+    <value>payment</value>
+  </data>
+  <data name="PlatformProviders.Event.LiqPay" xml:space="preserve">
+    <value>payment</value>
+  </data>
+  <data name="PlatformProviders.Event.Sms" xml:space="preserve">
+    <value>sign-in code</value>
+  </data>
+  <data name="PlatformProviders.Event.Telegram" xml:space="preserve">
+    <value>notification</value>
+  </data>
+  <data name="PlatformProviders.Event.Google" xml:space="preserve">
+    <value>Calendar</value>
+  </data>
+  <data name="PlatformProviders.Event.Facebook" xml:space="preserve">
+    <value>sign-in</value>
+  </data>
+  <data name="PlatformProviders.State.Working" xml:space="preserve">
+    <value>works</value>
+  </data>
+  <data name="PlatformProviders.State.Failing" xml:space="preserve">
+    <value>failures</value>
+  </data>
+  <data name="PlatformProviders.State.Quiet" xml:space="preserve">
+    <value>no events</value>
+  </data>
+  <data name="PlatformProviders.State.NotVerified" xml:space="preserve">
+    <value>not verified</value>
+  </data>
+  <data name="PlatformProviders.State.Unknown" xml:space="preserve">
+    <value>unknown</value>
+  </data>
+  <data name="PlatformProviders.CardEyebrow" xml:space="preserve">
+    <value>Integration</value>
+  </data>
+  <data name="PlatformProviders.CardEyebrowSignIn" xml:space="preserve">
+    <value>Integration · sign-in</value>
+  </data>
+  <data name="PlatformProviders.FactState" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="PlatformProviders.FactVerified" xml:space="preserve">
+    <value>Verified by the platform</value>
+  </data>
+  <data name="PlatformProviders.FactSpaces" xml:space="preserve">
+    <value>Space flags</value>
+  </data>
+  <data name="PlatformProviders.FactKey" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="PlatformProviders.Yes" xml:space="preserve">
+    <value>yes</value>
+  </data>
+  <data name="PlatformProviders.No" xml:space="preserve">
+    <value>no</value>
+  </data>
+  <data name="PlatformProviders.NotVerifiedHint" xml:space="preserve">
+    <value>not yet — no space shows the button</value>
+  </data>
+  <data name="PlatformProviders.VerifiedSince" xml:space="preserve">
+    <value>since {0}</value>
+  </data>
+  <data name="PlatformProviders.VerifiedByDefault" xml:space="preserve">
+    <value>by default — never changed</value>
+  </data>
+  <data name="PlatformProviders.SpacesEnabled" xml:space="preserve">
+    <value>enabled in {0}</value>
+  </data>
+  <data name="PlatformProviders.SpacesNoFlag" xml:space="preserve">
+    <value>a space does not switch it</value>
+  </data>
+  <data name="PlatformProviders.SpacesHint" xml:space="preserve">
+    <value>second condition: shown only when verified and the space enabled it</value>
+  </data>
+  <data name="PlatformProviders.KeyValidUntil" xml:space="preserve">
+    <value>valid until {0}</value>
+  </data>
+  <data name="PlatformProviders.KeyNoDate" xml:space="preserve">
+    <value>no date written</value>
+  </data>
+  <data name="PlatformProviders.KeyHint" xml:space="preserve">
+    <value>the secret is not shown</value>
+  </data>
+  <data name="PlatformProviders.SignInNote" xml:space="preserve">
+    <value>The list of sign-in ways (DEC-290) = providers verified by the platform and enabled by the space. So people do not see a sign-in that will not work.</value>
+  </data>
+  <data name="PlatformProviders.ReasonLabel" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="PlatformProviders.ReasonPlaceholder" xml:space="preserve">
+    <value>Why — goes to the Audit (at least 10 characters)</value>
+  </data>
+  <data name="PlatformProviders.MarkVerified" xml:space="preserve">
+    <value>Mark verified</value>
+  </data>
+  <data name="PlatformProviders.Withdraw" xml:space="preserve">
+    <value>Withdraw verification</value>
+  </data>
+  <data name="PlatformProviders.ErrReasonRequired" xml:space="preserve">
+    <value>Write the reason: 10 to 500 characters.</value>
+  </data>
+  <data name="PlatformProviders.ErrChanged" xml:space="preserve">
+    <value>Someone has just changed this flag. The card shows it as it is now.</value>
+  </data>
 </root>

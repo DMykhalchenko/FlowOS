@@ -86,6 +86,7 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<ListUndeliveredNotificationsForOperatorHandler>();
         services.AddScoped<OperatorNotificationActionHandler>();
         services.AddScoped<GetChannelWeekForOperatorHandler>();
+        services.AddScoped<GetChannelActivityForOperatorHandler>();
         services.AddScoped<IEmptinessProbe, PlatformDigestPreferenceEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PlatformHiddenBannerEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PlatformNotificationPreferenceEmptinessProbe>();

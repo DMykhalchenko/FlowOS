@@ -45,10 +45,18 @@ public sealed class SignInProviderVerificationHandler
 
     public async Task WithdrawAsync(WithdrawSignInProviderVerificationCommand command, CancellationToken cancellationToken)
     {
-        var existing = await _store.FindAsync(command.Provider, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException(SignInProviderErrors.NotVerified);
+        var now = _clock.GetUtcNow();
+        var existing = await _store.FindAsync(command.Provider, cancellationToken).ConfigureAwait(false);
+        if (existing is null)
+        {
+            existing = SignInProviderVerification.Withdrawn(command.Provider, command.Reason, now);
+            _store.Add(existing);
+        }
+        else
+        {
+            existing.Withdraw(command.Reason, now);
+        }
 
-        existing.Withdraw(command.Reason, _clock.GetUtcNow());
         Stage(command.Operator, OperatorAuditActions.SignInProviderWithdraw, command.Provider, existing.Reason,
             OperatorAuditFields.True, OperatorAuditFields.False);
         await _store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

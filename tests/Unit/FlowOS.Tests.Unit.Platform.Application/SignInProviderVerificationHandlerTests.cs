@@ -91,12 +91,29 @@ public sealed class SignInProviderVerificationHandlerTests
     }
 
     [Fact]
+    public async Task Withdraw_OfAProviderVerifiedByDefault_WritesItsFirstRowWithdrawn_AndAudits()
+    {
+        var (handler, store, audit) = Build();
+
+        await handler.WithdrawAsync(
+            new WithdrawSignInProviderVerificationCommand(TestOperator.Context, SignInProviderKind.Telegram, Reason), CancellationToken.None);
+
+        var row = Assert.Single(store.Rows);
+        Assert.Equal((SignInProviderKind.Telegram, false, Reason), (row.Provider, row.IsVerified, row.Reason));
+        Assert.Equal(1, store.SaveCount);
+        var entry = Assert.Single(audit.Entries);
+        Assert.Equal(OperatorAuditActions.SignInProviderWithdraw, entry.Action);
+        var change = Assert.Single(entry.Changes);
+        Assert.Equal(("true", "false"), (change.Before, change.After));
+    }
+
+    [Fact]
     public async Task Withdraw_OfAProviderNeverVerified_IsRefused()
     {
         var (handler, store, audit) = Build();
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.WithdrawAsync(
-            new WithdrawSignInProviderVerificationCommand(TestOperator.Context, SignInProviderKind.Telegram, Reason), CancellationToken.None));
+            new WithdrawSignInProviderVerificationCommand(TestOperator.Context, SignInProviderKind.Facebook, Reason), CancellationToken.None));
 
         Assert.Equal(SignInProviderErrors.NotVerified, ex.Message);
         Assert.Equal(0, store.SaveCount);

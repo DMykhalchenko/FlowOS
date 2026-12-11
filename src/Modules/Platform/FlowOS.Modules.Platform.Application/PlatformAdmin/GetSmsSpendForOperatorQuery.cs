@@ -32,4 +32,7 @@ public interface IPlatformAdminSmsRepository
     /// <summary>Every purpose combined (sign-in, registration, forgot-password, account-key change) —
     /// this view answers "how much SMS traffic", not "which door caused it".</summary>
     Task<int> CountIssuedAsync(DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
+
+    /// <summary>When the newest code was issued (DEC-321, #7585: the SMS provider's «last event»); null when none ever was.</summary>
+    Task<DateTimeOffset?> LastIssuedAtAsync(CancellationToken cancellationToken);
 }

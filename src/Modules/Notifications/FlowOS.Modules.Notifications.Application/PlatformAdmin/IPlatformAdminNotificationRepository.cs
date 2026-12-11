@@ -77,6 +77,14 @@ public interface IPlatformAdminNotificationRepository
     /// Per channel of <paramref name="channels"/>, requests made inside the window and their outcomes so far; every channel asked for is
     /// answered, a quiet one with zeros. Studio-less requests included.
     /// </summary>
+    /// <summary>
+    /// One channel's row of the operator's table of providers (DEC-321, #7585): the newest delivery or final failure of the channel, and its final
+    /// failures since <paramref name="failuresSinceUtc"/>. Studio-less requests included. A channel served by more than one bot (the platform's
+    /// and a studio's own Telegram bot) is counted whole: the request does not record which bot sent it.
+    /// </summary>
+    Task<ProviderActivity> GetChannelActivityAsync(
+        NotificationChannel channel, DateTimeOffset failuresSinceUtc, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<ChannelWeek>> CountChannelWeekAsync(
         IReadOnlyCollection<NotificationChannel> channels, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
 }

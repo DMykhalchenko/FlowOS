@@ -15,4 +15,7 @@ public sealed class PlatformAdminSmsRepository : IPlatformAdminSmsRepository
         _context.PhoneVerificationCodes
             .Where(c => c.CreatedAtUtc >= fromUtc && c.CreatedAtUtc <= toUtc)
             .CountAsync(cancellationToken);
+
+    public Task<DateTimeOffset?> LastIssuedAtAsync(CancellationToken cancellationToken) =>
+        _context.PhoneVerificationCodes.MaxAsync(c => (DateTimeOffset?)c.CreatedAtUtc, cancellationToken);
 }

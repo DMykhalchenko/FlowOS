@@ -153,6 +153,20 @@ public sealed class SignInDoorChannelsTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".auth-ways button[formaction='/account/telegram-signin/start']"));
     }
 
+    // DEC-321 — a Telegram the platform has not verified has no row; the control is the test above the flag one (same door, verified: the row is there).
+    [Fact]
+    public void TelegramRowIsAbsentWhenThePlatformHasNotVerifiedTelegram()
+    {
+        Services.AddSingleton<FlowOS.Web.Account.ISignInProviderAvailability>(new FakeSignInProviderAvailability
+        {
+            Withdrawn = { FlowOS.Modules.Platform.Domain.SignInProviders.SignInProviderKind.Telegram },
+        });
+
+        var cut = RenderDoor();
+
+        Assert.Empty(cut.FindAll(".auth-ways button[formaction='/account/telegram-signin/start']"));
+    }
+
     // The row must not offer the SAME destination the door's own primary key already posts to — that
     // would be a redundant entry, not a second, distinct way in.
     [Fact]

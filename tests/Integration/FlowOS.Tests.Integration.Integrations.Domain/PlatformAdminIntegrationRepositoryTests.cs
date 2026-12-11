@@ -157,6 +157,31 @@ public sealed class PlatformAdminIntegrationRepositoryTests(SharedPostgresContai
         return await new PlatformAdminIntegrationRepository(db).ListFailureGroupsAsync(fromUtc, toUtc, default);
     }
 
+    // DEC-321 (#7585) — Google's row of the providers table: the newest logged event of the provider in any studio, and its failures since.
+    [Fact]
+    public async Task GetProviderActivity_TakesTheNewestEventOfThatProvider_AndItsFailuresInsideTheWindow()
+    {
+        await SaveAsync(
+            IntegrationEventLog.Create(TenantId.New(), ExternalProvider.Google, ExternalCapability.CalendarSync, "connected", null, null, null, Now.AddHours(-1)),
+            IntegrationEventLog.Create(TenantId.New(), ExternalProvider.Google, ExternalCapability.CalendarSync, "connect", null, "oauth_state_expired", "x", Now.AddHours(-3)),
+            IntegrationEventLog.Create(TenantId.New(), ExternalProvider.Google, ExternalCapability.CalendarSync, "connect", null, "oauth_state_expired", "x", Now.AddHours(-30)),
+            IntegrationEventLog.Create(TenantId.New(), ExternalProvider.Meta, ExternalCapability.Messaging, "connect", null, "connect_denied", "x", Now.AddMinutes(-5)));
+
+        await using var db = Db();
+        var activity = await new PlatformAdminIntegrationRepository(db).GetProviderActivityAsync(ExternalProvider.Google, Now.AddHours(-24), default);
+
+        Assert.Equal((Now.AddHours(-1), 1), (activity.LastEventAtUtc, activity.FailuresInWindow));
+    }
+
+    [Fact]
+    public async Task GetProviderActivity_OfAProviderNeverLogged_HasNoEvent()
+    {
+        await using var db = Db();
+        var activity = await new PlatformAdminIntegrationRepository(db).GetProviderActivityAsync(ExternalProvider.Google, Now.AddHours(-24), default);
+
+        Assert.Equal((null, 0), (activity.LastEventAtUtc, activity.FailuresInWindow));
+    }
+
     // #5989 — the cross-tenant grouping behind /platform/integrations' failures section.
     [Fact]
     public async Task ListFailureGroups_GroupsByTenantProviderAndErrorCode_WithinTheWindow()
