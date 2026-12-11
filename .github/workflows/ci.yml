@@ -132,9 +132,9 @@ jobs:
           }
           "gitleaks-version=$(Pin '^\$gitleaksVersion = "(.+)"$' '$gitleaksVersion')" >> $env:GITHUB_OUTPUT
           "gitleaks-sha256=$(Pin '^\s+"linux_x64"\s+= "([0-9a-f]{64})"' 'the linux_x64 $gitleaksSha256')" >> $env:GITHUB_OUTPUT
-          "pssa-version=$(Pin '^\$psScriptAnalyzerVersion = "(.+)"$' '$psScriptAnalyzerVersion')" >> $env:GITHUB_OUTPUT
-          "pssa-sha256=$(Pin '^\$psScriptAnalyzerSha256 = "([0-9a-f]{64})"$' '$psScriptAnalyzerSha256')" >> $env:GITHUB_OUTPUT
-          "ruff-version=$(Pin '^\$ruffVersion = "(.+)"$' '$ruffVersion')" >> $env:GITHUB_OUTPUT
+          "pssa-version=$(Pin '^\$script:psScriptAnalyzerVersion = "(.+)"$' '$psScriptAnalyzerVersion')" >> $env:GITHUB_OUTPUT
+          "pssa-sha256=$(Pin '^\$script:psScriptAnalyzerSha256 = "([0-9a-f]{64})"$' '$psScriptAnalyzerSha256')" >> $env:GITHUB_OUTPUT
+          "ruff-version=$(Pin '^\$script:ruffVersion = "(.+)"$' '$ruffVersion')" >> $env:GITHUB_OUTPUT
           "ruff-sha256=$(Pin '^\s+"x86_64-unknown-linux-gnu"\s+= "([0-9a-f]{64})"' 'the x86_64 $ruffSha256')" >> $env:GITHUB_OUTPUT
 
       - name: Cache gitleaks binary

@@ -1794,13 +1794,13 @@ function Install-ShellCheck {
 # the PowerShell Gallery (a Gallery answer of «No match was found» turned `ci` red on 2026-12-11). ruff's digests are the release's own
 # `.sha256` files; PSScriptAnalyzer publishes none, so its digest is the one computed from the release asset on 2026-12-11. Local setup
 # still installs ruff through pipx/uv and PSScriptAnalyzer from the Gallery.
-$ruffVersion = "0.17.4"
-$ruffSha256 = @{
+$script:ruffVersion = "0.17.4"
+$script:ruffSha256 = @{
     "x86_64-unknown-linux-gnu"  = "3ab2b34aeacdbc1ea5c529cdbda3e05792633d587228123fd09f3b5a0facb27a"
     "aarch64-unknown-linux-gnu" = "b939676db4532f748dc38c41361a29260f18b3e24a787d46d9278e449c25c2cf"
 }
-$psScriptAnalyzerVersion = "1.23.0"
-$psScriptAnalyzerSha256 = "b9969345f78251112fb75bdddc789be8689a343472a2e09762303aa03287afab"
+$script:psScriptAnalyzerVersion = "1.23.0"
+$script:psScriptAnalyzerSha256 = "b9969345f78251112fb75bdddc789be8689a343472a2e09762303aa03287afab"
 
 $shfmtVersion = "3.14.0"
 
