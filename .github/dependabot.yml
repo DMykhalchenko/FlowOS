@@ -73,6 +73,10 @@ updates:
         versions: [">=18"]
       - dependency-name: "stylelint-config-standard"
         versions: [">=41"]
+      # markdownlint-cli2 0.18+ needs a newer Node than the build nodes run (0.24 needs >=22), and the daemon's lint-md step runs the image
+      # davidanson/markdownlint-cli2:v0.17.2 (flowos-ops MarkdownLintTool.Image), which must equal this pin (#12663). Lift both together.
+      - dependency-name: "markdownlint-cli2"
+        versions: [">=0.18.0"]
     labels:
       - "type:chore"
       - "dependencies"
