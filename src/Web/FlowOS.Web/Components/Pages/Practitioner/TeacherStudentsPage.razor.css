@@ -502,3 +502,8 @@
     padding-left: 0;
     padding-right: 0;
 }
+
+/* #10828 layer 3c-2 (board DeskHelpPanel, owner 11.12, option 1): the «?» key at the right end of the head row from 1024 px. */
+.ts-head ::deep .fhk-head {
+    margin-left: auto;
+}

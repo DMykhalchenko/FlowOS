@@ -37,7 +37,10 @@
 {
     RenderFragment list = @<div class="tdn-shell">
         <a class="tdn-eyebrow flow-list-head" href="@(FacetRoutes.Feed)?menu=1">@Localizer["TeachDemand.Eyebrow"]</a>
-        <h1 class="tdn-title flow-list-head">@Localizer["TeachDemand.Title"]</h1>
+        <div class="tdn-head flow-list-head">
+            <h1 class="tdn-title">@Localizer["TeachDemand.Title"]</h1>
+            <FlowHelpKey Head="true" />
+        </div>
         <p class="tdn-sub flow-list-head">@Localizer["TeachDemand.Sub"]</p>
 
         <div class="tdn-scroll flow-list-scroll">

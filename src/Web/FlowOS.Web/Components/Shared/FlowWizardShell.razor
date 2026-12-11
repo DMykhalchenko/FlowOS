@@ -66,7 +66,11 @@
                 }
             </ol>
         }
-        <h1 class="wiz-title" id="@_titleId" tabindex="-1" @ref="_titleRef">@HeadingText</h1>
+        @* #10828 layer 3c-2 (board DeskHelpPanel, owner 11.12, option 1): the title and, from 1024 px, the «?» key at its right. *@
+        <div class="wiz-titlerow">
+            <h1 class="wiz-title" id="@_titleId" tabindex="-1" @ref="_titleRef">@HeadingText</h1>
+            <FlowHelpKey Head="true" />
+        </div>
     </div>
     <div class="flow-create-body wiz-body" role="group" aria-labelledby="@_titleId">
         <div class="flow-create-form">

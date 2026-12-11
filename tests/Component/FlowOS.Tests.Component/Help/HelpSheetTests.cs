@@ -174,6 +174,22 @@ public sealed class HelpSheetTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fha-cell"));
     }
 
+    // #10828 layer 3c-2: FlowCreatePanel draws the head key at the right of its title, in the same row, on a page an article speaks of.
+    [Fact]
+    public void CreatePanel_DrawsTheHelpKeyInItsTitleRow()
+    {
+        At("/admin/schedule/new");
+        var cut = Render<FlowCreatePanel>(p => p
+            .Add(c => c.Title, "Нове заняття")
+            .Add(c => c.ParentLabel, "Назад")
+            .Add(c => c.ParentHref, "/back")
+            .Add(c => c.ChildContent, (Microsoft.AspNetCore.Components.RenderFragment)(b => b.AddMarkupContent(0, "<p>body</p>"))));
+
+        var row = cut.Find(".flow-create-titlerow");
+        Assert.NotNull(row.QuerySelector("h1.flow-create-title"));
+        Assert.Single(row.QuerySelectorAll(".fhk-head button.fhk"));
+    }
+
     [Fact]
     public void HeadActions_OnAPageNoArticleSpeaksOf_HaveNoHelpKey()
     {

@@ -27,31 +27,35 @@
            the header shows the composed/typed name directly, with a small pencil affordance to edit it
            in place, rather than the field standing again in the body. Off by default — every other
            consumer keeps the plain, non-interactive <h1> unchanged. *@
-        @if (TitleEditable && _titleEditing)
-        {
-            <input class="flow-create-title flow-create-title-input"
-                   name="panel-title"
-                   value="@_titleDraft"
-                   @oninput="OnTitleDraftInput"
-                   @onblur="CommitTitleEdit"
-                   @onkeydown="OnTitleEditKeyDown"
-                   @ref="_titleInputRef" />
-        }
-        else
-        {
-            <h1 class="flow-create-title">
-                @Title
-                @* Owner review (2026-09-14): the pencil is an affordance on an existing name, not a
-                   standing control — it must not appear beside empty/whitespace text (there is nothing
-                   there to edit yet), and it reads as a quiet inline link, not a bordered icon button. *@
-                @if (TitleEditable && !string.IsNullOrWhiteSpace(Title))
-                {
-                    <button type="button" class="flow-create-title-edit flow-btn-link" aria-label="@Shared["Common.Edit"]" @onclick="StartTitleEdit">
-                        <FlowIcon Name="edit" Size="14" />
-                    </button>
-                }
-            </h1>
-        }
+        @* #10828 layer 3c-2 (board DeskHelpPanel, owner 11.12, option 1): the title and, from 1024 px, the «?» key at its right. *@
+        <div class="flow-create-titlerow">
+            @if (TitleEditable && _titleEditing)
+            {
+                <input class="flow-create-title flow-create-title-input"
+                       name="panel-title"
+                       value="@_titleDraft"
+                       @oninput="OnTitleDraftInput"
+                       @onblur="CommitTitleEdit"
+                       @onkeydown="OnTitleEditKeyDown"
+                       @ref="_titleInputRef" />
+            }
+            else
+            {
+                <h1 class="flow-create-title">
+                    @Title
+                    @* Owner review (2026-09-14): the pencil is an affordance on an existing name, not a
+                       standing control — it must not appear beside empty/whitespace text (there is nothing
+                       there to edit yet), and it reads as a quiet inline link, not a bordered icon button. *@
+                    @if (TitleEditable && !string.IsNullOrWhiteSpace(Title))
+                    {
+                        <button type="button" class="flow-create-title-edit flow-btn-link" aria-label="@Shared["Common.Edit"]" @onclick="StartTitleEdit">
+                            <FlowIcon Name="edit" Size="14" />
+                        </button>
+                    }
+                </h1>
+            }
+            <FlowHelpKey Head="true" />
+        </div>
         @if (!string.IsNullOrWhiteSpace(Subtitle) || !string.IsNullOrWhiteSpace(ContextBadge))
         {
             <p class="flow-create-sub">
