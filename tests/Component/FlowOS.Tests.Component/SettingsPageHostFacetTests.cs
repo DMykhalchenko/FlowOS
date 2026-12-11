@@ -86,8 +86,9 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
 
         // #2064 — the redundant «Вигляд» (theme+language) category was removed from the host ring at the time
         // and is back under Акаунт in the unified tree; it renders only when chosen, never alongside another.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")), Liveness);
-        Assert.NotEmpty(cut.FindAll(".sgl-row.is-active"));
+        // A role category opens by its address alone, with «‹ Назад» to «Меню» (#10828 7b removed the role rows of the list).
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".stg-back")), Liveness);
+        Assert.Single(cut.FindAll(".stg-body"));
         Assert.DoesNotContain("appearance-settings-body", cut.Markup);
     }
 
@@ -151,9 +152,8 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         // its OWN category drum + dock), inside the settings drum's OWN ring — two tab strips
         // stacked. The disciplines body must own only the picker (DisciplineChips), not a second drum.
         var cut = RenderPage(activeQuery: "space-disciplines");
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row.is-active")), Liveness);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".stg-body")), Liveness);
 
-        Assert.Single(cut.FindAll(".sgl"));
         Assert.Empty(cut.FindAll(".disc-gate"));
         Assert.Empty(cut.FindAll(".fdrum"));
     }
@@ -320,20 +320,6 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(2, gate.GetCalls), Liveness);
     }
 
-    // #2908 — the host's ring merges personal + studio categories under owner-boundary sections so the
-    // platform-vs-tenant boundary (ADR-0009) stays legible even though the entry and visual surface are one:
-    // «Ваш акаунт» (personal) and «Студія: {name}» (the studio's own name), split by the account-menu hairline.
-    [Fact]
-    public void HostRing_GroupsCategoriesIntoOwnerSections()
-    {
-        var cut = RenderPage(activeQuery: "space-profile");
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")), Liveness);
-
-        var sections = cut.FindAll(".sgl-heading").Select(s => s.TextContent).ToList();
-        Assert.Contains("Account", sections);
-        Assert.Contains("Space · Studio", sections); // FakeStudioSettingsClient.Name = "Studio"
-    }
-
     // #3978 — a host inside the disciplines hard gate is forced onto «disciplines» whatever `active=`
     // asks for, so MessengerSettingsBody never mounts and the `messenger=` outcome it would have read
     // was silently dropped: the admin came back from a refused connect to a page that said nothing.
@@ -391,8 +377,6 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
     [Fact]
     public void APlace_NarrowsTheListToItsOwnCategories_WithABackLinkToTheMenu()
     {
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
         var cut = RenderPage(uri: "/settings?place=space");
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-head")), Liveness);
@@ -405,8 +389,6 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
     [Fact]
     public void ForAnAdministrator_ThePlaceHasNoPaymentsAndNoTariffRow_AndTheTreeIsTheBoardsTen()
     {
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
         Services.AddSingleton<FlowOS.Web.Security.ISpaceOwnerGuard>(new FakeSpaceOwnerGuard(false));
         var cut = RenderPage(uri: "/settings?place=space");
 
@@ -419,8 +401,6 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
     [Fact]
     public void ThePlace_ShowsTheStateOnTheRight_AndOnlyWhereTheFactWasRead()
     {
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
         var facts = NSubstitute.Substitute.For<FlowOS.Web.Settings.ISpaceSettingsFactsClient>();
         facts.GetAsync(default, default, default, default).ReturnsForAnyArgs(new FlowOS.Web.Settings.SpaceSettingsFacts(Slug: "dykhannia", Disciplines: 4, PaymentsConnected: false));
         Services.AddSingleton(facts);
@@ -437,23 +417,11 @@ public sealed class SettingsPageHostFacetTests : FlowOSTestContext
     [Fact]
     public void APlace_WithACategoryOpen_MarksThatRow_AndStaysInThePlace()
     {
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
         var cut = RenderPage(uri: "/settings?place=space&active=space-profile");
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row.is-active")), Liveness);
         Assert.Equal("/settings?place=space&active=space-profile", cut.Find(".sgl-row.is-active").GetAttribute("href"));
         Assert.Equal("/settings?place=space", cut.Find(".stg-back").GetAttribute("href"));    // «‹ Назад» on a phone goes back to the place's list, not past it
-    }
-
-    [Fact]
-    public void APlace_IsIgnored_WhileTheMenuBoardIsOff()
-    {
-        var cut = RenderPage(uri: "/settings?place=space&active=space-profile");
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")), Liveness);
-        Assert.Empty(cut.FindAll(".sgl-head"));
-        Assert.NotEmpty(cut.FindAll(".sgl-heading"));                                    // the ordinary list, with its group headings, as before
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(

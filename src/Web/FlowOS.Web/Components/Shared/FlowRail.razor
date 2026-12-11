@@ -5,7 +5,6 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @implements IDisposable
 
 @* P0 «Оболочка» (D46-N5 / DEC-349; boards DeskKeyStyleActual, NavRules): from 1024 px the rail replaces the header and the bottom dock — a raised plate (D52-K4) with the wordmark, the avatar, the bell and the envelope (round raised keys, --key-size-head) on top and Актуальне · Календар · Меню below (round raised keys, --key-size-rail). Огляд · Учні · Зали · Магазин live in the «Меню» panel only. «Меню» is not a destination: it raises the launcher sheet. Below 1024 the rail is not drawn (CSS). *@
@@ -46,7 +45,7 @@
             <span class="frl-ico"><FlowIcon Name="calendar" Size="22" /></span><span class="frl-lb">@Localizer["Nav.Calendar"]</span>
         </a>
         <button type="button" class="frl-key frl-key--menu @(_menuOpen || OnLauncherDestination ? "is-on" : "")" aria-current="@(!_menuOpen && OnLauncherDestination ? "page" : null)" aria-expanded="@(_menuOpen ? "true" : "false")" aria-controls="@LauncherSheet.SheetId" @onclick="ToggleMenu">
-            <span class="frl-ico"><FlowIcon Name="@(_menuOpen && !MenuBoard ? "close" : "dashboard")" Size="22" /></span><span class="frl-lb">@(_menuOpen && !MenuBoard ? Localizer["Common.Close"] : Localizer["Nav.Menu"])</span>
+            <span class="frl-ico"><FlowIcon Name="dashboard" Size="22" /></span><span class="frl-lb">@Localizer["Nav.Menu"]</span>
         </button>
     </div>
 </nav>
@@ -64,8 +63,7 @@
 
     private bool _menuOpen;
 
-    // Release.Shell.MenuBoard (board DeskMenu): the rail's «Меню» stays «Меню», lit, while its panel is open — the board draws no «Закрити».
-    private bool MenuBoard => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard);
+    // Board DeskMenu: the rail's «Меню» stays «Меню», lit, while its panel is open — the board draws no «Закрити».
 
     private string EventsName => Unread > 0 ? string.Format(Localizer["Nav.EventsUnread"].Value, Unread) : Localizer["Nav.Events"].Value;
 

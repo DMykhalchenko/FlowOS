@@ -29,29 +29,14 @@
 @inject FlowOS.Web.Account.IAccountIdentityReader Identities
 @implements IAsyncDisposable
 
-@* docs/ui/pages/workspace/spec.md — the launcher sheet (#6368): the app-launcher grid, raised over the
-   current page by the dock's «Меню» key (FlowDock owns open/closed and renders this only while open).
-   It was the /me/workspace page until #6368; the grid below is that page's, unchanged.
-   The grid: one squircle tile per destination the actor's
-   active facet can reach (FeedGroupPolicy's own per-role rank order, the same source the
-   Стрічка ring resolves from — this is a second PROJECTION of that set, not a competing one), plus
-   Student's one genuinely-unsurfaced page (Дисципліни). The spec's original Абонемент/Мої
-   записи/Моя історія extras were dropped (#5335 review): those three routes are dead-end redirects
-   folded into /me/account and /me/feed by #2903/#2912, not standalone pages — wiring tiles to them
-   would have duplicated destinations already reachable from the dock/grid, the exact problem this
-   page's design already rejected once for a role-agnostic filler set. *@
-
-@* The scrim covers the page (top bar included) and closes on a tap. It is a sibling of the sheet, not
-   its parent, so a tap inside the sheet can never reach it. Both sit BELOW the dock's z-band: the dock
-   stays the topmost, interactive layer, so its lit «Закрити» key is always reachable (spec →
-   The launcher sheet → Stacking). No header (spec → Layout, #5387): the lit dock key names it. No ✕
-   either (#6392): the lit dock key directly below is the ✕. *@
+@* docs/ui/pages/workspace/spec.md — the «Меню» screen (#6368; board Menu, DeskMenu from 1024 px), raised over the current page by the dock's or the rail's
+   «Меню» key. The old launcher grid of tiles went with Release.Shell.MenuBoard (#10828 7b). *@
 @if (Warm)
 {
 }
-else if (MenuBoard)
+else
 {
-    @* Release.Shell.MenuBoard (owner 2026-10-22, board Menu): the sheet is the screen the board draws — full height under the header, NO scrim, the dock visible with «Меню» lit; sections «Моє» · «Мої простори» ·
+    @* Owner 2026-10-22, board Menu: the sheet is the screen the board draws — full height under the header, NO scrim, the dock visible with «Меню» lit; sections «Моє» · «Мої простори» ·
        «Викладання» · «Інше». A person sees only what they have: no empty section, no row without a page (answers 1 and 6). The row captions («1 план», «38 · 24 ходять») are the next slice, each from its own reader. *@
     @* From 1024 px (board DeskMenu) the screen is a ~400 px panel tied to the rail's «Меню», growing up from it, with the page behind it under a blur — this scrim; it closes by a click beside, Escape and «Меню» again.
        Below 1024 the scrim is not drawn (the phone's Menu is a screen, not a sheet over one). *@
@@ -257,58 +242,6 @@ else if (MenuBoard)
         </div>
     </section>
 }
-else
-{
-<div class="@("ls-scrim" + LeavingClass("ls-scrim"))" aria-hidden="true" @onclick="CloseAsync"></div>
-<section id="@SheetId" class="@("ls-sheet" + LeavingClass("ls-sheet"))" role="dialog" aria-modal="true" aria-label="@Shared["Nav.Menu"]"
-         tabindex="-1" @ref="_sheet" @onkeydown="OnKeyDown">
-    <span class="ls-grab" aria-hidden="true"></span>
-    <div class="ws-shell">
-        @LoadError
-        @* Icons only (owner, 2026-09-27: «В шторке только иконки», «Без ближайших занятий»): the
-           Student upcoming widget the page carried (#5605/#6351) did not move into the sheet. *@
-        @if (_tiles.Count > 0)
-        {
-            <div class="ws-grid" role="list">
-                @* Explicit rows, read top-down (spec.md → Rows, #6264): no section header, no hairline — the
-                   owner's sketch. The sheet sits on the dock, so the last row is next to it. *@
-                @foreach (var row in _rows)
-                {
-                    <div class="ws-row" role="presentation">
-                        @foreach (var tile in row)
-                        {
-                            @* #6275 — epic #6263's before/after baseline (facet + tile), consent-gated via
-                               gtm-loader.js's data-track-click (fires on every open, not just the first —
-                               see that file for why [data-track-event]'s once-per-element dedup is wrong
-                               here). Removed once the epic's baseline/comparison window closes. *@
-                            @* A tile navigates; FlowDock closes the sheet on the location change. The
-                               explicit close also covers the current tile, whose href is the page already
-                               showing. aria-current marks it (#6107's reopened-sheet half, spec →
-                               Current tile). *@
-                            var current = IsCurrent(tile.Href, _currentUri);
-                            <a class="ws-tile @(current ? "is-current" : "")" role="listitem" href="@tile.Href"
-                               aria-current="@(current ? "page" : null)"
-                               @onclick="NavigateAsync"
-                               data-track-click="workspace_tile_open"
-                               data-track-click-facet="@_activeFacetName"
-                               data-track-click-tile="@tile.IconId">
-                                <span class="ws-sq" aria-hidden="true">
-                                    <FlowIcon Name="@(WorkspaceTileIcons.NameFor(tile.IconId))" Size="32" Decorative="true" />
-                                    @if (tile.Count is > 0)
-                                    {
-                                        <span class="ws-badge">@tile.Count</span>
-                                    }
-                                </span>
-                                <span class="ws-lbl">@tile.Label</span>
-                            </a>
-                        }
-                    </div>
-                }
-            </div>
-        }
-    </div>
-</section>
-}
 
 @code {
     [CascadingParameter]
@@ -343,15 +276,9 @@ else
     // Read once: the sheet lives only while it is open, and any navigation closes it.
     private string _currentUri = "";
 
-    // Count is the §6a-group badge number (null = no badge), read via IActiveFeedStore.GetRingCountsAsync —
-    // the map the Стрічка ring reads, so the two surfaces cannot count differently (#6138, #6257).
-    private sealed record Tile(string IconId, string Label, string Href, int? Count = null);
-
     // D52-N17 (#10622, behind Release.Menu.OwnPages): the three entries that left the settings tree lead to their own pages; every other id stays a settings category.
     private string? OwnPageHref(string id) =>
         FlowOS.Web.Settings.SettingsDeepLinks.OwnPageFor(id, ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages));
-
-    private bool MenuBoard => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard);
 
     // «Усе про …» (boards MenuPlacesSpaceAll…, D52-N13): the groups of one place — rows of a plain list, a count only on an action (D52-N7) — and the way into that place's settings (the page `/settings?place=…`, D52-N9 / D52-N12). A row exists only for a page
     // the person holds: no row whose page does not exist.
@@ -628,15 +555,11 @@ else
 
     private MenuModel _menu = MenuModel.Empty;
 
-    private IReadOnlyList<Tile> _tiles = [];
-    private IReadOnlyList<IReadOnlyList<Tile>> _rows = [];
-    private string _activeFacetName = "student";
-
     // LoadAsync runs from OnParametersSetAsync; a run only commits its result if no newer run has started since (#5800).
     private int _loadGeneration;
 
     // What a finished load leaves in MenuCache; an open starts from it and reloads quietly (stale-while-revalidate), so the groups are already there when the sheet slides in.
-    private sealed record Snapshot(IReadOnlyList<Tile> Tiles, MenuModel Menu, IReadOnlyList<IReadOnlyList<Tile>> Rows, string ActiveFacetName);
+    private sealed record Snapshot(MenuModel Menu);
 
     private bool _warmReported;
 
@@ -645,10 +568,7 @@ else
         _currentUri = Nav.ToBaseRelativePath(Nav.Uri);
         if (!Warm && MenuCache.Snapshot is Snapshot cached)
         {
-            _tiles = cached.Tiles;
             _menu = cached.Menu;
-            _rows = cached.Rows;
-            _activeFacetName = cached.ActiveFacetName;
         }
     }
 
@@ -704,39 +624,6 @@ else
         await OnClose.InvokeAsync();
     }
 
-    // A tile is current when its destination IS the page under the sheet: same path, and the same
-    // value for the two keys that pick a destination on that path (`group` on the feed — «Актуальне»
-    // is the bare route, so `group=actual` counts as no group — and `active` on settings). Any other
-    // key (`view=` on a sub-view, a deep-link item id) does not change which tile it is.
-    internal static bool IsCurrent(string tileHref, string currentRelativeUri)
-    {
-        var (tilePath, tileQuery) = Split(tileHref);
-        var (pagePath, pageQuery) = Split(currentRelativeUri);
-        if (!string.Equals(tilePath, pagePath, StringComparison.OrdinalIgnoreCase))
-            return false;
-
-        return Same("group") && Same("active");
-
-        bool Same(string key) =>
-            string.Equals(Value(tileQuery, key), Value(pageQuery, key), StringComparison.OrdinalIgnoreCase);
-
-        static string Value(Dictionary<string, StringValues> query, string key)
-        {
-            var value = query.TryGetValue(key, out var v) ? v.ToString() : "";
-            return key == "group" && value == FeedGroupPolicy.ActualId ? "" : value;
-        }
-
-        static (string Path, Dictionary<string, StringValues> Query) Split(string uri)
-        {
-            var hash = uri.IndexOf('#');
-            if (hash >= 0)
-                uri = uri[..hash];
-            var q = uri.IndexOf('?');
-            var path = (q >= 0 ? uri[..q] : uri).Trim('/');
-            return (path, q >= 0 ? QueryHelpers.ParseQuery(uri[q..]) : []);
-        }
-    }
-
     // #10763 — the menu is a convenience, not the page: this component is mounted warm on EVERY page load (FlowDock), so a read that throws must never escape —
     // an unhandled exception here ends the whole circuit and leaves the page under it drawn but dead. A failed load is logged and drawn as the canon error state
     // with a retry in the sheet; the page keeps working.
@@ -790,8 +677,7 @@ else
             if (generation != _loadGeneration)
                 return;
 
-            _tiles = [];
-            _rows = [];
+            _menu = MenuModel.Empty;
             return;
         }
         var actorId = new PlatformActorId(actorGuid);
@@ -804,63 +690,35 @@ else
         using var timings = new StepTimings(source: FlowOS.Web.Observability.MenuTelemetry.Source, name: "launcher.load");
         var roles = await FacetRoles.DefaultViewRolesAsync(user);
         timings.Lap("roles");
-        var defaultFacet = await FacetRoles.DefaultFacetAsync(user);
-        timings.Lap("facet");
         var groups = await FeedStore.GetGroupsAsync(actorId, tenantId, roles);
         timings.Lap("groups");
 
         // #8033 — «Знайти зал» follows the practitioner PROFILE, not the active Teacher role (owner, #7361 2026-10-18): the same thing the server
-        // checks (hall_search.practitioner_required). Asked only while the flag is on, so a dark feature costs no profile read.
+        // checks (hall_search.practitioner_required). The profile is read for the menu's person card and counters as well.
         var findHallOn = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall);
-        var menuBoard = MenuBoard;
-        var profile = findHallOn || menuBoard ? await Practitioner.GetOwnProfileAsync(actorId, CancellationToken.None) : null;
+        var profile = await Practitioner.GetOwnProfileAsync(actorId, CancellationToken.None);
         timings.Lap("profile");
         var canFindHall = findHallOn && profile is not null;
 
-        // #6944 — «Актуальне» is a dock key, not a tile (FeedGroupPolicy.GridOmits drops it from the rows too).
-        var tiles = groups
-            .Where(g => g.Id != FeedGroupPolicy.ActualId)
-            .Select(g => new Tile(
-                g.Id,
-                Localizer[g.LabelKey].Value,
-                $"/me/feed?group={g.Id}"))
-            .ToList();
-
-        // #6275 — null (unresolved) reads as the consumer/Student view, same convention
-        // EffectiveRolesAsync uses; lowercased to match GA4's own snake_case parameter-value convention.
-        // Committed alongside _tiles/_blocks below, behind the same generation guard — not here,
-        // where a superseded run could still overwrite it ahead of a newer run's own commit.
-        var activeFacetName = defaultFacet.ToString().ToLowerInvariant();
-
-        // §6a-group's own badge law — the same map the Стрічка ring reads (#6138): since #6257, per cell,
-        // the reader's unread notifications whose card opens it. A cell nothing notifies about is absent
-        // from the map, so passing every tile id is cheap and correct even for «Актуальне» or Дисципліни.
-        var counts = await FeedStore.GetRingCountsAsync(actorId, tenantId, [.. tiles.Select(t => t.IconId)]);
+        // §6a-group's own badge law — the same map the Стрічка ring reads (#6138, #6257): per cell, the reader's unread notifications whose card opens it.
+        // «Актуальне» is a dock key, not a row (#6944), so it is not asked for.
+        var counts = await FeedStore.GetRingCountsAsync(actorId, tenantId, [.. groups.Where(g => g.Id != FeedGroupPolicy.ActualId).Select(g => g.Id)]);
         timings.Lap("counts");
-        for (var i = 0; i < tiles.Count; i++)
-        {
-            var count = counts.GetValueOrDefault(tiles[i].IconId);
-            if (count is > 0)
-                tiles[i] = tiles[i] with { Count = count };
-        }
 
         // The space card is the person's own space (#8521): it reaches them whichever hat they wear, so it asks membership (HoldsAsync), not the active facet.
-        var ownsSpace = menuBoard && tenantId is not null && await FacetRoles.HoldsAsync(user, AppFacet.Host);
+        var ownsSpace = tenantId is not null && await FacetRoles.HoldsAsync(user, AppFacet.Host);
         // #12009 — the place «Викладання» is the person's who HOLDS the teacher role, the same test `/settings?place=teach` (SettingsPage) and every `/practitioner/*`
         // page of the place (the Practitioner policy) ask: a practitioner profile without the role drew a place whose rows and «Налаштування» could not open.
-        var holdsTeacher = menuBoard && await FacetRoles.HoldsAsync(user, AppFacet.Teacher);
+        var holdsTeacher = await FacetRoles.HoldsAsync(user, AppFacet.Teacher);
         timings.Lap("holds");
-        var facts = menuBoard ? await ReadFactsAsync(actorId, ownsSpace ? tenantId : null, holdsTeacher) : MenuFacts.Empty;
+        var facts = await ReadFactsAsync(actorId, ownsSpace ? tenantId : null, holdsTeacher);
         timings.Lap("facts");
-        var menu = menuBoard ? await BuildMenuAsync(groups, counts, actorId, tenantId, holdsTeacher, ownsSpace, canFindHall, facts.RentalRequests, timings) : MenuModel.Empty;
-        if (menuBoard)
-        {
-            menu = menu with { FactsRead = facts, CanFindHall = canFindHall };
-            // The teacher's counter is the profile's checklist, so it needs the profile as well as the role.
-            menu = await WithProfileCountsAsync(menu, user, actorId, teaches: holdsTeacher && profile?.Slug is not null, ownsSpace ? tenantId : null);
-            timings.Lap("profile");
-        }
-        if (menuBoard && Surface is { } surface)
+        var menu = await BuildMenuAsync(groups, counts, actorId, tenantId, holdsTeacher, ownsSpace, canFindHall, facts.RentalRequests, timings);
+        menu = menu with { FactsRead = facts, CanFindHall = canFindHall };
+        // The teacher's counter is the profile's checklist, so it needs the profile as well as the role.
+        menu = await WithProfileCountsAsync(menu, user, actorId, teaches: holdsTeacher && profile?.Slug is not null, ownsSpace ? tenantId : null);
+        timings.Lap("profile");
+        if (Surface is { } surface)
         {
             // Role word and city as the practitioner page eyebrow has them: «Викладач · Київ». The city is the profile's own (Location), absent for a student.
             var eyebrow = Shared[holdsTeacher ? "Facet.Teacher" : "Facet.Student"].Value + (string.IsNullOrWhiteSpace(profile?.Location) ? string.Empty : " · " + profile!.Location);
@@ -877,41 +735,8 @@ else
         // #9384 — one line per committed open: where the time went, step by step (the slowest named), so a slow menu is read off the log, not guessed.
         Logger.LogInformation("Launcher sheet load took {TotalMs:0} ms, slowest {Slowest}: {Steps}", timings.TotalMs, timings.Slowest, timings.Format());
 
-        var byId = tiles.ToDictionary(t => t.IconId);
-        List<IReadOnlyList<Tile>> rows = [.. FeedGroupPolicy.GridRowsFor([.. tiles.Select(t => t.IconId)], roles)
-            .Select(row => (IReadOnlyList<Tile>)[.. row.Select(id => byId[id])])];
-
-        // #7361 / #8033 — «Знайти зал» is a teaching tile, not a feed cell, and it follows the practitioner profile (canFindHall above): a person who has a
-        // profile can book a hall for an hour whatever facet is active. Dark behind Release.Leasing.FindHall until #8008 is merged.
-        if (canFindHall)
-        {
-            var findHall = new Tile(LauncherAccountTiles.FindHallId, Shared["Nav.FindHall"].Value, LauncherAccountTiles.FindHallHref);
-            tiles.Add(findHall);
-            if (rows.Count == 0)
-                rows.Add([findHall]);
-            else
-                rows[^1] = [.. rows[^1], findHall];
-        }
-
-        // #7053 — «Профіль» and «Зворотній звʼязок» left the account menu: the last two tiles of the one flat
-        // flow, for every facet. Not feed cells, so they are added after GridRowsFor and after the counts
-        // (nothing notifies about them). The profile follows the ACTIVE facet, like the dock key it once was.
-        Tile[] accountTiles =
-        [
-            new(LauncherAccountTiles.ProfileId, Shared["Nav.Profile"].Value,
-                FacetRoutes.Profile(defaultFacet)),
-            new(LauncherAccountTiles.FeedbackId, Shared["Nav.Feedback"].Value, LauncherAccountTiles.FeedbackHref),
-        ];
-        if (rows.Count == 0)
-            rows.Add(accountTiles);
-        else
-            rows[^1] = [.. rows[^1], .. accountTiles];
-
-        _tiles = [.. tiles, .. accountTiles];
         _menu = menu;
-        _rows = rows;
-        _activeFacetName = activeFacetName;
-        MenuCache.Snapshot = new Snapshot(_tiles, _menu, _rows, _activeFacetName);
+        MenuCache.Snapshot = new Snapshot(_menu);
     }
 
     // The second level of each place from what the person HAS (coverage table, `docs/ui/redesign/menu-places-coverage.md`): a row only for a page the person holds, a count only on an action (D52-N7).

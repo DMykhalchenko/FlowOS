@@ -57,15 +57,10 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
     }
 
-    // #9134 — with Release.Shell.MenuBoard on, the role groups are buttons of «Меню»: the list holds «Акаунт» only, a role category opens by its address, and «‹ Назад» leads back to «Меню».
-    private void MenuBoardOn() =>
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
-
+    // #9134 — the role groups are buttons of «Меню»: the list holds «Акаунт» only, a role category opens by its address, and «‹ Назад» leads back to «Меню».
     [Fact]
-    public void MenuBoardOn_ARoleCategory_HasNoRow_OpensByItsAddress_AndGoesBackToTheMenu()
+    public void ARoleCategory_HasNoRow_OpensByItsAddress_AndGoesBackToTheMenu()
     {
-        MenuBoardOn();
         var cut = RenderPage(activeQuery: "teach-disciplines");
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".tdb")));
@@ -74,9 +69,8 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void MenuBoardOn_TheListHoldsTheAccountRowsOnly()
+    public void TheListHoldsTheAccountRowsOnly()
     {
-        MenuBoardOn();
         var cut = RenderPage(activeQuery: "teach-disciplines");
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")));
@@ -85,21 +79,10 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".sgl-heading"));
     }
 
-    [Fact]
-    public void MenuBoardOff_TheListKeepsTheRoleRows_AndBackGoesToTheList()
-    {
-        var cut = RenderPage(activeQuery: "teach-disciplines");
-
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".tdb")));
-        Assert.Equal("/settings", cut.Find(".stg-back").GetAttribute("href"));
-        Assert.NotEmpty(cut.FindAll(".sgl-row[href='/settings?active=teacher-bookings']"));         // the positive half of the two above
-    }
-
     // D52-P9 (boards SettingsPlaceTeach, DeskSettingsPlaceTeach): the first row of «Викладання» is the gallery — the first three photos, how many there are, and the editor behind it.
     [Fact]
     public void TeachPlace_FirstRowIsTheGallery_WithTheFirstThreePhotos_TheCount_AndTheEditorRoute()
     {
-        MenuBoardOn();
         var practitioners = Substitute.For<IPractitionerClient>();
         practitioners.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
             .Returns(call => Task.FromResult<PractitionerProfileDto?>(new PractitionerProfileDto(
@@ -122,7 +105,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     [Fact]
     public void TeachPlace_HasAZoomRowAfterInstagram_OnlyWithTheZoomFlagOn()
     {
-        MenuBoardOn();
         Services.RemoveAll<FlowOS.Web.Integrations.IZoomClient>();
         Services.AddSingleton<FlowOS.Web.Integrations.IZoomClient>(new FakeZoomClient(enabled: true));
 
@@ -138,7 +120,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     [Fact]
     public void TeachPlace_HasNoZoomRow_WithTheZoomFlagOff()
     {
-        MenuBoardOn();
 
         var cut = RenderPage(uri: "/settings?place=teach");
 
@@ -167,7 +148,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     [Fact]
     public void TeachPlace_ShowsTheVisibilityRowUnderTheGallery_WithTheCountAndTheNewBookings_AndNoneWhenNotRead()
     {
-        MenuBoardOn();
         TeacherVisibilityIs(new(TeacherChecklist(FlowOS.Web.SEO.VisibilityItem.Contact, FlowOS.Web.SEO.VisibilityItem.PageAddress),
             new FlowOS.Web.Platform.FirstTouchSources([], [new FlowOS.Web.Platform.FirstTouchSourceRow(FlowOS.BuildingBlocks.Domain.Attribution.AttributionChannel.Organic, [0, 0, 3, 4])])));
 
@@ -186,7 +166,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     [Fact]
     public void TeachPlace_WithoutAVisibilityRead_HasNoVisibilityRow()
     {
-        MenuBoardOn();
         TeacherVisibilityIs(null);
 
         var cut = RenderPage(uri: "/settings?place=teach");
@@ -198,7 +177,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     [Fact]
     public void TeachPlace_TheVisibilitySheet_ListsSixItems_AndAKeyOpensThePlaceThatFixesIt()
     {
-        MenuBoardOn();
         TeacherVisibilityIs(new(TeacherChecklist(FlowOS.Web.SEO.VisibilityItem.AboutMe, FlowOS.Web.SEO.VisibilityItem.Contact), null));
         var cut = RenderPage(uri: "/settings?place=teach");
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=sgl-action-visibility]")));
@@ -222,7 +200,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     [Fact]
     public async Task TeachPlace_OpenVisibility_OpensTheSheetOnArrival_AndClosingItKeepsItClosed()
     {
-        MenuBoardOn();
         TeacherVisibilityIs(new(TeacherChecklist(FlowOS.Web.SEO.VisibilityItem.AboutMe), null));
 
         var cut = RenderPage(uri: "/settings?place=teach&open=visibility");
@@ -235,7 +212,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     [Fact]
     public void TeachPlace_WithoutOpen_DoesNotOpenTheSheet()
     {
-        MenuBoardOn();
         TeacherVisibilityIs(new(TeacherChecklist(FlowOS.Web.SEO.VisibilityItem.AboutMe), null));
 
         var cut = RenderPage(uri: "/settings?place=teach");
@@ -248,7 +224,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     [Fact]
     public void LearnPlace_OpenProfile_OpensTheStudentChecklist()
     {
-        MenuBoardOn();
         var checklist = FlowOS.Web.Profile.StudentProfileChecklist.For(new(HasPhoto: true, DisplayName: "Марія Бондар", Phone: "+380501112233", Email: null, Interests: 0, FollowsAnyone: false));
         var client = Substitute.For<FlowOS.Web.Profile.IStudentProfileChecklistClient>();
         client.GetAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<FlowOS.Web.Profile.StudentProfileChecklist?>(checklist));
@@ -268,7 +243,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     [Fact]
     public async Task LearnPlace_AFixLinkToACategory_ClosesTheChecklist()
     {
-        MenuBoardOn();
         var checklist = FlowOS.Web.Profile.StudentProfileChecklist.For(new(HasPhoto: false, DisplayName: "Марія Бондар", Phone: "+380501112233", Email: "maria@example.com", Interests: 0, FollowsAnyone: false));
         var client = Substitute.For<FlowOS.Web.Profile.IStudentProfileChecklistClient>();
         client.GetAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<FlowOS.Web.Profile.StudentProfileChecklist?>(checklist));
@@ -289,7 +263,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     [Fact]
     public async Task LearnPlace_OpenedFromTheReminder_HidesTheStudentReminderForGood()
     {
-        MenuBoardOn();
         var checklist = FlowOS.Web.Profile.StudentProfileChecklist.For(new(HasPhoto: true, DisplayName: "Марія Бондар", Phone: "+380501112233", Email: null, Interests: 0, FollowsAnyone: false));
         var client = Substitute.For<FlowOS.Web.Profile.IStudentProfileChecklistClient>();
         client.GetAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<FlowOS.Web.Profile.StudentProfileChecklist?>(checklist));
@@ -314,7 +287,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     [InlineData("/settings?place=teach&open=visibility", false)]
     public void TeachPlace_OffersToStopReminding_OnlyWhenOpenedFromTheReminder(string uri, bool offered)
     {
-        MenuBoardOn();
         TeacherVisibilityIs(new FlowOS.Web.Practitioner.TeacherVisibility(TeacherChecklist(FlowOS.Web.SEO.VisibilityItem.Contact), null));
 
         var cut = RenderPage(uri: uri);
@@ -326,7 +298,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     [Fact]
     public void TeachPlace_WithoutPhotos_StillOpensWithTheGalleryRow_NoThumbsNoCount()
     {
-        MenuBoardOn();
         var cut = RenderPage(uri: "/settings?place=teach");
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
@@ -355,7 +326,7 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     [Fact]
     public void Independent_ShowsThePaymentsAndSubscriptionCategories()
     {
-        var cut = RenderPage();
+        var cut = RenderPage(uri: "/settings?place=teach");
 
         cut.WaitForAssertion(() =>
         {
@@ -363,8 +334,6 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
             Assert.Contains("Payouts", rows);
             Assert.Contains("Plan", rows);
         });
-        // «Інтеграції» merges Google Calendar and the public feed; the feed is the independent teacher's alone.
-        cut.Find(".sgl-row[href='/settings?active=google-calendar']");
     }
 
     [Fact]
@@ -372,13 +341,13 @@ public sealed class SettingsPageTeacherFacetTests : FlowOSTestContext
     {
         Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient(isIndependent: false));
 
-        var cut = RenderPage();
+        var cut = RenderPage(uri: "/settings?place=teach");
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sgl")));
         var rows = cut.FindAll(".sgl-row").Select(r => r.TextContent.Trim()).ToList();
         Assert.DoesNotContain("Payouts", rows);
         Assert.DoesNotContain("Plan", rows);
-        Assert.Contains("Integrations", rows);
+        Assert.Contains("Google Calendar", rows);
     }
 
     // #5601 — the disciplines TAB (the ring entry, not the picker's own field label) must say the

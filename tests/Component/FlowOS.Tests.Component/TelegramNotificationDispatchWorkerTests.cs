@@ -377,14 +377,14 @@ public sealed class TelegramNotificationDispatchWorkerTests
         Assert.True(notification.WillRetry);
     }
 
-    // #12203 — the account page, the request side and the dispatch worker answer «does Telegram reach this person» the same way for every
-    // state of the person's platform binding and of the bot. A page that lists Telegram where the worker would not deliver fails here.
+    // #12203 — the request side and the dispatch worker answer «does Telegram reach this person» the same way for every
+    // state of the person's platform binding and of the bot.
     [Theory]
     [InlineData(true, true, false)]
     [InlineData(true, false, false)]
     [InlineData(false, true, false)]
     [InlineData(true, true, true)]
-    public async Task TheAccountPage_TheRequestSide_AndTheWorker_AgreeOnTelegram(bool bound, bool botConfigured, bool revoked)
+    public async Task TheRequestSide_AndTheWorker_AgreeOnTelegram(bool bound, bool botConfigured, bool revoked)
     {
         var actor = new PlatformActorId(Guid.NewGuid());
         var binding = APlatformBinding(actor);
@@ -394,7 +394,6 @@ public sealed class TelegramNotificationDispatchWorkerTests
         var bot = new FakeBot(botConfigured);
         var platform = Platform(bot, bindings);
 
-        var page = await AccountChannels.TelegramDeliversAsync(actor, platform.Bindings, bot, CancellationToken.None);
         var reachability = new HostChannelReachability(
             new FakeBindingRepository(),
             Substitute.For<IMessengerIdentityBindingRepository>(),
@@ -405,7 +404,6 @@ public sealed class TelegramNotificationDispatchWorkerTests
         var (notification, store) = await AnActorRequest(actor, Tenant);
         var delivered = await DispatchAsync(notification, store, new FakeSender(new TelegramSendResult(true, "studio")), platform);
 
-        Assert.Equal(delivered, page);
         Assert.Equal(delivered, requested);
         Assert.Equal(bound && botConfigured && !revoked, delivered);
     }

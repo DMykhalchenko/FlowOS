@@ -1,6 +1,6 @@
 # FlowAccountMenu — spec
 
-> **D52-N12 (#8861, owner 2026-10-27):** with the «Меню» panel on (`Release.Shell.DesktopRail` and `Release.Shell.MenuBoard`) the header avatar is a link to `/me/feed?menu=me` — the person's SHEET (boards `MeOwner`, `MeOwnerPhoto`, `MeStudent`), not a page; the rail has no avatar. With either flag off it is the `/me/account` link described below.
+> **D52-N12 (#8861, owner 2026-10-27):** the header avatar is a link to `/me/feed?menu=me` — the person's SHEET (boards `MeOwner`, `MeOwnerPhoto`, `MeStudent`), not a page; the rail has no avatar. Both flags were removed with their old branches (#10828 layer 7b); `/me/account` only redirects there, and the account-page text below is history.
 
 > **#8935 (owner report 2026-10-28):** `?menu=me` is the AVATAR's request for the person's sheet, and it belongs to the avatar: the sheet shows the person alone only when it was ASKED for it by whoever opened it, never by reading the address afterwards. The «Меню» key — the dock's and the rail's — always shows the places; pressed while the avatar's sheet is up it takes the request off the address (`replace`, no history entry), which closes that sheet, and opens one sheet — not a second beside it. Closing a sheet takes the request off the address too, so a later opening is never asked for the person again.
 

@@ -43,7 +43,8 @@ public sealed class FlowDockMenuTests : FlowOSTestContext
         var menu = cut.Find(".dk-key--menu");
         Assert.Contains("is-on", menu.GetAttribute("class") ?? string.Empty);
         Assert.Equal("true", menu.GetAttribute("aria-expanded"));
-        Assert.Contains(Text("Common.Close"), menu.TextContent, StringComparison.Ordinal);
+        // Board DockFour: the key keeps «Меню» while its sheet is open; the board draws no «Закрити».
+        Assert.Contains(Text("Nav.Menu"), menu.TextContent, StringComparison.Ordinal);
         // Only one key is lit: the page key under the sheet goes quiet, but still says where you are.
         Assert.DoesNotContain("is-on", CalendarKey(cut).GetAttribute("class") ?? string.Empty);
         Assert.Equal("page", CalendarKey(cut).GetAttribute("aria-current"));
@@ -164,7 +165,9 @@ public sealed class FlowDockMenuTests : FlowOSTestContext
         var cut = Render<FlowDock>();
         cut.Find(".dk-key--menu").Click();
 
-        Assert.Empty(cut.Find(".ls-sheet").QuerySelectorAll("button"));
+        var close = Text("Common.Close");
+        Assert.DoesNotContain(cut.Find(".ls-sheet").QuerySelectorAll("button"),
+            b => b.TextContent.Contains(close, StringComparison.Ordinal) || b.GetAttribute("aria-label") == close);
     }
 
     // #6392 — with the ✕ gone, the dialog itself takes focus on open, so no tile is pre-focused.

@@ -46,6 +46,6 @@ No other required-states rows apply — this page has no forms of its own (Teach
 
 ## Discrepancies / backlog
 
-- The «Меню» that comes up after activation is the launcher the shell already has (`Release.Shell.MenuBoard` decides its shape); the `Menu` board's «Викладання» list is that flag's work, not this sheet's. The `teacher_welcome` query stays in the address bar, so a reload brings the toast and the menu back once more.
+- The «Меню» that comes up after activation is the launcher the shell already has (the board `Menu`); its «Викладання» list is the launcher's work, not this sheet's. The `teacher_welcome` query stays in the address bar, so a reload brings the toast and the menu back once more.
 - The slug can be changed after activation (the sheet warns that old links stop working); changing it is `/practitioner/settings`, not this page.
 - Host activation is asymmetric with Teacher (a full wizard vs. one click) — intentional per current onboarding design, not a defect, but worth noting for anyone building this page fresh from the spec alone.

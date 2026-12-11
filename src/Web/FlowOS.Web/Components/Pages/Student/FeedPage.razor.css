@@ -83,7 +83,7 @@
 }
 
 /* 768–1023 px, and ≥1024 with the rail flag off (no rail, the header and the dock): the shell is a column of 720 px, centred. 768px matches FlowMasterDetail.razor.css's own sheet↔split-pane
-   breakpoint (#2419). From 1024 px WITH the rail (Release.Shell.DesktopRail) this rule does not apply: the body runs from the rail to the right edge with a 24 px gutter and no centring (D46-N6, owner
+   breakpoint (#2419). From 1024 px the rail is up and this rule does not apply: the body runs from the rail to the right edge with a 24 px gutter and no centring (D46-N6, owner
    2026-10-22) — the override is the one block in MainLayout.razor.css, with the audit of every other max-width (docs/ui/redesign/audit-max-width-2026-10-22.md). It goes with the flag. */
 @media (min-width: 768px) {
     .me-shell {

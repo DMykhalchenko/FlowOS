@@ -49,7 +49,7 @@ public sealed class MainLayoutInboxBellTests : FlowOSTestContext
     private NavigationManager Nav => Services.GetRequiredService<NavigationManager>();
 
     private static string BadgeOf(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string href) =>
-        cut.Find($"a[href='{href}']").ParentElement!.QuerySelector(".flow-notification-badge")?.TextContent.Trim() ?? string.Empty;
+        cut.Find($".flow-header a[href='{href}']").ParentElement!.QuerySelector(".flow-notification-badge")?.TextContent.Trim() ?? string.Empty;
 
     [Fact]
     public void TheBellCountsTheEvents_AndTheEnvelopeTheUnreadConversations_EachOnItsOwn()
@@ -62,9 +62,9 @@ public sealed class MainLayoutInboxBellTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Equal("2", BadgeOf(cut, "/me/notifications"));
-            Assert.Contains("2", cut.Find("a[href='/me/notifications']").GetAttribute("aria-label"));
+            Assert.Contains("2", cut.Find(".flow-header a[href='/me/notifications']").GetAttribute("aria-label"));
             Assert.Equal("3", BadgeOf(cut, "/me/messages"));
-            Assert.Contains("3", cut.Find("a[href='/me/messages']").GetAttribute("aria-label"));
+            Assert.Contains("3", cut.Find(".flow-header a[href='/me/messages']").GetAttribute("aria-label"));
         });
     }
 
@@ -80,7 +80,7 @@ public sealed class MainLayoutInboxBellTests : FlowOSTestContext
 
         foreach (var href in new[] { "/me/notifications", "/me/messages" })
         {
-            var key = cut.Find($"a[href='{href}']");
+            var key = cut.Find($".flow-header a[href='{href}']");
             Assert.Equal(href == current ? "page" : null, key.GetAttribute("aria-current"));
         }
     }

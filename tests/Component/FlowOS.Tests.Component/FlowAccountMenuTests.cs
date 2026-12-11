@@ -7,7 +7,7 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // #2609 — the header's account trigger (page-canon §1). D46-N2 / DEC-349 (#7655) turned it from a popover into a
-// LINK to «Акаунт»: the rows it held (Налаштування, Pro, the platform door, Вийти) are AccountPageTests's now.
+// LINK; D52-N12 (#8861) points it at the person's SHEET of «Меню» (`?menu=me`). The rows it held (Налаштування, Pro, the platform door, Вийти) are AccountPageTests's now.
 public sealed class FlowAccountMenuTests : FlowOSTestContext
 {
     private IRenderedComponent<FlowAccountMenu> RenderMenu(string initial = "D") => Render<FlowAccountMenu>(p => p
@@ -20,24 +20,11 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
         var cut = RenderMenu();
 
         var trigger = cut.Find("a.fam-trigger");
-        Assert.Equal("/me/account", trigger.GetAttribute("href"));
+        Assert.Equal("/me/feed?menu=me", trigger.GetAttribute("href"));
         Assert.Equal("Account", trigger.GetAttribute("aria-label"));
         Assert.Null(trigger.GetAttribute("aria-haspopup"));
         Assert.Null(trigger.GetAttribute("aria-expanded"));
         Assert.Empty(cut.FindAll(".fam-panel, .fam-catch, button.fam-trigger"));
-    }
-
-    // D52-N12 (#8861): with the «Меню» panel on (both release flags) the avatar asks for the person's SHEET, not a page.
-    [Fact]
-    public void WithThePanelOn_TheTriggerLeadsToThePersonsSheet()
-    {
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
-            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDesktopRail,
-            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
-
-        var cut = RenderMenu();
-
-        Assert.Equal("/me/feed?menu=me", cut.Find("a.fam-trigger").GetAttribute("href"));
     }
 
     // The account items left the avatar: nothing a popover used to carry is rendered here any more.

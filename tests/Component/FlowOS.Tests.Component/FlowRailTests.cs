@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
-using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Layout;
 using FlowOS.Web.Feed;
@@ -11,17 +10,12 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// P0 «Оболочка» (owner 2026-10-21, D46-N5): the desktop rail — behind Release.Shell.DesktopRail. Whether the rail is DRAWN is CSS (from 1024 px); what these tests pin is what the markup holds and that
-// the flag gates it: dark, the shell is exactly what it was.
+// P0 «Оболочка» (owner 2026-10-21, D46-N5): the desktop rail. Whether the rail is DRAWN is CSS (from 1024 px); what these tests pin is what the markup holds.
 public sealed class FlowRailTests : FlowOSTestContext
 {
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell(bool railOn, bool menuBoard = false)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell()
     {
         JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
-        if (railOn && menuBoard)
-            Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.ShellDesktopRail, ReleaseFlags.ShellMenuBoard));
-        else if (railOn)
-            Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.ShellDesktopRail));
 
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Student"), new Claim("tenant_id", Guid.NewGuid().ToString())], "test"));
         return Render<CascadingValue<Task<AuthenticationState>>>(p => p
@@ -32,7 +26,7 @@ public sealed class FlowRailTests : FlowOSTestContext
     [Fact]
     public void RailOn_TheRailHoldsTheWordmarkTheAvatarTheBellAndTheKeys_AndTheShellMarksItself()
     {
-        var cut = RenderShell(railOn: true);
+        var cut = RenderShell();
 
         var rail = cut.Find("nav.frl");
         Assert.NotNull(rail.QuerySelector("a.frl-brand"));                      // the wordmark
@@ -50,27 +44,16 @@ public sealed class FlowRailTests : FlowOSTestContext
     [Fact]
     public void RailOn_TheBellOpensTheEvents_AndTheEnvelopeBeneathItOpensTheMessages()
     {
-        var cut = RenderShell(railOn: true);
+        var cut = RenderShell();
 
         var keys = cut.Find("nav.frl .frl-top").QuerySelectorAll("a.frl-key--bell").ToList();
         Assert.Equal(["/me/notifications", "/me/messages"], keys.Select(k => k.GetAttribute("href") ?? string.Empty).ToArray());
     }
 
     [Fact]
-    public void RailOff_NoRailIsRendered_AndTheShellKeepsItsHeaderAndDock()
-    {
-        var cut = RenderShell(railOn: false);
-
-        Assert.Empty(cut.FindAll("nav.frl"));
-        Assert.DoesNotContain("flow-shell--rail", cut.Find(".flow-shell").ClassList);
-        Assert.NotNull(cut.Find("header.flow-header"));
-        Assert.NotNull(cut.Find("nav.dock-wrap"));
-    }
-
-    [Fact]
     public void TheMenuKey_RaisesTheLauncher_AndClosesIt()
     {
-        var cut = RenderShell(railOn: true);
+        var cut = RenderShell();
 
         cut.Find("button.frl-key--menu").Click();
         Assert.NotEmpty(cut.FindAll("#launcher-sheet"));
@@ -82,9 +65,9 @@ public sealed class FlowRailTests : FlowOSTestContext
 
     // Board DeskMenu (owner 2026-10-22, 2.1): with the board on, the rail's «Меню» stays «Меню» and is the ONLY lit key while its panel is up; the page behind sits under a scrim that closes the panel by a click.
     [Fact]
-    public void MenuBoardOn_TheRailMenuKeyStaysMenu_IsTheOnlyLitKey_AndTheScrimClosesThePanel()
+    public void TheRailMenuKeyStaysMenu_IsTheOnlyLitKey_AndTheScrimClosesThePanel()
     {
-        var cut = RenderShell(railOn: true, menuBoard: true);
+        var cut = RenderShell();
 
         cut.Find("button.frl-key--menu").Click();
 
@@ -98,21 +81,11 @@ public sealed class FlowRailTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("#launcher-sheet"));
     }
 
-    [Fact]
-    public void MenuBoardOff_TheRailMenuKeyReadsClose_WhileItsSheetIsUp()
-    {
-        var cut = RenderShell(railOn: true);
-
-        cut.Find("button.frl-key--menu").Click();
-
-        Assert.Equal("Close", cut.Find("button.frl-key--menu .frl-lb").TextContent.Trim());
-    }
-
     // D52-N12 (#8861): a navigation that ASKS for the panel (`?menu=me`, where a desktop's /me/account lands) raises it even though the rail is already mounted; any other navigation still closes it.
     [Fact]
     public void ANavigationThatAsksForTheMenu_RaisesThePanel_AndAnyOtherClosesIt()
     {
-        var cut = RenderShell(railOn: true, menuBoard: true);
+        var cut = RenderShell();
         var nav = Services.GetRequiredService<NavigationManager>();
 
         nav.NavigateTo("/me/feed?menu=me");
@@ -125,7 +98,7 @@ public sealed class FlowRailTests : FlowOSTestContext
     [Fact]
     public void TheKeyGroup_HoldsExactlyActualCalendarAndMenu()
     {
-        var cut = RenderShell(railOn: true);
+        var cut = RenderShell();
 
         var keys = cut.Find("nav.frl").QuerySelectorAll(".frl-keys .frl-key").ToList();
         Assert.Equal(["/me/feed", "/calendar", string.Empty], keys.Select(k => k.GetAttribute("href") ?? string.Empty).ToArray());
@@ -143,7 +116,7 @@ public sealed class FlowRailTests : FlowOSTestContext
     [InlineData("/calendar", "Calendar")]
     public void TheCurrentKey_FollowsTheSameRuleAsThePhoneDock(string address, string current)
     {
-        var cut = RenderShell(railOn: true);
+        var cut = RenderShell();
         Services.GetRequiredService<NavigationManager>().NavigateTo(address);
 
         cut.WaitForAssertion(() =>

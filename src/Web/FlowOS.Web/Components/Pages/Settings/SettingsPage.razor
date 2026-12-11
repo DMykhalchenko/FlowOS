@@ -142,10 +142,7 @@ else
     private bool BackToSecurity => _activeIds.Count == 1 && _activeIds[0] == SettingsTree.Privacy;
 
     // A role's category was opened from a button of «Меню» (#9134), so «‹ Назад» goes back to it; an account category goes back to the list.
-    // The role groups are buttons of «Меню» only while Release.Shell.MenuBoard is on; with it off the list keeps their rows and «Назад» goes to the list, as before.
-    private bool MenuOwnsRoles => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard);
-
-    private bool FromMenu => MenuOwnsRoles && _activeIds.Count > 0 && SettingsTree.Find(_activeIds[0]) is { Section: not SettingsSection.Account };
+    private bool FromMenu => _activeIds.Count > 0 && SettingsTree.Find(_activeIds[0]) is { Section: not SettingsSection.Account };
 
     private string BackHref => BackToSecurity ? "/settings?active=" + SettingsTree.Security : _place is { } placed ? SettingsPlaces.Href(placed) : FromMenu ? FacetRoutes.Feed + "?menu=1" : "/settings";
 
@@ -624,7 +621,7 @@ else
         _listOnly = _gateCategory is null && !SettingsTree.IsVisibleRequest(requested, _context);
 
         // A place of «Меню» narrows the page (never while a hard gate holds it): the open category is one of the place's, else the place's first, and a phone shows the place's list until one is chosen.
-        _place = MenuOwnsRoles && _gateCategory is null
+        _place = _gateCategory is null
             && SettingsPlaces.Parse(RequestedPlace) is { } place && SettingsPlaces.IsVisible(place, _context) && SettingsList.VisibleForPlace(place, _context).Count > 0
                 ? place
                 : null;
@@ -657,9 +654,9 @@ else
 
     private void RefreshCategories()
     {
-        var rows = _place is { } placed ? SettingsList.VisibleForPlace(placed, _context) : SettingsList.VisibleFor(_context, MenuOwnsRoles);
+        var rows = _place is { } placed ? SettingsList.VisibleForPlace(placed, _context) : SettingsList.VisibleFor(_context);
         var openRow = _place is null
-            ? SettingsList.Find(_active, _context, MenuOwnsRoles)
+            ? SettingsList.Find(_active, _context)
             : rows.FirstOrDefault(r => SettingsList.VisibleCategories(r, _context).Contains(_active, StringComparer.OrdinalIgnoreCase));
         _activeIds = _gateCategory is not null ? [_active] : openRow is { } row ? SettingsList.VisibleCategories(row, _context) : SettingsList.Stack(_active, _context);
 
