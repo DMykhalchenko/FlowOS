@@ -282,7 +282,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.Find("section[aria-labelledby='dp-h-teaching'] button.dp-pill").Click();
 
         Assert.Equal(["/practitioner/schedule", "/practitioner/students", "/practitioner/collaborations", "/practitioner/venues", "/practitioner/find-space",
-            "/me/feed?group=studio-relations&view=leases", "/practitioner/content", "/practitioner/learning-paths"],
+            "/me/feed?group=studio-relations&view=leases", "/practitioner/content", "/practitioner/learning-paths", "/practitioner/packages"],
             cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray());
         Assert.Equal("/settings?place=teach", cut.Find(".dp-ar--settings").GetAttribute("href"));
     }
@@ -440,6 +440,29 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         else
             Assert.DoesNotContain("/me/requests", hrefs);
         Assert.DoesNotContain(cut.FindAll("a.dp-tile"), a => a.GetAttribute("href") == "/me/requests");
+    }
+
+    // «Мої абонементи» (MenuPlacesTeachAll, #12666): a teacher's own abonements are for one with no space; a teacher with a space sells the space's.
+    [Fact]
+    public void MenuBoard_Teaching_MyMembershipsRow_IsOnlyForATeacherWithoutASpace_AndNeverATile()
+    {
+        GivenSpaceNamed("Простір Дихання");
+        GivenPractitionerProfile(has: true);
+        var person = PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена"));
+        // the owner of a space who also teaches: every policy allowed, so both the space and «Викладання» are held
+        Services.AddScoped<FlowOS.Web.Security.IClientPermissionCheck>(sp => new FlowOS.Web.Security.ClientPermissionCheck(sp.GetRequiredService<Microsoft.AspNetCore.Authorization.IAuthorizationService>()));
+        var cut = Render(person);
+
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".dp-row .dp-pl").Count));        // «Навчання», «Викладання», the space and «+»
+        cut.FindAll(".dp-row .dp-pl")[1].Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-teaching'] button.dp-pill")));
+        Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-teaching'] .dp-space-role"));        // the person owns a space: no «простору ще немає»
+        Assert.DoesNotContain(cut.FindAll("a.dp-tile"), a => a.GetAttribute("href") == "/practitioner/packages");
+        cut.Find("section[aria-labelledby='dp-h-teaching'] button.dp-pill").Click();
+
+        var hrefs = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray();
+        Assert.Contains("/practitioner/learning-paths", hrefs);                                     // the positive half: the group is drawn
+        Assert.DoesNotContain("/practitioner/packages", hrefs);
     }
 
     // «Попит поруч» (MenuPlacesTeachAllDemand, D52-X63e; #12375): after the collaboration row of «Усе про викладання», never a tile, only with the seek flag.
