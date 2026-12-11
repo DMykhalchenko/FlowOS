@@ -406,13 +406,62 @@ Current policy: see `docs/architecture/testing-strategy.md` — Coverage Thresho
 Coverage workflow baseline:
 
 - Local: `./dev.ps1 coverage` (build + tests + coverage collection).
-- CI: `dotnet test` with `XPlat Code Coverage` and `trx` logs, on the **default branch only** — one
-  data point per merge. Collecting it on every PR head roughly doubles a run and PR CI is the
-  throughput bottleneck, so a PR's coverage section is deliberately empty.
+- CI (#12611, E): `./dev.ps1 ci` collects `XPlat Code Coverage` with its `trx` logs on every run, as one
+  Cobertura file per test assembly under `artifacts/coverage`.
+  - **Upload:** `ci.yml` sends the files of a full-scope run to Codecov. A light run skips the integration
+    suites, so its figure is never uploaded.
+  - **Token:** the upload token is used only on a push to `main`. A pull request uploads without one:
+    Codecov always accepts that from a fork, but from a branch of this repository only while its
+    «Global Upload Token» setting says not required.
+  - **Failure:** a failed upload does not fail `ci`.
+  - **History:** coverage was off in `ci` from 2026-09-02 (#4942) until #12611, at the owner's request
+    while red checks were investigated.
+  - **Baseline by module:** measured from the nightly run of 2026-12-11 (all suites), below.
 - Nightly (#11149): `./dev.ps1 nightly`, run by `.github/workflows/nightly.yml` at 01:30 UTC and on `workflow_dispatch` — every suite including the
   container-backed ones, with coverage, and `coverage.line` (and `coverage.branch` when known) in the `ci-summary` artifact. Not a required check and no
   threshold. A night with no merged coverage report fails the run, so «not measured» never reads as a green; the ingest into the badge and the line in
   the `ci` topic are flowos-ops#3067.
+
+### Coverage by module, 2026-12-11 (#12611)
+
+This is the baseline from the nightly run of 2026-12-11, which runs every suite. Each row sums the line and branch
+counts of a module's assemblies (Domain, Application, Infrastructure) from the merged Cobertura report;
+test assemblies are excluded.
+
+- **Migrations:** EF migrations are 365,124 of the 544,108 lines and are 99.0 % covered, because the
+  container suites execute them. Without them the total is **85.5 %** (178,984 lines) and Platform
+  93.2 % (10,147 lines; 94.6 % of Platform's lines are migrations). `.github/codecov.yml` ignores
+  `**/Migrations/**`, so the Codecov badge reports the figure without them. The rows below and the
+  daemon's badge include migrations.
+- **Web:** has the lowest line coverage and the most code outside Platform.
+- **Compliance:** its 50 % branch figure is over few branches.
+
+| Module | Line % | Branch % | Coverable lines |
+|---|---:|---:|---:|
+| Web | 81.3 | 77.8 | 113654 |
+| Media | 92.3 | 79.7 | 284 |
+| ContentHub | 93.4 | 72.3 | 5569 |
+| Gamification | 94.1 | 87.6 | 4876 |
+| Telegram | 94.6 | 73.9 | 10330 |
+| LearningPaths | 94.6 | 88.9 | 5867 |
+| Messenger | 94.6 | 77.9 | 5227 |
+| CRM | 96.1 | 90.3 | 4950 |
+| Compliance | 96.3 | 50.0 | 700 |
+| Shop | 96.6 | 88.8 | 1774 |
+| Attendance | 97.1 | 86.8 | 9326 |
+| Notifications | 97.2 | 91.0 | 12637 |
+| Booking | 97.2 | 90.1 | 13042 |
+| Conversations | 97.3 | 89.6 | 6208 |
+| Relationships | 97.3 | 89.6 | 22180 |
+| Practitioner | 97.3 | 83.4 | 24333 |
+| Integrations | 97.5 | 87.4 | 9844 |
+| Scheduling | 97.6 | 87.1 | 38728 |
+| Payments | 97.7 | 86.3 | 35464 |
+| BuildingBlocks | 97.7 | 89.6 | 4491 |
+| Memberships | 98.1 | 92.4 | 14599 |
+| Leasing | 98.3 | 90.5 | 11439 |
+| Platform | 99.4 | 86.3 | 188586 |
+| **Total** | **94.6** | **80.0** | 544108 |
 
 ### Where the numbers actually surface (FlowOS#4211)
 
@@ -542,6 +591,7 @@ PSScriptAnalyzer and turned `ci` red on a PR, three minutes after the same insta
 | GitHub releases | gitleaks, shfmt, ruff, PSScriptAnalyzer (`.nupkg`) | Cache first. A cold cache downloads with `curl --retry 5` and checks the pinned sha256. ruff and gitleaks publish their own digests. shfmt and PSScriptAnalyzer don't, so their pin is the digest of the release asset, read on the date in `dev.ps1`. |
 | nuget.org | NuGet packages (restore) | `actions/cache` on `.flowos-tooling/nuget/packages` (where `dev.ps1` points `NUGET_PACKAGES`), keyed by the package and project files. It falls back to the newest cache, which stays correct because a package of a given version never changes. NuGet's own restore retries cover the rest. |
 | npm registry | lint devDependencies | `~/.npm` cached by `package-lock.json`; `npm ci --prefer-offline`. |
+| codecov.io | the Codecov CLI, and the coverage upload | The action downloads its CLI and checks its signature. `fail_ci_if_error: false`: an outage of Codecov leaves `ci` green and only that run's upload missing. |
 | Docker Hub | `postgres:16-alpine` for the container-backed suites | Pulled before the suites, with 5 retries. The tag is read from `SharedPostgresContainer`. |
 | Microsoft download CDN | .NET SDK (`global.json`) | `actions/setup-dotnet`, which retries. Accepted: the SDK is too large to cache usefully, and the CDN is the SDK's only source. |
 | GitHub | the actions themselves | Accepted: the job runs on GitHub, so an outage there stops the job either way. |

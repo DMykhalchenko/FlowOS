@@ -2184,10 +2184,10 @@ switch ($Stage) {
         # gating half of the `Format Check` step below, which used to compile the solution a second
         # time to fail on diagnostics this build had already computed and then discarded.
         Invoke-Build -NoRestore -StrictWarnings
-        # Coverage collection temporarily disabled in `ci` (owner request, 2026-09-02) — re-enable
-        # by restoring -CollectCoverage once the cause of red `ci` checks on new PRs is confirmed
-        # and coverage is cleared as a contributor. Track: FlowOS#4942.
-        Invoke-Test -NoBuild -SkipContainerSuites:($ChangeScope -eq "light")
+        # FlowOS#12611 (E): coverage is collected again, as one Cobertura file per test assembly under
+        # artifacts/coverage, which the workflow uploads to Codecov. It was switched off on 2026-09-02 (#4942)
+        # while red checks were investigated; that investigation was never done, and the owner asked for it back.
+        Invoke-Test -NoBuild -CollectCoverage -SkipContainerSuites:($ChangeScope -eq "light")
         # FlowOS#5256: whitespace only. The `analyzers` pass (2m11s of the step's 2m12s here) is now
         # the strict build above; `style` gates at a severity no rule in .editorconfig reaches. Both
         # halves of that claim, and what would make them stop holding, are on Invoke-Format.
