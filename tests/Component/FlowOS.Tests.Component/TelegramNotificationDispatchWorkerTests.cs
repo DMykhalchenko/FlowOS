@@ -184,7 +184,7 @@ public sealed class TelegramNotificationDispatchWorkerTests
     {
         public Task<TelegramSendResult> SendAsync(
             TenantId tenantId, long chatId, string templateKey, string? userLocale, CancellationToken ct,
-            IReadOnlyDictionary<string, string>? parameters = null) => throw exception;
+            IReadOnlyDictionary<string, string>? parameters = null, IReadOnlyList<TelegramButton>? buttons = null) => throw exception;
     }
 
     [Fact]
@@ -505,7 +505,7 @@ public sealed class TelegramNotificationDispatchWorkerTests
 
         public Task<TelegramSendResult> SendAsync(
             TenantId tenantId, long chatId, string templateKey, string? userLocale, CancellationToken ct,
-            IReadOnlyDictionary<string, string>? parameters = null)
+            IReadOnlyDictionary<string, string>? parameters = null, IReadOnlyList<TelegramButton>? buttons = null)
         {
             LastParameters = parameters;
             Called = true;
