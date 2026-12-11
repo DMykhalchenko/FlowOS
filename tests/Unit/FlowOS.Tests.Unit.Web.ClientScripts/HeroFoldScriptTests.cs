@@ -49,6 +49,37 @@ public sealed class HeroFoldScriptTests
     public void WhatCannotBeMeasured_IsLeftWhole(double keyHeight, int total)
         => Assert.False(Fit(519, 60, 844, keyHeight, 10, total).Folded);
 
+    // #12673: a page that is never painted (an in-app browser behind its host app) never runs an animation frame; the column must still be measured.
+    [Fact]
+    public void WhenNoAnimationFrameEverComes_ATimerStillMeasuresTheColumn()
+    {
+        var engine = new Engine();
+        engine.Execute("""
+            var measured = 0, timers = [];
+            var document = { readyState: 'complete', body: {}, addEventListener: function () {},
+                querySelectorAll: function () { measured++; return []; } };
+            var requestAnimationFrame = function () { return 1; };
+            var setTimeout = function (f) { timers.push(f); return timers.length; };
+            var addEventListener = function () {};
+            """);
+        engine.Execute(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "js", "hero-fold.js")));
+        Assert.Equal(0, engine.Evaluate("measured").AsNumber());
+
+        engine.Execute("timers.forEach(function (f) { f(); }); timers = [];");
+
+        Assert.Equal(1, engine.Evaluate("measured").AsNumber());
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "src", "Web", "FlowOS.Web", "wwwroot", "js", "hero-fold.js")))
+            dir = dir.Parent;
+
+        return dir?.FullName ?? throw new FileNotFoundException($"hero-fold.js was not found above {AppContext.BaseDirectory}.");
+    }
+
     private static Engine Load()
     {
         const string relative = "src/Web/FlowOS.Web/wwwroot/js/hero-fold.js";
