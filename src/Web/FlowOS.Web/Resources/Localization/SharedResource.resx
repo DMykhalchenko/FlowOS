@@ -217,6 +217,9 @@
   <data name="Common.AccessUnavailable" xml:space="preserve">
     <value>Access unavailable</value>
   </data>
+  <data name="Actions.NewAnnounce" xml:space="preserve">
+    <value>New in «Needs action» — now {0}.</value>
+  </data>
   <data name="Common.UnexpectedError" xml:space="preserve">
     <value>An unexpected error occurred. Please try again.</value>
   </data>

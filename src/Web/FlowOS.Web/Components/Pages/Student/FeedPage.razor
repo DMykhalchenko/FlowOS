@@ -3249,7 +3249,11 @@
             if (generation != _actionsGeneration || _disposed)
                 return;
 
+            // D41-L1: an item that arrives while the person is on the page is announced politely, without a focus move; the first read is not news.
+            var arrived = _actionsLoaded && rows.Any(r => _actionRows.All(known => known.Item.Id != r.Item.Id));
             _actionRows = rows;
+            if (arrived)
+                Notices.Announce(string.Format(Shared["Actions.NewAnnounce"].Value, rows.Count));
             _attendanceSlots = [.. rows.Where(r => r.Item.Type == FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.MarkAttendance && r.SlotId.HasValue).Select(r => r.SlotId!.Value)];
             _classMoney = money;
             _actionsLoaded = true;
