@@ -149,6 +149,45 @@ public sealed class ClientDetailTests : FlowOSTestContext
         Assert.Equal(1, paid);
     }
 
+    // #7486 layer 9 (D52-X15, board StudentCardMore): «Обʼєднати картки» is the last row of «Ще», for the owner and the administrators.
+    [Fact]
+    public void TheMergeRow_IsTheLastOfMore_ForTheOwner_AndOpensTheHostsSheet()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null);
+
+        var merging = 0;
+        var cut = Render<ClientDetail>(p => p
+            .Add(c => c.ClientId, clientId)
+            .Add(c => c.TenantId, Guid.NewGuid())
+            .Add(c => c.OnPaymentClick, Microsoft.AspNetCore.Components.EventCallback.Empty)
+            .Add(c => c.OnMergeClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => merging++)));
+
+        var menu = Services.GetRequiredService<ShellDockState>().AllKeys().Single(k => k.IconName == "more").Menu!;
+        Assert.Equal(["client-more-payment", "client-more-membership", "client-more-merge"], menu.Select(i => i.TestId));
+        Assert.Equal("merge", menu[^1].IconName);
+
+        cut.InvokeAsync(() => menu[^1].OnClick.InvokeAsync());
+        Assert.Equal(1, merging);
+    }
+
+    [Fact]
+    public void TheMergeRow_IsAbsent_ForAnyoneButTheOwnerAndTheAdministrators()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.Card = MakeCard(clientId, email: "a@example.com", phone: null);
+        Services.AddScoped<IClientNoteAccess, DenyingNoteAccess>();
+
+        Render<ClientDetail>(p => p
+            .Add(c => c.ClientId, clientId)
+            .Add(c => c.TenantId, Guid.NewGuid())
+            .Add(c => c.OnMergeClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => { })));
+
+        var menu = Services.GetRequiredService<ShellDockState>().AllKeys().Single(k => k.IconName == "more").Menu!;
+        Assert.Contains(menu, i => i.TestId == "client-more-membership");
+        Assert.DoesNotContain(menu, i => i.TestId == "client-more-merge");
+    }
+
     [Fact]
     public void TheBookKey_IsAbsent_WhenTheHostWiredNoBooking()
     {
@@ -432,6 +471,8 @@ public sealed class ClientDetailTests : FlowOSTestContext
             return Task.FromResult(new ClientDto(clientId, Card.FirstName, Card.LastName, Card.Email, Card.Phone, "Active", true, false));
         }
 
+        public Task<MergeCandidates> GetMergeCandidatesAsync(TenantId tenantId, Guid startedFrom, string? searchTerm, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<ClientDto> MergeClientsAsync(TenantId tenantId, Guid survivorId, Guid retiredId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
             => throw new NotSupportedException("Not exercised by this test.");
 

@@ -54,6 +54,10 @@ public interface ICrmAdminClient
     Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
     Task<ClientDto> ReactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
     Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken);
+    // #7486 layer 9 (D52-X15) — the cards the host may fold this one into, and the fold itself. Who may (owner / administrator) is the
+    // caller's check (IClientNoteAccess), asked again at the moment of the merge; the moves onto the survivor follow ClientsMerged.
+    Task<MergeCandidates> GetMergeCandidatesAsync(TenantId tenantId, Guid startedFrom, string? searchTerm, CancellationToken cancellationToken);
+    Task<ClientDto> MergeClientsAsync(TenantId tenantId, Guid survivorId, Guid retiredId, CancellationToken cancellationToken);
 
     // #2168 — issues (or re-returns) the invitation token for a client with no account. The Web layer turns
     // it into a link; the domain refuses an erased, blocked, or already-linked client.
@@ -401,6 +405,26 @@ public sealed class CrmAdminClient : ICrmAdminClient
         // #11449 — by the space's name, then the ids: the repository returns them in no order, and the first row decides whose
         // notification preferences the settings body loads. A space with no name last.
         return [.. result.ByName(r => r.Item3, r => r.Item1.Value, r => r.Item2)];
+    }
+
+    public async Task<MergeCandidates> GetMergeCandidatesAsync(TenantId tenantId, Guid startedFrom, string? searchTerm, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var candidates = scope.ServiceProvider.GetRequiredService<GetMergeCandidatesQueryHandler>();
+
+        return await candidates
+            .HandleAsync(new GetMergeCandidatesQuery(tenantId, new ClientId(startedFrom), searchTerm), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<ClientDto> MergeClientsAsync(TenantId tenantId, Guid survivorId, Guid retiredId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var merge = scope.ServiceProvider.GetRequiredService<MergeClientsHandler>();
+
+        return await merge
+            .HandleAsync(new MergeClientsCommand(tenantId, new ClientId(survivorId), new ClientId(retiredId)), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
