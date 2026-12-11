@@ -150,7 +150,7 @@ self.addEventListener('fetch', (event) => {
 // SAME thing REPLACE the old one on the device (one fact, one notification), and lets the page close it
 // once the action is resolved (the CLOSE_NOTIFICATION message below).
 self.addEventListener('push', (event) => {
-    let payload = {};
+    let payload;
     try {
         payload = event.data ? event.data.json() : {};
     } catch {

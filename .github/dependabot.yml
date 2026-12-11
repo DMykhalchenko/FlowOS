@@ -39,3 +39,22 @@ updates:
       - "dependencies"
     commit-message:
       prefix: "ci"
+
+  # npm (#12642). The root package.json is the lint toolchain (eslint, stylelint, markdownlint-cli2), the axe-core + jsdom audit and
+  # `ws` for the /verify scripts — dev tooling, nothing shipped. Without this entry it got no update PRs and eslint 9 ran out of support
+  # unnoticed; its advisories were fixed by hand (#11945). One grouped PR a month, like the actions; a security update opens its own.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    groups:
+      lint-toolchain:
+        update-types:
+          - "minor"
+          - "patch"
+    labels:
+      - "type:chore"
+      - "dependencies"
+    commit-message:
+      prefix: "chore(deps)"

@@ -709,7 +709,7 @@ function Invoke-WebAssetLint {
         }
 
         $jsPaths = @($jsFiles | ForEach-Object { Join-Path $repoRoot $_ })
-        # --config explicitly: ESLint 9 searches for eslint.config.js upward from the PROCESS cwd,
+        # --config explicitly: ESLint 9+ searches for eslint.config.js upward from the PROCESS cwd,
         # not from the files it is given, so `pwsh /path/to/FlowOS/dev.ps1 ci` run from elsewhere
         # would fail to find it and report that as a lint FINDING — a blocking failure naming the
         # wrong cause. Every other step in this file is cwd-independent for the same reason.
