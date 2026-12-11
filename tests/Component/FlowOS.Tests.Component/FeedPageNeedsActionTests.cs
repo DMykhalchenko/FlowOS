@@ -262,6 +262,25 @@ public sealed class FeedPageNeedsActionTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".na-row")));
     }
 
+    // D41-L1: an item that arrives while the page is open is announced politely; the first read is not news.
+    [Fact]
+    public async Task ANewItemAfterASignal_IsAnnounced_ButTheFirstReadIsNot()
+    {
+        var actor = Guid.NewGuid();
+        var client = new SequencedActionItems(
+            () => Task.FromResult<IReadOnlyList<ActionItemRow>>([OpenRow("Ранкова хатха")]),
+            () => Task.FromResult<IReadOnlyList<ActionItemRow>>([OpenRow("Ранкова хатха"), OpenRow("Вечірня")]));
+        var cut = RenderFeed(FeedGroupPolicy.ActualId, client, actor);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".na-row")));
+        var notices = Services.GetRequiredService<ShellNotices>();
+        Assert.Null(notices.Announcement);
+
+        await InboxChangedFor(actor);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".na-row").Count));
+        Assert.NotNull(notices.Announcement);
+    }
+
     [Fact]
     public async Task ASignalOnTheTenantScope_IsNotHeard()
     {
