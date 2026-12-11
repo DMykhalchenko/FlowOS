@@ -40,7 +40,14 @@ public interface IShopOrderCheckoutClient
 
     // The attempt's own status — null when the payment is not found for this tenant; the caller's poll treats null as «stop».
     Task<string?> GetChargeStatusAsync(TenantId tenantId, Guid paymentId, CancellationToken cancellationToken);
+
+    // #10828 layer 4 — how and when a shop order was paid, for the record of a closed order (boards ShopOrderIssued, ShopOrderCancelled: «Оплата · картка · сьогодні, 10:04»).
+    // The newest charge that took the money, whatever happened to it after (a cancelled order's payment may be refund-owed or refunded). Null when nothing took money.
+    Task<ShopOrderSettlement?> GetSettlementAsync(TenantId tenantId, Guid shopOrderId, CancellationToken cancellationToken);
 }
+
+// Method is the stored code or the rail (PaymentRecordFormatter), null when neither is one the UI names.
+public sealed record ShopOrderSettlement(string? AcceptedMethod, string? Provider, DateTimeOffset At);
 
 // DeeplinkUrl is null exactly when ErrorCode is set; PaymentId is the attempt the page watches.
 public sealed record ShopCardCharge(Guid? PaymentId, string? DeeplinkUrl, string? ErrorCode = null);
@@ -112,6 +119,26 @@ public sealed class ShopOrderCheckoutClient : IShopOrderCheckoutClient
         }
 
         return paid;
+    }
+
+    public async Task<ShopOrderSettlement?> GetSettlementAsync(TenantId tenantId, Guid shopOrderId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var order = await sp.GetRequiredService<OrderProvisioner>()
+            .FindAsync(tenantId, ShopOrderPaymentOrderId.For(shopOrderId), cancellationToken).ConfigureAwait(false);
+        if (order is null) return null;
+
+        var payments = await sp.GetRequiredService<IPaymentRepository>().GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
+        // Money that landed, whatever happened to it afterwards (owed back or refunded — that lives in «Оплати»): a provider charge that completed, or cash or a terminal the studio accepted
+        // (RecordOfflinePayment: Kind Cash, Accepted, no CompletedAt). An attempt in flight, a comp, a write-off and a refund row took nothing.
+        return payments
+            .Where(p => p.Kind is SettlementKind.Charge or SettlementKind.Cash
+                && p.Status is PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed or PaymentStatus.Refunded
+                && (p.CompletedAt ?? p.AcceptedAt) is not null)
+            .OrderByDescending(p => p.CompletedAt ?? p.AcceptedAt)
+            .Select(p => new ShopOrderSettlement(p.AcceptedMethod, p.Provider?.ToString(), (p.CompletedAt ?? p.AcceptedAt)!.Value))
+            .FirstOrDefault();
     }
 
     public async Task<CollectAndIssueResult> CollectCashAndIssueAsync(TenantId tenantId, Guid shopOrderId, CancellationToken cancellationToken)
