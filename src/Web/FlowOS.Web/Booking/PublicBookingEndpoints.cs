@@ -170,7 +170,7 @@ internal static class PublicBookingEndpoints
                 // #12059 — a newcomer is booked at the first-class price, as on the storefront page: the order is written from the
                 // booking's trial facts, and the checkout below charges the order.
                 var eventType = slot.EventType.ToString();
-                var trial = await trials.ResolveAsync(tenant.Id, crmClientId.Value, slot.Discipline, slot.PriceKopecks, eventType, ct).ConfigureAwait(false);
+                var trial = await trials.ResolveAsync(tenant.Id, crmClientId.Value, slotId, slot.Discipline, slot.PriceKopecks, eventType, ct).ConfigureAwait(false);
 
                 var booking = await bookingHandler.HandleAsync(
                     new CreateBookingCommand(

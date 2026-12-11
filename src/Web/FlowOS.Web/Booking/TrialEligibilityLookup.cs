@@ -23,7 +23,7 @@ namespace FlowOS.Web.Booking;
 /// resolves them (a prior class is a confirmed booking OR an attendance, #9277), exactly as <see cref="UsableMembershipLookup"/> composes the membership decision (#1904).</para>
 ///
 /// <para>Tenant-scoped by design (Feature A; cross-studio identity is Feature C). Only a PRICED class in a
-/// KNOWN discipline under an ENABLED Free-mode policy can be a trial. A returning student in that discipline
+/// KNOWN discipline that offers a first class itself (#7424) or under an ENABLED studio policy can be a trial. A returning student in that discipline
 /// is not offered one and simply books normally — <c>TrialApplies</c> is false, never an exception; the
 /// domain's <c>trial.not_eligible_for_discipline</c> throw is a backstop this caller never trips.</para>
 public sealed class TrialEligibilityLookup
@@ -46,7 +46,7 @@ public sealed class TrialEligibilityLookup
     }
 
     public async Task<TrialEligibility> ResolveAsync(
-        TenantId tenantId, Guid clientId, string? slotDiscipline, long? slotPriceKopecks, string? slotEventType, CancellationToken cancellationToken)
+        TenantId tenantId, Guid clientId, Guid slotId, string? slotDiscipline, long? slotPriceKopecks, string? slotEventType, CancellationToken cancellationToken)
     {
         // #11190 (owner 22.11), corrected by #11986 (owner 02.12) — the trial price is for an ordinary group class, one-off (Class) or recurring (Series:
         // a weekly repeat of the same class, not a course). A Masterclass and an Individual session are always the full price.
@@ -59,13 +59,18 @@ public sealed class TrialEligibilityLookup
         if (slotPriceKopecks is not > 0 || string.IsNullOrEmpty(slotDiscipline))
             return TrialEligibility.None;
 
+        // #7424 (DEC-250 D21-K2) — the class's own offer decides when it makes one: Free, or Percent(n) at the class price × (1 − n%).
+        // Only a class that offers nothing falls back to the studio's policy (its fixed first-class price). The offer is read off the
+        // slot here, never taken from the caller, so every door prices the first class the same way; it is locked after the first
+        // booking (D21-K4), so the order handler reads the same value later.
+        var slotOffer = await SlotOfferAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
         var policy = await _policy
             .HandleAsync(new GetTrialClassPolicyQuery(tenantId), cancellationToken)
             .ConfigureAwait(false);
         // #3643 (Feature B) — both modes are honoured now. TenantTrialPolicy's own Validate invariant
         // already guarantees Discounted always carries a positive DiscountedPriceKopecks, so no further
         // null-check is needed here.
-        if (!policy.Enabled)
+        if (slotOffer.Kind == TrialOfferKind.None && !policy.Enabled)
             return TrialEligibility.None;
 
         // #8670 / DEC-423 — a LIVE booking holds the right (else several trials could be booked at once); a cancelled one, by the student or with the class, hands it back; attendance spends it. The race of two parallel claims on different slots is accepted (DEC-423).
@@ -102,12 +107,25 @@ public sealed class TrialEligibilityLookup
         var trialApplies = !hasPrior;
         // #9042 — a discount never costs more than the full price: the studio's fixed first-class price is
         // capped by THIS class's price, so a class cheaper than that figure is not "discounted" upward.
-        var discountedPrice = policy.DiscountedPriceKopecks is { } fixedPrice ? Math.Min(fixedPrice, slotPriceKopecks.Value) : (long?)null;
+        var (isDiscounted, discountedPrice) = slotOffer.Kind switch
+        {
+            TrialOfferKind.Free => (false, (long?)null),
+            TrialOfferKind.Percent => (true, slotOffer.PriceFor(slotPriceKopecks.Value)),
+            _ => (policy.Mode == TrialPricingMode.Discounted,
+                policy.DiscountedPriceKopecks is { } fixedPrice ? Math.Min(fixedPrice, slotPriceKopecks.Value) : (long?)null),
+        };
         return new TrialEligibility(
             TrialApplies: trialApplies,
             HasPriorInDiscipline: hasPrior,
-            IsDiscounted: trialApplies && policy.Mode == TrialPricingMode.Discounted,
-            DiscountedPriceKopecks: trialApplies && policy.Mode == TrialPricingMode.Discounted ? discountedPrice : null);
+            IsDiscounted: trialApplies && isDiscounted,
+            DiscountedPriceKopecks: trialApplies && isDiscounted ? discountedPrice : null);
+    }
+
+    // A slot that cannot be read (deleted, another tenant's) offers nothing, and the studio's policy answers as before.
+    private async Task<TrialOffer> SlotOfferAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        var slot = await _slots.FindAsync(new ScheduleSlotId(slotId), tenantId, cancellationToken).ConfigureAwait(false);
+        return slot?.PaymentTerms.Trial() ?? TrialOffer.None;
     }
 
     // The one reading of «an ordinary group class» for every caller: the lookup above and the fact each booking command reports to the domain.
