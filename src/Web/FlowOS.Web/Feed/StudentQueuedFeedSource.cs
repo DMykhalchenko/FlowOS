@@ -6,8 +6,7 @@ using FlowOS.Web.Components.Shared;
 namespace FlowOS.Web.Feed;
 
 // #8147 — the student's own «у черзі · N» rows: a class a person WAITS for has no booking, so StudentCommitmentFeedSource (confirmed bookings only) never lists it. This is the other half of
-// «свої»: one cross-studio read of the person's queued entries (IStudentWaitlistClient), each projected as a class row carrying the person's real place. Read only while
-// `Release.Feed.ClassRow` is on — the store asks, the source does not.
+// «свої»: one cross-studio read of the person's queued entries (IStudentWaitlistClient), each projected as a class row carrying the person's real place.
 internal sealed class StudentQueuedFeedSource
 {
     private readonly IStudentWaitlistClient _waitlist;

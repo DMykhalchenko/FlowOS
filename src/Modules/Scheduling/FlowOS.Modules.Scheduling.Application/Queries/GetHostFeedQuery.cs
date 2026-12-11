@@ -11,7 +11,7 @@ public sealed record GetHostFeedQuery(
     DateTimeOffset From,
     DateTimeOffset To,
     // #8134 — also list a PAUSED class (D13-R3 «пауза · продовжимо о …»): a running class the host stopped is not BookingOpen, so without it the one-line class row had no class to
-    // say «пауза» on. Off by default so every other consumer of this feed reads what it always read; the Web host turns it on only while Release.Feed.ClassRow is on.
+    // say «пауза» on. Off by default so every other consumer of this feed reads what it always read; the Web host's feed turns it on (#8134).
     bool IncludePaused = false);
 
 public sealed class GetHostFeedHandler

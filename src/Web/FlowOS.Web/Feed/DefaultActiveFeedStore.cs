@@ -15,7 +15,6 @@ namespace FlowOS.Web.Feed;
 
 internal sealed class DefaultActiveFeedStore : IActiveFeedStore
 {
-    private readonly FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate _releaseGate;
     private readonly StudentFeedSource _student;
     private readonly StudentCommitmentFeedSource _commitments;
     private readonly StudentQueuedFeedSource _queued;
@@ -91,10 +90,8 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         FollowedActorsIntentFeedSource followedActors,
         IFeedReadState readState,
         IServiceScopeFactory scopeFactory,
-        FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate releaseGate,
         ILogger<DefaultActiveFeedStore> logger)
     {
-        _releaseGate = releaseGate;
         _student = student;
         _commitments = commitments;
         _queued = queued;
@@ -469,7 +466,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         => actualFacet switch
         {
             // #8163 — the host's and the teacher's commitments are the same classes the schedule cells list, so the class row says the same for them: the booked count (and the queue) is
-            // filled here as it is in those cells, while `Release.Feed.ClassRow` is on. Without it the row of a class in «Актуальне» and in the calendar had no «5/12», no «Повно».
+            // filled here as it is in those cells. Without it the row of a class in «Актуальне» and in the calendar had no «5/12», no «Повно».
             FeedRole.Host => async (from, to) => await EnrichForClassRowAsync(DropEnded(from, await SafeLoadAsync("actual:host-commitments", () => _hostCommitments.GetAsync(tenantId!.Value, from, to)).ConfigureAwait(false))).ConfigureAwait(false),
             FeedRole.Teacher => async (from, to) => await EnrichForClassRowAsync(DropEnded(from, await SafeLoadAsync("actual:teacher-commitments", () => _teacherCommitments.GetAsync(actorId, from, to)).ConfigureAwait(false))).ConfigureAwait(false),
             _ => async (from, to) => DropEnded(from, await ActualAsync(actorId, tenantId, from, to).ConfigureAwait(false)),
@@ -536,13 +533,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         var ownedSlots = await SafeLoadAsync("actual:owned-practitioner-slots", () => _teacherCommitments.GetAsync(actorId, from, to)).ConfigureAwait(false);
         var commitments = MergeOwnedSlots(studentCommitments, ownedSlots);
 
-        // #8147 — the classes the person WAITS for, as their own rows («у черзі · N»). Only the class row speaks of them, so the read happens only while `Release.Feed.ClassRow`
-        // is on; a failed read is no rows, never no feed (SafeLoadAsync).
-        if (_releaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow))
-        {
-            var queued = await SafeLoadAsync("actual:queued", () => _queued.GetAsync(actorId, from, to)).ConfigureAwait(false);
-            commitments = [.. commitments, .. queued];
-        }
+        // #8147 — the classes the person WAITS for, as their own rows («у черзі · N»); a failed read is no rows, never no feed (SafeLoadAsync).
+        var queued = await SafeLoadAsync("actual:queued", () => _queued.GetAsync(actorId, from, to)).ConfigureAwait(false);
+        commitments = [.. commitments, .. queued];
 
         // Tracked open slots are forward-only — clamp their window start to «зараз» so stale past-week
         // open slots of followed teachers/studios never leak into Актуальне's own-attended past half.
@@ -582,12 +575,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             SafeMerge("actual:reflections-merge", () => MergeReflections(merged, reflections), merged)).ConfigureAwait(false);
     }
 
-    // #7315 — only the class row says «5/12», so while `Release.Feed.ClassRow` is off the schedule cells load exactly what they loaded (no extra query, no filled capacity
-    // dots on the old card) — the flag merges dark.
+    // #7315 — the class row says «5/12» and «у черзі · N», so the schedule cells fill the booked count and the queue.
     private Task<IReadOnlyList<IEventFeedItem>> EnrichForClassRowAsync(IReadOnlyList<IEventFeedItem> feed) =>
-        _releaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedClassRow)
-            ? EnrichQueuesAsync(EnrichBookedCountsAsync(feed))
-            : Task.FromResult(feed);
+        EnrichQueuesAsync(EnrichBookedCountsAsync(feed));
 
     // #3191 — «Актуальне» slot cards showed only «N місць» (total capacity) and never «X of N booked»,
     // because CapacityBooked is null on every source EXCEPT Discover, so booking a (tracked) class changed

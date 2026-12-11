@@ -59,8 +59,8 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, authState)
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-card--clickable")));
-        cut.Find(".fc-card--clickable").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.cr")));
+        cut.Find("button.cr").Click();
 
         var nav = Services.GetRequiredService<NavigationManager>();
         // Drills in place: the master-detail marks detail-open and EventDetail renders (.ev-shell); no nav.
@@ -126,10 +126,10 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, authState)
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-card--clickable")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.cr")));
         Assert.Empty(cut.FindAll(".fd-item[aria-current]"));
 
-        cut.Find(".fc-card--clickable").Click();
+        cut.Find("button.cr").Click();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-item[aria-current='true']")));
         Assert.Single(cut.FindAll(".fd-item"));
@@ -168,8 +168,8 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, authState)
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-card--clickable")));
-        cut.Find(".fc-card--clickable").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.cr")));
+        cut.Find("button.cr").Click();
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-shell")));
@@ -911,8 +911,8 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, authState)
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fd .fc-title").Count));
-        var titles = cut.FindAll(".fd .fc-title").Select(e => e.TextContent).ToList();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fd .cr-n").Count));
+        var titles = cut.FindAll(".fd .cr-n").Select(e => e.TextContent).ToList();
         Assert.Equal(["Past", "Soon", "Future"], titles); // ascending: nearest first (#6833)
     }
 
@@ -1014,9 +1014,9 @@ public sealed class FeedPageTests : FlowOSTestContext
     }
 
     // #3334 — the client/student Актуальне reads as a flat LIVING STREAM: the drum carries .fd--stream
-    // (retiring the «зараз» foreshortening) and its finished rows drop the past-mark and age out unmarked.
+    // (retiring the «зараз» foreshortening); each row is the class row and keeps its time.
     [Fact]
-    public void StudentFeed_IsAFlatStream_AndFinishedRowsAgeOutUnmarked()
+    public void StudentFeed_IsAFlatStream_AndEachRowKeepsItsTime()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new ActualWithPastFeedStore(FeedRole.Student));
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -1034,9 +1034,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
         // The drum is a stream, and the finished class carries no past-mark — but still says WHEN it was.
         Assert.Single(cut.FindAll(".fd.fd--stream"));
-        Assert.Empty(cut.FindAll(".fc-card--past"));
-        Assert.Empty(cut.FindAll(".fc-past-label"));
-        Assert.NotEmpty(cut.FindAll(".fc-rtime"));
+        Assert.NotEmpty(cut.FindAll(".fd-item .cr-t"));
     }
 
     // The other side of the scoping: the host operational commitment feed reaches the SAME generic drum
@@ -1062,8 +1060,7 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
         Assert.Empty(cut.FindAll(".fd--stream"));
-        Assert.Single(cut.FindAll(".fc-card--past"));
-        Assert.Single(cut.FindAll(".fc-past-label"));
+        Assert.Single(cut.FindAll(".cr-s--ended"));
     }
 
     // #5941 shipped the persistent marker for exactly the 3 roles that ever reach FeedPage's generic

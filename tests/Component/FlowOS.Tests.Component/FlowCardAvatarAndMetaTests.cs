@@ -68,7 +68,7 @@ public sealed class FlowCardAvatarAndMetaTests : FlowOSTestContext
         public Guid Id => new("4023e0e0-0000-4000-8000-000000000001");
         public string Title => Practice;
         public string? AccentElement => "wood";
-        public FeedItemKind Kind => FeedItemKind.Schedule;
+        public FeedItemKind Kind => FeedItemKind.Other;
         public DateTimeOffset FeedTime => DateTimeOffset.UtcNow;
         public DateTimeOffset StartUtc => DateTimeOffset.UtcNow.AddHours(2);
         public DateTimeOffset EndUtc => DateTimeOffset.UtcNow.AddHours(3);

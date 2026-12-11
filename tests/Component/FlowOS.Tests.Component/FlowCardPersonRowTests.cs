@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,7 +7,7 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // #8239 (board ActualPractitioners, owner 2026-10-28) — a teacher in the «Викладачі» facet is a PERSON card, with a class or without one: never the one-line class row
-// of Release.Feed.ClassRow (which drew the class — studio, title, time, seats — and not the person), and never a clock or a seat meter on a human being.
+// of a class (which draws the class — studio, title, time, seats — and not the person), and never a clock or a seat meter on a human being.
 public sealed class FlowCardPersonRowTests : FlowOSTestContext
 {
     private static PractitionerFeedItemDto Person(bool withClass)
@@ -25,20 +24,12 @@ public sealed class FlowCardPersonRowTests : FlowOSTestContext
         };
     }
 
-    private IRenderedComponent<FlowCard> RenderCard(PractitionerFeedItemDto item, bool classRowFlag)
-    {
-        if (classRowFlag)
-            Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
+    private IRenderedComponent<FlowCard> RenderCard(PractitionerFeedItemDto item) => Render<FlowCard>(p => p.Add(x => x.Item, item));
 
-        return Render<FlowCard>(p => p.Add(x => x.Item, item));
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void APersonWithAClass_IsAPersonCard_WhetherOrNotTheClassRowFlagIsOn(bool classRowFlag)
+    [Fact]
+    public void APersonWithAClass_IsAPersonCard_NotTheClassRow()
     {
-        var cut = RenderCard(Person(withClass: true), classRowFlag);
+        var cut = RenderCard(Person(withClass: true));
 
         Assert.NotEmpty(cut.FindAll(".fc-card"));
         Assert.Empty(cut.FindAll(".cr"));
@@ -48,12 +39,10 @@ public sealed class FlowCardPersonRowTests : FlowOSTestContext
         Assert.Contains("fc-practice-name--next", cut.Find(".fc-practice-name").ClassName);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void APersonCard_HasNoClockAndNoSeatMeter(bool classRowFlag)
+    [Fact]
+    public void APersonCard_HasNoClockAndNoSeatMeter()
     {
-        var cut = RenderCard(Person(withClass: true), classRowFlag);
+        var cut = RenderCard(Person(withClass: true));
 
         Assert.Empty(cut.FindAll(".fc-rtime"));
         Assert.Empty(cut.FindAll(".fc-dot"));
@@ -64,7 +53,7 @@ public sealed class FlowCardPersonRowTests : FlowOSTestContext
     [Fact]
     public void APersonWithNoClass_ReadsThatThereIsNone()
     {
-        var cut = RenderCard(Person(withClass: false), classRowFlag: true);
+        var cut = RenderCard(Person(withClass: false));
 
         Assert.Empty(cut.FindAll(".cr"));
         Assert.Equal("Марія Бондар", cut.Find(".fc-title").TextContent.Trim());

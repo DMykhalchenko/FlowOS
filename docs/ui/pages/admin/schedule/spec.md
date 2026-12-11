@@ -59,7 +59,7 @@ Owner answers of 2026-10-18 11:05 (all «a»): the surface is built exactly so.
 
 - **The space's head.** A Host's «Розклад» is the cell `studio`; the strip «Оплати · Розклад · Абонементи» under the space plate looked only for the Teacher's `schedule`, so a Host opened the cell under a bare title. It now carries the plate and the three tabs, «Розклад» active.
 - **ONE create row.** The cell opens with «Створити заняття» alone. The second row «Імпортувати розклад» is gone (D52-R6, owner 27.10): the import has one entry, the line «Або імпортуйте з таблиці ›» at the foot of the wizard's first step of a new class (`EventWizardWhatStep`, board `EventForm`; not shown when a class is edited). From 1024 px the row is dropped as well — the head carries the key (board `DeskSpace`).
-- **The rows** are `FlowClassRow` under `Release.Feed.ClassRow`, grouped by day with the weekday (`FeedDayMarkerRule`); a cell that spans one day draws no band (the rule is per cell, `ShouldMarkDays`).
+- **The rows** are `FlowClassRow`, grouped by day with the weekday (`FeedDayMarkerRule`); a cell that spans one day draws no band (the rule is per cell, `ShouldMarkDays`).
 
 ## Discrepancies / backlog
 

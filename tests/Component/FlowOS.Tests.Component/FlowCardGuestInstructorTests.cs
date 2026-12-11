@@ -27,7 +27,7 @@ public sealed class FlowCardGuestInstructorTests : FlowOSTestContext
 
             var cut = Render<FlowCard>(p => p.Add(c => c.Item, item));
 
-            Assert.Contains("гість", cut.Find(".fc-studio").TextContent);
+            Assert.Contains("гість", cut.Find(".cr-w").TextContent);
         }
         finally
         {
@@ -48,7 +48,7 @@ public sealed class FlowCardGuestInstructorTests : FlowOSTestContext
 
             var cut = Render<FlowCard>(p => p.Add(c => c.Item, item));
 
-            Assert.DoesNotContain("гість", cut.Find(".fc-studio").TextContent);
+            Assert.DoesNotContain("гість", cut.Find(".cr-w").TextContent);
         }
         finally
         {

@@ -22,12 +22,6 @@ namespace FlowOS.Tests.Component;
 // The copy is asserted in Ukrainian — the language the surfaces are written in — not the invariant culture.
 public sealed class IndividualSessionSurfacesTests : FlowOSTestContext
 {
-    private static readonly DateTimeOffset Start = DateTimeOffset.UtcNow.AddDays(1);
-
-    private static FeedEventItemDto Item(bool individual) => new(
-        Guid.NewGuid(), "Практика", Start, Start.AddHours(1), "Простір Ко", "Марія Лис",
-        CapacityTotal: 1, CapacityBooked: 0, IsIndividual: individual);
-
     private static void InUkrainian(Action body)
     {
         var previous = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
@@ -42,35 +36,6 @@ public sealed class IndividualSessionSurfacesTests : FlowOSTestContext
         {
             (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = previous;
         }
-    }
-
-    // ── FlowCard (the feed row, and the calendar's Week row) ─────────────────────────────────────────
-
-    [Fact]
-    public void FlowCard_IndividualSession_ShowsTheTypeWord_InPlaceOfTheMeter()
-    {
-        InUkrainian(() =>
-        {
-            var cut = Render<FlowCard>(p => p.Add(c => c.Item, Item(individual: true)).Add(c => c.OnOpen, EventCallback.Empty));
-
-            Assert.Equal("Індивідуальне заняття", cut.Find(".fc-cap-individual").TextContent.Trim());
-            Assert.Empty(cut.FindAll(".fc-dot"));
-            Assert.Empty(cut.FindAll(".fc-cap-count"));
-            Assert.Empty(cut.FindAll(".fc-cap-full"));
-        });
-    }
-
-    [Fact]
-    public void FlowCard_GroupClass_WithTheSameData_KeepsItsMeter()
-    {
-        InUkrainian(() =>
-        {
-            var cut = Render<FlowCard>(p => p.Add(c => c.Item, Item(individual: false)).Add(c => c.OnOpen, EventCallback.Empty));
-
-            Assert.Empty(cut.FindAll(".fc-cap-individual"));
-            Assert.Equal(6, cut.FindAll(".fc-dot").Count);
-            Assert.Equal("0/1", cut.Find(".fc-cap-count").TextContent.Trim());
-        });
     }
 
     // ── CalendarDayRow ───────────────────────────────────────────────────────────────────────────────
