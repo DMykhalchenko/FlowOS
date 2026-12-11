@@ -1,7 +1,7 @@
-using FlowOS.Modules.Platform.Application.Identity;
+using FlowOS.BuildingBlocks.Application.Privacy;
 using Xunit;
 
-namespace FlowOS.Tests.Unit.Platform.Application;
+namespace FlowOS.Tests.Unit.BuildingBlocks.Application;
 
 public sealed class EmailMaskTests
 {

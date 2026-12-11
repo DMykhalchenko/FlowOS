@@ -1786,7 +1786,7 @@ public static class AccountEndpoints
                 "Account {UserId} changed its email to {Email}, but the confirmation letter could not be " +
                 "sent. The address IS changed and the account is signed in; the person is now behind the " +
                 "#4787 booking gate with no letter to escape it — they can resend from Security settings.",
-                user.Id, email);
+                user.Id, EmailMask.Mask(email));
         }
 
         return Results.Redirect($"{Back}&ok=email");
