@@ -14,7 +14,7 @@
 #
 # Like ci.yml and dco.yml, the runner follows the repository's visibility: Ubicloud while it is private,
 # GitHub's own ubuntu-24.04 once it is public (#12542 item 8).
-name: pr-body
+name: PR body check
 
 "on":
   pull_request:
@@ -32,7 +32,8 @@ jobs:
     runs-on: ${{ github.event.repository.private && 'ubicloud-standard-2-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           sparse-checkout: scripts/tooling/pr-body-check.ps1

@@ -28,7 +28,7 @@
 # steps here would make this the fourth copy, and the copies drift silently.
 #
 # NOT DEPLOYMENT. AGENTS.md: "Deployment is command-driven, never GitHub Actions." This is CI only.
-name: ci
+name: CI
 
 # Quoted because bare `on` is the YAML 1.1 boolean `true` — yamllint flags it, and the file is linted
 # by our own lint-yaml step.
@@ -73,7 +73,8 @@ jobs:
     # stops a hung step from spending the monthly quota unattended rather than predicting a duration.
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           # The secret scan reads `git archive HEAD`, and every other step reads the working tree, so
           # no step needs history. Full history is also what would make gitleaks fail permanently:
@@ -103,7 +104,8 @@ jobs:
           "scope=$($result.Scope)" >> $env:GITHUB_OUTPUT
           "**Change scope: ``$($result.Scope)``** — $($result.Reason)" >> $env:GITHUB_STEP_SUMMARY
 
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
         with:
           # global.json pins 10.0.300 with rollForward: disable, so a mismatched SDK is a hard failure
           # rather than a silent downgrade. Reading the version from that file keeps the two in step.

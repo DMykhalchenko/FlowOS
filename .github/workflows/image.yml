@@ -7,7 +7,7 @@
 # its own. Here the only queue is this file's: a newer push to main cancels an older build, so a burst builds the newest.
 #
 # NOT DEPLOYMENT: it pushes an image; the daemon decides what reaches staging (AGENTS.md: deployment is command-driven).
-name: image
+name: Container image
 
 "on":
   push:
@@ -32,7 +32,8 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 1
 
