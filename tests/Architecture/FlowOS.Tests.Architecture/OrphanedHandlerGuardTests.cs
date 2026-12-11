@@ -92,11 +92,6 @@ public sealed class OrphanedHandlerGuardTests
         // StudioLessOccurrence flag, #7393), which are the later layers of this same issue — they leave this list when wired.
         // #12147 (D52-X63e): «Шукаю», layer 2b of the stack. Its caller is the public form /s/{slug}/шукаю, layer 3 of the same issue.
         // #12528 (D52-J1): learning plans, layer 2 of the stack. Its caller is the new-plan form and the plan sheet, layer 3 of the same issue — it leaves this list when wired.
-        // #12666 (owner 11.12, option c): the teacher's sale with no Order. Its callers are «Прийняти» and «Скасувати продаж» in the teacher's «Оплати»,
-        // the next layer of the same stack — they leave this list when wired.
-        ["AcceptTeacherMembershipSaleHandler"] = "#12666 — «Прийняти» in the teacher's «Оплати» calls it (next layer of the same stack)",
-        ["CancelTeacherMembershipSaleHandler"] = "#12666 — the sale's sheet in the teacher's «Оплати» calls it (next layer of the same stack)",
-        ["GetAwaitingTeacherSalesHandler"] = "#12666 — the teacher's «Оплати» reads it (next layer of the same stack)",
         // #7464 (DEC-270): the demand of a space is read here; its caller is the surface #7469 («Попит», the two groups and «Створити»), which this task blocks.
         // ── #2559, the original nineteen ──────────────────────────────────────────────────────────────
         // PromoteFromWaitlistHandler came OFF this list when it was wired: BookingCancelled now says which
