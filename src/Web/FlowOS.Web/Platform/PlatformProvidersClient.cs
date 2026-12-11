@@ -8,6 +8,7 @@ using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.PlatformAdmin;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
+using FlowOS.Modules.Platform.Application.PlatformAdmin.Connections;
 using FlowOS.Modules.Platform.Application.SignInProviders;
 using FlowOS.Modules.Platform.Domain.SignInProviders;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,13 +36,15 @@ public enum PlatformProvider
 /// <param name="FailuresIn24h">Recorded failures of the last 24 hours; null when the service's failures are not recorded at all (SMS, Facebook).</param>
 /// <param name="SignIn">The platform's flag and the spaces' flags for a sign-in provider; null for a service that is not one.</param>
 /// <param name="KeyExpiresOn">The date the key stops working, from configuration; null when nobody wrote one.</param>
+/// <param name="SmsRunway">The SMS provider's balance and «≈ N днів»; null for the other services, <see cref="SmsRunway.Unknown"/> when it did not answer.</param>
 public sealed record PlatformProviderView(
     PlatformProvider Provider,
     bool ActivityKnown,
     DateTimeOffset? LastEventAtUtc,
     int? FailuresIn24h,
     SignInProviderState? SignIn,
-    DateOnly? KeyExpiresOn)
+    DateOnly? KeyExpiresOn,
+    SmsRunway? SmsRunway = null)
 {
     public PlatformProviderState State => this switch
     {
@@ -68,6 +71,9 @@ public sealed class PlatformIntegrationsOptions
     public const string SectionName = "PlatformIntegrations";
 
     public Dictionary<PlatformProvider, DateOnly> KeyExpiresOn { get; init; } = [];
+
+    /// <summary>The price of one SMS in hryvnias (<c>PlatformIntegrations:SmsPricePerMessage</c>), which turns the balance into days.</summary>
+    public decimal? SmsPricePerMessage { get; init; }
 }
 
 /// <summary>The answer to «Позначити перевіреним» / «Зняти перевірку»: the error code of a refusal, or none.</summary>
@@ -85,13 +91,16 @@ public interface IPlatformProvidersClient
     Task<SignInVerificationResult> MarkVerifiedAsync(OperatorContext @operator, SignInProviderKind provider, string reason, CancellationToken cancellationToken);
 
     Task<SignInVerificationResult> WithdrawAsync(OperatorContext @operator, SignInProviderKind provider, string reason, CancellationToken cancellationToken);
+
+    /// <summary>«Перевірити зʼєднання»: null when the check itself could not be run (the audit write failed), which the page names as unexpected.</summary>
+    Task<ConnectionCheckResult?> CheckConnectionAsync(OperatorContext @operator, ConnectionCheckTarget target, CancellationToken cancellationToken);
 }
 
 /// <summary>
 /// Composes the table from what each module RECORDED (DEC-321, #7585): payments for monobank and LiqPay, notification deliveries for the
 /// Telegram bot, the integration event log for Google, the issued codes for SMS, and the platform's sign-in flags. Every read is its own
-/// scope (ADR-0014) and fails on its own, so one module's outage leaves its row «невідомо» and the other rows standing. Nothing here
-/// probes a provider: «Перевірити з'єднання» is the next layer.
+/// scope (ADR-0014) and fails on its own, so one module's outage leaves its row «невідомо» and the other rows standing. The one live call
+/// on a page load is the SMS balance, held for a few minutes by the reader; «Перевірити зʼєднання» asks a service only when pressed.
 /// </summary>
 public sealed class PlatformProvidersClient : IPlatformProvidersClient
 {
@@ -144,7 +153,8 @@ public sealed class PlatformProvidersClient : IPlatformProvidersClient
                 activity.LastEventAtUtc,
                 activity.Failures,
                 flags,
-                _options.Value.KeyExpiresOn.TryGetValue(provider, out var expires) ? expires : null));
+                _options.Value.KeyExpiresOn.TryGetValue(provider, out var expires) ? expires : null,
+                provider is PlatformProvider.Sms ? await TrySmsRunwayAsync(@operator, cancellationToken).ConfigureAwait(false) : null));
         }
 
         return OperabilitySection<IReadOnlyList<PlatformProviderView>>.Ok(rows);
@@ -157,6 +167,31 @@ public sealed class PlatformProvidersClient : IPlatformProvidersClient
     public Task<SignInVerificationResult> WithdrawAsync(
         OperatorContext @operator, SignInProviderKind provider, string reason, CancellationToken cancellationToken)
         => ActAsync(handler => handler.WithdrawAsync(new WithdrawSignInProviderVerificationCommand(@operator, provider, reason), cancellationToken));
+
+    public async Task<ConnectionCheckResult?> CheckConnectionAsync(
+        OperatorContext @operator, ConnectionCheckTarget target, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<CheckProviderConnectionHandler>()
+                .HandleAsync(new CheckProviderConnectionCommand(@operator, target), cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Checking the connection to {Target} failed", target);
+            return null;
+        }
+    }
+
+    /// <summary>The services «Перевірити зʼєднання» can ask (owner 2026-12-11): none for LiqPay, Google and Facebook.</summary>
+    public static ConnectionCheckTarget? CheckTargetOf(PlatformProvider provider) => provider switch
+    {
+        PlatformProvider.Monobank => ConnectionCheckTarget.Monobank,
+        PlatformProvider.Sms => ConnectionCheckTarget.Sms,
+        PlatformProvider.Telegram => ConnectionCheckTarget.Telegram,
+        _ => null,
+    };
 
     internal static SignInProviderKind? SignInKindOf(PlatformProvider provider) => provider switch
     {
@@ -222,6 +257,22 @@ public sealed class PlatformProvidersClient : IPlatformProvidersClient
         {
             _logger.LogError(ex, "Reading the activity of {Provider} for the platform providers table failed", provider);
             return (false, null, null);
+        }
+    }
+
+    private async Task<SmsRunway> TrySmsRunwayAsync(OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<GetSmsRunwayForOperatorHandler>()
+                .HandleAsync(new GetSmsRunwayForOperatorQuery(@operator, _clock.GetUtcNow(), _options.Value.SmsPricePerMessage), cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Reading the SMS balance for the platform providers table failed");
+            return SmsRunway.Unknown;
         }
     }
 

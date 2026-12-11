@@ -12377,4 +12377,46 @@
   <data name="PlatformProviders.ErrChanged" xml:space="preserve">
     <value>Цей прапорець щойно змінив хтось інший. Картка показує його як є зараз.</value>
   </data>
+  <data name="PlatformProviders.FactNeeds" xml:space="preserve">
+    <value>Що потрібно</value>
+  </data>
+  <data name="PlatformProviders.Needs.Facebook" xml:space="preserve">
+    <value>перевірка застосунку Meta</value>
+  </data>
+  <data name="PlatformProviders.NeedsHint.Facebook" xml:space="preserve">
+    <value>дозвіл e-mail (#5168), політика, видалення даних</value>
+  </data>
+  <data name="PlatformProviders.CheckConnection" xml:space="preserve">
+    <value>Перевірити зʼєднання</value>
+  </data>
+  <data name="PlatformProviders.Check.Ok" xml:space="preserve">
+    <value>Зʼєднання працює</value>
+  </data>
+  <data name="PlatformProviders.Check.OkBalance" xml:space="preserve">
+    <value>Зʼєднання працює · баланс {0} ₴</value>
+  </data>
+  <data name="PlatformProviders.Check.NotConfigured" xml:space="preserve">
+    <value>На цьому стенді не налаштовано: ключа немає, тож нічого не питали</value>
+  </data>
+  <data name="PlatformProviders.Check.Refused" xml:space="preserve">
+    <value>Сервіс відхилив ключ</value>
+  </data>
+  <data name="PlatformProviders.Check.Failing" xml:space="preserve">
+    <value>Сервіс відповів із проблемою; подробиці в журналі</value>
+  </data>
+  <data name="PlatformProviders.Check.Unreachable" xml:space="preserve">
+    <value>Сервіс не відповів</value>
+  </data>
+  <data name="PlatformProviders.SmsDaysLeft" xml:space="preserve">
+    <value>баланс ≈ {0} дн.</value>
+  </data>
+  <data name="PlatformProviders.SmsBalance" xml:space="preserve">
+    <value>баланс {0} ₴</value>
+  </data>
+  <data name="Audit.Action.platform.integrations.connection_check" xml:space="preserve">
+    <value>Перевірено зʼєднання із зовнішнім сервісом</value>
+  </data>
+  <data name="Audit.Kind.IntegrationProvider" xml:space="preserve">
+    <value>Зовнішній сервіс</value>
+  </data>
 </root>

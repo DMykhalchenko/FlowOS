@@ -51,6 +51,9 @@ public static class OperatorAuditActions
     public const string SignInProviderVerify = "platform.integrations.sign_in_verify";
     public const string SignInProviderWithdraw = "platform.integrations.sign_in_withdraw";
 
+    // DEC-321 (#7585 layer 4) — «Перевірити зʼєднання» asked an outside service; light by the owner's ruling: who, which service, when.
+    public const string ProviderConnectionCheck = "platform.integrations.connection_check";
+
     public const string PrivacyComplete = "platform.privacy.complete";
     public const string PrivacyReject = "platform.privacy.reject";
 

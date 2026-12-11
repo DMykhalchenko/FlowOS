@@ -9,6 +9,7 @@ using FlowOS.Modules.Payments.Application.PlatformAdmin;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Audit;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
+using FlowOS.Modules.Platform.Application.PlatformAdmin.Connections;
 using FlowOS.Modules.Platform.Application.SignInProviders;
 using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Platform.Domain.SignInProviders;
@@ -35,6 +36,8 @@ public sealed class PlatformProvidersClientTests
     private readonly IPlatformAdminSignInProviderRepository _spaces = Substitute.For<IPlatformAdminSignInProviderRepository>();
     private readonly ISignInProviderVerificationStore _verifications = Substitute.For<ISignInProviderVerificationStore>();
     private readonly IOperatorAuditRepository _audit = Substitute.For<IOperatorAuditRepository>();
+    private readonly ISmsBalanceReader _balance = Substitute.For<ISmsBalanceReader>();
+    private readonly IProviderConnectionProbe _telegramProbe = Substitute.For<IProviderConnectionProbe>();
 
     public PlatformProvidersClientTests()
     {
@@ -51,6 +54,67 @@ public sealed class PlatformProvidersClientTests
             .Returns(new HashSet<SignInProviderKind> { SignInProviderKind.Google, SignInProviderKind.Telegram });
         _spaces.CountActiveSpacesEnabledAsync(SignInProviderKind.Facebook, Arg.Any<CancellationToken>()).Returns(3);
         _spaces.CountActiveSpacesEnabledAsync(SignInProviderKind.Google, Arg.Any<CancellationToken>()).Returns(120);
+        _balance.ReadAsync(Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(new ConnectionCheckResult(ConnectionCheckOutcome.Ok, 280m));
+        _sms.CountIssuedAsync(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(70);
+        _telegramProbe.Target.Returns(ConnectionCheckTarget.Telegram);
+        _telegramProbe.ProbeAsync(Arg.Any<CancellationToken>()).Returns(new ConnectionCheckResult(ConnectionCheckOutcome.Failing));
+    }
+
+    // Layer 4 (owner 2026-12-11): «баланс ≈ N днів» = balance ÷ the average daily spend of seven days, at the configured price.
+    [Fact]
+    public async Task TheSmsRow_CarriesItsRunway_AndOnlyIt()
+    {
+        var rows = (await Client(new PlatformIntegrationsOptions { SmsPricePerMessage = 1.5m }).GetProvidersAsync(Operator, CancellationToken.None)).Value!;
+
+        Assert.Equal(new SmsRunway(280m, 18), rows[2].SmsRunway);
+        Assert.All(rows.Where(r => r.Provider != PlatformProvider.Sms), r => Assert.Null(r.SmsRunway));
+        await _sms.Received(1).CountIssuedAsync(Now.AddDays(-7), Now, Arg.Any<CancellationToken>());
+        await _balance.Received(1).ReadAsync(GetSmsRunwayForOperatorHandler.BalanceMaxAge, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ABalanceReadThatThrows_LeavesTheSmsRunwayUnknown_AndTheRowStanding()
+    {
+        _balance.ReadAsync(Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns<ConnectionCheckResult>(_ => throw new InvalidOperationException("down"));
+
+        var rows = (await Client().GetProvidersAsync(Operator, CancellationToken.None)).Value!;
+
+        Assert.Equal(SmsRunway.Unknown, rows[2].SmsRunway);
+        Assert.True(rows[2].ActivityKnown);
+    }
+
+    [Fact]
+    public async Task CheckConnection_GoesThroughTheAuditedHandler_ToTheServicesProbe()
+    {
+        var result = await Client().CheckConnectionAsync(Operator, ConnectionCheckTarget.Telegram, CancellationToken.None);
+
+        Assert.Equal(ConnectionCheckOutcome.Failing, result!.Outcome);
+        await _telegramProbe.Received(1).ProbeAsync(Arg.Any<CancellationToken>());
+        _audit.Received(1).Add(Arg.Is<OperatorAuditEntry>(e => e.Action == OperatorAuditActions.ProviderConnectionCheck
+            && e.SubjectKind == OperatorAuditSubjectKind.IntegrationProvider));
+    }
+
+    [Fact]
+    public async Task ACheckWhoseAuditCannotBeWritten_AsksNothing_AndComesBackNull()
+    {
+        _audit.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(_ => throw new InvalidOperationException("db down"));
+
+        var result = await Client().CheckConnectionAsync(Operator, ConnectionCheckTarget.Telegram, CancellationToken.None);
+
+        Assert.Null(result);
+        await _telegramProbe.DidNotReceive().ProbeAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(PlatformProvider.Monobank, ConnectionCheckTarget.Monobank)]
+    [InlineData(PlatformProvider.Sms, ConnectionCheckTarget.Sms)]
+    [InlineData(PlatformProvider.Telegram, ConnectionCheckTarget.Telegram)]
+    [InlineData(PlatformProvider.LiqPay, null)]
+    [InlineData(PlatformProvider.Google, null)]
+    [InlineData(PlatformProvider.Facebook, null)]
+    public void OnlyMonobankSmsAndTelegram_HaveACheck(PlatformProvider provider, ConnectionCheckTarget? target)
+    {
+        Assert.Equal(target, PlatformProvidersClient.CheckTargetOf(provider));
     }
 
     [Fact]
@@ -155,6 +219,10 @@ public sealed class PlatformProvidersClientTests
         services.AddScoped<GetSmsLastIssuedForOperatorHandler>();
         services.AddScoped<GetSignInProvidersForOperatorHandler>();
         services.AddScoped<SignInProviderVerificationHandler>();
+        services.AddSingleton(_balance);
+        services.AddSingleton(_telegramProbe);
+        services.AddScoped<GetSmsRunwayForOperatorHandler>();
+        services.AddScoped<CheckProviderConnectionHandler>();
         var provider = services.BuildServiceProvider();
 
         return new PlatformProvidersClient(
