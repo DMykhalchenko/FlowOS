@@ -80,8 +80,7 @@ public interface IScheduleAdminClient
 
     // #9204 — «Видалити чернетку»: a draft is removed outright, with no reason. The studio's door is the tenant; a venue-less draft carries no tenant and is the owning practitioner's (the handler re-checks).
     Task DeleteDraftAsync(TenantId? tenantId, PlatformActorId? actorId, Guid slotId, CancellationToken cancellationToken);
-    Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken);
-    // #6523 — the venue-less counterpart of CancelSlotAsync above, same actorId/ownership shape as
+    // #6523 — the venue-less cancel, same actorId/ownership shape as
     // UpdateVenuelessSlotAsync.
     Task<ScheduleSlotDto> CancelVenuelessSlotAsync(PlatformActorId actorId, Guid slotId, string reasonCode, CancellationToken cancellationToken);
     // #8251 (PauseSheet) — «Пауза» / «Відновити» of the host's slot sheet (DEC-192 F2): a pause stops an open class and promises when it goes on,
@@ -373,13 +372,6 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         return await handler.HandleAsync(
             new SetSlotIncludeInPublicFeedCommand(tenantId, new ScheduleSlotId(slotId), includeInPublicFeed),
             cancellationToken).ConfigureAwait(false);
-    }
-
-    public async Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<CancelSlotHandler>();
-        return await handler.HandleAsync(new CancelSlotCommand(tenantId, new ScheduleSlotId(slotId), reasonCode), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<ScheduleSlotDto> PauseSlotAsync(TenantId tenantId, Guid slotId, DateTimeOffset resumeAtUtc, CancellationToken cancellationToken)
