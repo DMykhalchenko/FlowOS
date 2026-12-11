@@ -6336,4 +6336,7 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="MyStudentCard.Sell" xml:space="preserve">
     <value>Продати абонемент</value>
   </data>
+  <data name="Feed.RowAction.Accept" xml:space="preserve">
+    <value>Прийняти</value>
+  </data>
 </root>
