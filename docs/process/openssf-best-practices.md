@@ -8,7 +8,8 @@ answers to the **passing** level, each with the file or setting it rests on, so 
 and re-checked when something below changes. Read on 2026-12-11 against `main`.
 
 Registering the project and submitting the form is the owner's step: it is an account and a public record in the
-owner's name. After it, the badge goes into `README.md` beside the others.
+owner's name. Done on 2026-12-11: [project 18003](https://www.bestpractices.dev/projects/18003), passing; the badge is in
+`README.md` and `README.uk.md`. When an answer below changes, edit it there too.
 
 `Met` means the criterion holds today. **Two answers need the owner's own word** (marked **owner**), because they are
 about a person, not the repository.

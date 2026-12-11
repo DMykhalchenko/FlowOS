@@ -7,6 +7,7 @@
 [![Blazor](https://img.shields.io/badge/Blazor-UI-512BD4?logo=blazor&logoColor=white)](https://blazor.net)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-DB-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue)](LICENSE)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18003/badge)](https://www.bestpractices.dev/projects/18003)
 
 FlowOS — платформа для сталої, тривалої людської взаємодії, що спирається на довіру, намір і
 особисту відповідальність. Вона дає практикам, студіям і учням інструменти, щоб будувати справжні
