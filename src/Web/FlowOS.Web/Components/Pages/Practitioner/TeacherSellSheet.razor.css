@@ -1,0 +1,143 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board TeacherSellNoPay: a 28px Cormorant title and the student, the abonements as underlined rows (the chosen one with a 2px green line and green name), «Початок», «Підключити оплату ›»
+   and the note; the rows are hairline-separated as on MembershipExtendSheet. */
+.tss-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.tss-who {
+    margin: 4px 0 14px;
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.tss-k {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.tss > .tss-k {
+    padding: 12px 0 4px;
+    border-top: 1px solid var(--line);
+}
+
+.tss-plans {
+    display: flex;
+    flex-direction: column;
+}
+
+.tss-plan {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    font: inherit;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.tss-plan[aria-checked="true"] {
+    border-bottom: 2px solid var(--take-ink);
+}
+
+.tss-plan:focus-visible,
+.tss-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.tss-plan-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.tss-plan-name {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.tss-plan[aria-checked="true"] .tss-plan-name {
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.tss-plan-terms {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.tss-plan-price {
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.tss-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 13px 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    font: inherit;
+    font-size: 15px;
+    color: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.tss-v {
+    font-weight: 600;
+}
+
+.tss-pick {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.tss-connect {
+    color: var(--take-ink);
+}
+
+.tss-connect-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+.tss-connect-k {
+    font-weight: 600;
+}
+
+.tss-connect-v {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.tss-chev {
+    font-size: 18px;
+}
+
+.tss-note {
+    margin: 0;
+    padding: 10px 0 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}

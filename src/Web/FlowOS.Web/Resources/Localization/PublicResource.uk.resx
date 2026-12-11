@@ -10741,4 +10741,28 @@
   <data name="TeacherPlans.Forbidden" xml:space="preserve">
     <value>Абонементи веде викладач із профілем.</value>
   </data>
+  <data name="TeacherSell.Title" xml:space="preserve">
+    <value>Продати абонемент</value>
+  </data>
+  <data name="TeacherSell.Plan" xml:space="preserve">
+    <value>Абонемент</value>
+  </data>
+  <data name="TeacherSell.Start" xml:space="preserve">
+    <value>Початок</value>
+  </data>
+  <data name="TeacherSell.Today" xml:space="preserve">
+    <value>сьогодні, {0}</value>
+  </data>
+  <data name="TeacherSell.Connect" xml:space="preserve">
+    <value>Підключити оплату</value>
+  </data>
+  <data name="TeacherSell.ConnectHint" xml:space="preserve">
+    <value>щоб учень міг заплатити онлайн</value>
+  </data>
+  <data name="TeacherSell.OnSite" xml:space="preserve">
+    <value>Оплату на місці приймете в «Оплатах».</value>
+  </data>
+  <data name="TeacherSell.Sell" xml:space="preserve">
+    <value>Продати</value>
+  </data>
 </root>
