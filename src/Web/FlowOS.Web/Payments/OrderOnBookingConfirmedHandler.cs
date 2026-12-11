@@ -125,7 +125,10 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
             .ConfigureAwait(false);
         var payee = slotForOwner?.Owner.ToPayee() ?? ConnectionOwner.Studio(tenantId);
 
-        if (payload.MembershipId is null && !payload.IsTrial)
+        // #12666 — a booking made on the teacher's own abonement owes nothing either: the visit is drawn from that abonement at the seal.
+        var coveredByMembership = payload.MembershipId is not null || payload.TeacherMembershipId is not null;
+
+        if (!coveredByMembership && !payload.IsTrial)
         {
             var slot = slotForOwner;
 
@@ -141,7 +144,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         }
         // #9902 — a membership covers the visit even when the same booking also claimed a discounted trial (a signed-in door resolves the membership and the
         // trial independently), so only a booking with NO membership may owe the discounted price; with one, the zero-debt default above stands.
-        else if (payload.MembershipId is null && payload.IsTrial && payload.IsDiscountedTrial)
+        else if (!coveredByMembership && payload.IsTrial && payload.IsDiscountedTrial)
         {
             // The discounted price is read HERE, fresh, at confirmation — never carried on the event —
             // exactly as the non-trial branch above reads the slot's price at confirmation rather than
@@ -252,7 +255,8 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         bool IsTrial,
         DateTimeOffset OccurredAtUtc,
         bool IsDiscountedTrial = false,
-        BookingSubjectPayload? Subject = null);
+        BookingSubjectPayload? Subject = null,
+        Guid? TeacherMembershipId = null);
 
     private sealed record BookingSubjectPayload(BookingSubjectKind Kind, Guid Id);
 

@@ -7,6 +7,7 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Memberships;
 
 namespace FlowOS.Web.Booking;
 
@@ -18,13 +19,18 @@ public sealed class ActorSlotBooker
     private readonly CreateVenuelessBookingHandler _venueless;
     private readonly CreateBookingForActorOnTenantSlotHandler _onTenantSlot;
     private readonly IReleaseFlagGate _flags;
+    private readonly TeacherAbonementForBooking? _teacherAbonement;
 
+    // #12666 — teacherAbonement is optional only so the route-only callers' tests (CanBook / IsActorRouteInHall) build the booker without it; the host
+    // registers it, so every real booking reads the student's abonement of the class's teacher.
     public ActorSlotBooker(
-        CreateVenuelessBookingHandler venueless, CreateBookingForActorOnTenantSlotHandler onTenantSlot, IReleaseFlagGate flags)
+        CreateVenuelessBookingHandler venueless, CreateBookingForActorOnTenantSlotHandler onTenantSlot, IReleaseFlagGate flags,
+        TeacherAbonementForBooking? teacherAbonement = null)
     {
         _venueless = venueless;
         _onTenantSlot = onTenantSlot;
         _flags = flags;
+        _teacherAbonement = teacherAbonement;
     }
 
     // False for a slot this door must not book: a studio's own class (the Client route), or — flag off — a practitioner's class in a
@@ -72,16 +78,20 @@ public sealed class ActorSlotBooker
         var slotId = new SlotId(slot.Id.Value);
         var capacity = slot.Capacity ?? 0;
         var isOpen = slot.Status == ScheduleSlotStatus.BookingOpen;
+        var teacherMembershipId = _teacherAbonement is null || bookerIsSlotInstructor
+            ? null
+            : await _teacherAbonement.FindAsync(slot, actorId, cancellationToken).ConfigureAwait(false);
 
         if (BookingRouteSelector.For(slot).TenantOfPlace is { } hall)
             return await _onTenantSlot.HandleAsync(
                 new CreateBookingForActorOnTenantSlotCommand(
                     actorId, hall, slotId, capacity, SlotOwnerIsPractitioner: true, bookerIsSlotInstructor,
-                    slot.ScheduledRange.StartUtc, isOpen, attribution, SlotFormat: slot.Format, AttendanceMode: attendanceMode, Consent: consent),
+                    slot.ScheduledRange.StartUtc, isOpen, attribution, SlotFormat: slot.Format, AttendanceMode: attendanceMode, Consent: consent,
+                    TeacherMembershipId: teacherMembershipId),
                 cancellationToken).ConfigureAwait(false);
 
         return await _venueless.HandleAsync(
-            new CreateVenuelessBookingCommand(actorId, slotId, capacity, bookerIsSlotInstructor, slot.ScheduledRange.StartUtc, isOpen, attribution, SlotFormat: slot.Format, AttendanceMode: attendanceMode, Consent: consent),
+            new CreateVenuelessBookingCommand(actorId, slotId, capacity, bookerIsSlotInstructor, slot.ScheduledRange.StartUtc, isOpen, attribution, SlotFormat: slot.Format, AttendanceMode: attendanceMode, Consent: consent, TeacherMembershipId: teacherMembershipId),
             cancellationToken).ConfigureAwait(false);
     }
 }
