@@ -3,33 +3,12 @@
 @layout MainLayout
 @attribute [Authorize]
 @using FlowOS.Web.Components.Shared.Settings
-@using FlowOS.Web.Settings
 @using Microsoft.AspNetCore.Authorization
-@inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
-@* «Мої сторінки» of a teacher — its own page (D52-N17, #10622, behind Release.Menu.OwnPages; board PractitionerPages, DeskPractitionerPages): her own pages with the shape of the settings category it replaces
-   (ContentPagesSettingsBody). The EDITOR is untouched (/practitioner/content/new, /{id}) — a form is not folded (page-canon §6). With the flag off this is the redirect it has been since #6954. *@
+@* «Мої сторінки» of a teacher — its own page (D52-N17, #10622; board PractitionerPages, DeskPractitionerPages): her own pages with the shape of the settings category it replaces
+   (ContentPagesSettingsBody). The EDITOR is untouched (/practitioner/content/new, /{id}) — a form is not folded (page-canon §6). *@
 
-@if (_ownPage)
-{
-    <PageTitle>@Localizer["Pages.OwnTitle.Teacher"] — FlowOS</PageTitle>
-    <MenuPageHead Title="@Localizer["Pages.OwnTitle.Teacher"].Value" />
-    <ContentPagesSettingsBody Studio="false" />
-}
-
-@code {
-    private bool _ownPage;
-
-    protected override void OnInitialized()
-    {
-        if (!ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages))
-        {
-            Nav.NavigateTo($"/settings?active={SettingsTree.Pages}", replace: true);
-            return;
-        }
-
-        _ownPage = true;
-    }
-}
+<PageTitle>@Localizer["Pages.OwnTitle.Teacher"] — FlowOS</PageTitle>
+<MenuPageHead Title="@Localizer["Pages.OwnTitle.Teacher"].Value" />
+<ContentPagesSettingsBody Studio="false" />

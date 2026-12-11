@@ -93,16 +93,6 @@ public static class ReleaseFlags
         owner: "DMykhalchenko",
         removalDeadline: new DateOnly(2027, 2, 28),
         purpose: "The operator's «Видати Pro» / «Призупинити Pro» keys and forms (DEC-415). Dark until a real grant on staging is read through the widget; then the flag goes and the keys stay.");
-    /// <summary>D52-N17 (#10622, owner 17.11): «Плани навчання» of a space and of a teacher and «Мої викладачі» of a student leave `/settings?active=` for their own routes — `/admin/learning-paths`,
-    /// `/practitioner/learning-paths`, `/me/teachers` — with the «Меню» entries pointing there and the old `?active=` links redirecting to them. It changes where three menu entries lead, so it merges
-    /// dark; the owner flips it once the pages match their boards on staging. The settings categories and the redirect table go with this flag.</summary>
-    public static readonly ReleaseFlag MenuOwnPages = new(
-        name: "Release.Menu.OwnPages",
-        owner: "DMykhalchenko",
-        removalDeadline: new DateOnly(2027, 2, 28),
-        purpose: "The own routes of «Плани навчання» (space, teacher) and «Мої викладачі» in place of the settings categories (D52-N17). Dark until the pages are read against their boards on staging; "
-            + "then the settings categories and their ?active= branch go with the flag.");
-
     /// <summary>The author's own requests and drafts in the phone «Календар» (board MyRequestsCalendar, #8266 slices b / c, DEC-373): a hollow dot on the day of a request, the rows with the dashed chips
     /// «чекає підтвердження» / «чернетка» and the group «Без дати». It lives inside the phone calendar. It merges dark: a row that opens nothing yet
     /// (the wizard on «Перевірка» is the next slice) must not reach a person. Flipped on by the owner once the tap leads somewhere and staging shows the real request.</summary>
@@ -377,5 +367,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The metrics by city on /platform/metrics (#7581, DEC-316): spaces, the week's bookings and Pro spaces per city with a floor of 3, and the week's SMS estimate. Dark in production until it is walked on staging; then the flag goes.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity];
 }
