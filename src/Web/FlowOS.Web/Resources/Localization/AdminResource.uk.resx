@@ -12413,6 +12413,9 @@
   <data name="PlatformProviders.SmsBalance" xml:space="preserve">
     <value>баланс {0} ₴</value>
   </data>
+  <data name="PlatformProviders.SmsBalanceUnavailable" xml:space="preserve">
+    <value>— · не вдалося отримати баланс</value>
+  </data>
   <data name="Audit.Action.platform.integrations.connection_check" xml:space="preserve">
     <value>Перевірено зʼєднання із зовнішнім сервісом</value>
   </data>

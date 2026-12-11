@@ -62,25 +62,52 @@ public sealed class PlatformProvidersClientTests
 
     // Layer 4 (owner 2026-12-11): «баланс ≈ N днів» = balance ÷ the average daily spend of seven days, at the configured price.
     [Fact]
-    public async Task TheSmsRow_CarriesItsRunway_AndOnlyIt()
+    public async Task TheSmsRunway_IsTheBalanceOverTheWeeksSpend()
     {
-        var rows = (await Client(new PlatformIntegrationsOptions { SmsPricePerMessage = 1.5m }).GetProvidersAsync(Operator, CancellationToken.None)).Value!;
+        var runway = await Client(new PlatformIntegrationsOptions { SmsPricePerMessage = 1.5m }).GetSmsRunwayAsync(Operator, CancellationToken.None);
 
-        Assert.Equal(new SmsRunway(280m, 18), rows[2].SmsRunway);
-        Assert.All(rows.Where(r => r.Provider != PlatformProvider.Sms), r => Assert.Null(r.SmsRunway));
+        Assert.Equal(new SmsRunway(280m, 18), runway);
         await _sms.Received(1).CountIssuedAsync(Now.AddDays(-7), Now, Arg.Any<CancellationToken>());
         await _balance.Received(1).ReadAsync(GetSmsRunwayForOperatorHandler.BalanceMaxAge, Arg.Any<CancellationToken>());
     }
 
+    // #12605 (owner 2026-12-11): the table makes no call to the SMS provider, so a slow one cannot hold the page.
     [Fact]
-    public async Task ABalanceReadThatThrows_LeavesTheSmsRunwayUnknown_AndTheRowStanding()
+    public async Task TheTable_DoesNotAskTheSmsProvider()
+    {
+        var rows = (await Client().GetProvidersAsync(Operator, CancellationToken.None)).Value!;
+
+        Assert.Equal(6, rows.Count);
+        await _balance.DidNotReceive().ReadAsync(Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ABalanceReadThatThrows_IsUnavailable()
     {
         _balance.ReadAsync(Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns<ConnectionCheckResult>(_ => throw new InvalidOperationException("down"));
 
-        var rows = (await Client().GetProvidersAsync(Operator, CancellationToken.None)).Value!;
+        var runway = await Client().GetSmsRunwayAsync(Operator, CancellationToken.None);
 
-        Assert.Equal(SmsRunway.Unknown, rows[2].SmsRunway);
-        Assert.True(rows[2].ActivityKnown);
+        Assert.True(runway.Failed);
+    }
+
+    // #12605: a provider slower than the budget is cut off; the answer is «could not read», within about the budget, not the client's 10 s.
+    [Fact]
+    public async Task ABalanceSlowerThanTheBudget_IsCutOff_AndUnavailable()
+    {
+        _balance.ReadAsync(Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                await Task.Delay(TimeSpan.FromSeconds(30), call.ArgAt<CancellationToken>(1));
+                return new ConnectionCheckResult(ConnectionCheckOutcome.Ok, 280m);
+            });
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var runway = await Client().GetSmsRunwayAsync(Operator, CancellationToken.None);
+
+        Assert.True(runway.Failed);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), $"took {watch.Elapsed}");
+        Assert.Equal(TimeSpan.FromSeconds(2), PlatformProvidersClient.SmsRunwayBudget);
     }
 
     [Fact]

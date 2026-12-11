@@ -260,7 +260,7 @@ public sealed class IntegrationsOperabilityPageTests : FlowOSTestContext
         var members = typeof(PlatformProviderView).GetProperties().Select(p => p.Name).Order(StringComparer.Ordinal).ToList();
 
         Assert.Equal(
-            ["ActivityKnown", "FailuresIn24h", "KeyExpiresOn", "LastEventAtUtc", "Provider", "SignIn", "SmsRunway", "State"],
+            ["ActivityKnown", "FailuresIn24h", "KeyExpiresOn", "LastEventAtUtc", "Provider", "SignIn", "State"],
             members);
     }
 
@@ -361,7 +361,7 @@ public sealed class IntegrationsOperabilityPageTests : FlowOSTestContext
     [InlineData(null, "balance 280 ₴")]
     public void TheSmsRow_SaysItsRunway(int? days, string expected)
     {
-        _providers.Rows[2] = _providers.Rows[2] with { SmsRunway = new SmsRunway(280m, days) };
+        _providers.Runway.SetResult(new SmsRunway(280m, days));
 
         var cut = RenderPage();
 
@@ -369,14 +369,41 @@ public sealed class IntegrationsOperabilityPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheSmsRow_WithNoBalance_KeepsItsEventWord()
+    public void TheSmsRow_WithNoSmsKey_KeepsItsEventWord()
     {
-        _providers.Rows[2] = _providers.Rows[2] with { SmsRunway = SmsRunway.Unknown };
+        _providers.Runway.SetResult(SmsRunway.Unknown);
 
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll("tr.ig-prow").Count));
         Assert.DoesNotContain("balance", cut.FindAll("tr.ig-prow")[2].TextContent);
+    }
+
+    // #12605 (owner 2026-12-11): the table is drawn while the balance is still on its way; it never waits for it.
+    [Fact]
+    public void TheTable_IsDrawn_WhileTheBalanceIsOnItsWay()
+    {
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll("tr.ig-prow").Count));
+        Assert.Equal(1, _providers.RunwayCalls);
+        Assert.DoesNotContain("balance", cut.FindAll("tr.ig-prow")[2].TextContent);
+
+        cut.InvokeAsync(() => _providers.Runway.SetResult(new SmsRunway(280m, 18)));
+
+        cut.WaitForAssertion(() => Assert.Contains("balance ≈ 18 days", cut.FindAll("tr.ig-prow")[2].TextContent));
+        Assert.Equal(1, _providers.RunwayCalls);
+    }
+
+    [Fact]
+    public void TheSmsRow_SaysTheBalanceCouldNotBeRead_WhenItDidNotCome()
+    {
+        _providers.Runway.SetResult(SmsRunway.Unavailable);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("— · could not read the balance", cut.FindAll("tr.ig-prow")[2].TextContent));
+        Assert.DoesNotContain("could not read", cut.FindAll("tr.ig-prow")[0].TextContent);
     }
 
     [Fact]
@@ -428,6 +455,16 @@ public sealed class IntegrationsOperabilityPageTests : FlowOSTestContext
         public List<(OperatorContext Operator, SignInProviderKind Provider, string Reason)> Withdrawn { get; } = [];
 
         public ConnectionCheckResult? Check { get; set; } = new(ConnectionCheckOutcome.Ok);
+
+        public TaskCompletionSource<SmsRunway> Runway { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int RunwayCalls { get; private set; }
+
+        public Task<SmsRunway> GetSmsRunwayAsync(OperatorContext @operator, CancellationToken cancellationToken)
+        {
+            RunwayCalls++;
+            return Runway.Task;
+        }
 
         public List<ConnectionCheckTarget> Checked { get; } = [];
 

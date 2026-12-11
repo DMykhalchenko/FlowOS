@@ -18,8 +18,10 @@ public sealed class GetSmsRunwayForOperatorHandler
     public async Task<SmsRunway> HandleAsync(GetSmsRunwayForOperatorQuery query, CancellationToken cancellationToken)
     {
         var reading = await _balance.ReadAsync(BalanceMaxAge, cancellationToken).ConfigureAwait(false);
-        if (reading is not { Outcome: ConnectionCheckOutcome.Ok, SmsBalance: { } balance })
+        if (reading.Outcome is ConnectionCheckOutcome.NotConfigured)
             return SmsRunway.Unknown;
+        if (reading is not { Outcome: ConnectionCheckOutcome.Ok, SmsBalance: { } balance })
+            return SmsRunway.Unavailable;
 
         var issued = await _sms.CountIssuedAsync(query.NowUtc - SmsRunway.Window, query.NowUtc, cancellationToken).ConfigureAwait(false);
         return SmsRunway.From(balance, issued, query.PricePerMessage);

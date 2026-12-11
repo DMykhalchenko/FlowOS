@@ -82,6 +82,9 @@
     private bool _acting;
     private string? _actionError;
     private (PlatformProvider Provider, ConnectionCheckResult? Result)? _checked;
+    // #12605 (owner 2026-12-11): the SMS balance is read after the table is drawn, never before it; null until it comes.
+    private SmsRunway? _smsRunway;
+    private bool _runwayStarted;
 
     protected override async Task OnInitializedAsync()
     {
@@ -100,6 +103,16 @@
         // Board PlatformIntegrations: «роль: оператор · дії пишуться в Аудит» — a Support caller reads the card and has no key.
         _mayVerify = await Roles.IsAtLeastOperatorAsync(user);
         await LoadAsync();
+    }
+
+    // Not in OnInitializedAsync: a prerender would ask the provider for a page nobody sees yet, and the first interactive render must not wait.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_runwayStarted || _state is not PageState.Ready)
+            return;
+        _runwayStarted = true;
+        _smsRunway = await Providers.GetSmsRunwayAsync(_operator, CancellationToken.None);
+        StateHasChanged();
     }
 
     private async Task LoadAsync()
@@ -337,6 +350,8 @@
             var result = await Providers.CheckConnectionAsync(_operator, target, CancellationToken.None);
             _checked = (provider, result);
             _providers = await Providers.GetProvidersAsync(_operator, CancellationToken.None);
+            if (target is ConnectionCheckTarget.Sms)
+                _smsRunway = await Providers.GetSmsRunwayAsync(_operator, CancellationToken.None);
         }
         catch (Exception)
         {
@@ -360,9 +375,11 @@
     // that is the Meta app review of Facebook (owner 2026-12-11). A plain list, not a stored state: it changes with a release, as the text does.
     private static bool NeedsOutstanding(PlatformProvider provider) => provider is PlatformProvider.Facebook;
 
-    // Board PlatformIntegrations, the SMS row: «баланс ≈ N днів», or the balance alone when no spend or no price gives a rate.
-    private string? RunwayText(PlatformProviderView row) => row.SmsRunway switch
+    // Board PlatformIntegrations, the SMS row: «баланс ≈ N днів», or the balance alone when no spend or no price gives a rate; «—» and why
+    // when the balance could not be read in time (#12605); the event word while it is on its way or when no SMS key is configured.
+    private string? RunwayText(PlatformProviderView row) => row.Provider is not PlatformProvider.Sms ? null : _smsRunway switch
     {
+        { Failed: true } => Localizer["PlatformProviders.SmsBalanceUnavailable"],
         { DaysLeft: { } days } => string.Format(CultureInfo.CurrentCulture, Localizer["PlatformProviders.SmsDaysLeft"].Value, days),
         { Balance: { } balance } => string.Format(CultureInfo.CurrentCulture, Localizer["PlatformProviders.SmsBalance"].Value, balance.ToString("N0", CultureInfo.CurrentCulture)),
         _ => null,

@@ -36,15 +36,13 @@ public enum PlatformProvider
 /// <param name="FailuresIn24h">Recorded failures of the last 24 hours; null when the service's failures are not recorded at all (SMS, Facebook).</param>
 /// <param name="SignIn">The platform's flag and the spaces' flags for a sign-in provider; null for a service that is not one.</param>
 /// <param name="KeyExpiresOn">The date the key stops working, from configuration; null when nobody wrote one.</param>
-/// <param name="SmsRunway">The SMS provider's balance and «≈ N днів»; null for the other services, <see cref="SmsRunway.Unknown"/> when it did not answer.</param>
 public sealed record PlatformProviderView(
     PlatformProvider Provider,
     bool ActivityKnown,
     DateTimeOffset? LastEventAtUtc,
     int? FailuresIn24h,
     SignInProviderState? SignIn,
-    DateOnly? KeyExpiresOn,
-    SmsRunway? SmsRunway = null)
+    DateOnly? KeyExpiresOn)
 {
     public PlatformProviderState State => this switch
     {
@@ -94,17 +92,27 @@ public interface IPlatformProvidersClient
 
     /// <summary>«Перевірити зʼєднання»: null when the check itself could not be run (the audit write failed), which the page names as unexpected.</summary>
     Task<ConnectionCheckResult?> CheckConnectionAsync(OperatorContext @operator, ConnectionCheckTarget target, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The SMS row's «баланс ≈ N днів», read after the table is drawn (#12605): within <see cref="PlatformProvidersClient.SmsRunwayBudget"/>,
+    /// else <see cref="SmsRunway.Unavailable"/>; <see cref="SmsRunway.Unknown"/> when no SMS key is configured.
+    /// </summary>
+    Task<SmsRunway> GetSmsRunwayAsync(OperatorContext @operator, CancellationToken cancellationToken);
 }
 
 /// <summary>
 /// Composes the table from what each module RECORDED (DEC-321, #7585): payments for monobank and LiqPay, notification deliveries for the
 /// Telegram bot, the integration event log for Google, the issued codes for SMS, and the platform's sign-in flags. Every read is its own
-/// scope (ADR-0014) and fails on its own, so one module's outage leaves its row «невідомо» and the other rows standing. The one live call
-/// on a page load is the SMS balance, held for a few minutes by the reader; «Перевірити зʼєднання» asks a service only when pressed.
+/// scope (ADR-0014) and fails on its own, so one module's outage leaves its row «невідомо» and the other rows standing. The table makes no
+/// live call: the SMS balance is a separate read the page starts after drawing it (#12605), held for a few minutes by the reader and cut
+/// off after two seconds; «Перевірити зʼєднання» asks a service only when pressed.
 /// </summary>
 public sealed class PlatformProvidersClient : IPlatformProvidersClient
 {
     public static readonly TimeSpan FailureWindow = TimeSpan.FromHours(24);
+
+    /// <summary>How long the page waits for the SMS balance (owner 2026-12-11, #12605): past it the row says the balance could not be read.</summary>
+    public static readonly TimeSpan SmsRunwayBudget = TimeSpan.FromSeconds(2);
 
     // Not a domain code: the page shows the shared «something went wrong» line for it.
     public const string UnexpectedError = "platform.providers.unexpected";
@@ -153,8 +161,7 @@ public sealed class PlatformProvidersClient : IPlatformProvidersClient
                 activity.LastEventAtUtc,
                 activity.Failures,
                 flags,
-                _options.Value.KeyExpiresOn.TryGetValue(provider, out var expires) ? expires : null,
-                provider is PlatformProvider.Sms ? await TrySmsRunwayAsync(@operator, cancellationToken).ConfigureAwait(false) : null));
+                _options.Value.KeyExpiresOn.TryGetValue(provider, out var expires) ? expires : null));
         }
 
         return OperabilitySection<IReadOnlyList<PlatformProviderView>>.Ok(rows);
@@ -260,19 +267,26 @@ public sealed class PlatformProvidersClient : IPlatformProvidersClient
         }
     }
 
-    private async Task<SmsRunway> TrySmsRunwayAsync(OperatorContext @operator, CancellationToken cancellationToken)
+    public async Task<SmsRunway> GetSmsRunwayAsync(OperatorContext @operator, CancellationToken cancellationToken)
     {
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        budget.CancelAfter(SmsRunwayBudget);
         try
         {
             await using var scope = _scopeFactory.CreateAsyncScope();
             return await scope.ServiceProvider.GetRequiredService<GetSmsRunwayForOperatorHandler>()
-                .HandleAsync(new GetSmsRunwayForOperatorQuery(@operator, _clock.GetUtcNow(), _options.Value.SmsPricePerMessage), cancellationToken)
+                .HandleAsync(new GetSmsRunwayForOperatorQuery(@operator, _clock.GetUtcNow(), _options.Value.SmsPricePerMessage), budget.Token)
                 .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (budget.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning("The SMS balance did not come within {Budget} for the platform providers table", SmsRunwayBudget);
+            return SmsRunway.Unavailable;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "Reading the SMS balance for the platform providers table failed");
-            return SmsRunway.Unknown;
+            return SmsRunway.Unavailable;
         }
     }
 
