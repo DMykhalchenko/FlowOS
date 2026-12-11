@@ -50,17 +50,30 @@ public sealed class SmsRunwayTests
         Assert.Equal(GetSmsRunwayForOperatorHandler.BalanceMaxAge, reader.AskedMaxAge);
     }
 
+    [Fact]
+    public async Task Handler_IsUnknown_WhenNoSmsKeyIsConfigured()
+    {
+        var handler = new GetSmsRunwayForOperatorHandler(new FakeBalance(new ConnectionCheckResult(ConnectionCheckOutcome.NotConfigured)), new CountingSms(70));
+
+        var runway = await handler.HandleAsync(new GetSmsRunwayForOperatorQuery(TestOperator.Context, Now, 1.5m), CancellationToken.None);
+
+        Assert.Equal(SmsRunway.Unknown, runway);
+        Assert.False(runway.Failed);
+    }
+
+    // #12605: a provider that was asked and gave no balance is «could not read», never the quiet «no key» answer.
     [Theory]
-    [InlineData(ConnectionCheckOutcome.NotConfigured)]
     [InlineData(ConnectionCheckOutcome.Refused)]
+    [InlineData(ConnectionCheckOutcome.Failing)]
     [InlineData(ConnectionCheckOutcome.Unreachable)]
-    public async Task Handler_IsUnknown_WhenTheProviderGaveNoBalance(ConnectionCheckOutcome outcome)
+    public async Task Handler_IsUnavailable_WhenTheProviderWasAskedAndGaveNoBalance(ConnectionCheckOutcome outcome)
     {
         var handler = new GetSmsRunwayForOperatorHandler(new FakeBalance(new ConnectionCheckResult(outcome)), new CountingSms(70));
 
         var runway = await handler.HandleAsync(new GetSmsRunwayForOperatorQuery(TestOperator.Context, Now, 1.5m), CancellationToken.None);
 
-        Assert.Equal(SmsRunway.Unknown, runway);
+        Assert.True(runway.Failed);
+        Assert.Null(runway.Balance);
     }
 
     private sealed class FakeBalance(ConnectionCheckResult answer) : ISmsBalanceReader

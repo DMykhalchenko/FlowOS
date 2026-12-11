@@ -12413,6 +12413,9 @@
   <data name="PlatformProviders.SmsBalance" xml:space="preserve">
     <value>balance {0} ₴</value>
   </data>
+  <data name="PlatformProviders.SmsBalanceUnavailable" xml:space="preserve">
+    <value>— · could not read the balance</value>
+  </data>
   <data name="Audit.Action.platform.integrations.connection_check" xml:space="preserve">
     <value>Connection to an outside service checked</value>
   </data>

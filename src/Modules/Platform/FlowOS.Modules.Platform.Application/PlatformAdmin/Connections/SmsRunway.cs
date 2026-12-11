@@ -12,6 +12,13 @@ public sealed record SmsRunway(decimal? Balance, int? DaysLeft)
 
     public static readonly SmsRunway Unknown = new(null, null);
 
+    /// <summary>The provider was asked and did not give a balance — refused, failing, unreachable or past the table's time budget (#12605):
+    /// the row says «—» and that the balance could not be read, never the event word as if nothing were wrong.</summary>
+    public static readonly SmsRunway Unavailable = new(null, null) { Failed = true };
+
+    /// <summary>True when the balance was asked for and could not be read; false when no provider key is configured or a balance came back.</summary>
+    public bool Failed { get; init; }
+
     /// <summary>No days when nothing was spent in the window or no price is configured: the balance alone is shown.</summary>
     public static SmsRunway From(decimal balance, int issuedInWindow, decimal? pricePerMessage)
     {
