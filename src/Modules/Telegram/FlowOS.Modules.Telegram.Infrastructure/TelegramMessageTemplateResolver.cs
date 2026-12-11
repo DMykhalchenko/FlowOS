@@ -35,6 +35,12 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
 
     public TelegramMessageTemplateResolver(ILogger<TelegramMessageTemplateResolver> logger) => _logger = logger;
 
+    static TelegramMessageTemplateResolver()
+    {
+        foreach (var (key, texts) in TelegramSubscriptionNotices.All)
+            Templates.Add(key, texts);
+    }
+
     private static readonly Dictionary<string, Dictionary<string, string>> Templates = new()
     {
         [TelegramTemplateKeys.StartOnboardingPrompt] = new()
