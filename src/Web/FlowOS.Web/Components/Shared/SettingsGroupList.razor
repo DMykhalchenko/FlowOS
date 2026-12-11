@@ -21,16 +21,11 @@
                     <span class="sgl-sub">@Subtitle</span>
                 }
             </div>
-            <FlowHelpKey Head="true" />
         </div>
     }
     else
     {
-        @* #10828 layer 3c-2 (board DeskHelpPanel, owner 11.12, option 1): the list's title row carries the «?» key at its right from 1024 px. *@
-        <div class="sgl-titlerow flow-list-head">
-            <h1 class="sgl-title">@Title</h1>
-            <FlowHelpKey Head="true" />
-        </div>
+        <h1 class="sgl-title flow-list-head">@Title</h1>
     }
     <div class="sgl-scroll flow-list-scroll">
     @foreach (var group in Groups)

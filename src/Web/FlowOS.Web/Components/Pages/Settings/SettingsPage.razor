@@ -90,6 +90,20 @@ else
                             <a class="stg-back flow-list-head" href="@BackHref"><span aria-hidden="true">‹ </span>@BackLabel</a>
                         }
                     }
+                    @if (_gateCategory is null && ActiveHead is var (eyebrow, title))
+                    {
+                        @* #10828 layer 3c-3 (owner 11.12, D52-X79; board DeskSettingsProfile): from 768 px the right panel opens with the section's own head — its group over its name — and the «?» key at the right end of that row from 1024 px. *@
+                        <div class="stg-head">
+                            <div class="stg-head-titles">
+                                @if (eyebrow.Length > 0)
+                                {
+                                    <p class="stg-eyebrow">@eyebrow</p>
+                                }
+                                <h2 class="stg-title">@title</h2>
+                            </div>
+                            <FlowHelpKey Head="true" />
+                        </div>
+                    }
                     <div class="stg-body flow-list-scroll" role="region" aria-label="@Localizer["Settings.PageTitle"]">
                         @foreach (var id in _activeIds)
                         {
@@ -387,6 +401,25 @@ else
     };
     private string _active = SettingsTree.Profile;
     private IReadOnlyList<SettingsGroupView> _groups = [];
+
+    // The head of the open section: the list row that is open, under its group's heading; a category with no row of its own
+    // (opened from another one, e.g. «Приватність» from «Безпека») is named by its own label, under the heading of its section.
+    private (string Eyebrow, string Title)? ActiveHead =>
+        _groups.SelectMany(g => g.Rows.Where(r => r.IsActive).Select(r => (g.Heading, r.Label))).Cast<(string, string)?>().FirstOrDefault()
+        ?? (SettingsTree.Find(_active) is { } node
+            ? (_place is null ? SectionHeading(node.Section) : string.Empty,
+               node.LabelSource == SettingsLabelSource.Admin ? Admin[node.LabelKey].Value : Localizer[node.LabelKey].Value)
+            : null);
+
+    private string SectionHeading(SettingsSection section) => section switch
+    {
+        SettingsSection.Account => Localizer["Settings.List.Account"].Value,
+        SettingsSection.Student => Localizer["Settings.SectionStudent"].Value,
+        SettingsSection.Teacher => Localizer["Settings.SectionTeacher"].Value,
+        _ => string.IsNullOrWhiteSpace(_spaceName)
+            ? Localizer["Settings.SectionStudio"].Value
+            : Localizer["Settings.List.SpaceNamed", _spaceName].Value,
+    };
     // The categories whose bodies are showing: the open row's visible categories, or just the one a gate forces.
     private IReadOnlyList<string> _activeIds = [];
     // Narrow only (CSS): no category was asked for and no gate holds, so the list is the whole screen.
@@ -630,10 +663,6 @@ else
             : rows.FirstOrDefault(r => SettingsList.VisibleCategories(r, _context).Contains(_active, StringComparer.OrdinalIgnoreCase));
         _activeIds = _gateCategory is not null ? [_active] : openRow is { } row ? SettingsList.VisibleCategories(row, _context) : SettingsList.Stack(_active, _context);
 
-        var space = string.IsNullOrWhiteSpace(_spaceName)
-            ? Localizer["Settings.SectionStudio"].Value
-            : Localizer["Settings.List.SpaceNamed", _spaceName].Value;
-
         // A place's list is ONE group without an eyebrow: its mark and name above it are the heading.
         if (_place is not null)
         {
@@ -657,13 +686,7 @@ else
 
         _groups = [.. Enum.GetValues<SettingsSection>()
             .Select(section => new SettingsGroupView(
-                section switch
-                {
-                    SettingsSection.Account => Localizer["Settings.List.Account"].Value,
-                    SettingsSection.Student => Localizer["Settings.SectionStudent"].Value,
-                    SettingsSection.Teacher => Localizer["Settings.SectionTeacher"].Value,
-                    _ => space,
-                },
+                SectionHeading(section),
                 [.. rows.Where(r => r.Section == section).Select(r => new SettingsRowView(
                     Localizer[r.LabelKey].Value,
                     RowHref(r),

@@ -119,6 +119,33 @@
     .stg-body {
         padding: 16px var(--space-6) calc(var(--dock-fade-h) + var(--space-4));
     }
+
+    /* #10828 layer 3c-3 (board DeskSettingsProfile): the section's head over its rows — an 11/700 eyebrow, a 30 px Cormorant name, the «?» key at the right end. */
+    .stg-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 26px var(--space-6) 0;
+    }
+
+    .stg-head-titles {
+        min-width: 0;
+    }
+
+    .stg-eyebrow {
+        margin: 0;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+        color: var(--sumi-2);
+    }
+
+    .stg-title {
+        margin: 6px 0 0;
+        font: 600 30px/1.1 var(--display);
+    }
 }
 
 /* Narrow, nothing asked for: the list is the whole screen. FlowMasterDetail is held open (a wide screen needs a
@@ -153,4 +180,10 @@
     max-width: 560px;
     width: calc(100% - var(--space-4) * 2);
     margin: var(--space-3) auto 0;
+}
+
+@media (max-width: 767.98px) {
+    .stg-head {
+        display: none;
+    }
 }
