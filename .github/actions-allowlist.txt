@@ -9,6 +9,11 @@
 # Adding an action is two steps in one change: a line here, in the same PR as the workflow that uses it, and the
 # owner adding the same pattern in the setting — a workflow run that uses an unlisted action is refused by GitHub.
 # WorkflowActionsAllowlistGuardTests fails on a `uses:` not listed here, and on a line here no workflow uses.
+#
+# A composite action can call other actions, and GitHub checks those against the same setting. The setting therefore holds one
+# entry no workflow names, at the exact commit the composite pins, not `@*` (#12611): `codecov/codecov-action` v7.1.1 calls
+# `actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd`. When the Codecov action is bumped, read its action.yml
+# for `uses:` and update that entry in the setting.
 actions/cache
 actions/checkout
 actions/dependency-review-action
