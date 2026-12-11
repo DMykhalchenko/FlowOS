@@ -75,7 +75,7 @@ public static class PlatformAdminSeeder
             {
                 logger?.LogWarning(
                     "{Key} names {Email}, which matches no account — the role will be granted on a later boot "
-                    + "once that person registers.", ConfigurationKey, email);
+                    + "once that person registers.", ConfigurationKey, EmailMask.Mask(email));
                 continue;
             }
 
@@ -84,10 +84,10 @@ public static class PlatformAdminSeeder
 
             var result = await userManager.AddToRoleAsync(user, FlowOSRoles.PlatformAdmin).ConfigureAwait(false);
             if (result.Succeeded)
-                logger?.LogInformation("Granted {Role} to {Email}.", FlowOSRoles.PlatformAdmin, email);
+                logger?.LogInformation("Granted {Role} to {Email}.", FlowOSRoles.PlatformAdmin, EmailMask.Mask(email));
             else
                 logger?.LogError(
-                    "Could not grant {Role} to {Email}: {Errors}", FlowOSRoles.PlatformAdmin, email,
+                    "Could not grant {Role} to {Email}: {Errors}", FlowOSRoles.PlatformAdmin, EmailMask.Mask(email),
                     string.Join("; ", result.Errors.Select(e => e.Description)));
         }
     }

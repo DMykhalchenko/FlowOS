@@ -31,13 +31,13 @@ internal sealed class PasswordResetMailer(
 
         if (!sender.IsConfigured)
         {
-            // Loud, and at Error rather than Warning. The old mailer logged the same link at Warning and
-            // returned success, so a deployment with no SMTP host looked exactly like a working one on every
-            // surface an operator checks. An operator reading this line is the only remaining way a locked-out
-            // client gets back in, so it has to say what is broken, not merely print a link.
+            // Loud, and at Error rather than Warning: a deployment with no SMTP host must not look like a working
+            // one on any surface an operator checks. The link is NOT written here (#12621): it carries a reset
+            // token, and a log line is read by everyone who can read the logs, so a link here is an account
+            // takeover for any of them. The person asks for a new link once the host is configured.
             logger.LogError(
-                "Password reset for {Email} was NOT emailed: no SMTP host is configured (Email:Host). " +
-                "Until it is, this link is the only way this person can regain access: {Link}", email, link);
+                "Password reset for {Email} was NOT emailed: no SMTP host is configured (Email:Host).",
+                EmailMask.Mask(email));
             return false;
         }
 
@@ -66,7 +66,7 @@ internal sealed class PasswordResetMailer(
         {
             var sent = await sender.SendAsync(message, cancellationToken).ConfigureAwait(false);
             if (!sent)
-                logger.LogError("Password reset for {Email} could not be sent (transport reported a transient failure).", email);
+                logger.LogError("Password reset for {Email} could not be sent (transport reported a transient failure).", EmailMask.Mask(email));
 
             return sent;
         }
@@ -75,7 +75,7 @@ internal sealed class PasswordResetMailer(
             // The sender throws for a PERMANENT refusal — the address is not an address, or the server
             // rejected the mailbox outright. There is nothing to retry and nothing the person can do from
             // the form, so record which of the two it was instead of letting it surface as a 500.
-            logger.LogError(ex, "Password reset for {Email} was refused permanently ({Reason}).", email, ex.Message);
+            logger.LogError(ex, "Password reset for {Email} was refused permanently ({Reason}).", EmailMask.Mask(email), ex.Message);
             return false;
         }
     }

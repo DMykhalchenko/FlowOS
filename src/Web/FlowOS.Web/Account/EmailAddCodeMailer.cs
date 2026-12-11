@@ -18,7 +18,7 @@ internal sealed class EmailAddCodeMailer(
     {
         if (!sender.IsConfigured)
         {
-            logger.LogError("An e-mail add code for {Email} was NOT sent: no SMTP host is configured (Email:Host).", email);
+            logger.LogError("An e-mail add code for {Email} was NOT sent: no SMTP host is configured (Email:Host).", EmailMask.Mask(email));
             return false;
         }
 
@@ -29,13 +29,13 @@ internal sealed class EmailAddCodeMailer(
         {
             var sent = await sender.SendAsync(new EmailMessage(email, subject, body, null), cancellationToken).ConfigureAwait(false);
             if (!sent)
-                logger.LogError("An e-mail add code for {Email} could not be sent (transport reported a transient failure).", email);
+                logger.LogError("An e-mail add code for {Email} could not be sent (transport reported a transient failure).", EmailMask.Mask(email));
 
             return sent;
         }
         catch (InvalidOperationException ex)
         {
-            logger.LogError(ex, "An e-mail add code for {Email} was refused permanently ({Reason}).", email, ex.Message);
+            logger.LogError(ex, "An e-mail add code for {Email} was refused permanently ({Reason}).", EmailMask.Mask(email), ex.Message);
             return false;
         }
     }

@@ -13,6 +13,7 @@
 @inject IStringLocalizer<PublicResource> Public
 @inject StudioTime StudioTime
 @inject FlowOS.Web.Notifications.PushAskPrompt PushAsk
+@inject ILogger<SubstitutionHostSheet> Logger
 
 @* DEC-255 D21-S1/S2 (#7432, boards Subst, DeskSubst): the host's sheet «Заміна викладача». The class in the subtitle, «Це заняття / Усі в серії» (a series only when the class has one), then the
    leaders of the space with what each one is on the right — «вільно», «інструктор», or «зайнято о 19:00» (inactive). The leader who now leads the class is not in the list. A teacher is ASKED
@@ -125,8 +126,10 @@ else
         {
             _view = await Substitutions.GetForHostAsync(Actor, StudioTenantId, SlotId, CancellationToken.None);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            // #12621 — the sheet then shows the shared failure; without this line that failure left no trace.
+            Logger.LogError(ex, "The substitution sheet could not load slot {SlotId}.", SlotId);
             _view = null;
         }
         finally

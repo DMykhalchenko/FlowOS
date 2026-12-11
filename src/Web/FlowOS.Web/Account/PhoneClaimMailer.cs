@@ -21,8 +21,8 @@ internal sealed class PhoneClaimMailer(
         if (!sender.IsConfigured)
         {
             logger.LogError(
-                "A phone claim letter for {Email} was NOT sent: no SMTP host is configured (Email:Host). The links are, yes: {YesLink} no: {NoLink}",
-                email, yesLink, noLink);
+                "A phone claim letter for {Email} was NOT sent: no SMTP host is configured (Email:Host). The links are not logged: they carry the claim token (#12621).",
+                EmailMask.Mask(email));
             return false;
         }
 
@@ -47,13 +47,13 @@ internal sealed class PhoneClaimMailer(
         {
             var sent = await sender.SendAsync(new EmailMessage(email, subject, body, html), cancellationToken).ConfigureAwait(false);
             if (!sent)
-                logger.LogError("A phone claim letter for {Email} could not be sent (transport reported a transient failure).", email);
+                logger.LogError("A phone claim letter for {Email} could not be sent (transport reported a transient failure).", EmailMask.Mask(email));
 
             return sent;
         }
         catch (InvalidOperationException ex)
         {
-            logger.LogError(ex, "A phone claim letter for {Email} was refused permanently ({Reason}).", email, ex.Message);
+            logger.LogError(ex, "A phone claim letter for {Email} was refused permanently ({Reason}).", EmailMask.Mask(email), ex.Message);
             return false;
         }
     }

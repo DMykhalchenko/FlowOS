@@ -42,7 +42,7 @@ internal static class CultureEndpoints
         context.Response.Cookies.Append(
             CookieRequestCultureProvider.DefaultCookieName,
             CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(resolved)),
-            new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), IsEssential = true });
+            new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), IsEssential = true, Secure = context.Request.IsHttps });
 
         // Authenticated: persist the choice as a user claim so it wins on every future request/session
         // (UserSettingRequestCultureProvider reads it). RefreshSignInAsync rebuilds the auth cookie so
