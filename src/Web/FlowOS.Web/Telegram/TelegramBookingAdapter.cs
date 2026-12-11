@@ -196,10 +196,11 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
     }
 
     public async Task<TelegramBookingResult> CancelBookingAsync(
-        TenantId tenantId, Guid bookingId, CancellationToken cancellationToken)
+        TenantId tenantId, PlatformActorId actorId, Guid bookingId, CancellationToken cancellationToken)
     {
         var booking = await _bookingRepository.FindAsync(new BookingId(bookingId), tenantId, cancellationToken);
-        if (booking is null)
+        // #12635 — someone else's booking answers exactly like a missing one, so the reply does not confirm that an id exists.
+        if (booking is null || !await IsOwnBookingAsync(tenantId, actorId, booking, cancellationToken))
             return new TelegramBookingResult(TelegramBookingOutcome.NotFound);
 
         var slot = await _slotRepository.FindAsync(new ScheduleSlotId(booking.SlotId.Value), tenantId, cancellationToken);
@@ -230,6 +231,16 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         {
             return new TelegramBookingResult(TelegramBookingOutcome.Refused);
         }
+    }
+
+    // The bound person's own booking: one keyed by them directly, or one of their linked client in this studio (the same client GetUpcomingBookingsAsync lists).
+    private async Task<bool> IsOwnBookingAsync(TenantId tenantId, PlatformActorId actorId, FlowOS.Modules.Booking.Domain.Entities.Booking booking, CancellationToken cancellationToken)
+    {
+        if (booking.SubjectKind == BookingSubjectKind.PlatformActor)
+            return booking.SubjectId == actorId.Value;
+
+        var linked = await _clients.FindByLinkedActorAsync(tenantId, actorId, cancellationToken).ConfigureAwait(false);
+        return linked is not null && !linked.IsErased && linked.Id.Value == booking.SubjectId;
     }
 
     public async Task<IReadOnlyList<TelegramBookingDto>> GetUpcomingBookingsAsync(
