@@ -302,6 +302,14 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "Gift memberships (#11551, DEC-426): the plan's «Подарунок» group, the gift purchase, the activation page, the expiry and the seller's view. Dark in production until the whole path is walked on staging; then the flag goes.");
 
+    /// <summary>A teacher with no space sells their own abonement (#12666, DEC-417): the menu row «Мої абонементи», «Продати абонемент» on the student card, the sale awaiting the money in the
+    /// teacher's «Оплати», and its redemption at a class. Built as a stack of layers and dark until all of them are merged and walked: a list of abonement kinds that nobody can sell means nothing.</summary>
+    public static readonly ReleaseFlag MembershipsTeacherSales = new(
+        name: "Release.Memberships.TeacherSales",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 3, 31),
+        purpose: "A teacher with no space sells their own abonement (#12666, DEC-417): the menu row, the sale from the student card, accepting the money in «Оплати» and the redemption at a class. Dark in production until the whole path is walked on staging; then the flag goes.");
+
     /// <summary>The owner's reward rules (D20, DEC-248, DEC-369, D52-X45, #6274): the page «Нагороди» at <c>/admin/gamification</c>, its row in «Усе про простір → Люди», and the editor of the rules «за що → що».
     /// Built as a stack of layers and dark until the editor and the rewards of «Навчання» are merged and walked: a row that opens a list nobody can fill means nothing.</summary>
     public static readonly ReleaseFlag GamificationOwnerRules = new(
@@ -367,5 +375,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The metrics by city on /platform/metrics (#7581, DEC-316): spaces, the week's bookings and Pro spaces per city with a floor of 3, and the week's SMS estimate. Dark in production until it is walked on staging; then the flag goes.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, NotificationsClassTermsChanged, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, MembershipsTeacherSales, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity];
 }

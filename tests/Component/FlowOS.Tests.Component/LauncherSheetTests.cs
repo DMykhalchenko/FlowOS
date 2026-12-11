@@ -282,7 +282,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.Find("section[aria-labelledby='dp-h-teaching'] button.dp-pill").Click();
 
         Assert.Equal(["/practitioner/schedule", "/practitioner/students", "/practitioner/collaborations", "/practitioner/venues", "/practitioner/find-space",
-            "/me/feed?group=studio-relations&view=leases", "/practitioner/content", "/practitioner/learning-paths", "/practitioner/packages"],
+            "/me/feed?group=studio-relations&view=leases", "/practitioner/content", "/practitioner/learning-paths"],
             cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray());
         Assert.Equal("/settings?place=teach", cut.Find(".dp-ar--settings").GetAttribute("href"));
     }
@@ -442,10 +442,37 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.DoesNotContain(cut.FindAll("a.dp-tile"), a => a.GetAttribute("href") == "/me/requests");
     }
 
+    // «Мої абонементи» (MenuPlacesTeachAll, #12666): after «Плани навчання» for a teacher with no space, never a tile, only with Release.Memberships.TeacherSales.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MenuBoard_Teaching_MyMembershipsRow_FollowsThePlans_OnlyWithTheTeacherSalesFlag(bool flagOn)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(flagOn
+            ? new OnlyReleaseFlagGate([FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MembershipsTeacherSales])
+            : new OnlyReleaseFlagGate([]));
+        GivenPractitionerProfile(has: true);
+        ViewAs(AppFacet.Teacher);
+        var cut = Render(PersonIn(null, PersonSurface("Марія")));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-teaching'] button.dp-pill")));
+        Assert.DoesNotContain(cut.FindAll("a.dp-tile"), a => a.GetAttribute("href") == "/practitioner/packages");
+        cut.Find("section[aria-labelledby='dp-h-teaching'] button.dp-pill").Click();
+
+        var hrefs = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToList();
+        var plans = hrefs.IndexOf("/practitioner/learning-paths");
+        Assert.True(plans >= 0);
+        if (flagOn)
+            Assert.Equal("/practitioner/packages", hrefs[plans + 1]);
+        else
+            Assert.DoesNotContain("/practitioner/packages", hrefs);
+    }
+
     // «Мої абонементи» (MenuPlacesTeachAll, #12666): a teacher's own abonements are for one with no space; a teacher with a space sells the space's.
     [Fact]
     public void MenuBoard_Teaching_MyMembershipsRow_IsOnlyForATeacherWithoutASpace_AndNeverATile()
     {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate([FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MembershipsTeacherSales]));
         GivenSpaceNamed("Простір Дихання");
         GivenPractitionerProfile(has: true);
         var person = PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена"));
