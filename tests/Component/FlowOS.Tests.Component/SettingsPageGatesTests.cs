@@ -41,6 +41,7 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
         // student-gate tests below run as the blank person the gate exists for.
         Services.AddScoped<IClientPermissionCheck>(_ => new HoldsNothing());
         Services.AddSingleton(Substitute.For<FlowOS.Web.Privacy.IPrivacyRequestClient>());
+        Services.AddSingleton<FlowOS.Web.Help.IHelpCatalogue>(new FlowOS.Web.Help.EmbeddedHelpCatalogue(typeof(FlowOS.Web.Help.HelpArticle).Assembly));
         // The bodies under test reach for browser APIs (theme, cookies); this suite is about the gates.
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
@@ -175,6 +176,25 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
         Assert.Empty(cut.FindAll(".stg-loading"));
+    }
+
+    // #10828 layer 3c-3 (owner 11.12, D52-X79): the «?» key of /settings stands in the right panel's head, beside the name of
+    // the open section, not in the list of sections; the list is the navigation, the panel is the page.
+    [Fact]
+    public void HelpKey_StandsInTheHeadOfTheOpenSection_NotInTheList()
+    {
+        Services.AddSingleton(StudentWhoHasChosen());
+        ViewAs(AppFacet.Student);
+        Navigation.NavigateTo("/settings?active=privacy");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sgl-row")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".stg-head h2.stg-title")));
+        Assert.Equal("Privacy", cut.Find(".stg-head h2.stg-title").TextContent.Trim());
+        Assert.Equal("Account", cut.Find(".stg-head .stg-eyebrow").TextContent.Trim());
+        Assert.Single(cut.FindAll(".stg-head .fhk-head button.fhk"));
+        Assert.Empty(cut.FindAll(".sgl .fhk, .sgl-titlerow, .sgl-head .fhk"));
     }
 
     private NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
