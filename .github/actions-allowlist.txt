@@ -11,5 +11,6 @@
 # WorkflowActionsAllowlistGuardTests fails on a `uses:` not listed here, and on a line here no workflow uses.
 actions/cache
 actions/checkout
+actions/dependency-review-action
 actions/setup-dotnet
 actions/upload-artifact

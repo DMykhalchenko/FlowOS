@@ -540,7 +540,7 @@ PSScriptAnalyzer and turned `ci` red on a PR, three minutes after the same insta
 | Source | What | How `ci` gets it |
 |---|---|---|
 | GitHub releases | gitleaks, shfmt, ruff, PSScriptAnalyzer (`.nupkg`) | Cache first. A cold cache downloads with `curl --retry 5` and checks the pinned sha256. ruff and gitleaks publish their own digests. shfmt and PSScriptAnalyzer don't, so their pin is the digest of the release asset, read on the date in `dev.ps1`. |
-| nuget.org | NuGet packages (restore) | `actions/cache` on `~/.nuget/packages`, keyed by the package and project files. It falls back to the newest cache, which stays correct because a package of a given version never changes. NuGet's own restore retries cover the rest. |
+| nuget.org | NuGet packages (restore) | `actions/cache` on `.flowos-tooling/nuget/packages` (where `dev.ps1` points `NUGET_PACKAGES`), keyed by the package and project files. It falls back to the newest cache, which stays correct because a package of a given version never changes. NuGet's own restore retries cover the rest. |
 | npm registry | lint devDependencies | `~/.npm` cached by `package-lock.json`; `npm ci --prefer-offline`. |
 | Docker Hub | `postgres:16-alpine` for the container-backed suites | Pulled before the suites, with 5 retries. The tag is read from `SharedPostgresContainer`. |
 | Microsoft download CDN | .NET SDK (`global.json`) | `actions/setup-dotnet`, which retries. Accepted: the SDK is too large to cache usefully, and the CDN is the SDK's only source. |
