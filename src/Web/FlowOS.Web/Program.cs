@@ -1661,6 +1661,7 @@ builder.Services.AddScoped<FlowOS.Web.Account.IPasskeyPromptClient, FlowOS.Web.A
 builder.Services.AddScoped<FlowOS.Web.WhatsNew.IWhatsNewViewClient, FlowOS.Web.WhatsNew.WhatsNewViewClient>();
 // #7293 — the one origin every absolute public link is built from (configured, else the request's).
 builder.Services.AddSingleton<FlowOS.Web.Presentation.IPublicOrigin, FlowOS.Web.Presentation.PublicOriginProvider>();
+builder.Services.AddSingleton<FlowOS.Modules.Platform.Application.Identity.ISmsAutofillDomain, FlowOS.Web.Presentation.SignInSmsAutofillDomain>();
 // #5720 — PersonalInfoSettingsBody's social-media-link read/write, off the circuit-scoped DbContext.
 builder.Services.AddScoped<FlowOS.Web.Account.IPersonalInfoIdentityClient, FlowOS.Web.Account.PersonalInfoIdentityClient>();
 builder.Services.AddScoped<FlowOS.Web.Errors.IErrorPageIdentityClient, FlowOS.Web.Errors.ErrorPageIdentityClient>();

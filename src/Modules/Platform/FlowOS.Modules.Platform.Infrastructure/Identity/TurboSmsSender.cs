@@ -66,6 +66,9 @@ public sealed class TurboSmsSender : ISmsSender
         // one, so this strips it rather than asking the caller to know the provider's own convention.
         var recipient = message.To.TrimStart('+');
 
+        // D42-C4: the length in segments is counted before the send and logged without the text — the provider bills by the segment.
+        var segments = SmsSegments.Measure(message.Text).Segments;
+
         using var request = new HttpRequestMessage(HttpMethod.Post, "message/send.json")
         {
             Headers = { Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey) },
@@ -114,8 +117,8 @@ public sealed class TurboSmsSender : ISmsSender
         // message id is what TurboSMS support and its delivery report are looked up by. Recipient and text
         // are deliberately NOT logged — the text IS the one-time code.
         _logger.LogInformation(
-            "TurboSMS accepted the message: {ResponseStatus} ({ResponseCode}), message id {MessageId}.",
-            body!.ResponseStatus, body.ResponseCode, body.ResponseResult?.FirstOrDefault()?.MessageId);
+            "TurboSMS accepted the message: {ResponseStatus} ({ResponseCode}), message id {MessageId}, {Segments} segment(s).",
+            body!.ResponseStatus, body.ResponseCode, body.ResponseResult?.FirstOrDefault()?.MessageId, segments);
 
         return true;
     }

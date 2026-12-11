@@ -11,13 +11,15 @@ public sealed class SendPhoneVerificationCodeHandler
     private readonly IPhoneVerificationCodeRepository _repository;
     private readonly ISmsSender _sender;
     private readonly TimeProvider _clock;
+    private readonly ISmsAutofillDomain? _autofillDomain;
 
     public SendPhoneVerificationCodeHandler(
-        IPhoneVerificationCodeRepository repository, ISmsSender sender, TimeProvider? clock = null)
+        IPhoneVerificationCodeRepository repository, ISmsSender sender, TimeProvider? clock = null, ISmsAutofillDomain? autofillDomain = null)
     {
         _repository = repository;
         _sender = sender;
         _clock = clock ?? TimeProvider.System;
+        _autofillDomain = autofillDomain;
     }
 
     public async Task HandleAsync(SendPhoneVerificationCodeCommand command, CancellationToken cancellationToken)
@@ -51,7 +53,7 @@ public sealed class SendPhoneVerificationCodeHandler
     /// code already exists and the check simply sits next to the send it guards.
     /// </summary>
     public Task SendIssuedAsync(PhoneVerificationCode otp, CancellationToken cancellationToken)
-        => SendIssuedAsync(otp, BuildMessage, cancellationToken);
+        => SendIssuedAsync(otp, code => SmsTemplates.Code(code, _autofillDomain?.Domain), cancellationToken);
 
     // #6362 — a caller whose recipient did not ask for a code (a teacher typed their number) names WHY it
     // arrived, so an unexpected one can be recognised and ignored. The code itself is still minted here.
@@ -113,7 +115,4 @@ public sealed class SendPhoneVerificationCodeHandler
 
         return otp;
     }
-
-    private static string BuildMessage(string code) =>
-        $"FlowOS: {code} — код підтвердження, дійсний {(int)PhoneVerificationCode.Lifetime.TotalMinutes} хв.";
 }
