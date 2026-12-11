@@ -124,7 +124,7 @@ public sealed class SheetCloseContractGuardTests
     }
 
     // D52-K18 (#10396): a scroll never closes a sheet. Reading only the sheet's own scrollTop closed a sheet
-    // whose body is an inner scroller (always 0 on the sheet itself) after a 60 px scroll up.
+    // whose body is an inner scroller (always 0 on the sheet itself) after a 60 px scroll up. A drag that STARTED on the handle is the one exception (#7603 layer 4).
     [Fact]
     public void TheSwipeModule_ChecksEveryScrollerUnderTheFinger_AndIgnoresAGestureThatScrolled()
     {
@@ -133,7 +133,7 @@ public sealed class SheetCloseContractGuardTests
         Assert.Contains("n.scrollTop > 0", text, StringComparison.Ordinal);
         Assert.Contains("parentElement", text, StringComparison.Ordinal);
         Assert.Contains("addEventListener('scroll'", text, StringComparison.Ordinal);
-        Assert.Contains("if (scrolled) return;", text, StringComparison.Ordinal);
+        Assert.Contains("if (scrolled && !fromHead) return;", text, StringComparison.Ordinal);
         Assert.DoesNotContain("armed = el.scrollTop <= 0", text, StringComparison.Ordinal);
     }
 
