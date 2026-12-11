@@ -207,6 +207,14 @@ internal sealed class ClassClosedNotificationAdapter : IClassClosedNotificationP
                 if (!string.Equals(booking.Status, nameof(BookingStatus.Confirmed), StringComparison.Ordinal))
                     continue;
 
+                // #12681 — a student's own booking (a teacher's class in a rented hall, #7480) names their account itself; BookingDto.ClientId
+                // throws for it, and the catch below then dropped EVERY booker of the class.
+                if (booking.SubjectKind == BookingSubjectKind.PlatformActor)
+                {
+                    actorIds.Add(booking.SubjectId);
+                    continue;
+                }
+
                 var client = await crm.GetClientAsync(tenantId, booking.ClientId, cancellationToken).ConfigureAwait(false);
                 if (client is { IsErased: true })
                     continue;

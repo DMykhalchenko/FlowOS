@@ -31,6 +31,22 @@
         }
     </div>
 
+    @* #10828 layer 7f-3b, board EventWhoRequest — an individual session answering a request: the person who asked, a fact with no arrow (the request names
+       them), and when they get the booking. *@
+    @if (Model.BookedOnPublish is not null)
+    {
+        <div class="wzo-group">
+            <div class="wzo-for" role="group" aria-label="@Shared["Wizard.Who.For"]">
+                <span class="wzo-for-body">
+                    <span class="wzo-label">@Shared["Wizard.Who.For"]</span>
+                    <span class="wzo-for-name"><span class="wzo-for-avatar" aria-hidden="true">@Initial(Model.RequestStudentName)</span>@Model.RequestStudentName</span>
+                </span>
+                <span class="wzo-for-tag">@Shared["Wizard.Who.ForFromRequest"]</span>
+            </div>
+            <p class="wzo-hint">@string.Format(Shared["Wizard.Who.ForBookedOnPublish"].Value, Model.RequestStudentName)</p>
+        </div>
+    }
+
     @* «Індивідуальне» is one-on-one: seats are fixed at 1 and the «Місць» control is hidden (owner Q5). *@
     @if (!Model.IsIndividual)
     {
@@ -311,6 +327,8 @@
     // of its own — the bound holds on every path, not only while this step is on screen.
     private int? SelectedHallCapacity =>
         Model.IsOffline && Model.Place == EventPlace.InStudio ? Model.HallCapacity : null;
+
+    private static string Initial(string name) => string.IsNullOrWhiteSpace(name) ? string.Empty : name.Trim()[..1].ToUpperInvariant();
 
     private bool AtCeiling => SelectedHallCapacity is { } cap && Model.Seats >= cap;
 

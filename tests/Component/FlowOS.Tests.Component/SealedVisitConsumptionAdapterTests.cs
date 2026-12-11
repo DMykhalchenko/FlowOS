@@ -118,6 +118,25 @@ public sealed class SealedVisitConsumptionAdapterTests
 
     private static ClientDto ALinkedClient(Guid id, Guid actorId) => AClient(id, actorId);
 
+    // #12681 — a teacher's class in a rented hall holds a student's own booking beside the studio's clients; it is skipped, not read as a client.
+    [Fact]
+    public async Task AStudentsOwnBooking_IsSkipped_AndTheStudioClientIsStillDrawn()
+    {
+        var actor = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        var membershipId = Guid.NewGuid();
+        var booking = AConfirmedBooking(clientId, membershipId);
+        var ownBooking = booking with { Id = Guid.NewGuid(), SubjectKind = FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.PlatformActor, SubjectId = Guid.NewGuid(), MembershipId = null };
+
+        var (port, consumed) = BuildWith([ownBooking, booking], new Dictionary<Guid, ClientDto?> { [clientId] = ALinkedClient(clientId, actor) });
+
+        await port.ConsumeAsync(Tenant, booking.SlotId, ClassEndedAt,
+            [new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(actor)))],
+            CancellationToken.None);
+
+        Assert.Equal(membershipId, Assert.Single(consumed.Calls).MembershipId);
+    }
+
     [Fact]
     public async Task ItDrawsOnTheMembershipTheBookingRecorded()
     {

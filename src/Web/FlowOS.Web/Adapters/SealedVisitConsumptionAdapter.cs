@@ -6,6 +6,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Persistence;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
 using Microsoft.EntityFrameworkCore;
@@ -106,6 +107,11 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
         foreach (var booking in bookings)
         {
             if (!string.Equals(booking.Status, nameof(BookingStatus.Confirmed), StringComparison.Ordinal))
+                continue;
+
+            // #12681 — a student's own booking (a teacher's class in a rented hall, #7480) has no studio client and no studio membership,
+            // and BookingDto.ClientId throws for it: reading it here threw out of the seal handler after the seal was saved.
+            if (booking.SubjectKind != BookingSubjectKind.Client)
                 continue;
 
             var client = await crm.GetClientAsync(tenantId, booking.ClientId, cancellationToken).ConfigureAwait(false);

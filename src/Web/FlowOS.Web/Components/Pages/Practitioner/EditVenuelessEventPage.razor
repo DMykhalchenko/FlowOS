@@ -166,7 +166,7 @@ else if (_model is not null && _wizardModel is not null)
         }
         _actorId = actorId;
 
-        // #5871's own fallback shape (see CreateVenuelessEventPage's identical comment): exactly one
+        // #5871's own fallback shape (the deleted create form had the identical one, #10828 layer 7f-3b): exactly one
         // declared discipline pre-selects it, zero or several fall back to the full taxonomy.
         var taxonomy = PractitionerClient.GetDisciplineTaxonomy();
         var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);

@@ -1,5 +1,7 @@
 # EventTimingFields — spec
 
+> **Retired (#10828 layer 7f-3b, 2026-12-11):** the component is deleted. Its only caller was the venue-less flat form `/practitioner/events/new`, deleted in the same layer; the event wizard asks the date and time itself (step «Коли», board `EventWhen`).
+
 | field | value |
 |---|---|
 | **Type** | `EventTimingFields` |

@@ -39,7 +39,7 @@
         <FlowSwitch Checked="!IsOnlineDefault" name="default-offline" aria-label="@($"{Admin["CreateSlot.FormatInPerson"]}: {Localizer["BookingSettings.SetDefault"]}")" Disabled="_loading || !IsOnlineDefault" OnToggle="() => OnDefaultFormatChosenAsync(FormatInPerson)" />
     </div>
 
-    @* #6957 / DEC-165 / #6978 — the format and room link /practitioner/events/new opens with; the twin of the
+    @* #6957 / DEC-165 / #6978 — the format and room link a new class opened with in the venue-less form (deleted in #10828 layer 7f-3b); the twin of the
        studio's pair in SpaceBookingSettingsBody. Without Pro the controls stay VISIBLE but inert, marked «Pro»
        (#7124), so the capability is discoverable; the handler still refuses a write at the server. *@
     @if (_actorId is not null && !_loading)
