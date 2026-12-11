@@ -977,9 +977,10 @@ public sealed class EventDetailClient : IEventDetailClient
         if (slot is null)
             return RegisterOutcome.NotFound;
 
+        VenuelessBookingDto booking;
         try
         {
-            await sp.GetRequiredService<ActorSlotBooker>()
+            booking = await sp.GetRequiredService<ActorSlotBooker>()
                 .BookAsync(slot, actor, bookerIsSlotInstructor: detail.InstructorActorId == actor.Value, attendanceMode, cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -990,8 +991,9 @@ public sealed class EventDetailClient : IEventDetailClient
 
         // #11737 — a class in a hall owes its price too: without the drain the sheet reloads before the order exists and shows no «Оплатити» (#3675).
         await DrainOutboxNowAsync(sp, slotId, cancellationToken).ConfigureAwait(false);
-        // #11744 — «зараз» is owed its checkout here too. No membership and no trial on this route, so the class's price is what is owed.
-        return await OutcomeAfterBookingAsync(sp, detail, tenantId, slotId, timing, owesNothing: false, cancellationToken).ConfigureAwait(false);
+        // #11744 — «зараз» is owed its checkout here too. No studio membership and no trial on this route, so the class's price is what is owed —
+        // unless the student booked on the teacher's own abonement (#12666), which owes nothing.
+        return await OutcomeAfterBookingAsync(sp, detail, tenantId, slotId, timing, owesNothing: booking.TeacherMembershipId is not null, cancellationToken).ConfigureAwait(false);
     }
 
     // The one decision of both booking routes. It runs AFTER the booking has committed, so it is wrapped for the same

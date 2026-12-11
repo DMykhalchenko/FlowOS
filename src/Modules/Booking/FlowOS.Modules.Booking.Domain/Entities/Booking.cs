@@ -138,6 +138,12 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // a column it would be unfixable after the fact.
     public Guid? MembershipId { get; private set; }
 
+    // #12666 — the abonement a TEACHER sold this student (Memberships' TeacherMembership, DEC-417), recorded when the student books that teacher's own
+    // class. Kept apart from MembershipId on purpose: every reader of MembershipId means a studio membership (the studio visit draw, the studio late-cancel
+    // charge, the roster's «за абонементом»), and a teacher's abonement read there would be drawn or charged as the studio's. Recorded, never re-resolved,
+    // for the same reason as MembershipId above: the seal draws from the abonement the student was admitted on. Null means pay-per-class.
+    public Guid? TeacherMembershipId { get; private set; }
+
     // #3249 — this booking was claimed as a trial (Feature A #3238 free, Feature B #3643 discounted). A
     // RECORDED FACT, mirroring MembershipId: the eligibility decision is made once, here, and the booking
     // remembers the outcome so "was this a trial?" survives without re-deriving it from booking history
@@ -411,11 +417,11 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // Who may call this and how the participant's own PlatformActorId is resolved is #5159's scope, not
     // this aggregate's: Booking must not reference Platform/Auth, so the caller resolves the acting
     // person's identity, exactly as Create()'s own callers resolve ClientId today.
-    public static Booking CreateForVenuelessEvent(PlatformActorId participantActorId, SlotId slotId, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, ClassFormat slotFormat = ClassFormat.InPerson, AttendanceMode? attendanceMode = null)
+    public static Booking CreateForVenuelessEvent(PlatformActorId participantActorId, SlotId slotId, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, ClassFormat slotFormat = ClassFormat.InPerson, AttendanceMode? attendanceMode = null, Guid? teacherMembershipId = null)
     {
         SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(bookerIsSlotInstructor);
 
-        return CreateActorBooking(participantActorId, tenantOfPlace: null, slotId, slotStatusIsBookingOpen, slotStartUtc, nowUtc, attribution, slotFormat, attendanceMode);
+        return CreateActorBooking(participantActorId, tenantOfPlace: null, slotId, slotStatusIsBookingOpen, slotStartUtc, nowUtc, attribution, slotFormat, attendanceMode, teacherMembershipId);
     }
 
     // #7480 / DEC-276 items 2–4 — a booking of a slot a PRACTITIONER owns that sits in a studio's LEASED
@@ -429,7 +435,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // own class must mint a Client through Create(), and routing its booking to an actor subject would be
     // the CRM-capture DEC-276 forbids, inverted. Booking must not reference Scheduling, so the caller
     // resolves the owner kind exactly as it resolves bookerIsSlotInstructor, and a test pins the refusal.
-    public static Booking CreateForActorOnTenantSlot(PlatformActorId participantActorId, TenantId tenantOfPlace, SlotId slotId, bool slotOwnerIsPractitioner, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, ClassFormat slotFormat = ClassFormat.InPerson, AttendanceMode? attendanceMode = null)
+    public static Booking CreateForActorOnTenantSlot(PlatformActorId participantActorId, TenantId tenantOfPlace, SlotId slotId, bool slotOwnerIsPractitioner, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, ClassFormat slotFormat = ClassFormat.InPerson, AttendanceMode? attendanceMode = null, Guid? teacherMembershipId = null)
     {
         SlotParticipationGuard.EnsureBookerIsNotSlotInstructor(bookerIsSlotInstructor);
 
@@ -438,14 +444,14 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("booking.actor_subject_requires_practitioner_slot");
         }
 
-        return CreateActorBooking(participantActorId, tenantOfPlace, slotId, slotStatusIsBookingOpen, slotStartUtc, nowUtc, attribution, slotFormat, attendanceMode);
+        return CreateActorBooking(participantActorId, tenantOfPlace, slotId, slotStatusIsBookingOpen, slotStartUtc, nowUtc, attribution, slotFormat, attendanceMode, teacherMembershipId);
     }
 
     // The shared construction of an actor-subject booking — venue-less (tenantOfPlace is null) or on a
     // practitioner's leased-hall slot (tenantOfPlace is the studio's). The universal guards are properties
     // of the SLOT, not of tenancy, so both actor factories hold them; the tenant-of-place and the
     // owner-kind are the only things that differ, and each public factory supplies or guards its own.
-    private static Booking CreateActorBooking(PlatformActorId participantActorId, TenantId? tenantOfPlace, SlotId slotId, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution, ClassFormat slotFormat, AttendanceMode? attendanceMode)
+    private static Booking CreateActorBooking(PlatformActorId participantActorId, TenantId? tenantOfPlace, SlotId slotId, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution, ClassFormat slotFormat, AttendanceMode? attendanceMode, Guid? teacherMembershipId)
     {
         if (!slotStatusIsBookingOpen)
         {
@@ -459,7 +465,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
         var mode = ResolveAttendanceMode(slotFormat, attendanceMode);
         var subject = BookingSubject.OfActor(participantActorId);
-        var booking = new Booking(BookingId.New(), tenantOfPlace, subject, slotId, nowUtc, attribution, membershipId: null) { AttendanceMode = mode };
+        var booking = new Booking(BookingId.New(), tenantOfPlace, subject, slotId, nowUtc, attribution, membershipId: null) { AttendanceMode = mode, TeacherMembershipId = teacherMembershipId };
         booking.AddEvent(new BookingCreated(tenantOfPlace, booking.Id, subject, slotId, nowUtc, AttendanceMode: mode));
 
         return booking;
@@ -690,7 +696,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
         Status = BookingStatus.Confirmed;
         ConfirmedAtUtc = nowUtc;
-        AddEvent(new BookingConfirmed(TenantIdOrNull, Id, Subject, SlotId, MembershipId, IsTrial, nowUtc, IsDiscountedTrial, AttendanceMode));
+        AddEvent(new BookingConfirmed(TenantIdOrNull, Id, Subject, SlotId, MembershipId, IsTrial, nowUtc, IsDiscountedTrial, AttendanceMode, TeacherMembershipId));
     }
 
     // D52-X17a (#11261, layer 2) — «Зарахувати» of a payment that arrived after the refusal's grace lapsed: the lapse took the seat back (BookingCancelled, reason `payment_failed`), the money came anyway and the host kept it, so the
@@ -719,7 +725,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         ConfirmedAtUtc = nowUtc;
         CancelledAtUtc = null;
         CancellationReasonCode = null;
-        AddEvent(new BookingConfirmed(TenantIdOrNull, Id, Subject, SlotId, MembershipId, IsTrial, nowUtc, IsDiscountedTrial, AttendanceMode));
+        AddEvent(new BookingConfirmed(TenantIdOrNull, Id, Subject, SlotId, MembershipId, IsTrial, nowUtc, IsDiscountedTrial, AttendanceMode, TeacherMembershipId));
     }
 
     // #7370 / DEC-233 item 4 — the person changes how they attend a hybrid class, until it starts. Moving to the hall needs a

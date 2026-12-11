@@ -8,7 +8,13 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Memberships;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
@@ -28,7 +34,7 @@ public sealed class ActorSlotBookerTests
         public List<BookingAggregate> Stored { get; } = [];
     }
 
-    private static (ActorSlotBooker Booker, Booked Booked) Booker(bool flagOn)
+    private static (ActorSlotBooker Booker, Booked Booked) Booker(bool flagOn, TeacherAbonementForBooking? teacherAbonement = null)
     {
         var booked = new Booked();
         var repo = Substitute.For<IBookingRepository>();
@@ -47,7 +53,7 @@ public sealed class ActorSlotBookerTests
         return (new ActorSlotBooker(
             new CreateVenuelessBookingHandler(repo, new FixedClock()),
             new CreateBookingForActorOnTenantSlotHandler(repo, new FixedClock()),
-            flags), booked);
+            flags, teacherAbonement), booked);
     }
 
     private sealed class FixedClock : TimeProvider
@@ -69,6 +75,37 @@ public sealed class ActorSlotBookerTests
 
     private static ScheduleSlot VenuelessClass() => Open(ScheduleSlot.CreateHistoricalFixture(
         null, "Hatha", new TimeRange(Start, Start.AddHours(1)), 10, "Hatha", null, ownedBy: SlotOwner.Practitioner(PlatformActorId.New())));
+
+    private static TeacherAbonementForBooking AbonementLookup(params TeacherMembership[] held)
+    {
+        var repository = Substitute.For<ITeacherMembershipRepository>();
+        repository.GetSoldToAsync(Arg.Any<PlatformActorId>(), Arg.Any<IReadOnlyCollection<PlatformActorId>>(), Arg.Any<CancellationToken>())
+            .Returns(ci => (IReadOnlyList<TeacherMembership>)held
+                .Where(m => m.ActorId == ci.ArgAt<PlatformActorId>(0) && ci.ArgAt<IReadOnlyCollection<PlatformActorId>>(1).Contains(m.StudentId))
+                .ToList());
+        var services = new ServiceCollection().AddSingleton(repository).AddScoped<GetTeacherMembershipsForStudentsHandler>().BuildServiceProvider();
+        return new TeacherAbonementForBooking(
+            services.GetRequiredService<IServiceScopeFactory>(), new OnlyReleaseFlagGate(ReleaseFlags.MembershipsTeacherSales), new StudioTime(new ConfigurationBuilder().Build()));
+    }
+
+    // #12666 — a student who holds a valid abonement of the class's teacher books on it, on both actor routes.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ABookingOfTheTeachersClass_RecordsTheStudentsAbonement_OnBothActorRoutes(bool inAHall)
+    {
+        var slot = inAHall ? PractitionersClassInAHall() : VenuelessClass();
+        var student = PlatformActorId.New();
+        var abonement = TeacherMembershipPlan.Create(new PlatformActorId(slot.Owner.Id), "Пакет", 4, false, 30, 80000, Start.AddDays(-9))
+            .Sell(student, DateOnly.FromDateTime(Start.UtcDateTime), Start.AddDays(-9));
+        var (booker, booked) = Booker(flagOn: true, AbonementLookup(abonement));
+
+        await booker.BookAsync(slot, student, bookerIsSlotInstructor: false, default);
+
+        var own = Assert.Single(booked.Stored, b => b.SubjectId == student.Value);
+        Assert.Equal(abonement.Id.Value, own.TeacherMembershipId);
+        Assert.Null(own.MembershipId);
+    }
 
     [Fact]
     public void APractitionersClassInAHall_IsBookableOnlyWhileTheFlagIsOn()

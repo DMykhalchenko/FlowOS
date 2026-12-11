@@ -107,6 +107,7 @@ public sealed class BookingDbContext : DbContext
             // Deliberately a plain Guid and NOT a foreign key to memberships: Booking must not reference
             // Memberships (module boundary), the same correlation-by-id pattern SlotId already uses.
             b.Property(x => x.MembershipId).HasColumnName("membership_id");
+            b.Property(x => x.TeacherMembershipId).HasColumnName("teacher_membership_id");
             // #3249 — recorded trial marker. Non-nullable, default false: every existing row was a normal
             // booking, so the migration backfills false (a truthful claim about history — none were trials).
             b.Property(x => x.IsTrial).HasColumnName("is_trial");

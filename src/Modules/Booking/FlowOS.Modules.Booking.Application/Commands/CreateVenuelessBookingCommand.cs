@@ -29,7 +29,9 @@ public sealed record CreateVenuelessBookingCommand(
     ClassFormat SlotFormat = ClassFormat.InPerson,
     AttendanceMode? AttendanceMode = null,
     // DEC-281 / #7558 — the platform terms and policy the person agreed to by this booking, where the sheet asked; null where none is recorded.
-    ConsentRecord? Consent = null);
+    ConsentRecord? Consent = null,
+    // #12666 — the student's valid abonement from this class's teacher, resolved by the caller (Booking cannot see Memberships); null = pay-per-class.
+    Guid? TeacherMembershipId = null);
 
 public sealed class CreateVenuelessBookingHandler
 {
@@ -62,7 +64,7 @@ public sealed class CreateVenuelessBookingHandler
             var now = _clock.GetUtcNow();
             var booking = BookingAggregate.CreateForVenuelessEvent(
                 command.ParticipantActorId, command.SlotId, command.BookerIsSlotInstructor,
-                command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.Attribution, command.SlotFormat, command.AttendanceMode);
+                command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.Attribution, command.SlotFormat, command.AttendanceMode, command.TeacherMembershipId);
             if (command.Consent is { } consent)
                 booking.RecordConsent(consent);
             booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now, command.SlotFormat);
