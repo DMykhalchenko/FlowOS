@@ -17,7 +17,6 @@
 @inject IPersonalNotificationsClient NotificationsClient
 @inject IActionItemsClient ActionItems
 @inject TimeProvider Clock
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject ShellNotices Notices
 @inject ILogger<NotificationsPage> Logger
 @inject IStringLocalizer<SharedResource> Localizer
@@ -274,12 +273,11 @@
         // D52-E8: the detail first; the destination is behind its main key. #4139 — the stored destination first: for the host-addressed booking keys the template key alone
         // cannot say where this recipient sees the slot, and dispatch already decided it.
         var target = NotificationTarget.Resolve(n.TemplateKey, n.TargetRoute);
-        // D52-X45 (board EventDetailRental) — a confirmed rental leads to the class of its time while that time is ahead and the wizard is on; otherwise to the rented spaces, as before.
+        // D52-X45 (board EventDetailRental) — a confirmed rental leads to the class of its time while that time is ahead; otherwise to the rented spaces, as before.
         var createsClass = false;
         if (FlowOS.Web.Scheduling.HallRentalPrefill.IsHref(target))
         {
-            createsClass = FlowOS.Web.Scheduling.HallRentalPrefill.WizardOpensIt(ReleaseGate)
-                && FlowOS.Web.Scheduling.HallRentalPrefill.IsStillAhead(target!, Clock.GetUtcNow());
+            createsClass = FlowOS.Web.Scheduling.HallRentalPrefill.IsStillAhead(target!, Clock.GetUtcNow());
             if (!createsClass)
                 target = HallRentalConfirmedNotificationHandler.SpacesRoute;
         }

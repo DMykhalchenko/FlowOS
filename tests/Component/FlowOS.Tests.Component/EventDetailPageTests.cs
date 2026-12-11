@@ -1532,23 +1532,17 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.Same(owed, Assert.Single(cut.FindAll("button.eov-pay--tap")).ParentElement);
     }
 
-    // #11720 — «Дублювати» of a finished or cancelled class of her own in a hall she rents opens the WIZARD (it can take the rented hall), where the flat create form could only hold an address;
-    // with the personal path off it goes where it always went.
+    // #11720 — «Дублювати» of a finished or cancelled class of her own in a hall she rents opens the WIZARD (it can take the rented hall), where the flat create form could only hold an address.
     [Theory]
-    [InlineData(true, "BookingOpen", true, "/admin/schedule/new?from=")]
-    [InlineData(true, "Cancelled", false, "/admin/schedule/new?from=")]
-    [InlineData(false, "BookingOpen", true, "/practitioner/events/new?from=")]
-    public async Task TheDuplicateKeyOfAClassInARentedHall_OpensTheWizard_OnlyWithThePersonalPathOn(bool personalPathOn, string status, bool ended, string expectedPath)
+    [InlineData("BookingOpen", true)]
+    [InlineData("Cancelled", false)]
+    public async Task TheDuplicateKeyOfAClassInARentedHall_OpensTheWizard(string status, bool ended)
     {
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(personalPathOn
-            ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf)
-            : new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard));
-
         var (cut, dock, _, slotId) = RenderRentedOwnClass(status: status, ended: ended);
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Duplicate"));
         await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Duplicate").OnClick.InvokeAsync());
 
-        Assert.EndsWith($"{expectedPath}{slotId}", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.EndsWith($"/admin/schedule/new?from={slotId}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     // The access an owner who is not the instructor gets when she follows the space of the hall: «follows only».

@@ -98,7 +98,7 @@ written) — a request for 1,5 h is a window of 90 minutes (the half-hour step o
 the platform takes no payment), **«Підтвердження · вручну / автоматично»**, and — **only for a hall confirmed automatically** (board `BookHall`; a hall confirmed by hand draws no switch, board `BookHallManual`, D52-X45) — the switch
 **«Одразу створити заняття»** (on by default) which opens the event wizard with the hall and the time. Dock:
 **«Забронювати»** alone — the main key of the app dock (board BookHall; no «Назад», D52-K1: the sheet closes by a swipe or a tap beside it; after a request the key reads «Закрити»). A request that is over the quota or declined shows the typed error copy of
-`hall_rental.*`. Until the event wizard is on (`Release.Scheduling.EventWizard` and `Release.Scheduling.EventWizardSelf`), the switch is hidden. With it on, a successful request opens `/admin/schedule/new` as a personal class in this rented hall, the date, time and length of the sheet (`HallRentalPrefill`, #8046).
+`hall_rental.*`. A successful request opens `/admin/schedule/new` as a personal class in this rented hall, the date, time and length of the sheet (`HallRentalPrefill`, #8046).
 
 **After a hall confirms by hand** (D52-X45, #11646) the class is made from the notification «Оренду підтверджено»: its detail's main key «Створити заняття» (board `EventDetailRental`) opens the same prefilled wizard. When the rented time has already started, or the wizard is off, the notification keeps its earlier destination (the spaces view) and the key «Відкрити».
 

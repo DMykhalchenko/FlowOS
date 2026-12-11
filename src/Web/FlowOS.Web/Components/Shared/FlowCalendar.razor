@@ -1141,11 +1141,9 @@
     private string SavedOn(MyRequestRow row) =>
         string.Format(CultureInfo.CurrentUICulture, Localizer["Calendar.MyRequests.Saved"].Value, SavedDay(row).ToString("d MMMM", CultureInfo.CurrentUICulture));
 
-    // #8266 c — the author's DRAFT opens the wizard on «Перевірка» (board MyRequestsCalendar), as a link so it is reachable by keyboard and long-press like any row. Only while the wizard
-    // is on: with the flag off the page behind the link would be the flat form, which cannot hold a request. A pending request opens nothing yet — the board draws no card for it — so it
-    // stays a plain row, and a row that opens nothing must not look like it does.
-    private bool DraftOpensWizard(MyRequestRow row) =>
-        row.Kind == MyRequestKind.Draft && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard);
+    // #8266 c — the author's DRAFT opens the wizard on «Перевірка» (board MyRequestsCalendar), as a link so it is reachable by keyboard and long-press like any row. A pending request
+    // opens nothing yet — the board draws no card for it — so it stays a plain row, and a row that opens nothing must not look like it does.
+    private static bool DraftOpensWizard(MyRequestRow row) => row.Kind == MyRequestKind.Draft;
 
     // #8518 — her own PENDING request opens its sheet (board HostingRequestAuthor) wherever the host handles the tap.
     private bool PendingOpensSheet(MyRequestRow row) => row.Kind == MyRequestKind.Pending && OnOpenRequest.HasDelegate;

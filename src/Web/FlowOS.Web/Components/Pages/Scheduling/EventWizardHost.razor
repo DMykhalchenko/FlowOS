@@ -18,10 +18,8 @@
 @inject FlowOS.Web.Leasing.IHallBusyClient HallBusy
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
-@* #7317 (DEC-204, D13-W1…W5) — the host of the five-step event wizard, behind `Release.Scheduling.EventWizard` (default-off; CreateSlotPage mounts it only
-   when the flag is on). It owns what the shell does not: which step the person is on and where «Скасувати» goes. The ROWS of each step arrive in the next
-   slices of #7317, one step at a time; a step that is not built yet has an empty body on purpose and the flag stays dark — a half-built wizard must never
-   replace a working form. The state of the steps that exist is the EventWizardModel's (no field is added to the page), and so are the rules that stop a step
+@* #7317 (DEC-204, D13-W1…W5) — the host of the five-step event wizard (its flags removed in #10828 7a). It owns what the shell
+   does not: which step the person is on and where «Скасувати» goes. The state of the steps that exist is the EventWizardModel's (no field is added to the page), and so are the rules that stop a step
    from being left; this host only asks the model and shows what it answers. «Чернетка» saves the model as a Draft via the page's OnSaveDraft (S5);
    «Створити заняття» (OnFinish) opens the class for booking via the page's OnPublish, once the final pass is clean — the only field no leave-rule
    enforces is the single-part discipline (step 1), so the final pass is what refuses publish with none (owner, 2026-10-19; «Складники практики» interim). *@
