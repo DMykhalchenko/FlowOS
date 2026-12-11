@@ -85,6 +85,7 @@ internal static class EmailLetterMoodMap
         [SubscriptionNotificationTemplateKeys.DunningStopped] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.DunningRestarted] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.SuspensionLifted] = EmailLetterMood.Movement,
+        [TenantNotificationTemplateKeys.Suspended] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.CancellationScheduled] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.InvoiceSettlementConfirmed] = EmailLetterMood.Settled,
 

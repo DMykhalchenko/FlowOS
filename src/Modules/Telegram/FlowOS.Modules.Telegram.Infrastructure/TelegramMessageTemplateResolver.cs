@@ -212,6 +212,13 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Потрібно повернути оплату платникові. Деталі — у FlowOS.",
             ["uk-UA"] = "Потрібно повернути оплату платникові. Деталі — у FlowOS.",
         },
+        // DEC-339 item 3 (#7628) — no cause and no parameter: the operator's free text never reaches the owner.
+        [TelegramTemplateKeys.TenantSuspended] = new()
+        {
+            ["en"] = "The FlowOS platform operator suspended your space: bookings and sign-ups are paused, your data is kept. Open FlowOS to see where it stands, or write to support.",
+            ["uk"] = "Оператор платформи FlowOS призупинив ваш простір: записи й реєстрації на паузі, дані збережено. Відкрийте FlowOS, щоб побачити стан, або напишіть у підтримку.",
+            ["uk-UA"] = "Оператор платформи FlowOS призупинив ваш простір: записи й реєстрації на паузі, дані збережено. Відкрийте FlowOS, щоб побачити стан, або напишіть у підтримку.",
+        },
         [TelegramTemplateKeys.HallSeek] = new()
         {
             ["en"] = "A hall that fits your «Looking for a hall» request is available. Open FlowOS to see it.",

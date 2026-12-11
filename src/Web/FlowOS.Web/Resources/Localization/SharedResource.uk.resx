@@ -1206,6 +1206,15 @@ TraceId: {TraceId}</value>
   <data name="Notifications.Type.SubscriptionDunningRestarted" xml:space="preserve">
     <value>Повторні спроби списати оплату відновлено</value>
   </data>
+  <data name="Notifications.Type.TenantSuspended" xml:space="preserve">
+    <value>Ваш простір призупинено</value>
+  </data>
+  <data name="Email.platform.tenant.suspended.Subject" xml:space="preserve">
+    <value>Ваш простір призупинено</value>
+  </data>
+  <data name="Email.platform.tenant.suspended.Body" xml:space="preserve">
+    <value>Оператор платформи FlowOS призупинив ваш простір: записи й реєстрації на паузі, дані збережено. Відкрийте FlowOS, щоб побачити стан, або напишіть у підтримку.</value>
+  </data>
   <data name="Notifications.Type.SubscriptionSuspensionLifted" xml:space="preserve">
     <value>Призупинення вашої підписки знято</value>
   </data>

@@ -310,6 +310,9 @@ public static class NotificationTaxonomy
         [SubscriptionNotificationTemplateKeys.SuspensionLifted] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.CancellationScheduled] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.InvoiceSettlementConfirmed] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+
+        // DEC-339 item 3 (#7628) — the operator suspended the space: its bookings stop, so the owner must not miss it by having muted pings. Transactional, like the Pro notices above.
+        [TenantNotificationTemplateKeys.Suspended] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
     };
 
     // The notification types the product sends today (the registered set) — for tests and admin surfaces.

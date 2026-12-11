@@ -34,6 +34,21 @@ public sealed class TelegramMessageTemplateResolverTests
         Assert.Equal(_resolver.Resolve("booking.reminder.upcoming", "uk"), _resolver.Resolve(TelegramTemplateKeys.BookingReminderUpcoming, "uk"));
     }
 
+    // DEC-339 item 3 (#7628) — the suspension notice is requested as `platform.tenant.suspended` and found by the one `telegram.` prefix step, in both languages, with no placeholder left in the text.
+    // The control is a subscription key, which has no Telegram text: it resolves to null, so the absence is a real answer of this resolver.
+    [Theory]
+    [InlineData("uk")]
+    [InlineData("en")]
+    public void TheSuspensionNotice_Resolves_ForTheOwner(string locale)
+    {
+        var text = _resolver.Resolve("platform.tenant.suspended", locale);
+
+        Assert.NotNull(text);
+        Assert.DoesNotContain("{", text);
+        Assert.Equal(text, _resolver.Resolve(TelegramTemplateKeys.TenantSuspended, locale));
+        Assert.Null(_resolver.Resolve("platform.subscription.suspension_lifted", locale));
+    }
+
     // «Де» — hall · address · its clarification — reaches the message of the confirmation and of the reminder; without it the static text is sent, never a raw {Where}.
     [Theory]
     [InlineData("booking.confirmed")]

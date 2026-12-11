@@ -1637,6 +1637,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionC
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionDunningStoppedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionDunningRestartedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionSuspensionLiftedNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.TenantSuspendedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionCancellationScheduledNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionInvoiceSettlementConfirmedNotificationHandler>();
 // #6036 — opens the signing requests #6035's renderer/store exist to serve: the recurring Акт per

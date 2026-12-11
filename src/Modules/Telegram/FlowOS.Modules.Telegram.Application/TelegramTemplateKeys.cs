@@ -58,6 +58,9 @@ public static class TelegramTemplateKeys
     public const string PaymentHostReceived = "telegram.payment.host_received";
     // #5886 — the mirror-image alert: money the studio holds is owed back to the payer.
     public const string PaymentHostRefundOwed = "telegram.payment.host_refund_owed";
+
+    // DEC-339 item 3 (#7628) — the notice `platform.tenant.suspended` found by the resolver's one `telegram.` prefix step.
+    public const string TenantSuspended = "telegram.platform.tenant.suspended";
     public const string BookingClassFull = "telegram.booking.class_full";
     public const string BookingAlreadyBooked = "telegram.booking.already_booked";
     public const string BookingCancelled = "telegram.booking.cancelled";
