@@ -377,7 +377,7 @@ workflow had ever run.
 | SAST | 0 | «0 commits out of 30 are checked with a SAST tool». CodeQL default setup was turned on at the flip, so the count rises as new PRs land with a CodeQL result. |
 | Code-Review | ? (inconclusive) | «no human activity in the last 14 changesets». Agent PRs are opened by the daemon's app account (`AGENTS.md` → *Picking up work*), so the check finds no human reviewer. |
 | Signed-Releases | ? (inconclusive) | No GitHub releases are published. |
-| CII-Best-Practices | 0 | No OpenSSF Best Practices badge yet. The answers for the passing level are in [`openssf-best-practices.md`](openssf-best-practices.md); submitting them is the owner's step. |
+| CII-Best-Practices | — | Passing on bestpractices.dev, [project 18003](https://www.bestpractices.dev/projects/18003) (#12624), badge in the README. The answers and their sources are in [`openssf-best-practices.md`](openssf-best-practices.md); Scorecard picks the badge up on its next run. |
 | Fuzzing | 0 | FsCheck property tests over the two provider callback parsers (`CallbackPayloadPropertyTests`, #12624); Scorecard recognises `using FsCheck` in C#. They run in `ci` with the unit tests and found their first defect at once: an `amount` of `1e18` threw before the signature check. |
 | Contributors | 3 | One organisation contributes. This changes only with outside contributors. |
 | Security-Policy | 4 | «no linked content found». `SECURITY.md` links to the private reporting form with a relative path (`../../security/advisories/new`), and the check counts only an absolute URL or an e-mail address. The link is absolute since this PR. |
