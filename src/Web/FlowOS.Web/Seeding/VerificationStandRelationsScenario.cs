@@ -11,6 +11,7 @@ using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.AspNetCore.Identity;
 using FlowOS.Web.Scheduling;
@@ -81,12 +82,14 @@ internal sealed class VerificationStandRelationsScenario : ISeedScenario
     private static async Task EnsureIndividualClassAsync(IServiceProvider services, TenantId tenantId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var slot = await FindTenantSlotAsync(services, tenantId, IndividualTitle, now, cancellationToken).ConfigureAwait(false);
-        if (slot is null)
+        if (slot is not null)
+            await EnsureIndividualTypeAsync(services, tenantId, slot.Id, cancellationToken).ConfigureAwait(false);
+        else
         {
             var studio = services.GetRequiredService<StudioTime>();
             var startUtc = studio.StartOfDay(studio.Today.AddDays(8)).AddHours(9);
             var created = await services.GetRequiredService<CreateScheduleSlotHandler>()
-                .HandleAsync(new CreateScheduleSlotCommand(tenantId, IndividualTitle, startUtc, startUtc.AddHours(1), 1, Discipline), cancellationToken)
+                .HandleAsync(new CreateScheduleSlotCommand(tenantId, IndividualTitle, startUtc, startUtc.AddHours(1), 1, Discipline, EventType: ScheduleEventType.Individual), cancellationToken)
                 .ConfigureAwait(false);
             slot = new SlotView(created.Id, created.StartUtc, 1);
         }
@@ -124,6 +127,19 @@ internal sealed class VerificationStandRelationsScenario : ISeedScenario
     }
 
     private sealed record SlotView(Guid Id, DateTimeOffset StartUtc, int Capacity);
+
+    // The individual views (boards EventStudentIndividual, EventStudentIndividualTaken) are chosen by the slot's EventType, not by one seat; a stand seeded
+    // before #10657's fix holds the class as an ordinary one-seat Class, so it is retyped in place rather than seeded a second time.
+    private static async Task EnsureIndividualTypeAsync(IServiceProvider services, TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        var slots = services.GetRequiredService<IScheduleSlotRepository>();
+        var tracked = await slots.FindAsync(new ScheduleSlotId(slotId), tenantId, cancellationToken).ConfigureAwait(false);
+        if (tracked is null || tracked.EventType == ScheduleEventType.Individual)
+            return;
+
+        tracked.SetEventType(ScheduleEventType.Individual);
+        await slots.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
 
     private static async Task<SlotView?> FindTenantSlotAsync(
         IServiceProvider services, TenantId tenantId, string title, DateTimeOffset now, CancellationToken cancellationToken)

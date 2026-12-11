@@ -73,6 +73,8 @@ module.exports = {
     // zero rendered difference. Which token a value uses stays the canon guards' call, not this file's.
     'alpha-value-notation': null,
     'color-function-notation': null,
+    // stylelint-config-standard 40 (#12656): the same notation question asked again (`rgba()` -> `rgb()`), 181 sites.
+    'color-function-alias-notation': null,
     'media-feature-range-notation': null,
 
     // ── Vendor prefixes are load-bearing here. app.css declares BOTH the standard `scrollbar-width`
@@ -99,5 +101,16 @@ module.exports = {
     'no-duplicate-selectors': null,
     // `:not(a, b)` is the newer list form; the repo's chained `:not(a):not(b)` has the wider support.
     'selector-not-notation': null,
+    // stylelint-config-standard 40 (#12656) flags `clip` (the visually-hidden pattern) and `word-break: break-word`:
+    // deprecated, still rendered by every current browser. Replacing them is a visual change on 11 surfaces, so it is
+    // its own task (#12657), which turns both rules back on.
+    'property-no-deprecated': null,
+    'declaration-property-value-keyword-no-deprecated': null,
+
+    // stylelint-config-standard 40 (#12656) found two REAL defects with it: FlowUpload's `font: 500 .75rem/1 inherit`
+    // and `font: 600 .8125rem/1.2 inherit`. A CSS-wide keyword cannot stand as one part of a shorthand, so the browser
+    // drops the whole declaration and both captions never got their size or weight. The fix is a visual change, so it
+    // is in #12657, which turns this rule back on.
+    'declaration-property-value-no-unknown': null,
   },
 }
