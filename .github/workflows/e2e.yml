@@ -13,7 +13,7 @@
 # Cost: one runner (Ubicloud while the repository is private, GitHub's own while public) for an unmeasured time (image build + seed + browser install + the suite); the first
 # `workflow_dispatch` run is the measurement and the timeout is a ceiling on money, not a prediction. It runs weekly, not
 # nightly, until that number is known: the owner may tighten it.
-name: e2e
+name: E2E tests
 
 "on":
   schedule:
@@ -35,7 +35,8 @@ jobs:
     runs-on: ${{ github.event.repository.private && 'ubicloud-standard-4-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 1
 
@@ -58,7 +59,8 @@ jobs:
             echo "no image for this commit; the stack builds"
           fi
 
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
         with:
           global-json-file: global.json
           cache: false
