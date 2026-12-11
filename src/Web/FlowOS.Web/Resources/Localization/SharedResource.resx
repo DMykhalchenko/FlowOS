@@ -3719,6 +3719,15 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Who.PayConnect" xml:space="preserve">
     <value>Connect payments ›</value>
   </data>
+  <data name="Wizard.Who.For" xml:space="preserve">
+    <value>For whom</value>
+  </data>
+  <data name="Wizard.Who.ForFromRequest" xml:space="preserve">
+    <value>from the request</value>
+  </data>
+  <data name="Wizard.Who.ForBookedOnPublish" xml:space="preserve">
+    <value>{0} gets the booking as soon as you publish the class.</value>
+  </data>
   <data name="Wizard.Who.SelfLeads" xml:space="preserve">
     <value>Leads · {0}</value>
   </data>

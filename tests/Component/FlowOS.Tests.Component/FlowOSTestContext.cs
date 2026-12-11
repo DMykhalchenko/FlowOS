@@ -215,7 +215,6 @@ public abstract class FlowOSTestContext : BunitContext
         // Zoom Z1 (#10373): the settings page and the wizard page ask whether Zoom is on; by default the flag is off and nobody is connected. A test about Zoom registers its own.
         Services.AddSingleton<FlowOS.Web.Integrations.IZoomClient>(new FakeZoomClient());
         Services.AddScoped<FlowOS.Web.Scheduling.EventWizardSession>();
-        Services.AddScoped<FlowOS.Web.Scheduling.FlatFormSession>();
 
         // FlowOS#4104 — DisciplineMultiSelect calls this on every render (indeterminate has no HTML
         // attribute, §2's tri-state rule). bUnit's JSInterop defaults to Strict, so any of the many
@@ -487,6 +486,8 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<FlowOS.Web.Practitioner.PractitionerGateState>();
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Student.IStudentClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Student.IAccountContactClient>());
+        // #10828 layer 7f-3b — the event wizard books the person who asked for a session; a test that publishes one replaces this.
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Booking.IVenuelessBookingClient>());
         // DEC-391: no student profile by default — «Безпека» then draws no «Показувати викладачам» switch; a test that needs one registers its own.
         var sharing = NSubstitute.Substitute.For<FlowOS.Web.Student.IContactSharingClient>();
         NSubstitute.SubstituteExtensions.Returns(

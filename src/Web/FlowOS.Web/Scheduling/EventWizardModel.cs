@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Monetary;
 using FlowOS.BuildingBlocks.Domain.Online;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -169,6 +170,28 @@ public sealed class EventWizardModel
 
     // The two modes where the teacher leads her own class and a studio's roster, hall and policies are not hers to set: the personal class and the request.
     public bool IsPersonal => IsSelf || IsRequest;
+
+    // #10828 layer 7f-3b (board EventWhoRequest) — the session request this class answers: «Створити заняття» on a request opens the wizard with it, as her own
+    // class. Publishing links the class to the request and, for an individual session, books the person who asked; step 4 names them in a fixed «Для кого» row.
+    public Guid? AnsweredRequestId { get; private set; }
+    public PlatformActorId? RequestStudent { get; private set; }
+    public string RequestStudentName { get; private set; } = string.Empty;
+
+    public void Answer(Guid requestId)
+    {
+        SetOrganiser(EventOrganiser.Self);
+        AnsweredRequestId = requestId;
+    }
+
+    // The person who asked, once the page has checked that the request is this teacher's and names them; a request that does not is linked and books nobody.
+    public void NameRequestStudent(PlatformActorId student, string name)
+    {
+        RequestStudent = student;
+        RequestStudentName = name;
+    }
+
+    // Booked on publish only for an individual session: a group request is answered by a class anyone may book.
+    public PlatformActorId? BookedOnPublish => IsIndividual && AnsweredRequestId is not null ? RequestStudent : null;
 
     public Guid? RequestedStudioId { get; private set; }
     public string RequestedStudioName { get; private set; } = string.Empty;

@@ -1430,6 +1430,141 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains("unexpected error", cut.Markup, StringComparison.OrdinalIgnoreCase);
     }
 
+    // ── #10828 layer 7f-3b (board EventWhoRequest): «Створити заняття» on a session request opens the wizard; publishing books the person who asked and links the request ──
+
+    private readonly FlowOS.Web.Relationships.ISessionInterestClient _interest = Substitute.For<FlowOS.Web.Relationships.ISessionInterestClient>();
+    private readonly IVenuelessBookingClient _booking = Substitute.For<IVenuelessBookingClient>();
+
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, EventWizardHost Host, Guid Actor, Guid Student, Guid Request) RenderFromRequest(
+        string format = "individual", bool requestNamesTheStudent = true, string? studentName = "Ірина Мороз")
+    {
+        var actor = Guid.NewGuid();
+        var student = Guid.NewGuid();
+        var request = Guid.NewGuid();
+        _interest.FindStudentOfOwnRequestAsync(Arg.Any<PlatformActorId>(), Arg.Any<FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId>(), Arg.Any<CancellationToken>())
+            .Returns(call => call.ArgAt<PlatformActorId>(0) == new PlatformActorId(actor)
+                && call.ArgAt<FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId>(1).Value == request && requestNamesTheStudent
+                    ? new PlatformActorId(student)
+                    : (PlatformActorId?)null);
+        var students = Substitute.For<FlowOS.Web.Student.IStudentClient>();
+        students.GetOwnProfileAsync(new PlatformActorId(student), Arg.Any<CancellationToken>())
+            .Returns(studentName is null ? null : new FlowOS.Modules.Relationships.Application.Queries.StudentProfileDto(
+                Guid.NewGuid(), student, studentName, "Active", [], false, null, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)));
+        Services.AddSingleton(_interest);
+        Services.AddSingleton(_booking);
+        Services.AddSingleton(students);
+        var url = $"/admin/schedule/new?date=2099-09-15&time=15:00&format={format}"
+            + (format == "individual" ? $"&student={student}" : string.Empty) + $"&discipline=Hatha&interest={request}";
+        var (cut, host, _) = RenderWizardWithNoStudio(url, actor);
+        return (cut, host, actor, student, request);
+    }
+
+    private static void ReadyToPublish(EventWizardModel model)
+    {
+        model.Title = "Індивідуальне заняття";
+        model.SetPlace(EventPlace.Elsewhere);
+        model.Address = "вул. Тестова, 1";
+    }
+
+    [Fact]
+    public async Task FromARequest_AnIndividualSession_OpensPrefilled_NamesTheStudent_AndBooksThemAndLinksTheRequestOnPublish()
+    {
+        var (cut, host, actor, student, request) = RenderFromRequest();
+
+        var model = host.Resume!;
+        Assert.True(model.IsSelf);
+        Assert.True(model.IsIndividual);
+        Assert.Equal(new DateOnly(2099, 9, 15), model.Date);
+        Assert.Equal(new TimeOnly(15, 0), model.Start);
+        Assert.Equal(request, model.AnsweredRequestId);
+        cut.WaitForAssertion(() => Assert.Equal(new PlatformActorId(student), model.BookedOnPublish));
+        Assert.Equal("Ірина Мороз", model.RequestStudentName);
+
+        ReadyToPublish(model);
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+
+        Assert.Equal(1, _scheduleClient.VenuelessCount);
+        Assert.Equal(ScheduleEventType.Individual, _scheduleClient.LastVenuelessType);
+        Assert.True(_scheduleClient.LastVenuelessByInvitation);
+        var slot = _scheduleClient.LastVenuelessId;
+        await _booking.Received(1).BookAsync(slot, new PlatformActorId(student), null, Arg.Any<CancellationToken>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord?>());
+        await _interest.Received(1).LinkSessionAsync(new PlatformActorId(actor),
+            Arg.Is<FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId>(r => r.Value == request), slot, Arg.Any<CancellationToken>());
+        Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
+    }
+
+    // A link is anyone's to write: a student the request does not name is never booked or shown; the class still answers the request.
+    [Fact]
+    public async Task FromARequest_AStudentTheRequestDoesNotName_IsNeitherShownNorBooked()
+    {
+        var (cut, host, actor, _, request) = RenderFromRequest(requestNamesTheStudent: false);
+
+        var model = host.Resume!;
+        Assert.Null(model.BookedOnPublish);
+        ReadyToPublish(model);
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+
+        Assert.False(_scheduleClient.LastVenuelessByInvitation);
+        await _booking.DidNotReceiveWithAnyArgs().BookAsync(default, default, default, default);
+        await _interest.Received(1).LinkSessionAsync(new PlatformActorId(actor),
+            Arg.Is<FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId>(r => r.Value == request), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    // A group request is answered by a class anyone may book: nobody is booked, the request is linked.
+    [Fact]
+    public async Task FromARequest_AGroupSession_BooksNobody_AndLinksTheRequest()
+    {
+        var (cut, host, _, _, request) = RenderFromRequest(format: "group");
+
+        var model = host.Resume!;
+        Assert.False(model.IsIndividual);
+        Assert.Null(model.BookedOnPublish);
+        ReadyToPublish(model);
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+
+        await _booking.DidNotReceiveWithAnyArgs().BookAsync(default, default, default, default);
+        await _interest.Received(1).LinkSessionAsync(Arg.Any<PlatformActorId>(),
+            Arg.Is<FlowOS.Modules.Relationships.Domain.ValueObjects.SessionInterestRequestId>(r => r.Value == request), _scheduleClient.LastVenuelessId, Arg.Any<CancellationToken>());
+    }
+
+    // A refused booking never removes the class: she stays with the reason, and the next «Опублікувати» finishes THAT class instead of making a second.
+    [Fact]
+    public async Task FromARequest_ARefusedBooking_KeepsTheWizard_AndTheRetryFinishesTheSameClass()
+    {
+        var (cut, host, _, student, _) = RenderFromRequest();
+        var model = host.Resume!;
+        cut.WaitForAssertion(() => Assert.NotNull(model.BookedOnPublish));
+        ReadyToPublish(model);
+        _booking.BookAsync(default, default, default, default).ReturnsForAnyArgs<FlowOS.Modules.Booking.Application.Queries.VenuelessBookingDto>(
+            _ => throw new InvalidOperationException("schedule.slot_not_bookable"), _ => null!);
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+
+        Assert.Equal("/admin/schedule/new", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
+        await _interest.DidNotReceiveWithAnyArgs().LinkSessionAsync(default, default, default, default);
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+
+        Assert.Equal(1, _scheduleClient.VenuelessCount);
+        await _booking.Received(2).BookAsync(_scheduleClient.LastVenuelessId, new PlatformActorId(student), null, Arg.Any<CancellationToken>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord?>());
+        await _interest.ReceivedWithAnyArgs(1).LinkSessionAsync(default, default, default, default);
+        Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
+    }
+
+    // Step 4 draws the fixed row «Для кого» with the name (board EventWhoRequest), and nothing to change it with.
+    [Fact]
+    public void FromARequest_TheWhoStep_NamesTheStudent()
+    {
+        var (cut, host, _, _, _) = RenderFromRequest();
+        cut.WaitForAssertion(() => Assert.NotNull(host.Resume!.BookedOnPublish));
+
+        var who = Render<EventWizardWhoStep>(p => p.Add(c => c.Model, host.Resume!));
+
+        var row = who.Find(".wzo-for");
+        Assert.Contains("Ірина Мороз", row.TextContent);
+        Assert.Empty(row.QuerySelectorAll("button, a, input"));
+    }
+
     // ── #11693: a teacher with NO studio — no tenant claim at all — runs their own class in the same wizard ──
 
     private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, EventWizardHost Host, Guid Actor) RenderWizardWithNoStudio(
@@ -1872,6 +2007,10 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public PlatformActorId? LastVenuelessActor { get; private set; }
         public string? LastVenuelessLocation { get; private set; }
         public ClassFormat LastVenuelessFormat { get; private set; }
+        public bool LastVenuelessByInvitation { get; private set; }
+        public ScheduleEventType LastVenuelessType { get; private set; }
+        public int VenuelessCount { get; private set; }
+        public Guid LastVenuelessId { get; private set; }
         public bool VenuelessSeriesCalled { get; private set; }
         public int? LastVenuelessSeriesCount { get; private set; }
         public string? LastVenuelessSeriesLocation { get; private set; }
@@ -1893,7 +2032,11 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             LastVenuelessActor = createdByActorId;
             LastVenuelessLocation = location;
             LastVenuelessFormat = format;
-            return Task.FromResult(new ScheduleSlotDto(Guid.NewGuid(), title, startUtc, endUtc, capacity, "BookingOpen", eventType.ToString()));
+            LastVenuelessByInvitation = byInvitation;
+            LastVenuelessType = eventType;
+            VenuelessCount++;
+            LastVenuelessId = Guid.NewGuid();
+            return Task.FromResult(new ScheduleSlotDto(LastVenuelessId, title, startUtc, endUtc, capacity, "BookingOpen", eventType.ToString()));
         }
 
         // #6523 — the venue-less manage page's own client calls, this page's edit route never calls.

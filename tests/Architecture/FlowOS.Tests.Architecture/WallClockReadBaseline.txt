@@ -303,7 +303,6 @@ tests/Component/FlowOS.Tests.Component/CreateContentPageTests.cs	4
 tests/Component/FlowOS.Tests.Component/CreateLearningPathPageTests.cs	8
 tests/Component/FlowOS.Tests.Component/CreatePlatformContentPageTests.cs	4
 tests/Component/FlowOS.Tests.Component/CreateSlotPageTests.cs	27
-tests/Component/FlowOS.Tests.Component/CreateVenuelessEventPageTests.cs	9
 tests/Component/FlowOS.Tests.Component/CreditDetailTests.cs	2
 tests/Component/FlowOS.Tests.Component/DataDeletionPageTests.cs	1
 tests/Component/FlowOS.Tests.Component/DataExportPackageGdprErasureHandlerTests.cs	4

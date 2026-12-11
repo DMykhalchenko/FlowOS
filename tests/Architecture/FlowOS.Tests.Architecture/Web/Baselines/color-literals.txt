@@ -7,7 +7,6 @@ src/Web/FlowOS.Web/Components/Pages/Account/VerifyEmailPage.razor.css	3
 src/Web/FlowOS.Web/Components/Pages/Admin/Content/EditContentPage.razor.css	3
 src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor.css	3
 src/Web/FlowOS.Web/Components/Pages/Notifications/NotificationsPage.razor.css	9
-src/Web/FlowOS.Web/Components/Pages/Practitioner/CreateVenuelessEventPage.razor.css	8
 src/Web/FlowOS.Web/Components/Pages/Practitioner/ProposeHostLeasePage.razor.css	4
 src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor.css	35
 src/Web/FlowOS.Web/Components/Pages/Public/MembershipPurchasePage.razor.css	17
