@@ -25,11 +25,8 @@ internal static class StandCatalog
         "invite.revoked@demo.flowos.ua",
     };
 
-    // Scenarios a state names that no seed profile selects today, so a boot never runs them (FlowOS#10657, in review). Kept explicit so the catalogue does not hide it and the guard does not fail on it.
-    public static readonly IReadOnlySet<string> InNoProfile = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "verification-stand-relations",
-    };
+    // Scenarios a state names that no seed profile selects, so a boot never runs them. Empty: a name here must say why, and the guard holds the list true.
+    public static readonly IReadOnlySet<string> InNoProfile = new HashSet<string>(StringComparer.Ordinal);
 
     public static readonly IReadOnlyList<StandState> All =
     [

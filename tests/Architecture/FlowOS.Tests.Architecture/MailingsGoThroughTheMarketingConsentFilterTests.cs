@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 namespace FlowOS.Tests.Architecture;
 
-// DEC-281 item 2 (D28-B2) — «checked before every mailing of the space». A mailing of a space's own news to its clients must hand its candidates to FilterMarketingRecipientsHandler: no type may decide
-// who gets «Новини простору» by reading Client.MarketingConsent itself, and a sender named like a mailing must reference the filter. There is no such sender yet; the guard fails the day one is written around it.
+// DEC-281 item 2 (D28-B2) — «checked before every mailing of the space». A mailing of a space's own news to its clients must hand its candidates to one filter, FilterMarketingRecipientsHandler:
+// no type may decide who gets «Новини простору» by reading Client.MarketingConsent itself, and a sender named like a mailing must reference the filter. There is no such sender yet, and the filter was
+// deleted with no caller (#11313, owner 11.12): the first mailing writes it back in MarketingConsentQueries.cs (consent given, not erased, not blocked) — this guard fails until it does.
 public sealed class MailingsGoThroughTheMarketingConsentFilterTests
 {
     private static readonly string RepoRoot = FindRepoRoot();
@@ -20,7 +21,7 @@ public sealed class MailingsGoThroughTheMarketingConsentFilterTests
             .Select(f => Path.GetRelativePath(RepoRoot, f))
             .ToList();
 
-        Assert.True(offenders.Count == 0, "These read Client.MarketingConsent outside the one filter — route the decision through FilterMarketingRecipientsHandler (DEC-281):\n  " + string.Join("\n  ", offenders));
+        Assert.True(offenders.Count == 0, "These read Client.MarketingConsent outside MarketingConsentQueries.cs — route the decision through FilterMarketingRecipientsHandler there (DEC-281):\n  " + string.Join("\n  ", offenders));
     }
 
     [Fact]

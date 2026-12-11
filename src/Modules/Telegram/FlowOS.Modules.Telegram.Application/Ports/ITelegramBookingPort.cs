@@ -11,7 +11,8 @@ namespace FlowOS.Modules.Telegram.Application.Ports;
 public interface ITelegramBookingPort
 {
     Task<TelegramBookingResult> RequestBookingAsync(TenantId tenantId, PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken);
-    Task<TelegramBookingResult> CancelBookingAsync(TenantId tenantId, Guid bookingId, CancellationToken cancellationToken);
+    // #12635 — the booking id comes from callback data, which the sender controls: the adapter cancels it only when it is this person's own booking, and answers NotFound otherwise.
+    Task<TelegramBookingResult> CancelBookingAsync(TenantId tenantId, PlatformActorId actorId, Guid bookingId, CancellationToken cancellationToken);
     Task<IReadOnlyList<TelegramBookingDto>> GetUpcomingBookingsAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken);
 }
 

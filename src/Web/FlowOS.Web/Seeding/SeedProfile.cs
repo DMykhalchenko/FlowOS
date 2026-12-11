@@ -35,6 +35,9 @@ internal static class SeedProfile
         "verification-stand-classes",
         // #10125: the states the #8226 verification could not measure (a class with a hall and a named teacher, a payable booking, a waitlist place, ...), each for a named account.
         "verification-stand-states",
+        // #10657: the relations of a viewer to a class (a follower, the owner booked on a teacher's class, an individual and a studio-less class with a student);
+        // builds on the classes of verification-stand-states and verification-stand-extras, so it stays after both.
+        "verification-stand-relations",
         "demo-hoteling",
         "demo-learning-plans",
         "demo-solo-teacher",

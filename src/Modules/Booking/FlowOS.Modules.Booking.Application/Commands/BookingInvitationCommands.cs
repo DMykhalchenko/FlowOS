@@ -140,32 +140,6 @@ public sealed class DeclineBookingInvitationHandler
     }
 }
 
-public sealed record WithdrawBookingInvitationCommand(PlatformActorId TeacherActorId, BookingId BookingId);
-
-public sealed class WithdrawBookingInvitationHandler
-{
-    private readonly IBookingRepository _repository;
-    private readonly TimeProvider _clock;
-
-    public WithdrawBookingInvitationHandler(IBookingRepository repository, TimeProvider? clock = null)
-    {
-        _repository = repository;
-        _clock = clock ?? TimeProvider.System;
-    }
-
-    public async Task HandleAsync(WithdrawBookingInvitationCommand command, CancellationToken cancellationToken)
-    {
-        var invitation = await _repository.FindInvitationAsync(command.BookingId, cancellationToken).ConfigureAwait(false);
-        if (invitation is null || invitation.InvitedByActorId != command.TeacherActorId.Value)
-        {
-            throw new InvalidOperationException("booking.invitation_not_found");
-        }
-
-        invitation.WithdrawInvitation(_clock.GetUtcNow());
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-    }
-}
-
 // The sweep: every open invitation whose deadline has passed lapses and its seat is free again. Returns how many lapsed.
 public sealed record ExpireBookingInvitationsCommand(int Take = 200);
 
