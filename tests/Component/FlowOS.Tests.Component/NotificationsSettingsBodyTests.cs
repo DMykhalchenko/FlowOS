@@ -2055,6 +2055,8 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     // #2659 — the settings page must address the recipient the SENDER uses: a studio-local CRM client.
     private sealed class FakeCrm : FlowOS.Web.CRM.ICrmAdminClient
     {
+        public Task<FlowOS.Modules.CRM.Application.Queries.MergeCandidates> GetMergeCandidatesAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid startedFrom, string? searchTerm, CancellationToken cancellationToken) => Task.FromResult(FlowOS.Modules.CRM.Application.Queries.MergeCandidates.None);
+        public Task<FlowOS.Modules.CRM.Application.Queries.ClientDto> MergeClientsAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid survivorId, Guid retiredId, CancellationToken cancellationToken) => throw new NotSupportedException();
         internal static Guid TenantIdValue = Guid.NewGuid();
         private readonly Guid? _clientId;
         private readonly int _additionalStudioCount;
