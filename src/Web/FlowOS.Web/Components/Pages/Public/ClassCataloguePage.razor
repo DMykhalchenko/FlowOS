@@ -17,6 +17,7 @@
 @using FlowOS.Web.Localization
 @using Microsoft.AspNetCore.Components
 @using FlowOS.Web.Scheduling
+@using FlowOS.Web.SEO
 @inject IClassCatalogueResolver Resolver
 @inject IClassCatalogueClient Catalogue
 @inject ICityReference Cities
@@ -33,15 +34,20 @@
     var canonical = PublicSite.Origin(Nav.BaseUri) + PublicLanguage.PathIn(_resolution.CanonicalPath, PublicLanguage.LanguageOf(Nav.BaseUri));
     <PageTitle>@_title</PageTitle>
     <HeadContent>
-        <meta name="description" content="@_opening" />
+        <meta name="description" content="@_description" />
         @if (_resolution.RobotsDirective is { } robots)
         {
             <meta name="robots" content="@robots" />
         }
         <meta property="og:title" content="@_title" />
-        <meta property="og:description" content="@_opening" />
+        <meta property="og:description" content="@_description" />
         <meta property="og:url" content="@canonical" />
         <meta property="og:type" content="website" />
+        <meta property="og:image" content="@SocialImage.Default(PublicSite.BaseUri(Nav.BaseUri))" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="@_title" />
+        <meta name="twitter:description" content="@_description" />
+        <meta name="twitter:image" content="@SocialImage.Default(PublicSite.BaseUri(Nav.BaseUri))" />
         <link rel="canonical" href="@canonical" />
         @if (_resolution.RobotsDirective is null)
         {
@@ -166,6 +172,7 @@ else
     private ClassCatalogueText? _text;
     private string _title = string.Empty;
     private string _opening = string.Empty;
+    private string _description = string.Empty;
     private IReadOnlyList<ClassCatalogueResolution> _all = [];
     private IReadOnlyDictionary<ClassCatalogueTarget, ClassCataloguePageContent> _contents = new Dictionary<ClassCatalogueTarget, ClassCataloguePageContent>();
     private ClassCatalogueResolution? _cityPage;
@@ -210,6 +217,7 @@ else
         _opening = target.City is null
             ? text.RootOpening(classes, [.. _all.Where(r => r.Target.City is { } c && r.Target.Group is null).Select(r => r.Target.City!)], _all.Any(r => r.Target.City == ICityReference.OnlineSlug))
             : text.Opening(page, StudioTime.ToDisplay(Clock.GetUtcNow()), StudioTime.ToDisplay);
+        _description = target.City is null ? text.RootDescription(_opening) : _opening;
 
         _text = text;
         _page = page;
