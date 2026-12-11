@@ -24,4 +24,6 @@ public enum OperatorAuditSubjectKind
     NotificationRequest,
     // DEC-321 (#7585) — an outside sign-in provider whose platform flag «verified» an operator changed.
     SignInProvider,
+    // DEC-321 (#7585 layer 4) — an outside service an operator checked the connection to.
+    IntegrationProvider,
 }

@@ -3,6 +3,7 @@ using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Integrations.Domain.Enums;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
+using FlowOS.Modules.Platform.Application.PlatformAdmin.Connections;
 using FlowOS.Modules.Platform.Domain.SignInProviders;
 using FlowOS.Web.Components.Pages.Platform.Integrations;
 using FlowOS.Web.Platform;
@@ -197,12 +198,12 @@ public sealed class IntegrationsOperabilityPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("not yet — no space shows the button", cut.Markup));
         Assert.Contains("enabled in 3", cut.Markup);
-        var act = cut.Find("button.ig-act-primary");
+        var act = cut.Find("button.ig-act-flag");
         Assert.Equal("Mark verified", act.TextContent.Trim());
         Assert.True(act.HasAttribute("disabled")); // no reason yet
 
         cut.Find("#ig-reason-in").Input("Meta approved the app review, #4520");
-        cut.Find("button.ig-act-primary").Click();
+        cut.Find("button.ig-act-flag").Click();
 
         cut.WaitForAssertion(() => Assert.Single(_providers.Marked));
         Assert.Equal((SignInProviderKind.Facebook, "Meta approved the app review, #4520", OperatorId),
@@ -220,7 +221,7 @@ public sealed class IntegrationsOperabilityPageTests : FlowOSTestContext
 
         cut.FindAll("button.ig-pick")[4].Click();
         cut.Find("#ig-reason-in").Input("Google suspended the OAuth client");
-        cut.Find("button.ig-act-primary").Click();
+        cut.Find("button.ig-act-flag").Click();
 
         cut.WaitForAssertion(() => Assert.Contains("Someone has just changed this flag", cut.Markup));
         Assert.Single(_providers.Withdrawn);
@@ -236,7 +237,7 @@ public sealed class IntegrationsOperabilityPageTests : FlowOSTestContext
         cut.FindAll("button.ig-pick")[5].Click();
 
         cut.WaitForAssertion(() => Assert.Contains("Verified by the platform", cut.Markup));
-        Assert.Empty(cut.FindAll("button.ig-act-primary"));
+        Assert.Empty(cut.FindAll("button.ig-act"));
         Assert.Empty(cut.FindAll("#ig-reason-in"));
     }
 
@@ -259,8 +260,123 @@ public sealed class IntegrationsOperabilityPageTests : FlowOSTestContext
         var members = typeof(PlatformProviderView).GetProperties().Select(p => p.Name).Order(StringComparer.Ordinal).ToList();
 
         Assert.Equal(
-            ["ActivityKnown", "FailuresIn24h", "KeyExpiresOn", "LastEventAtUtc", "Provider", "SignIn", "State"],
+            ["ActivityKnown", "FailuresIn24h", "KeyExpiresOn", "LastEventAtUtc", "Provider", "SignIn", "SmsRunway", "State"],
             members);
+    }
+
+    // Layer 4 (owner 2026-12-11): «Перевірити зʼєднання» for monobank, SMS and the Telegram bot only, an operator's key, its answer in words.
+    [Fact]
+    public void AnOperator_ChecksTheTelegramBot_AndReadsTheAnswerInTheCard()
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true));
+        _providers.Check = new ConnectionCheckResult(ConnectionCheckOutcome.Failing);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll("tr.ig-prow").Count));
+
+        cut.FindAll("button.ig-pick")[3].Click();
+        var check = cut.Find("button.ig-act-check");
+        Assert.Equal("Check connection", check.TextContent.Trim());
+        Assert.Single(cut.FindAll("button.ig-act-flag"));
+        check.Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("The service answered with a problem", cut.Find("p[role=status]").TextContent));
+        Assert.Equal([ConnectionCheckTarget.Telegram], _providers.Checked);
+        Assert.Equal(2, _providers.Calls); // the table is read again after a check
+    }
+
+    [Fact]
+    public void ACheckOfTheSmsProvider_NamesItsBalance()
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true));
+        _providers.Check = new ConnectionCheckResult(ConnectionCheckOutcome.Ok, 812.37m);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll("tr.ig-prow").Count));
+
+        cut.FindAll("button.ig-pick")[2].Click();
+        Assert.Empty(cut.FindAll("button.ig-act-flag"));
+        cut.Find("button.ig-act-check").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("The connection works · balance 812.37 ₴", cut.Find("p[role=status]").TextContent.Trim()));
+        Assert.Contains("flow-inline-message-success", cut.Find("p[role=status]").ClassName);
+    }
+
+    [Fact]
+    public void ACheckThatCouldNotRun_SaysSomethingWentWrong()
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true));
+        _providers.Check = null;
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll("tr.ig-prow").Count));
+
+        cut.FindAll("button.ig-pick")[0].Click();
+        cut.Find("button.ig-act-check").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Find("p[role=status]").ClassName));
+        Assert.Equal([ConnectionCheckTarget.Monobank], _providers.Checked);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void LiqPayGoogleAndFacebook_HaveNoCheck(int row)
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll("tr.ig-prow").Count));
+
+        cut.FindAll("button.ig-pick")[row].Click();
+
+        Assert.Empty(cut.FindAll("button.ig-act-check"));
+    }
+
+    [Fact]
+    public void ASupportCaller_HasNoCheck()
+    {
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll("tr.ig-prow").Count));
+
+        cut.FindAll("button.ig-pick")[3].Click();
+
+        Assert.Contains("Verified by the platform", cut.Markup);
+        Assert.Empty(cut.FindAll("button.ig-act-check"));
+    }
+
+    [Fact]
+    public void WhatIsNeeded_IsShownForFacebookOnly()
+    {
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll("tr.ig-prow").Count));
+
+        cut.FindAll("button.ig-pick")[5].Click();
+        cut.WaitForAssertion(() => Assert.Contains("Meta app review", cut.Markup));
+        Assert.Contains("What is needed", cut.Markup);
+
+        cut.FindAll("button.ig-pick")[3].Click();
+        cut.WaitForAssertion(() => Assert.DoesNotContain("What is needed", cut.Markup));
+    }
+
+    [Theory]
+    [InlineData(18, "balance ≈ 18 days")]
+    [InlineData(null, "balance 280 ₴")]
+    public void TheSmsRow_SaysItsRunway(int? days, string expected)
+    {
+        _providers.Rows[2] = _providers.Rows[2] with { SmsRunway = new SmsRunway(280m, days) };
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains(expected, cut.FindAll("tr.ig-prow")[2].TextContent));
+    }
+
+    [Fact]
+    public void TheSmsRow_WithNoBalance_KeepsItsEventWord()
+    {
+        _providers.Rows[2] = _providers.Rows[2] with { SmsRunway = SmsRunway.Unknown };
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll("tr.ig-prow").Count));
+        Assert.DoesNotContain("balance", cut.FindAll("tr.ig-prow")[2].TextContent);
     }
 
     [Fact]
@@ -310,6 +426,16 @@ public sealed class IntegrationsOperabilityPageTests : FlowOSTestContext
         public List<(OperatorContext Operator, SignInProviderKind Provider, string Reason)> Marked { get; } = [];
 
         public List<(OperatorContext Operator, SignInProviderKind Provider, string Reason)> Withdrawn { get; } = [];
+
+        public ConnectionCheckResult? Check { get; set; } = new(ConnectionCheckOutcome.Ok);
+
+        public List<ConnectionCheckTarget> Checked { get; } = [];
+
+        public Task<ConnectionCheckResult?> CheckConnectionAsync(OperatorContext @operator, ConnectionCheckTarget target, CancellationToken cancellationToken)
+        {
+            Checked.Add(target);
+            return Task.FromResult(Check);
+        }
 
         public Task<OperabilitySection<IReadOnlyList<PlatformProviderView>>> GetProvidersAsync(OperatorContext @operator, CancellationToken cancellationToken)
         {
