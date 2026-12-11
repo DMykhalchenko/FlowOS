@@ -6354,4 +6354,7 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="MyStudentCard.Sell" xml:space="preserve">
     <value>Sell an abonement</value>
   </data>
+  <data name="Feed.RowAction.Accept" xml:space="preserve">
+    <value>Accept</value>
+  </data>
 </root>

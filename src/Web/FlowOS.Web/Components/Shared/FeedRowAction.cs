@@ -9,4 +9,6 @@ public enum FeedRowAction
     Refund = 2,
     // #7354 (D18-H5) — the host marks a rent charge «Отримано»: the landlord attests that the money arrived.
     Received = 3,
+    // #12666 (owner 11.12, option c) — the teacher takes the money for their own abonement sale: «Прийняти» opens the sale, where the way it was paid is chosen.
+    Accept = 4,
 }
