@@ -1162,6 +1162,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.TrialClassPo
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefundOwedOnBookingCancellationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.OneClassMembershipOnBookingCancellationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.LateCancelVisitOnBookingCancellationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.TeacherLateCancelVisitOnBookingCancellationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.FreeClassMembershipOnRewardRuleGrantedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentReminderRequestedHandler>();
 // #3871 — the studio side of BookingCancelled: until this, a seat was seen to be taken and never seen to

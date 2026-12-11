@@ -69,6 +69,7 @@ public static class MembershipsInfrastructureExtensions
         services.AddScoped<ConsumeVisitHandler>();
         // DEC-420 (#10849) — called by the Web outbox handler for a late cancellation (LateCancelVisitOnBookingCancellationHandler).
         services.AddScoped<ConsumeLateCancelVisitHandler>();
+        services.AddScoped<ConsumeTeacherLateCancelVisitHandler>();
         services.AddScoped<GetClientMembershipsQueryHandler>();
         // #3096 — registered in the SAME commit as its caller (`UsableMembershipLookup`), never before.
         //
