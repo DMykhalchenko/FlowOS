@@ -12,7 +12,7 @@
     "jsdom": "29.1.1",
     "markdownlint-cli2": "0.17.2",
     "stylelint": "16.26.1",
-    "stylelint-config-standard": "36.0.1",
+    "stylelint-config-standard": "41.1.0",
     "ws": "8.23.1"
   },
   "overrides": {
