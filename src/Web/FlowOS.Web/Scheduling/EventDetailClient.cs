@@ -807,7 +807,7 @@ public sealed class EventDetailClient : IEventDetailClient
             .FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
 
         return await sp.GetRequiredService<FlowOS.Web.Booking.TrialEligibilityLookup>()
-            .ResolveAsync(tenantId, client?.Id.Value ?? Guid.Empty, detail.Discipline, detail.PriceKopecks, detail.EventType, cancellationToken)
+            .ResolveAsync(tenantId, client?.Id.Value ?? Guid.Empty, slotId, detail.Discipline, detail.PriceKopecks, detail.EventType, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -863,7 +863,7 @@ public sealed class EventDetailClient : IEventDetailClient
         // applied there, in the same words BookingPage.razor uses: a FREE trial owes nothing, a DISCOUNTED
         // one owes the discounted price like any other priced booking.
         var trial = await sp.GetRequiredService<FlowOS.Web.Booking.TrialEligibilityLookup>()
-            .ResolveAsync(tenantId, crmClientId.Value, detail.Discipline, detail.PriceKopecks, detail.EventType, cancellationToken)
+            .ResolveAsync(tenantId, crmClientId.Value, slotId, detail.Discipline, detail.PriceKopecks, detail.EventType, cancellationToken)
             .ConfigureAwait(false);
 
         try

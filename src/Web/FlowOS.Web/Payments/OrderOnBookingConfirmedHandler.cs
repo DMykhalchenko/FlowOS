@@ -148,8 +148,20 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
             // trusting a number baked in earlier. If the studio disabled or repriced the policy between the
             // claim and this drain, this falls through to the zero-debt default rather than inventing an
             // amount: an outbox handler must never throw over a policy edit race, only over unreadable data.
-            var policy = await _trialPolicies.FindByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
-            if (policy is { Enabled: true, Mode: TrialPricingMode.Discounted, DiscountedPriceKopecks: { } discountedPriceKopecks } && discountedPriceKopecks > 0)
+            //
+            // #7424 (DEC-250 D21-K2) — a class that offers its own first class at a percent off is priced by that offer, the same
+            // precedence TrialEligibilityLookup showed the student: the class price × (1 − n%), to the kopeck. The offer is locked after
+            // the first booking (D21-K4), so this read cannot see a different percent from the one the booking was made at.
+            var slotOffer = slotForOwner?.PaymentTerms.Trial() ?? TrialOffer.None;
+            var policy = slotOffer.Kind == TrialOfferKind.None
+                ? await _trialPolicies.FindByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false)
+                : null;
+            if (slotOffer.Kind == TrialOfferKind.Percent && slotForOwner?.PriceKopecks is { } offeredClassPrice and > 0)
+            {
+                amountDueKopecks = slotOffer.PriceFor(offeredClassPrice);
+                description = "Trial class (discounted)";
+            }
+            else if (policy is { Enabled: true, Mode: TrialPricingMode.Discounted, DiscountedPriceKopecks: { } discountedPriceKopecks } && discountedPriceKopecks > 0)
             {
                 // #9042 — a discount never costs more than the class itself: the studio's fixed first-class price is
                 // capped by the price read off the slot, the same cap the booking page showed.

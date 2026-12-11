@@ -24,6 +24,21 @@ public readonly record struct TrialOffer(TrialOfferKind Kind, byte Percent)
         return new TrialOffer(TrialOfferKind.Percent, percent);
     }
 
+    // #7424 — what the first class costs under this offer: Free is 0, Percent(n) is the full price × (1 − n%) rounded to the kopeck
+    // (half away from zero, so 0.5 kopeck goes to the studio, never below zero). None is not an offer and has no trial price.
+    public long PriceFor(long fullPriceKopecks)
+    {
+        if (fullPriceKopecks < 0)
+            throw new InvalidOperationException("schedule.trial_price_negative");
+
+        return Kind switch
+        {
+            TrialOfferKind.Free => 0,
+            TrialOfferKind.Percent => (long)Math.Round(fullPriceKopecks * (100m - Percent) / 100m, MidpointRounding.AwayFromZero),
+            _ => throw new InvalidOperationException("schedule.trial_offer_none_has_no_price"),
+        };
+    }
+
     // Guards a value assembled from storage (EF rehydration) or hand-built: Percent must carry 1–99, and
     // None/Free must carry no number. The aggregate calls this before accepting terms, so a malformed row
     // is a typed refusal rather than a silently wrong price.

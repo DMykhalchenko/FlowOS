@@ -152,7 +152,7 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         // facts, and the checkout link handed back below charges the order.
         var eventType = slot.EventType.ToString();
         var trial = await _trials
-            .ResolveAsync(tenantId, client.Value, slot.Discipline, slot.PriceKopecks, eventType, cancellationToken).ConfigureAwait(false);
+            .ResolveAsync(tenantId, client.Value, slotId, slot.Discipline, slot.PriceKopecks, eventType, cancellationToken).ConfigureAwait(false);
 
         try
         {
