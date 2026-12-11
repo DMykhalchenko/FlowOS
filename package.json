@@ -9,7 +9,7 @@
     "axe-core": "4.10.3",
     "eslint": "10.16.0",
     "globals": "15.11.0",
-    "jsdom": "29.1.1",
+    "jsdom": "31.0.1",
     "markdownlint-cli2": "0.17.2",
     "stylelint": "16.26.1",
     "stylelint-config-standard": "36.0.1",
