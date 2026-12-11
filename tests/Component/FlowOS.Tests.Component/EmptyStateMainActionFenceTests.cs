@@ -53,7 +53,7 @@ public sealed class EmptyStateMainActionFenceTests : FlowOSTestContext
     [InlineData(FeedGroupPolicy.OrdersId, true, "/admin/shop/orders/new")]
     [InlineData(FeedGroupPolicy.HostLeasesId, true, "/practitioner/host-leases/new")]
     [InlineData(FeedGroupPolicy.StudioId, true, EventCreateRoute.Studio)]
-    [InlineData(FeedGroupPolicy.ScheduleId, false, EventCreateRoute.Venueless)]
+    [InlineData(FeedGroupPolicy.ScheduleId, false, EventCreateRoute.Studio)]   // #10828 7f-3a — a teacher with no studio creates in the wizard too
     [InlineData(FeedGroupPolicy.NewStudentsId, false, "/practitioner/students?add=true")]
     public void AFeedGroupWithNoRows_StillRegistersItsCreateKey(string groupId, bool studioOwner, string? expectedHref)
     {

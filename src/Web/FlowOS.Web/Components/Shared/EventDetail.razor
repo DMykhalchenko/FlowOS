@@ -3470,14 +3470,10 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         return Task.CompletedTask;
     }
 
-    // #11720 — a class of her own held in a hall she rents is copied in the wizard, which can take a rented hall (the flat form below cannot); any other class of hers keeps the flat form.
-    private bool CopiesInTheWizard =>
-        _ownClass && _model?.TenantId is not null;
-
     private Task OpenVenuelessCloneAsync()
     {
         if (_busy) return Task.CompletedTask;
-        Nav.NavigateTo(CopiesInTheWizard ? $"/admin/schedule/new?from={SlotId}" : $"/practitioner/events/new?from={SlotId}");
+        Nav.NavigateTo($"/admin/schedule/new?from={SlotId}");   // #10828 7f-3a — every own class copies in the wizard (AsCopyOfOwn)
         return Task.CompletedTask;
     }
 

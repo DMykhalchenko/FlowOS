@@ -2288,9 +2288,6 @@ Submitted: {SubmittedAt}</value>
   <data name="Nav.Platform.Integrations" xml:space="preserve">
     <value>Integrations &amp; workers</value>
   </data>
-  <data name="EventMode.Aria" xml:space="preserve">
-    <value>Who organises the event?</value>
-  </data>
   <data name="EventMode.Label" xml:space="preserve">
     <value>Organiser</value>
   </data>

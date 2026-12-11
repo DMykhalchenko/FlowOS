@@ -318,7 +318,6 @@ tests/Component/FlowOS.Tests.Component/EnrolSheetTests.cs	3
 tests/Component/FlowOS.Tests.Component/EnrollmentClientTeacherEnrolTests.cs	1
 tests/Component/FlowOS.Tests.Component/EnrollmentDetailTests.cs	16
 tests/Component/FlowOS.Tests.Component/EventAccessClientTests.cs	2
-tests/Component/FlowOS.Tests.Component/EventCreateModeSwitchTests.cs	1
 tests/Component/FlowOS.Tests.Component/EventDetailClientTests.cs	11
 tests/Component/FlowOS.Tests.Component/EventDetailPageTests.cs	18
 tests/Component/FlowOS.Tests.Component/EventFollowerViewLocalizationTests.cs	1

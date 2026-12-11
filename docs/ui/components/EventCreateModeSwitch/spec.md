@@ -1,5 +1,7 @@
 # EventCreateModeSwitch — spec
 
+> **Retired (#10828 layer 7f-3a, 2026-12-11):** the component is deleted. Every create entry opens the event wizard, which asks «Організатор» itself (`EventWizardOrganiserRow`, DEC-249).
+
 > **Superseded in part by DEC-204 (D13-W1, W5, owner 2026-10-12):** the form is a five-step wizard; «Організатор» is an underlined segment (the `OptionPicker` of DEC-195 is withdrawn). The control stays on step 1.
 
 > **Superseded by DEC-249 (D21-O1, owner 2026-10-13):** the organiser is the row «Організатор» with the sheet «Хто організовує»; this control and the two entry pages are replaced by one wizard.

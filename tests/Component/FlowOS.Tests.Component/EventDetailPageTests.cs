@@ -1152,7 +1152,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task OwningPractitioner_OfAPastVenuelessSlot_SeesCloneKey_NotEdit_AndItOpensTheVenuelessForm()
+    public async Task OwningPractitioner_OfAPastVenuelessSlot_SeesCloneKey_NotEdit_AndItOpensTheWizard()
     {
         var id = Guid.NewGuid();
         var ownerActorId = Guid.NewGuid();
@@ -1171,7 +1171,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Edit");
 
         await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Duplicate").OnClick.InvokeAsync());
-        Assert.EndsWith($"/practitioner/events/new?from={id}", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.EndsWith($"/admin/schedule/new?from={id}", Services.GetRequiredService<NavigationManager>().Uri);   // #10828 7f-3a
     }
 
     [Fact]

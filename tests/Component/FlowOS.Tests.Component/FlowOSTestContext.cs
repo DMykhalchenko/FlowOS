@@ -301,7 +301,7 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddAuthorization(options =>
         {
             options.AddPolicy(AuthorizationPolicies.StudioStaff, p => p.RequireAuthenticatedUser());
-            // #6615 — EventCreateModeSwitch asks the Practitioner policy; an unregistered policy THROWS in
+            // The wizard's organiser row asks the Practitioner policy; an unregistered policy THROWS in
             // the framework's evaluator, which would fail every create-form test that mounts it.
             options.AddPolicy(AuthorizationPolicies.Practitioner, p => p.RequireAuthenticatedUser());
         });
