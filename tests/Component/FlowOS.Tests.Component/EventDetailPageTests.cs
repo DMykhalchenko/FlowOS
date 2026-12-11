@@ -7129,6 +7129,10 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("Pay by", banner.TextContent);
         Assert.Contains("250", banner.TextContent);
         Assert.Contains("otherwise the place goes to the queue", banner.TextContent);
+        // #10828 layer 7e: the block is the top of the booked sheet, right under the date — not the old head below the rows, where it sat under the dock at 390.
+        Assert.Single(cut.FindAll("[data-testid=ev-unpaid-banner]"));
+        Assert.Equal("esv-when", banner.PreviousElementSibling?.ClassName);
+        Assert.Contains("esv--booked", banner.ParentElement?.ClassName ?? string.Empty);
         Assert.Empty(cut.FindAll(".ev-row--price"));          // the «Вартість» row is not drawn beside it
         Assert.Empty(cut.FindAll(".ev-payment-label"));       // nor the «awaiting» pill
     }

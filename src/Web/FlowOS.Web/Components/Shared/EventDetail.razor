@@ -288,11 +288,12 @@
            so its second row is a HOST row: the role-host icon plus one line. *@
         @if (BookedViewShown)
         {
-            @* D52-X68 / #12490 (boards EventStudentBooked, DeskEventStudentBooked) — the booked student's sheet of a class that is still ahead, in the language of the not-booked one; the unpaid and the alarm forms keep the head below until their layer. *@
+            @* D52-X68 / #12490 (boards EventStudentBooked, DeskEventStudentBooked) — the booked student's sheet of a class that is still ahead, in the language of the not-booked one; the alarm and the unpaid notices are drawn inside it, under the date (#10828 layer 7e). *@
             <PageTitle>@_model.Title</PageTitle>
             <EventStudentView IsBooked="true" Title="@_model.Title"
                               StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
                               StateEyebrow="@($"{Localizer[UnpaidBannerShown ? "Detail.YouAreBooked" : "Detail.Booked.Booked"].Value} · {BookedWhen}")" StateIsBooked="@(!UnpaidBannerShown)"
+                              UnpaidLine="@(UnpaidBannerShown ? UnpaidBannerText : null)" UnpaidSub="@(UnpaidBannerShown && _paymentState?.PayByUtc is not null ? Localizer["Detail.Booked.PayBySub"].Value : null)"
                               AlarmLine="@(BookedInAlarm ? Localizer["Detail.Booked.AlarmLine"].Value : null)" AlarmRouteHref="@BookedShelterRouteHref" AlarmRouteLabel="@Localizer["Detail.Booked.AlarmRoute"].Value"
                               SeriesLinkLabel="@(SeriesLinkShown ? Localizer["Detail.SeriesAllDates"].Value : null)" OnSeriesDates="OpenSeriesDates"
                               SpaceName="@_model.StudioName" HallName="@_model.HallName" Address="@BookedAddress" RouteHref="@BookedRouteHref" Conditions="@_model.ConditionBadges"
@@ -331,7 +332,7 @@
                internal/admin form). Booking never requires payment (presence is the act), so this is
                the class's stated price, not a paywall. The discount badge shares the row (revision 4). *@
             @* #10175 (EventStudentUnpaid, ratified #9418) — a booking that still owes payment draws the top block «Оплатіть до чт 15:00 · 300 ₴» in place of the «Вартість» row and its «Очікує оплату» pill. *@
-            @if (UnpaidBannerShown)
+            @if (UnpaidBannerShown && !BookedViewShown)
             {
                 <div class="ev-unpaid" role="status" data-testid="ev-unpaid-banner">
                     @UnpaidBannerText
