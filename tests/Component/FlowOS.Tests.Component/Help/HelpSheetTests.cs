@@ -1,5 +1,6 @@
 using System.Globalization;
 using Bunit;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Help;
 using Microsoft.Extensions.DependencyInjection;
@@ -124,6 +125,63 @@ public sealed class HelpSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("button.fhk")));
         Assert.Null(_state.OpenSlug);
+    }
+
+    // Board DeskHelpPanel (owner 19.11, variant c): on ≥1024 the key stands in the page head and a second press closes the help panel it opened.
+    [Fact]
+    public void Key_ASecondPressClosesTheSheetItOpened()
+    {
+        At("/calendar");
+        var cut = Render<FlowHelpKey>();
+
+        cut.Find("button.fhk").Click();
+        Assert.Equal("create-series", _state.OpenSlug);
+
+        cut.Find("button.fhk").Click();
+
+        Assert.Null(_state.OpenSlug);
+        Assert.Equal("false", cut.Find("button.fhk").GetAttribute("aria-expanded"));
+    }
+
+    // Owner 11.12 (#10828 layer 3c, option 1): from 1024 px the key stands in the page's own head row, left of the page's keys.
+    [Fact]
+    public void HeadKey_IsTheSameKeyInItsOwnHolder()
+    {
+        At("/calendar");
+        var cut = Render<FlowHelpKey>(p => p.Add(k => k.Head, true));
+
+        Assert.Single(cut.Find(".fhk-head").QuerySelectorAll("button.fhk"));
+    }
+
+    [Fact]
+    public void Key_WithoutHead_HasNoHeadHolder()
+    {
+        At("/calendar");
+        var cut = Render<FlowHelpKey>();
+
+        Assert.Empty(cut.FindAll(".fhk-head"));
+        Assert.Single(cut.FindAll("button.fhk"));
+    }
+
+    [Fact]
+    public void HeadActions_LeadWithTheHelpKey_LeftOfThePageKeys()
+    {
+        At("/calendar");
+        var cut = Render<FlowHeadActions>(p => p.Add(a => a.Actions, [new DockPageAction("Заняття", "plus", Href: "/admin/schedule/new")]));
+
+        var first = cut.Find(".fha").FirstElementChild!;
+        Assert.Contains("fhk-head", first.ClassName);
+        Assert.Single(cut.FindAll(".fha-cell"));
+    }
+
+    [Fact]
+    public void HeadActions_OnAPageNoArticleSpeaksOf_HaveNoHelpKey()
+    {
+        At("/me/feed");
+        var cut = Render<FlowHeadActions>(p => p.Add(a => a.Actions, [new DockPageAction("Заняття", "plus", Href: "/admin/schedule/new")]));
+
+        Assert.Empty(cut.FindAll("button.fhk"));
+        Assert.Single(cut.FindAll(".fha-cell"));
     }
 
     [Fact]

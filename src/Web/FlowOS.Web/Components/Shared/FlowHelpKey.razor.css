@@ -40,3 +40,17 @@
 .fhk[aria-expanded="true"] {
     color: var(--take-ink);
 }
+
+/* Board DeskHelpPanel (D52-D1, #10828 layer 3c; owner 11.12, option 1): from 1024 px with the rail, the head copy stands in the page's own head row, left of that page's keys. The panel docks over the page
+   and closes on its scrim or Escape as well, so the key needs no place above it. */
+.fhk-head {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .flow-shell--rail .fhk-head {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-self: center;
+    }
+}

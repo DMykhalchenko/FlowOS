@@ -11,15 +11,31 @@
 @inject HelpSheetState Sheet
 @inject IStringLocalizer<PublicResource> Localizer
 
+@* D52-H3 / D52-D1 (board DeskHelpPanel, #10828 layer 3c; owner 11.12, option 1): with the desktop rail the header is not drawn, so from 1024 px the page head draws a second copy with `Head` —
+   the key in the page's own head row, left of that page's keys, pressed in while the help panel is open; a second press closes the panel. Below 1024 px that copy is not shown. *@
 @if (_article is not null)
 {
-    <button type="button" class="fhk" aria-label="@Localizer["Help.Key.Aria"]" aria-haspopup="dialog" aria-expanded="@(Sheet.OpenSlug is not null ? "true" : "false")" @onclick="OpenSheet">
-        <span class="fhk-q" aria-hidden="true">?</span>
-    </button>
+    @if (Head)
+    {
+        <span class="fhk-head">@Key</span>
+    }
+    else
+    {
+        @Key
+    }
 }
 
 @code {
+    [Parameter] public bool Head { get; set; }
+
     private HelpArticle? _article;
+
+    private RenderFragment Key => __builder =>
+    {
+        <button type="button" class="fhk" aria-label="@Localizer["Help.Key.Aria"]" aria-haspopup="dialog" aria-expanded="@(Sheet.OpenSlug is not null ? "true" : "false")" @onclick="Toggle">
+            <span class="fhk-q" aria-hidden="true">?</span>
+        </button>
+    };
 
     protected override void OnInitialized()
     {
@@ -28,7 +44,13 @@
         Resolve();
     }
 
-    private void OpenSheet() => Sheet.Open(_article!.Slug);
+    private void Toggle()
+    {
+        if (Sheet.OpenSlug is not null)
+            Sheet.Close();
+        else
+            Sheet.Open(_article!.Slug);
+    }
 
     private void Resolve() => _article = Catalogue.ForRoute(Nav.ToBaseRelativePath(Nav.Uri).Insert(0, "/"));
 
