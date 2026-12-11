@@ -303,7 +303,7 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `FlowMonthGrid` | [`CalendarMonth`](canvas/CalendarMonth.html), [`DatePhone`](canvas/DatePhone.html) | [`DeskCalMonth`](canvas/DeskCalMonth.html), [`DateTimeDesk`](canvas/DateTimeDesk.html) | — | — | [spec](../components/FlowMonthGrid/spec.md) | — |
 | `FlowDateTimeField` | [`DatePhone`](canvas/DatePhone.html), [`TimePhone`](canvas/TimePhone.html) | [`DateTimeDesk`](canvas/DateTimeDesk.html) | [`PickerRules`](canvas/PickerRules.html) | — | [spec](../components/FlowDateTimeField/spec.md) | — |
 | `FlowTimeField` | [`TimePhone`](canvas/TimePhone.html) | [`DateTimeDesk`](canvas/DateTimeDesk.html) | [`PickerRules`](canvas/PickerRules.html) | — | [spec](../components/FlowTimeField/spec.md) | — |
-| `EventTimingFields` | [`DatePhone`](canvas/DatePhone.html), [`TimePhone`](canvas/TimePhone.html), [`EventWhen`](canvas/EventWhen.html) | [`DateTimeDesk`](canvas/DateTimeDesk.html) | [`PickerRules`](canvas/PickerRules.html) | — | [spec](../components/EventTimingFields/spec.md) | — |
+| `EventTimingFields` | удалён (#10828 слой 7f-3b): дату и время спрашивает мастер, шаг «Коли» (доска `EventWhen`) | — | — | — | — | — |
 | `PlaceSuggestField` | [`EventWhereOut`](canvas/EventWhereOut.html) | [`DeskWizard`](canvas/DeskWizard.html) | — | — | [spec](../components/PlaceSuggestField/spec.md) | — |
 | `AddressMapPicker` | [`EventWhereOut`](canvas/EventWhereOut.html) | [`DeskAddressStep`](canvas/DeskAddressStep.html) (≥1024: крок тієї ж панелі, «‹ Де» нагорі, док панелі «Назад · Обрати», D52-D1) | — | — | [spec](../components/AddressMapPicker/spec.md) | — |
 
