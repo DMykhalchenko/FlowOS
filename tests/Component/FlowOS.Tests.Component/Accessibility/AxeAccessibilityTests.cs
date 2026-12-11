@@ -27,7 +27,7 @@ public sealed class AxeAccessibilityTests : FlowOSTestContext
         Assert.Contains(result.Violations, v => v.Id == "image-alt" && v.Nodes.Any(n => n.Html.Contains("<img", StringComparison.Ordinal)));
         Assert.Contains(result.Violations, v => v.Id == "button-name" && v.Nodes.Any(n => n.Html.Contains("<button", StringComparison.Ordinal)));
         Assert.True(result.RulesRun >= 7, $"axe ran {result.RulesRun} rules — the audit is not looking at much");
-        Assert.StartsWith("4.10.", result.AxeVersion, StringComparison.Ordinal);
+        Assert.StartsWith("4.14.", result.AxeVersion, StringComparison.Ordinal);
 
         // What a failing test prints names the rule and the node.
         Assert.Contains("image-alt", result.Describe(), StringComparison.Ordinal);
