@@ -128,11 +128,11 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         Assert.Equal([(studio, hall)], _scheduleClient.RentedPlaceReads);
     }
 
-    // #11720 — «Дублювати» inside «Змінити» of a class in a rented hall goes to the wizard, which can take the hall; a class at an address keeps the flat create form.
+    // #11720, #10828 7f-3a — «Дублювати» inside «Змінити» goes to the wizard for every class of hers: a rented hall and an address alike (AsCopyOfOwn).
     [Theory]
     [InlineData(true, "/admin/schedule/new?from=")]
-    [InlineData(false, "/practitioner/events/new?from=")]
-    public void TheDuplicateRowOfTheOverview_OpensTheWizard_OnlyForAClassInARentedHall(bool rented, string expectedPath)
+    [InlineData(false, "/admin/schedule/new?from=")]
+    public void TheDuplicateRowOfTheOverview_OpensTheWizard_ForAClassInARentedHall_AndAtAnAddress(bool rented, string expectedPath)
     {
         var hall = rented ? Guid.NewGuid() : (Guid?)null;
         _scheduleClient.RentedPlace = "Камерний зал · Простір Дихання";

@@ -2494,9 +2494,6 @@
   <data name="FeedAssist.Create.Title" xml:space="preserve">
     <value>Створити заняття</value>
   </data>
-  <data name="FeedAssist.CreateVenueless.Title" xml:space="preserve">
-    <value>Створити подію</value>
-  </data>
   <data name="Feed.NoSearchResults" xml:space="preserve">
     <value>За вашим запитом нічого не знайдено.</value>
   </data>
@@ -2544,9 +2541,6 @@
   </data>
   <data name="Feed.TrustNotOpened" xml:space="preserve">
     <value>Репутацію ще не відкрито.</value>
-  </data>
-  <data name="Feed.HeadEvent" xml:space="preserve">
-    <value>Подія</value>
   </data>
   <data name="Feed.HeadCreate" xml:space="preserve">
     <value>Заняття</value>

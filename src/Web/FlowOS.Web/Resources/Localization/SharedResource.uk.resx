@@ -2261,9 +2261,6 @@ Email: {Email}
   <data name="Nav.Platform.Integrations" xml:space="preserve">
     <value>Інтеграції та воркери</value>
   </data>
-  <data name="EventMode.Aria" xml:space="preserve">
-    <value>Хто організовує подію?</value>
-  </data>
   <data name="EventMode.Label" xml:space="preserve">
     <value>Організатор</value>
   </data>

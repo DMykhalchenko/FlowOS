@@ -102,11 +102,8 @@ else if (_model is not null && _wizardModel is not null)
     private string MessageClass => _isSuccess ? "flow-inline-message flow-inline-message-success" : "flow-inline-message flow-inline-message-error";
 
     // #8251 — the create form prefilled from this class (#6608), where the dock's «Дублювати» key used to go.
-    // #11720 — a class held in a hall she rents is copied in the wizard, which can take a rented hall (the flat create form cannot); any other class keeps the flat form.
-    private bool CopiesInTheWizard =>
-        _model is { RentedStudioId: not null, RentedHallId: not null };
-
-    private void DuplicateClass() => Navigation.NavigateTo(CopiesInTheWizard ? $"/admin/schedule/new?from={SlotId}" : $"/practitioner/events/new?from={SlotId}");
+    // #10828 7f-3a — every class of hers copies in the wizard (AsCopyOfOwn: a rented hall, an address, online).
+    private void DuplicateClass() => Navigation.NavigateTo($"/admin/schedule/new?from={SlotId}");
 
     private bool _confirmingDeleteDraft;
 

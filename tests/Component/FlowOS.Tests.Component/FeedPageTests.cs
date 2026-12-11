@@ -1668,14 +1668,10 @@ public sealed class FeedPageTests : FlowOSTestContext
         public FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context, FeedEmptyReason reason = FeedEmptyReason.Unknown) => set;
     }
 
-    // #6551 — the empty-state assist set carries the studio create card AND the venue-less one; an account with
-    // no tenant must not be offered the first (it is a 403), and keeps the second.
-    // #6615 — and one create card per person: a tenant holder makes the studio / no-studio choice inside the
-    // form, so they are offered the studio card only.
-    // #7162 — and one create act per feed: the cell already renders the «Додати подію» row, so the provider's
+    // #7162 — one create act per feed: the cell already renders the «Додати подію» row, so the provider's
     // create cards beside it are the same act under a second name and are dropped.
     [Theory]
-    [InlineData(false, "/practitioner/events/new")]
+    [InlineData(false, "/admin/schedule/new")]
     [InlineData(true, "/admin/schedule/new")]
     public void EmptyCreatorFeed_RepeatsNoCreateAffordance(bool withTenant, string createHref)
     {
@@ -1683,7 +1679,6 @@ public sealed class FeedPageTests : FlowOSTestContext
         Services.AddSingleton<IFeedAssistProvider>(new FixedAssistProvider(new FeedAssistSet(
         [
             new FeedAssistCard("add", "", "FeedAssist.Create.Title", "/admin/schedule/new"),
-            new FeedAssistCard("add", "", "FeedAssist.CreateVenueless.Title", "/practitioner/events/new"),
         ])));
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         ViewAs(AppFacet.Host);
