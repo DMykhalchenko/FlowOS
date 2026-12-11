@@ -368,6 +368,18 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
         Assert.Equal(14, cut.FindAll(".sh-strip")[0].Children.Count(c => c.ClassName!.Contains("sh-cell--free")));
     }
 
+    [Fact]
+    public void AfterTheViewLoadsForAnotherTenant_TheSwipeIsBoundAgainToTheNewLayout()
+    {
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-day").Count));
+        cut.WaitForAssertion(() => Assert.Single(HallDaysModule.Invocations["attach"]));
+
+        cut.Render(p => p.Add(x => x.Tenant, TenantId.New()));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, HallDaysModule.Invocations["attach"].Count()));
+    }
+
     [Theory]
     [InlineData(1, 1)]
     [InlineData(-1, 0)]

@@ -209,6 +209,8 @@
         var generation = ++_generation;
         var tenant = Tenant;
         _state = ViewState.Loading;
+        // The loading state replaces the whole layout, so the element the swipe was bound to is gone: it binds again to the one the next render draws.
+        _swipeAttached = false;
         try
         {
             var overview = await Halls.GetAsync(tenant, CancellationToken.None);
