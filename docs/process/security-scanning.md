@@ -378,7 +378,7 @@ workflow had ever run.
 | Code-Review | ? (inconclusive) | «no human activity in the last 14 changesets». Agent PRs are opened by the daemon's app account (`AGENTS.md` → *Picking up work*), so the check finds no human reviewer. |
 | Signed-Releases | ? (inconclusive) | No GitHub releases are published. |
 | CII-Best-Practices | 0 | No OpenSSF Best Practices badge yet. The answers for the passing level are in [`openssf-best-practices.md`](openssf-best-practices.md); submitting them is the owner's step. |
-| Fuzzing | 0 | No fuzzing. Not planned. |
+| Fuzzing | 0 | FsCheck property tests over the two provider callback parsers (`CallbackPayloadPropertyTests`, #12624); Scorecard recognises `using FsCheck` in C#. They run in `ci` with the unit tests and found their first defect at once: an `amount` of `1e18` threw before the signature check. |
 | Contributors | 3 | One organisation contributes. This changes only with outside contributors. |
 | Security-Policy | 4 | «no linked content found». `SECURITY.md` links to the private reporting form with a relative path (`../../security/advisories/new`), and the check counts only an absolute URL or an e-mail address. The link is absolute since this PR. |
 | Branch-Protection | 8 | One approving review is required, and code-owner review is not. Both are owner settings. |
