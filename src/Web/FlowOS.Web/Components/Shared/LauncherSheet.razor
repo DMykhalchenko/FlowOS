@@ -864,7 +864,8 @@ else
                         new(Shared["Menu.D.Rent"].Value, $"{Group(FeedGroupPolicy.StudioRelationsId)}&view={FeedGroupPolicy.ViewLeases}"))),
                     new(Shared["Menu.D.GroupContent"].Value, Of(
                         new(Shared["Menu.PagesTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.Pages)),
-                        new(Shared["Menu.D.PlansFull"].Value, Setting(FlowOS.Web.Settings.SettingsTree.LearningPaths)))),
+                        new(Shared["Menu.D.PlansFull"].Value, Setting(FlowOS.Web.Settings.SettingsTree.LearningPaths)),
+                        space is null && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MembershipsTeacherSales) ? new(Shared["Menu.D.MyMemberships"].Value, "/practitioner/packages", NotATile: true) : null)),   // «Мої абонементи» (MenuPlacesTeachAll, #12666, DEC-417): after «Плани навчання», for a teacher with no space only; a row, never a tile; dark behind Release.Memberships.TeacherSales
                 ],
                 Shared["Nav.Settings"].Value,
                 SettingsPlaces.Href(SettingsPlace.Teach));
