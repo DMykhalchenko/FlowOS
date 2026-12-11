@@ -83,7 +83,7 @@ internal static class BookingEndpoints
 
             // #12059 (owner 03.12) — the same first-class right as the host's UI door (BookingAdminClient.CreateBookingAsync).
             var facts = slotFacts.Value;
-            var trial = await trials.ResolveAsync(tenantId, request.ClientId, facts.Discipline, facts.PriceKopecks, facts.EventType, ct);
+            var trial = await trials.ResolveAsync(tenantId, request.ClientId, request.SlotId, facts.Discipline, facts.PriceKopecks, facts.EventType, ct);
 
             var booking = await handler.HandleAsync(
                 new CreateBookingCommand(

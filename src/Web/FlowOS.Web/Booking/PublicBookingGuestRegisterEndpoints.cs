@@ -281,7 +281,7 @@ public static class PublicBookingGuestRegisterEndpoints
                         // An explicit trial request: a lapsed right reconciles to the full price on Ready rather
                         // than booking at it (?priceChanged=1), and a membership does not override the pick here.
                         var firstFreeTrial = await trialEligibility.ResolveAsync(
-                            slot.TenantId, crmClientId.Value, slot.Discipline, slot.PriceKopecks, slot.EventType, cancellationToken);
+                            slot.TenantId, crmClientId.Value, request.SlotId, slot.Discipline, slot.PriceKopecks, slot.EventType, cancellationToken);
                         if (!firstFreeTrial.TrialApplies)
                             return Results.Redirect($"{BookingPageUrl(request.Slug, request.SlotId)}?priceChanged=1");
                         (trialRequested, hasPriorInDiscipline, trialDiscounted) =
@@ -292,7 +292,7 @@ public static class PublicBookingGuestRegisterEndpoints
                 default: // null — a SignIn (existing account): auto-resolve the trial (membership read above).
                     {
                         var autoTrial = await trialEligibility.ResolveAsync(
-                            slot.TenantId, crmClientId.Value, slot.Discipline, slot.PriceKopecks, slot.EventType, cancellationToken);
+                            slot.TenantId, crmClientId.Value, request.SlotId, slot.Discipline, slot.PriceKopecks, slot.EventType, cancellationToken);
                         // #9277 — the form this visitor signed in from showed the class's own price, and a sign-in names no
                         // payment way. A discounted first class is a DIFFERENT charge from the one shown, so it is not booked
                         // here on the visitor's silence: the signed-in page shows the price and the ways, and asks.

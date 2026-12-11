@@ -164,7 +164,7 @@ public sealed class BookingAdminClient : IBookingAdminClient
         // #12059 (owner 03.12) — a newcomer the host adds gets the first-class price, as on every self-service door: the order is written
         // from these facts, and a host who takes the first-class amount at the desk must not leave the difference owed.
         var trial = await sp.GetRequiredService<TrialEligibilityLookup>()
-            .ResolveAsync(tenantId, clientId, slotFacts.Discipline, slotFacts.PriceKopecks, slotFacts.EventType, cancellationToken).ConfigureAwait(false);
+            .ResolveAsync(tenantId, clientId, slotId, slotFacts.Discipline, slotFacts.PriceKopecks, slotFacts.EventType, cancellationToken).ConfigureAwait(false);
 
         return await sp.GetRequiredService<CreateBookingHandler>().HandleAsync(
             new CreateBookingCommand(tenantId, new ClientId(clientId), new SlotId(slotId), slotCapacity, TenantSuspended: false,
