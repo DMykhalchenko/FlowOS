@@ -3,32 +3,10 @@
 @layout MainLayout
 @attribute [Authorize]
 @using FlowOS.Web.Components.Shared.Settings
-@using FlowOS.Web.Settings
-@inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
-@* «Мої викладачі» of a student — its own page (D52-N17, #10622, behind Release.Menu.OwnPages; boards MyTeachers, DeskMyTeachers): the teachers and spaces, what each sees, the one-sided removal (DEC-283, #7501).
-   The board has no «‹ Налаштування» head: it is a page of the learner's «Меню», not a setting. With the flag off a link to it leaves for the settings category it still is, query and all. *@
+@* «Мої викладачі» of a student — its own page (D52-N17, #10622; boards MyTeachers, DeskMyTeachers): the teachers and spaces, what each sees, the one-sided removal (DEC-283, #7501).
+   The board has no «‹ Налаштування» head: it is a page of the learner's «Меню», not a setting. *@
 
-@if (_ownPage)
-{
-    <PageTitle>@Localizer["Settings.Section.Teachers"] — FlowOS</PageTitle>
-    <MyTeachersSettingsBody />
-}
-
-@code {
-    private bool _ownPage;
-
-    protected override void OnInitialized()
-    {
-        if (!ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages))
-        {
-            var carried = Nav.ToAbsoluteUri(Nav.Uri).Query.TrimStart('?');
-            Nav.NavigateTo($"/settings?active={SettingsTree.StudentPeople}{(carried.Length > 0 ? "&" + carried : string.Empty)}", replace: true);
-            return;
-        }
-
-        _ownPage = true;
-    }
-}
+<PageTitle>@Localizer["Settings.Section.Teachers"] — FlowOS</PageTitle>
+<MyTeachersSettingsBody />

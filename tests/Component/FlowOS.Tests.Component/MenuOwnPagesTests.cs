@@ -1,4 +1,3 @@
-using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Web.Components.Pages.Admin.Content;
 using FlowOS.Web.Components.Pages.Admin.LearningPaths;
 using FlowOS.Web.Components.Pages.Admin.Memberships;
@@ -14,13 +13,10 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// D52-N17 (#10622, layer 2, rows 3-5) — «Плани навчання» of a space and of a teacher and «Мої викладачі» are pages of their own behind Release.Menu.OwnPages. Dark: every address leaves for the
-// settings category it still is. Lit: the page holds the body of the category, the way InstructorsPage does.
+// D52-N17 (#10622, layer 2, rows 3-5) — «Плани навчання» of a space and of a teacher and «Мої викладачі» are pages of their own: the page holds the body of the category, the way
+// InstructorsPage does (Release.Menu.OwnPages removed, #10828 layer 7d).
 public sealed class MenuOwnPagesTests : FlowOSTestContext
 {
-    private void FlagOn() =>
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.MenuOwnPages));
-
     private string PathAndQuery => new Uri(Services.GetRequiredService<NavigationManager>().Uri).PathAndQuery;
 
     private static void AssertRouted<TPage>(string route) where TPage : IComponent =>
@@ -41,19 +37,9 @@ public sealed class MenuOwnPagesTests : FlowOSTestContext
         Assert.Null(SettingsDeepLinks.OwnPageFor(null));
     }
 
+    // #10946 — «Види абонементів» is the page `/admin/memberships/plans`, its settings category is gone.
     [Fact]
-    public void FlagOff_TheTeachersLearningPathsAddress_LeavesForTheCategory()
-    {
-        AssertRouted<TeacherLearningPathsPage>("/practitioner/learning-paths");
-
-        Render<TeacherLearningPathsPage>();
-
-        Assert.Equal("/settings?active=learning-paths", PathAndQuery);
-    }
-
-    // #10946 — «Види абонементів» is the page `/admin/memberships/plans`, flag or no flag: its settings category is gone.
-    [Fact]
-    public void TheKindsAddress_IsAPageWithTheBodyAndTheBackLinkOfTheSpace_WithTheFlagDark()
+    public void TheKindsAddress_IsAPageWithTheBodyAndTheBackLinkOfTheSpace()
     {
         AssertRouted<MembershipPlansListPage>("/admin/memberships/plans");
         ComponentFactories.AddStub<MembershipPlansSettingsBody>();
@@ -69,21 +55,8 @@ public sealed class MenuOwnPagesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void FlagOff_MyTeachers_LeavesForTheCategory_WithTheQueryItCarried()
+    public void TheTeachersLearningPaths_IsAPageWithTheBody_AndNoSettingsBackLink()
     {
-        AssertRouted<MyTeachersPage>("/me/teachers");
-        var id = Guid.NewGuid();
-        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/teachers?teacher={id}");
-
-        Render<MyTeachersPage>();
-
-        Assert.Equal($"/settings?active=student-people&teacher={id}", PathAndQuery);
-    }
-
-    [Fact]
-    public void FlagOn_TheTeachersLearningPaths_IsAPageWithTheBody_AndNoSettingsBackLink()
-    {
-        FlagOn();
         ComponentFactories.AddStub<LearningPathsSettingsBody>();
 
         var cut = Render<TeacherLearningPathsPage>();
@@ -95,9 +68,8 @@ public sealed class MenuOwnPagesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void FlagOn_MyTeachers_IsAPageWithTheBody_AndNoSettingsBackLink()
+    public void MyTeachers_IsAPageWithTheBody_AndNoSettingsBackLink()
     {
-        FlagOn();
         ComponentFactories.AddStub<MyTeachersSettingsBody>();
 
         var cut = Render<MyTeachersPage>();
@@ -107,9 +79,8 @@ public sealed class MenuOwnPagesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void FlagOn_TheSpacesLearningPaths_IsNoLongerARedirect()
+    public void TheSpacesLearningPaths_IsNoLongerARedirect()
     {
-        FlagOn();
         ComponentFactories.AddStub<LearningPathsSettingsBody>();
         var before = PathAndQuery;
 
@@ -120,21 +91,8 @@ public sealed class MenuOwnPagesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void FlagOff_ThePagesAddresses_LeaveForTheirCategories()
+    public void TheSpacesPages_IsAPageWithTheMenuHead_AndTheBody()
     {
-        AssertRouted<ContentHubPage>("/admin/content");
-        Render<ContentHubPage>();
-        Assert.Equal("/settings?active=space-pages", PathAndQuery);
-
-        AssertRouted<PractitionerContentHubPage>("/practitioner/content");
-        Render<PractitionerContentHubPage>();
-        Assert.Equal("/settings?active=pages", PathAndQuery);
-    }
-
-    [Fact]
-    public void FlagOn_TheSpacesPages_IsAPageWithTheMenuHead_AndTheBody()
-    {
-        FlagOn();
         ComponentFactories.AddStub<ContentPagesSettingsBody>();
         var before = PathAndQuery;
 
@@ -146,9 +104,8 @@ public sealed class MenuOwnPagesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void FlagOn_TheTeachersPages_IsAPageWithTheMenuHead_AndTheOwnTitle()
+    public void TheTeachersPages_IsAPageWithTheMenuHead_AndTheOwnTitle()
     {
-        FlagOn();
         ComponentFactories.AddStub<ContentPagesSettingsBody>();
 
         var cut = Render<PractitionerContentHubPage>();
