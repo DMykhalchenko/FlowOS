@@ -406,12 +406,19 @@ gh attestation verify oci://ghcr.io/dmykhalchenko/flowos-web:<sha12> \
   --deny-self-hosted-runners
 ```
 
-- **Login:** the package is private (2026-12-11: an anonymous pull is refused), so `gh` needs to read it
-  first: `docker login ghcr.io` with a token that has `read:packages`. Making the package public is the
-  owner's call.
+- **No login needed:** the package is public since 2026-12-11 (owner), so anyone can check an image. A
+  login to GHCR is not needed and does not help. When the package was private, the agent's token got
+  `MANIFEST_UNKNOWN` by digest and "denied access" by tag: GHCR answers "unknown" for a package the token
+  cannot read.
 - **The flags:** together they refuse an image that this workflow on `main`, on a GitHub-hosted runner, did
   not build. That includes an image built by hand, on a branch, or on a self-hosted runner.
-- **Success:** the command exits 0 and prints the verified workflow and commit.
+- **Success:** the command exits 0. It prints the verified workflow and commit only in a terminal; in a
+  script it prints nothing, so read the exit code, or add `--format json` for the verified fields.
+- **First run, 2026-12-11:** the image of `b54fe0391157`
+  (`sha256:0a1cee353dfa…`) verified with no login. It was signed by `image.yml@refs/heads/main` on a
+  GitHub-hosted runner, with one transparency-log entry. Two controls were refused: `--source-ref` of
+  another branch ("expected SourceRepositoryRef … got refs/heads/main"), and the image of an earlier
+  commit, which has no attestation (HTTP 404).
 - **Images before 2026-12-11:** built before this change, they have no attestation and fail verification.
   A promotion by digest can check one by the same command before it runs.
 
