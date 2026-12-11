@@ -12,7 +12,6 @@ public sealed class StandsCarryingTests
     private static readonly string[] CarriedByNoStand =
     [
         "stand-mockups",       // its scenarios belong to the `mockups` profile only (the v3.1 mockup wave)
-        "stand-verification",  // the verification stand: `demo` and `reference` each run part of it, neither all
     ];
 
     [Fact]
