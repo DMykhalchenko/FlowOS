@@ -6360,6 +6360,15 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="MyStudentCard.PublishedPlans.Many" xml:space="preserve">
     <value>{0} published</value>
   </data>
+  <data name="MyStudentCard.Abonement" xml:space="preserve">
+    <value>Abonement</value>
+  </data>
+  <data name="MyStudentCard.AbonementLeft" xml:space="preserve">
+    <value>{0} · {1} left</value>
+  </data>
+  <data name="MyStudentCard.AbonementUnlimited" xml:space="preserve">
+    <value>{0} · no visit limit</value>
+  </data>
   <data name="MyStudentCard.Sell" xml:space="preserve">
     <value>Sell an abonement</value>
   </data>

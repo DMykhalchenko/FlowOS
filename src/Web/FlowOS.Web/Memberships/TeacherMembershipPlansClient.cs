@@ -18,6 +18,9 @@ public interface ITeacherMembershipPlansClient
 
     // «Продати абонемент» from the student card (board TeacherSellNoPay): the sale waits for the money in the teacher's «Оплати»; nothing is issued yet.
     Task<TeacherMembershipSaleDto> SellAsync(PlatformActorId teacherId, Guid planId, PlatformActorId studentId, DateOnly firstDay, CancellationToken cancellationToken);
+
+    // The card's «Абонемент» row: the abonements this teacher sold to this student, never a studio's or another teacher's.
+    Task<IReadOnlyList<TeacherMembershipDto>> GetSoldToAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken);
 }
 
 public sealed record TeacherPlanInput(string Name, int VisitCount, bool IsUnlimited, int ValidityDays, long PriceKopecks, PlanScope Scope);
@@ -57,5 +60,12 @@ public sealed class TeacherMembershipPlansClient : ITeacherMembershipPlansClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<SellTeacherMembershipHandler>()
             .HandleAsync(new SellTeacherMembershipCommand(teacherId, new MembershipPlanId(planId), studentId, firstDay), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<TeacherMembershipDto>> GetSoldToAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GetTeacherMembershipsForStudentsHandler>()
+            .HandleAsync(new GetTeacherMembershipsForStudentsQuery(teacherId, [studentId]), cancellationToken).ConfigureAwait(false);
     }
 }

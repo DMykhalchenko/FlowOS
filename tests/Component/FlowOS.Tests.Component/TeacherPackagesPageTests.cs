@@ -118,6 +118,9 @@ public sealed class TeacherPackagesPageTests : FlowOSTestContext
 
     private sealed class FakePlans : ITeacherMembershipPlansClient
     {
+        public Task<IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipDto>> GetSoldToAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipDto>>([]);
+
         public List<TeacherMembershipPlanDto> Stored { get; } = [];
         public List<PlatformActorId> AskedFor { get; } = [];
         public List<(PlatformActorId, TeacherPlanInput)> Created { get; } = [];

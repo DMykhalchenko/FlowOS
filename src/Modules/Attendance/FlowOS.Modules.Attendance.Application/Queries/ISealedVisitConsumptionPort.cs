@@ -87,8 +87,11 @@ public interface ISealedVisitConsumptionPort
     ///
     /// <para>#8656 — returns the draws that FAILED, so the caller can make each visible to the studio. A visit already drawn
     /// (the unique-index duplicate) is not a failure and is not returned.</para>
+    // #12666 — a null tenant is a class with no studio (DEC-364): no studio membership is drawn there, but the teacher's own
+    // abonement is (DEC-417 item 4), and so is one at a teacher's class in a rented hall when no studio membership covered the visit.
+    // Failures of a teacher draw are logged, never recorded on the occurrence: that record is the studio's (#8656).
     Task<IReadOnlyList<FailedVisitDraw>> ConsumeAsync(
-        TenantId tenantId,
+        TenantId? tenantId,
         Guid slotId,
         DateTimeOffset classEndedAt,
         IReadOnlyList<SealedPresence> present,

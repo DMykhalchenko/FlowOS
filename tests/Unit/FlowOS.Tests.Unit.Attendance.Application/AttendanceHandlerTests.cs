@@ -546,14 +546,16 @@ public sealed class FindAllSealedWithDisciplineAsyncTests
 internal sealed class RecordingConsumptionPort : ISealedVisitConsumptionPort
 {
     public int Calls { get; private set; }
+    public TenantId? Tenant { get; private set; }
     public Guid SlotId { get; private set; }
     public DateTimeOffset ClassEndedAt { get; private set; }
     public List<SealedPresence> Present { get; } = [];
     public List<FailedVisitDraw> Failures { get; } = [];
 
-    public Task<IReadOnlyList<FailedVisitDraw>> ConsumeAsync(TenantId tenantId, Guid slotId, DateTimeOffset classEndedAt, IReadOnlyList<SealedPresence> present, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<FailedVisitDraw>> ConsumeAsync(TenantId? tenantId, Guid slotId, DateTimeOffset classEndedAt, IReadOnlyList<SealedPresence> present, CancellationToken cancellationToken)
     {
         Calls++;
+        Tenant = tenantId;
         SlotId = slotId;
         ClassEndedAt = classEndedAt;
         Present.AddRange(present);
@@ -613,7 +615,8 @@ public sealed class TimeoutSealActOccurrenceHandlerTests
     // DEC-364 item 4 / DEC-366 — a studio-less class has no tenant to consume a visit in, so that is skipped; it is still told the class is closed
     // (the prompt goes to people, by actor, with no tenant). The control below is the same occurrence WITH a tenant, which reaches both ports.
     [Fact]
-    public async Task Timeout_OfAStudioLessOccurrence_Seals_SkipsTheVisitConsumption_AndStillNotifiesWithNoTenant()
+    // #12666 — the draw is still offered with no tenant: the teacher's own abonement is drawn there (DEC-417); a studio's never is.
+    public async Task Timeout_OfAStudioLessOccurrence_Seals_OffersTheDrawWithNoTenant_AndStillNotifiesWithNoTenant()
     {
         var repo = new FakeActOccurrenceRepository();
         var occ = ActOccurrence.Open(null, SlotId.New(), ASubject(), DateTimeOffset.UtcNow);
@@ -626,7 +629,8 @@ public sealed class TimeoutSealActOccurrenceHandlerTests
             .HandleAsync(new TimeoutSealActOccurrenceCommand(null, occ.Id), CancellationToken.None);
 
         Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
-        Assert.Equal(0, consumption.Calls);
+        Assert.Equal(1, consumption.Calls);
+        Assert.Null(consumption.Tenant);
         Assert.Equal(1, notification.Calls);
         Assert.Null(notification.TenantId);
     }

@@ -41,6 +41,7 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<SealedVisitConsumptionAdapter> _logger;
     private readonly TimeProvider _time;
+    private readonly TeacherVisitRedemption _teacherDraw;
 
     // Each operation runs in a FRESH child scope (ADR-0014 / #2453). A host sealing a class does it from
     // a Blazor circuit, and one circuit is one DI scope — so constructor-injecting these would share the
@@ -49,15 +50,17 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
     public SealedVisitConsumptionAdapter(
         IServiceScopeFactory scopeFactory,
         ILogger<SealedVisitConsumptionAdapter> logger,
-        TimeProvider time)
+        TimeProvider time,
+        TeacherVisitRedemption teacherDraw)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
         _time = time;
+        _teacherDraw = teacherDraw;
     }
 
     public async Task<IReadOnlyList<FailedVisitDraw>> ConsumeAsync(
-        TenantId tenantId,
+        TenantId? tenantId,
         Guid slotId,
         DateTimeOffset classEndedAt,
         IReadOnlyList<SealedPresence> present,
@@ -66,7 +69,28 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
         if (present.Count == 0)
             return [];
 
+        // #12666 — whoever no studio membership covered (everyone, at a class with no studio) is offered to the teacher's own abonement.
+        // A studio membership always wins, so nobody is drawn twice for one visit.
         var failed = new List<FailedVisitDraw>();
+        var uncovered = new List<SealedPresence>();
+        if (tenantId is { } studio)
+            await ConsumeStudioAsync(studio, slotId, classEndedAt, present, failed, uncovered, cancellationToken).ConfigureAwait(false);
+        else
+            uncovered.AddRange(present);
+
+        await _teacherDraw.RedeemAsync(slotId, classEndedAt, uncovered, cancellationToken).ConfigureAwait(false);
+        return failed;
+    }
+
+    private async Task ConsumeStudioAsync(
+        TenantId tenantId,
+        Guid slotId,
+        DateTimeOffset classEndedAt,
+        IReadOnlyList<SealedPresence> present,
+        List<FailedVisitDraw> failed,
+        List<SealedPresence> uncovered,
+        CancellationToken cancellationToken)
+    {
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -166,6 +190,7 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
             _logger.LogInformation(
                 "Sealed occurrence for slot {SlotId}: attendance {AttendanceId} has no confirmed booking — no visit consumed.",
                 slotId, presence.AttendanceId);
+            uncovered.Add(presence);
         }
 
         // #3125 review — EVERY STUDENT IS DRAWN INDEPENDENTLY, and a failure is loud and named.
@@ -213,8 +238,6 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
                 failed.Add(new FailedVisitDraw(attendanceId, membershipId, ReasonOf(ex), _time.GetUtcNow()));
             }
         }
-
-        return failed;
     }
 
     private static string ReasonOf(Exception ex)
