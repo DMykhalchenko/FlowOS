@@ -34,13 +34,16 @@ public sealed class MoveMembershipsOnMergeHandler
         foreach (var membership in await _teacher.GetInvolvingAsync(retired, cancellationToken).ConfigureAwait(false))
             membership.MoveActorOnMerge(retired, survivor);
 
+        foreach (var sale in await _teacher.GetSalesInvolvingAsync(retired, cancellationToken).ConfigureAwait(false))
+            sale.MoveActorOnMerge(retired, survivor);
+
         foreach (var gift in await _gifts.GetInvolvingActorAsync(retired, cancellationToken).ConfigureAwait(false))
             gift.MoveActorOnMerge(retired, survivor);
 
         foreach (var purchase in await _purchases.GetByGiftBuyerAsync(retired, cancellationToken).ConfigureAwait(false))
             purchase.MoveGiftBuyerOnMerge(retired, survivor);
 
-        // One DbContext carries all four reads, so one save writes the person's rows together or not at all.
+        // One DbContext carries all five reads, so one save writes the person's rows together or not at all.
         await _teacher.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }
