@@ -12311,15 +12311,6 @@
   <data name="ClientMerge.ErrorBody" xml:space="preserve">
     <value>Не вдалося обʼєднати картки. Нічого не змінилося.</value>
   </data>
-  <data name="CreateSlot.CopyAtAddressTitle" xml:space="preserve">
-    <value>Це заняття поки не скопіювати</value>
-  </data>
-  <data name="CreateSlot.CopyAtAddressBody" xml:space="preserve">
-    <value>Адресу нового заняття ще не можна вказати. Створіть його з нуля.</value>
-  </data>
-  <data name="CreateSlot.CopyAtAddressCta" xml:space="preserve">
-    <value>Створити заняття ›</value>
-  </data>
   <data name="EditSlot.NotFoundTitle" xml:space="preserve">
     <value>Заняття не знайдено</value>
   </data>

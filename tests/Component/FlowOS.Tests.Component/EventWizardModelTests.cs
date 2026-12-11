@@ -800,6 +800,30 @@ public sealed class EventWizardModelTests
         Assert.Equal(string.Empty, copy.Address);                            // the hall's name is not an address
     }
 
+    // #12640 — a class of her own held at an address copies to «Інше місце» with that address, free to change (only an edit locks it).
+    [Fact]
+    public void AsCopyOfOwn_OfAClassAtAnAddress_OpensOnElsewhere_WithTheAddress_Unlocked()
+    {
+        var copy = EventWizardModel.AsCopyOfOwn(Slot(hall: null) with { Location = "  вул. Тестова, 1 " }, Kyiv, CopyNow, []);
+
+        Assert.True(copy.IsSelf);
+        Assert.Equal(EventPlace.Elsewhere, copy.Place);
+        Assert.Equal("вул. Тестова, 1", copy.Address);
+        Assert.False(copy.PlaceLocked);
+        Assert.Null(copy.RentalHallId);
+        Assert.Null(copy.HallId);
+    }
+
+    // The address of an online class is not a place, and a rented hall's name is not an address: neither becomes «Інше місце».
+    [Fact]
+    public void AsCopyOfOwn_OfAnOnlineClassWithALocation_StaysOnline()
+    {
+        var copy = EventWizardModel.AsCopyOfOwn(Slot(format: ClassFormat.Online, hall: null) with { Location = "вул. Тестова, 1" }, Kyiv, CopyNow, []);
+
+        Assert.True(copy.IsOnline);
+        Assert.Equal(string.Empty, copy.Address);
+    }
+
     [Fact]
     public void AsCopyOfOwn_WhenNoRentalCoversTheNewTime_LeavesTheHallToBeChosenOnWhere()
     {

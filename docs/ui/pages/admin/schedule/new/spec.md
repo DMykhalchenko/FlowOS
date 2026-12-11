@@ -1,6 +1,6 @@
 # Create schedule slot (`/admin/schedule/new`) — page spec
 
-> **#10828 layer 7f-2, D52-X80 (owner 2026-12-11):** the flat form is gone. Every create, edit and copy opens in the wizard. The page has four panels besides it: «немає доступу», «потрібен простір», «Це заняття поки не скопіювати» (a teacher's own class held at an address, until #12640), and «Заняття не знайдено». The flat-form sections below are history: their CSS (`CreateSlotPage.razor.css`) and its guard `CreateSlotPageCssGuardTests` were deleted with the form.
+> **#10828 layer 7f-2, D52-X80 (owner 2026-12-11):** the flat form is gone. Every create, edit and copy opens in the wizard. The page has three panels besides it: «немає доступу», «потрібен простір» and «Заняття не знайдено». A teacher's own class held at an address copies to «Інше місце» with its address (#12640, board EventWhereOut); until #12640 it had a fourth panel, «Це заняття поки не скопіювати». The flat-form sections below are history: their CSS (`CreateSlotPage.razor.css`) and its guard `CreateSlotPageCssGuardTests` were deleted with the form.
 
 > **D26 (DEC-274, owner 2026-10-13):** step 1 has the collapsed block «Додатково» with the optional field «Що взяти з собою».
 

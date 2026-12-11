@@ -12311,15 +12311,6 @@
   <data name="ClientMerge.ErrorBody" xml:space="preserve">
     <value>Could not merge the cards. Nothing changed.</value>
   </data>
-  <data name="CreateSlot.CopyAtAddressTitle" xml:space="preserve">
-    <value>This class can't be copied yet</value>
-  </data>
-  <data name="CreateSlot.CopyAtAddressBody" xml:space="preserve">
-    <value>A new class can't be given an address yet. Create it from scratch.</value>
-  </data>
-  <data name="CreateSlot.CopyAtAddressCta" xml:space="preserve">
-    <value>Create a class ›</value>
-  </data>
   <data name="EditSlot.NotFoundTitle" xml:space="preserve">
     <value>Class not found</value>
   </data>
