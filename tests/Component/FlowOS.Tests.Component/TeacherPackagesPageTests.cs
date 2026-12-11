@@ -1,0 +1,147 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Web.Components.Pages.Practitioner;
+using FlowOS.Web.Memberships;
+using FlowOS.Web.Practitioner;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+
+namespace FlowOS.Tests.Component;
+
+// #12666 — «Мої абонементи» of a teacher with no space (boards TeacherPackages / DeskTeacherPackages) and its form (PlanNew).
+public sealed class TeacherPackagesPageTests : FlowOSTestContext
+{
+    private readonly FakePlans _plans = new();
+    private readonly Guid _teacher = Guid.NewGuid();
+
+    private static TeacherMembershipPlanDto Plan(string name, int visits, bool unlimited, int days, long price, bool active = true) =>
+        new(Guid.NewGuid(), name, visits, unlimited, days, price, active, PlanScopes.Default);
+
+    [Fact]
+    public void TheListShowsTheTeachersKinds_WithTermsPriceAndState_AndAWithdrawnKindLast()
+    {
+        _plans.Stored.AddRange([Plan("Trial", 1, false, 7, 15000, active: false), Plan("Basic", 4, false, 30, 80000), Plan("Monthly", 0, true, 30, 220000)]);
+
+        var cut = RenderList();
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("[data-testid=teacher-plan-row]").Count));
+        var rows = cut.FindAll("[data-testid=teacher-plan-row]");
+        Assert.Contains("Basic", rows[0].TextContent);
+        Assert.Contains("4 classes · 30 days · on sale", rows[0].TextContent);
+        Assert.Contains("Unlimited · 30 days · on sale", rows[1].TextContent);
+        Assert.Contains("withdrawn", rows[2].TextContent);
+        Assert.Contains("tpk-row--off", rows[2].ClassName);
+        Assert.Equal($"/practitioner/packages/{_plans.Stored[1].Id}/edit", rows[0].GetAttribute("href"));
+        Assert.Equal("3", cut.Find("[data-testid=teacher-plan-count]").TextContent);
+        Assert.All(_plans.AskedFor, id => Assert.Equal(_teacher, id.Value));
+    }
+
+    [Fact]
+    public void WhenTheReadFails_ShowsAnErrorWithARetry_ThenTheList()
+    {
+        _plans.Stored.Add(Plan("Basic", 4, false, 30, 80000));
+        _plans.FailingReads = 1;
+
+        var cut = RenderList();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert] button")));
+        cut.Find("[role=alert] button").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=teacher-plan-row]")));
+    }
+
+    [Fact]
+    public void TheForm_CreatesAPlanInTheTeachersName()
+    {
+        var cut = RenderForm(planId: null);
+
+        cut.Find("input[name=plan-name]").Change("Basic");
+        cut.Find("input[name=plan-visits]").Change("4");
+        cut.Find("input[name=plan-validity-days-2]").Change("30");
+        cut.Find("input[name=plan-price]").Change("800");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Single(_plans.Created));
+        var (teacher, input) = _plans.Created[0];
+        Assert.Equal(_teacher, teacher.Value);
+        Assert.Equal(new TeacherPlanInput("Basic", 4, false, 30, 80000, PlanScopes.Default), input);
+    }
+
+    [Fact]
+    public void TheForm_EditsAPlanAndTakesItOffSale()
+    {
+        var plan = Plan("Basic", 4, false, 30, 80000);
+        _plans.Stored.Add(plan);
+        var cut = RenderForm(plan.Id);
+        cut.WaitForAssertion(() => Assert.Equal("Basic", cut.Find("input[name=plan-name]").GetAttribute("value")));
+
+        cut.Find("input[name=plan-price]").Change("900");
+        cut.FindAll("[role=radio], .flow-segmented button").Last().Click();
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Single(_plans.Updated));
+        var (teacher, id, input, active) = _plans.Updated[0];
+        Assert.Equal(_teacher, teacher.Value);
+        Assert.Equal(plan.Id, id);
+        Assert.Equal(90000, input.PriceKopecks);
+        Assert.False(active);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderList()
+    {
+        Register();
+        return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(User())))
+            .AddChildContent<TeacherPackagesPage>());
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderForm(Guid? planId)
+    {
+        Register();
+        return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(User())))
+            .AddChildContent<TeacherPlanFormPage>(c => c.Add(p => p.PlanId, planId ?? Guid.Empty)));
+    }
+
+    private void Register()
+    {
+        Services.AddSingleton<ITeacherMembershipPlansClient>(_plans);
+        Services.AddSingleton(Substitute.For<IPractitionerClient>());
+    }
+
+    private ClaimsPrincipal User() =>
+        new(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, _teacher.ToString())], "test"));
+
+    private sealed class FakePlans : ITeacherMembershipPlansClient
+    {
+        public List<TeacherMembershipPlanDto> Stored { get; } = [];
+        public List<PlatformActorId> AskedFor { get; } = [];
+        public List<(PlatformActorId, TeacherPlanInput)> Created { get; } = [];
+        public List<(PlatformActorId, Guid, TeacherPlanInput, bool)> Updated { get; } = [];
+        public int FailingReads { get; set; }
+
+        public Task<IReadOnlyList<TeacherMembershipPlanDto>> GetPlansAsync(PlatformActorId teacherId, CancellationToken cancellationToken)
+        {
+            AskedFor.Add(teacherId);
+            if (FailingReads-- > 0)
+                throw new InvalidOperationException("read failed");
+            return Task.FromResult<IReadOnlyList<TeacherMembershipPlanDto>>([.. Stored]);
+        }
+
+        public Task<TeacherMembershipPlanDto> CreateAsync(PlatformActorId teacherId, TeacherPlanInput input, CancellationToken cancellationToken)
+        {
+            Created.Add((teacherId, input));
+            return Task.FromResult(new TeacherMembershipPlanDto(Guid.NewGuid(), input.Name, input.VisitCount, input.IsUnlimited, input.ValidityDays, input.PriceKopecks, true, input.Scope));
+        }
+
+        public Task<TeacherMembershipPlanDto> UpdateAsync(PlatformActorId teacherId, Guid planId, TeacherPlanInput input, bool isActive, CancellationToken cancellationToken)
+        {
+            Updated.Add((teacherId, planId, input, isActive));
+            return Task.FromResult(new TeacherMembershipPlanDto(planId, input.Name, input.VisitCount, input.IsUnlimited, input.ValidityDays, input.PriceKopecks, isActive, input.Scope));
+        }
+    }
+}

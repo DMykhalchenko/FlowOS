@@ -706,6 +706,15 @@ public sealed class EventWizardModel
         var model = AsCopyOf(slot, studio, nowUtc, hallCapacity: null);
         model.SetOrganiser(EventOrganiser.Self);
 
+        // #12640 — a class of her own held at an address copies to «Інше місце» (board EventWhereOut) with that address, free to change: the copy is a new
+        // class, and creating one takes the address (CreateVenuelessSlotAsync). Only an EDIT keeps it locked (LockStoredAddress), the update having no address.
+        if (!model.IsOnline && slot.RentedHallId is null && !string.IsNullOrWhiteSpace(slot.Location))
+        {
+            model.SetPlace(EventPlace.Elsewhere);
+            model.Address = slot.Location.Trim();
+            return model;
+        }
+
         if (model.IsOnline || slot.RentedStudioId is not { } rentedStudio || slot.RentedHallId is not { } rentedHall)
             return model;
 

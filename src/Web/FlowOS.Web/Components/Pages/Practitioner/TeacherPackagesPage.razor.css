@@ -1,0 +1,165 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Мої абонементи» (#12666, boards TeacherPackages / DeskTeacherPackages): rows on the phone, a table from 1024 px — on the shared row law, no boxed card. */
+
+.tpk-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.tpk-eyebrow {
+    font-size: 12px;
+    color: var(--sumi-2);
+    text-decoration: none;
+}
+
+.tpk-titleline {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.tpk-title {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 24px;
+    line-height: 1.1;
+}
+
+.tpk-lede {
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+.tpk-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 14px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--line);
+}
+
+.tpk-section-name {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.tpk-section-count {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.tpk-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.tpk-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.tpk-name {
+    font-size: 15px;
+    white-space: nowrap;
+}
+
+.tpk-terms {
+    font-size: 12px;
+    color: var(--sumi-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tpk-price {
+    min-width: 58px;
+    text-align: right;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.tpk-row--off .tpk-name,
+.tpk-row--off .tpk-price,
+.tpk-row--off td {
+    color: var(--sumi-2);
+}
+
+.tpk-empty {
+    margin: 14px 0 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.tpk-new-desk:focus-visible,
+.tpk-row:focus-visible,
+.tpk-table a:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.tpk-new-desk,
+.tpk-table {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .tpk-list {
+        display: none;
+    }
+
+    .tpk-new-desk {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+        padding: 0 16px;
+        border-radius: 999px;
+        background: var(--take);
+        color: var(--paper);
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .tpk-table {
+        display: table;
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+    .tpk-table th {
+        padding: 8px 8px 8px 0;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--sumi-2);
+    }
+
+    .tpk-table td {
+        padding: 12px 8px 12px 0;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .tpk-table td a {
+        color: var(--sumi);
+        text-decoration: none;
+    }
+
+    .tpk-num {
+        text-align: right;
+    }
+}

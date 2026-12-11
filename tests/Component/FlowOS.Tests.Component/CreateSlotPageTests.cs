@@ -83,16 +83,32 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
     // ── #6608 — «Дублювати»: /admin/schedule/new?from=<SlotId> opens the CREATE form filled from an existing
     [Fact]
-    public void CloneFrom_AnUnknownOrForeignSlot_LeavesTheOrdinaryEmptyForm()
+    public void CloneFrom_AnUnknownOrForeignSlot_ShowsTheNotFoundPanel()
     {
         _scheduleClient.SlotForEdit = null;
         Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={Guid.NewGuid()}");
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ctxbadge")));
+        cut.WaitForAssertion(() => Assert.Equal("Class not found", cut.Find(".flow-state-panel h2").TextContent));
+        Assert.Equal("/admin/schedule", cut.Find(".flow-state-panel a").GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".wiz"));
         Assert.DoesNotContain("Morning Flow", cut.Markup);
         Assert.False(_scheduleClient.CreateCalled);
+    }
+
+    // D52-X80 — an edit link that reads no class: the same panel, back to the studio's schedule.
+    [Fact]
+    public void Edit_OfAnUnknownSlot_ShowsTheNotFoundPanel()
+    {
+        _scheduleClient.SlotForEdit = null;
+
+        var cut = RenderEditPage(Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Equal("Class not found", cut.Find(".flow-state-panel h2").TextContent));
+        Assert.Equal("It may have been deleted, or the link is out of date.", cut.Find(".flow-state-panel p").TextContent);
+        Assert.Equal("/admin/schedule", cut.Find(".flow-state-panel a").GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".wiz"));
     }
 
     [Fact]
@@ -492,9 +508,9 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Null(host.Resume.RentalHallId);
     }
 
-    // The tenant-scoped read finds nothing, the person-scoped one finds nothing either: the id is not hers, and the ordinary form with its message stays — never somebody else's class.
+    // The tenant-scoped read finds nothing, the person-scoped one finds nothing either: the id is not hers, so the not-found panel shows (D52-X80) — never somebody else's class.
     [Fact]
-    public void EventWizardSelf_ACloneOfAnIdThatIsNotHers_KeepsTheOrdinaryForm()
+    public void EventWizardSelf_ACloneOfAnIdThatIsNotHers_ShowsTheNotFoundPanel()
     {
         var actor = Guid.NewGuid();
         WizardSelfOn();
@@ -504,11 +520,13 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(1, _scheduleClient.VenuelessReads));
         Assert.Empty(cut.FindAll(".wiz"));
+        Assert.Equal("Class not found", cut.Find(".flow-state-panel h2").TextContent);
+        Assert.Equal("/admin/schedule", cut.Find(".flow-state-panel a").GetAttribute("href"));    // the fixture signs in within a studio
     }
 
-    // A personal class with only an address keeps the form it had: this layer is about the rented hall.
+    // #12640 — a personal class with only an address copies in the wizard: «Інше місце» with its address, and the new class is created there.
     [Fact]
-    public void EventWizardSelf_ACloneOfAnOwnClassAtAnAddress_KeepsTheOrdinaryForm()
+    public async Task EventWizardSelf_ACloneOfAnOwnClassAtAnAddress_OpensTheWizardAtThatAddress_AndCreatesTheClassThere()
     {
         var actor = Guid.NewGuid();
         var id = Guid.NewGuid();
@@ -518,8 +536,37 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         var cut = RenderPage(actorId: actor);
 
-        cut.WaitForAssertion(() => Assert.Equal(1, _scheduleClient.VenuelessReads));
-        Assert.Empty(cut.FindAll(".wiz"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wiz")));
+        Assert.Empty(cut.FindAll(".flow-state-panel"));
+        var host = cut.FindComponent<EventWizardHost>().Instance;
+        var copy = host.Resume!;
+        Assert.True(copy.IsSelf);
+        Assert.Equal(EventPlace.Elsewhere, copy.Place);
+        Assert.Equal("вул. Тестова, 1", copy.Address);
+        Assert.False(copy.PlaceLocked);
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(copy));
+
+        Assert.True(_scheduleClient.VenuelessCalled);
+        Assert.Equal("вул. Тестова, 1", _scheduleClient.LastVenuelessLocation);
+        Assert.Equal(new PlatformActorId(actor), _scheduleClient.LastVenuelessActor);
+    }
+
+    // An online class of her own copies in the wizard too (AsCopyOfOwn).
+    [Fact]
+    public void EventWizardSelf_ACloneOfAnOwnOnlineClass_OpensTheWizard()
+    {
+        var actor = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _scheduleClient.VenuelessSlotForEdit = EditableSlot(id, hall: null, format: ClassFormat.Online) with { Location = "https://meet.example/abc" };
+        WizardSelfOn();
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={id}");
+
+        var cut = RenderPage(actorId: actor);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wiz")));
+        Assert.Empty(cut.FindAll(".flow-state-panel"));
+        Assert.True(cut.FindComponent<EventWizardHost>().Instance.Resume!.IsSelf);
     }
 
     private void WizardSelfOn() => Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
@@ -1982,7 +2029,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public string? LastUpdateDescription { get; private set; }
         public string? LastUpdateCoverImageUrl { get; private set; }
 
-        public bool CancelCalled { get; private set; }
         public Guid? LastCancelSlotId { get; private set; }
         public string? LastCancelReason { get; private set; }
 
@@ -2020,14 +2066,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             return Task.FromResult(new ScheduleSlotDto(slotId, "x", new DateTimeOffset(2031, 3, 12, 17, 0, 0, TimeSpan.Zero), new DateTimeOffset(2031, 3, 12, 18, 0, 0, TimeSpan.Zero), 1, "BookingOpen", "Class", IncludeInPublicFeed: includeInPublicFeed));
         }
 
-        public Task<ScheduleSlotDto> CancelSlotAsync(
-            TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
-        {
-            CancelCalled = true;
-            LastCancelSlotId = slotId;
-            LastCancelReason = reasonCode;
-            return Task.FromResult(new ScheduleSlotDto(slotId, "Cancelled", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, 0, "Cancelled"));
-        }
 
         public Task<ClassAvailabilityDto?> GetAvailabilityAsync(
             TenantId tenantId, Guid slotId, CancellationToken cancellationToken)

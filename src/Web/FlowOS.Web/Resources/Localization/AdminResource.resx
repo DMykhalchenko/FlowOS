@@ -550,9 +550,6 @@
   <data name="CreateSlot.PageTitle" xml:space="preserve">
     <value>New event</value>
   </data>
-  <data name="CreateSlot.Title" xml:space="preserve">
-    <value>New event</value>
-  </data>
   <data name="CreateSlot.ForbiddenBody" xml:space="preserve">
     <value>Creating a class needs a studio context — join an existing studio, or host it yourself.</value>
   </data>
@@ -568,47 +565,11 @@
   <data name="CreateSlot.NeedsSpaceCta" xml:space="preserve">
     <value>Add a space</value>
   </data>
-  <data name="CreateSlot.FormAria" xml:space="preserve">
-    <value>Create schedule slot</value>
-  </data>
-  <data name="CreateSlot.Description" xml:space="preserve">
-    <value>Description</value>
-  </data>
-  <data name="CreateSlot.CoverImage" xml:space="preserve">
-    <value>Cover image</value>
-  </data>
-  <data name="CreateSlot.CoverImageAlt" xml:space="preserve">
-    <value>Cover image preview</value>
-  </data>
-  <data name="CreateSlot.ReplaceCoverImage" xml:space="preserve">
-    <value>Replace image</value>
-  </data>
-  <data name="CreateSlot.AddCoverImage" xml:space="preserve">
-    <value>Add image</value>
-  </data>
-  <data name="CreateSlot.CoverImageFileTooLarge" xml:space="preserve">
-    <value>File too large (max. 10 MB).</value>
-  </data>
   <data name="CreateSlot.Start" xml:space="preserve">
     <value>Start *</value>
   </data>
   <data name="CreateSlot.End" xml:space="preserve">
     <value>End *</value>
-  </data>
-  <data name="CreateSlot.Capacity" xml:space="preserve">
-    <value>Capacity</value>
-  </data>
-  <data name="CreateSlot.CreateSlot" xml:space="preserve">
-    <value>Create slot</value>
-  </data>
-  <data name="CreateSlot.InvalidStartDate" xml:space="preserve">
-    <value>Start date is invalid.</value>
-  </data>
-  <data name="CreateSlot.InvalidEndDate" xml:space="preserve">
-    <value>End date is invalid or must be after the start date.</value>
-  </data>
-  <data name="CreateSlot.InvalidCapacity" xml:space="preserve">
-    <value>Capacity must be a positive whole number.</value>
   </data>
   <data name="CreateSlot.Format" xml:space="preserve">
     <value>Format</value>
@@ -628,83 +589,11 @@
   <data name="CreateSlot.UpgradeToPro" xml:space="preserve">
     <value>Upgrade to Pro</value>
   </data>
-  <data name="CreateSlot.SpaceRequired" xml:space="preserve">
-    <value>Choose a space — a class nobody can find their way to is not a class.</value>
-  </data>
-  <data name="CreateSlot.SpaceMismatch" xml:space="preserve">
-    <value>{1} does not list {0} among the practices it welcomes. You can still schedule it — the space's declaration informs, it does not forbid.</value>
-  </data>
-  <data name="CreateSlot.DisciplineRequired" xml:space="preserve">
-    <value>Choose a discipline — a class without a practice reaches no one.</value>
-  </data>
-  <data name="CreateSlot.InvalidPrice" xml:space="preserve">
-    <value>Price must be a non-negative amount in UAH.</value>
-  </data>
-  <data name="CreateSlot.FromCalendar" xml:space="preserve">
-    <value>from calendar</value>
-  </data>
-  <data name="CreateSlot.FromRequest" xml:space="preserve">
-    <value>from a request</value>
-  </data>
   <data name="CreateSlot.CloneBadge" xml:space="preserve">
     <value>copy · {0}</value>
   </data>
   <data name="CreateVenuelessEvent.CloneBadge" xml:space="preserve">
     <value>copy · {0}</value>
-  </data>
-  <data name="CreateSlot.Discipline" xml:space="preserve">
-    <value>Discipline *</value>
-  </data>
-  <data name="CreateSlot.DisciplinePlaceholder" xml:space="preserve">
-    <value>Choose a discipline</value>
-  </data>
-  <data name="CreateSlot.Hall" xml:space="preserve">
-    <value>Space *</value>
-  </data>
-  <data name="CreateSlot.HallPlaceholder" xml:space="preserve">
-    <value>Choose a space</value>
-  </data>
-  <data name="CreateSlot.Instructor" xml:space="preserve">
-    <value>Teacher *</value>
-  </data>
-  <data name="CreateSlot.EventType" xml:space="preserve">
-    <value>Event type</value>
-  </data>
-  <data name="CreateSlot.DefaultTitleWithInstructor" xml:space="preserve">
-    <value>{0} · {1}</value>
-  </data>
-  <data name="CreateSlot.CoverImageFromHall" xml:space="preserve">
-    <value>No cover chosen — the space's photo will be shown</value>
-  </data>
-  <data name="CreateSlot.InstructorPlaceholder" xml:space="preserve">
-    <value>Choose a teacher</value>
-  </data>
-  <data name="CreateSlot.InstructorRequired" xml:space="preserve">
-    <value>Choose a teacher — someone leads this class, and the people coming should know who.</value>
-  </data>
-  <data name="CreateSlot.NeedsInstructorCta" xml:space="preserve">
-    <value>Add a teacher</value>
-  </data>
-  <data name="CreateSlot.Price" xml:space="preserve">
-    <value>Price</value>
-  </data>
-  <data name="CreateSlot.FreeClassNoPrepay" xml:space="preserve">
-    <value>This class is free, so online prepayment will not be offered. Set a price if you want clients to pay in advance.</value>
-  </data>
-  <data name="CreateSlot.NoProviderPrepay" xml:space="preserve">
-    <value>This class is priced, but online prepayment will not be offered — its owner has no payment provider connected yet.</value>
-  </data>
-  <data name="CreateSlot.TrialNoPriceNote" xml:space="preserve">
-    <value>Your trial policy is enabled, but this class has no price, so the trial discount won't apply. Set a price if you want new clients to get a discounted trial.</value>
-  </data>
-  <data name="CreateSlot.SaveAsDraft" xml:space="preserve">
-    <value>Draft</value>
-  </data>
-  <data name="CreateSlot.Participants" xml:space="preserve">
-    <value>Participants</value>
-  </data>
-  <data name="CreateSlot.AddParticipant" xml:space="preserve">
-    <value>Add a student / client</value>
   </data>
   <data name="CreateSlot.Date" xml:space="preserve">
     <value>Date *</value>
@@ -724,74 +613,8 @@
   <data name="CreateSlot.ChangeEndManually" xml:space="preserve">
     <value>change manually</value>
   </data>
-  <data name="CreateSlot.Appearance" xml:space="preserve">
-    <value>Appearance</value>
-  </data>
-  <data name="CreateSlot.ParticipantsUnsettled" xml:space="preserve">
-    <value>Everyone is booked, but the settlement could not be recorded for: {0}. Record it from «Payments».</value>
-  </data>
-  <data name="CreateSlot.TooManyParticipants" xml:space="preserve">
-    <value>Too many participants for the capacity. Reduce the list or raise the capacity.</value>
-  </data>
-  <data name="CreateSlot.ParticipantsBookedSummary" xml:space="preserve">
-    <value>Slot created. {0} of {1} booked; {2} could not be booked.</value>
-  </data>
-  <data name="CreateSlot.SeriesTitle" xml:space="preserve">
-    <value>New series</value>
-  </data>
-  <data name="CreateSlot.MasterclassTitle" xml:space="preserve">
-    <value>Masterclass</value>
-  </data>
-  <data name="CreateSlot.CreateSeries" xml:space="preserve">
-    <value>Create series</value>
-  </data>
-  <data name="CreateSlot.Frequency" xml:space="preserve">
-    <value>Frequency</value>
-  </data>
-  <data name="CreateSlot.FreqWeekly" xml:space="preserve">
-    <value>Weekly</value>
-  </data>
-  <data name="CreateSlot.FreqMonthly" xml:space="preserve">
-    <value>Monthly</value>
-  </data>
-  <data name="CreateSlot.SeriesEndMode" xml:space="preserve">
-    <value>Ends</value>
-  </data>
-  <data name="CreateSlot.EndByCount" xml:space="preserve">
-    <value>Number of classes</value>
-  </data>
-  <data name="CreateSlot.EndByDate" xml:space="preserve">
-    <value>Until date</value>
-  </data>
-  <data name="CreateSlot.InvalidSeriesCount" xml:space="preserve">
-    <value>The number of classes must be a positive whole number.</value>
-  </data>
-  <data name="CreateSlot.InvalidSeriesUntil" xml:space="preserve">
-    <value>The end date is invalid.</value>
-  </data>
   <data name="EditSlot.PageTitle" xml:space="preserve">
     <value>Edit Class</value>
-  </data>
-  <data name="EditSlot.Subtitle" xml:space="preserve">
-    <value>Editing</value>
-  </data>
-  <data name="EditSlot.SubtitleBooked" xml:space="preserve">
-    <value>{0} booked</value>
-  </data>
-  <data name="EditSlot.Save" xml:space="preserve">
-    <value>Save</value>
-  </data>
-  <data name="EditSlot.CancelEvent" xml:space="preserve">
-    <value>Cancel event</value>
-  </data>
-  <data name="EditSlot.CancelConfirm" xml:space="preserve">
-    <value>Cancelling this event notifies booked students and cannot be undone. Continue?</value>
-  </data>
-  <data name="EditSlot.CancelEventConfirmAction" xml:space="preserve">
-    <value>Confirm cancellation</value>
-  </data>
-  <data name="EditSlot.NotFound" xml:space="preserve">
-    <value>This class could not be found.</value>
   </data>
   <data name="CreateSlot.RequestDraftNotFound" xml:space="preserve">
     <value>This request draft was not found.</value>
@@ -3595,27 +3418,6 @@
   </data>
   <data name="CreateHall.ForbiddenBody" xml:space="preserve">
     <value>You need a studio to manage venues.</value>
-  </data>
-  <data name="CreateHall.Name" xml:space="preserve">
-    <value>Name</value>
-  </data>
-  <data name="CreateHall.Capacity" xml:space="preserve">
-    <value>Capacity</value>
-  </data>
-  <data name="CreateHall.Equipment" xml:space="preserve">
-    <value>Equipment</value>
-  </data>
-  <data name="CreateHall.AddPhoto" xml:space="preserve">
-    <value>Add photo</value>
-  </data>
-  <data name="CreateHall.PhotoAlt" xml:space="preserve">
-    <value>Venue photo</value>
-  </data>
-  <data name="CreateHall.FileTooLarge" xml:space="preserve">
-    <value>File too large (max. 10 MB).</value>
-  </data>
-  <data name="CreateHall.PhotoUploadError" xml:space="preserve">
-    <value>Failed to upload photo. Try another file.</value>
   </data>
   <data name="CreateInstructor.PageTitle" xml:space="preserve">
     <value>New instructor</value>
@@ -8402,14 +8204,8 @@
   <data name="StudioSettings.AddressPinUnresolved" xml:space="preserve">
     <value>We could not work out an address for this point. Enter the address, then pick the point again.</value>
   </data>
-  <data name="CreateSlot.AddHallCta" xml:space="preserve">
-    <value>Add a space</value>
-  </data>
   <data name="QuickAdd.InstructorTitle" xml:space="preserve">
     <value>New teacher</value>
-  </data>
-  <data name="QuickAdd.HallTitle" xml:space="preserve">
-    <value>New space</value>
   </data>
   <data name="QuickAdd.Add" xml:space="preserve">
     <value>Add</value>
@@ -12490,5 +12286,14 @@
   </data>
   <data name="ClientMerge.ErrorBody" xml:space="preserve">
     <value>Could not merge the cards. Nothing changed.</value>
+  </data>
+  <data name="EditSlot.NotFoundTitle" xml:space="preserve">
+    <value>Class not found</value>
+  </data>
+  <data name="EditSlot.NotFoundBody" xml:space="preserve">
+    <value>It may have been deleted, or the link is out of date.</value>
+  </data>
+  <data name="EditSlot.NotFoundCta" xml:space="preserve">
+    <value>To the schedule ›</value>
   </data>
 </root>

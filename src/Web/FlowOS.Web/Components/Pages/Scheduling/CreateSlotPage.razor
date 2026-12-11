@@ -1,21 +1,17 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.BuildingBlocks.Domain.Online
+@using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.Web.Admin
 @page "/admin/schedule/new"
 @page "/admin/schedule/{SlotId:guid}/edit"
-@using System.ComponentModel.DataAnnotations
 @using System.Globalization
-@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Scheduling.Application.Commands
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Modules.Scheduling.Domain.Entities
 @using FlowOS.Modules.Scheduling.Domain.ValueObjects
-@using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
-@using FlowOS.Web.Admin
-@using FlowOS.Web.Localization
-@using FlowOS.Web.Booking
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Practitioner
@@ -30,23 +26,17 @@
 @inject IScheduleAdminClient ScheduleClient
 @inject ISlotPlaceClient SlotPlaceClient
 @inject IStudioInstructorClient InstructorClient
-@inject IOnlineWeekQuotaClient QuotaClient
 @inject IPaymentProviderConnectionsClient Payments
 @inject IClassDefaultsClient DefaultsClient
 @inject IHostLeaseClient HostLeases
-@inject IBookingAdminClient BookingClient
-@inject FlowOS.Web.CRM.ICrmAdminClient CrmClient
-@inject FlowOS.Web.Practitioner.IHostPaymentClient PaymentClient
 @inject IPractitionerClient PractitionerClient
 @inject IHostingRequestClient HostingRequests
 @inject ActiveFacetRoles FacetRoles
 @inject NavigationManager Navigation
-@inject FlowOS.Web.Scheduling.FlatFormSession HeldForm
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @* #3304 — the event-type vocabulary lives in PublicResource because the feed's create-menu owned it.
    Reused rather than copied: two spellings of «Майстер-клас» is exactly the drift this fold removes. *@
-@inject IStringLocalizer<PublicResource> Public
 @inject ILogger<CreateSlotPage> Logger
 @inject FlowOS.Web.Practitioner.IGoogleMeetClient MeetClient
 @inject FlowOS.Web.Integrations.IZoomClient ZoomClient
@@ -54,10 +44,10 @@
 
 <PageTitle>@Localizer[IsEdit ? "EditSlot.PageTitle" : "CreateSlot.PageTitle"] — FlowOS</PageTitle>
 
-@* #7317 — a CREATE, an edit and a copy show the five-step wizard (#10828 7a removed its flags). Since layer 7f the edit and the copy
-   of a hall-less class open in the wizard too, so nothing reaches the flat form below; layer 7f-2 deletes it. *@
+@* #7317 — a CREATE, an edit and a copy show the five-step wizard (#10828 7a removed its flags; layer 7f-2 removed the flat form). What is not the wizard is
+   one of three state panels (D52-X80): no studio, no space yet, and a link that reads no class (a copy of an own class at an address copies in the wizard since #12640). *@
 @* A no-hall tenant must onboard a space first — step 3's «У просторі» needs a hall and the wizard has no add-hall path
-   (code review #7317 S3b); the same `_requiresSpaceOnboarding` gate the flat form uses takes precedence over the wizard. *@
+   (code review #7317 S3b); `_requiresSpaceOnboarding` takes precedence over the wizard. *@
 @if (NewTimeMode && _tenantId is { } newTimeTenant)
 {
     @* #7347 / DEC-385 (boards EditWhenMoved, EditWhenMovedBusy) — «Обрати новий час» of a class moved after an alarm: this form in its date-and-time mode, the step «Коли» and nothing else. *@
@@ -102,574 +92,38 @@ else if (UseWizard && !_requiresSpaceOnboarding)
         </FlowSheet>
     }
 }
+else if (State == CreateSlotState.Forbidden)
+{
+    @* #4796 — a Teacher with no studio (no tenant claim, no collaboration) on an edit or a copy of a studio class: one CTA (page-canon «Empty state»)
+       to the decision surface #4715 built for exactly this, /practitioner/collaborations. *@
+    <section class="flow-panel flow-state-panel" role="alert">
+        <h2>@Shared["Common.AccessUnavailable"]</h2>
+        <p>@Localizer["CreateSlot.ForbiddenBody"]</p>
+        <a class="flow-btn-link" href="/practitioner/collaborations">@Localizer["CreateSlot.ForbiddenCta"]</a>
+    </section>
+}
+else if (_requiresSpaceOnboarding)
+{
+    @* #2763 — a Teacher with no space in the tenant yet cannot place a class anywhere. A Host never hits this (a hall is seeded at studio onboarding);
+       send the Teacher to onboard one first, then straight back here to create the class. *@
+    <section class="flow-panel flow-state-panel" role="alert">
+        <h2>@Localizer["CreateSlot.NeedsSpaceTitle"]</h2>
+        <p>@Localizer["CreateSlot.NeedsSpaceBody"]</p>
+        <a class="flow-btn-link" href="@($"/practitioner/venues/new?returnUrl={Uri.EscapeDataString(Navigation.Uri)}")">@Localizer["CreateSlot.NeedsSpaceCta"]</a>
+    </section>
+}
 else
 {
-
-@* Ratified §4a event create form: flat line-fields (Дисципліна · Назва · Початок/Кінець · Зал ·
-   Місткість/Ціна · Учасники) under a header, actions on the FlowCreatePanel dock. Context-prefill:
-   a ?date= (or ?on=) calendar entry prefills + highlights the Початок field and shows a «з календаря»
-   badge. Save wires to CreateSlotAsync(title, start, end, capacity, hallId, discipline, priceKopecks, description).
-   Опис (#2247) is a plain optional FlowTextarea — empty/whitespace is carried as null, no other validation. Зал is wired
-   end-to-end (#2154): a real FlowSelect over GetHallsAsync; picking a hall runs INV-SCH-HALL-001
-   (capacity ≤ hall). Дисципліна is wired end-to-end (#2154): a real FlowSelect over the Practitioner
-   discipline taxonomy — the Web host reads that taxonomy and carries only the chosen slug (a plain
-   string) into the Scheduling command; Scheduling never references Practitioner types. The selected
-   discipline shows its five-elements colour dot (§4a). Ціна is wired end-to-end (#2154): the field takes
-   a UAH decimal, converted to raw kopecks via Money.FromUah at the Web boundary and carried into the
-   command as PriceKopecks (empty = no price, 0 = free class). Учасники is wired end-to-end (#2154): the
-   add-row opens a FlowClientPicker over the CRM search; each pick adds a participant row (no dupes).
-   Save is a Web-host orchestration — the composition root composes Scheduling + Booking: it creates the
-   slot, then books each participant via BookingAdminClient per ClientId. Bookings are independent
-   (blueprint) — a failed booking never rolls back the created slot; per-participant failures are
-   collected into a short summary. A form-level guard blocks save when participants exceed Місткість. *@
-
-@* #2507/#2534/#3261 — CanSave USED to stay inert until Дисципліна/Простір/Викладач were all chosen: a
-   class without a practice/space/teacher is nobody's class. #3650 — that made the key silently
-   unclickable with no explanation, the exact opposite of Назва/Час/Місткість on this same form, which
-   are equally required but always let the person press Save and get told what's missing
-   (DisciplineRequired/SpaceRequired/InstructorRequired below already exist for this — CanSave was
-   simply never letting the click reach them). One answer for the whole required cluster now: the key
-   is only ever inert while a save is already in flight; every missing required field is reported by
-   attempting to save, not by disabling the button in silence.
-   (This comment lives ABOVE the tag on purpose: a Razor comment inside an attribute list is not
-   stripped — the comment text is read as an attribute NAME and the page throws on every render.) *@
-@* #5606 — the separate «Назва» line-field is retired: the panel header itself now shows the composed/
-   typed class name (TitleEditable — a pencil reveals an inline edit, same #3304 composition rule
-   underneath, `OnTitleChanged` wired to the existing `OnTitleInput`), and the archetype label that used
-   to be the title ("Новий слот" / "Нова серія" / "Новий майстер-клас") moves to the subtitle instead.
-   OnSaveAsDraft/SaveAsDraftLabel are create-mode only — the dock now renders the draft action itself
-   (ghost weight, between Скасувати and Створити) instead of the inline .cs-save-as-draft link. *@
-<FlowCreatePanel Title="@PanelTitle"
-                 Subtitle="@PanelSubtitle"
-                 ContextBadge="@_calendarBadge"
-                 ParentLabel="@Shared["Nav.Schedule"]"
-                 ParentHref="/admin/schedule"
-                 OnSave="SaveFromDock"
-                 SaveLabel="@SaveLabel"
-                 CanSave="@(!_isLoading && State != CreateSlotState.Forbidden)"
-                 OnDelete="@(IsEdit ? RequestCancelEvent : null!)"
-                 DeleteLabel="@(CanCancelEvent ? Localizer["EditSlot.CancelEvent"].Value : null)"
-                 OnSaveAsDraft="@(IsEdit ? null! : SaveAsDraftAsync)"
-                 SaveAsDraftLabel="@Localizer["CreateSlot.SaveAsDraft"].Value"
-                 TitleEditable="true"
-                 OnTitleChanged="OnPanelTitleChanged">
-
-    @* #6615 → #7208 — «Організатор», the first row of the create form; hidden in edit mode and for anyone with no
-       choice (see EventCreateModeSwitch). «Викладач» sits right under it: on this form the organiser and the
-       teacher are two answers. Choosing the personal organiser opens the practitioner form, which offers neither
-       series nor masterclass, so those choices are not offered there rather than locked here. *@
-    <EventCreateModeSwitch IsStudioForm="true" Hidden="@IsEdit" />
-
-            @* Викладач (#3261, raised by #7208) — required: a class is taught by someone, and the studio's own roster is
-               who that can be. Required in the Web layer only; ScheduleSlot.InstructorId stays nullable at the domain. *@
-            <OptionPicker TValue="string"
-                          Label="@Localizer["CreateSlot.Instructor"]"
-                          Name="slot-instructor"
-                          Options="_instructorOptions"
-                          Placeholder="@Localizer["CreateSlot.InstructorPlaceholder"]"
-                          Required="true"
-                          OnAddNew="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)"
-                          AddNewLabel="@Localizer["CreateSlot.NeedsInstructorCta"]"
-                          @bind-Value="_selectedInstructorId"
-                          @bind-Value:after="OnInstructorChanged" />
-
-    @if (State == CreateSlotState.Forbidden)
-    {
-        @* #4796 — a Teacher with no studio (no tenant claim, no collaboration) landed here on a dead
-           end: a raw context sentence, no next step, and the dock's Save key still live over an empty
-           form — pressing it anyway reached a downstream tenant-scoped call and surfaced as an
-           unexplained 403 (CanSave now excludes this state too, above). One CTA (page-canon §"Empty
-           state" caps a state panel at one action) to the decision surface #4715 already built for
-           exactly this: /practitioner/collaborations distinguishes joining a collaboration, accepting
-           a host lease, or hosting your own studio. *@
-        <section class="flow-panel flow-state-panel" role="alert">
-            <h2>@Shared["Common.AccessUnavailable"]</h2>
-            <p>@Localizer["CreateSlot.ForbiddenBody"]</p>
-            <a class="flow-btn-link" href="/practitioner/collaborations">
-                @Localizer["CreateSlot.ForbiddenCta"]
-            </a>
-        </section>
-    }
-    else if (_requiresSpaceOnboarding)
-    {
-        @* #2763 — a Teacher with no space in the tenant yet cannot place a class anywhere. A Host never
-           hits this (a hall is seeded at studio onboarding); send the Teacher to onboard one first, then
-           straight back here to finish creating the class. *@
-        <section class="flow-panel flow-state-panel" role="alert">
-            <h2>@Localizer["CreateSlot.NeedsSpaceTitle"]</h2>
-            <p>@Localizer["CreateSlot.NeedsSpaceBody"]</p>
-            <a class="flow-btn-link" href="@($"/practitioner/venues/new?returnUrl={Uri.EscapeDataString(Navigation.Uri)}")">
-                @Localizer["CreateSlot.NeedsSpaceCta"]
-            </a>
-        </section>
-    }
-    else
-    {
-        @if (!string.IsNullOrWhiteSpace(_message))
-        {
-            <p class="@MessageClass" role="status">
-                @_message&nbsp;
-                @if (_proRequired)
-                {
-                    <a class="flow-btn-link" href="@UpgradeHref" @onclick="HoldForm">@Localizer["CreateSlot.UpgradeToPro"]</a>
-                }
-            </p>
-        }
-
-        @* Cancel-event confirmation (#2173) — the dock danger key «Скасувати подію» opens this two-step
-           confirm rather than cancelling on first press. Mirrors the event-detail cancel sub-sheet. *@
-        @if (IsEdit && _cancelConfirmOpen)
-        {
-            <div class="flow-confirm" role="alertdialog" aria-label="@Localizer["EditSlot.CancelEvent"]">
-                <p class="flow-confirm-text">@Localizer["EditSlot.CancelConfirm"]</p>
-                <div class="flow-confirm-actions">
-                    <button type="button" class="flow-btn-link" @onclick="CloseCancelEvent">@Shared["Common.Cancel"]</button>
-                    <button type="button" class="flow-btn-link flow-btn-danger" disabled="@_isLoading" @onclick="ConfirmCancelEvent">@Localizer["EditSlot.CancelEventConfirmAction"]</button>
-                </div>
-            </div>
-        }
-
-        <section aria-label="@Localizer["CreateSlot.FormAria"]">
-            @* §4a flat line-field event form (#2196): boxed FlowField/FlowInput → FlowLineField; the
-               washi selects, datetime pickers and segmented toggles self-label (no FlowField wrappers).
-               Дисципліна — real washi select (#2154) over the Practitioner discipline taxonomy; the chosen
-               slug is carried to Scheduling as a plain string. The selected option shows its element dot. *@
-            @* #3304 — «Що створюємо?» moved INSIDE the form (owner ruling 2026-07-28, option A). It was a
-               choice made outside, in the feed/calendar create-menu, which meant picking wrong was a
-               dead end: you backed out and started again. The selected type DRIVES the controls — a
-               series reveals its recurrence block below — so the form reshapes rather than the entry
-               point branching.
-
-               #3330 — now renders in EDIT mode too, prefilled from the stored ScheduleSlot.EventType
-               (LoadForEditAsync). Disabled when the loaded type is Series: a single occurrence cannot be
-               retyped into or out of a recurrence group after the fact — that would require generating or
-               deleting sibling slots, which this form does not do — so Series is shown, never offered as a
-               choice. Class ↔ Masterclass stays a free relabelling either way (ScheduleSlot.SetEventType
-               enforces the same rule server-side, so a bypassed disabled attribute still refuses cleanly).
-
-               Host only, matching the rule that already exists (#2763/#2778): a Teacher may create a
-               single one-off class, so for them there is exactly ONE option and a select offering one
-               choice is not a choice. `_type` is still coerced for them in OnParametersSetAsync, since
-               ?type= is a query param anyone can hand-type. *@
-            @* TS-001 (#5844 follow-up, component-canon §0a) — FlowSelect retired here for
-               OptionPicker<TValue>: every control below is width:100% within its own column, so
-               Тип/Дисципліна/Викладач/Простір now share one right edge instead of each sizing to its
-               own selected value's content width (the "six different right edges" defect). .op-row
-               replaces .select-row's fixed-width flex-wrap with an even 50/50 split, matching this
-               page's other post-#5844 two-up rows. *@
-            <div class="op-row">
-                @if (_isHost)
-                {
-                    <OptionPicker TValue="string"
-                                  Label="@Localizer["CreateSlot.EventType"]"
-                                  Name="slot-type"
-                                  Options="_typeOptions"
-                                  Required="true"
-                                  Disabled="@(IsEdit && IsSeries)"
-                                  @bind-Value="_type"
-                                  @bind-Value:after="RefreshQuotaAsync" />
-                }
-
-                <OptionPicker TValue="string"
-                              Label="@Localizer["CreateSlot.Discipline"]"
-                              Name="slot-discipline"
-                              Options="_disciplineOptions"
-                              Placeholder="@Localizer["CreateSlot.DisciplinePlaceholder"]"
-                              Required="true"
-                              @bind-Value="_selectedDiscipline"
-                              @bind-Value:after="ApplyDefaultTitle" />
-            </div>
-
-            <EditForm EditContext="_editContext" OnValidSubmit="@CreateAsync">
-                <DataAnnotationsValidator />
-                <FlowFormSummary />
-
-                @* #5606 — the «Назва» line-field is retired: the panel header itself is now the name
-                   field (TitleEditable, OnPanelTitleChanged below), so #3304's auto-compose/ownership
-                   rule (OnTitleInput) still governs the same _model.Title, just from a different place. *@
-
-                @* #5844 — Дата is now its own full-width control (DateOnlyMode, ../../../components/
-                   FlowDateTimeField/spec.md), replacing the combined date+time picker this field used
-                   to share with Початок. Calendar-prefill (?date=) still highlights it via Prefilled —
-                   the badge/highlight mechanism is unchanged, only which control it lands on. *@
-                @* #3351 — supersedes #2836's "no Min" (owner ruling 2026-07-28): a past-started class
-                   is unbookable everywhere in the domain (IsBookableAt, Booking.Create,
-                   WaitlistEntry.Join all refuse it), so creating one is meaningless and the domain now
-                   refuses it too (schedule.slot_start_in_past). The Min here is the picker-level
-                   courtesy — day granularity, not minute — the domain guard is what actually enforces
-                   it if bypassed. Edit keeps no Min: moving/backdating an EXISTING slot is a separate,
-                   already-guarded rule (UpdateTimeRange only freezes an actual move once started). *@
-                <FlowDateTimeField Name="slot-date"
-                                   Label="@Localizer["CreateSlot.Date"]"
-                                   Prefilled="_prefilled"
-                                   DateOnlyMode="true"
-                                   Placeholder="@Localizer["CreateSlot.DatePlaceholder"]"
-                                   Min="@MinStart"
-                                   @bind-Value="_model.Start"
-                                   @bind-Value:after="OnStartChanged"
-                                   @bind-PendingTime="_pendingTime" />
-
-                @* #5844 — Початок | Тривалість, two-up (collapses below the same 640px `sm` breakpoint
-                   every other two-up row on this page already uses — reconciled to that existing token
-                   rather than the 720px the originating request named, per owner decision during
-                   scoping). Початок edits only the TIME half of the same _model.Start Дата sets above —
-                   the calendar-prefill split (#3943) generalized into this page's default shape. *@
-                <FlowFieldRow>
-                    @* #5606 — MinuteStep=5 cuts the desktop time popup's minute listbox from 60 rows to
-                       12 (the owner found the full native listbox too tall). A stored off-grid minute
-                       still round-trips (see FlowDateTimeField's MinuteOptions). *@
-                    <FlowDateTimeField Name="slot-start-time"
-                                       Label="@Localizer["CreateSlot.Start"]"
-                                       TimeOnlyMode="true"
-                                       MinuteStep="5"
-                                       @bind-Value="_model.Start"
-                                       @bind-Value:after="OnStartChanged"
-                                       @bind-PendingTime="_pendingTime" />
-
-                    @* TS-001 §3 N1 — Тривалість is an ORDERED NUMERIC SCALE, explicitly excluded from
-                       routing through OptionPicker itself; it reuses `.opt-inline`/`.opt-chip` directly
-                       (moved to app.css as a global class for exactly this reuse — see that file's own
-                       "OptionPicker chips" section). Fixes the same-level/no-false-hierarchy complaint:
-                       Тривалість is a peer of Початок in this row, not a nested sub-field of it, and a
-                       chip row reads that way where the old FlowSelect dropdown (boxed differently from
-                       every other control, indented by FlowFieldRow's own last-child padding) did not. *@
-                    <div class="cs-duration flow-field">
-                        <span class="cs-duration-label">@Localizer["CreateSlot.Duration"]</span>
-                        <div class="opt-inline" role="radiogroup" aria-label="@Localizer["CreateSlot.Duration"]">
-                            @foreach (var minutes in DurationOptionsMinutes)
-                            {
-                                var value = minutes.ToString(CultureInfo.InvariantCulture);
-                                var isSel = _durationMinutes == value;
-                                <button type="button" class="opt-chip @(isSel ? "opt-chip--sel" : "")" role="radio"
-                                        aria-checked="@(isSel ? "true" : "false")"
-                                        @onclick="() => SetDuration(value)">
-                                    @Localizer["CreateSlot.DurationMinutes", minutes]
-                                </button>
-                            }
-                        </div>
-                        @if (!_manualEndOverride)
-                        {
-                            <p class="cs-duration-hint">
-                                @Localizer["CreateSlot.EndsAt", EndHintTime]
-                                <button type="button" class="flow-btn-link" @onclick="() => _manualEndOverride = true">
-                                    @Localizer["CreateSlot.ChangeEndManually"]
-                                </button>
-                            </p>
-                        }
-                    </div>
-                </FlowFieldRow>
-
-                @* The raw Кінець picker — unchanged, full datetime (correct even across a duration that
-                   crosses midnight, which a time-only control could not represent) — surfaces only once
-                   the host asks for it. Turning the toggle back off recomputes End from the duration
-                   select again (SetDuration / the toggle handler below), discarding whatever this
-                   field held. *@
-                @if (_manualEndOverride)
-                {
-                    <FlowFieldRow>
-                        <FlowDateTimeField Name="slot-end"
-                                           Label="@Localizer["CreateSlot.End"]"
-                                           MinuteStep="5"
-                                           @bind-Value="_model.End" />
-                        <div class="cs-duration flow-field">
-                            <button type="button" class="flow-btn-link" @onclick="DisableManualEndOverride">
-                                @Localizer["CreateSlot.Duration"]
-                            </button>
-                        </div>
-                    </FlowFieldRow>
-                }
-
-                @* Series recurrence (#2171) — only in ?type=series. Frequency segmented (Щотижня /
-                   Щомісяця) + an «ends by» toggle: a count OR an until-date. The Start field above is
-                   the first occurrence; the series client generates the rest sharing one group id. *@
-                @if (IsSeries)
-                {
-                    <FlowSegmented Label="@Localizer["CreateSlot.Frequency"]" Filled="true" Items="_freqLabels" @bind-ActiveIndex="_freqIndex" @bind-ActiveIndex:after="RefreshQuotaAsync" />
-                    <FlowSegmented Label="@Localizer["CreateSlot.SeriesEndMode"]" Filled="true" Items="_endModeLabels" @bind-ActiveIndex="_endModeIndex" @bind-ActiveIndex:after="RefreshQuotaAsync" />
-                    @if (_endModeIndex == 0)
-                    {
-                        <FlowLineField Label="@Localizer["CreateSlot.EndByCount"]"
-                                       Name="series-count"
-                                       Type="number"
-                                       @bind-Value="_seriesCount"
-                                       @bind-Value:after="RefreshQuotaAsync" />
-                    }
-                    else
-                    {
-                        <FlowLineField Label="@Localizer["CreateSlot.EndByDate"]"
-                                       Name="series-until"
-                                       Type="date"
-                                       @bind-Value="_seriesUntil"
-                                       @bind-Value:after="RefreshQuotaAsync" />
-                    }
-                }
-
-                @* #5844 — Викладач now sits BEFORE Простір, reversing #3261's original "де · хто"
-                   (where · who) order. Restated rationale (component-canon §4a): teacher is the scarcer
-                   resource — a studio has a default space almost always, who is teaching is a real
-                   decision every time — so "хто · де" reads in decision-priority order. Not a silent
-                   reshuffle: the reasoning changed along with the order.
-
-                   Викладач (#3261) — required: a class is taught by someone, and the studio's own roster is
-                   who that can be. Required in the Web layer only, exactly like Дисципліна and Простір below;
-                   ScheduleSlot.InstructorId stays nullable at the domain, so a slot created before this field
-                   simply loads unselected here.
-                   #5844 follow-up (TS-001) — FlowSelect's TrailingAction becomes OptionPicker's OnAddNew,
-                   which (unlike TrailingAction) works identically in both Inline and Sheet mode — no
-                   separate mobile-native fallback is needed any more, so the old .cs-add-instructor note
-                   below is retired along with it. *@
-                @* #6978 / DEC-163 — Формат: where the class happens is either a room or a link. Create-only
-                   (INV-SCH-011 fixes the format at creation); a series carries it too (DEC-163 slice 5: one
-                   link for every occurrence), a recurring TEMPLATE does not. The segment sits directly above the «хто · де» pair it
-                   re-answers: online swaps Простір for the link. *@
-                @if (CanChooseFormat)
-                {
-                    @* #12412 — online is open to everyone: without Pro it is limited by the week, and «Ліміт» beside the caption says so (D17-Q2, board EventWhereQuota). *@
-                    <div class="cs-format-head">
-                        <span class="cs-format-label">@Localizer["CreateSlot.Format"]</span>
-                        @if (IsOnline)
-                        {
-                            <EventWizardQuotaIndicator Quota="_quota" Today="@DateOnly.FromDateTime(StudioTime.Today.Date)" />
-                        }
-                    </div>
-                    <FlowSegmented AriaLabel="@Localizer["CreateSlot.Format"].Value" Filled="true" Items="_formatLabels" ActiveIndex="_formatIndex" ActiveIndexChanged="OnFormatChanged" />
-                }
-
-                    @* Простір (#2534) — required: a class happens somewhere, and a class nobody can find their
-                       way to is not a class. Every studio has a space by default, so this never dead-ends a
-                       first-run host — and that "always at least one hall" is exactly what makes Простір
-                       OptionPicker's Static mode the common case (TS-001's own worked example). *@
-                    @if (IsOnline)
-                    {
-                        <FlowLineField Label="@Localizer["CreateSlot.MeetingLink"]"
-                                       Name="slot-meeting-link"
-                                       Type="url"
-                                       Required="true"
-                                       @bind-Value="_meetingLink" />
-                    }
-                    else
-                    {
-                        <OptionPicker TValue="string"
-                                      Label="@Localizer["CreateSlot.Hall"]"
-                                      Name="slot-hall"
-                                      Options="_hallOptions"
-                                      Placeholder="@Localizer["CreateSlot.HallPlaceholder"]"
-                                      Required="true"
-                                      OnAddNew="@(_tenantId is not null ? EventCallback.Factory.Create(this, () => _addHallOpen = true) : default)"
-                                      AddNewLabel="@Localizer["CreateSlot.AddHallCta"]"
-                                      @bind-Value="_selectedHallId"
-                                      @bind-Value:after="OnHallChanged" />
-                    }
-
-                @* The mismatch HINT (page-canon §6c C). The space declares which practices belong in it;
-                   scheduling a different one is allowed and merely SAID — "the system surfaces matches and
-                   mismatches; humans decide". Deliberately the opposite of the student's own hard filter
-                   (§6c A): your own choice filters FOR you; a host's declaration only INFORMS another
-                   human. It is a note, not an error: it never disables save. *@
-                @if (!IsOnline && SpaceMismatch is { } mismatch)
-                {
-                    <p class="cs-mismatch">
-                        <FlowIcon Name="info" Size="14" />
-                        @Localizer["CreateSlot.SpaceMismatch", mismatch.Discipline, mismatch.SpaceName]
-                    </p>
-                }
-
-                @* #5606 — Місткість is no longer a form field: the hall already carries the number
-                   (#2530/#2534), and an editable-but-defaulted field only invited silent drift with
-                   nothing to explain it later. It is shown, read-only, next to Ціна; a narrow "Змінити"
-                   affordance (owner ruling) still allows capping a class BELOW its hall's max — never
-                   above it — for the smaller-class-in-a-big-room case. *@
-                <FlowFieldRow>
-                    @* TS-001 (#5844 follow-up) — Місткість becomes a real stepper ("− 20 +"), replacing
-                       the "label: value · Змінити" line-and-link idiom. #5606's own MODEL is unchanged
-                       (derive from Зал, capped — never above the hall's own max): the stepper's ±
-                       buttons move _capacityOverride by 1 within [1, SelectedHallCapacity]. It carries
-                       ".flow-field" only for FlowFieldRow's own two-up divider/flex rule (§4a —
-                       recognises ".flow-field"/".lf"/".dtf" and nothing else). *@
-                    @if (IsOnline && !IsIndividual)
-                    {
-                        @* DEC-163 rule 7 — no hall, so no hall ceiling: the capacity is the host's own room. *@
-                        <FlowLineField Label="@Localizer["CreateSlot.Capacity"]"
-                                       Name="slot-capacity-online"
-                                       Type="number"
-                                       @bind-Value="_onlineCapacity" />
-                    }
-                    else
-                    {
-                    <div class="cs-stepper flow-field">
-                        <span class="cs-stepper-label">@Localizer["CreateSlot.Capacity"]</span>
-                        <FlowStepper ValueName="slot-capacity"
-                                         Value="@(EffectiveCapacity?.ToString(CultureInfo.InvariantCulture) ?? "—")"
-                                         DecreaseLabel="@Shared["Common.Decrease"]" IncreaseLabel="@Shared["Common.Increase"]"
-                                         CanDecrease="@(!(EffectiveCapacity <= 1))" CanIncrease="@(!(IsIndividual || EffectiveCapacity >= SelectedHallCapacity))"
-                                         OnDecrease="DecrementCapacity" OnIncrease="IncrementCapacity" />
-                    </div>
-                    }
-                    @* Ціна — a UAH decimal; converted to raw kopecks via Money.FromUah on save (#2154).
-                       #5844 — OnPriceTouched marks the field touched so the merged warning below (blur-
-                       gated, not shown on every render) can appear. Kept as FlowLineField (underline),
-                       NOT converted to a "filled" box: TS-001's own N2 explicitly rules out a visual-
-                       theme redesign, and FlowLineField is a shared primitive used across the whole
-                       product — changing its default look here would be exactly that redesign,
-                       unreviewed, on every page that uses it. Recorded as a deliberate scope cut. *@
-                    <FlowLineField Label="@Localizer["CreateSlot.Price"]"
-                                   Name="slot-price"
-                                   Type="number"
-                                   @bind-Value="_price"
-                                   @bind-Value:after="OnPriceTouched" />
-                </FlowFieldRow>
-
-                @* #5844 — the three advisory notes below (#2981/#5571/#5010) merge into ONE paragraph
-                   instead of up to two stacked ones, and only render once Ціна has been touched
-                   (_priceTouched, set by OnPriceTouched above — @bind-Value:after fires on commit/blur,
-                   matching "shown on blur/after first touch" without any extra event wiring). The
-                   underlying resolver conditions are unchanged; only the rendering merges. Same idiom as
-                   the space-mismatch hint above (page-canon §6c C): a NOTE, not an error — never disables
-                   save, never fills a price in. *@
-                @if (_priceTouched && MergedPriceWarning is { } warning)
-                {
-                    <p class="cs-mismatch">
-                        <FlowIcon Name="info" Size="14" />
-                        @warning
-                    </p>
-                }
-
-                @* #5606 — Учасники moves here, directly after Місткість/Ціна (+ its notes), matching
-                   component-canon §4a's own field-set order, which always placed Учасники right after
-                   the numeric pair. It had drifted to the very end of the page (after Опис/Обкладинка,
-                   outside the EditForm) as a side effect of #2247/#2095 inserting later optional fields
-                   without reconciling that order — no new ruling needed, §4a already said where it goes.
-                   Series and Участники are mutually exclusive (!IsSeries/IsSeries), so nothing collides. *@
-                @* #5844 — Учасники becomes a FlowAccordion (../../../components/FlowAccordion/spec.md),
-                   collapsed by default (create mode is the only mode this section ever renders in — see
-                   the field's own comment above; there is no edit-mode default-open case to define
-                   here, unlike Оформлення below). SectionLabel is dropped from FlowParticipants since
-                   FlowAccordion's own header now carries the "Учасники · N" label + count. *@
-                @if (!IsSeries && !IsEdit)
-                {
-                    <FlowAccordion Label="@Localizer["CreateSlot.Participants"]"
-                                   Count="_participants.Count"
-                                   @bind-Expanded="_participantsExpanded">
-                        <FlowParticipants Participants="_participants"
-                                          ShowSectionLabel="false"
-                                          AddLabel="@Localizer["CreateSlot.AddParticipant"]"
-                                          ShowSettlement="IsPriced"
-                                          MaxCount="@(IsIndividual ? 1 : null)"
-                                          OnAdd="ToggleParticipantPicker"
-                                          OnRemove="RemoveParticipant"
-                                          OnSettlementChange="ChangeSettlement" />
-
-                        @if (_pickerOpen && _tenantId is not null && !(IsIndividual && _participants.Count >= 1))
-                        {
-                            <FlowClientPicker TenantId="@_tenantId.Value"
-                                              Selected="null"
-                                              SelectedChanged="AddParticipantFromClient"
-                                              Label="@Localizer["CreateSlot.AddParticipant"]" />
-                        }
-                    </FlowAccordion>
-                }
-
-                @* Опис + Обкладинка (#2247/#2095) — OPTIONAL fields, placed AFTER the required cluster
-                   (Дисципліна · Назва · Початок/Кінець · Зал · Місткість, plus series config) per #2825:
-                   required before optional.
-                   #5606 — paired into one compact row instead of two full-width stacked blocks: the
-                   cover control shrinks to a fixed-width tile, Опис shrinks to 2 rows and fills the
-                   remainder, collapsing to stacked below `sm` (same breakpoint every other two-up row
-                   in this form already collapses at). PAGE-LOCAL for now — no component-canon primitive
-                   is claimed here (no precedent existed for pairing dissimilar control types in one row);
-                   promoting this to a shared §4a row shape is a separate call. *@
-                @* #5844 — Опис + Обкладинка move into a FlowAccordion (../../../components/
-                   FlowAccordion/spec.md), collapsed by default in create mode and open in edit mode
-                   when the loaded slot already carries a cover (_appearanceExpanded, set in
-                   LoadForEditAsync). Обкладинка's own preview shrinks to a 96×64 thumbnail + button row
-                   (.cs-cover-thumb) — smaller footprint befitting a section that is now collapsible
-                   rather than always on screen; see the page spec's own note on why this is stated as
-                   "shrinks the existing tile", not "from a 312×175 hero" (open question 3). *@
-                <FlowAccordion Label="@Localizer["CreateSlot.Appearance"]" @bind-Expanded="_appearanceExpanded">
-                    <div class="cs-desc-cover-row">
-                        <FlowTextarea Label="@Localizer["CreateSlot.Description"]"
-                                      Name="slot-description"
-                                      Rows="2"
-                                      @bind-Value="_description" />
-
-                        @* #3304 — three states, not two. A class with no cover of its own is not imageless: it
-                           shows the photo of the hall it happens in, exactly as the event detail will. The
-                           inherited photo is rendered from a SEPARATE field and is never written back — see
-                           _inheritedHallPhoto. The icon placeholder is now the honest last resort: no cover
-                           chosen and the hall has no photo either, so there is genuinely nothing to show. *@
-                        <div class="cs-cover-wrap">
-                            <label class="cs-cover-label">@Localizer["CreateSlot.CoverImage"]</label>
-                            <div class="cs-cover-thumb-row">
-                                @if (_coverImagePreview is not null)
-                                {
-                                    <img src="@_coverImagePreview" alt="@Localizer["CreateSlot.CoverImageAlt"]" class="cs-cover-thumb" />
-                                }
-                                else if (InheritedHallPhoto is { } hallPhoto)
-                                {
-                                    <img src="@hallPhoto" alt="@Localizer["CreateSlot.CoverImageAlt"]" class="cs-cover-thumb cs-cover-thumb--inherited" />
-                                }
-                                else
-                                {
-                                    <div class="cs-cover-thumb cs-cover-placeholder" aria-hidden="true">
-                                        <FlowIcon Name="image" Size="20" />
-                                    </div>
-                                }
-                                @* #4766 — migrated off the raw InputFile onto FlowUpload's crop step (CropShape.Wide,
-                                   same 16:9 shape the event-detail hero renders into — the thumbnail above is a
-                                   96×64 CROP of the same wide image, not a differently-shaped upload). TriggerContent
-                                   reproduces the old FlowIcon + label chrome; Label still carries the aria-label
-                                   FlowUpload hands to assistive tech when a custom trigger is set. *@
-                                <FlowUpload Label="@(_coverImagePreview is null ? Localizer["CreateSlot.AddCoverImage"].Value : Localizer["CreateSlot.ReplaceCoverImage"].Value)"
-                                            TriggerClass="flow-btn-link"
-                                            CropShape="CropShape.Wide"
-                                            OnCropped="HandleCroppedCoverImage"
-                                            OnTooLarge="@(_ => _coverImageNotice = Localizer["CreateSlot.CoverImageFileTooLarge"])">
-                                    <TriggerContent>
-                                        <FlowIcon Name="image" Size="14" />
-                                        @(_coverImagePreview is null ? Localizer["CreateSlot.AddCoverImage"].Value : Localizer["CreateSlot.ReplaceCoverImage"].Value)
-                                    </TriggerContent>
-                                </FlowUpload>
-                            </div>
-                            @if (InheritedHallPhoto is not null && _coverImagePreview is null)
-                            {
-                                <p class="cs-cover-inherited-note">
-                                    <FlowIcon Name="info" Size="14" />
-                                    @Localizer["CreateSlot.CoverImageFromHall"]
-                                </p>
-                            }
-                            @if (!string.IsNullOrWhiteSpace(_coverImageNotice))
-                            {
-                                <p class="flow-inline-message flow-inline-message-error" role="alert">@_coverImageNotice</p>
-                            }
-                        </div>
-                    </div>
-                </FlowAccordion>
-
-                @* #8251 (boards EditOverviewFeed, EditOverviewClone) — inside «Змінити», after «Місця й ціна»: the feed switch, then «Дублювати заняття». Neither is a key on the class's dock any more. *@
-                @if (IsEdit)
-                {
-                    <EventFeedRow @bind-Value="_includeInPublicFeed" Disabled="_isLoading" />
-                    <EventDuplicateRow OnClick="@(EventCallback.Factory.Create(this, DuplicateClass))" />
-                }
-            </EditForm>
-        </section>
-    }
-</FlowCreatePanel>
-
-@if (_addInstructorOpen && _tenantId is { } addInstructorTenant)
-{
-    <QuickAddInstructorSheet TenantId="addInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
-}
-
-@if (_addHallOpen && _tenantId is { } addHallTenant)
-{
-    <QuickAddHallSheet TenantId="addHallTenant.Value" OnCreated="OnHallAdded" OnClose="@(() => { _addHallOpen = false; })" />
-}
-
+    @* D52-X80 (owner 11.12) — an edit or a copy whose link reads no class: the only case left once #10828 layer 7f-2 removed the flat form. *@
+    <section class="flow-panel flow-state-panel" role="alert">
+        <h2>@Localizer["EditSlot.NotFoundTitle"]</h2>
+        <p>@Localizer["EditSlot.NotFoundBody"]</p>
+        <a class="flow-btn-link" href="@ScheduleHrefFor(personal: _tenantId is null)">@Localizer["EditSlot.NotFoundCta"]</a>
+    </section>
 }
 
 @code {
-    // Create always; an edit or a copy once its class is loaded (#10828 layer 7f: every class, a hall-less one too). An id that loads nothing stays on the flat form.
+    // Create always; an edit or a copy once its class is loaded (#10828 layer 7f: every class, a hall-less one too). An id that loads nothing gets a state panel (D52-X80).
     private bool UseWizard => IsEdit ? _editWizardModel is not null : CloneSourceId is null || _cloneModel is not null;
 
     // #9040 — /admin/schedule/{id}/edit, /admin/schedule/new?from= and ?draft= are one component: a move between them (the edit's «Дублювати заняття») keeps this instance, so what one of them
@@ -754,7 +208,6 @@ else
         && wizard.RequestedStudioId == draft.StudioTenantId
         && (wizard.IsOnline ? ClassFormat.Online : ClassFormat.InPerson) == draft.Format;
 
-    private string? _pendingTime;   // a time picked before any date survives the date pick (#7170)
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -773,117 +226,27 @@ else
     // tenant/ownership-scoped query edit uses, so nothing is copied until the person saves.
     private void DuplicateClass() => Navigation.NavigateTo($"/admin/schedule/new?from={SlotId}");
 
-    // #8251 (EditOverviewFeed) — «Показувати в стрічці простору»: the switch of «Змінити» and what the class had when it was opened. «Зберегти» sends the change when there is one
-    // (SetSlotIncludeInPublicFeedAsync, for THIS class — a series' edit «for this and the following» does not carry it).
-    private bool _includeInPublicFeed = true;
-    private bool _loadedIncludeInPublicFeed = true;
-
-    private async Task ApplyFeedChangeAsync(bool wanted)
+    private async Task ApplyFeedChangeAsync(EventWizardModel wizard)
     {
-        if (_tenantId is null || wanted == _loadedIncludeInPublicFeed)
+        if (_tenantId is null || wizard.IncludeInPublicFeed == wizard.OriginalIncludeInPublicFeed)
             return;
 
-        await ScheduleClient.SetSlotIncludeInPublicFeedAsync(_tenantId.Value, SlotId, wanted, CancellationToken.None);
-        _loadedIncludeInPublicFeed = wanted;
+        await ScheduleClient.SetSlotIncludeInPublicFeedAsync(_tenantId.Value, SlotId, wizard.IncludeInPublicFeed, CancellationToken.None);
     }
 
-    // #3351 — picker-level courtesy for the domain's future-start guard on a NEW slot; null on Edit, where
-    // backdating an existing slot is untouched by this rule. Day granularity (today 00:00 UTC), not
-    // minute: the domain guard (schedule.slot_start_in_past) is the actual enforcement if bypassed.
-    // #3750 — the studio's today, not UTC's. For three hours every evening they are different days, so a
-    // UTC-derived floor rejects tonight's class as "in the past" exactly when someone is scheduling it.
-    private string? MinStart => IsEdit
-        ? null
-        : StudioTime.Today.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-
-    // #3230 — «Скасувати подію» is offered only for a class still ahead: ScheduleSlot.Cancel refuses a
-    // started/past class (schedule.slot_already_started), and an offered key the aggregate refuses is a lie.
-    private DateTimeOffset? _loadedStartUtc;
-    private bool CanCancelEvent => IsEdit && _loadedStartUtc is { } start && start > DateTimeOffset.UtcNow;
     private bool _editLoaded;
     private int? _bookedCount;
-    private bool _cancelConfirmOpen;
 
     // #7317 E3 — the wizard edit waiting for the answer to «this class or it and the following ones». Null = nothing asked.
     private EventWizardModel? _scopeAsk;
 
     private string? _message;
     private bool _isSuccess;
-    private bool _isLoading;
 
-    private readonly CreateSlotModel _model = new();
-    private EditContext _editContext = default!;
-
-    // Зал (#2154) — loaded once per tenant; empty value = no hall.
-    private IReadOnlyList<PickerOption<string>> _hallOptions = [];
-
-    // #2534 — the chosen space does not welcome the chosen practice. A fact worth saying, never a refusal.
-    private (string Discipline, string SpaceName)? SpaceMismatch
-    {
-        get
-        {
-            if (string.IsNullOrWhiteSpace(_selectedDiscipline) || !Guid.TryParse(_selectedHallId, out var id))
-                return null;
-
-            var space = _halls.FirstOrDefault(h => h.Id == id);
-            if (space is null || space.Welcomes(_selectedDiscipline))
-                return null;
-
-            // #3331 — the hint is display-only; Welcomes() above already matched on the slug.
-            var disciplineLabel = _disciplineOptions
-                .FirstOrDefault(o => o.Value == _selectedDiscipline)?.Label ?? _selectedDiscipline;
-            return (disciplineLabel, space.Name);
-        }
-    }
     private IReadOnlyList<HallDto> _halls = [];
     private IReadOnlyList<WizardRental> _rentals = [];
-    private string? _selectedHallId;
     private bool _hallsLoaded;
 
-    // #5606 — Місткість is read from the selected hall by default; null override = "use the hall's own
-    // number". A host may still cap a class below the hall's max (never above it — SelectedHallCapacity
-    // is the ceiling both here and the stepper's own upper bound).
-    // #5844 follow-up (TS-001) — the stepper moves this ±1 directly rather than typing a value, so it
-    // is seeded from the hall's own capacity on hall change (below) instead of staying null until an
-    // "override" is opened; EffectiveCapacity/SelectedHallCapacity keep the same clamp shape either way.
-    private string? _capacityOverride;
-
-    // #6978 / DEC-163 — online format. Index 0 = in person, 1 = online (the FlowSegmented's own shape).
-    // _proRequired lets the message carry the upgrade link; it is set only by the Pro refusal below.
-    private string[] _formatLabels = [];
-    private int _formatIndex;
-    private string? _meetingLink;
-    private string? _onlineCapacity = "10";
-    private bool _proRequired;
-
-    private bool CanChooseFormat => !IsEdit;
-    private bool IsOnline => CanChooseFormat && _formatIndex == 1;
-    private string UpgradeHref => _tenantId is null ? FlowOS.Web.Components.Shared.Settings.PlanComparisonBody.PractitionerRoute : "/admin/settings/billing/plans";
-
-    private int? SelectedHallCapacity =>
-        Guid.TryParse(_selectedHallId, out var id) ? _halls.FirstOrDefault(h => h.Id == id)?.Capacity : null;
-
-    private int? EffectiveCapacity =>
-        IsIndividual ? 1 :
-        IsOnline ? (int.TryParse(_onlineCapacity, out var onlineCapacity) && onlineCapacity > 0 ? onlineCapacity : null) :
-        int.TryParse(_capacityOverride, out var over) && over > 0
-            ? Math.Min(over, SelectedHallCapacity ?? over)
-            : SelectedHallCapacity;
-
-    private void DecrementCapacity()
-    {
-        var current = EffectiveCapacity ?? 1;
-        if (current > 1)
-            _capacityOverride = (current - 1).ToString(CultureInfo.InvariantCulture);
-    }
-
-    private void IncrementCapacity()
-    {
-        var current = EffectiveCapacity ?? 0;
-        var ceiling = SelectedHallCapacity ?? current + 1;
-        if (current < ceiling)
-            _capacityOverride = (current + 1).ToString(CultureInfo.InvariantCulture);
-    }
 
     // Викладач (#3261) — the tenant's studio-instructor roster; option value = the roster entry id carried
     // to Scheduling as a plain Guid. _instructorsLoaded distinguishes "not read yet" from "read, and the
@@ -892,8 +255,6 @@ else
     // which _instructorOptions' plain Id/DisplayName pair does not, and Дисципліна needs it to resolve
     // the SELECTED instructor's own practitioner-profile disciplines.
     private IReadOnlyList<StudioInstructorDto> _instructors = [];
-    private IReadOnlyList<PickerOption<string>> _instructorOptions = [];
-    private string? _selectedInstructorId;
     private bool _instructorsLoaded;
 
     // #7170 — «Додати викладача» / «Додати простір» open a sheet over the form instead of navigating away
@@ -902,96 +263,20 @@ else
 
     // #7431 S4 — the instructor a wizard's «+ Додати інструктора» just created, handed to the wizard host so it becomes the leader.
     private Guid? _wizardInstructorToSelect;
-    private bool _addHallOpen;
 
     private async Task OnInstructorAdded(StudioInstructorDto created)
     {
         _addInstructorOpen = false;
         if (_tenantId is not { } tenantId) return;
         await LoadInstructorsAsync(tenantId);
-        _selectedInstructorId = created.Id.ToString();
         _wizardInstructorToSelect = created.Id;
-        await OnInstructorChanged();
     }
 
-    private async Task OnHallAdded(Guid hallId)
-    {
-        _addHallOpen = false;
-        if (_tenantId is not { } tenantId) return;
-        await LoadHallsAsync(tenantId);
-        _selectedHallId = hallId.ToString();
-        await OnHallChanged();
-    }
-
-    // Дисципліна (#2154) — the Practitioner discipline taxonomy read by the Web host; option value =
-    // the taxonomy slug carried to Scheduling, Element = the colour dot. Empty value = no discipline.
-    private IReadOnlyList<PickerOption<string>> _disciplineOptions = [];
     // #7317 — the full taxonomy for the wizard's step 1 «Складники практики», distinct from the teacher-filtered
     // _disciplineOptions the flat form uses (the wizard picks the discipline before the teacher).
     private IReadOnlyList<PickerOption<string>> _wizardDisciplines = [];
-    private string? _selectedDiscipline;
     private bool _disciplinesLoaded;
 
-    // Ціна (#2154) — a UAH decimal typed by the user; converted to raw kopecks on save. Empty = no price.
-    private string? _price;
-    // Опис (#2247) — an optional longer class blurb; empty/whitespace is carried as null.
-    private string? _description;
-
-    // Обкладинка заняття (#2095) — mirrors VenuesPage's Hall photo upload exactly: the picked file is
-    // buffered and shown as a data-URI preview immediately, uploaded via
-    // ScheduleClient.UploadSlotCoverImageAsync only on save, and the resulting media URL is what's
-    // carried into Create/UpdateSlotAsync. _coverImagePreview also seeds from the slot's existing
-    // CoverImageUrl on edit-load, so "no new file picked" on an edit keeps the current image.
-    private string? _coverImagePreview;
-    private byte[]? _pendingCoverImageBytes;
-    private string? _pendingCoverImageContentType;
-    private string? _coverImageNotice;
-
-    // #5844 — FlowAccordion sections. Both start collapsed (create mode); Оформлення is set open in
-    // LoadForEditAsync when the loaded slot already carries a cover (own upload or inherited hall
-    // photo) — a host there to change an existing image should not land on a collapsed section hiding
-    // it. Учасники has no edit-mode equivalent: that section is create-only (!IsEdit, below) and always
-    // was, so there is no edit-time data to default it open FOR.
-    private bool _participantsExpanded;
-    private bool _appearanceExpanded;
-
-    // #3304 — has the host made the title their own? The form composes «<дисципліна> · <викладач>» as a
-    // SUGGESTION, and a suggestion that overwrites what someone typed is not a suggestion. Once they type
-    // a title, later discipline/instructor changes leave it alone. Emptying the field hands it back: an
-    // empty required field with the composed name one keystroke away helps nobody, so the suggestion
-    // returns rather than stranding them on a validation error they did not ask for.
-    private bool _titleIsOwnedByUser;
-
-    // #3304 — the hall's own photo, shown when no cover has been picked. Deliberately NOT _coverImagePreview:
-    // that field is what ResolveCoverImageUrlAsync saves, so seeding it here would write the hall's photo
-    // onto the slot as if the host had chosen it — and then re-photographing the hall would leave every
-    // event created before it on a stale copy. The fallback is a READ-time fold (EventDetail does the same
-    // with HeroImageUrl); this only shows the host what students will see.
-    private string? InheritedHallPhoto
-    {
-        get
-        {
-            if (!Guid.TryParse(_selectedHallId, out var hallId))
-                return null;
-
-            var photo = _halls.FirstOrDefault(h => h.Id == hallId)?.PhotoUrl;
-            return string.IsNullOrWhiteSpace(photo) ? null : photo;
-        }
-    }
-
-    // Учасники (#2154) — clients picked via FlowClientPicker; each is booked into the slot on save.
-    private readonly List<FlowParticipant> _participants = [];
-
-    // #3416 — CRM client id → the id Payments bills (the claimed platform actor, else the CRM id itself).
-    private readonly Dictionary<string, Guid> _participantActors = [];
-
-    // #3416 — participants booked, but whose chosen settlement could not be written. Named, not counted:
-    // the host has to record those by hand, and a number tells them nothing about whom.
-    private readonly List<string> _unsettled = [];
-    private bool _pickerOpen;
-
-    // Context-prefill (calendar entry): highlight the Початок field + carry a «з календаря» badge.
-    private bool _prefilled;
     private bool _cloneLoaded;
 
     // #6608 — /admin/schedule/new?from=<SlotId>. Read from the URL the way ApplyCalendarPrefill reads ?date=.
@@ -1001,54 +286,6 @@ else
             ? sourceId
             : null;
     private string? _calendarBadge;
-
-    // #5844 — Тривалість drives Кінець by default (Start + duration); the manual override below
-    // decouples End from that derivation until it is turned back off. Minutes as a string because
-    // it is the chip row's own comparison/wire value, matching every other picker on this page (value
-    // = the wire value, never the raw int).
-    // TS-001 §3 N1 — rendered as a plain `.opt-inline`/`.opt-chip` row (app.css), NOT an OptionPicker:
-    // an ordered numeric scale is explicitly excluded from routing through that component.
-    private static readonly IReadOnlyList<int> DurationOptionsMinutes = [30, 45, 60, 75, 90, 120];
-    private string _durationMinutes = "60";
-    private bool _manualEndOverride;
-
-    private void SetDuration(string minutes)
-    {
-        _durationMinutes = minutes;
-        RecomputeEndFromDuration();
-    }
-
-    // The computed «до HH:MM» hint — both _model.Start and _model.End are already studio wall-clock
-    // strings (StudioTime.ToDisplay on load, typed directly on create), so this needs no timezone
-    // conversion: adding minutes to a wall-clock string yields another wall-clock string.
-    private string EndHintTime =>
-        DateTime.TryParse(_model.Start, CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
-            ? start.AddMinutes(ParsedDurationMinutes).ToString("HH:mm", CultureInfo.InvariantCulture)
-            : "—";
-
-    private int ParsedDurationMinutes =>
-        int.TryParse(_durationMinutes, NumberStyles.Integer, CultureInfo.InvariantCulture, out var m) ? m : 60;
-
-    // Recomputes End from Start + the selected duration — fired on every Тривалість change and, via
-    // OnStartChanged below, on every Початок change too (so moving Start keeps the same duration rather
-    // than the old fixed "+1h" this replaces). A no-op while the manual override is showing its own
-    // raw End field — that field is _model.End's owner for as long as the override is on.
-    private void RecomputeEndFromDuration()
-    {
-        if (_manualEndOverride) return;
-        if (!DateTime.TryParse(_model.Start, CultureInfo.InvariantCulture, DateTimeStyles.None, out var start))
-            return;
-
-        _model.End = start.AddMinutes(ParsedDurationMinutes).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-    }
-
-    // Turning the override off hands End back to the duration derivation immediately — otherwise a
-    // stale manually-typed value would sit unexplained behind a control that no longer shows it.
-    private void DisableManualEndOverride()
-    {
-        _manualEndOverride = false;
-        RecomputeEndFromDuration();
-    }
 
     // Form variant (#2171): class | series | masterclass, from ?type=. class/masterclass share the
     // single-slot path (masterclass only relabels the header); series adds the recurrence section and
@@ -1061,25 +298,6 @@ else
     // nothing could recover it. Deriving instead of overwriting makes a late-resolving facet self-heal.
     private string EffectiveType => _isHost ? _type : "class";
     private bool IsSeries => EffectiveType == "series";
-    // #6766 — a one-to-one session: one seat (INV-SCH-006), at most one named participant.
-    private bool IsIndividual => EffectiveType == "individual";
-
-    // #3330 — maps the form's lowercase token to the persisted domain enum. "series" only ever reaches
-    // here on an edit save of an already-series slot (the create path returns earlier, via CreateSlotSeriesAsync);
-    // ScheduleSlot.SetEventType is a no-op there since the value is unchanged.
-    private static ScheduleEventType ToEventType(string type) => type switch
-    {
-        "series" => ScheduleEventType.Series,
-        "masterclass" => ScheduleEventType.Masterclass,
-        "individual" => ScheduleEventType.Individual,
-        _ => ScheduleEventType.Class,
-    };
-
-    // #3304 — the three event types, as ONE vocabulary: these are the very PublicResource strings the
-    // feed's create-menu used to render, not a form-local copy of them. The values match the ?type=
-    // tokens ResolveType already accepts, so a link carrying ?type=series still lands on a form whose
-    // dropdown reads «Серія занять» — the entry point preselects, it no longer decides.
-    private IReadOnlyList<PickerOption<string>> _typeOptions = [];
 
     // #2763 — a Teacher (not Host) may create only a single one-off class; series/masterclass stay
     // Host-only. This page used to sit under Admin/Schedule and inherit that folder's Host-only
@@ -1097,52 +315,6 @@ else
     // put one. A Host always has at least one hall (seeded at studio onboarding), so this only ever
     // gates a Teacher with zero halls in the tenant — never a Host, never a Teacher who already has one.
     private bool _requiresSpaceOnboarding;
-
-    // Recurrence (#2171, series only). _freqIndex: 0 = weekly, 1 = monthly. _endModeIndex: 0 = count,
-    // 1 = until-date. Only the active end field binds.
-    private int _freqIndex;
-    private int _endModeIndex;
-    private string? _seriesCount = "8";
-    private string? _seriesUntil;
-    private string[] _freqLabels = [];
-    private string[] _endModeLabels = [];
-
-    // #5606 — the header now shows the class's actual name (composed or host-typed, #3304) instead of a
-    // static archetype label. Never empty in practice: ApplyDefaultTitle recomposes the moment the title
-    // is cleared (OnTitleInput), and it only stays blank while Дисципліна is also unset — itself a
-    // required field checked before save.
-    private string PanelTitle => _model.Title ?? string.Empty;
-
-    // The archetype label that used to be the title now lives here instead — the header still answers
-    // "what kind of thing am I creating", just from the subtitle rather than the title.
-    private string PanelSubtitle => IsEdit
-        ? EditSubtitle
-        : EffectiveType switch
-        {
-            "series" => Localizer["CreateSlot.SeriesTitle"],
-            "masterclass" => Localizer["CreateSlot.MasterclassTitle"],
-            _ => Localizer["CreateSlot.Title"],
-        };
-
-    // Edit subtitle carries a booked-count when it is known (#2173): «N записаних». Falls back to a
-    // plain «Редагування» while the count is still loading or unavailable.
-    private string EditSubtitle => _bookedCount is { } booked
-        ? Localizer["EditSlot.SubtitleBooked", booked]
-        : Localizer["EditSlot.Subtitle"];
-
-    // #5606 — the header's pencil-edit commits here: same ownership rule OnTitleInput already enforces
-    // (a non-empty edit is the host's; emptying it hands the suggestion back), just entered from the
-    // panel's inline editor instead of the retired «Назва» field.
-    private void OnPanelTitleChanged(string? value)
-    {
-        _model.Title = value;
-        OnTitleInput();
-    }
-
-    private string SaveLabel => IsEdit
-        ? Localizer["EditSlot.Save"]
-        : QuotaBlocksSave ? Shared["Wizard.Quota.Activate"]
-        : IsSeries ? Localizer["CreateSlot.CreateSeries"] : Localizer["CreateSlot.CreateSlot"];
 
     private TenantId? _tenantId;
 
@@ -1166,89 +338,13 @@ else
     private bool _trialPolicyEnabled;
     private TrialClassPolicyResult? _trialPolicy;
 
-    // The price as the resolver sees it: a class is "priced" only if a positive amount is actually typed.
-    // Empty and 0 both mean free — 0 deliberately so, because "0" is how an owner writes "this one is on
-    // the house", and it must produce the same note as leaving it blank.
-    private bool IsPriced =>
-        decimal.TryParse(_price, NumberStyles.Number, CultureInfo.InvariantCulture, out var uah) && uah > 0;
-
-    // The resolver's own decision, computed once rather than at each of the two notes below — both read
-    // the same `.Reason`, and re-deriving it twice would let the pair drift out of sync with each other.
-    private BookingPaymentFlowResult PayFlowDescription =>
-        BookingPaymentFlowResolver.Describe(_payPolicy, IsPriced, _payProviderConnected);
-
-    // A studio with no provider, or one that deliberately chose policy Off, is told nothing — there is
-    // nothing wrong to explain. #2981's own case: everything configured for payment is correct, and the
-    // free price is what stops the charge.
-    private bool ShowFreeClassPrepayNote =>
-        _payContextLoaded && !_payContextFailed && PayFlowDescription.Reason == BookingPayUnavailableReason.ClassNotPriced;
-
-    // #5571 — the OTHER half of `OwnerShouldBeTold`: a class that IS priced, whose owner (studio, or since
-    // #4626 a leasing practitioner — see `_payProviderConnected`'s own resolution above) has no rail
-    // connected. Split from the note above rather than folded into one, because the two say opposite
-    // things about the price field: "this class is free" would be false here.
-    private bool ShowNoProviderPrepayNote =>
-        _payContextLoaded && !_payContextFailed && PayFlowDescription.Reason == BookingPayUnavailableReason.NoProvider && IsPriced;
-
-    // #5010 — the trial policy's own blind spot: it only ever discounts a price that already exists, so
-    // an enabled policy against an unpriced class silently applies to nothing. Told only once the tenant
-    // context has loaded and only when there is actually something to say.
-    private bool ShowTrialNoPriceNote => _payContextLoaded && _trialPolicyEnabled && !IsPriced;
-
-    // #5844 — has Ціна been touched (committed/blurred) at least once? Set by @bind-Value:after, which
-    // fires on the same commit/blur event FlowLineField's underlying @onchange binds on — so this needs
-    // no separate onblur wiring to match "shown on blur/after first touch".
-    private bool _priceTouched;
-    private void OnPriceTouched() => _priceTouched = true;
-
-    // #5844 — the three notes above merged into ONE sentence: at most two can ever be true together
-    // (Free/NoProvider share one Reason and so are mutually exclusive; Trial is independent of both), so
-    // this only ever joins zero, one, or two sentences. Null when none apply, so the caller can render
-    // nothing rather than an empty paragraph.
-    private string? MergedPriceWarning
-    {
-        get
-        {
-            var parts = new List<string>();
-            if (ShowFreeClassPrepayNote) parts.Add(Localizer["CreateSlot.FreeClassNoPrepay"]);
-            if (ShowNoProviderPrepayNote) parts.Add(Localizer["CreateSlot.NoProviderPrepay"]);
-            if (ShowTrialNoPriceNote) parts.Add(Localizer["CreateSlot.TrialNoPriceNote"]);
-            return parts.Count == 0 ? null : string.Join(" ", parts);
-        }
-    }
-
     private CreateSlotState State { get; set; } = CreateSlotState.Ready;
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
 
-    // #3058 — the old body read: "the datetime-local picker yields a wall-clock value with no zone;
-    // treat it as UTC." The first half is right and the second does not follow. `AssumeUniversal` does
-    // not CONVERT a wall-clock time, it RELABELS it, so an admin typing 19:00 stored 19:00Z instead of
-    // the 16:00Z that 19:00 means in summer Kyiv. It survived because the display half was wrong in the
-    // opposite direction on a UTC container, and the two cancelled exactly where people look.
-    private bool TryParseUtc(string? text, out DateTimeOffset value)
-        => StudioTime.TryParseWallClock(text, out value);
-
-    protected override void OnInitialized()
-    {
-        _editContext = new EditContext(_model);
-        _freqLabels = [Localizer["CreateSlot.FreqWeekly"], Localizer["CreateSlot.FreqMonthly"]];
-        _formatLabels = [Localizer["CreateSlot.FormatInPerson"], Localizer["CreateSlot.FormatOnline"]];
-        _endModeLabels = [Localizer["CreateSlot.EndByCount"], Localizer["CreateSlot.EndByDate"]];
-        _typeOptions =
-        [
-            new PickerOption<string>("class", Public["Feed.EventTypeClass"]),
-            new PickerOption<string>("series", Public["Feed.EventTypeSeries"]),
-            new PickerOption<string>("masterclass", Public["Feed.EventTypeMasterclass"]),
-            new PickerOption<string>("individual", Public["Feed.EventTypeIndividual"]),
-        ];
-        ResolveType();
-        SetDefaultTimes();
-        ApplyCalendarPrefill();
-        ApplyDemandPrefill();
-    }
+    protected override void OnInitialized() => ApplyDemandPrefill();
 
     // #7469 — «Створити» on «Попит» (/admin/demand): a NEW class opens in the wizard with the discipline, the day, the time and the format of the group. The taxonomy is read synchronously, so the model
     // is ready before the wizard takes its start. A reopened draft or a copy wins: they are already somebody's decision.
@@ -1282,18 +378,6 @@ else
             disciplines, StudioTime, Clock.GetUtcNow());
     }
 
-    // ?type=class|series|masterclass — anything else falls back to class (§4a single-slot form).
-    private void ResolveType()
-    {
-        var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
-        if (query.TryGetValue("type", out var raw))
-        {
-            var value = raw.ToString();
-            if (value is "series" or "masterclass" or "class" or "individual")
-                _type = value;
-        }
-    }
-
     // The Web host reads the Practitioner discipline taxonomy (a platform-wide, non-tenant read) and maps
     // each entry to a FlowSelect option: value = the slug carried into the Scheduling command, Element =
     // the five-elements colour dot. Empty option keeps «no discipline» selectable (nullable string).
@@ -1309,31 +393,9 @@ else
     // instructor row, one with no practitioner profile, or none set yet (a fresh create, before the host
     // has picked a teacher) all fall back to the full taxonomy so Дисципліна is never un-fillable. Same
     // Name/Element shape either way, so the element colour dot is unchanged.
-    private async Task LoadDisciplinesAsync()
-    {
-        var taxonomy = PractitionerClient.GetDisciplineTaxonomy();
-
-        // #7317 — the wizard's step 1 «Складники практики» pick is the FULL taxonomy: the teacher is step 4, so unlike the
-        // flat form (#5871, which filters by the selected teacher) there is no chosen teacher here to filter by yet.
-        _wizardDisciplines = taxonomy
-            .Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d), d.Element))
-            .ToList();
-
-        var linkedActorId = _instructors
-            .FirstOrDefault(i => i.Id.ToString() == _selectedInstructorId)?.LinkedActorId;
-        if (linkedActorId is { } actorGuid
-            && await PractitionerClient.GetOwnProfileAsync(new PlatformActorId(actorGuid), CancellationToken.None) is { Disciplines.Count: > 0 } profile)
-        {
-            _disciplineOptions = profile.Disciplines
-                .Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d.Name, taxonomy), d.Element))
-                .ToList();
-            return;
-        }
-
-        _disciplineOptions = taxonomy
-            .Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d), d.Element))
-            .ToList();
-    }
+    private void LoadDisciplines() => _wizardDisciplines = PractitionerClient.GetDisciplineTaxonomy()
+        .Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d), d.Element))
+        .ToList();
 
     private async Task<PlatformActorId?> GetActorIdAsync()
     {
@@ -1341,41 +403,6 @@ else
         var state = await AuthenticationStateTask;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
-    }
-
-    // The dock's Save validates the form (there is no inline submit button now) then creates.
-    //
-    // #4090 — this is invoked from FlowDock (ShellDockState.Current.OnSave), a component OUTSIDE this
-    // page's render tree, exactly like RequestCancelEvent below. CreateSlotAsync's Дисципліна/Простір/
-    // Викладач checks set `_message` on THIS instance, but nothing subscribes to it the way
-    // ValidationMessage subscribes to EditContext — so the field changed and nothing ever painted it: a
-    // click that reached the validation, produced a message, and rendered none of it. That is why Назва
-    // (EditContext-backed, DataAnnotationsValidator) already reported correctly while Дисципліна/
-    // Простір/Викладач (plain `_message`) did not. Explicit StateHasChanged(), same fix as #3650's dock
-    // wiring below.
-    private async Task SaveFromDock()
-    {
-        // D17-Q4 — on a taken week the key reads «Активувати Pro» and leads to the plans; the server refuses a save by the same count.
-        if (QuotaBlocksSave)
-        {
-            HoldForm();
-            Navigation.NavigateTo(UpgradeHref);
-            return;
-        }
-
-        if (_editContext.Validate())
-            await CreateAsync();
-        StateHasChanged();
-    }
-
-    // #3659 (owner ruling, variant 3) — the explicit escape hatch from the new unconditional default:
-    // create ALWAYS opens for booking unless the host deliberately asks for a draft here. Create-only
-    // (guarded by !IsEdit at the call site) — an edit already has a status, and this page's edit path
-    // never touches it.
-    private async Task SaveAsDraftAsync()
-    {
-        if (_editContext.Validate())
-            await CreateSlotAsync(openForBooking: false);
     }
 
     // #8266 c — «Чернетка» / «Створити заняття» / «Надіслати студії» of the wizard. The core methods do the saving and only RECORD where to go; when the person reopened a draft that this
@@ -1456,7 +483,6 @@ else
         if (_tenantId is null && !wizard.IsSelf)
             return;
 
-        _isLoading = true;
         _message = null;
         GoogleMeetCreated? meet = null;
         PlatformActorId? meetCreator = null;
@@ -1563,7 +589,6 @@ else
         {
             // A reservation not used by a create call (the save failed or stopped first) must not leak into the next class.
             PendingSlotId.Take();
-            _isLoading = false;
         }
     }
 
@@ -1596,7 +621,6 @@ else
         if (_tenantId is null)
             return;
 
-        _isLoading = true;
         _message = null;
         try
         {
@@ -1620,7 +644,7 @@ else
                 var result = await ScheduleClient.UpdateSlotSeriesAsync(
                     _tenantId.Value, SlotId, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, wizard.Discipline.Trim(), wizard.InstructorId,
                     priceKopecks, description, wizard.CoverImageUrl, CancellationToken.None, new MinBookingsEdit(wizard.MinBookingsForSave));
-                await ApplyFeedChangeAsync(wizard.IncludeInPublicFeed);
+                await ApplyFeedChangeAsync(wizard);
 
                 // The classes that could not follow are named, not swallowed: the person stays on the page with what happened and where to look.
                 if (result.Conflicts.Count > 0)
@@ -1639,7 +663,7 @@ else
             await ScheduleClient.UpdateSlotAsync(
                 _tenantId.Value, SlotId, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, wizard.Discipline.Trim(), wizard.InstructorId,
                 priceKopecks, description, wizard.CoverImageUrl, CancellationToken.None, eventType: eventType, minBookings: new MinBookingsEdit(wizard.MinBookingsForSave));
-            await ApplyFeedChangeAsync(wizard.IncludeInPublicFeed);
+            await ApplyFeedChangeAsync(wizard);
 
             Navigation.NavigateTo("/admin/schedule");
         }
@@ -1654,10 +678,6 @@ else
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }
-        finally
-        {
-            _isLoading = false;
-        }
     }
 
     // #7317 — «Створити заняття»: the wizard OPENS the class for booking. The host guarantees the model is complete (its
@@ -1671,7 +691,6 @@ else
         if (_tenantId is null && !wizard.IsSelf)
             return;
 
-        _isLoading = true;
         _message = null;
         GoogleMeetCreated? meet = null;
         PlatformActorId? meetCreator = null;
@@ -1856,7 +875,6 @@ else
         {
             // A reservation not used by a create call (the save failed or stopped first) must not leak into the next class.
             PendingSlotId.Take();
-            _isLoading = false;
         }
     }
 
@@ -2092,7 +1110,8 @@ else
             var payerSubject = PaymentsSubject.Studio(_tenantId.Value.Value);
             if (await GetActorIdAsync() is { } actorId)
             {
-                var selectedHallId = Guid.TryParse(_selectedHallId, out var parsedHallId) ? parsedHallId : (Guid?)null;
+                // The hall the flat form had selected before #10828 layer 7f-2: the class's own on an edit, the studio's first (its default) on a create.
+                var selectedHallId = IsEdit ? _editWizardModel?.HallId : _halls.FirstOrDefault()?.Id;
                 var now = DateTimeOffset.UtcNow;
                 var leases = await HostLeases.GetForGranteeAsync(actorId, CancellationToken.None);
                 var hasLiveLease = leases.Any(l => l.StudioTenantId == _tenantId.Value.Value && l.AuthorisesAt(now, selectedHallId));
@@ -2173,67 +1192,14 @@ else
         if (_tenantId is not null && !IsEdit && !_resumeLoaded && ResumeDraftId is { } resumeDraftId)
             await LoadRequestDraftAsync(resumeDraftId);
 
-        if (_tenantId is not null && !IsEdit && !_studentPrefillLoaded)
-            await LoadStudentPrefillAsync(_tenantId.Value);
-
         if (_tenantId is not null && !IsEdit && CloneSourceId is null && !_defaultsLoaded)
             await LoadClassDefaultsAsync(_tenantId.Value);
-
-        // #5871 — deliberately last: on create this runs with no instructor chosen yet (falls back to
-        // the full taxonomy, below), on edit it already sees the loaded slot's _selectedInstructorId.
-        // After every default and prefill of the open and before the discipline list, which follows the chosen teacher.
-        if (!IsEdit)
-            await RestoreHeldFormAsync();
 
         if (!_disciplinesLoaded)
         {
             _disciplinesLoaded = true;
-            await LoadDisciplinesAsync();
+            LoadDisciplines();
         }
-
-        await RefreshQuotaAsync();
-    }
-
-    // #12419 — what was typed in the flat form, kept across the trip to the plans and put back when this address opens again.
-    private sealed record Typed(
-        string? Title, bool TitleIsOwnedByUser, string? Start, string? End, string? PendingTime, string DurationMinutes, bool ManualEndOverride,
-        string Type, string? Discipline, string? InstructorId, string? HallId, string? CapacityOverride, int FormatIndex, string? MeetingLink, string? OnlineCapacity,
-        string? Price, bool PriceTouched, string? Description, string? CoverPreview, byte[]? CoverBytes, string? CoverContentType,
-        int FreqIndex, int EndModeIndex, string? SeriesCount, string? SeriesUntil, bool IncludeInPublicFeed,
-        FlowParticipant[] Participants, KeyValuePair<string, Guid>[] ParticipantActors, bool ParticipantsExpanded, bool AppearanceExpanded);
-
-    private void HoldForm()
-    {
-        if (_tenantId is { } tenant && !IsEdit)
-            HeldForm.Hold(Navigation.Uri, tenant.Value, new Typed(
-                _model.Title, _titleIsOwnedByUser, _model.Start, _model.End, _pendingTime, _durationMinutes, _manualEndOverride,
-                _type, _selectedDiscipline, _selectedInstructorId, _selectedHallId, _capacityOverride, _formatIndex, _meetingLink, _onlineCapacity,
-                _price, _priceTouched, _description, _coverImagePreview, _pendingCoverImageBytes, _pendingCoverImageContentType,
-                _freqIndex, _endModeIndex, _seriesCount, _seriesUntil, _includeInPublicFeed,
-                [.. _participants], [.. _participantActors], _participantsExpanded, _appearanceExpanded));
-    }
-
-    private async Task RestoreHeldFormAsync()
-    {
-        if (_tenantId is not { } tenant || HeldForm.Take<Typed>(Navigation.Uri, tenant.Value) is not { } typed)
-            return;
-
-        (_model.Title, _titleIsOwnedByUser, _model.Start, _model.End, _pendingTime, _durationMinutes, _manualEndOverride) =
-            (typed.Title, typed.TitleIsOwnedByUser, typed.Start, typed.End, typed.PendingTime, typed.DurationMinutes, typed.ManualEndOverride);
-        (_type, _selectedDiscipline, _selectedInstructorId, _selectedHallId, _capacityOverride, _formatIndex, _meetingLink, _onlineCapacity) =
-            (typed.Type, typed.Discipline, typed.InstructorId, typed.HallId, typed.CapacityOverride, typed.FormatIndex, typed.MeetingLink, typed.OnlineCapacity);
-        (_price, _priceTouched, _description, _coverImagePreview, _pendingCoverImageBytes, _pendingCoverImageContentType) =
-            (typed.Price, typed.PriceTouched, typed.Description, typed.CoverPreview, typed.CoverBytes, typed.CoverContentType);
-        (_freqIndex, _endModeIndex, _seriesCount, _seriesUntil, _includeInPublicFeed, _participantsExpanded, _appearanceExpanded) =
-            (typed.FreqIndex, typed.EndModeIndex, typed.SeriesCount, typed.SeriesUntil, typed.IncludeInPublicFeed, typed.ParticipantsExpanded, typed.AppearanceExpanded);
-        _participants.Clear();
-        _participants.AddRange(typed.Participants);
-        _participantActors.Clear();
-        foreach (var (key, actor) in typed.ParticipantActors)
-            _participantActors[key] = actor;
-
-        // The prepayment note follows the chosen hall, as it does when the hall is picked by hand.
-        await OnHallChanged();
     }
 
     private bool _resumeLoaded;
@@ -2271,8 +1237,6 @@ else
         }
     }
 
-    private bool _studentPrefillLoaded;
-
     // #6957 / DEC-165 — the studio's default format and room link, read once on a create. A pre-fill, never a
     // rule: ordinary form state the host edits freely, nothing written back. A clone already carries its source's
     // values, so it never reads; a failed read leaves the form as it always was.
@@ -2287,10 +1251,6 @@ else
         try
         {
             var defaults = await DefaultsClient.GetForStudioAsync(tenantId, CancellationToken.None);
-            if (defaults.Format == ClassFormat.Online)
-                _formatIndex = 1;
-            if (_meetingLink is null && !string.IsNullOrWhiteSpace(defaults.MeetingLink))
-                _meetingLink = defaults.MeetingLink;
             _wizardMinBookingsDefault = defaults.MinBookings;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -2299,44 +1259,16 @@ else
         }
     }
 
-    // #6766 — /admin/schedule/new?student=<ClientId>: the CRM client the session is for, read from the URL the
-    // way ?date= is. A read only — the client is added as the one participant and nothing exists until Save.
-    // The read is tenant-scoped, so another tenant's id (or a stale one) yields no participant and the
-    // ordinary form: a link can never surface a foreign client.
-    private async Task LoadStudentPrefillAsync(TenantId tenantId)
-    {
-        _studentPrefillLoaded = true;
-        var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
-        if (!query.TryGetValue("student", out var raw) || !Guid.TryParse(raw.ToString(), out var clientId))
-            return;
-
-        var client = await CrmClient.GetClientAsync(tenantId, clientId, CancellationToken.None);
-        if (client is null)
-            return;
-
-        AddParticipantFromClient(client);
-        _participantsExpanded = true;
-        _prefilled = true;
-        var name = $"{client.FirstName} {client.LastName}".Trim();
-        _calendarBadge = $"{Localizer["CreateSlot.FromRequest"]} · {name}";
-    }
-
-    // Edit prefill (#2173): load the slot's editable fields and seed the same fields the create form
-    // binds, then best-effort load the booked count for the subtitle. A missing slot shows a not-found
-    // message and leaves the form empty (the tenant-scoped load already gates cross-tenant access).
+    // Edit (#2173): the slot opens in the wizard. A missing slot shows the not-found panel (D52-X80); the tenant-scoped load already gates cross-tenant access.
     private async Task LoadForEditAsync(TenantId tenantId)
     {
         _editLoaded = true;
         var slot = await ScheduleClient.GetSlotForEditAsync(tenantId, SlotId, CancellationToken.None);
         if (slot is null)
         {
-            _isSuccess = false;
-            _message = Localizer["EditSlot.NotFound"];
             _editDecided = true;
             return;
         }
-
-        SeedFormFrom(slot, forClone: false);
 
         // #9039 — read before the wizard's model is built: its «Хто й скільки» step names this number when the seats are set below it.
         var availability = await ScheduleClient.GetAvailabilityAsync(tenantId, SlotId, CancellationToken.None);
@@ -2350,9 +1282,8 @@ else
         _bookedCount = availability?.BookedCount;
     }
 
-    // #6608 — «Дублювати»: open the CREATE form filled from an existing slot of this tenant. A read only —
-    // nothing exists until the host saves. The tenant-scoped read is the same one edit uses, so another
-    // tenant's id yields the not-found message and an empty form, never a foreign slot's data.
+    // #6608 — «Дублювати»: a new class in the wizard, filled from an existing slot of this tenant. A read only — nothing exists until the host saves.
+    // The tenant-scoped read is the same one edit uses, so another tenant's id yields the not-found panel (D52-X80), never a foreign slot's data.
     private async Task LoadForCloneAsync(TenantId tenantId, Guid sourceId)
     {
         _cloneLoaded = true;
@@ -2364,12 +1295,9 @@ else
             if (await LoadOwnForCloneAsync(sourceId))
                 return;
 
-            _isSuccess = false;
-            _message = Localizer["EditSlot.NotFound"];
             return;
         }
 
-        SeedFormFrom(slot, forClone: true);
         _calendarBadge = Localizer["CreateSlot.CloneBadge", slot.Title];
 
         // #9040 — the copy opens in the wizard like any new class; a hall-less one asks for a hall on «Де» (#10828 layer 7f).
@@ -2388,8 +1316,9 @@ else
             return false;
 
         var slot = await ScheduleClient.GetVenuelessSlotForEditAsync(actor, sourceId, CancellationToken.None);
-        if (slot is not { RentedStudioId: not null, RentedHallId: not null })
+        if (slot is null)
             return false;
+
 
         await LoadRentalsAsync();
         _cloneModel = EventWizardModel.AsCopyOfOwn(slot, StudioTime, Clock.GetUtcNow(), _rentals);
@@ -2397,596 +1326,16 @@ else
         return true;
     }
 
-    // The fields edit and clone share. They differ in three places only: a clone proposes a NEW date (never
-    // the original's), never carries the cover image, and treats a series member as the single class it is —
-    // the recurrence belongs to the series, not to one occurrence.
-    private void SeedFormFrom(SlotEditDto slot, bool forClone)
-    {
-        _model.Title = slot.Title;
-        // #3330 — seed the type control from the stored value (SlotEditDto.EventType is "Class" |
-        // "Series" | "Masterclass"; `_type` is the form's lowercase token, same vocabulary the ?type=
-        // query param already uses). Disabled by the Series branch above when it lands here as a series.
-        _type = slot.EventType.ToLowerInvariant();
-        // #3230 — the class's REAL start (not the editable form field): «Скасувати подію» is hidden once the
-        // class has begun, because ScheduleSlot.Cancel refuses a started class. Gating on the loaded value,
-        // not _model.Start, so typing a future time into the form cannot re-offer an action the domain refuses.
-        if (!forClone)
-        {
-            _loadedStartUtc = slot.StartUtc;
-            _includeInPublicFeed = _loadedIncludeInPublicFeed = slot.IncludeInPublicFeed;
-        }
-        // #3750 — a form field is a DISPLAY site, even though it reads like data loading, and that is
-        // exactly why #3058 swept every other render site and missed this one. The field is parsed back
-        // as studio wall-clock (TryParseUtc → StudioTime.TryParseWallClock), so writing raw UTC into it
-        // made every save subtract the zone offset — silently, and again on each subsequent save.
-        _model.Start = StudioTime.ToDisplay(slot.StartUtc).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-        _model.End = StudioTime.ToDisplay(slot.EndUtc).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-        // #5844 — derive the Тривалість select from the saved Start/End distance. A duration that
-        // matches none of the standard options (a class saved before this pass, or one whose End was
-        // hand-picked to something off-grid) opens straight into the manual override instead of
-        // silently rounding a value someone already chose to the nearest standard duration.
-        var savedMinutes = (int)Math.Round((slot.EndUtc - slot.StartUtc).TotalMinutes);
-        if (DurationOptionsMinutes.Contains(savedMinutes))
-        {
-            _durationMinutes = savedMinutes.ToString(CultureInfo.InvariantCulture);
-        }
-        else
-        {
-            _manualEndOverride = true;
-        }
-        // #5606 — the saved value seeds the override; if it happens to equal the hall's own capacity,
-        // EffectiveCapacity reads the same number either way, so no distinction is needed on load.
-        _capacityOverride = slot.Capacity.ToString(CultureInfo.InvariantCulture);
-        _selectedHallId = slot.HallId?.ToString() ?? string.Empty;
-        _selectedDiscipline = slot.Discipline ?? string.Empty;
-        // #3261 — empty for a slot created before the field existed; the form then starts unselected and the
-        // dock stays inert until the host names one, which is the correct reading of "required from now on".
-        _selectedInstructorId = slot.InstructorId?.ToString() ?? string.Empty;
-        _price = slot.PriceKopecks is { } kopecks
-            ? Money.FromKopecks(kopecks).Uah.ToString(CultureInfo.InvariantCulture)
-            : null;
-        _description = slot.Description;
-        // #2095 — seed the preview from the slot's current image; no pending bytes yet, so an edit save
-        // with no new file picked keeps this same URL (see CreateAsync's cover-image resolution).
-        _coverImagePreview = forClone ? null : slot.CoverImageUrl;
-
-        if (forClone)
-        {
-            if (slot.EventType.Equals("Series", StringComparison.OrdinalIgnoreCase))
-                _type = "class";
-
-            // The date is the one thing a clone exists to change, so it opens BLANK and required rather than
-            // proposing a day (owner ruling 2026-09-30): a proposed "next same weekday" collides with the next
-            // occurrence of any weekly class. Тривалість stays as seeded above, so End follows once a date is chosen.
-            _model.Start = string.Empty;
-            _model.End = string.Empty;
-            // The title is a decision the host already made; ApplyDefaultTitle must not re-derive it.
-            _titleIsOwnedByUser = !string.IsNullOrWhiteSpace(_model.Title);
-        }
-
-        // #5844 — resolved AFTER _coverImagePreview/_selectedHallId are both set above, since
-        // InheritedHallPhoto reads the latter and this must see the real loaded state, not a default.
-        _appearanceExpanded = _coverImagePreview is not null || InheritedHallPhoto is not null;
-    }
-
-    // #4766 — mirrors VenuesPage.HandleCroppedPhoto: FlowUpload's crop step already applied the size
-    // guard to the cropped output (OnTooLarge), so it is not repeated here. Hold the cropped bytes for
-    // upload on save (not on pick — an abandoned create/edit should never orphan an uploaded file).
-    private void HandleCroppedCoverImage(CroppedImage image)
-    {
-        _coverImageNotice = null;
-        _pendingCoverImageBytes = image.Bytes;
-        _pendingCoverImageContentType = image.ContentType;
-        _coverImagePreview = $"data:{image.ContentType};base64,{Convert.ToBase64String(image.Bytes)}";
-    }
-
-    // Resolves the cover image URL to carry into the save commands: uploads the pending file if one was
-    // picked this session, otherwise keeps whatever URL is already on the form (the slot's existing image
-    // on edit, or null on a fresh create with no picked file).
-    private async Task<string?> ResolveCoverImageUrlAsync(TenantId tenantId)
-    {
-        if (_pendingCoverImageBytes is null || _pendingCoverImageContentType is null)
-            return _coverImagePreview;
-
-        using var ms = new MemoryStream(_pendingCoverImageBytes);
-        return await ScheduleClient.UploadSlotCoverImageAsync(
-            tenantId, _pendingCoverImageContentType, ms, CancellationToken.None);
-    }
-
-    // Load the tenant's halls once; the empty option keeps «no hall» selectable (nullable HallId).
     private async Task LoadHallsAsync(TenantId tenantId)
     {
         _hallsLoaded = true;
         _halls = await ScheduleClient.GetHallsAsync(tenantId, CancellationToken.None);
-        // No placeholder OPTION in the list (#2766): FlowSelect renders its own Placeholder on the trigger
-        // when nothing is selected. A placeholder-as-option showed «Оберіть простір» inside the open list,
-        // checkmarked (it matched the empty CurrentValue) — a non-choice masquerading as a choice.
-        _hallOptions = _halls.Select(h => new PickerOption<string>(h.Id.ToString(), h.Name)).ToList();
-
-        // #2825 — preselect the studio's default space in create mode so the required field starts
-        // satisfied (every studio has a hall by default; the host can still change it). Never override in
-        // edit mode — LoadForEditAsync sets the hall from the saved slot right after this.
-        if (!IsEdit && string.IsNullOrWhiteSpace(_selectedHallId) && _halls.Count > 0)
-        {
-            _selectedHallId = _halls[0].Id.ToString();
-            await OnHallChanged();
-        }
     }
 
-    // #3261 — the tenant's instructor roster, once. No placeholder OPTION (#2766): FlowSelect draws its own
-    // placeholder on the trigger. Nothing is preselected even when the studio has exactly one instructor:
-    // unlike the default space (#2825, which every studio has by definition and is genuinely a default),
-    // who teaches is a decision, and a silently-preselected teacher is one nobody chose.
     private async Task LoadInstructorsAsync(TenantId tenantId)
     {
         _instructorsLoaded = true;
         _instructors = await InstructorClient.GetInstructorsAsync(tenantId, CancellationToken.None);
-        _instructorOptions = _instructors.Select(i => new PickerOption<string>(i.Id.ToString(), i.DisplayName)).ToList();
-    }
-
-    // #5871 — Дисципліна changes with Викладач: reload the option list for the newly selected instructor's
-    // own practitioner profile, and drop a previously chosen discipline the new instructor doesn't teach
-    // rather than silently keeping an invalid value the OptionPicker no longer offers.
-    private async Task OnInstructorChanged()
-    {
-        var previous = _selectedDiscipline;
-        await LoadDisciplinesAsync();
-        if (previous is not null && _disciplineOptions.All(o => o.Value != previous))
-            _selectedDiscipline = null;
-        ApplyDefaultTitle();
-    }
-
-    private async Task OnHallChanged()
-    {
-        // #5571 — a live host-lease grant is scoped to a hall (or the whole studio), so which owner the
-        // free-class/no-rail note asks about can change with this very field. Re-derive it whenever the
-        // host changes halls, not only once after first render — otherwise switching from a studio-owned
-        // hall to a leased one keeps showing the FIRST hall's answer. A no-op before the initial load
-        // completes: OnAfterRenderAsync runs it once regardless of hall selection.
-        if (_payContextLoaded)
-            await LoadPaymentContextAsync();
-    }
-
-    // Prefill the pickers: Start = the next full hour (UTC), End = Start + 1h (typical session).
-    private void SetDefaultTimes()
-    {
-        // #3750 — "the next hour" has to be the next hour IN THE STUDIO, because that is what the field
-        // means. Built from UtcNow it offered a time three hours in the past: at 20:25 in Kyiv the form
-        // proposed 18:00. Same mismatch as the edit prefill, on the create path — which is why "the
-        // create path is correct" held only for a time the host typed, never for the one we suggested.
-        var (start, end) = StudioTime.NextFullHour();
-        _model.Start = start.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-        _model.End = end.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-    }
-
-    // #2825 (superseded by #5844's duration model) — when the user moves Start (from either Дата or
-    // Початок, both bound to the same _model.Start), keep End the SAME distance from it rather than the
-    // fixed "+1h" this used to hardcode: Тривалість is now the source of that distance, so Start moving
-    // re-derives End from whatever duration is currently selected. A no-op while the manual override is
-    // showing its own raw End field. Only fires on a real input change (@bind-Value:after), never on the
-    // programmatic prefill/edit-load sets.
-    private Task OnStartChanged()
-    {
-        RecomputeEndFromDuration();
-        return RefreshQuotaAsync();
-    }
-
-    // #12412 / D17-Q4 — the weekly online limit for what the form would create: the studio's week, a series as its anchor and shape. A failed read, or a series
-    // whose end is not filled in yet, shows nothing and blocks nothing: the server refuses the save by the same count.
-    private OnlineWeekQuota? _quota;
-    private int _quotaRead;
-    private bool QuotaBlocksSave => IsOnline && _quota is { BlocksNext: true };
-
-    private Task OnFormatChanged(int index)
-    {
-        _formatIndex = index;
-        return RefreshQuotaAsync();
-    }
-
-    private async Task RefreshQuotaAsync()
-    {
-        var read = ++_quotaRead;
-        OnlineWeekQuota? answer = null;
-        if (IsOnline && !UseWizard && _tenantId is { } tenant && TryParseUtc(_model.Start, out var start)
-            && (!IsSeries || SeriesShape() is not null))
-        {
-            try
-            {
-                answer = await QuotaClient.GetAsync(tenant, await GetActorIdAsync(), [start], IsSeries ? SeriesShape() : null, CancellationToken.None);
-            }
-            catch (Exception ex)
-            {
-                Logger.LogWarning(ex, "Reading the weekly online limit for the slot form failed for tenant {TenantId}", tenant);
-            }
-        }
-
-        // A slower, older read never overwrites the answer for what the form shows now.
-        if (read == _quotaRead)
-            _quota = answer;
-    }
-
-    // The series as the form describes it now; null while its end is missing or invalid.
-    private OnlineWeekSeries? SeriesShape()
-    {
-        var frequency = _freqIndex == 1 ? RecurrenceFrequency.Monthly : RecurrenceFrequency.Weekly;
-        if (_endModeIndex == 0)
-            return int.TryParse(_seriesCount, out var count) && count >= 1 ? new OnlineWeekSeries(frequency, count, null) : null;
-
-        // #3058 — «until that date» is a studio day, the whole of it.
-        return DateOnly.TryParse(_seriesUntil, CultureInfo.InvariantCulture, out var until)
-            ? new OnlineWeekSeries(frequency, null, StudioTime.EndOfDayExclusive(new DateTime(until.Year, until.Month, until.Day)))
-            : null;
-    }
-
-    // Calendar entry (?date=YYYY-MM-DD or ?on=…): keep the default time-of-day, move the date to the
-    // picked day, highlight the Початок field, and show a «з календаря · <date>» badge (§4a prefill).
-    private void ApplyCalendarPrefill()
-    {
-        var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
-        if (!query.TryGetValue("date", out var raw) && !query.TryGetValue("on", out raw))
-            return;
-
-        if (!DateOnly.TryParse(raw.ToString(), CultureInfo.InvariantCulture, out var date))
-            return;
-
-        var originalStart = _model.Start;
-        _model.Start = MoveToDate(_model.Start, date);
-        _model.End = MoveToDate(_model.End, date);
-        // #6766 — ?time=HH:mm moves the start's time of day too, keeping the form's own duration, so a
-        // proposal's requested slot lands as asked instead of at "the next hour".
-        if (query.TryGetValue("time", out var rawTime)
-            && TimeOnly.TryParseExact(rawTime.ToString(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
-            && DateTimeOffset.TryParse(originalStart, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var oldStart)
-            && DateTimeOffset.TryParse(_model.End, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var movedEnd))
-        {
-            var newStart = new DateTimeOffset(date.Year, date.Month, date.Day, time.Hour, time.Minute, 0, TimeSpan.Zero);
-            var duration = movedEnd - new DateTimeOffset(date.Year, date.Month, date.Day, oldStart.Hour, oldStart.Minute, 0, TimeSpan.Zero);
-            _model.Start = newStart.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-            _model.End = (newStart + duration).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-        }
-        _prefilled = true;
-        _calendarBadge = $"{Localizer["CreateSlot.FromCalendar"]} · {date.ToString("d MMM", new CultureInfo("uk-UA"))}";
-    }
-
-    private static string? MoveToDate(string? value, DateOnly date)
-    {
-        if (!DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.AssumeUniversal, out var existing))
-            return value;
-
-        var moved = new DateTimeOffset(date.Year, date.Month, date.Day,
-            existing.Hour, existing.Minute, 0, TimeSpan.Zero);
-        return moved.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-    }
-
-    // #3304 — the host edited the title by hand. Non-empty ⇒ it is theirs and nothing recomposes it.
-    // Empty ⇒ they cleared it, so the suggestion comes back immediately rather than leaving a required
-    // field blank. Only real input reaches here (@bind-Value:after fires on user change, not on the
-    // programmatic sets ApplyDefaultTitle and LoadForEditAsync make) — the same rule as OnStartChanged.
-    private void OnTitleInput()
-    {
-        _titleIsOwnedByUser = !string.IsNullOrWhiteSpace(_model.Title);
-        if (!_titleIsOwnedByUser)
-            ApplyDefaultTitle();
-    }
-
-    // #3304 — «Хатха · Маргарита Михальченко»: what the class IS, and who is holding it. Composed from the
-    // two fields already required above it, so by the time the form is saveable the name is filled in.
-    //
-    // Never in edit mode: a saved title is a decision someone already made, and re-deriving it on load
-    // would silently rename every class whose host had typed their own name for it.
-    //
-    // Discipline alone is a usable name («Хатха»); an instructor alone is not — a person's name is not a
-    // class — so the discipline is what gates composition, and the teacher is appended when known.
-    private void ApplyDefaultTitle()
-    {
-        if (IsEdit || _titleIsOwnedByUser || string.IsNullOrWhiteSpace(_selectedDiscipline))
-            return;
-
-        var instructor = _instructorOptions
-            .FirstOrDefault(o => o.Value == _selectedInstructorId)?.Label;
-        // #3331 — Label is the LOCALISED discipline name; _selectedDiscipline stays the slug carried to
-        // Scheduling. The composed title must read fully in the UI language, so it uses the Label.
-        var disciplineLabel = _disciplineOptions
-            .FirstOrDefault(o => o.Value == _selectedDiscipline)?.Label ?? _selectedDiscipline;
-
-        _model.Title = string.IsNullOrWhiteSpace(instructor)
-            ? disciplineLabel
-            : Localizer["CreateSlot.DefaultTitleWithInstructor", disciplineLabel, instructor];
-    }
-
-    private void ToggleParticipantPicker() => _pickerOpen = !_pickerOpen;
-
-    // A pick from the CRM search adds one participant row. The picker stays open (Selected is always
-    // null, so no chip) so several can be added in a row; duplicates by ClientId are ignored.
-    private void AddParticipantFromClient(ClientDto? client)
-    {
-        if (client is null) return;
-        var id = client.Id.ToString();
-        if (_participants.Any(p => p.Id == id)) return;
-
-        var name = $"{client.FirstName} {client.LastName}".Trim();
-        // #3416 — the settlement is keyed to the person Payments will bill. A client who has claimed a
-        // platform identity is billed by that actor id (the same id their own booking flow uses in
-        // BookingPage); an unlinked walk-in has none, so their CRM id stands in. Recorded here because
-        // the picker is the only place both ids are in hand.
-        _participantActors[id] = client.LinkedActorId ?? client.Id;
-        _participants.Add(new FlowParticipant(id, name, client.Email ?? client.Phone ?? string.Empty));
-    }
-
-    private void RemoveParticipant(FlowParticipant participant)
-    {
-        _participants.Remove(participant);
-        _participantActors.Remove(participant.Id);
-    }
-
-    // #3416 — the host states how this participant is settled. Nothing is written here: the row is
-    // replaced in the local list and the settlement is recorded on save, with the booking it belongs to.
-    private void ChangeSettlement(ParticipantSettlementChange change)
-    {
-        var index = _participants.FindIndex(p => p.Id == change.Participant.Id);
-        if (index < 0) return;
-
-        _participants[index] = _participants[index] with { Settlement = change.Settlement };
-    }
-
-    // Book each participant independently; returns the failure count. A single booking failing
-    // (duplicate active booking, class full) must not abort the others or the created slot.
-    private async Task<int> BookParticipantsAsync(Guid slotId, int slotCapacity, long? priceKopecks)
-    {
-        var failed = 0;
-        foreach (var participant in _participants)
-        {
-            if (!Guid.TryParse(participant.Id, out var clientId))
-            {
-                failed++;
-                continue;
-            }
-            try
-            {
-                var booking = await BookingClient.CreateBookingAsync(
-                    _tenantId!.Value, clientId, slotId, slotCapacity, CancellationToken.None);
-
-                await SettleParticipantAsync(participant, booking.Id, priceKopecks);
-            }
-            catch (InvalidOperationException)
-            {
-                failed++;
-            }
-        }
-        return failed;
-    }
-
-    // #3416 — record what the host said about this participant's settlement, against the booking's ORDER
-    // (DEC-072: Booking holds no money state). Unsettled writes nothing by design: it is the only choice
-    // that asserts nothing, so the order keeps its balance and the student is still offered the pay key.
-    //
-    // A settlement that fails does NOT count the participant as failed: the seat is already booked and
-    // reverting it would punish the student for a payments-side error. The class is created either way,
-    // and the surface says which rows could not be settled — the alternative is a silent divergence
-    // between what the host chose and what the ledger holds, which is the defect this whole issue is.
-    private async Task SettleParticipantAsync(FlowParticipant participant, Guid bookingId, long? priceKopecks)
-    {
-        if (participant.Settlement == ParticipantSettlement.Unsettled) return;
-        if (priceKopecks is not { } amount || amount <= 0) return;
-
-        var orderId = BookingPaymentOrderId.For(bookingId);
-        var payer = _participantActors.TryGetValue(participant.Id, out var actorId) ? actorId : Guid.Empty;
-        if (payer == Guid.Empty) return;
-
-        try
-        {
-            if (participant.Settlement == ParticipantSettlement.Comped)
-            {
-                await PaymentClient.RecordCompAsync(
-                    _tenantId!.Value.Value, payer, orderId, amount, _model.Title!.Trim(), participant.Name, CancellationToken.None);
-            }
-            else
-            {
-                await PaymentClient.RecordOfflineAsync(
-                    _tenantId!.Value.Value, payer, orderId, amount, _model.Title!.Trim(), "cash", participant.Name, CancellationToken.None);
-            }
-        }
-        catch (InvalidOperationException)
-        {
-            _unsettled.Add(participant.Name);
-        }
-    }
-
-    // Kept parameterless: EditForm's OnValidSubmit/EventCallback binding does not accept a method
-    // group with optional parameters (CS1503), unlike a plain delegate conversion.
-    private Task CreateAsync() => CreateSlotAsync(openForBooking: true);
-
-    private async Task CreateSlotAsync(bool openForBooking)
-    {
-        // #7208 — every missing or invalid required field is reported at once, one short sentence each, so the
-        // person fixes them in a single pass. The dock's confirm key stays active (#3650): this is validation on
-        // Save, never an inert key. The EditForm can also be submitted directly (Enter in a field), so the rules
-        // are enforced here, as messages and never as a crash.
-        var problems = new List<string>();
-        var startOk = TryParseUtc(_model.Start, out var start);
-        if (!startOk)
-            problems.Add(Localizer["CreateSlot.InvalidStartDate"]);
-        if (!TryParseUtc(_model.End, out var end) || (startOk && end <= start))
-            problems.Add(Localizer["CreateSlot.InvalidEndDate"]);
-        // #2507 — a class without a practice is nobody's class: it reaches no student's feed (the discipline
-        // hard-filters discovery, #2500).
-        if (string.IsNullOrWhiteSpace(_selectedDiscipline))
-            problems.Add(Localizer["CreateSlot.DisciplineRequired"]);
-        // #2534 — a class happens somewhere: a link when online, otherwise a space. This is the REQUIREMENT, not
-        // the mismatch hint — a space that does not welcome the practice still saves (§6c C).
-        var venueMissing = IsOnline ? string.IsNullOrWhiteSpace(_meetingLink) : string.IsNullOrWhiteSpace(_selectedHallId);
-        if (venueMissing)
-            problems.Add(Localizer[IsOnline ? "CreateSlot.MeetingLinkRequired" : "CreateSlot.SpaceRequired"]);
-        // #3261 — a class is taught by someone.
-        if (string.IsNullOrWhiteSpace(_selectedInstructorId))
-            problems.Add(Localizer["CreateSlot.InstructorRequired"]);
-        // #5606 — Місткість is EffectiveCapacity (the hall's own number, capped by an optional narrower override).
-        // Without a venue there is nothing to derive it from, so it is not reported on top of the missing venue.
-        var capacity = 0;
-        if (!venueMissing)
-        {
-            if (EffectiveCapacity is { } effective && effective > 0)
-                capacity = effective;
-            else
-                problems.Add(Localizer["CreateSlot.InvalidCapacity"]);
-        }
-        // Form-level guard: never create a slot we couldn't book the picked participants into.
-        if (capacity > 0 && _participants.Count > capacity)
-            problems.Add(Localizer["CreateSlot.TooManyParticipants"]);
-        // Ціна is a UAH decimal at the boundary; convert to raw kopecks via Money. Empty = no price.
-        long? priceKopecks = null;
-        if (!string.IsNullOrWhiteSpace(_price))
-        {
-            if (!decimal.TryParse(_price, NumberStyles.Number, CultureInfo.InvariantCulture, out var priceUah) || priceUah < 0)
-                problems.Add(Localizer["CreateSlot.InvalidPrice"]);
-            else
-                priceKopecks = Money.FromUah(priceUah).Kopecks;
-        }
-        if (problems.Count > 0)
-        {
-            _isSuccess = false;
-            _message = string.Join(" ", problems);
-            return;
-        }
-        if (_tenantId is null) return;
-
-        _isLoading = true;
-        _message = null;
-        _proRequired = false;
-
-        try
-        {
-            Guid? hallId = !IsOnline && Guid.TryParse(_selectedHallId, out var parsed) ? parsed : null;
-            Guid? instructorId = Guid.TryParse(_selectedInstructorId, out var parsedInstructor) ? parsedInstructor : null;
-            var discipline = _selectedDiscipline!.Trim();
-            var description = string.IsNullOrWhiteSpace(_description) ? null : _description.Trim();
-            // #2095 — uploads the pending file (if one was picked) via MediaUploadService and returns its
-            // URL; otherwise keeps whatever's already on the form (the existing image on edit, or null).
-            var coverImageUrl = await ResolveCoverImageUrlAsync(_tenantId.Value);
-
-            // Edit (#2173): update the existing slot in place and return to the schedule. No participant
-            // orchestration — editing changes the event, not its roster.
-            if (IsEdit)
-            {
-                await ScheduleClient.UpdateSlotAsync(
-                    _tenantId.Value, SlotId, _model.Title!.Trim(), start, end, capacity, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None,
-                    eventType: ToEventType(EffectiveType));
-                await ApplyFeedChangeAsync(_includeInPublicFeed);
-                Navigation.NavigateTo("/admin/schedule");
-                return;
-            }
-
-            // #5357 / DEC-094 rule 2 — WHO is submitting this create. Threaded into both create calls
-            // below so a practitioner holding a live HostLease grant for this hall gets a slot owned by
-            // THEM (and RentChargeOnScheduleCreatedHandler actually raises the rent). Naming an actor is
-            // not itself a claim of ownership — a studio host has an actor id too — so this is harmless
-            // for every caller with no live grant, exactly as CreateScheduleSlotCommand documents.
-            var createdByActorId = await GetActorIdAsync();
-
-            // Series (#2171): Start is the first occurrence; the series client generates N slots sharing
-            // one RecurrenceGroupId, advancing per frequency, bounded by a count or an until-date.
-            if (IsSeries)
-            {
-                if (SeriesShape() is not { } shape)
-                {
-                    _isSuccess = false;
-                    _message = Localizer[_endModeIndex == 0 ? "CreateSlot.InvalidSeriesCount" : "CreateSlot.InvalidSeriesUntil"];
-                    return;
-                }
-
-                var series = await ScheduleClient.CreateSlotSeriesAsync(
-                    _tenantId.Value, _model.Title!.Trim(), start, end, capacity, shape.Frequency, shape.UntilUtc, shape.OccurrenceCount, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None,
-                    openForBooking: openForBooking, createdByActorId: createdByActorId,
-                    format: IsOnline ? ClassFormat.Online : ClassFormat.InPerson,
-                    meetingLink: IsOnline ? _meetingLink!.Trim() : null);
-                Navigation.NavigateTo(AfterCreate("/admin/schedule", start, series.FirstOrDefault()?.Id));
-                return;
-            }
-
-            var slot = await ScheduleClient.CreateSlotAsync(
-                _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None,
-                eventType: ToEventType(EffectiveType), openForBooking: openForBooking, createdByActorId: createdByActorId,
-                byInvitation: IsIndividual && _participants.Count == 1,
-                format: IsOnline ? ClassFormat.Online : ClassFormat.InPerson,
-                meetingLink: IsOnline ? _meetingLink!.Trim() : null);
-
-            // Web-host orchestration: book each picked participant into the new slot. Bookings are
-            // independent — a failure (duplicate / class full) never rolls back the created slot; we
-            // count failures and, if any, stay on the page with a summary instead of navigating away.
-            _unsettled.Clear();
-            var failed = await BookParticipantsAsync(slot.Id, slot.Capacity, priceKopecks);
-            if (failed == 0 && _unsettled.Count == 0)
-            {
-                Navigation.NavigateTo(AfterCreate("/admin/schedule", start, slot.Id));
-                return;
-            }
-
-            _isSuccess = true;
-            _message = failed > 0
-                ? Localizer["CreateSlot.ParticipantsBookedSummary",
-                    _participants.Count - failed, _participants.Count, failed]
-                // #3416 — everyone is booked, but a settlement the host chose did not land. Say whose,
-                // rather than navigating away as if it had: the ledger and the host's intent disagree and
-                // only the host can reconcile them (record the payment from the «Оплати» surface).
-                : Localizer["CreateSlot.ParticipantsUnsettled", string.Join(", ", _unsettled)];
-        }
-        catch (InvalidOperationException ex)
-        {
-            _isSuccess = false;
-            _proRequired = ex.Message == DomainErrorCodes.Platform.ProRequired || ex.Message == DomainErrorCodes.Platform.QuotaExceededOnlineClasses;
-            _message = DomainErrorLocalizer.Localize(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Saving slot failed for tenant {TenantId}", _tenantId);
-            _isSuccess = false;
-            _message = Shared["Common.UnexpectedError"];
-        }
-        finally
-        {
-            _isLoading = false;
-        }
-    }
-
-    // The dock danger key opens the confirm (it does not cancel on first press). The click originates in
-    // FlowDock, so re-render explicitly to show the confirm block.
-    private Task RequestCancelEvent()
-    {
-        _cancelConfirmOpen = true;
-        StateHasChanged();
-        return Task.CompletedTask;
-    }
-
-    private void CloseCancelEvent() => _cancelConfirmOpen = false;
-
-    // Confirm cancels the slot via the Scheduling cancel command and returns to the schedule.
-    private async Task ConfirmCancelEvent()
-    {
-        if (_tenantId is null) return;
-        _cancelConfirmOpen = false;
-        _isLoading = true;
-        _message = null;
-        try
-        {
-            await ScheduleClient.CancelSlotAsync(_tenantId.Value, SlotId, "host.cancelled", CancellationToken.None);
-            Navigation.NavigateTo("/admin/schedule");
-        }
-        catch (InvalidOperationException ex)
-        {
-            _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Cancelling slot {SlotId} failed", SlotId);
-            _isSuccess = false;
-            _message = Shared["Common.UnexpectedError"];
-        }
-        finally
-        {
-            _isLoading = false;
-        }
     }
 
     // #9204 (board ConfirmDeleteDraft) — the edited class is a draft: the wizard's overview then offers «Видалити чернетку» (the host asks the person; this is what a yes does).
@@ -3034,21 +1383,4 @@ else
 
     private enum CreateSlotState { Ready, Forbidden }
 
-    private sealed class CreateSlotModel
-    {
-        // #5606 — [Required] is retired along with the separate «Назва» field. Title now always
-        // auto-composes from Дисципліна (ApplyDefaultTitle) whenever it isn't empty, so a Required
-        // check here would only ever fire when Дисципліна is ALSO unset — and EditContext.Validate()
-        // runs before CreateAsync's own custom checks, so a required Title would silently block the
-        // WHOLE submit before CreateAsync's clearer "DisciplineRequired" message could ever surface.
-        // MaxLength stays: it still bounds whatever the host types via the header's inline edit.
-        [MaxLength(200, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.TitleMaxLength))]
-        public string? Title { get; set; }
-
-        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.StartTimeRequired))]
-        public string? Start { get; set; }
-
-        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.EndTimeRequired))]
-        public string? End { get; set; }
-    }
 }

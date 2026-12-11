@@ -33,6 +33,7 @@ public static class MembershipsInfrastructureExtensions
         services.AddScoped<ITeacherMembershipRepository, TeacherMembershipRepository>();
         services.AddScoped<MoveMembershipsOnClientsMergedHandler>();
         services.AddScoped<CreateTeacherMembershipPlanHandler>();
+        services.AddScoped<UpdateTeacherMembershipPlanHandler>();
         services.AddScoped<SellTeacherMembershipHandler>();
         services.AddScoped<RedeemTeacherMembershipVisitHandler>();
         services.AddScoped<GetTeacherMembershipsForStudentsHandler>();

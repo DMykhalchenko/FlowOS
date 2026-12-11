@@ -78,18 +78,22 @@ internal sealed class VerificationStandRelationsScenario : ISeedScenario
         await BookAsync(services, tenantId, slot, client, cancellationToken).ConfigureAwait(false);
     }
 
-    // An individual class: one seat, taken by a student; another student of the space has not booked it.
+    // An individual class: one seat, taken by a student; another student of the space has not booked it. It is led by the stand's named teacher, who has an
+    // account: the board EventStudentIndividualTaken offers «Запропонувати свій час» to that teacher, and the sheet draws it only for a class with a linked leader.
     private static async Task EnsureIndividualClassAsync(IServiceProvider services, TenantId tenantId, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        var instructor = await VerificationStandStatesScenario.EnsureInstructorAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
+        await VerificationStandStatesScenario.EnsureInstructorAccountAsync(services, tenantId, instructor, cancellationToken).ConfigureAwait(false);
+
         var slot = await FindTenantSlotAsync(services, tenantId, IndividualTitle, now, cancellationToken).ConfigureAwait(false);
         if (slot is not null)
-            await EnsureIndividualTypeAsync(services, tenantId, slot.Id, cancellationToken).ConfigureAwait(false);
+            await EnsureIndividualShapeAsync(services, tenantId, slot.Id, instructor, cancellationToken).ConfigureAwait(false);
         else
         {
             var studio = services.GetRequiredService<StudioTime>();
             var startUtc = studio.StartOfDay(studio.Today.AddDays(8)).AddHours(9);
             var created = await services.GetRequiredService<CreateScheduleSlotHandler>()
-                .HandleAsync(new CreateScheduleSlotCommand(tenantId, IndividualTitle, startUtc, startUtc.AddHours(1), 1, Discipline, EventType: ScheduleEventType.Individual), cancellationToken)
+                .HandleAsync(new CreateScheduleSlotCommand(tenantId, IndividualTitle, startUtc, startUtc.AddHours(1), 1, Discipline, InstructorId: instructor, EventType: ScheduleEventType.Individual), cancellationToken)
                 .ConfigureAwait(false);
             slot = new SlotView(created.Id, created.StartUtc, 1);
         }
@@ -130,14 +134,19 @@ internal sealed class VerificationStandRelationsScenario : ISeedScenario
 
     // The individual views (boards EventStudentIndividual, EventStudentIndividualTaken) are chosen by the slot's EventType, not by one seat; a stand seeded
     // before #10657's fix holds the class as an ordinary one-seat Class, so it is retyped in place rather than seeded a second time.
-    private static async Task EnsureIndividualTypeAsync(IServiceProvider services, TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+    // A class seeded before #12655 is a one-seat Class, and one seeded before this change has no leader: both are put right in place, once.
+    private static async Task EnsureIndividualShapeAsync(
+        IServiceProvider services, TenantId tenantId, Guid slotId, StudioInstructorId instructor, CancellationToken cancellationToken)
     {
         var slots = services.GetRequiredService<IScheduleSlotRepository>();
         var tracked = await slots.FindAsync(new ScheduleSlotId(slotId), tenantId, cancellationToken).ConfigureAwait(false);
-        if (tracked is null || tracked.EventType == ScheduleEventType.Individual)
+        if (tracked is null || (tracked.EventType == ScheduleEventType.Individual && tracked.InstructorId is not null))
             return;
 
-        tracked.SetEventType(ScheduleEventType.Individual);
+        if (tracked.EventType != ScheduleEventType.Individual)
+            tracked.SetEventType(ScheduleEventType.Individual);
+        if (tracked.InstructorId is null)
+            tracked.AssignInstructor(instructor);
         await slots.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
