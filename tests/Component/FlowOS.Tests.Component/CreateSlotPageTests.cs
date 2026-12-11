@@ -67,22 +67,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Services.AddSingleton<FlowOS.Web.Scheduling.IOnlineWeekQuotaClient>(_quotaClient);
     }
 
-    // #5606 — the draft key is create-mode only (OnSaveAsDraft is null in edit); the dock must carry
-    // exactly the two edit keys (danger delete + confirm), no third DockKeyKind.Default key.
-    [Fact]
-    public void Should_Not_Show_SaveAsDraft_Action_On_Edit()
-    {
-        var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
-
-        var cut = RenderEditPage(id);
-        var dock = Services.GetRequiredService<ShellDockState>();
-
-        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.IconName == "draft");   // no «Чернетка» on an edit — the first key is now «Скасувати», the form's own way out (#9483)
-    }
-
     [Fact]
     public void PageTitle_AnnouncesEdit_NotCreate_OnEditRoute()
     {
@@ -98,34 +82,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     }
 
     // ── #6608 — «Дублювати»: /admin/schedule/new?from=<SlotId> opens the CREATE form filled from an existing
-    // class. It is a read only: nothing exists until Save, and the original's date is never reused.
-    [Fact]
-    public void CloneFrom_FillsTheForm_LeavesTheDateBlank_AndCreatesNothing()
-    {
-        var id = Guid.NewGuid();
-        // Monday 2020-01-06, 18:30 Kyiv — long past, so any reuse of its date is unmistakable.
-        var start = new DateTimeOffset(2020, 1, 6, 16, 30, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, "Hatha", 25000,
-            "Draft", "Old description", "https://cdn.example/cover.jpg");
-        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={id}");
-
-        var cut = RenderPage();
-
-        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
-        Assert.Contains("copy · Morning Flow", cut.Find(".ctxbadge").TextContent);
-        // The date opens BLANK (owner ruling 2026-09-30): the original's is never carried, and saving without
-        // choosing one is refused by the field's own required-validation rather than creating anything.
-        Assert.DoesNotContain("2020-01-06", cut.Markup);
-        // …and the Дата control SAYS it is empty instead of drawing a date over the empty value.
-        Assert.Equal("Select a date", cut.Find(".dtf-value").TextContent.Trim());
-        cut.Find("form").Submit();
-        cut.WaitForAssertion(() => Assert.Contains("Start time is required", cut.Markup));
-        Assert.False(_scheduleClient.CreateCalled);
-        // The cover image is never carried, and opening the link created nothing.
-        Assert.DoesNotContain("cover.jpg", cut.Markup);
-        Assert.False(_scheduleClient.CreateCalled);
-    }
-
     [Fact]
     public void CloneFrom_AnUnknownOrForeignSlot_LeavesTheOrdinaryEmptyForm()
     {
@@ -137,22 +93,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ctxbadge")));
         Assert.DoesNotContain("Morning Flow", cut.Markup);
         Assert.False(_scheduleClient.CreateCalled);
-    }
-
-    [Fact]
-    public void CloneFrom_ASeriesMember_IsOfferedAsASingleClass()
-    {
-        var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2020, 1, 6, 16, 30, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, "Hatha", null,
-            "Draft", EventType: "Series");
-        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={id}");
-
-        var cut = RenderPage();
-
-        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
-        // A series' recurrence belongs to the series, not to one occurrence: no recurrence block on the clone.
-        Assert.Empty(cut.FindAll("[name=series-count]"));
     }
 
     [Fact]
@@ -255,223 +195,11 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
     // ── Edit mode (#2173) ────────────────────────────────────────────────
 
-    [Fact]
-    public void Edit_PreFills_TitleAndCapacity_FromLoadedSlot()
-    {
-        var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
-
-        var cut = RenderEditPage(id);
-
-        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
-        // #5606 — capacity is read-only on load (seeded into the override, per LoadForEditAsync), shown
-        // as the stepper's own value text (TS-001, #5844 follow-up) rather than an editable field's
-        // value attribute.
-        Assert.Equal("12", CapacityValue(cut));
-    }
-
     // ── #5606: Місткість is read from the selected hall, with a narrow capped override ─────────────
 
 
 
-    [Fact]
-    public void Edit_PreFills_PriceUah_FromKopecks()
-    {
-        var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, "Yin", 25050, "Draft");
-
-        var cut = RenderEditPage(id);
-
-        // 25050 kopecks → 250.5 UAH (decimal division drops the trailing zero); round-trips back to 25050.
-        cut.WaitForAssertion(() =>
-            Assert.Equal("250.5", cut.Find("input[name=slot-price]").GetAttribute("value")));
-    }
-
-    [Fact]
-    public void Edit_PreFills_Description_FromLoadedSlot()
-    {
-        var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft", "A gentle morning practice.");
-
-        var cut = RenderEditPage(id);
-
-        // #5844 — no cover on this loaded slot, so Оформлення's edit-mode default-open condition
-        // (_appearanceExpanded) is false here; expand it explicitly to reach the textarea inside.
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.fac-head")));
-        ExpandAccordion(cut, "Appearance");
-        cut.WaitForAssertion(() =>
-            Assert.Equal("A gentle morning practice.", cut.Find("textarea[name=slot-description]").TextContent));
-    }
-
-    // #3750 — the SHAPE of this test is the point, and it is not "19:00 is stored as 16:00Z".
-    //
-    // The create path is correct and has been since #3058, so an end-to-end assertion about a typed time
-    // passes both before and after the fix — it walks straight past the defect. What was broken is
-    // reading an EXISTING instant back into the form: the prefill wrote raw UTC into a field that the
-    // save path parses as studio wall-clock, so every save silently subtracted the zone offset, again
-    // and again. The only formulation that catches an asymmetry between a read and a write is to do
-    // both and compare: load, save WITHOUT TOUCHING A SINGLE FIELD, and require the instant to survive.
-    [Fact]
-    public void Edit_SaveWithoutChangingAnything_DoesNotMoveTheClass()
-    {
-        var id = Guid.NewGuid();
-        // Summer, so Kyiv is +03:00 and a mislabelled instant moves by a visible three hours. A winter
-        // date would still fail, by two — but this is the offset the live report measured (#3750).
-        var start = new DateTimeOffset(2026, 8, 5, 16, 0, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
-
-        var cut = RenderEditPage(id);
-        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.UpdateCalled);
-        Assert.Equal(start, _scheduleClient.LastUpdateStartUtc);
-        Assert.Equal(start.AddHours(1), _scheduleClient.LastUpdateEndUtc);
-    }
-
-    // The half that separates "it moved once" from "it moves every time". The defect is cumulative —
-    // each open-and-save subtracts the offset again — so a single round trip cannot tell a one-off
-    // conversion mistake from a ratchet, and the ratchet is what makes this S2: a class edited three
-    // times is nine hours from where the host put it, with no error and no trace.
-    [Fact]
-    public void Edit_SavingTwiceInARow_DoesNotMoveTheClassTwice()
-    {
-        var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2026, 8, 5, 16, 0, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
-
-        var cut = RenderEditPage(id);
-        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-        var afterFirstSave = _scheduleClient.LastUpdateStartUtc;
-
-        // Re-open the form on what the first save produced — which is what the host's second edit does.
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", afterFirstSave, afterFirstSave.AddHours(1), 12, null, null, null, "Draft");
-        var second = RenderEditPage(id);
-        second.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(second)));
-
-        SelectDiscipline(second);
-        SelectSpace(second);
-        SelectInstructor(second);
-        second.Find("form").Submit();
-
-        Assert.Equal(start, afterFirstSave);
-        Assert.Equal(start, _scheduleClient.LastUpdateStartUtc);
-    }
-
-    [Fact]
-    public void Edit_Save_Calls_UpdateSlot_WithEditedFields()
-    {
-        var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
-
-        var cut = RenderEditPage(id);
-        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
-
-        SetTitle(cut, "Evening Flow");
-        SetCapacityOverride(cut, "8");
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.UpdateCalled);
-        Assert.False(_scheduleClient.CreateCalled);
-        Assert.Equal(id, _scheduleClient.LastUpdateSlotId);
-        Assert.Equal("Evening Flow", _scheduleClient.LastUpdateTitle);
-        Assert.Equal(8, _scheduleClient.LastUpdateCapacity);
-    }
-
     // ── #8251 (board EditOverviewFeed) — the feed switch inside «Змінити»: read from the class, sent by «Зберегти» only when it changed, for THIS class.
-    [Fact]
-    public void Edit_ShowsTheFeedSwitch_AsTheClassHasIt()
-    {
-        var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "BookingOpen", IncludeInPublicFeed: false);
-
-        var cut = RenderEditPage(id);
-
-        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
-        Assert.Equal("false", cut.Find("button[role='switch']").GetAttribute("aria-checked"));
-        Assert.Contains("Show in the space's feed", cut.Markup);
-    }
-
-    [Fact]
-    public void Edit_SwitchingTheFeedOff_AndSaving_SendsItForThatClass()
-    {
-        var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "BookingOpen");
-        var cut = RenderEditPage(id);
-        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
-        Assert.Equal("true", cut.Find("button[role='switch']").GetAttribute("aria-checked"));
-
-        cut.Find("button[role='switch']").Click();
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.UpdateCalled);
-        Assert.Equal([(id, false)], _scheduleClient.FeedCalls);
-    }
-
-    [Fact]
-    public void Edit_Save_WithoutTouchingTheFeedSwitch_SendsNoFeedChange()
-    {
-        var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "BookingOpen");
-        var cut = RenderEditPage(id);
-        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.UpdateCalled);
-        Assert.Empty(_scheduleClient.FeedCalls);
-    }
-
-    [Fact]
-    public async Task Edit_DeleteKey_Confirm_Calls_CancelSlot()
-    {
-        var id = Guid.NewGuid();
-        // #3230 — «Скасувати подію» is offered only for a class still ahead (ScheduleSlot.Cancel refuses a
-        // started one), so the cancel mechanic is exercised on a FUTURE slot; a past slot has no delete key.
-        var start = DateTimeOffset.UtcNow.AddDays(7);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
-
-        var cut = RenderEditPage(id);
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-
-        // The dock danger key opens the two-step confirm; the confirm button performs the cancel.
-        var danger = dock.Current!.Keys!.First(k => k.Kind == DockKeyKind.Danger);
-        await cut.InvokeAsync(() => danger.OnClick.InvokeAsync());
-
-        Assert.False(_scheduleClient.CancelCalled);   // first press only opens the confirm
-
-        cut.FindAll("button").First(b => b.TextContent.Contains("Confirm", StringComparison.OrdinalIgnoreCase)).Click();
-
-        Assert.True(_scheduleClient.CancelCalled);
-        Assert.Equal(id, _scheduleClient.LastCancelSlotId);
-    }
-
     // #2763 — a Teacher with an onboarded space may create a single one-off class. Uses a REAL policy
     // evaluator (not FlowOSTestContext's always-succeeds stub) so this actually proves the
     // PractitionerOrHost gate, mirroring ClientPermissionCheckTests's rationale.
@@ -614,19 +342,20 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("form"));
     }
 
-    // #8461 — «Дублювати» stays on the flat form (the spec's «a path that works»): the wizard has no clone seed, so with the flag on a clone opened an EMPTY wizard.
+    // #10828 layer 7f — a copy of a class with no hall opens in the wizard as a new class, its settings carried over; «Де» asks for a hall (EventWizardModelTests).
     [Fact]
-    public void EventWizardFlag_On_ACloneKeepsTheFlatForm_FilledFromTheSource()
+    public void ACloneOfAHallLessClass_OpensTheWizardAsANewClass()
     {
         var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2020, 1, 6, 16, 30, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, "Hatha", 25000, "Draft");
+        _scheduleClient.SlotForEdit = EditableSlot(id, null);
         Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={id}");
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
-        Assert.Empty(cut.FindAll(".wiz"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wiz")));
+        Assert.Empty(cut.FindAll("form"));
+        Assert.Contains("Ранкова хатха", cut.Markup);
+        Assert.NotEqual("Change class", cut.Find(".wiz-eyebrow").TextContent.Trim());
     }
 
     // #9040 — a copy of a class the wizard can hold opens in the wizard, like a new class, with the class's settings carried over; it is a CREATE (a draft key, no «Change class»).
@@ -804,18 +533,31 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             FakeStudioInstructorClient.DefaultInstructorId, eventType, Format: format, InSeries: following is not null, FollowingCount: following ?? 0);
     }
 
-    // #7317 E1 — an EDIT in the wizard is only for a class it can hold whole: an off-site class and anything not loaded keep the flat form.
+    // #10828 layer 7f — an EDIT of a hall-less class opens in the wizard too. Its stored address is the «Де» row, with no «Змінити»: the update has no place for an address.
     [Fact]
-    public void EventWizardFlag_On_AnEditThatTheWizardCannotHold_KeepsTheFlatForm()
+    public void AnEditOfAHallLessClass_OpensTheWizard_WithItsAddressLocked()
     {
         var id = Guid.NewGuid();
-        // a class with neither a hall nor an online format (off-site)
+        _scheduleClient.SlotForEdit = EditableSlot(id, null) with { Location = "вул. Січових Стрільців, 1" };
+
+        var cut = RenderEditPage(id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wiz")));
+        Assert.Empty(cut.FindAll("form"));
+        Assert.StartsWith("Change class", cut.Find(".wiz-eyebrow").TextContent.Trim());
+        Assert.Contains("вул. Січових Стрільців, 1", cut.Markup);
+    }
+
+    [Fact]
+    public void AnEditOfAClassWithNeitherHallNorAddress_OpensTheWizard()
+    {
+        var id = Guid.NewGuid();
         _scheduleClient.SlotForEdit = EditableSlot(id, null);
 
         var cut = RenderEditPage(id);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("form")));
-        Assert.Empty(cut.FindAll(".wiz"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wiz")));
+        Assert.Empty(cut.FindAll("form"));
     }
 
     [Fact]
@@ -862,6 +604,27 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal("Опис заняття", _scheduleClient.LastUpdateDescription);
         Assert.Equal("/media/cover.jpg", _scheduleClient.LastUpdateCoverImageUrl);   // the wizard has no cover field: a save must not clear it
         Assert.Equal(start.ToUnixTimeSeconds() / 60, _scheduleClient.LastUpdateStartUtc.ToUnixTimeSeconds() / 60);
+    }
+
+    // #8251 (board EditOverviewFeed) — the feed switch of the overview is sent by «Зберегти» for THIS class, and only when it changed (#10828 layer 7f: the flat form's tests went with it).
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EventWizardFlag_On_EditSave_SendsTheFeedSwitch_OnlyWhenItChanged(bool switchIt)
+    {
+        var id = Guid.NewGuid();
+        _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId) with { IncludeInPublicFeed = true };
+
+        var cut = RenderEditPage(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current?.Keys ?? [], k => k.IconName == "check"));
+        if (switchIt)
+            cut.Find("button[role='switch']").Click();
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.IconName == "check").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(_scheduleClient.UpdateCalled));
+        Assert.Equal(switchIt ? [(id, false)] : [], _scheduleClient.FeedCalls);
     }
 
     // ── #7317 E3: «Зберегти» of a class that belongs to a series asks which classes the edit is for ──
@@ -1797,96 +1560,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.DoesNotContain("Add a teacher", cut.Markup);
     }
 
-    // #3261 — edit prefill: the select starts on the slot's current instructor, so an ordinary edit does
-    // not silently reassign the class to whoever the host happens to pick again.
-    [Fact]
-    public void Edit_Prefills_TheSlotsCurrentInstructor()
-    {
-        var slotId = Guid.NewGuid();
-        _scheduleClient.SlotForEdit = new SlotEditDto(
-            slotId, "Existing", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            12, null, "Ashtanga Mysore", null, "BookingOpen", null, null,
-            FakeStudioInstructorClient.DefaultInstructorId);
-
-        // #10828 7a — a class with no hall is the one an edit still opens on the flat form.
-        var cut = RenderEditPage(slotId);
-
-        // The single-entry roster renders as OptionPicker's Static mode — its value shows as the
-        // resolved option's OWN label, not a raw id, so the assertion reads the same fact by name.
-        var opField = cut.FindAll(".op-label").First(l => l.TextContent.Contains("Teacher")).ParentElement!;
-        Assert.Equal("Олена Ковальчук", opField.QuerySelector(".op-static-value")!.TextContent);
-    }
-
-    // #3330 — the type is now a real property: it renders in edit mode too, prefilled from the stored
-    // value, so a saved master-class reads back as «Майстер-клас» instead of the pre-#3330 lie («Заняття»
-    // for every saved type, because the control did not exist in edit mode at all).
-    [Fact]
-    public void Should_Offer_The_Event_Type_In_Edit_Mode_Prefilled_From_Stored_Value()
-    {
-        var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft",
-            EventType: "Masterclass");
-
-        var cut = RenderEditPage(id);
-
-        cut.WaitForAssertion(() => Assert.Equal("masterclass", SelectedType(cut)));
-    }
-
-    // A single occurrence cannot be retyped into or out of a recurrence group after the fact — that would
-    // mean generating or deleting sibling slots, which this form does not do — so a stored Series slot
-    // shows the control but never offers it as a choice.
-    [Fact]
-    public void Should_Disable_The_Event_Type_In_Edit_Mode_When_Stored_As_Series()
-    {
-        var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft",
-            EventType: "Series");
-
-        var cut = RenderEditPage(id);
-
-        cut.WaitForAssertion(() => Assert.Equal("series", SelectedType(cut)));
-        Assert.All(TypeOpField(cut).QuerySelectorAll(".opt-chip"), chip => Assert.True(chip.HasAttribute("disabled")));
-    }
-
-    // The companion to the above: Class/Masterclass stay a free relabelling in edit mode — only Series is
-    // locked, because only Series requires sibling slots this form cannot create or remove.
-    [Fact]
-    public void Should_Not_Disable_The_Event_Type_In_Edit_Mode_When_Stored_As_Class()
-    {
-        var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
-
-        var cut = RenderEditPage(id);
-
-        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".op-label"), l => l.TextContent.Contains("Event type")));
-        Assert.All(TypeOpField(cut).QuerySelectorAll(".opt-chip"), chip => Assert.False(chip.HasAttribute("disabled")));
-    }
-
-    // The exact round trip #3330 exists to make possible: retyping a saved class in edit mode and saving
-    // carries the NEW type into UpdateSlotAsync, not the one that was loaded.
-    [Fact]
-    public void Should_Pass_The_Retyped_EventType_To_UpdateSlot()
-    {
-        var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
-
-        var cut = RenderEditPage(id);
-        cut.WaitForAssertion(() => Assert.Equal("Morning Flow", TitleValue(cut)));
-
-        SelectType(cut, "masterclass");
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.UpdateCalled);
-        Assert.Equal(ScheduleEventType.Masterclass, _scheduleClient.LastUpdateEventType);
-    }
-
     // A Teacher may create a single one-off class (#2763/#2778), so for them there is exactly one option —
     // and a select offering one choice is not a choice. The coercion in OnParametersSetAsync stays the
     // enforcement; hiding the control is only the affordance.
@@ -1897,189 +1570,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var cut = RenderPageAs(FlowOSRoles.Teacher);
 
         Assert.DoesNotContain(cut.FindAll(".op-label"), l => l.TextContent.Contains("Event type"));
-    }
-
-    // #5844 open question 5, resolved: Оформлення defaults COLLAPSED on a fresh edit load with no cover
-    // and no hall photo — there is nothing in it worth surfacing unasked.
-    [Fact]
-    public void AppearanceAccordion_DefaultsCollapsed_InEditMode_WhenNoCoverOrHallPhotoExists()
-    {
-        var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, "Yin", null, "Draft");
-
-        var cut = RenderEditPage(id);
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.fac-head")));
-        var header = cut.FindAll("button.fac-head").First(b => b.TextContent.Contains("Appearance"));
-        Assert.Equal("false", header.GetAttribute("aria-expanded"));
-    }
-
-    // #5844 open question 5, resolved: a slot loaded for edit with an EXISTING cover opens Оформлення
-    // already expanded — a host there to change the image should not land on a collapsed section
-    // hiding it.
-    [Fact]
-    public void AppearanceAccordion_DefaultsOpen_InEditMode_WhenCoverAlreadyExists()
-    {
-        var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
-        _scheduleClient.SlotForEdit = new SlotEditDto(
-            id, "Morning Flow", start, start.AddHours(1), 12, null, "Yin", null, "Draft",
-            CoverImageUrl: "/media/covers/morning-flow.jpg");
-
-        var cut = RenderEditPage(id);
-
-        cut.WaitForAssertion(() =>
-        {
-            var header = cut.FindAll("button.fac-head").First(b => b.TextContent.Contains("Appearance"));
-            Assert.Equal("true", header.GetAttribute("aria-expanded"));
-        });
-    }
-
-    // #5606 — the separate «Назва» field is retired: the class name now lives in FlowCreatePanel's own
-    // header (an <h1> by default; TitleEditable swaps it for an editable input while the pencil is open,
-    // then reverts once committed). Reading it OUTSIDE an active edit is always the plain header text.
-    private static string TitleValue(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
-        => cut.Find("h1.flow-create-title").TextContent.Trim();
-
-    // #5606 — sets the class name via the header's own pencil-edit affordance (the mechanism that
-    // replaced the retired «Назва» field): opens the inline editor, types the value, commits on blur —
-    // the exact interaction path #3304's ownership rule (OnTitleInput, via OnPanelTitleChanged) expects.
-    private static void SetTitle(
-        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string value)
-    {
-        cut.Find("button.flow-create-title-edit").Click();
-        var input = cut.Find("input.flow-create-title-input");
-        input.Input(value);
-        // Enter commits (same as blur) — re-finding the element rather than reusing the reference
-        // above, since Input() can trigger a re-render that detaches the earlier bUnit element handle.
-        cut.Find("input.flow-create-title-input").KeyDown("Enter");
-    }
-
-    // TS-001 (#5844 follow-up) — Місткість is a real stepper now ("− N +"), replacing the narrow typed
-    // override input this helper used to drive via oninput. Drives the +/- buttons one click at a time
-    // toward the target, stopping early if the ceiling (SelectedHallCapacity) disables the "+" button
-    // first — exactly the clamp a caller passing an over-ceiling target (e.g. "999") is testing for.
-    private static void SetCapacityOverride(
-        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string value)
-    {
-        var target = int.Parse(value, CultureInfo.InvariantCulture);
-        while (int.Parse(CapacityValue(cut), CultureInfo.InvariantCulture) is var current && current != target)
-        {
-            var buttons = cut.FindAll("button.flow-stepper__key");
-            var button = current < target ? buttons[1] : buttons[0]; // [0] = "−", [1] = "+"
-            if (button.HasAttribute("disabled")) return; // clamped at the hall's own ceiling/floor
-            button.Click();
-        }
-    }
-
-    private static string CapacityValue(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
-        => cut.Find(".flow-stepper__value").TextContent.Trim();
-
-    // TS-001 (#5844 follow-up) — Дисципліна/Простір/Викладач render through OptionPicker now, not a
-    // native <select>. Presentation depends on live option count (Static ≤1 / Inline 2–12 / Sheet
-    // >12), so this helper handles all three: promote a Static field via its "Change" link, then
-    // click the matching chip (Inline) or open the Sheet trigger and click the matching list row.
-    // Scoped to the .op-field whose OWN label contains fieldLabel, so two OptionPickers on the same
-    // page never collide (e.g. Простір/Викладач share a row).
-    private static void PickOption(
-        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string fieldLabel, string optionText)
-    {
-        var opField = cut.FindAll(".op-label").First(l => l.TextContent.Contains(fieldLabel)).ParentElement!;
-
-        var changeLink = opField.QuerySelector(".op-static-link");
-        if (changeLink is not null)
-        {
-            changeLink.Click();
-            opField = cut.FindAll(".op-label").First(l => l.TextContent.Contains(fieldLabel)).ParentElement!;
-        }
-
-        var chip = opField.QuerySelectorAll(".opt-chip").FirstOrDefault(c => c.TextContent.Contains(optionText));
-        if (chip is not null)
-        {
-            chip.Click();
-            return;
-        }
-
-        var trigger = opField.QuerySelector(".op-sheet-trigger");
-        Assert.NotNull(trigger);
-        trigger!.Click();
-        var opt = opField.QuerySelectorAll(".op-sheet-opt button").First(b => b.TextContent.Contains(optionText));
-        opt.Click();
-    }
-
-    // Тип події always has exactly 4 options (class/series/masterclass/individual), so OptionPicker's Auto
-    // resolution always renders it as an Inline segmented control — never Static, never Sheet.
-    private static readonly Dictionary<string, string> TypeChipLabels = new()
-    {
-        ["class"] = "Class",
-        ["series"] = "Class series",
-        ["masterclass"] = "Masterclass",
-    };
-
-    private static IElement TypeOpField(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
-        cut.FindAll(".op-label").First(l => l.TextContent.Contains("Event type")).ParentElement!;
-
-    private static void SelectType(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string type)
-    {
-        var opField = TypeOpField(cut);
-        var chip = opField.QuerySelectorAll(".opt-chip").First(c => c.TextContent.Trim() == TypeChipLabels[type]);
-        chip.Click();
-    }
-
-    private static string SelectedType(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
-    {
-        var opField = TypeOpField(cut);
-        var selected = opField.QuerySelector(".opt-chip--sel");
-        return selected is null
-            ? string.Empty
-            // Exact match, not Contains: "Class" is a substring of "Class series", so a substring
-            // check picked "class" for a chip actually labelled "Class series" (dictionary enumeration
-            // order happened to check "class" first) — measured live as this test's own failure.
-            : TypeChipLabels.First(kv => selected.TextContent.Trim() == kv.Value).Key;
-    }
-
-    private static void SelectDiscipline(
-        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string discipline = "Ashtanga Mysore")
-        => PickOption(cut, "Discipline", discipline);
-
-    // #2534 — a class happens somewhere, so saving needs a space just as it needs a practice.
-    private static readonly Dictionary<Guid, string> SpaceLabels = new()
-    {
-        [FakeScheduleAdminClient.DefaultSpaceId] = "Простір студії",
-        [FakeScheduleAdminClient.HathaOnlySpaceId] = "Хатха-зал",
-        [FakeScheduleAdminClient.PhotographedSpaceId] = "Зал «Сакура»",
-    };
-
-    private static void SelectSpace(
-        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, Guid? spaceId = null)
-        => PickOption(cut, "Space", SpaceLabels[spaceId ?? FakeScheduleAdminClient.DefaultSpaceId]);
-
-    // #3261 — a class is taught by someone, so saving needs an instructor just as it needs a practice
-    // and a space. Unlike a space, a studio CAN genuinely have no instructors yet (nothing seeds one),
-    // which is why the fake has a NoInstructors switch and the page has an add-one affordance.
-    // Only ever exercised against the single seeded roster entry ("Олена Ковальчук") — no test in this
-    // file passes a second instructor, so instructorId only asserts the caller expected the default.
-    private static void SelectInstructor(
-        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, Guid? instructorId = null)
-    {
-        Assert.True(instructorId is null || instructorId == FakeStudioInstructorClient.DefaultInstructorId,
-            "SelectInstructor only knows the default seeded roster entry's label — extend PickOption's caller if a test needs a second one.");
-        PickOption(cut, "Teacher", "Олена Ковальчук");
-    }
-
-    // #5844 — Учасники/Оформлення render inside a FlowAccordion, collapsed by default in create mode
-    // (their ChildContent doesn't render at all while collapsed, not merely hidden — component-canon
-    // §4a's Editing-surface accordion entry). Expands the accordion whose header text contains
-    // labelSubstring, no-op if it's already open. Matches on the ENGLISH default resource text
-    // ("Participants"/"Appearance") the same way every other assertion in this file already does.
-    private static void ExpandAccordion(
-        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string labelSubstring)
-    {
-        var header = cut.FindAll("button.fac-head")
-            .First(b => b.TextContent.Contains(labelSubstring, StringComparison.OrdinalIgnoreCase));
-        if (header.GetAttribute("aria-expanded") == "false")
-            header.Click();
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? type = null, Guid? actorId = null)

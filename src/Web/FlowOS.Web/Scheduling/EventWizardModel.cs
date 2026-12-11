@@ -580,11 +580,6 @@ public sealed class EventWizardModel
         return new EventWizardModel { Date = DateOnly.FromDateTime(start), Start = TimeOnly.FromDateTime(start) };
     }
 
-    // #7317 E1 — EDIT. The wizard opens a class that already exists: a studio class that is either online or held in one of the studio's halls. Anything else (an
-    // off-site address — which the update command cannot write —, a class with neither) stays on the flat form, so the flag never takes away a path that works.
-    // E3: a class of a SERIES opens too; «Зберегти» then asks whether the edit is for this class only or for it and the following ones.
-    public static bool CanEdit(SlotEditDto slot) => slot.Format == ClassFormat.Online || slot.HallId is not null;
-
     // The wizard's state for an existing class. `startLocal` is the class's start in the STUDIO's wall clock (the caller converts, as for CreateDefault);
     // `hallCapacity` is its hall's capacity when known. Two things are deliberately NOT here: the meeting link (DEC-163 — it never travels in a shared DTO;
     // the update command reads «no link» as «keep the current one») and the cover (carried through as a URL, see CoverImageUrl).
@@ -619,7 +614,21 @@ public sealed class EventWizardModel
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
         model.ReadMinBookings(slot.MinBookingsCount, slot.MinBookingsHoursBefore);
+        model.LockStoredAddress(slot);
         return model;
+    }
+
+    // #10828 layer 7f — an in-person class with no hall but a stored address (an older or imported class): the update command has no place for an address, so the
+    // overview shows it and offers no «Змінити» for the place, as for a teacher's own class (#10112). A class with neither stays «У просторі» with no hall, and «Де» asks
+    // for one (HallRequired) before it saves.
+    private void LockStoredAddress(SlotEditDto slot)
+    {
+        if (IsOnline || HallId is not null || string.IsNullOrWhiteSpace(slot.Location))
+            return;
+
+        SetPlace(EventPlace.Elsewhere);
+        Address = slot.Location.Trim();
+        PlaceLocked = true;
     }
 
     // #10112 — a teacher's own class, opened on the overview. The teacher organises it herself, and the address it was created with (#6538) is not editable: booked people
