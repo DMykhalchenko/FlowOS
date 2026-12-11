@@ -13,8 +13,16 @@ public static class ProviderReportedAmount
     public static bool Differs(long expectedKopecks, long? reportedKopecks) =>
         reportedKopecks is { } reported && reported != expectedKopecks;
 
-    // LiqPay reports `amount` as a decimal number of hryvnias.
-    public static long? FromHryvnias(decimal hryvnias) => (long)Math.Round(hryvnias * 100m, MidpointRounding.AwayFromZero);
+    // The largest number of hryvnias whose kopecks fit a long.
+    private const decimal MaxHryvnias = long.MaxValue / 100m;
+
+    // LiqPay reports `amount` as a decimal number of hryvnias. An amount whose kopecks do not fit a long is «not
+    // reported», like one that is not a number (#12624): the callback is parsed before its signature is checked, so
+    // `1e18` from an anonymous caller threw OverflowException and answered 500.
+    public static long? FromHryvnias(decimal hryvnias) =>
+        hryvnias is > MaxHryvnias or < -MaxHryvnias
+            ? null
+            : (long)Math.Round(hryvnias * 100m, MidpointRounding.AwayFromZero);
 
     // Records the discrepancy on a row that has just settled and raises an Error, which pages the
     // incidents topic. Applied only to a row in a state MarkRefundOwed accepts; on any other it logs only.
