@@ -17,6 +17,7 @@
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate Release
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.Web.LearningPaths.IPlanStartClient PlanStart
+@inject FlowOS.Web.Memberships.ITeacherMembershipPlansClient MembershipPlans
 @inject ILogger<TeacherStudentCardPage> Logger
 
 <PageTitle>@Shared["MyStudents.Title"] — FlowOS</PageTitle>
@@ -146,6 +147,15 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
         </a>
 
+        @* Board MyStudentCard (DEC-417, #12666): «Продати абонемент» — the teacher's own abonements on sale; the sheet is TeacherSellNoPay. Dark behind Release.Memberships.TeacherSales. *@
+        @if (_salePlans.Count > 0)
+        {
+            <button type="button" class="tc-line tc-line--act" @onclick="OpenSell" data-testid="my-student-card-sell">
+                <span class="tc-line-v tc-line-v--act">@Shared["MyStudentCard.Sell"]</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+            </button>
+        }
+
         <label class="tc-note">
             @Shared["MyStudentCard.Note"]
             <textarea class="tc-note-field" rows="2" maxlength="@TeacherClientProfile.NoteMaxLength" @bind="_note" @bind:event="onchange" @bind:after="SaveNoteAsync" data-testid="my-student-card-note"></textarea>
@@ -185,6 +195,11 @@
     <EnrolPlanSheet Choices="_choices" StudentName="@NameOf(enrolling)" Busy="_enrolBusy" Failed="_enrolFailed" Reason="@_enrolReason" OnPick="EnrolAsync" OnClose="CloseEnrol" />
 }
 
+@if (_sellOpen && _row is { } selling)
+{
+    <TeacherSellSheet Plans="_salePlans" StudentName="@NameOf(selling)" Today="@DateOnly.FromDateTime(StudioTime.Today)" Busy="_sellBusy" Failed="_sellFailed" Reason="@_sellReason" OnSell="SellAsync" OnClose="CloseSell" />
+}
+
 @code {
     [Parameter] public Guid PersonId { get; set; }
 
@@ -212,6 +227,11 @@
     private bool _enrolFailed;
     private string? _enrolReason;
     private IReadOnlyList<PlanChoice>? _choices;
+    private IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipPlanDto> _salePlans = [];
+    private bool _sellOpen;
+    private bool _sellBusy;
+    private bool _sellFailed;
+    private string? _sellReason;
     private bool _inviteOpen;
     private bool _inviteBusy;
     private bool _inviteFailed;
@@ -250,6 +270,8 @@
                 _invitations = await Invitations.GetOpenInvitationsAsync(teacherId, _row.ActorId, CancellationToken.None);
             if (_row is not null)
                 _publishedPlans = (await PlanStart.GetPlansAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Practitioner(teacherId), CancellationToken.None)).Count;
+            if (_row is not null && Release.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MembershipsTeacherSales))
+                _salePlans = [.. (await MembershipPlans.GetPlansAsync(teacherId, CancellationToken.None)).Where(p => p.IsActive)];
             if (_row is { ContactShared: true })
                 _phone = await PeopleClient.GetTeacherStudentPhoneAsync(teacherId, _row.ActorId, CancellationToken.None);
             await LoadAskStateAsync();
@@ -458,6 +480,48 @@
         finally
         {
             _enrolBusy = false;
+        }
+    }
+
+    private void OpenSell()
+    {
+        _sellOpen = true;
+        _sellFailed = false;
+        _sellReason = null;
+    }
+
+    private void CloseSell() => _sellOpen = false;
+
+    // «Продати» records a sale that waits for the money in the teacher's «Оплати» (owner 11.12, «без ордера, варіант c»); nothing is issued until it is accepted there.
+    private async Task SellAsync((Guid PlanId, DateOnly FirstDay) sale)
+    {
+        if (_row is null || _teacher is not { } teacher || _sellBusy)
+            return;
+
+        _sellBusy = true;
+        _sellFailed = false;
+        _sellReason = null;
+        var student = _row.ActorId;
+        try
+        {
+            if (await FlowOS.Web.Errors.DomainAction.TryAsync(async () => { await MembershipPlans.SellAsync(teacher, sale.PlanId, student, sale.FirstDay, CancellationToken.None); }) is { } refused)
+            {
+                Logger.LogWarning("Selling the teacher's abonement was refused: {Code}", refused.Code);
+                _sellFailed = true;
+                _sellReason = refused.IsKnown ? refused.Message : null;
+                return;
+            }
+
+            _sellOpen = false;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Selling the teacher's abonement failed");
+            _sellFailed = true;
+        }
+        finally
+        {
+            _sellBusy = false;
         }
     }
 

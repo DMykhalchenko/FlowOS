@@ -10735,4 +10735,28 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="TeacherPlans.Forbidden" xml:space="preserve">
     <value>Memberships are kept by a teacher with a profile.</value>
   </data>
+  <data name="TeacherSell.Title" xml:space="preserve">
+    <value>Sell an abonement</value>
+  </data>
+  <data name="TeacherSell.Plan" xml:space="preserve">
+    <value>Abonement</value>
+  </data>
+  <data name="TeacherSell.Start" xml:space="preserve">
+    <value>Starts</value>
+  </data>
+  <data name="TeacherSell.Today" xml:space="preserve">
+    <value>today, {0}</value>
+  </data>
+  <data name="TeacherSell.Connect" xml:space="preserve">
+    <value>Connect a payment method</value>
+  </data>
+  <data name="TeacherSell.ConnectHint" xml:space="preserve">
+    <value>so the student can pay online</value>
+  </data>
+  <data name="TeacherSell.OnSite" xml:space="preserve">
+    <value>You accept payment on the spot in «Payments».</value>
+  </data>
+  <data name="TeacherSell.Sell" xml:space="preserve">
+    <value>Sell</value>
+  </data>
 </root>

@@ -6324,4 +6324,7 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="MyStudentCard.PublishedPlans.Many" xml:space="preserve">
     <value>{0} опублікованих</value>
   </data>
+  <data name="MyStudentCard.Sell" xml:space="preserve">
+    <value>Продати абонемент</value>
+  </data>
 </root>
