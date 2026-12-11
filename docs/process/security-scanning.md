@@ -154,6 +154,25 @@ deeper dedicated SAST (Semgrep OSS scan, or SecurityCodeScan after a triaged run
 step, not force-fit in this pass. CodeQL was unavailable free while the repository was private. Its
 default setup has run since the repository went public (2026-12-11, see the table above).
 
+### First CodeQL triage (#12621, 2026-12-11)
+
+The first analyses of `main` left 69 open alerts (8 high, 61 medium). Each one was read against the code.
+
+| Rule | Alerts | Verdict |
+|---|---|---|
+| `cs/cleartext-storage-of-sensitive-information`, `cs/exposure-of-sensitive-information` (links) | 2: the reset and confirmation mailers (the phone-claim mailer did the same and was not flagged) | **Fixed.** With no SMTP host configured they wrote the whole link, token included, to the log at Error. Anyone who can read the logs could then reset that person's password. The link is no longer logged. The person asks for a new one once the host is configured. |
+| `cs/exposure-of-sensitive-information` (addresses) | 19: log lines naming a person's e-mail address | **Fixed.** Every such line writes the address through `EmailMask` (`n•••@gmail.com`). The helper moved to `BuildingBlocks.Application/Privacy` so a module can reach it. |
+| `js/xss-through-dom` | 2: `telegram-signin-waiting.js` | **Fixed.** The script follows its `data-*` addresses only when they stay on the page's own origin. |
+| `cs/web/cookie-secure-not-set` | 1: the culture cookie | **Fixed.** `Secure` is set on HTTPS. |
+| `cs/log-forging` | 21 | **Dismissed: false positive.** Logs are written by `CompactJsonFormatter`, which escapes control characters, so a value cannot start a new log line. |
+| `cs/cleartext-storage-…`, `cs/exposure-of-sensitive-information` (constants) | 12 | **Dismissed: false positive.** They log the channel name `"Email"` or a template key, not an address. |
+| `cs/cleartext-storage-…`, `cs/exposure-of-sensitive-information` (ids) | 7 | **Dismissed: false positive.** An account or actor id (a Guid), not personal data. |
+| `cs/web/unvalidated-url-redirection` | 3 | **Dismissed: false positive.** The target is a fixed or canonical path plus the request's own query string, so it cannot name another host. |
+| `js/xss-through-dom` | 1: `theme.js` | **Dismissed: false positive.** The script swaps a favicon's file name and keeps the query string the server wrote. |
+| `py/clear-text-storage-sensitive-data` | 1: a hook test | **Dismissed: used in tests.** The data is a fixture. |
+
+Scorecard's own SAST alert clears as commits land with a CodeQL result. Fuzzing and CII Best Practices are open decisions for the owner.
+
 ## Image scanning — adopted (#4210)
 
 The sections above cover SCA (managed NuGet dependencies) and SAST (our own code). Neither says

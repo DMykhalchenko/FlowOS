@@ -18,6 +18,16 @@
     // re-evaluated on a real navigation, which is the only case where re-arming is correct.
     var armed = false;
 
+    function sameOrigin(value) {
+        if (!value) return null;
+        try {
+            var url = new URL(value, window.location.href);
+            return url.origin === window.location.origin ? url.href : null;
+        } catch {
+            return null;
+        }
+    }
+
     function start() {
         var el = document.getElementById('tg-wait');
         if (!el) return;
@@ -27,9 +37,12 @@
         if (armed) return;
         armed = true;
 
-        var statusUrl = el.getAttribute('data-status-url');
-        var completeUrl = el.getAttribute('data-complete-url');
-        var deadUrl = el.getAttribute('data-dead-url');
+        // #12621 — every address comes from this page's own markup, and is still followed only when it stays on this
+        // origin: a navigation to an attribute's value is what an injected attribute would use, so a foreign or
+        // `javascript:` address ends the loop instead of being followed.
+        var statusUrl = sameOrigin(el.getAttribute('data-status-url'));
+        var completeUrl = sameOrigin(el.getAttribute('data-complete-url'));
+        var deadUrl = sameOrigin(el.getAttribute('data-dead-url'));
         if (!statusUrl || !completeUrl || !deadUrl) return;
 
         var stopped = false;

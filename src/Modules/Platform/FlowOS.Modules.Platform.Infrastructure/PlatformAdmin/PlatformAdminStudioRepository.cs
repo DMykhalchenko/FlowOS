@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Application.Privacy;
 using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Domain.Audit;

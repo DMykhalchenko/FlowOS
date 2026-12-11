@@ -2,6 +2,7 @@ using FlowOS.Modules.Notifications.Application;
 using FlowOS.Web.Account;
 using FlowOS.Web.Localization;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -106,6 +107,33 @@ public sealed class PasswordResetMailerTests
         Assert.Contains("https://syntez.flowos.ua/account/reset-password?email=", message.Body, StringComparison.Ordinal);
     }
 
+    // #12621 — the log is read by everyone who can read the logs, so the reset link (which carries the token)
+    // must never reach it, and the address reaches it only masked. Covers the no-host line, which once printed
+    // the link on purpose, and the transient-failure and permanent-refusal lines.
+    [Theory]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    public async Task Send_NeverWritesTheTokenOrTheWholeAddressToTheLog(bool configured, bool result, bool refuse)
+    {
+        var sender = new RecordingSender(configured)
+        {
+            Result = result,
+            Throw = refuse ? new InvalidOperationException("mailbox refused") : null,
+        };
+        var log = new RecordingLogger();
+        var mailer = new PasswordResetMailer(sender, new FakeLocalizer(), TestEmailLetterComposer.Create(), log);
+
+        await mailer.SendAsync(Email, Token, "https://syntez.flowos.ua", CancellationToken.None);
+
+        var line = Assert.Single(log.Lines);
+        Assert.DoesNotContain(Token, line, StringComparison.Ordinal);
+        Assert.DoesNotContain(Uri.EscapeDataString(Token), line, StringComparison.Ordinal);
+        Assert.DoesNotContain("reset-password", line, StringComparison.Ordinal);
+        Assert.DoesNotContain(Email, line, StringComparison.Ordinal);
+        Assert.Contains("s•••@example.com", line, StringComparison.Ordinal);
+    }
+
     private static IPasswordResetMailer NewMailer(IEmailSender sender) =>
         new PasswordResetMailer(
             sender, new FakeLocalizer(), TestEmailLetterComposer.Create(),
@@ -127,6 +155,19 @@ public sealed class PasswordResetMailerTests
             Sent.Add(message);
             return Task.FromResult(Result);
         }
+    }
+
+    private sealed class RecordingLogger : ILogger<PasswordResetMailer>
+    {
+        public List<string> Lines { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Lines.Add(formatter(state, exception));
     }
 
     // Echoes the format arguments back into the value, so a body assertion sees the real link rather than

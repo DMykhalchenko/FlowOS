@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Net.Mail;
+using FlowOS.BuildingBlocks.Application.Privacy;
 using FlowOS.Modules.Notifications.Application;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -45,7 +46,7 @@ public sealed class RecipientPolicyEmailSender : IEmailSender
 
         _logger.LogInformation(
             "E-mail NOT sent: the recipient policy of this stand holds it back. Recipient {Recipient}; subject {Subject}; it settles in the sink.",
-            message.To, message.Subject);
+            EmailMask.Mask(message.To), message.Subject);
         try
         {
             await _sink.DeliverAsync(message, cancellationToken).ConfigureAwait(false);

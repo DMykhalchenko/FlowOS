@@ -42,7 +42,9 @@ public sealed class RecipientPolicyEmailSenderTests
         Assert.True(result);
         Assert.Empty(inner.Sent);
         Assert.Equal("real.person@gmail.com", Assert.Single(sink.Delivered).To);
-        Assert.Contains(log.Lines, l => l.Contains("real.person@gmail.com") && l.Contains("Нагадування про заняття"));
+        // #12621 — the recipient is named masked: enough to recognise, never enough to write to.
+        Assert.Contains(log.Lines, l => l.Contains("r•••@gmail.com") && l.Contains("Нагадування про заняття"));
+        Assert.DoesNotContain(log.Lines, l => l.Contains("real.person@gmail.com"));
     }
 
     [Fact]
