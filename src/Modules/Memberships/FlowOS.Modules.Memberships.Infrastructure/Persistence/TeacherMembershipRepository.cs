@@ -68,5 +68,28 @@ public sealed class TeacherMembershipRepository : ITeacherMembershipRepository
         return Task.CompletedTask;
     }
 
+    public Task<TeacherMembershipSale?> FindSaleAsync(TeacherMembershipSaleId id, PlatformActorId teacherId, CancellationToken cancellationToken) =>
+        _db.TeacherMembershipSales.FirstOrDefaultAsync(x => x.Id == id && x.ActorId == teacherId, cancellationToken);
+
+    public async Task<IReadOnlyList<TeacherMembershipSale>> GetAwaitingSalesAsync(PlatformActorId teacherId, CancellationToken cancellationToken) =>
+        await _db.TeacherMembershipSales
+            .Where(x => x.ActorId == teacherId && x.Status == TeacherMembershipSaleStatus.AwaitingPayment)
+            .OrderBy(x => x.SoldAt)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<TeacherMembershipSale>> GetSalesInvolvingAsync(PlatformActorId actor, CancellationToken cancellationToken) =>
+        await _db.TeacherMembershipSales
+            .Where(x => x.ActorId == actor || x.StudentId == actor)
+            .OrderBy(x => x.SoldAt)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public Task AddSaleAsync(TeacherMembershipSale sale, CancellationToken cancellationToken)
+    {
+        _db.TeacherMembershipSales.Add(sale);
+        return Task.CompletedTask;
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
 }

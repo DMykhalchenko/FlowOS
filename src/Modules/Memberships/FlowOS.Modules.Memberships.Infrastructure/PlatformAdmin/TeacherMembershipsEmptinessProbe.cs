@@ -23,6 +23,9 @@ public sealed class TeacherMembershipsEmptinessProbe : IEmptinessProbe
             await _db.TeacherMembershipPlans.AnyAsync(p => p.ActorId == actorId, cancellationToken).ConfigureAwait(false)
             || await _db.TeacherMemberships
                 .AnyAsync(m => m.ActorId == actorId || m.StudentId == actorId, cancellationToken)
+                .ConfigureAwait(false)
+            || await _db.TeacherMembershipSales   // #12666 — a sale awaiting payment is the person's data too
+                .AnyAsync(x => x.ActorId == actorId || x.StudentId == actorId, cancellationToken)
                 .ConfigureAwait(false);
 
         return held ? ProbeAnswer.NonZero : ProbeAnswer.Zero;
