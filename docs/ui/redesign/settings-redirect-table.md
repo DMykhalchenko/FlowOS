@@ -6,9 +6,9 @@ Trace IDs: D52-N2, D46-N2, DEC-349 · Owner decisions 2026-10-29 (#9134): a bare
 
 Source of the ids: every `?active=` id of `docs/ui/pages/settings/spec.md` plus every `active=` found in `src/**` that the spec does not list. Ids that live only in emails and messengers are **not** in the repository: the owner lists them (open question 3).
 
-## D52-N17 (#10622) — categories that became pages of their own, behind `Release.Menu.OwnPages`
+## D52-N17 (#10622) — categories that became pages of their own
 
-With the flag lit the old `?active=<id>` leaves `/settings` for the page, the rest of the query going with it; whoever holds the link — a role with no such entry reads the page's own «немає доступу». Dark, the table below is unchanged.
+The old `?active=<id>` leaves `/settings` for the page, the rest of the query going with it; whoever holds the link — a role with no such entry reads the page's own «немає доступу». `Release.Menu.OwnPages` that gated this was removed in #10828 layer 7d.
 
 | `active=` | Was | New address |
 |---|---|---|
