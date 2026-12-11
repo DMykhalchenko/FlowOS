@@ -40,6 +40,17 @@ public sealed class GetMergeCandidatesQueryHandlerTests
     }
 
     [Fact]
+    public async Task ACardWithItsWholeNameInTheFirstName_FindsItsNamesake()
+    {
+        var started = await AddAsync(Client.CreateLinked(Tenant, PlatformActorId.New(), "olena@example.com", "olena.koval"));
+        var namesake = await AddAsync(Client.Create(Tenant, started.FirstName, started.LastName, "k@example.com", null, gdprConsentGiven: true, lastNameOptional: true));
+
+        var found = await CandidatesAsync(started);
+
+        Assert.Equal([namesake.Id.Value], found.Similar.Select(c => c.Client.Id));
+    }
+
+    [Fact]
     public async Task ACardWithAnotherAccount_IsInNeitherList_ButTheSamePersonsAccountlessCardIs()
     {
         var actor = PlatformActorId.New();

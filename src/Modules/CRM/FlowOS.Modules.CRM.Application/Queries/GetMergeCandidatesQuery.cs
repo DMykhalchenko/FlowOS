@@ -41,9 +41,11 @@ public sealed class GetMergeCandidatesQueryHandler
             AddSimilar(byEmail.Where(c => string.Equals(c.Email, started.Email, StringComparison.OrdinalIgnoreCase)), MergeSimilarity.SameEmail);
         }
 
-        if (!string.IsNullOrWhiteSpace(started.LastName))
+        // A card made from an account may carry its whole name in the first name and nothing in the last (Client.CreateLinked).
+        var nameTerm = string.IsNullOrWhiteSpace(started.LastName) ? started.FirstName : started.LastName;
+        if (!string.IsNullOrWhiteSpace(nameTerm))
         {
-            var byName = await _repository.SearchAsync(query.TenantId, started.LastName, 0, query.Take, cancellationToken).ConfigureAwait(false);
+            var byName = await _repository.SearchAsync(query.TenantId, nameTerm, 0, query.Take, cancellationToken).ConfigureAwait(false);
             AddSimilar(byName.Where(c => SameName(c, started)), MergeSimilarity.SameName);
         }
 
