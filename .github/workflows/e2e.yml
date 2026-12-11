@@ -10,7 +10,7 @@
 # the suite skips what it cannot run (#3390), and `dev.ps1 e2e` fails when no test executed, so a night with no
 # measurement is never a green one. The summary is uploaded `if: always()`.
 #
-# Cost: one Ubicloud runner for an unmeasured time (image build + seed + browser install + the suite); the first
+# Cost: one runner (Ubicloud while the repository is private, GitHub's own while public) for an unmeasured time (image build + seed + browser install + the suite); the first
 # `workflow_dispatch` run is the measurement and the timeout is a ceiling on money, not a prediction. It runs weekly, not
 # nightly, until that number is known: the owner may tighten it.
 name: e2e
@@ -31,7 +31,8 @@ permissions:
 
 jobs:
   e2e:
-    runs-on: ubicloud-standard-4-ubuntu-2404
+    # #12542: GitHub's own runner while the repository is public, Ubicloud if it is ever private again. A scheduled run's payload has no repository, so it reads as public.
+    runs-on: ${{ github.event.repository.private && 'ubicloud-standard-4-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

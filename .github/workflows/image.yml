@@ -22,7 +22,8 @@ jobs:
   # build (DeployStepBuilder / ProductVersion / OciLabelArgs), so a pulled image and a built one are the same thing.
   # Measured: 3 min 27 s on std-4 (run 45641675002, still as a job of ci.yml).
   image:
-    runs-on: ubicloud-standard-4-ubuntu-2404
+    # #12542: GitHub's own runner while the repository is public, Ubicloud if it is ever private again. A scheduled run's payload has no repository, so it reads as public.
+    runs-on: ${{ github.event.repository.private && 'ubicloud-standard-4-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     concurrency:
       group: image-main
