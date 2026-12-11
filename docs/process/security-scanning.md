@@ -340,6 +340,33 @@ swapping an id in a circuit message is the attack.
 - **The burn-down** is `baselineRemaining` in the step summary and in the `history-secrets` artifact: it falls only when the commit holding a finding leaves the history (#4183).
 - **Updating the baseline is a reviewed act:** `FLOWOS_HISTORY_BASELINE_WRITE=1 ./dev.ps1 history-secrets` rewrites the file, and the diff is what a reviewer reads. A shallow checkout refuses to scan instead of reporting a clean history.
 
+## OpenSSF Scorecard (#12611, D)
+
+`.github/workflows/scorecard.yml` runs [OpenSSF Scorecard](https://github.com/ossf/scorecard) on `main` after every push and
+every Monday.
+- **Where results go:** the Security tab, as code scanning alerts (SARIF), and the public Scorecard API.
+- **No badge:** the README has none until the owner decides.
+- **Publishing rules:** the workflow keeps to the rules the API sets for accepting results. They are listed in the file's
+  header; a later edit that breaks one makes the API reject the run.
+
+**First score, 2026-12-11: 7.1 / 10.** Measured with the Scorecard CLI v5.7.0 against the public repository, before the
+workflow had ever run.
+
+| Check | Score | Why, and what would raise it |
+|---|---|---|
+| Token-Permissions | 0 | One workflow-level write grant: `actions: write` in `actions-storage.yml`. Moved to its job in the same PR, which should bring the check to 10 on the first workflow run. |
+| SAST | 0 | «0 commits out of 30 are checked with a SAST tool». CodeQL default setup was turned on at the flip, so the count rises as new PRs land with a CodeQL result. |
+| Code-Review | ? (inconclusive) | «no human activity in the last 14 changesets». Agent PRs are opened by the daemon's app account (`AGENTS.md` → *Picking up work*), so the check finds no human reviewer. |
+| Signed-Releases | ? (inconclusive) | No GitHub releases are published. |
+| CII-Best-Practices | 0 | No OpenSSF Best Practices badge. Applying for one is the owner's call. |
+| Fuzzing | 0 | No fuzzing. Not planned. |
+| Contributors | 3 | One organisation contributes. This changes only with outside contributors. |
+| Security-Policy | 4 | «no linked content found». `SECURITY.md` links to the private reporting form with a relative path (`../../security/advisories/new`), and the check counts only an absolute URL or an e-mail address. The link is absolute since this PR. |
+| Branch-Protection | 8 | One approving review is required, and code-owner review is not. Both are owner settings. |
+
+Every other check scores 10: Binary-Artifacts, CI-Tests, Dangerous-Workflow, Dependency-Update-Tool, License, Maintained,
+Packaging, Pinned-Dependencies, Vulnerabilities.
+
 ## Net posture after #2395
 
 - Vulnerable dependencies: scanned continuously (Dependabot), **gated per-PR** (CI `audit`, #4209),
