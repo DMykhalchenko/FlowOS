@@ -19,6 +19,7 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
         ["FeedbackQueue"] = OperatorErrorKeys.FeedbackQueue,
         ["SupportInbox"] = OperatorErrorKeys.SupportInbox,
         ["PaymentsSettings"] = OperatorErrorKeys.PaymentsSettings,
+        ["SignInProvider"] = OperatorErrorKeys.SignInProvider,
     };
 
     private static readonly Dictionary<string, int> RecordedRowCounts = new(StringComparer.Ordinal)
@@ -28,6 +29,7 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
         ["FeedbackQueue"] = 12,
         ["SupportInbox"] = 12,
         ["PaymentsSettings"] = 12,
+        ["SignInProvider"] = 4,
     };
 
     public static TheoryData<string, string, string> Recorded => new()
@@ -98,6 +100,10 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
         { "PaymentsSettings", "payment.monobank_terminal_multiple_registered", "PaymentsSettings.ErrMonobankTerminalMultipleRegistered" },
         { "PaymentsSettings", "payment.payout_destination_invalid", "PaymentsSettings.ErrPayoutInvalid" },
         { "PaymentsSettings", "payment.provider_disconnect_blocked_pending_payments", "PaymentsSettings.ErrPendingPayments" },
+        { "SignInProvider", "sign_in_provider.reason_required", "PlatformProviders.ErrReasonRequired" },
+        { "SignInProvider", "sign_in_provider.already_verified", "PlatformProviders.ErrChanged" },
+        { "SignInProvider", "sign_in_provider.not_verified", "PlatformProviders.ErrChanged" },
+        { "SignInProvider", "sign_in_provider.concurrent_change", "PlatformProviders.ErrChanged" },
     };
 
     [Theory]
@@ -113,6 +119,7 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
     [InlineData("FeedbackQueue")]
     [InlineData("SupportInbox")]
     [InlineData("PaymentsSettings")]
+    [InlineData("SignInProvider")]
     public void ATable_HasNoRowThatWasNotRecorded(string table)
     {
         Assert.Equal(RecordedRowCounts[table], Tables[table].Count);
@@ -124,6 +131,7 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
     [InlineData("FeedbackQueue")]
     [InlineData("SupportInbox")]
     [InlineData("PaymentsSettings")]
+    [InlineData("SignInProvider")]
     public void AnUnknownEmptyOrMissingCode_HasNoKey_SoThePageTakesItsGenericText(string table)
     {
         Assert.Null(OperatorErrorKeys.KeyFor(Tables[table], "not_a_code"));
@@ -136,7 +144,7 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
     {
         var admin = Services.GetRequiredService<IStringLocalizer<AdminResource>>();
         var shared = Services.GetRequiredService<IStringLocalizer<SharedResource>>();
-        var adminKeys = new[] { "PrivacyRequest", "SubscriptionAction", "FeedbackQueue", "SupportInbox" }
+        var adminKeys = new[] { "PrivacyRequest", "SubscriptionAction", "FeedbackQueue", "SupportInbox", "SignInProvider" }
             .SelectMany(t => Tables[t].Values).Append(OperatorErrorKeys.SubscriptionActionGeneric).Distinct(StringComparer.Ordinal).ToList();
         var sharedKeys = Tables["PaymentsSettings"].Values.Append(OperatorErrorKeys.UnexpectedError).Append(OperatorErrorKeys.PaymentsGeneric)
             .Distinct(StringComparer.Ordinal).ToList();

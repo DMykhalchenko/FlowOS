@@ -287,6 +287,8 @@ public static class PlatformInfrastructureExtensions
             FlowOS.Modules.Platform.Infrastructure.Merges.AccountMergeStore>();
         services.AddScoped<FlowOS.Modules.Platform.Application.SignInProviders.ISignInProviderVerificationStore, FlowOS.Modules.Platform.Infrastructure.SignInProviders.SignInProviderVerificationStore>();
         services.AddScoped<FlowOS.Modules.Platform.Application.SignInProviders.SignInProviderVerificationHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IPlatformAdminSignInProviderRepository, FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.PlatformAdminSignInProviderRepository>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetSignInProvidersForOperatorHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Hiding.ISubjectHidingStore, FlowOS.Modules.Platform.Infrastructure.Hiding.SubjectHidingStore>();
         services.AddScoped<IPlatformAdminLookupAuditRepository, FlowOS.Modules.Platform.Infrastructure.Audit.PlatformAdminLookupAuditRepository>();
         services.AddScoped<RecordPlatformAdminLookupHandler>();
@@ -313,6 +315,7 @@ public static class PlatformInfrastructureExtensions
         // #5988 — SMS issuance count for the operator operability view.
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IPlatformAdminSmsRepository, FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.PlatformAdminSmsRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetSmsSpendForOperatorHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetSmsLastIssuedForOperatorHandler>();
 
         // #7553 — the platform home's weekly numbers: new accounts (sums only) and the configured price of an SMS.
         services.Configure<FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.SmsPricingOptions>(

@@ -113,4 +113,13 @@ internal static class OperatorErrorKeys
         ["payment.payout_destination_invalid"] = "PaymentsSettings.ErrPayoutInvalid",
         ["payment.provider_disconnect_blocked_pending_payments"] = "PaymentsSettings.ErrPendingPayments",
     };
+
+    // AdminResource — «Позначити перевіреним» / «Зняти перевірку» on /platform/integrations (DEC-321, #7585).
+    internal static readonly IReadOnlyDictionary<string, string> SignInProvider = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["sign_in_provider.reason_required"] = "PlatformProviders.ErrReasonRequired",
+        ["sign_in_provider.already_verified"] = "PlatformProviders.ErrChanged",
+        ["sign_in_provider.not_verified"] = "PlatformProviders.ErrChanged",
+        ["sign_in_provider.concurrent_change"] = "PlatformProviders.ErrChanged",
+    };
 }

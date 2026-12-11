@@ -7848,7 +7848,7 @@
     <value>{0} год тому</value>
   </data>
   <data name="Outbox.DaysAgo" xml:space="preserve">
-    <value>{0} дні тому</value>
+    <value>{0} дн. тому</value>
   </data>
   <data name="Outbox.Sheet.Meta" xml:space="preserve">
     <value>{0} / {1} спроб</value>
@@ -12190,5 +12190,167 @@
   </data>
   <data name="LearningPathEditor.StepClosesByHand" xml:space="preserve">
     <value>Цей крок закриваєте ви.</value>
+  </data>
+  <data name="PlatformProviders.PanelEmpty" xml:space="preserve">
+    <value>Оберіть сервіс, щоб побачити його картку.</value>
+  </data>
+  <data name="PlatformProviders.PanelBack" xml:space="preserve">
+    <value>Інтеграції</value>
+  </data>
+  <data name="PlatformProviders.ColService" xml:space="preserve">
+    <value>Сервіс</value>
+  </data>
+  <data name="PlatformProviders.ColState" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="PlatformProviders.ColLastEvent" xml:space="preserve">
+    <value>Остання подія</value>
+  </data>
+  <data name="PlatformProviders.ColFailures" xml:space="preserve">
+    <value>Збої · 24 год</value>
+  </data>
+  <data name="PlatformProviders.NoSecrets" xml:space="preserve">
+    <value>Ключі й секрети тут не показуються і не редагуються — лише стан, остання подія, строк дії ключа.</value>
+  </data>
+  <data name="PlatformProviders.Name.Monobank" xml:space="preserve">
+    <value>monobank</value>
+  </data>
+  <data name="PlatformProviders.Name.LiqPay" xml:space="preserve">
+    <value>LiqPay</value>
+  </data>
+  <data name="PlatformProviders.Name.Sms" xml:space="preserve">
+    <value>SMS-провайдер</value>
+  </data>
+  <data name="PlatformProviders.Name.Telegram" xml:space="preserve">
+    <value>Telegram-бот</value>
+  </data>
+  <data name="PlatformProviders.Name.Google" xml:space="preserve">
+    <value>Google</value>
+  </data>
+  <data name="PlatformProviders.Name.Facebook" xml:space="preserve">
+    <value>Facebook</value>
+  </data>
+  <data name="PlatformProviders.Purpose.Monobank" xml:space="preserve">
+    <value>оплата занять і Pro</value>
+  </data>
+  <data name="PlatformProviders.Purpose.LiqPay" xml:space="preserve">
+    <value>оплата занять</value>
+  </data>
+  <data name="PlatformProviders.Purpose.Sms" xml:space="preserve">
+    <value>коди входу</value>
+  </data>
+  <data name="PlatformProviders.Purpose.Telegram" xml:space="preserve">
+    <value>коди, сповіщення</value>
+  </data>
+  <data name="PlatformProviders.Purpose.Google" xml:space="preserve">
+    <value>вхід · Календар</value>
+  </data>
+  <data name="PlatformProviders.Purpose.Facebook" xml:space="preserve">
+    <value>вхід</value>
+  </data>
+  <data name="PlatformProviders.Event.Monobank" xml:space="preserve">
+    <value>оплата</value>
+  </data>
+  <data name="PlatformProviders.Event.LiqPay" xml:space="preserve">
+    <value>оплата</value>
+  </data>
+  <data name="PlatformProviders.Event.Sms" xml:space="preserve">
+    <value>код входу</value>
+  </data>
+  <data name="PlatformProviders.Event.Telegram" xml:space="preserve">
+    <value>сповіщення</value>
+  </data>
+  <data name="PlatformProviders.Event.Google" xml:space="preserve">
+    <value>Календар</value>
+  </data>
+  <data name="PlatformProviders.Event.Facebook" xml:space="preserve">
+    <value>вхід</value>
+  </data>
+  <data name="PlatformProviders.State.Working" xml:space="preserve">
+    <value>працює</value>
+  </data>
+  <data name="PlatformProviders.State.Failing" xml:space="preserve">
+    <value>збої</value>
+  </data>
+  <data name="PlatformProviders.State.Quiet" xml:space="preserve">
+    <value>подій немає</value>
+  </data>
+  <data name="PlatformProviders.State.NotVerified" xml:space="preserve">
+    <value>не перевірено</value>
+  </data>
+  <data name="PlatformProviders.State.Unknown" xml:space="preserve">
+    <value>невідомо</value>
+  </data>
+  <data name="PlatformProviders.CardEyebrow" xml:space="preserve">
+    <value>Інтеграція</value>
+  </data>
+  <data name="PlatformProviders.CardEyebrowSignIn" xml:space="preserve">
+    <value>Інтеграція · вхід</value>
+  </data>
+  <data name="PlatformProviders.FactState" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="PlatformProviders.FactVerified" xml:space="preserve">
+    <value>Перевірено платформою</value>
+  </data>
+  <data name="PlatformProviders.FactSpaces" xml:space="preserve">
+    <value>Прапорці просторів</value>
+  </data>
+  <data name="PlatformProviders.FactKey" xml:space="preserve">
+    <value>Ключ</value>
+  </data>
+  <data name="PlatformProviders.Yes" xml:space="preserve">
+    <value>так</value>
+  </data>
+  <data name="PlatformProviders.No" xml:space="preserve">
+    <value>ні</value>
+  </data>
+  <data name="PlatformProviders.NotVerifiedHint" xml:space="preserve">
+    <value>поки ні — кнопки немає в жодному просторі</value>
+  </data>
+  <data name="PlatformProviders.VerifiedSince" xml:space="preserve">
+    <value>з {0}</value>
+  </data>
+  <data name="PlatformProviders.VerifiedByDefault" xml:space="preserve">
+    <value>за замовчуванням — не змінювалось</value>
+  </data>
+  <data name="PlatformProviders.SpacesEnabled" xml:space="preserve">
+    <value>увімкнено в {0}</value>
+  </data>
+  <data name="PlatformProviders.SpacesNoFlag" xml:space="preserve">
+    <value>простір не вимикає</value>
+  </data>
+  <data name="PlatformProviders.SpacesHint" xml:space="preserve">
+    <value>друга умова: показ, лише коли перевірено і простір увімкнув</value>
+  </data>
+  <data name="PlatformProviders.KeyValidUntil" xml:space="preserve">
+    <value>дійсний до {0}</value>
+  </data>
+  <data name="PlatformProviders.KeyNoDate" xml:space="preserve">
+    <value>строк не вписано</value>
+  </data>
+  <data name="PlatformProviders.KeyHint" xml:space="preserve">
+    <value>секрет не показується</value>
+  </data>
+  <data name="PlatformProviders.SignInNote" xml:space="preserve">
+    <value>Список способів входу (DEC-290) = провайдери, перевірені платформою й увімкнені простором. Так люди не бачать вхід, який не спрацює.</value>
+  </data>
+  <data name="PlatformProviders.ReasonLabel" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="PlatformProviders.ReasonPlaceholder" xml:space="preserve">
+    <value>Чому — піде в Аудит (щонайменше 10 знаків)</value>
+  </data>
+  <data name="PlatformProviders.MarkVerified" xml:space="preserve">
+    <value>Позначити перевіреним</value>
+  </data>
+  <data name="PlatformProviders.Withdraw" xml:space="preserve">
+    <value>Зняти перевірку</value>
+  </data>
+  <data name="PlatformProviders.ErrReasonRequired" xml:space="preserve">
+    <value>Напишіть причину: від 10 до 500 знаків.</value>
+  </data>
+  <data name="PlatformProviders.ErrChanged" xml:space="preserve">
+    <value>Цей прапорець щойно змінив хтось інший. Картка показує його як є зараз.</value>
   </data>
 </root>

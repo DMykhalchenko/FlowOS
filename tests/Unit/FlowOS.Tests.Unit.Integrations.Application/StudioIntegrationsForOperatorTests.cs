@@ -61,5 +61,9 @@ public sealed class StudioIntegrationsForOperatorTests
         public Task<IReadOnlyList<IntegrationFailureGroup>> ListFailureGroupsAsync(
             DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
             => throw new NotSupportedException("not exercised by this test");
+
+        public Task<FlowOS.BuildingBlocks.Application.Platform.ProviderActivity> GetProviderActivityAsync(
+            FlowOS.Modules.Integrations.Domain.Enums.ExternalProvider provider, DateTimeOffset failuresSinceUtc, CancellationToken cancellationToken)
+            => throw new NotSupportedException("not exercised by this test");
     }
 }
