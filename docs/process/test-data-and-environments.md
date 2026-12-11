@@ -127,7 +127,7 @@ A **stand state** is what a person walks to check one thing: a named unit with a
 | student | `student-new`, `student-returning`, `student-membership-ending`, `student-debt`, `student-payments`, `student-google-sign-in-without-a-phone` | — |
 | stand | `stand-verification`, `stand-mockups`, `stand-help-capture` | |
 
-`demo-synthetic-phones` belongs to no state: it confirms the synthetic phone of every account the others made. `verification-stand-relations` (state `stand-verification`) is registered but selected by no profile today, so a boot never runs it (FlowOS#10657); `StandCatalog.InNoProfile` names it and the guard holds that list true.
+`demo-synthetic-phones` belongs to no state: it confirms the synthetic phone of every account the others made. `verification-stand-relations` (state `stand-verification`) runs in every profile that runs the stand, after `verification-stand-states` and `verification-stand-extras` whose classes it books on (FlowOS#10657); `StandCatalog.InNoProfile` lists a state's scenario that no profile runs, empty today, and the guard holds that list true.
 
 ### Reset a state to a new generation (layer 2 of #11048)
 
