@@ -130,10 +130,14 @@ public sealed class ShopOrderCheckoutClient : IShopOrderCheckoutClient
         if (order is null) return null;
 
         var payments = await sp.GetRequiredService<IPaymentRepository>().GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
+        // Money that landed, whatever happened to it afterwards (owed back or refunded — that lives in «Оплати»): a provider charge that completed, or cash or a terminal the studio accepted
+        // (RecordOfflinePayment: Kind Cash, Accepted, no CompletedAt). An attempt in flight, a comp, a write-off and a refund row took nothing.
         return payments
-            .Where(p => p.Kind is SettlementKind.Charge && p.CompletedAt is not null)
-            .OrderByDescending(p => p.CompletedAt)
-            .Select(p => new ShopOrderSettlement(p.AcceptedMethod, p.Provider?.ToString(), p.CompletedAt!.Value))
+            .Where(p => p.Kind is SettlementKind.Charge or SettlementKind.Cash
+                && p.Status is PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed or PaymentStatus.Refunded
+                && (p.CompletedAt ?? p.AcceptedAt) is not null)
+            .OrderByDescending(p => p.CompletedAt ?? p.AcceptedAt)
+            .Select(p => new ShopOrderSettlement(p.AcceptedMethod, p.Provider?.ToString(), (p.CompletedAt ?? p.AcceptedAt)!.Value))
             .FirstOrDefault();
     }
 

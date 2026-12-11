@@ -1466,9 +1466,9 @@
                 <MembershipDetail Membership="membershipItem.Membership" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                                   OnSuspended="MembershipChanged" OnResumed="MembershipChanged" OnClose="ClearSelection" />
             }
-            else if (_selectedOrder is { IsOpen: false } orderItem)
+            else if (_selectedOrder is { IsOpen: false } orderItem && _tenantId is { } orderTenant)
             {
-                <OrderDetail Order="orderItem.Order" ClientName="@orderItem.ClientName" Tenant="@(_tenantId ?? default)" OnClose="ClearSelection" />
+                <OrderDetail Order="orderItem.Order" ClientName="@orderItem.ClientName" Tenant="@orderTenant" OnClose="ClearSelection" />
             }
             @* The nested create-menus (#2964) — «Записати платіж»/«Надіслати»/«Записати в чергу». They used
                to be bespoke `.pay-*` sheets opened over the feed's FlowMasterDetail master, the exact

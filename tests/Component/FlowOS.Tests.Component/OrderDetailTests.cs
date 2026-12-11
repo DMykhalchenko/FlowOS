@@ -78,6 +78,24 @@ public sealed class OrderDetailTests : FlowOSTestContext
         Assert.Equal(string.Empty, cut.Find("[data-testid=order-record-payment]").TextContent.Trim());
     }
 
+    // A late answer for the order chosen before is not this order's payment.
+    [Fact]
+    public void ALateAnswerForThePreviousOrder_DoesNotLandOnTheNextOne()
+    {
+        var late = new TaskCompletionSource<ShopOrderSettlement?>();
+        var first = Order("Issued", issued: Placed);
+        var second = Order("Cancelled", cancelled: Placed);
+        _payments.GetSettlementAsync(Arg.Any<TenantId>(), first.OrderId, Arg.Any<CancellationToken>()).Returns(late.Task);
+        _payments.GetSettlementAsync(Arg.Any<TenantId>(), second.OrderId, Arg.Any<CancellationToken>()).Returns((ShopOrderSettlement?)null);
+        var tenant = new TenantId(Guid.NewGuid());
+        var cut = Render<OrderDetail>(p => p.Add(c => c.Order, first).Add(c => c.ClientName, "Daria Koval").Add(c => c.Tenant, tenant));
+
+        cut.Render(p => p.Add(c => c.Order, second).Add(c => c.ClientName, "Daria Koval").Add(c => c.Tenant, tenant));
+        cut.InvokeAsync(() => late.SetResult(new ShopOrderSettlement("cash", null, Placed)));
+
+        cut.WaitForAssertion(() => Assert.Equal(AdminText.Get("Order.Record.NoPayment"), cut.Find("[data-testid=order-record-payment]").TextContent.Trim()));
+    }
+
     // An order still to hand over is not this sheet (ShopOrderFlow opens it); this one is a record, so its dock carries only the way out.
     [Theory]
     [InlineData("Issued")]

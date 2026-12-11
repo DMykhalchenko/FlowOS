@@ -100,15 +100,20 @@
                 OnClose: () => { }, CloseLabel: string.Empty,
                 Keys: [DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync))]));
 
+        var id = Order.OrderId;
         try
         {
-            _settlement = await Payments.GetSettlementAsync(Tenant, Order.OrderId, CancellationToken.None);
+            var settlement = await Payments.GetSettlementAsync(Tenant, id, CancellationToken.None);
+            // Another order may have been chosen while this one was read: its answer is not this order's payment.
+            if (id != _loadedOrderId)
+                return;
+            _settlement = settlement;
             _settlementRead = true;
         }
         catch (Exception ex)
         {
             // Unknown is not «не було»: the payment line stays empty rather than claim no money was taken.
-            Logger.LogWarning(ex, "Reading the settlement of order {OrderId} failed for tenant {TenantId}", Order.OrderId, Tenant);
+            Logger.LogWarning(ex, "Reading the settlement of order {OrderId} failed for tenant {TenantId}", id, Tenant);
         }
     }
 
