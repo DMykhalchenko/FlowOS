@@ -178,7 +178,7 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
     }
 
     // State 5 — the named teacher: a StudioInstructor of his own, because the roster the collaborations fill is not guaranteed to hold anyone.
-    private static async Task<StudioInstructorId> EnsureInstructorAsync(IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)
+    internal static async Task<StudioInstructorId> EnsureInstructorAsync(IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)
     {
         var roster = await services.GetRequiredService<IStudioInstructorRepository>().GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
         if (roster.FirstOrDefault(i => i.DisplayName == InstructorName) is { } known)
@@ -208,7 +208,7 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
 
     // #10176 — «Веде · Написати» needs a teacher with an account. The named teacher is linked to the stand's active teacher `vstand.active`, who already has the
     // edge to the stand student (state 1) that a message needs. Only while the instructor is unlinked.
-    private static async Task EnsureInstructorAccountAsync(
+    internal static async Task EnsureInstructorAccountAsync(
         IServiceProvider services, TenantId tenantId, StudioInstructorId instructor, CancellationToken cancellationToken)
     {
         var teacher = await services.GetRequiredService<UserManager<FlowOSUser>>()
