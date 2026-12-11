@@ -15,12 +15,22 @@
 const bound = new WeakMap();
 
 const CLOSE = 60; // px of downward travel before a drag is a close rather than a tap or a nudge
+const RAISE = 40; // px of upward travel on the handle that pulls a sheet whose content overflows up to the full screen (#7603, D39-G2, board MotionSheetFull)
+
+// What a vertical drag that ended on the sheet does. From the handle or head only an UPWARD drag raises (a scroll must never raise a sheet), and only a sheet whose content
+// does not fit; a downward drag first brings a raised sheet back to its usual height and only the next one closes it. Pure, so it is tested without a DOM.
+export function verdict(dx, dy, raised, overflows, fromHead) {
+    if (Math.abs(dy) <= Math.abs(dx)) return null;
+    if (dy >= CLOSE) return raised ? 'lower' : 'close';
+    if (dy <= -RAISE && fromHead && overflows && !raised) return 'raise';
+    return null;
+}
 
 export function attach(el, dotNet) {
     if (!el || !dotNet) return;
     detach(el);
 
-    let x0 = 0, y0 = 0, armed = false, scrolled = false;
+    let x0 = 0, y0 = 0, armed = false, scrolled = false, fromHead = false;
 
     // A gesture that starts on a surface which owns its own drag (the crop stage pans a photo) is that
     // surface's, never a dismissal — panning the photo down must not close the editor.
@@ -42,14 +52,21 @@ export function attach(el, dotNet) {
         scrolled = false;
         x0 = x; y0 = y;
         if (t && t.closest(OWN) && !t.closest(HEAD)) { armed = false; return; }
-        armed = !!(t && t.closest(HEAD)) || atTop(t);
+        fromHead = !!(t && t.closest(HEAD));
+        armed = fromHead || atTop(t);
     };
     const end = (x, y) => {
         if (!armed) return;
         armed = false;
         if (scrolled) return;
         const dx = x - x0, dy = y - y0;
-        if (dy < CLOSE || Math.abs(dy) <= Math.abs(dx)) return;
+        // Only the shared phone sheet (.fsh-sheet) has a full-screen state; it is a class set here, never by Blazor, so a re-render cannot drop it.
+        const full = el.classList.contains('fsh-sheet');
+        const raised = full && el.hasAttribute('data-full');
+        const what = verdict(dx, dy, raised, el.scrollHeight > el.clientHeight, fromHead);
+        if (what === 'raise' && full) { el.setAttribute('data-full', ''); return; }
+        if (what === 'lower') { el.removeAttribute('data-full'); return; }
+        if (what !== 'close') return;
         // The circuit can be gone mid-gesture (navigated away, browser closed) — a rejected invoke is
         // not an error worth surfacing to the page.
         Promise.resolve(dotNet.invokeMethodAsync('SwipeClose')).catch(() => { });
