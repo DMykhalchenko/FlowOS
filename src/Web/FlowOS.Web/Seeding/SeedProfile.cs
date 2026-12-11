@@ -111,7 +111,8 @@ internal static class SeedProfile
         // in the past, and an empty stand reads as broken booking rather than as an empty stand.
         // A second tenant that looks like «Синтез» for the screen takes of its ads (flowos-marketing#234): reads the street from the reference configuration, which only a staging-like profile has,
         // so it is not in `demo`.
-        "reference" => ["reference-syntez", "demo-bookable-stand", "demo-syntez-ad", .. PractitionerPlatformScenarios],
+        // #12666: S5 is the rest of the state «teacher-solo-regular-cycle» (the studio-less teacher is already in PractitionerPlatformScenarios), so staging carries the whole state and the teacher's-abonement help article can be photographed there.
+        "reference" => ["reference-syntez", "demo-bookable-stand", "demo-syntez-ad", "demo-teacher-regular-cycle", .. PractitionerPlatformScenarios],
         _ => [],
     };
 

@@ -76,6 +76,27 @@
         });
     }
 
+    // A day chosen by a tap on its tab and by a swipe is the same act: the panel, the tab and the address move together.
+    function goDay(layer, iso) {
+        selectDay(layer, iso);
+        history.replaceState(history.state, '', location.pathname + '?sheet=' + layer.getAttribute('data-sheet') + '&day=' + iso);
+    }
+
+    // #7603 (DEC-330, D39-G1) — a swipe left or right over the strip of days or the list of classes moves to the neighbouring
+    // day; the tabs stay. A page gesture is only a dominantly horizontal drag of DAY_SWIPE, so the downward close and an
+    // ordinary scroll are never taken for it (D15-W7). At the first or the last day it does nothing.
+    var DAY_SWIPE = 60;
+
+    function neighbourDay(isos, current, dx, dy) {
+        if (Math.abs(dx) < DAY_SWIPE || Math.abs(dx) <= Math.abs(dy) * 1.5) return null;
+        var i = isos.indexOf(current);
+        if (i < 0) return null;
+        var j = i + (dx < 0 ? 1 : -1);
+        return j >= 0 && j < isos.length ? isos[j] : null;
+    }
+
+    window.flowosStudioSheetDays = { neighbour: neighbourDay };
+
     function open(target, from) {
         selectDay(layerFor(target.id), target.day);
         history.pushState((function () { var s = {}; s[STATE] = 1; return s; }()), '', target.url.pathname + target.url.search);
@@ -119,8 +140,7 @@
             var iso = anchor.getAttribute('data-sheet-day');
             if (!layer || !iso) return;
             e.preventDefault(); e.stopPropagation();
-            selectDay(layer, iso);
-            history.replaceState(history.state, '', location.pathname + '?sheet=' + layer.getAttribute('data-sheet') + '&day=' + iso);
+            goDay(layer, iso);
             return;
         }
 
@@ -221,4 +241,27 @@
 
     document.addEventListener('touchend', function () { armed = false; }, { passive: true });
     document.addEventListener('touchcancel', function () { armed = false; }, { passive: true });
+
+    var dayLayer = null, dx0 = 0, dy0 = 0;
+
+    document.addEventListener('touchstart', function (e) {
+        var t = e.touches[0];
+        var from = e.target instanceof Element ? e.target : null;
+        dayLayer = e.touches.length === 1 && t && from && !from.closest('[data-no-swipe], input, select, textarea')
+            && from.closest('.shs-days, [role="tabpanel"]') ? from.closest('.shs-layer[data-open="true"]') : null;
+        if (t) { dx0 = t.clientX; dy0 = t.clientY; }
+    }, { passive: true });
+
+    document.addEventListener('touchend', function (e) {
+        var layer = dayLayer, t = e.changedTouches[0];
+        dayLayer = null;
+        if (!layer || !t) return;
+        var tabs = Array.prototype.slice.call(layer.querySelectorAll('a.shs-day'));
+        var on = tabs.filter(function (tab) { return tab.classList.contains('shs-day--on'); })[0];
+        var iso = on ? neighbourDay(tabs.map(function (tab) { return tab.getAttribute('data-sheet-day'); }),
+            on.getAttribute('data-sheet-day'), t.clientX - dx0, t.clientY - dy0) : null;
+        if (iso) goDay(layer, iso);
+    }, { passive: true });
+
+    document.addEventListener('touchcancel', function () { dayLayer = null; }, { passive: true });
 }());
