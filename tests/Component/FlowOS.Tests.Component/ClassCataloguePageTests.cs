@@ -65,6 +65,43 @@ public sealed class ClassCataloguePageTests : FlowOSTestContext
     }
 
     // #9976 layer 4c — a teacher's own online class has no space: it books on the slug-less door, as the public schedules do.
+    // #12646 — every catalogue page carries the share card (og:image and the twitter:* tags) the other public pages carry, and /classes a snippet longer than its 40-character opening.
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("kyiv", "yoga")]
+    public void EveryCataloguePage_CarriesTheShareCard(string? city, string? group)
+    {
+        var target = new ClassCatalogueTarget(city, group);
+        Page(target, ClassCataloguePageState.Indexable, 12, 4, [Row(0)]);
+        if (city is null)
+            Page(new ClassCatalogueTarget("kyiv", null), ClassCataloguePageState.Indexable, 12, 4, [Row(0)]);
+
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+
+        var cut = Render(builder =>
+        {
+            builder.OpenComponent<Microsoft.AspNetCore.Components.Web.HeadOutlet>(0);
+            builder.CloseComponent();
+            builder.OpenComponent<CataloguePage>(1);
+            builder.AddAttribute(2, nameof(CataloguePage.City), city);
+            builder.AddAttribute(3, nameof(CataloguePage.Group), group);
+            builder.CloseComponent();
+        });
+
+        cut.WaitForAssertion(() =>
+        {
+            var image = cut.Find("meta[property='og:image']").GetAttribute("content");
+            Assert.EndsWith(".png", image, StringComparison.Ordinal);
+            Assert.StartsWith("http", image, StringComparison.Ordinal);
+            Assert.Equal("summary_large_image", cut.Find("meta[name='twitter:card']").GetAttribute("content"));
+            Assert.Equal(image, cut.Find("meta[name='twitter:image']").GetAttribute("content"));
+            Assert.Equal(cut.Find("meta[property='og:title']").GetAttribute("content"), cut.Find("meta[name='twitter:title']").GetAttribute("content"));
+            Assert.Equal(cut.Find("meta[name='description']").GetAttribute("content"), cut.Find("meta[name='twitter:description']").GetAttribute("content"));
+            if (city is null)
+                Assert.True(cut.Find("meta[name='description']").GetAttribute("content")!.Length > 90);
+        });
+    }
+
     [Fact]
     public void ARowOfATeacherWithNoSpace_BooksOnTheSlugLessDoor()
     {
