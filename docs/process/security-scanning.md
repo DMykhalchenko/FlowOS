@@ -367,6 +367,35 @@ workflow had ever run.
 Every other check scores 10: Binary-Artifacts, CI-Tests, Dangerous-Workflow, Dependency-Update-Tool, License, Maintained,
 Packaging, Pinned-Dependencies, Vulnerabilities.
 
+## Build provenance of the web image (#12611, F)
+
+`image.yml` builds `ghcr.io/dmykhalchenko/flowos-web:<sha12>` on every push to `main`, then has
+`actions/attest-build-provenance` sign a SLSA build-provenance attestation for the pushed digest.
+- **What it records:** the repository, the workflow file and ref, the commit and the runner that built the image.
+- **Signing:** Sigstore, with the workflow's own OIDC identity. No key or token is kept for it; the job holds
+  `id-token: write` and `attestations: write`.
+- **Where it is kept:** with the repository, and in GHCR next to the image.
+- **Bound to the digest:** a tag that is moved later does not carry the attestation with it.
+
+**Verify an image** (GitHub CLI 2.49 or later):
+
+```bash
+gh attestation verify oci://ghcr.io/dmykhalchenko/flowos-web:<sha12> \
+  --repo DMykhalchenko/FlowOS \
+  --signer-workflow DMykhalchenko/FlowOS/.github/workflows/image.yml \
+  --source-ref refs/heads/main \
+  --deny-self-hosted-runners
+```
+
+- **Login:** the package is private (2026-12-11: an anonymous pull is refused), so `gh` needs to read it
+  first: `docker login ghcr.io` with a token that has `read:packages`. Making the package public is the
+  owner's call.
+- **The flags:** together they refuse an image that this workflow on `main`, on a GitHub-hosted runner, did
+  not build. That includes an image built by hand, on a branch, or on a self-hosted runner.
+- **Success:** the command exits 0 and prints the verified workflow and commit.
+- **Images before 2026-12-11:** built before this change, they have no attestation and fail verification.
+  A promotion by digest can check one by the same command before it runs.
+
 ## Net posture after #2395
 
 - Vulnerable dependencies: scanned continuously (Dependabot), **gated per-PR** (CI `audit`, #4209),

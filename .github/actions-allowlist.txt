@@ -12,8 +12,10 @@
 #
 # A composite action can call other actions, and GitHub checks those against the same setting. The setting therefore holds one
 # entry no workflow names, at the exact commit the composite pins, not `@*` (#12611): `codecov/codecov-action` v7.1.1 calls
-# `actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd`. When the Codecov action is bumped, read its action.yml
-# for `uses:` and update that entry in the setting.
+# `actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd`, and `actions/attest-build-provenance` v4.2.2 calls
+# `actions/attest@508db95dd578ae2727ebd6217d5ba78e4fbda05d`. When either composite is bumped, read its action.yml for `uses:`
+# and update that entry in the setting.
+actions/attest-build-provenance
 actions/cache
 actions/checkout
 actions/dependency-review-action
