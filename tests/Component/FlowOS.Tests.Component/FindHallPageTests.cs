@@ -522,9 +522,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
     public async Task TheCreateClassSwitch_IsOfferedOnlyForAHallConfirmedAutomatically(ConfirmationMode confirmation, bool offered)
     {
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
-            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall,
-            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard,
-            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf));
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall));
         _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false, confirmation: confirmation)];
         _rent.Confirmed = true;
         var cut = RenderPage();
@@ -548,9 +546,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
     public async Task TheWizardOpensAfterABooking_OnlyWhenTheRentalIsConfirmed(bool confirmed, bool opensWizard)
     {
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
-            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall,
-            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard,
-            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf));
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall));
         _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false, confirmation: ConfirmationMode.Auto)];
         _rent.Confirmed = confirmed;
         var cut = RenderPage();

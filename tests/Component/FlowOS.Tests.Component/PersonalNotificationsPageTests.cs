@@ -676,20 +676,15 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         Assert.Equal(className is not null, cut.Markup.Contains("To the class", StringComparison.Ordinal));
     }
 
-    // D52-X45 (#11646, board EventDetailRental): «Оренду підтверджено» offers «Створити заняття» and opens the prefilled wizard while the rented time is ahead and the wizard is on; with the time begun,
-    // or the wizard off, the key reads «Відкрити» and leads to the rented spaces.
+    // D52-X45 (#11646, board EventDetailRental): «Оренду підтверджено» offers «Створити заняття» and opens the prefilled wizard while the rented time is ahead; with the time begun,
+    // the key reads «Відкрити» and leads to the rented spaces.
     [Theory]
-    [InlineData(true, 60, true)]
-    [InlineData(true, -60, false)]
-    [InlineData(false, 60, false)]
-    public void AConfirmedRental_OpensTheClassOfItsTime_OnlyWhileItCanStillBeMade(bool wizardOn, int minutesToStart, bool createsClass)
+    [InlineData(60, true)]
+    [InlineData(-60, false)]
+    public void AConfirmedRental_OpensTheClassOfItsTime_OnlyWhileItCanStillBeMade(int minutesToStart, bool createsClass)
     {
         var now = new DateTimeOffset(2026, 11, 11, 10, 0, 0, TimeSpan.Zero);
         Services.AddSingleton<TimeProvider>(new FixedClock(now));
-        if (wizardOn)
-            Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
-                FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard,
-                FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf));
 
         var actorId = Guid.NewGuid();
         var wizard = FlowOS.Web.Scheduling.HallRentalPrefill.Href(Guid.NewGuid(), Guid.NewGuid(), now.AddMinutes(minutesToStart), 90);

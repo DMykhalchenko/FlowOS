@@ -890,7 +890,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
     private void MyRequestsAndWizardOn() =>
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(ReleaseFlags.CalendarMyRequests, ReleaseFlags.SchedulingEventWizard));
+            new OnlyReleaseFlagGate(ReleaseFlags.CalendarMyRequests));
 
     // #8266 c — a draft opens the wizard on «Перевірка»; a pending request opens nothing (the board draws no card for it) and so stays a plain row.
     [Fact]
@@ -910,20 +910,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var plain = Assert.Single(cut.FindAll("div.fcal-req"));
         Assert.Contains("Evening vinyasa", plain.TextContent);
         Assert.Equal(Localize("Calendar.MyRequests.NoteTap"), cut.Find(".fcal-req-note").TextContent.Trim());
-    }
-
-    [Fact]
-    public async Task PhoneMonth_WithTheWizardOff_ADraftRowIsAPlainRow_AndTheNoteIsTheFirstSentenceOnly()
-    {
-        MyRequestsOn();
-        var start = new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 10, 0, 0, TimeSpan.Zero);
-        var cut = RenderPhoneWithRequests(
-            [], () => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.MyRequestRow>>([RequestRow(FlowOS.Web.Scheduling.MyRequestKind.Draft, "Back yoga", start, start)]));
-
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-req").Count > 0);
-
-        Assert.Empty(cut.FindAll("a.fcal-req"));
-        Assert.Equal(Localize("Calendar.MyRequests.Note"), cut.Find(".fcal-req-note").TextContent.Trim());
     }
 
     [Fact]

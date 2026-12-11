@@ -13,7 +13,6 @@
 @inject ILogger<BookHallSheet> Logger
 @inject ShellDockState Dock
 @inject NavigationManager Navigation
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @implements IDisposable
 
 @* #7361 slice 3 — «Оренда залу» (docs/ui/pages/me/find-hall/spec.md → Rental sheet, board BookHall.html). The short sheet of component-canon §4e: the title and
@@ -97,8 +96,7 @@
     private bool _busy;
     private bool _createEvent = true;
 
-    private bool OffersCreate => Hall.Confirmation == ConfirmationMode.Auto
-        && FlowOS.Web.Scheduling.HallRentalPrefill.WizardOpensIt(ReleaseGate);
+    private bool OffersCreate => Hall.Confirmation == ConfirmationMode.Auto;
 
     private string Who => $"{Hall.SpaceName} · {FoundHallText.Distance(Hall.DistanceKm, Localizer["FindHall.Metres"].Value, Localizer["FindHall.Kilometres"].Value, CultureInfo.CurrentCulture)}";
 

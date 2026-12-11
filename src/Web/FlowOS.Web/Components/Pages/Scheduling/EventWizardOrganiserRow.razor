@@ -9,15 +9,12 @@
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Components.Authorization
-@using Microsoft.AspNetCore.WebUtilities
-@inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject ActiveFacetRoles FacetRoles
 @inject IStudioSettingsClient StudioSettings
 @inject FlowOS.Web.Profile.IPersonAvatarClient PersonAvatars
 @inject IPractitionerClient Practitioners
 @inject IHostingRequestClient HostingRequests
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 @* #7431 — step 1's «Організатор» (board EventOrg, D21-O1): a row «<mark> Простір Дихання · мій простір ›» that opens the sheet «Хто організовує» — the person first («особисто»), then the
    studio's own space («мій простір»), a tick on the current one, the dock «Назад · Обрати». It replaces, inside the wizard, the flat form's segmented switch (EventCreateModeSwitch): the wizard
@@ -43,8 +40,7 @@
     /// <summary>An existing class has no organiser choice: the two edit routes are separate pages.</summary>
     [Parameter] public bool Hidden { get; set; }
 
-    /// <summary>The organiser the wizard holds. «Особисто» stays in the wizard only while <c>Release.Scheduling.EventWizardSelf</c> is on (#7431); with it off the choice
-    /// leads to the flat venue-less form exactly as before.</summary>
+    /// <summary>The organiser the wizard holds; «особисто» stays in the wizard (#7431).</summary>
     [Parameter] public EventOrganiser Organiser { get; set; }
 
     [Parameter] public EventCallback<EventOrganiser> OrganiserChanged { get; set; }
@@ -93,9 +89,9 @@
 
         _own = new WizardChoice(OwnKey, Named(studioName, "EventMode.StudioFallback"), Shared["Wizard.Organiser.RoleOwnSpace"].Value, WizardAvatar.Space, MediaUrl(settings?.LogoRef));
         _self = new WizardChoice(SelfKey, Named(ownName, "EventMode.SelfFallback"), Shared["Wizard.Organiser.RoleSelf"].Value, WizardAvatar.Person, MediaUrl(ownAvatarRef));
-        // «за запитом» rows: the studios that may be asked (an Active collaboration and a roster entry linked to her), only while «особисто» stays in the wizard — the request is its sibling.
+        // «за запитом» rows: the studios that may be asked (an Active collaboration and a roster entry linked to her) — the request is the sibling of «особисто».
         _requestable = [];
-        if (SelfStaysInWizard && Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var requesterId))
+        if (Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var requesterId))
         {
             try
             {
@@ -152,17 +148,7 @@
         }
 
         var chosen = key == SelfKey ? EventOrganiser.Self : EventOrganiser.OwnSpace;
-        if (chosen == EventOrganiser.Self && !SelfStaysInWizard)
-        {
-            var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
-            var date = query.TryGetValue("date", out var d) ? d.ToString() : null;
-            Navigation.NavigateTo(EventCreateRoute.Sibling(toStudio: false, date), replace: true);
-            return;
-        }
-
         if (chosen != Organiser)
             await OrganiserChanged.InvokeAsync(chosen);
     }
-
-    private bool SelfStaysInWizard => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf);
 }

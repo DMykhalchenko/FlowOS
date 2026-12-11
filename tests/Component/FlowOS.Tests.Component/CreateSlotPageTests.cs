@@ -67,175 +67,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Services.AddSingleton<FlowOS.Web.Scheduling.IOnlineWeekQuotaClient>(_quotaClient);
     }
 
-    // #5606 — the separate «Назва» field (and its [Required]) is retired: Title now auto-composes from
-    // Дисципліна, so it is only ever empty when Дисципліна is ALSO unset. Before this rewrite the model's
-    // own Required-on-Title would have silently blocked EditContext.Validate() before CreateAsync's own
-    // clearer DisciplineRequired message could ever run — an untouched fresh page's Save would have done
-    // nothing and said nothing. This proves the real, current failure path: Дисципліна's own message.
-    [Fact]
-    public void Should_Show_Validation_Errors_When_Nothing_Is_Selected_On_Submit()
-    {
-        var cut = RenderPage();
-
-        cut.Find("form").Submit();   // save now lives in the contextual dock; the EditForm still submits on form submit (#2065)
-
-        Assert.Contains("reaches no one", cut.Markup);
-    }
-
-    // #3351 — supersedes #2836's "no min" (owner ruling 2026-07-28): a past-started class is unbookable
-    // everywhere in the domain, so creating one is meaningless and the domain now refuses a past start
-    // on Create. The picker's `min` is the courtesy front line for that rule on a NEW slot.
-    [Fact]
-    public void StartField_HasMin_SoBackdatingANewSlotIsDiscouraged()
-    {
-        var cut = RenderPage();
-
-        // #5844 follow-up (TS-001) — DateOnlyMode renders no native input at all any more (its own
-        // native-date-locale bug fix), so the courtesy floor now lives on the calendar grid's OWN day
-        // buttons: any day before today is `disabled`, not merely a native `min` attribute. The Дата
-        // field's trigger is always rendered (dtf-trigger) but the popup itself only renders
-        // once opened.
-        cut.Find("button.dtf-trigger").Click();
-        Assert.Contains(cut.FindAll("button.dtf-day"), d => d.HasAttribute("disabled"));
-    }
-
-    // #5844 — Початок is now UNCONDITIONALLY TimeOnlyMode (split from Дата, DateOnlyMode), not only under
-    // calendar-prefill: FlowDateTimeField must render FlowTimeField's 24h select-pair there, never a
-    // native input[type=time] (whose 12h/24h form follows the browser's UI locale) — regardless of
-    // whether the page arrived via ?date=. The raw End picker no longer renders by default at all (it
-    // surfaces only behind the manual-override toggle, #5844), so there is exactly ONE TimeOnlyMode
-    // field on this page now, not two — superseding #3943's original "both slot-start/slot-end" claim.
-    [Fact]
-    public void StartTimeField_AlwaysRendersFlowTimeField_NoNativeTimeInput()
-    {
-        var cut = RenderPage();
-
-        Assert.DoesNotContain("type=\"time\"", cut.Markup);
-        Assert.Single(cut.FindAll(".ftf-trigger"));   // Початок's single time trigger only
-        Assert.Empty(cut.FindAll(".ftf select"));
-    }
-
-    [Fact]
-    public void Should_Preserve_Title_Value_When_Api_Returns_Error()
-    {
-        _scheduleClient.ThrowOnCreate = true;
-        var cut = RenderPage();
-
-        // #5606 — the pencil only renders once Title is non-empty (it is an affordance on an EXISTING
-        // name, not a standing control), so Дисципліна must be picked first to compose a starting title
-        // before SetTitle's own edit can override it.
-        SelectDiscipline(cut);
-        SetTitle(cut, "Morning Flow");
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();   // save now lives in the contextual dock; the EditForm still submits on form submit (#2065)
-
-        Assert.Equal("Morning Flow", TitleValue(cut));
-        Assert.Contains("unexpected error", cut.Markup, StringComparison.OrdinalIgnoreCase);
-    }
-
-    // #8543. The prefilled session is built from the studio clock: on the spring-forward night (2027-03-28 in Kyiv, 03:00 -> 04:00) the next full hour of
-    // 02:30 is a wall time that does not exist, and Start 03:00 / End 04:00 were the same instant, so the save was refused. The instants either side of
-    // the jump, and the autumn change day as the control.
-    [Theory]
-    [InlineData("2027-03-27T23:30:00Z")]
-    [InlineData("2027-03-28T00:00:30Z")]
-    [InlineData("2027-03-28T00:30:00Z")]
-    [InlineData("2027-03-28T00:59:00Z")]
-    [InlineData("2027-03-28T01:05:00Z")]
-    [InlineData("2027-10-31T00:30:00Z")]
-    public void TheProposedSession_IsAnHourLongAndInTheFuture_AroundADaylightSavingChange(string now)
-    {
-        var pinned = DateTimeOffset.Parse(now);
-        Services.AddSingleton(new FlowOS.Web.Scheduling.StudioTime(
-            new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), new FixedClock(pinned)));
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.CreateCalled, "the proposed session was refused");
-        Assert.Equal(TimeSpan.FromHours(1), _scheduleClient.LastCreateEndUtc - _scheduleClient.LastCreateStartUtc);
-        Assert.True(_scheduleClient.LastCreateStartUtc > pinned);
-    }
-
-    // #8849 / D52-C8 — the flat form (the wizard is behind its flag) returns to the calendar, on the class's date and naming it, when the calendar sent the person here.
-    [Fact]
-    public void Should_Return_To_The_Calendar_On_The_Date_When_The_Entry_Came_From_There()
-    {
-        var cut = RenderPage();
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/admin/schedule/new?date=2026-10-31&returnUrl=%2Fcalendar");
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        var landed = new Uri(Services.GetRequiredService<NavigationManager>().Uri);
-        Assert.Equal("/calendar", landed.AbsolutePath);
-        Assert.Contains("date=", landed.Query);
-        Assert.Contains("created=", landed.Query);
-    }
-
-    [Fact]
-    public void Should_Navigate_To_List_After_Successful_Create()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();   // save now lives in the contextual dock; the EditForm still submits on form submit (#2065)
-
-        var nav = Services.GetRequiredService<NavigationManager>();
-        Assert.Contains("/admin/schedule", nav.Uri);
-    }
-
-    // #3659 (owner ruling, variant 3, 2026-08-07) — pressing the dock's normal Save now opens the class
-    // for booking immediately, unconditionally. A hint saying otherwise (the rejected first version of
-    // this fix) would have needed a conditional default to stay true — the same "I filled it in and
-    // it's still a draft" defect in a new shape.
-    [Fact]
-    public async Task Should_OpenForBooking_ByDefault_OnNormalCreate()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        await Task.Delay(1);
-        Assert.True(_scheduleClient.CreateCalled);
-        Assert.Equal(true, _scheduleClient.LastOpenForBooking);
-    }
-
-    // The explicit escape hatch: a host who deliberately wants a draft has one unmistakable action,
-    // separate from the primary Save — never an accidental outcome of it.
-    // #5606 — the draft action moved from an inline button into the dock as a third, secondary key
-    // (DockKeyKind.Default) between Cancel and the confirm key.
-    [Fact]
-    public async Task Should_SaveAsDraft_WhenTheExplicitDraftActionIsUsed()
-    {
-        var cut = RenderPage();
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        // #5606 — Cancel is ALSO DockKeyKind.Default (its own default), so the draft key is picked out
-        // by its icon ("draft") rather than by kind alone.
-        var draft = dock.Current!.Keys!.Single(k => k.IconName == "draft");
-        await cut.InvokeAsync(() => draft.OnClick.InvokeAsync());
-
-        await Task.Delay(1);
-        Assert.True(_scheduleClient.CreateCalled);
-        Assert.Equal(false, _scheduleClient.LastOpenForBooking);
-    }
-
     // #5606 — the draft key is create-mode only (OnSaveAsDraft is null in edit); the dock must carry
     // exactly the two edit keys (danger delete + confirm), no third DockKeyKind.Default key.
     [Fact]
@@ -333,165 +164,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains("New event", titleMarkup);
     }
 
-    [Fact]
-    public void Should_Pass_Selected_Discipline_Slug_To_CreateSlot()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut, "Ashtanga Mysore");
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.Equal("Ashtanga Mysore", _scheduleClient.LastDiscipline);
-    }
-
-    // #2507 — a discipline is now required to create a class; a slot with no discipline can no longer
-    // be created. Submitting without one must perform no create call at all and surface the validation
-    // message, rather than (as before) creating a slot with a null discipline.
-    [Fact]
-    public void Should_Not_Create_When_No_Discipline_Selected()
-    {
-        var cut = RenderPage();
-
-        cut.Find("form").Submit();
-
-        Assert.False(_scheduleClient.CreateCalled);
-        // #4090 — "Choose a discipline" alone is a false-positive substring: it's a PREFIX of
-        // CreateSlot.DisciplinePlaceholder ("Choose a discipline"), which FlowSelect always renders on its
-        // trigger while nothing is selected — present from the very first render, whether or not the
-        // validation message ever painted. Assert on text unique to CreateSlot.DisciplineRequired instead.
-        Assert.Contains("reaches no one", cut.Markup);
-    }
-
-    // #3650 — CanSave used to disable the dock's Save key outright until Дисципліна/Простір/Викладач
-    // were all chosen, so pressing it did nothing and said nothing: the message this test checks for
-    // (DisciplineRequired, already wired into CreateAsync since #2507) could never be reached from the
-    // key that is the page's actual save affordance. The key must now always be pressable — the missing
-    // field is reported by attempting the save, exactly like Назва/Час/Місткість already behave on this
-    // same form — never by a silently inert button.
-    [Fact]
-    public async Task DockSaveKey_IsNeverDisabled_AndReportsWhatIsMissing_WhenRequiredSelectsAreEmpty()
-    {
-        var cut = RenderPage();
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-
-        // Discipline/Space/Instructor left unset on purpose.
-
-        var save = dock.Current!.Keys!.First(k => k.Kind == DockKeyKind.Primary);
-        Assert.True(save.Enabled, "the Save key must stay pressable so a missing field can be reported, not hidden behind a disabled control");
-
-        await cut.InvokeAsync(() => save.OnClick.InvokeAsync());
-
-        Assert.False(_scheduleClient.CreateCalled);
-        // #4090 — "Choose a discipline" alone is a false-positive substring: it's a PREFIX of
-        // CreateSlot.DisciplinePlaceholder ("Choose a discipline"), which FlowSelect always renders on its
-        // trigger while nothing is selected — present from the very first render, whether or not the
-        // validation message ever painted. Assert on text unique to CreateSlot.DisciplineRequired instead.
-        Assert.Contains("reaches no one", cut.Markup);
-    }
-
-    // #4090 — the test above calls `save.OnClick.InvokeAsync()` as a bare delegate, which bUnit happens to re-render
-    // `cut` for regardless; it does NOT reproduce the actual click path, which lands inside FlowDock's OWN
-    // @onclick (FlowDock.razor's HandleKey), a component outside this page's render tree. Blazor's
-    // automatic post-event StateHasChanged fires on the RECEIVER of the event — FlowDock — not on
-    // CreateSlotPage, so setting `_message` from a dock-invoked save never painted: reproduced live
-    // (clean repro, clicks delivered, zero DOM feedback) while Назва's error — EditContext/ValidationMessage-
-    // driven, which self-renders independently — worked. This test renders FlowDock for real and clicks its
-    // actual button, so it fails without CreateSlotPage.SaveFromDock's explicit StateHasChanged().
-    [Fact]
-    public void DockSaveKey_ClickedThroughRealFlowDock_ReportsWhatIsMissing()
-    {
-        var cut = RenderPage();
-        var dockCut = Render<FlowDock>();
-        dockCut.WaitForAssertion(() => Assert.NotEmpty(dockCut.FindAll("button.ar-key--main")));
-
-        // Discipline/Space/Instructor left unset on purpose.
-
-        dockCut.Find("button.ar-key--main").Click();
-
-        Assert.False(_scheduleClient.CreateCalled);
-        // #4090 — "Choose a discipline" alone is a false-positive substring: it's a PREFIX of
-        // CreateSlot.DisciplinePlaceholder ("Choose a discipline"), which FlowSelect always renders on its
-        // trigger while nothing is selected — present from the very first render, whether or not the
-        // validation message ever painted. Assert on text unique to CreateSlot.DisciplineRequired instead.
-        Assert.Contains("reaches no one", cut.Markup);
-    }
-
-    // #4796 — a Teacher with no studio (no tenant claim) used to meet a dead end here: a raw context
-    // sentence, no next step, and the dock's Save key still pressable over an empty form (which reached
-    // a downstream tenant-scoped call and surfaced as an unexplained 403). The Forbidden panel must now
-    // offer a real path, and the Save key must be unreachable — there is nothing this page could submit.
-    [Fact]
-    public void TeacherWithNoTenant_SeesForbiddenPanelWithCollaborationsCta_AndSaveKeyDisabled()
-    {
-        var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo("/admin/schedule/new");
-        ViewAs(AppFacet.Teacher);
-
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-        [
-            new Claim(ClaimTypes.Name, "Teacher with no studio"),
-            new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
-            // No tenant_id claim at all — the exact reported scenario.
-        ], "test"));
-        var authState = Task.FromResult(new AuthenticationState(user));
-
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
-            .Add(p => p.Value, authState)
-            .AddChildContent<CreateSlotPage>());
-
-        // #5606 — the retired «Назва» field is no longer a valid absence signal (the panel header always
-        // renders, whatever the body state). Дисципліна only renders in the Ready-state form body.
-        Assert.DoesNotContain(cut.FindAll(".op-label"), l => l.TextContent.Contains("Discipline"));
-
-        var cta = cut.Find("a.flow-btn-link");
-        Assert.Equal("/practitioner/collaborations", cta.GetAttribute("href"));
-
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        var save = dock.Current!.Keys!.First(k => k.Kind == DockKeyKind.Primary);
-        Assert.False(save.Enabled, "there is nothing to submit with no studio context — the Save key must not invite a call the domain will refuse");
-    }
-
-    // #5871 (supersedes #2825) — the discipline select scopes to the SELECTED INSTRUCTOR's own profile
-    // disciplines, not the whole platform taxonomy: an instructor teaches a handful of practices, and
-    // burying them under every platform discipline is both misleading and unusable. Once an instructor
-    // with a profile is chosen, the list shows theirs; the taxonomy-only entries are absent.
-    [Fact]
-    public void Discipline_Dropdown_Shows_Selected_Instructors_Own_Disciplines_Not_Full_Taxonomy()
-    {
-        _instructorClient.DefaultInstructorLinkedActorId = Guid.NewGuid();
-        _practitionerClient.OwnProfile = new PractitionerProfileDto(
-            Guid.NewGuid(), Guid.NewGuid(), "Олена", "olena", "Active",
-            [new DisciplineDto("Hatha", "Yoga", "Earth"), new DisciplineDto("Vinyasa", "Yoga", "Wood")],
-            [], null, null, DateTimeOffset.UtcNow);
-
-        var cut = RenderPage();
-        SelectInstructor(cut);
-
-        Assert.Contains("Hatha", cut.Markup);
-        Assert.Contains("Vinyasa", cut.Markup);
-        Assert.DoesNotContain("Ashtanga Mysore", cut.Markup);   // taxonomy-only → hidden once the instructor has their own
-    }
-
-    // #5871 — an instructor linked to an account with no disciplines configured yet still needs a
-    // fillable required field: the list falls back to the full taxonomy rather than rendering empty.
-    [Fact]
-    public void Discipline_Dropdown_Falls_Back_To_Taxonomy_When_Instructor_Has_No_Disciplines()
-    {
-        _instructorClient.DefaultInstructorLinkedActorId = Guid.NewGuid();
-        _practitionerClient.OwnProfile = new PractitionerProfileDto(
-            Guid.NewGuid(), Guid.NewGuid(), "New", "new-instructor", "Active",
-            [], [], null, null, DateTimeOffset.UtcNow);
-
-        var cut = RenderPage();
-        SelectInstructor(cut);
-
-        Assert.Contains("Ashtanga Mysore", cut.Markup);
-    }
-
     // #5871 — the reported defect: the list used to read the ACTING USER's own profile, so an admin
     // scheduling on behalf of a roster of instructors saw the admin's own (often irrelevant) disciplines
     // even with no instructor chosen yet. With nobody selected the list must show the full taxonomy,
@@ -507,27 +179,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         Assert.Contains("Ashtanga Mysore", cut.Markup);
         Assert.DoesNotContain("Hatha", cut.Markup);
-    }
-
-    // #5871 — picking a discipline before an instructor is known (full taxonomy), then choosing an
-    // instructor whose own list doesn't offer it, must drop the now-invalid selection rather than
-    // silently keeping a value the reloaded OptionPicker no longer lists.
-    [Fact]
-    public void Changing_Instructor_Drops_A_Discipline_The_New_Instructor_Does_Not_Teach()
-    {
-        _instructorClient.DefaultInstructorLinkedActorId = Guid.NewGuid();
-        _practitionerClient.OwnProfile = new PractitionerProfileDto(
-            Guid.NewGuid(), Guid.NewGuid(), "Олена", "olena", "Active",
-            [new DisciplineDto("Hatha", "Yoga", "Earth")], [], null, null, DateTimeOffset.UtcNow);
-
-        var cut = RenderPage();
-        SelectDiscipline(cut, "Ashtanga Mysore");   // full taxonomy, no instructor chosen yet
-        SelectInstructor(cut);                      // Олена only teaches Hatha
-
-        cut.Find("form").Submit();
-
-        Assert.False(_scheduleClient.CreateCalled, "the dropped discipline must be reported as missing, not silently saved");
-        Assert.Contains("reaches no one", cut.Markup);
     }
 
     // Renders the create page as a host whose principal carries the platform_actor_id claim — used by
@@ -554,170 +205,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             .AddChildContent<CreateSlotPage>());
     }
 
-    // #5357 — this is the test that would have caught the reported bug: every other create test only
-    // asserted CreateCalled, never that the current actor's id actually reached the client call. The page
-    // had a working GetActorIdAsync() (used elsewhere on this same page, #2825) and never passed its
-    // result into CreateSlotAsync/CreateSlotSeriesAsync — a gap invisible to any assertion that stops at
-    // "the call happened".
-    [Fact]
-    public void Should_Pass_Current_Actor_To_CreateSlot()
-    {
-        var actorId = Guid.NewGuid();
-        var cut = RenderPageWithActor(actorId);
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.CreateCalled);
-        Assert.Equal(new PlatformActorId(actorId), _scheduleClient.LastCreatedByActorId);
-    }
-
-    [Fact]
-    public void Should_Pass_Current_Actor_To_CreateSlotSeries()
-    {
-        var actorId = Guid.NewGuid();
-        var cut = RenderPageWithActor(actorId, type: "series");
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.SeriesCreated);
-        Assert.Equal(new PlatformActorId(actorId), _scheduleClient.LastSeriesCreatedByActorId);
-    }
-
-    [Fact]
-    public void Should_Pass_Description_To_CreateSlot()
-    {
-        var cut = RenderPage();
-
-        ExpandAccordion(cut, "Appearance"); // #5844 — Опис/Обкладинка now live inside the Оформлення accordion
-        cut.Find("textarea[name=slot-description]").Change("A gentle morning practice.");
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.Equal("A gentle morning practice.", _scheduleClient.LastDescription);
-    }
-
-    // #4766 — cropping a cover image (FlowUpload's OnCropped, CropShape.Wide — not the raw InputFile
-    // this test used before the migration off it) uploads it via ScheduleClient.UploadSlotCoverImageAsync
-    // on save (same upload-then-store-URL shape as the Hall/Venues photo control) and carries the
-    // resulting URL into CreateSlotAsync.
-    [Fact]
-    public async Task Should_Upload_And_Pass_CoverImageUrl_When_Cropped()
-    {
-        var cut = RenderPage();
-
-        ExpandAccordion(cut, "Appearance"); // #5844 — FlowUpload now lives inside the Оформлення accordion
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        var upload = cut.FindComponent<FlowUpload>();
-        await cut.InvokeAsync(() => upload.Instance.OnCropped.InvokeAsync(new CroppedImage([1, 2, 3], "image/jpeg", "cover.jpg")));
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.UploadCalled);
-        Assert.Equal(_scheduleClient.UploadedCoverImageUrl, _scheduleClient.LastCoverImageUrl);
-    }
-
-    [Fact]
-    public void Should_Pass_Null_CoverImageUrl_When_No_File_Picked()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.False(_scheduleClient.UploadCalled);
-        Assert.Null(_scheduleClient.LastCoverImageUrl);
-    }
-
-    [Fact]
-    public void Should_Pass_Null_Description_When_Blank()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.Null(_scheduleClient.LastDescription);
-    }
-
-    [Fact]
-    public void Should_Convert_Price_Uah_To_Kopecks_On_CreateSlot()
-    {
-        var cut = RenderPage();
-
-        cut.Find("input[name=slot-price]").Change("250.50");
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.Equal(25050, _scheduleClient.LastPriceKopecks);
-    }
-
-    [Fact]
-    public void Should_Pass_Null_Price_When_Empty()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.Null(_scheduleClient.LastPriceKopecks);
-    }
-
-    // #5010 — TrialEligibilityLookup.ResolveAsync never applies a trial discount to an unpriced slot, so
-    // an enabled trial policy against a free class silently applies to nothing. The note tells the host
-    // why, mirroring #2981's free-class prepay note in the same `.cs-mismatch` idiom.
-    [Fact]
-    public void ShowsTrialNoPriceNote_When_TrialPolicyEnabled_AndClassLeftFree()
-    {
-        Services.AddSingleton<IPaymentProviderConnectionsClient>(
-            new FakeTrialPolicyPaymentsClient(trialEnabled: true));
-
-        var cut = RenderPage();
-
-        // #5844 — the merged warning is blur-gated (shown only once Ціна has been touched); touch it
-        // with the value it already holds (empty) to commit without changing IsPriced.
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=slot-price]")));
-        cut.Find("input[name=slot-price]").Change(string.Empty);
-
-        cut.WaitForAssertion(() => Assert.Contains("trial policy is enabled", cut.Markup));
-    }
-
-    [Fact]
-    public void Hides_TrialNoPriceNote_Once_APriceIsTyped()
-    {
-        Services.AddSingleton<IPaymentProviderConnectionsClient>(
-            new FakeTrialPolicyPaymentsClient(trialEnabled: true));
-
-        var cut = RenderPage();
-
-        // Prove the load actually landed and the note was showing, so its disappearance below is caused
-        // by typing a price — not by the async read never having completed. #5844 — touching the field
-        // (still empty) is what reveals the blur-gated note in the first place.
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=slot-price]")));
-        cut.Find("input[name=slot-price]").Change(string.Empty);
-        cut.WaitForAssertion(() => Assert.Contains("trial policy is enabled", cut.Markup));
-
-        cut.Find("input[name=slot-price]").Change("250");
-
-        cut.WaitForAssertion(() => Assert.DoesNotContain("trial policy is enabled", cut.Markup));
-    }
-
     [Fact]
     public void Hides_TrialNoPriceNote_When_TrialPolicyDisabled()
     {
@@ -727,103 +214,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".op-label"), l => l.TextContent.Contains("Discipline")));
         Assert.DoesNotContain("trial policy is enabled", cut.Markup);
-    }
-
-    // #5571 — the reported bug's own shape: a studio HAS a rail (Pro, Connected, policy Optional), but the
-    // acting practitioner holds a live lease (DEC-094 rule 2, #4626) over the whole studio and has no rail
-    // of their own. Before this fix the note asked `PaymentsSubject.Studio` unconditionally and so saw a
-    // connected provider and said nothing — this proves it now asks the PRACTITIONER instead.
-    [Fact]
-    public void ShowsNoProviderPrepayNote_When_ActingPractitionerHasLiveLease_ButNoRailOfTheirOwn()
-    {
-        var actorId = Guid.NewGuid();
-        Services.AddSingleton<IPaymentProviderConnectionsClient>(
-            new PerSubjectPaymentsClient(connectedSubject: PaymentsSubject.Studio(_tenantId)));
-        Services.AddSingleton<FlowOS.Web.Leasing.IHostLeaseClient>(new FixedHostLeaseClient(_tenantId, actorId, hallId: null));
-
-        var cut = RenderPageWithActor(actorId);
-        cut.Find("input[name=slot-price]").Change("500");
-
-        cut.WaitForAssertion(() => Assert.Contains("no payment provider connected", cut.Markup));
-    }
-
-    // The mirror case: the same live lease exists, but this time the PRACTITIONER is the one with the
-    // rail and the studio has none — proving the note asks whichever subject `HostLeaseOwnership` would
-    // actually resolve to, not "whichever one happens to be connected".
-    [Fact]
-    public void HidesNoProviderPrepayNote_When_TheLeasingPractitionerHasTheirOwnRail()
-    {
-        var actorId = Guid.NewGuid();
-        Services.AddSingleton<IPaymentProviderConnectionsClient>(
-            new PerSubjectPaymentsClient(connectedSubject: PaymentsSubject.Practitioner(actorId)));
-        Services.AddSingleton<FlowOS.Web.Leasing.IHostLeaseClient>(new FixedHostLeaseClient(_tenantId, actorId, hallId: null));
-
-        var cut = RenderPageWithActor(actorId);
-        cut.Find("input[name=slot-price]").Change("500");
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=slot-price]")));
-        Assert.DoesNotContain("no payment provider connected", cut.Markup);
-    }
-
-    // No live lease at all (the ordinary studio host, or a practitioner whose lease has lapsed) must keep
-    // asking the STUDIO, exactly as before #5571 — `FixedHostLeaseClient` with no grantee ever authorises
-    // proves the prediction falls through rather than defaulting to "practitioner" on any actor id.
-    [Fact]
-    public void ShowsNoProviderPrepayNote_ForTheStudioItself_WhenNoLeaseExists()
-    {
-        var actorId = Guid.NewGuid();
-        Services.AddSingleton<IPaymentProviderConnectionsClient>(
-            new PerSubjectPaymentsClient(connectedSubject: null));
-
-        var cut = RenderPageWithActor(actorId);
-        cut.Find("input[name=slot-price]").Change("500");
-
-        cut.WaitForAssertion(() => Assert.Contains("no payment provider connected", cut.Markup));
-    }
-
-    // #5571 — the lease's own scope can make the fresh prediction disagree with the FIRST hall's answer:
-    // this lease authorises only `HathaOnlySpaceId`, not the auto-selected `DefaultSpaceId` a create form
-    // always starts on (#2825). Before this fix the payment context loaded once, after first render, and
-    // never again — switching halls left the note frozen on whatever the initial hall predicted, even
-    // though a live lease is scoped to exactly the field the host just changed.
-    [Fact]
-    public void NoProviderPrepayNote_ReDerivesWhenTheSelectedHallChanges()
-    {
-        var actorId = Guid.NewGuid();
-        // The STUDIO has a rail; the leasing practitioner does not — so the note must be ABSENT while
-        // DefaultSpaceId (outside the lease) is selected, and APPEAR only once HathaOnlySpaceId is.
-        Services.AddSingleton<IPaymentProviderConnectionsClient>(
-            new PerSubjectPaymentsClient(connectedSubject: PaymentsSubject.Studio(_tenantId)));
-        Services.AddSingleton<FlowOS.Web.Leasing.IHostLeaseClient>(
-            new FixedHostLeaseClient(_tenantId, actorId, hallId: FakeScheduleAdminClient.HathaOnlySpaceId));
-
-        var cut = RenderPageWithActor(actorId);
-        cut.Find("input[name=slot-price]").Change("500");
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=slot-price]")));
-        Assert.DoesNotContain("no payment provider connected", cut.Markup);
-
-        SelectSpace(cut, FakeScheduleAdminClient.HathaOnlySpaceId);
-
-        cut.WaitForAssertion(() => Assert.Contains("no payment provider connected", cut.Markup));
-    }
-
-    // #5571 review (flowos-devops) — before this fix, this note checked `PaymentProvider.LiqPay`
-    // specifically, on the false claim of mirroring `BookingPage.razor` (stale since #5014). A studio
-    // connected ONLY to Monobank would have failed this exact scenario: a real, working rail read as
-    // "no payment provider connected" — precisely the false-cause failure mode this note's own PR body
-    // names as worse than no note at all.
-    [Fact]
-    public void HidesNoProviderPrepayNote_WhenTheConnectedRailIsMonobankRatherThanLiqPay()
-    {
-        Services.AddSingleton<IPaymentProviderConnectionsClient>(
-            new PerSubjectPaymentsClient(connectedSubject: PaymentsSubject.Studio(_tenantId), provider: PaymentProvider.Monobank));
-
-        var cut = RenderPage();
-        cut.Find("input[name=slot-price]").Change("500");
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=slot-price]")));
-        Assert.DoesNotContain("no payment provider connected", cut.Markup);
     }
 
     // #5571 review (flowos-devops) — a failed payments read is UNKNOWN, not "confirmed no rail". Before
@@ -842,125 +232,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.DoesNotContain("online prepayment will not be offered", cut.Markup);
     }
 
-    [Fact]
-    public void Should_Book_Added_Participant_Into_The_New_Slot_On_Save()
-    {
-        var clientId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
-
-        var cut = RenderPage();
-        AddParticipantViaPicker(cut, "Marta");
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        var booking = Assert.Single(_bookingClient.Bookings);
-        Assert.Equal(clientId, booking.ClientId);
-        Assert.Equal(_scheduleClient.LastSlotId, booking.SlotId);
-    }
-
     // ── #6766 — «Індивідуальне»: one seat, at most one named participant, a prefill from the URL.
-
-    [Fact]
-    public void Individual_Type_Fixes_Capacity_At_One_And_Locks_The_Stepper()
-    {
-        var cut = RenderPage(type: "individual");
-        SelectSpace(cut);   // capacity 20
-
-        Assert.Equal("1", CapacityValue(cut));
-        Assert.All(cut.FindAll("button.flow-stepper__key"), b => Assert.True(b.HasAttribute("disabled")));
-    }
-
-    [Fact]
-    public void Individual_Type_Is_Offered_In_The_Type_Picker()
-    {
-        var cut = RenderPage();
-
-        Assert.Contains(cut.FindAll(".op-field .opt-chip"), c => c.TextContent.Contains("Individual"));
-    }
-
-    [Fact]
-    public void Individual_Type_Takes_One_Participant_And_Then_Hides_The_Add_Row()
-    {
-        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(Guid.NewGuid(), "Marta", "Doroshenko")];
-        var cut = RenderPage(type: "individual");
-
-        AddParticipantViaPicker(cut, "Marta");
-
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("button.fp-add")));
-        Assert.Single(cut.FindAll(".fp-row"));
-    }
-
-    [Fact]
-    public void Individual_With_A_Named_Participant_Saves_By_Invitation_And_Books_Them()
-    {
-        var clientId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
-
-        var cut = RenderPage(type: "individual");
-        AddParticipantViaPicker(cut, "Marta");
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.Equal(ScheduleEventType.Individual, _scheduleClient.LastCreateEventType);
-        Assert.Equal(1, _scheduleClient.LastCapacity);
-        Assert.True(_scheduleClient.LastByInvitation);
-        var booking = Assert.Single(_bookingClient.Bookings);
-        Assert.Equal(clientId, booking.ClientId);
-    }
-
-    [Fact]
-    public void Individual_Without_A_Participant_Saves_An_Open_One_Seat_Session()
-    {
-        var cut = RenderPage(type: "individual");
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.Equal(ScheduleEventType.Individual, _scheduleClient.LastCreateEventType);
-        Assert.Equal(1, _scheduleClient.LastCapacity);
-        Assert.False(_scheduleClient.LastByInvitation);
-        Assert.Empty(_bookingClient.Bookings);
-    }
-
-    [Fact]
-    public void A_Group_Class_With_A_Participant_Is_Never_By_Invitation()
-    {
-        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(Guid.NewGuid(), "Marta", "Doroshenko")];
-
-        var cut = RenderPage();
-        AddParticipantViaPicker(cut, "Marta");
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.False(_scheduleClient.LastByInvitation);
-    }
-
-    [Fact]
-    public void Student_Prefill_Names_The_Participant_Shows_The_Badge_And_Moves_The_Time()
-    {
-        var clientId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
-        var day = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(9));
-        Services.GetRequiredService<NavigationManager>()
-            .NavigateTo($"/admin/schedule/new?type=individual&student={clientId}&date={day:yyyy-MM-dd}&time=18:30");
-
-        var cut = RenderPage();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("Marta Doroshenko", cut.Find(".fp-name").TextContent);
-            Assert.Contains("Marta Doroshenko", cut.Find(".ctxbadge").TextContent);
-        });
-        // Start 18:30 and the form's default one-hour length: End reads 19:30.
-        Assert.Contains("until 19:30", cut.Markup);
-    }
 
     [Fact]
     public void Student_Prefill_Of_An_Unknown_Client_Adds_Nobody()
@@ -979,250 +251,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     // charge. These ask the question the pay key asks (is there a settlement against THIS booking's
     // order?), not merely what the row looks like.
 
-    [Fact]
-    public void Priced_Class_Marks_Every_Participant_Not_Paid_Until_The_Host_Says_Otherwise()
-    {
-        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(Guid.NewGuid(), "Marta", "Doroshenko")];
-
-        var cut = RenderPage();
-        cut.Find("input[name=slot-price]").Change("250");
-        AddParticipantViaPicker(cut, "Marta");
-
-        var marker = cut.Find(".fp-mk");
-        Assert.Contains("fp-mk-owed", marker.ClassName);
-        Assert.Contains("not paid", marker.TextContent, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void Unpriced_Class_Shows_No_Settlement_Marker_At_All()
-    {
-        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(Guid.NewGuid(), "Marta", "Doroshenko")];
-
-        var cut = RenderPage();
-        AddParticipantViaPicker(cut, "Marta");
-
-        // No price → no order → nothing to settle. «Безкоштовно» must not appear as the state of a row
-        // that was never chargeable: it would claim a waiver where no charge ever existed.
-        Assert.Empty(cut.FindAll(".fp-mk"));
-    }
-
-    [Fact]
-    public void Comped_Participant_Is_Settled_Against_That_Bookings_Own_Order()
-    {
-        var clientId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
-
-        var cut = RenderPage();
-        cut.Find("input[name=slot-price]").Change("250");
-        AddParticipantViaPicker(cut, "Marta");
-        PickSettlement(cut, "free");
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        var comp = Assert.Single(_paymentClient.Comps);
-        // The order id is the one the student's own pay key reads (BookingPaymentOrderId.For), taken from
-        // the booking this save actually created — not a shape this test asserts against itself.
-        Assert.Equal($"booking-{_bookingClient.BookingIdsByClient[clientId]}", comp.OrderId);
-        Assert.Equal(25000, comp.AmountKopecks);
-        Assert.Empty(_paymentClient.Offline);
-    }
-
-    [Fact]
-    public void PaidAtDesk_Participant_Is_Recorded_As_Money_Received()
-    {
-        var clientId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
-
-        var cut = RenderPage();
-        cut.Find("input[name=slot-price]").Change("250");
-        AddParticipantViaPicker(cut, "Marta");
-        PickSettlement(cut, "paid at the studio");
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        var offline = Assert.Single(_paymentClient.Offline);
-        Assert.Equal($"booking-{_bookingClient.BookingIdsByClient[clientId]}", offline.OrderId);
-        Assert.Equal(25000, offline.AmountKopecks);
-        Assert.Empty(_paymentClient.Comps);
-    }
-
-    // The control the two above need: the DEFAULT must write nothing, or «settled» and «not settled»
-    // would once again be the same state — the whole defect. The booking still happens, so this is a
-    // should-succeed case, not merely an absence.
-    [Fact]
-    public void Unsettled_Participant_Is_Booked_And_No_Settlement_Row_Is_Written()
-    {
-        var clientId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
-
-        var cut = RenderPage();
-        cut.Find("input[name=slot-price]").Change("250");
-        AddParticipantViaPicker(cut, "Marta");
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.Single(_bookingClient.Bookings);
-        Assert.Empty(_paymentClient.Comps);
-        Assert.Empty(_paymentClient.Offline);
-    }
-
-    [Fact]
-    public void A_Settlement_That_Fails_Names_The_Participant_Instead_Of_Navigating_Away()
-    {
-        var clientId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
-        _paymentClient.ThrowOnRecord = new InvalidOperationException("payment.order_already_recorded");
-
-        var cut = RenderPage();
-        cut.Find("input[name=slot-price]").Change("250");
-        AddParticipantViaPicker(cut, "Marta");
-        PickSettlement(cut, "free");
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        // The seat is kept — reverting it would punish the student for a payments-side failure — and the
-        // host is told WHOSE settlement did not land, since only they can reconcile it.
-        Assert.Single(_bookingClient.Bookings);
-        Assert.Contains("Marta", cut.Markup);
-        Assert.Contains("could not be recorded", cut.Markup, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static void PickSettlement(
-        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string optionText)
-    {
-        cut.Find(".fp-mk").Click();
-        cut.FindAll(".fp-settle-opt")
-            .First(o => o.TextContent.Contains(optionText, StringComparison.OrdinalIgnoreCase))
-            .Click();
-    }
-
-    // #5606 — Capacity is now derived from the hall (default 20 in the fake), so forcing the
-    // over-capacity guard needs the narrow override, and — since validation now checks
-    // Дисципліна/Простір/Викладач BEFORE Capacity (capacity has nothing to derive from without a
-    // confirmed hall) — this scenario now needs all three selected to actually reach the capacity
-    // check at all, unlike before this reordering.
-    [Fact]
-    public void Should_Block_Save_When_Participants_Exceed_Capacity()
-    {
-        _crmClient.ClientsByTenant[_tenantId] =
-        [
-            SeedClient(Guid.NewGuid(), "Marta", "Doroshenko"),
-            SeedClient(Guid.NewGuid(), "Ivan", "Koval"),
-        ];
-
-        var cut = RenderPage();
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        SetCapacityOverride(cut, "1");
-        AddParticipantViaPicker(cut, "Marta");
-        AddParticipantViaPicker(cut, "Ivan");
-        cut.Find("form").Submit();
-
-        Assert.False(_scheduleClient.CreateCalled);
-        Assert.Empty(_bookingClient.Bookings);
-        Assert.Contains("Too many participants", cut.Markup);
-    }
-
-    [Fact]
-    public void Should_Keep_Slot_And_Report_When_A_Booking_Fails()
-    {
-        var clientId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
-        _bookingClient.FailFor.Add(clientId);
-
-        var cut = RenderPage();
-        AddParticipantViaPicker(cut, "Marta");
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.CreateCalled);
-        Assert.Empty(_bookingClient.Bookings);
-        var nav = Services.GetRequiredService<NavigationManager>();
-        Assert.DoesNotContain("/admin/schedule", nav.Uri);
-        Assert.Contains("0 of 1 booked", cut.Markup);
-    }
-
     // ── Form variants (#2171) ────────────────────────────────────────────
-
-    [Fact]
-    public void Series_Type_Calls_Series_Path_With_Weekly_And_Default_Count()
-    {
-        var cut = RenderPage("series");
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.SeriesCreated);
-        Assert.False(_scheduleClient.CreateCalled);
-        Assert.Equal(RecurrenceFrequency.Weekly, _scheduleClient.LastSeriesFrequency);
-        Assert.Equal(8, _scheduleClient.LastSeriesCount);
-        Assert.Null(_scheduleClient.LastSeriesUntil);
-    }
-
-    [Fact]
-    public void Series_Type_Navigates_To_Schedule_After_Create()
-    {
-        var cut = RenderPage("series");
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        var nav = Services.GetRequiredService<NavigationManager>();
-        Assert.EndsWith("/admin/schedule", nav.Uri);
-    }
-
-    [Fact]
-    public void Series_Type_Renders_Recurrence_Section_And_Hides_Participants()
-    {
-        var cut = RenderPage("series");
-
-        Assert.NotEmpty(cut.FindAll("input[name=series-count]"));
-        Assert.Empty(cut.FindAll("button.fp-add"));
-    }
-
-    [Fact]
-    public void Masterclass_Type_Uses_Single_Create_Path()
-    {
-        var cut = RenderPage("masterclass");
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.CreateCalled);
-        Assert.False(_scheduleClient.SeriesCreated);
-        Assert.Empty(cut.FindAll("input[name=series-count]"));
-    }
-
-    [Fact]
-    public void Class_Type_Default_Uses_Single_Create_Path()
-    {
-        var cut = RenderPage("class");
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.CreateCalled);
-        Assert.False(_scheduleClient.SeriesCreated);
-    }
 
     // ── Edit mode (#2173) ────────────────────────────────────────────────
 
@@ -1244,301 +273,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
     // ── #5606: Місткість is read from the selected hall, with a narrow capped override ─────────────
 
-    // The default hall (DefaultSpaceId) is seeded with capacity 20 (FakeScheduleAdminClient.GetHallsAsync).
-    // No override interaction at all — the number shown is exactly the hall's own capacity.
-    [Fact]
-    public void Capacity_DefaultsToTheSelectedHallsCapacity_WithNoOverride()
-    {
-        var cut = RenderPage();
 
-        SelectSpace(cut);   // DefaultSpaceId, capacity 20
-
-        Assert.Equal("20", CapacityValue(cut));
-    }
-
-    // Switching hall re-derives the shown capacity from the NEW hall — proving it is read live, not
-    // frozen from whichever hall was selected first (every seeded hall in the fake is capacity 20, so
-    // this only proves re-derivation happens, not a numeric change — the two capacity-specific tests
-    // below prove the actual number transmitted on save).
-    [Fact]
-    public void Capacity_ReDerivesWhenTheSelectedHallChanges()
-    {
-        var cut = RenderPage();
-
-        SelectSpace(cut, FakeScheduleAdminClient.HathaOnlySpaceId);
-
-        Assert.Equal("20", CapacityValue(cut));
-    }
-
-    // The narrow override: a host may cap a class BELOW its hall's capacity (owner ruling) — the typed
-    // value, not the hall's own number, reaches CreateSlotAsync.
-    [Fact]
-    public void Capacity_Override_IsPassedToCreateSlot_WhenBelowTheHallsCapacity()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);   // capacity 20
-        SelectInstructor(cut);
-        SetCapacityOverride(cut, "5");
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.CreateCalled);
-        Assert.Equal(5, _scheduleClient.LastCapacity);
-    }
-
-    // The override never raises capacity past the hall's own number (owner ruling: a slot may hold
-    // FEWER people than its hall, never more). The input's own `max=` is a courtesy only — the actual
-    // clamp is EffectiveCapacity's `Math.Min`, so this proves the CLAMPED number is what reaches
-    // CreateSlotAsync, not the raw typed "999" (the override input still shows "999" while editing —
-    // the display-time clamp only applies once the field reverts to its read-only state).
-    [Fact]
-    public void Capacity_Override_IsClampedToTheHallsCapacity_WhenTypedAbove()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);   // capacity 20
-        SelectInstructor(cut);
-        SetCapacityOverride(cut, "999");
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.CreateCalled);
-        Assert.Equal(20, _scheduleClient.LastCapacity);
-    }
-
-
-    // #6978 / DEC-163 — an online class has a link instead of a room. The segment swaps Простір for the
-    // link field, the host-typed capacity is not capped by any hall, and the create reaches the client
-    // with Online + the trimmed link and NO hall.
-    [Fact]
-    public void OnlineClass_CreatesWithLinkAndNoHall_AndTheHostTypesCapacity()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectInstructor(cut);
-        ChooseOnline(cut);
-
-        Assert.Empty(cut.FindAll("[name='slot-hall']"));
-        cut.Find("[name='slot-meeting-link']").Change("  https://meet.example.com/room-1  ");
-        cut.Find("[name='slot-capacity-online']").Change("40");
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.CreateCalled);
-        Assert.Equal(ClassFormat.Online, _scheduleClient.LastFormat);
-        Assert.Equal("https://meet.example.com/room-1", _scheduleClient.LastMeetingLink);
-        Assert.Null(_scheduleClient.LastHallId);
-        Assert.Equal(40, _scheduleClient.LastCapacity);
-    }
-
-    // DEC-171 — a one-seat session may be online too: no hall, the link, and the seat count stays locked at one
-    // (the host-typed online capacity field is for groups).
-    [Fact]
-    public void OnlineIndividual_CreatesWithLinkAndNoHall_AtOneSeat()
-    {
-        var cut = RenderPage(type: "individual");
-
-        SelectDiscipline(cut);
-        SelectInstructor(cut);
-        ChooseOnline(cut);
-
-        Assert.Empty(cut.FindAll("[name='slot-hall']"));
-        Assert.Empty(cut.FindAll("[name='slot-capacity-online']"));
-        cut.Find("[name='slot-meeting-link']").Change("https://meet.example.com/one-to-one");
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.CreateCalled);
-        Assert.Equal(ScheduleEventType.Individual, _scheduleClient.LastCreateEventType);
-        Assert.Equal(ClassFormat.Online, _scheduleClient.LastFormat);
-        Assert.Equal("https://meet.example.com/one-to-one", _scheduleClient.LastMeetingLink);
-        Assert.Null(_scheduleClient.LastHallId);
-        Assert.Equal(1, _scheduleClient.LastCapacity);
-    }
-
-    [Fact]
-    public void OnlineClass_WithoutALink_IsRefusedBeforeTheClientIsCalled()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectInstructor(cut);
-        ChooseOnline(cut);
-        cut.Find("form").Submit();
-
-        Assert.False(_scheduleClient.CreateCalled);
-        Assert.Contains("room link", cut.Find("p[role='status']").TextContent, StringComparison.OrdinalIgnoreCase);
-    }
-
-    // The default stays what it was: no segment touched, still a room — Online is opt-in.
-    [Fact]
-    public void InPersonClass_StillCreatesWithItsHall_AndNoLink()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.Equal(ClassFormat.InPerson, _scheduleClient.LastFormat);
-        Assert.Null(_scheduleClient.LastMeetingLink);
-        Assert.NotNull(_scheduleClient.LastHallId);
-    }
-
-    // DEC-163 rule 5 — without Pro the refusal is a sentence AND a way out, never a bare error.
-    [Fact]
-    public void OnlineClass_WithoutPro_ShowsTheRefusalWithAnUpgradePath()
-    {
-        _scheduleClient.CreateErrorKey = "platform.pro_required";
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectInstructor(cut);
-        ChooseOnline(cut);
-        cut.Find("[name='slot-meeting-link']").Change("https://meet.example.com/room-1");
-        cut.Find("form").Submit();
-
-        var status = cut.Find("p[role='status']");
-        Assert.Contains("Pro", status.TextContent);
-        Assert.Equal("/admin/settings/billing/plans", status.QuerySelector("a")!.GetAttribute("href"));
-    }
-
-    // #12419 — the trip to the plans keeps what was typed: the same address, opened again in the same circuit, is filled as it was left, over the studio's own defaults.
-    [Fact]
-    public async Task ActivatePro_KeepsWhatWasTyped_OverTheStudioDefaults()
-    {
-        StudioDefaults(new ClassDefaults(ClassFormat.InPerson, null));
-        _quotaClient.Answer = new OnlineWeekQuota(1, false, new DateOnly(2099, 1, 5), 1);
-        var cut = RenderPage();
-        SelectDiscipline(cut);
-        SelectInstructor(cut);
-        SetTitle(cut, "Вечірня практика");
-        cut.Find("[name='slot-price']").Change("350");
-        ChooseOnline(cut);
-        cut.Find("[name='slot-meeting-link']").Change("https://meet.example.com/room-1");
-
-        var nav = Services.GetRequiredService<NavigationManager>();
-        var opened = nav.Uri;
-        await cut.InvokeAsync(() => cut.FindComponent<FlowCreatePanel>().Instance.OnSave.InvokeAsync());
-        Assert.EndsWith("/admin/settings/billing/plans", nav.Uri);
-        nav.NavigateTo(opened);
-        var back = RenderPage();
-
-        back.WaitForAssertion(() => Assert.Equal("Вечірня практика", back.Find("h1.flow-create-title").TextContent.Trim()));
-        Assert.Equal("350", back.Find("[name='slot-price']").GetAttribute("value"));
-        Assert.Equal("https://meet.example.com/room-1", back.Find("[name='slot-meeting-link']").GetAttribute("value"));
-        Assert.Contains("Ashtanga Mysore", back.Markup);
-        Assert.Contains("Олена Ковальчук", back.Markup);
-        Assert.Contains("Pro", back.FindComponent<FlowCreatePanel>().Instance.SaveLabel);
-    }
-
-    // #6957 / DEC-165 — the studio's default format and room link pre-fill a CREATE. A pre-fill, not a rule: the
-    // values are ordinary form state, and a failed read leaves the form exactly as it was.
-    private void StudioDefaults(ClassDefaults defaults)
-    {
-        var client = NSubstitute.Substitute.For<FlowOS.Web.Scheduling.IClassDefaultsClient>();
-        client.GetForStudioAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(defaults);
-        Services.AddSingleton(client);
-    }
-
-    private static bool HasSpacePicker(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
-        cut.FindAll(".op-label").Any(l => l.TextContent.Contains("Space"));
-
-    [Fact]
-    public void StudioDefaultOnline_OpensOnlineWithTheSavedLink_AndCreatesWithIt()
-    {
-        StudioDefaults(new ClassDefaults(ClassFormat.Online, "https://meet.example.com/studio-room"));
-        var cut = RenderPage();
-
-        Assert.False(HasSpacePicker(cut));
-        Assert.Equal("https://meet.example.com/studio-room", cut.Find("[name='slot-meeting-link']").GetAttribute("value"));
-
-        SelectDiscipline(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.Equal(ClassFormat.Online, _scheduleClient.LastFormat);
-        Assert.Equal("https://meet.example.com/studio-room", _scheduleClient.LastMeetingLink);
-    }
-
-    [Fact]
-    public async Task StudioDefaultOnline_TheHostCanStillSwitchToInPerson()
-    {
-        StudioDefaults(new ClassDefaults(ClassFormat.Online, "https://meet.example.com/studio-room"));
-        var cut = RenderPage();
-        var format = cut.FindComponents<FlowSegmented>().First(c => c.Instance.Items.Contains("Online"));
-
-        await cut.InvokeAsync(() => format.Instance.ActiveIndexChanged.InvokeAsync(0));
-
-        Assert.True(HasSpacePicker(cut));
-        Assert.Empty(cut.FindAll("[name='slot-meeting-link']"));
-    }
-
-    // A saved room under an in-person default is offered, never applied silently: the form stays in person, and
-    // choosing Online finds the link already there.
-    [Fact]
-    public void SavedLinkUnderAnInPersonDefault_StaysInPerson_AndIsWaitingWhenOnlineIsChosen()
-    {
-        StudioDefaults(new ClassDefaults(null, "https://meet.example.com/studio-room"));
-        var cut = RenderPage();
-
-        Assert.True(HasSpacePicker(cut));
-        Assert.Empty(cut.FindAll("[name='slot-meeting-link']"));
-
-        ChooseOnline(cut);
-
-        Assert.Equal("https://meet.example.com/studio-room", cut.Find("[name='slot-meeting-link']").GetAttribute("value"));
-    }
-
-    [Fact]
-    public void NoStoredDefault_OpensInPersonAsBefore()
-    {
-        StudioDefaults(ClassDefaults.None);
-        var cut = RenderPage();
-
-        Assert.True(HasSpacePicker(cut));
-        Assert.Empty(cut.FindAll("[name='slot-meeting-link']"));
-    }
-
-    [Fact]
-    public void AFailedDefaultsRead_LeavesTheFormAsItWas()
-    {
-        var client = NSubstitute.Substitute.For<FlowOS.Web.Scheduling.IClassDefaultsClient>();
-        client.GetForStudioAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
-            .Returns<Task<ClassDefaults>>(_ => throw new InvalidOperationException("boom"));
-        Services.AddSingleton(client);
-
-        var cut = RenderPage();
-
-        Assert.True(HasSpacePicker(cut));
-    }
-
-    private static void ChooseOnline(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
-    {
-        var format = cut.FindComponents<FlowSegmented>().First(c => c.Instance.Items.Contains("Online"));
-        cut.InvokeAsync(() => format.Instance.ActiveIndexChanged.InvokeAsync(1)).GetAwaiter().GetResult();
-    }
-
-
-    // #6978 / DEC-163 slice 5 — a series carries the format too: one link for every occurrence, no hall.
-    [Fact]
-    public void OnlineSeries_CreatesWithOneLinkAndNoHall()
-    {
-        var cut = RenderPageWithActor(Guid.NewGuid(), type: "series");
-
-        SelectDiscipline(cut);
-        SelectInstructor(cut);
-        ChooseOnline(cut);
-        cut.Find("[name='slot-meeting-link']").Change("https://meet.example.com/series-room");
-        cut.Find("[name='slot-capacity-online']").Change("25");
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.SeriesCreated);
-        Assert.Equal(ClassFormat.Online, _scheduleClient.LastSeriesFormat);
-        Assert.Equal("https://meet.example.com/series-room", _scheduleClient.LastSeriesMeetingLink);
-        Assert.Null(_scheduleClient.LastSeriesHallId);
-    }
 
     [Fact]
     public void Edit_PreFills_PriceUah_FromKopecks()
@@ -1776,30 +511,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.DoesNotContain("series-until", cut.Markup);
     }
 
-    // D52-N1 / #9332 (supersedes #2778's «roles never mix»): there is no hat to wear. A person who holds Host and Teacher, on the HOST's route
-    // (/admin/schedule/new), is served the space's form — the series is theirs to create; teaching on their own is the other route (EventCreateModeSwitch).
-    [Fact]
-    public void HostHolder_WhoAlsoTeaches_OnTheHostRoute_KeepsTheRequestedSeries()
-    {
-        UseRealAuthorization();
-        var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo("/admin/schedule/new?type=series");
-
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-        [
-            new Claim(ClaimTypes.Name, "Owner-teaching"),
-            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
-            new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
-            new Claim("tenant_id", _tenantId.ToString())
-        ], "test"));
-
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<CreateSlotPage>());
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=series-count]")));
-    }
-
     // #2763 — a Teacher with zero halls in the tenant has nowhere to place a class; the form must not
     // render at all until they onboard a space.
     [Fact]
@@ -1894,23 +605,9 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             .AddChildContent<CreateSlotPage>(child => child.Add(p => p.SlotId, slotId)));
     }
 
-    // #7317 — the five-step wizard is dark behind Release.Scheduling.EventWizard. Both states are tested, because users meet the OFF one in production
-    // until the owner flips it: off (the default) the flat form is unchanged; on, a CREATE shows the wizard instead; an EDIT keeps the flat form until its slice.
-    [Fact]
-    public void EventWizardFlag_Off_ShowsTheFlatForm_AndNoWizard()
-    {
-        var cut = RenderPage();
-
-        Assert.NotEmpty(cut.FindAll("form"));
-        Assert.Empty(cut.FindAll(".wiz"));
-    }
-
     [Fact]
     public void EventWizardFlag_On_ACreateShowsTheWizard_NotTheFlatForm()
     {
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard));
-
         var cut = RenderPage();
 
         Assert.NotEmpty(cut.FindAll(".wiz"));
@@ -1921,7 +618,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     [Fact]
     public void EventWizardFlag_On_ACloneKeepsTheFlatForm_FilledFromTheSource()
     {
-        WizardFlagOn();
         var id = Guid.NewGuid();
         var start = new DateTimeOffset(2020, 1, 6, 16, 30, 0, TimeSpan.Zero);
         _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, "Hatha", 25000, "Draft");
@@ -1937,7 +633,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     [Fact]
     public void EventWizardFlag_On_ACloneOfAHallClass_OpensTheWizardAsANewClass_WithTheFieldsCarriedOver()
     {
-        WizardFlagOn();
         var id = Guid.NewGuid();
         _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId);
         Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={id}");
@@ -1958,7 +653,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     [Fact]
     public void EventWizardFlag_On_FromAnEditsDuplicate_TheCopyOpensAsANewClass_NotAsTheEdit()
     {
-        WizardFlagOn();
         var id = Guid.NewGuid();
         _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId);
 
@@ -1978,7 +672,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     [Fact]
     public async Task EventWizardFlag_On_AnEditOfADraft_OffersDeletion_AsAConfirmationStep_ThatDeletesWithoutAReason()
     {
-        WizardFlagOn();
         var id = Guid.NewGuid();
         _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId, status: "Draft");
 
@@ -2012,7 +705,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     [Fact]
     public void EventWizardFlag_On_AnEditOfAnOpenedClass_OffersNoDeletion_AndKeepsItsNote()
     {
-        WizardFlagOn();
         var id = Guid.NewGuid();
         _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId);
 
@@ -2022,9 +714,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".edd"));
     }
 
-    private void WizardFlagOn() => Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-        new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard));
-
     // ── #11720: «Дублювати» of a teacher's own class in a rented hall opens in the wizard as her own class ──
 
     private static SlotEditDto OwnRentedSlot(Guid id, Guid studio, Guid hall) =>
@@ -2033,7 +722,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     private EventWizardHost OpenOwnClone(Guid actor, Guid id, Guid leasedStudio, Guid leasedHall)
     {
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
-            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf));
+            ));
         Services.AddSingleton<FlowOS.Web.Leasing.IHostLeaseClient>(new FixedHostLeaseClient(leasedStudio, actor, leasedHall, "Камерний зал", "Йога-лофт «Тиша»"));
         Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={id}");
 
@@ -2104,21 +793,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".wiz"));
     }
 
-    // With the personal path off nothing is read on its behalf: the clone behaves as it did.
-    [Fact]
-    public void EventWizardSelf_WithTheFlagOff_TheCloneReadsNothingAsThePersonsOwn()
-    {
-        WizardFlagOn();
-        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={Guid.NewGuid()}");
-
-        var cut = RenderPage(actorId: Guid.NewGuid());
-
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wiz")));
-        Assert.Equal(0, _scheduleClient.VenuelessReads);
-    }
-
     private void WizardSelfOn() => Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
-        FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf));
+        ));
 
     private static SlotEditDto EditableSlot(Guid id, Guid? hall, string eventType = "Class", ClassFormat format = ClassFormat.InPerson, DateTimeOffset? start = null, int? following = null, string status = "BookingOpen")
     {
@@ -2132,7 +808,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     [Fact]
     public void EventWizardFlag_On_AnEditThatTheWizardCannotHold_KeepsTheFlatForm()
     {
-        WizardFlagOn();
         var id = Guid.NewGuid();
         // a class with neither a hall nor an online format (off-site)
         _scheduleClient.SlotForEdit = EditableSlot(id, null);
@@ -2146,7 +821,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     [Fact]
     public void EventWizardFlag_On_AnEditOfASingleHallClass_OpensTheWizardOnItsOverview_WithSaveAndNoDraft()
     {
-        WizardFlagOn();
         var id = Guid.NewGuid();
         _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId);
 
@@ -2166,7 +840,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     [Fact]
     public async Task EventWizardFlag_On_EditSave_UpdatesTheSameSlot_AndCarriesTheCoverAndEverythingElseUnchanged()
     {
-        WizardFlagOn();
         var id = Guid.NewGuid();
         var start = DateTimeOffset.UtcNow.AddDays(3);
         _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId, start: start);
@@ -2195,7 +868,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
     private async Task<IRenderedComponent<CascadingValue<Task<AuthenticationState>>>> SaveSeriesClassAsync(int following)
     {
-        WizardFlagOn();
         var id = Guid.NewGuid();
         _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId, eventType: "Series", following: following);
 
@@ -2276,7 +948,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     [Fact]
     public async Task EventWizardFlag_On_EditSave_OfAFreeClassStoredAsZero_SendsZeroBack()
     {
-        WizardFlagOn();
         var id = Guid.NewGuid();
         var at = DateTimeOffset.UtcNow.AddDays(3);
         _scheduleClient.SlotForEdit = new SlotEditDto(
@@ -2300,7 +971,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     [InlineData(false)]
     public void EventWizardFlag_On_TheOverview_ShowsTheTrialSuffix_OnlyWhileTheStudiosPolicyIsOn(bool policyOn)
     {
-        WizardFlagOn();
         Services.AddSingleton<IPaymentProviderConnectionsClient>(new FakeTrialPolicyPaymentsClient(trialEnabled: policyOn));
         var id = Guid.NewGuid();
         _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId);   // priced: 150 UAH
@@ -2315,7 +985,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     [Fact]
     public async Task EventWizardFlag_On_EditSave_OfAClassThatHasBegun_StillSaves()
     {
-        WizardFlagOn();
         var id = Guid.NewGuid();
         var begun = DateTimeOffset.UtcNow.AddMinutes(-20);
         _scheduleClient.SlotForEdit = EditableSlot(id, FakeScheduleAdminClient.DefaultSpaceId, start: begun);
@@ -2333,7 +1002,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     [Fact]
     public async Task EventWizardFlag_On_EditSave_OfAnOnlineClass_NeedsNoLinkAndSendsNoHall()
     {
-        WizardFlagOn();
         var id = Guid.NewGuid();
         _scheduleClient.SlotForEdit = EditableSlot(id, hall: null, format: ClassFormat.Online);
 
@@ -2353,9 +1021,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     [Fact]
     public async Task EventWizardFlag_On_Draft_SavesThroughTheDraftClient_WithTheTitle()
     {
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard));
-
         var cut = RenderPage();
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -2396,7 +1061,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
     private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, EventWizardHost Host, Guid Actor) RenderWizardAs()
     {
-        WizardFlagOn();
         var actor = Guid.NewGuid();
         var cut = RenderPage(actorId: actor);
         return (cut, cut.FindComponent<EventWizardHost>().Instance, actor);
@@ -2420,7 +1084,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var actor = Guid.NewGuid();
         Services.AddSingleton<IPaymentProviderConnectionsClient>(
             new PerSubjectPaymentsClient(connectedSubject: PaymentsSubject.Practitioner(actor), provider: PaymentProvider.Monobank));
-        WizardFlagOn();
 
         var cut = RenderPage(actorId: actor);
         var host = cut.FindComponent<EventWizardHost>().Instance;
@@ -2655,7 +1318,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var studio = Guid.NewGuid();
         var hall = Guid.NewGuid();
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
-            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf));
+            ));
         Services.AddSingleton<FlowOS.Web.Leasing.IHostLeaseClient>(new FixedHostLeaseClient(studio, actor, hall, "Камерний зал", "Йога-лофт «Тиша»"));
 
         var cut = RenderPage(actorId: actor);
@@ -2670,21 +1333,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         var actor = Guid.NewGuid();
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
-            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf));
+            ));
         Services.AddSingleton<FlowOS.Web.Leasing.IHostLeaseClient>(new FixedHostLeaseClient(Guid.NewGuid(), actor, hallId: null, studioName: "Студія"));
-
-        var cut = RenderPage(actorId: actor);
-
-        Assert.Empty(cut.FindComponent<EventWizardHost>().Instance.Rentals);
-    }
-
-    // With the flag OFF the page reads no rentals at all: the personal path does not exist, and nothing is asked on its behalf.
-    [Fact]
-    public void EventWizardSelf_WithTheFlagOff_ThePageReadsNoRentals()
-    {
-        var actor = Guid.NewGuid();
-        WizardFlagOn();                                           // the wizard on, the personal path NOT
-        Services.AddSingleton<FlowOS.Web.Leasing.IHostLeaseClient>(new FixedHostLeaseClient(Guid.NewGuid(), actor, Guid.NewGuid(), "Зал", "Студія"));
 
         var cut = RenderPage(actorId: actor);
 
@@ -2796,7 +1446,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, EventWizardHost Host, Guid Actor, Guid DraftId, FlowOS.Web.Scheduling.IHostingRequestClient Requests) RenderReopened(
         FlowOS.Web.Scheduling.HostingRequestDraftDetail? stored = null, bool found = true)
     {
-        WizardFlagOn();
         var actor = Guid.NewGuid();
         var draftId = stored?.DraftId ?? Guid.NewGuid();
         var requests = Substitute.For<FlowOS.Web.Scheduling.IHostingRequestClient>();
@@ -2896,20 +1545,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task EventWizardReopenedDraft_WithTheFlagOff_ReadsNoDraft()
-    {
-        var actor = Guid.NewGuid();
-        var draftId = Guid.NewGuid();
-        var requests = Substitute.For<FlowOS.Web.Scheduling.IHostingRequestClient>();
-        Services.AddSingleton(requests);
-
-        var cut = RenderPageWithActor(actor, url: $"/admin/schedule/new?draft={draftId}");
-
-        await requests.DidNotReceiveWithAnyArgs().GetRequestDraftAsync(default, default, default);
-        Assert.Empty(cut.FindAll(".wiz"));
-    }
-
-    [Fact]
     public async Task EventWizardRequest_Finish_SendsTheRequestToTheStudio_NotACreate()
     {
         var (cut, host, actor) = RenderWizardAs();
@@ -2975,7 +1610,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     [Fact]
     public async Task EventWizardSelf_WithNoActor_ShowsAMessage_AndCreatesNothing()
     {
-        WizardFlagOn();
         var cut = RenderPage();
         var host = cut.FindComponent<EventWizardHost>().Instance;
 
@@ -2992,8 +1626,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         string url = "/admin/schedule/new", Guid? actorId = null, bool selfPath = true)
     {
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(selfPath
-            ? [FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf]
-            : [FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard]));
+            ? []
+            : []));
         Services.GetRequiredService<NavigationManager>().NavigateTo(url);
         ViewAs(AppFacet.Teacher);
         var actor = actorId ?? Guid.NewGuid();
@@ -3103,16 +1737,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal("/calendar", host.CancelHref);
     }
 
-    // With the personal path off there is nothing this wizard could save for them: the page says so (#4796) instead of drawing keys that do nothing.
-    [Fact]
-    public void ATeacherWithNoStudio_WithThePersonalPathOff_IsNotGivenAWizardThatCannotSave()
-    {
-        var (cut, _, _) = RenderWizardWithNoStudio(selfPath: false);
-
-        Assert.Empty(cut.FindComponents<EventWizardHost>());
-        Assert.Equal("/practitioner/collaborations", cut.Find("a.flow-btn-link").GetAttribute("href"));
-    }
-
     // The studio's own organiser is unchanged by any of the above: the same model with the default organiser still creates in the studio.
     [Fact]
     public async Task EventWizard_WithTheStudiosOwnOrganiser_StillCreatesInTheStudio()
@@ -3132,224 +1756,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
     private readonly Guid _tenantId = Guid.NewGuid();
 
-    // #2507 — a discipline is now required to create/edit a class; select one via the real washi
-    // select before submitting so the save path runs. Mirrors Should_Pass_Selected_Discipline_Slug_To_CreateSlot.
-    // #2534 — a class happens somewhere. The dock's key is inert without a space, and a direct form
-    // submit is refused with a message rather than a crash. Same shape as the discipline rule (#2507).
-    [Fact]
-    public void Should_Not_Create_When_No_Space_Selected()
-    {
-        // #2825 — a hall is now preselected in create mode whenever the roster is non-empty, and
-        // OptionPicker's Required chip row renders no "clear" chip to un-pick it (TS-001 correctly
-        // reflects Required, unlike the old native <select>'s emptiable value). Seed NO halls instead,
-        // so nothing is ever preselected — reaching the same no-space state the server-side guard
-        // defends (e.g. a direct form submit with the space never chosen).
-        _scheduleClient.NoHalls = true;
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        cut.Find("form").Submit();
-
-        Assert.False(_scheduleClient.CreateCalled);
-        Assert.Contains("Choose a space", cut.Markup);
-    }
-
-    // #3261 — a class is taught by someone. Same shape as the space rule above: nothing is preselected
-    // (who teaches is a decision, not a default), so a submit without a choice is refused with a message.
-    [Fact]
-    public void Should_Not_Create_When_No_Instructor_Selected()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        cut.Find("form").Submit();
-
-        Assert.False(_scheduleClient.CreateCalled);
-        Assert.Contains("Choose a teacher", cut.Markup);
-    }
-
-    // #3261 — and the chosen one actually reaches the command; a required field the save silently drops
-    // would pass the refusal test above while storing nothing.
-    [Fact]
-    public void Should_Pass_Selected_Instructor_To_CreateSlot()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectSpace(cut);
-        SelectInstructor(cut);
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.CreateCalled);
-        Assert.Equal(FakeStudioInstructorClient.DefaultInstructorId, _scheduleClient.LastInstructorId);
-    }
-
-    // #3261 — a studio with nobody on the roster must not face a required field it cannot fill. The
-    // affordance is inline (unlike the space-less Teacher's whole-panel swap, #2763). #7170: it opens a sheet
-    // over the form rather than navigating, so everything already typed is kept.
-    [Fact]
-    public void AnEmptyRoster_OffersToAddATeacher_AndOpensASheetInsteadOfLeavingTheForm()
-    {
-        _instructorClient.NoInstructors = true;
-
-        var cut = RenderPage();
-        var navigation = Services.GetRequiredService<NavigationManager>();
-        var before = navigation.Uri;
-
-        Assert.DoesNotContain("/practitioner/instructors/new", cut.Markup);
-        cut.FindAll("a.op-static-link").First(a => a.TextContent.Contains("Add a teacher")).Click();
-
-        Assert.Equal(before, navigation.Uri);
-        Assert.Contains("New teacher", cut.Markup);
-        Assert.NotEmpty(cut.FindAll("[name='quick-instructor-name'], #quick-instructor-name"));
-    }
-
-    // #12412 — online is open without Pro: the server allows a limited number a week (DEC-222), so the form never locks the segment. The indicator «Ліміт» says what is left.
-    [Fact]
-    public void WithoutPro_AFreeWeek_LeavesOnlineOpen_ShowsTheStudiosLimit_AndSaves()
-    {
-        WithoutPro();
-        _quotaClient.Answer = new OnlineWeekQuota(1, true, new DateOnly(2099, 1, 5));
-        var cut = RenderPage();
-        Assert.Empty(cut.FindAll(".seg-locked"));
-        Assert.Empty(cut.FindAll(".wzq-btn")); // an offline class is not limited
-
-        SelectDiscipline(cut);
-        SelectInstructor(cut);
-        ChooseOnline(cut);
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wzq-btn")));
-        cut.Find("[name='slot-meeting-link']").Change("https://meet.example.com/room-1");
-        cut.Find("form").Submit();
-
-        cut.WaitForAssertion(() => Assert.True(_scheduleClient.CreateCalled));
-        Assert.Equal(ClassFormat.Online, _scheduleClient.LastFormat);
-        // The week is the studio's, and a one-off class is asked about as one start.
-        Assert.All(_quotaClient.Asked, asked => Assert.Equal(_tenantId, asked.Tenant!.Value.Value));
-        Assert.Null(_quotaClient.Asked[^1].Series);
-    }
-
-    // D17-Q4 — a taken week turns the save key into «Активувати Pro», which leads to the studio's plans.
-    [Fact]
-    public async Task ATakenWeek_TurnsTheSaveKeyIntoActivatePro()
-    {
-        _quotaClient.Answer = new OnlineWeekQuota(1, false, new DateOnly(2099, 1, 5), 1);
-        var cut = RenderPage();
-        var panel = cut.FindComponent<FlowCreatePanel>();
-        var save = panel.Instance.SaveLabel;
-
-        ChooseOnline(cut);
-
-        cut.WaitForAssertion(() => Assert.NotEqual(save, panel.Instance.SaveLabel));
-        Assert.Contains("Pro", panel.Instance.SaveLabel);
-        await cut.InvokeAsync(() => panel.Instance.OnSave.InvokeAsync());
-        Assert.EndsWith("/admin/settings/billing/plans", Services.GetRequiredService<NavigationManager>().Uri);
-        Assert.False(_scheduleClient.CreateCalled);
-
-        ChooseFormat(cut, 0);
-        cut.WaitForAssertion(() => Assert.Equal(save, panel.Instance.SaveLabel));
-    }
-
-    // D17-Q5 — a series is asked about as its anchor and shape, and asked again whenever either changes.
-    [Fact]
-    public async Task ASeries_AsksWithItsShape_AndAgainWhenTheShapeOrStartChanges()
-    {
-        var cut = RenderPage(type: "series");
-        ChooseOnline(cut);
-        cut.WaitForAssertion(() => Assert.Equal(new OnlineWeekSeries(RecurrenceFrequency.Weekly, 8, null), _quotaClient.Asked[^1].Series));
-
-        cut.Find("[name='series-count']").Change("3");
-        cut.WaitForAssertion(() => Assert.Equal(3, _quotaClient.Asked[^1].Series!.OccurrenceCount));
-
-        var frequency = cut.FindComponents<FlowSegmented>().First(c => c.Instance.Items.Contains("Monthly"));
-        await cut.InvokeAsync(() => frequency.Instance.ActiveIndexChanged.InvokeAsync(1));
-        cut.WaitForAssertion(() => Assert.Equal(RecurrenceFrequency.Monthly, _quotaClient.Asked[^1].Series!.Frequency));
-
-        var endMode = cut.FindComponents<FlowSegmented>().First(c => c.Instance.Label == "Ends");
-        await cut.InvokeAsync(() => endMode.Instance.ActiveIndexChanged.InvokeAsync(1));
-        cut.Find("[name='series-until']").Change("2099-03-01");
-        cut.WaitForAssertion(() => Assert.NotNull(_quotaClient.Asked[^1].Series!.UntilUtc));
-
-        var asked = _quotaClient.Asked.Count;
-        PickAnyDate(cut);
-        cut.WaitForAssertion(() => Assert.True(_quotaClient.Asked.Count > asked));
-    }
-
-    [Fact]
-    public async Task ChangingTheTypeToASeries_AsksAgainWithItsShape()
-    {
-        var cut = RenderPage();
-        ChooseOnline(cut);
-        cut.WaitForAssertion(() => Assert.Null(_quotaClient.Asked[^1].Series));
-
-        var type = cut.FindComponents<OptionPicker<string>>().First(c => c.Instance.Name == "slot-type");
-        await cut.InvokeAsync(() => type.Instance.ValueChanged.InvokeAsync("series"));
-
-        cut.WaitForAssertion(() => Assert.NotNull(_quotaClient.Asked[^1].Series));
-    }
-
-    [Fact]
-    public void AStudioDefaultOnline_ReadsTheLimitOnOpen()
-    {
-        StudioDefaults(new ClassDefaults(ClassFormat.Online, "https://meet.example.com/studio-room"));
-        _quotaClient.Answer = new OnlineWeekQuota(1, true, new DateOnly(2099, 1, 5));
-
-        var cut = RenderPage();
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wzq-btn")));
-    }
-
-    [Fact]
-    public void AFailedLimitRead_ShowsNothingAndBlocksNothing()
-    {
-        _quotaClient.Failure = new HttpRequestException("down");
-        var cut = RenderPage();
-        var save = cut.FindComponent<FlowCreatePanel>().Instance.SaveLabel;
-
-        ChooseOnline(cut);
-
-        Assert.NotEmpty(_quotaClient.Asked);
-        Assert.Empty(cut.FindAll(".wzq-btn"));
-        Assert.Equal(save, cut.FindComponent<FlowCreatePanel>().Instance.SaveLabel);
-    }
-
-    // The server counts again at the save: its refusal carries the way out too.
-    [Fact]
-    public void TheWeeklyLimitRefusal_CarriesTheUpgradePath()
-    {
-        _scheduleClient.CreateErrorKey = "platform.quota_exceeded.online_classes";
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectInstructor(cut);
-        ChooseOnline(cut);
-        cut.Find("[name='slot-meeting-link']").Change("https://meet.example.com/room-1");
-        cut.Find("form").Submit();
-
-        Assert.Equal("/admin/settings/billing/plans", cut.Find("p[role='status'] a").GetAttribute("href"));
-    }
-
-    private static void ChooseFormat(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, int index)
-    {
-        var format = cut.FindComponents<FlowSegmented>().First(c => c.Instance.Items.Contains("Online"));
-        cut.InvokeAsync(() => format.Instance.ActiveIndexChanged.InvokeAsync(index)).GetAwaiter().GetResult();
-    }
-
-    private static void PickAnyDate(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
-    {
-        cut.Find("button.dtf-trigger").Click();
-        cut.FindAll("button.dtf-day:not([disabled]):not(.dtf-day--other)").Last().Click();
-    }
-
-    private void WithoutPro()
-    {
-        var billing = NSubstitute.Substitute.For<FlowOS.Web.Billing.ISubscriptionBillingClient>();
-        billing.GetForTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(
-            new FlowOS.Web.Billing.SubscriptionBillingView(
-                FlowOS.Web.Billing.SubscriptionViewState.Free, null, null, null, null, null, CancelRequested: false, GrantsPro: false)));
-        Services.AddScoped(_ => billing);
-    }
-
     // Pro by default (no limit); a test about the weekly online limit sets Answer or Failure.
     private sealed class FakeQuotaClient : FlowOS.Web.Scheduling.IOnlineWeekQuotaClient
     {
@@ -3365,20 +1771,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             Asked.Add((tenantId, series));
             return Failure is null ? Task.FromResult(Answer) : Task.FromException<OnlineWeekQuota>(Failure);
         }
-    }
-
-    // #7208 — Save reports EVERY missing required field at once; the dock key stays live (#3650).
-    [Fact]
-    public void SavingWithNothingChosen_ReportsDisciplineAndTeacher_Together()
-    {
-        var cut = RenderPage();
-
-        cut.Find("form").Submit();
-
-        var status = cut.Find("p[role='status']").TextContent;
-        Assert.Contains("Choose a discipline", status);
-        Assert.Contains("Choose a teacher", status);
-        Assert.False(_scheduleClient.CreateCalled);
     }
 
     // #6603 — rostering a studio's teachers is a host act. A studio's own Teacher reaches this form with the
@@ -3413,61 +1805,16 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var slotId = Guid.NewGuid();
         _scheduleClient.SlotForEdit = new SlotEditDto(
             slotId, "Existing", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            12, FakeScheduleAdminClient.DefaultSpaceId, "Ashtanga Mysore", null, "BookingOpen", null, null,
+            12, null, "Ashtanga Mysore", null, "BookingOpen", null, null,
             FakeStudioInstructorClient.DefaultInstructorId);
 
+        // #10828 7a — a class with no hall is the one an edit still opens on the flat form.
         var cut = RenderEditPage(slotId);
 
         // The single-entry roster renders as OptionPicker's Static mode — its value shows as the
         // resolved option's OWN label, not a raw id, so the assertion reads the same fact by name.
         var opField = cut.FindAll(".op-label").First(l => l.TextContent.Contains("Teacher")).ParentElement!;
         Assert.Equal("Олена Ковальчук", opField.QuerySelector(".op-static-value")!.TextContent);
-    }
-
-    // page-canon §6c C — the space's declaration INFORMS; it never forbids. Scheduling a practice the
-    // space does not welcome shows a note AND still saves. This is deliberately the opposite of the
-    // student's own hard filter (§6c A): your own choice filters FOR you; a host's declaration only
-    // informs another human. A test that asserted a refusal here would be enforcing the wrong law.
-    [Fact]
-    public void AMismatchedPractice_IsSaidAndStillSaved()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut, "Ashtanga Mysore");
-        SelectSpace(cut, FakeScheduleAdminClient.HathaOnlySpaceId);   // welcomes Hatha only
-        SelectInstructor(cut);
-
-        Assert.Contains("does not list", cut.Markup);   // it is SAID
-
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.CreateCalled);      // and it is NOT refused
-    }
-
-    // #3304 — the event type is chosen INSIDE the form now (the feed/calendar create-menu is retired),
-    // and the selected type drives the controls: a series reveals its recurrence block.
-    [Fact]
-    public void Should_Offer_The_Event_Type_Inside_The_Form_AndLetItDriveTheControls()
-    {
-        var cut = RenderPage();
-
-        var options = TypeOpField(cut).QuerySelectorAll(".opt-chip").Select(c => c.TextContent.Trim()).ToList();
-        Assert.Equal(["Class", "Class series", "Masterclass", "Individual"], options);
-
-        // A one-off class has no recurrence config; picking «Серія» reveals it in place.
-        Assert.Empty(cut.FindAll("input[name=series-count]"));
-        SelectType(cut, "series");
-        Assert.NotEmpty(cut.FindAll("input[name=series-count]"));
-    }
-
-    // An entry point may still PRESELECT the type — a ?type= link lands on a form already set to it —
-    // but it no longer decides: the control is there and the host can change their mind without backing out.
-    [Fact]
-    public void Should_Preselect_The_Type_From_The_Query_String()
-    {
-        var cut = RenderPageAs(FlowOSRoles.Host, type: "masterclass");
-
-        Assert.Equal("masterclass", SelectedType(cut));
     }
 
     // #3330 — the type is now a real property: it renders in edit mode too, prefilled from the stored
@@ -3552,138 +1899,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.DoesNotContain(cut.FindAll(".op-label"), l => l.TextContent.Contains("Event type"));
     }
 
-    // #3304 — the composed default name «<дисципліна> · <викладач>», assembled from the two required
-    // fields above the title. It fills a field the host would otherwise type by hand every time.
-    [Fact]
-    public void Should_Compose_Default_Title_From_Discipline_And_Instructor()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectInstructor(cut);
-
-        Assert.Equal("Ashtanga Mysore · Олена Ковальчук", TitleValue(cut));
-    }
-
-    // Discipline alone is a usable class name; a teacher alone is not (a person's name is not a class),
-    // so the discipline is what gates composition and the teacher is appended once known.
-    [Fact]
-    public void Should_Compose_Default_Title_From_Discipline_Alone_Until_An_Instructor_Is_Chosen()
-    {
-        var cut = RenderPage();
-
-        SelectInstructor(cut);
-        Assert.Equal(string.Empty, TitleValue(cut));
-
-        SelectDiscipline(cut);
-        Assert.Equal("Ashtanga Mysore · Олена Ковальчук", TitleValue(cut));
-    }
-
-    // The rule that makes it a suggestion rather than an imposition: once the host names the class
-    // themselves, changing a dropdown must not rename it under them.
-    [Fact]
-    public void Should_Not_Overwrite_A_Title_The_Host_Typed_Themselves()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SetTitle(cut, "Ранкова практика");
-        SelectInstructor(cut);
-
-        Assert.Equal("Ранкова практика", TitleValue(cut));
-    }
-
-    // ...and the other half of that rule: clearing the field hands it back to the form. An empty
-    // REQUIRED field with the composed name one keystroke away helps nobody — leaving the host stranded
-    // on a validation error they did not ask for is the failure mode this prevents.
-    [Fact]
-    public void Should_Restore_The_Composed_Title_When_The_Host_Clears_The_Field()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectInstructor(cut);
-        SetTitle(cut, "Ранкова практика");
-        SetTitle(cut, string.Empty);
-
-        Assert.Equal("Ashtanga Mysore · Олена Ковальчук", TitleValue(cut));
-    }
-
-    // #3304 — a class with no cover of its own is not imageless: it happens in a room, and the room has a
-    // photo. The tile shows it, with a note saying where it came from, so the host sees what students will.
-    [Fact]
-    public void Should_Show_The_Halls_Photo_As_The_Cover_When_None_Is_Chosen()
-    {
-        var cut = RenderPage();
-
-        SelectSpace(cut, FakeScheduleAdminClient.PhotographedSpaceId);
-        ExpandAccordion(cut, "Appearance"); // #5844 — Обкладинка now lives inside the Оформлення accordion
-
-        Assert.Contains(FakeScheduleAdminClient.PhotographedSpacePhoto, cut.Markup);
-        Assert.Contains("the space's photo will be shown", cut.Markup);
-    }
-
-    // The control, and the reason the placeholder still exists: no cover AND no hall photo is the one
-    // case with genuinely nothing to show. Without this the test above would also pass on a page that
-    // showed the note unconditionally.
-    [Fact]
-    public void Should_Keep_The_Placeholder_When_Neither_A_Cover_Nor_A_Hall_Photo_Exists()
-    {
-        var cut = RenderPage();
-
-        SelectSpace(cut);
-        ExpandAccordion(cut, "Appearance"); // #5844
-
-        Assert.Contains("cs-cover-placeholder", cut.Markup);
-        Assert.DoesNotContain("the space's photo will be shown", cut.Markup);
-    }
-
-    // The trap this whole design avoids, asserted rather than trusted: the inherited photo is SHOWN, never
-    // SAVED. If it were seeded into the preview field the save reads, the first edit of any class would
-    // persist the room's photo onto the slot — and re-photographing the hall would then strand every
-    // earlier event on a stale copy, with nothing in the UI admitting a copy had been taken.
-    [Fact]
-    public void Should_Not_Save_The_Inherited_Hall_Photo_Onto_The_Slot()
-    {
-        var cut = RenderPage();
-
-        SelectDiscipline(cut);
-        SelectSpace(cut, FakeScheduleAdminClient.PhotographedSpaceId);
-        SelectInstructor(cut);
-        ExpandAccordion(cut, "Appearance"); // #5844
-
-        // The inherited photo is on screen at the moment of saving — this is the exact state that would
-        // leak it if the preview and the save shared one field.
-        Assert.Contains(FakeScheduleAdminClient.PhotographedSpacePhoto, cut.Markup);
-
-        cut.Find("form").Submit();
-
-        Assert.True(_scheduleClient.CreateCalled);
-        Assert.Null(_scheduleClient.LastCoverImageUrl);
-    }
-
-    // #5844 — Учасники renders as a FlowAccordion, collapsed by default in create mode, with a live
-    // "· N" count in its own header (component-canon §4a's Editing-surface accordion entry).
-    [Fact]
-    public void ParticipantsAccordion_CollapsedByDefault_WithLiveCountInHeader()
-    {
-        var clientId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
-
-        var cut = RenderPage();
-
-        var header = cut.FindAll("button.fac-head").First(b => b.TextContent.Contains("Participants"));
-        Assert.Equal("false", header.GetAttribute("aria-expanded"));
-        Assert.Contains("· 0", header.TextContent);
-        Assert.Empty(cut.FindAll("button.fp-add"));
-
-        AddParticipantViaPicker(cut, "Marta");
-
-        header = cut.FindAll("button.fac-head").First(b => b.TextContent.Contains("Participants"));
-        Assert.Equal("true", header.GetAttribute("aria-expanded"));
-        Assert.Contains("· 1", header.TextContent);
-    }
-
     // #5844 open question 5, resolved: Оформлення defaults COLLAPSED on a fresh edit load with no cover
     // and no hall photo — there is nothing in it worth surfacing unasked.
     [Fact]
@@ -3719,52 +1934,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             var header = cut.FindAll("button.fac-head").First(b => b.TextContent.Contains("Appearance"));
             Assert.Equal("true", header.GetAttribute("aria-expanded"));
         });
-    }
-
-    // #5844 — Тривалість drives Кінець (Start + duration); moving Початок keeps the SAME duration
-    // rather than the old fixed "+1h", and the computed «до HH:MM» hint reflects it.
-    [Fact]
-    public void DurationSelect_RecomputesEndTime_WhenStartMoves()
-    {
-        var cut = RenderPage();
-
-        // Pin Початок to a known time first — SetDefaultTimes seeds "the next full hour in studio
-        // time", which is whatever real time the test happens to run at, not a fixed value.
-        TimeFieldTestHelper.PickTime(cut, "slot-start-time", "09", "00");
-
-        ClickDurationChip(cut, "90");
-        Assert.Contains("until 10:30", cut.Markup); // 09:00 + 90 minutes
-
-        TimeFieldTestHelper.PickHour(cut, "slot-start-time", "14");
-        Assert.Contains("until 15:30", cut.Markup); // same 90-minute duration, moved with Start
-    }
-
-    // TS-001 §3 N1 — Тривалість is a page-local `.opt-inline`/`.opt-chip` row (app.css), not an
-    // OptionPicker; "90 хв" in the studio's Ukrainian UI reads "90 min" under the English resx this
-    // suite runs against (CreateSlot.DurationMinutes = "{0} min").
-    private static void ClickDurationChip(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string minutes)
-    {
-        var opField = cut.FindAll(".cs-duration-label").First().ParentElement!;
-        opField.QuerySelectorAll(".opt-chip").First(c => c.TextContent.Contains($"{minutes} min")).Click();
-    }
-
-    // #5844 — the manual override reveals the raw Кінець picker and decouples End from the duration
-    // derivation; turning it back off recomputes End from the currently-selected duration again.
-    [Fact]
-    public void ManualEndOverride_RevealsRawEndPicker_AndRecomputesOnDisable()
-    {
-        var cut = RenderPage();
-
-        TimeFieldTestHelper.PickTime(cut, "slot-start-time", "09", "00");
-
-        var triggersBefore = cut.FindAll("button.dtf-trigger").Count;
-
-        cut.FindAll("button").First(b => b.TextContent.Contains("change manually", StringComparison.OrdinalIgnoreCase)).Click();
-        Assert.Equal(triggersBefore + 1, cut.FindAll("button.dtf-trigger").Count);
-
-        cut.FindAll("button").First(b => b.TextContent.Contains("Duration", StringComparison.OrdinalIgnoreCase)).Click();
-        Assert.Equal(triggersBefore, cut.FindAll("button.dtf-trigger").Count);
-        Assert.Contains("until 10:00", cut.Markup); // back to the default 60-minute duration, from 09:00
     }
 
     // #5606 — the separate «Назва» field is retired: the class name now lives in FlowCreatePanel's own
@@ -3911,25 +2080,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             .First(b => b.TextContent.Contains(labelSubstring, StringComparison.OrdinalIgnoreCase));
         if (header.GetAttribute("aria-expanded") == "false")
             header.Click();
-    }
-
-    // Add a participant through the FlowClientPicker: open the picker via the §4a add-row, run the
-    // CRM search, then click the chosen client's Select action. Mirrors GamificationPageTests.
-    private void AddParticipantViaPicker(
-        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string clientName)
-    {
-        ExpandAccordion(cut, "Participants");
-
-        // The add-row toggles the picker; only open it if the search field isn't already showing
-        // (the picker stays open between picks so several participants can be added).
-        if (cut.FindAll("input[name=client-picker-search]").Count == 0)
-            cut.Find("button.fp-add").Click();
-
-        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
-        cut.WaitForAssertion(() => Assert.Contains(clientName, cut.Markup));
-        // #6184 — FlowClientPicker's results are washi list-rows (.fep-result) now, not FlowDataGrid <tr>s.
-        var row = cut.FindAll(".fep-result").First(r => r.TextContent.Contains(clientName));
-        row.QuerySelector(".fep-result-btn")!.Click();
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? type = null, Guid? actorId = null)
@@ -4561,9 +2711,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<IReadOnlyList<(TenantId TenantId, Guid ClientId, string TenantName)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<(TenantId, Guid, string)>>([]);
     }
-
-    private static ClientDto SeedClient(Guid id, string firstName, string lastName) =>
-        new(id, firstName, lastName, $"{firstName.ToLowerInvariant()}@example.com", null, "Active", GdprConsentGiven: true, IsErased: false);
 
     // The discipline selector reads the Practitioner taxonomy through the Web host; only
     // GetDisciplineTaxonomy is exercised by CreateSlotPage — the rest are unsupported stubs.

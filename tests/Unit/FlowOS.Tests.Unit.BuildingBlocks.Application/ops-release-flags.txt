@@ -2,8 +2,6 @@
 # Edit this file AND the flowos-ops list in the same change that declares or removes a flag.
 Release.Delivery.ReleaseNotifications
 Release.Booking.EmbedWidget
-Release.Scheduling.EventWizard
-Release.Scheduling.EventWizardSelf
 Release.Attendance.StudioLessOccurrence
 Release.Leasing.FindHall
 Release.Notifications.ClassTermsChanged
