@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Integrations.Domain.Enums;
+using FlowOS.Modules.Platform.Application.PlatformAdmin;
+using FlowOS.Modules.Platform.Domain.SignInProviders;
 using FlowOS.Web.Components.Pages.Platform.Integrations;
 using FlowOS.Web.Platform;
 using FlowOS.Web.Security;
@@ -20,11 +23,16 @@ namespace FlowOS.Tests.Component;
 /// </summary>
 public sealed class IntegrationsOperabilityPageTests : FlowOSTestContext
 {
+    private static readonly Guid OperatorId = Guid.Parse("8d1c4f0a-2b6e-4c3d-9e7f-1a2b3c4d5e6f");
+    private static readonly DateTimeOffset Anchor = new(2026, 12, 11, 9, 0, 0, TimeSpan.Zero);
+
     private readonly FakeIntegrationsAdminClient _client = new();
+    private readonly FakeProvidersClient _providers = new();
 
     public IntegrationsOperabilityPageTests()
     {
         Services.AddSingleton<IPlatformIntegrationsAdminClient>(_client);
+        Services.AddSingleton<IPlatformProvidersClient>(_providers);
         Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true));
     }
 
@@ -140,6 +148,122 @@ public sealed class IntegrationsOperabilityPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TheProviderTable_HasTheSixServicesInTheBoardsOrder_WithStateAndFailures()
+    {
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll("tr.ig-prow").Count));
+        var names = cut.FindAll("tr.ig-prow .ig-pick b").Select(b => b.TextContent.Trim()).ToList();
+        Assert.Equal(["monobank", "LiqPay", "SMS provider", "Telegram bot", "Google", "Facebook"], names);
+        var telegram = cut.FindAll("tr.ig-prow")[3];
+        Assert.Contains("ig-state-failing", telegram.InnerHtml);
+        Assert.Equal("2", telegram.QuerySelectorAll("td")[3].TextContent.Trim());
+        var sms = cut.FindAll("tr.ig-prow")[2];
+        Assert.Equal("—", sms.QuerySelectorAll("td")[3].TextContent.Trim()); // SMS failures are not recorded: a dash, never 0
+        Assert.Contains("ig-state-notverified", cut.FindAll("tr.ig-prow")[5].InnerHtml);
+    }
+
+    [Fact]
+    public void ARowWhoseActivityIsUnknown_SaysUnknown_NeverWorks()
+    {
+        _providers.Rows[0] = _providers.Rows[0] with { ActivityKnown = false, LastEventAtUtc = null, FailuresIn24h = null };
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("ig-state-unknown", cut.FindAll("tr.ig-prow")[0].InnerHtml));
+        Assert.DoesNotContain("ig-state-working", cut.FindAll("tr.ig-prow")[0].InnerHtml);
+    }
+
+    [Fact]
+    public void AnUnknownProviderTable_ShowsRetry_AndTheOtherSectionsStillRender()
+    {
+        _providers.Section = OperabilitySection<IReadOnlyList<PlatformProviderView>>.Unknown();
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("ig-unknown", cut.Markup));
+        Assert.Empty(cut.FindAll("tr.ig-prow"));
+        Assert.Contains("ig-empty", cut.Markup); // the failures section, fetched on its own
+    }
+
+    [Fact]
+    public void TheCardOfAnUnverifiedProvider_SaysSo_AndAnOperatorMarksItWithAReason()
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll("tr.ig-prow").Count));
+
+        cut.FindAll("button.ig-pick")[5].Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("not yet — no space shows the button", cut.Markup));
+        Assert.Contains("enabled in 3", cut.Markup);
+        var act = cut.Find("button.ig-act-primary");
+        Assert.Equal("Mark verified", act.TextContent.Trim());
+        Assert.True(act.HasAttribute("disabled")); // no reason yet
+
+        cut.Find("#ig-reason-in").Input("Meta approved the app review, #4520");
+        cut.Find("button.ig-act-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(_providers.Marked));
+        Assert.Equal((SignInProviderKind.Facebook, "Meta approved the app review, #4520", OperatorId),
+            (_providers.Marked[0].Provider, _providers.Marked[0].Reason, _providers.Marked[0].Operator.Actor.Value));
+        Assert.Equal(2, _providers.Calls); // the table is read again after the change
+    }
+
+    [Fact]
+    public void TheCardOfAVerifiedProvider_OffersToWithdraw_AndShowsARefusalInWords()
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true));
+        _providers.Result = SignInVerificationResult.Fail(SignInProviderErrors.ConcurrentChange);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll("tr.ig-prow").Count));
+
+        cut.FindAll("button.ig-pick")[4].Click();
+        cut.Find("#ig-reason-in").Input("Google suspended the OAuth client");
+        cut.Find("button.ig-act-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Someone has just changed this flag", cut.Markup));
+        Assert.Single(_providers.Withdrawn);
+        Assert.Empty(_providers.Marked);
+    }
+
+    [Fact]
+    public void ASupportCaller_ReadsTheCard_AndHasNoAction()
+    {
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll("tr.ig-prow").Count));
+
+        cut.FindAll("button.ig-pick")[5].Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Verified by the platform", cut.Markup));
+        Assert.Empty(cut.FindAll("button.ig-act-primary"));
+        Assert.Empty(cut.FindAll("#ig-reason-in"));
+    }
+
+    [Fact]
+    public void ThePaymentProviderCard_HasNoSignInFacts_AndShowsTheKeyDateOnly()
+    {
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll("tr.ig-prow").Count));
+
+        cut.FindAll("button.ig-pick")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("valid until", cut.Markup));
+        Assert.DoesNotContain("Verified by the platform", cut.Markup);
+        Assert.Contains("the secret is not shown", cut.Markup);
+    }
+
+    [Fact]
+    public void TheRowView_CarriesNoKeyOrSecret_OnlyTheMembersItWasReviewedWith()
+    {
+        var members = typeof(PlatformProviderView).GetProperties().Select(p => p.Name).Order(StringComparer.Ordinal).ToList();
+
+        Assert.Equal(
+            ["ActivityKnown", "FailuresIn24h", "KeyExpiresOn", "LastEventAtUtc", "Provider", "SignIn", "State"],
+            members);
+    }
+
+    [Fact]
     public void EnvironmentLine_StatesTheEnvironmentByName()
     {
         var cut = RenderPage();
@@ -155,13 +279,55 @@ public sealed class IntegrationsOperabilityPageTests : FlowOSTestContext
 
     private static Task<AuthenticationState> AuthState() =>
         Task.FromResult(new AuthenticationState(
-            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "danylo@example.com")], "test"))));
+            new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.Name, "danylo@example.com"), new Claim(ClaimTypes.NameIdentifier, OperatorId.ToString())], "test"))));
 
-    private sealed class StubRoles(bool support) : IPlatformRoleGate
+    private sealed class StubRoles(bool support, bool @operator = false) : IPlatformRoleGate
     {
         public Task<bool> IsAtLeastSupportAsync(ClaimsPrincipal user) => Task.FromResult(support);
-        public Task<bool> IsAtLeastOperatorAsync(ClaimsPrincipal user) => Task.FromResult(false);
+        public Task<bool> IsAtLeastOperatorAsync(ClaimsPrincipal user) => Task.FromResult(@operator);
         public Task<bool> IsAtLeastAdminAsync(ClaimsPrincipal user) => Task.FromResult(false);
+    }
+
+    private sealed class FakeProvidersClient : IPlatformProvidersClient
+    {
+        public List<PlatformProviderView> Rows { get; } =
+        [
+            new(PlatformProvider.Monobank, true, Anchor.AddMinutes(-2), 0, null, new DateOnly(2027, 3, 2)),
+            new(PlatformProvider.LiqPay, true, Anchor.AddMinutes(-14), 0, null, null),
+            new(PlatformProvider.Sms, true, Anchor, null, null, null),
+            new(PlatformProvider.Telegram, true, Anchor.AddMinutes(-1), 2, new SignInProviderState(SignInProviderKind.Telegram, true, null, null), null),
+            new(PlatformProvider.Google, true, Anchor.AddHours(-3), 0, new SignInProviderState(SignInProviderKind.Google, true, null, 120), null),
+            new(PlatformProvider.Facebook, true, null, null, new SignInProviderState(SignInProviderKind.Facebook, false, null, 3), null),
+        ];
+
+        public OperabilitySection<IReadOnlyList<PlatformProviderView>>? Section { get; set; }
+
+        public SignInVerificationResult Result { get; set; } = SignInVerificationResult.Ok;
+
+        public int Calls { get; private set; }
+
+        public List<(OperatorContext Operator, SignInProviderKind Provider, string Reason)> Marked { get; } = [];
+
+        public List<(OperatorContext Operator, SignInProviderKind Provider, string Reason)> Withdrawn { get; } = [];
+
+        public Task<OperabilitySection<IReadOnlyList<PlatformProviderView>>> GetProvidersAsync(OperatorContext @operator, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult(Section ?? OperabilitySection<IReadOnlyList<PlatformProviderView>>.Ok(Rows.ToList()));
+        }
+
+        public Task<SignInVerificationResult> MarkVerifiedAsync(OperatorContext @operator, SignInProviderKind provider, string reason, CancellationToken cancellationToken)
+        {
+            Marked.Add((@operator, provider, reason));
+            return Task.FromResult(Result);
+        }
+
+        public Task<SignInVerificationResult> WithdrawAsync(OperatorContext @operator, SignInProviderKind provider, string reason, CancellationToken cancellationToken)
+        {
+            Withdrawn.Add((@operator, provider, reason));
+            return Task.FromResult(Result);
+        }
     }
 
     private sealed class FakeIntegrationsAdminClient : IPlatformIntegrationsAdminClient

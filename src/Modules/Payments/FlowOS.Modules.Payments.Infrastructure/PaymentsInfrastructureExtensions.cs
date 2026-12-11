@@ -226,6 +226,9 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Payments.Application.PlatformAdmin.IPlatformAdminPaymentConnectionRepository,
             FlowOS.Modules.Payments.Infrastructure.PlatformAdmin.PlatformAdminPaymentConnectionRepository>();
         services.AddScoped<FlowOS.Modules.Payments.Application.PlatformAdmin.GetStudioPaymentConnectionsForOperatorHandler>();
+        services.AddScoped<FlowOS.Modules.Payments.Application.PlatformAdmin.IPlatformAdminPaymentActivityRepository,
+            FlowOS.Modules.Payments.Infrastructure.PlatformAdmin.PlatformAdminPaymentActivityRepository>();
+        services.AddScoped<FlowOS.Modules.Payments.Application.PlatformAdmin.GetPaymentProviderActivityForOperatorHandler>();
 
         // #2949 — per-studio booking payment-timing policy (required/optional/off).
         services.AddScoped<ITenantPaymentPolicyRepository, TenantPaymentPolicyRepository>();

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Notifications.Application.PlatformAdmin;
 using FlowOS.BuildingBlocks.Infrastructure.Persistence;
 using FlowOS.Modules.Notifications.Domain.Entities;
@@ -100,6 +101,21 @@ public sealed class PlatformAdminNotificationRepository : IPlatformAdminNotifica
             // waiting to go, so this failed one must not be put back beside it.
             throw new InvalidOperationException("notification.duplicate_request", ex);
         }
+    }
+
+    public async Task<ProviderActivity> GetChannelActivityAsync(
+        NotificationChannel channel, DateTimeOffset failuresSinceUtc, CancellationToken cancellationToken)
+    {
+        var ofChannel = _context.Notifications.AsNoTracking().Where(n => n.Channel == channel);
+
+        var lastDelivered = await ofChannel.MaxAsync(n => n.DeliveredAtUtc, cancellationToken).ConfigureAwait(false);
+        var lastFailed = await ofChannel.Where(n => n.Status == NotificationDeliveryStatus.Failed && !n.WillRetry)
+            .MaxAsync(n => n.FailedAtUtc, cancellationToken).ConfigureAwait(false);
+        var failures = await ofChannel
+            .CountAsync(n => n.Status == NotificationDeliveryStatus.Failed && !n.WillRetry && n.FailedAtUtc >= failuresSinceUtc, cancellationToken)
+            .ConfigureAwait(false);
+
+        return new ProviderActivity(lastDelivered > lastFailed || lastFailed is null ? lastDelivered : lastFailed, failures);
     }
 
     public async Task<IReadOnlyList<ChannelWeek>> CountChannelWeekAsync(

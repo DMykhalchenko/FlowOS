@@ -47,4 +47,11 @@ public interface IPlatformAdminIntegrationRepository
     /// </summary>
     Task<IReadOnlyList<IntegrationFailureGroup>> ListFailureGroupsAsync(
         DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The provider's row of the operator's table of providers (DEC-321, #7585): the newest event the integration event log recorded for it in
+    /// any studio, and the failures it recorded since <paramref name="failuresSinceUtc"/>. Sign-in through the provider is not in the log, so
+    /// it is not counted here.
+    /// </summary>
+    Task<ProviderActivity> GetProviderActivityAsync(ExternalProvider provider, DateTimeOffset failuresSinceUtc, CancellationToken cancellationToken);
 }

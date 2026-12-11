@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Application.PlatformAdmin;
 using FlowOS.Modules.Integrations.Domain.Enums;
@@ -75,6 +76,18 @@ public sealed class PlatformAdminIntegrationRepository : IPlatformAdminIntegrati
                 connected.Count > 0 ? connected.Max(a => a.ConnectedAt) : null,
                 failures.Count > 0 ? failures.Max() : null);
         }).ToList();
+    }
+
+    public async Task<ProviderActivity> GetProviderActivityAsync(
+        ExternalProvider provider, DateTimeOffset failuresSinceUtc, CancellationToken cancellationToken)
+    {
+        var events = _db.IntegrationEventLogs.AsNoTracking().Where(e => e.Provider == provider);
+
+        var last = await events.MaxAsync(e => (DateTimeOffset?)e.OccurredAt, cancellationToken).ConfigureAwait(false);
+        var failures = await events.CountAsync(e => e.ErrorCode != null && e.OccurredAt >= failuresSinceUtc, cancellationToken)
+            .ConfigureAwait(false);
+
+        return new ProviderActivity(last, failures);
     }
 
     public async Task<IReadOnlyList<IntegrationFailureGroup>> ListFailureGroupsAsync(

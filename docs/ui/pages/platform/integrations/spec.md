@@ -1,4 +1,4 @@
-# Integration failures & worker heartbeats (`/platform/integrations`) — page spec
+# Platform providers, integration failures & worker heartbeats (`/platform/integrations`) — page spec
 
 > **D37 (DEC-321, owner 2026-10-13):** the state by provider without secrets; a platform flag «verified» gates the sign-in buttons.
 
@@ -7,7 +7,7 @@
 | **Route** | `/platform/integrations` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Platform/Integrations/IntegrationsOperabilityPage.razor` |
 | **Layout** | `MainLayout` |
-| **Auth** | `[Authorize]` + an in-page graded check — **`AuthorizationPolicies.PlatformSupport`** (`SupportAdmin`/`PlatformOperator`/`PlatformAdmin`/`PlatformOwner`, DEC-138), the same level `/platform/metrics` and `/platform/notifications` use. Read-only: neither section mutates anything, so there is no Admin-only sub-section here the way `/platform/outbox`'s requeue is. Not a route attribute — see *Required states*. |
+| **Auth** | `[Authorize]` + an in-page graded check — **`AuthorizationPolicies.PlatformSupport`** (`SupportAdmin`/`PlatformOperator`/`PlatformAdmin`/`PlatformOwner`, DEC-138), the same level `/platform/metrics` and `/platform/notifications` use. Read for Support; the one write — the platform flag «перевірено» of a sign-in provider, in the providers card — is gated at **`PlatformOperator`** (the board's «роль: оператор») and audited with a reason (`OperatorAuditActions.SignInProviderVerify` / `…Withdraw`). Not a route attribute — see *Required states*. |
 | **Archetype** | Tenant-Desktop — a dashboard of aggregate counts and one process-liveness list, flat divided rows grouped by section (and, within the failures section, by studio). **Not a feed.** See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
 | **Board** | `canvas/PlatformIntegrations.html` — via [`board-index.md`](../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | `./mockup.html` (page-canon §8a; sibling: [`../notifications/spec.md`](../notifications/spec.md) — same archetype, same two-independent-sections discipline, same unknown-not-zero mechanism) |
@@ -22,6 +22,36 @@ operator triaging a provider-wide incident); and background-worker liveness exis
 `ssh`/Grafana access can read. This page is the first cross-tenant reader of either. Deep telemetry (traces,
 full error payloads) stays in Grafana (`AGENTS.md` → *Production*) — this page links out to it rather than
 duplicating it, the same choice `/platform/outbox`'s spec states for the outbox drainer's own metrics.
+
+## The providers table (DEC-321, #7585 layer 3) — above the two sections
+
+The board's table: six platform services — monobank, LiqPay, the SMS provider, the Telegram bot, Google, Facebook — each with
+**state · last event · failures in 24 h**. Each row is read from its own module (`PlatformProvidersClient`, one scope and one
+operator-scoped `[CrossTenantRead]` per row), so one module's outage turns only its row «невідомо»; without the sign-in flags
+(`ISignInProviderVerificationStore`) the whole table is unknown, because three states depend on them.
+
+| Row | Last event | Failures in 24 h |
+|---|---|---|
+| monobank, LiqPay | newest `CompletedAt`/`FailedAt` of a payment with that provider | payments failed in the window |
+| SMS | newest issued phone code | «—»: a failed send is not recorded |
+| Telegram bot | newest delivery or final failure of the Telegram channel (platform and studio bots together) | final failures (`WillRetry = false`) |
+| Google | newest `IntegrationEventLog` row of the provider | rows with an `ErrorCode` |
+| Facebook | nothing is recorded yet: «—» | «—» |
+
+State, first rule that holds: activity unknown → «невідомо»; a sign-in provider the platform has not verified → «не перевірено»;
+failures in 24 h → «збої»; no event → «подій немає»; else «працює». A state is a dot AND a word, never colour alone.
+
+**The card** (PlatformSplit: beside the table from 1024 px, in its place below with a «назад» key): state, «Перевірено
+платформою» (with the date of the last change, or «за замовчуванням» for Google/Telegram with no row), «Прапорці просторів»
+(active spaces that enabled the provider; Telegram has no such flag), and «Ключ» — only the expiry date written in
+configuration (`PlatformIntegrations:KeyExpiresOn:<Provider>`) or «строк не вписано»; **the secret is never read here**. An
+operator writes a reason (10+ characters) and presses «Позначити перевіреним» / «Зняти перевірку»; a refusal is a sentence from
+`OperatorErrorKeys.SignInProvider`, never a code.
+
+Deviations from the board, by data: SMS's purpose is «коди входу» (no SMS reminders exist in code); the event subtitle of a
+payment provider is «оплата», not «вебхук»; «баланс ≈ N днів», «Що потрібно» and «Перевірити зʼєднання» are layer 4 of #7585.
+
+The two sections below (integration failures, worker heartbeats) stay under the table (owner, 2026-12-11).
 
 ## Two independent sections
 
@@ -136,8 +166,9 @@ section/row/unknown/retry shapes, `.ig-*` in place of `.nf-*`:
 
 ## What is NOT here
 
-- No per-row action: nothing is retried, resolved, or requeued from this page. A stuck outbox message's
+- No per-row action in the two sections below the table: nothing is retried, resolved, or requeued from them (the only write is the providers card's verification flag). A stuck outbox message's
   requeue is `/platform/outbox` (#5987), a sibling page under the same feature (#5969), not folded in here.
+- No key, token or secret of any provider — the card shows only a key's expiry date from configuration.
 - No delivery-failure or SMS view — that is `/platform/notifications` (#5988), also a sibling, also out of
   scope here.
 - No raw trace, span, or log line — that is Grafana (`https://grafana.flowos.in.ua`, `AGENTS.md` →

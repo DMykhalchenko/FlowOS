@@ -830,6 +830,8 @@ builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformAttentionClient, FlowOS.
 // #5989 — cross-tenant integration failures and this process's worker heartbeats for /platform/integrations.
 builder.Services.AddScoped<FlowOS.Web.Account.ISignInProviderAvailability, FlowOS.Web.Account.SignInProviderAvailability>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformIntegrationsAdminClient, FlowOS.Web.Platform.IntegrationsOperabilityAdminClient>();
+builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformProvidersClient, FlowOS.Web.Platform.PlatformProvidersClient>();
+builder.Services.Configure<FlowOS.Web.Platform.PlatformIntegrationsOptions>(builder.Configuration.GetSection(FlowOS.Web.Platform.PlatformIntegrationsOptions.SectionName));
 // #5976 / DEC-141 — the operator account controls. The notifier lives in Web because it owns the channels
 // (SMTP, the platform Telegram bot); the handler that needs it is registered beside it so a host that never
 // wires one cannot resolve the handler at all.

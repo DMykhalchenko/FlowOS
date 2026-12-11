@@ -30,6 +30,15 @@ public sealed class SignInProviderVerification : IPlatformGlobal
         return verification;
     }
 
+    // A provider verified by default (no row, SignInProviderDefaults) is withdrawn by writing its first row already withdrawn.
+    public static SignInProviderVerification Withdrawn(SignInProviderKind provider, string reason, DateTimeOffset now)
+    {
+        if (!SignInProviderDefaults.VerifiedWithoutRow(provider))
+            throw new InvalidOperationException(SignInProviderErrors.NotVerified);
+
+        return new SignInProviderVerification { Provider = provider, IsVerified = false, Reason = RequireReason(reason), ChangedAtUtc = now };
+    }
+
     public void MarkVerified(string reason, DateTimeOffset now)
     {
         var trimmed = RequireReason(reason);

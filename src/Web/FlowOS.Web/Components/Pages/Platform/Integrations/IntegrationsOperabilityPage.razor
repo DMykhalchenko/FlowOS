@@ -2,13 +2,20 @@
 @page "/platform/integrations"
 @attribute [Authorize]
 @using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Platform
+@using FlowOS.Modules.Platform.Application.PlatformAdmin
+@using FlowOS.Modules.Platform.Domain.SignInProviders
 @using FlowOS.Web.Components.Pages.Platform.Home
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Errors
 @using FlowOS.Web.Platform
 @using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.Extensions.Hosting
 @inject IPlatformIntegrationsAdminClient IntegrationsAdmin
+@inject IPlatformProvidersClient Providers
+@inject IStringLocalizer<SharedResource> Shared
 @inject IPlatformRoleGate Roles
 @inject IHostEnvironment Env
 @inject IStringLocalizer<AdminResource> Localizer
@@ -51,6 +58,7 @@
         }
         else
         {
+            @ProvidersSection()
             @FailuresSection()
             @WorkersSection()
         }
@@ -65,6 +73,13 @@
 
     private OperabilitySection<IReadOnlyList<IntegrationFailureView>>? _failures;
     private OperabilitySection<IReadOnlyList<WorkerHeartbeatView>>? _workers;
+    private OperabilitySection<IReadOnlyList<PlatformProviderView>>? _providers;
+    private OperatorContext _operator = null!;
+    private bool _mayVerify;
+    private PlatformProvider? _picked;
+    private string _reason = string.Empty;
+    private bool _acting;
+    private string? _actionError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -79,6 +94,9 @@
             return;
         }
 
+        _operator = OperatorContextFactory.From(user);
+        // Board PlatformIntegrations: «роль: оператор · дії пишуться в Аудит» — a Support caller reads the card and has no key.
+        _mayVerify = await Roles.IsAtLeastOperatorAsync(user);
         await LoadAsync();
     }
 
@@ -87,17 +105,219 @@
         _state = PageState.Loading;
         StateHasChanged();
 
+        var providers = Providers.GetProvidersAsync(_operator, CancellationToken.None);
         var failures = IntegrationsAdmin.GetFailuresAsync(CancellationToken.None);
         var workers = IntegrationsAdmin.GetWorkerHeartbeatsAsync(CancellationToken.None);
-        await Task.WhenAll(failures, workers);
+        await Task.WhenAll(providers, failures, workers);
 
+        _providers = await providers;
         _failures = await failures;
         _workers = await workers;
         _state = PageState.Ready;
     }
 
+    private async Task RetryProvidersAsync() { _providers = await Providers.GetProvidersAsync(_operator, CancellationToken.None); }
     private async Task RetryFailuresAsync() { _failures = await IntegrationsAdmin.GetFailuresAsync(CancellationToken.None); }
     private async Task RetryWorkersAsync() { _workers = await IntegrationsAdmin.GetWorkerHeartbeatsAsync(CancellationToken.None); }
+
+    private PlatformProviderView? PickedRow => _providers?.Value?.FirstOrDefault(p => p.Provider == _picked);
+
+    // Board PlatformIntegrations (DEC-321, D37-I1): the six services in a table, the chosen one's card at its right; the two operability
+    // sections stay under the table (owner 2026-12-11).
+    private RenderFragment ProvidersSection() => @<text>
+        @if (_providers!.Known)
+        {
+            <PlatformSplit Picked="_picked is not null" EmptyHint="@Localizer["PlatformProviders.PanelEmpty"]">
+                <List>
+                    <table class="ig-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">@Localizer["PlatformProviders.ColService"]</th>
+                                <th scope="col">@Localizer["PlatformProviders.ColState"]</th>
+                                <th scope="col">@Localizer["PlatformProviders.ColLastEvent"]</th>
+                                <th scope="col" class="ig-num">@Localizer["PlatformProviders.ColFailures"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in _providers.Value!)
+                            {
+                                var row = item;
+                                <tr class="ig-prow @(row.Provider == _picked ? "ig-prow-on" : null)">
+                                    <td>
+                                        <button type="button" class="ig-pick" aria-current="@(row.Provider == _picked ? "true" : null)"
+                                                @onclick="@(() => Pick(row.Provider))">
+                                            <b>@Name(row.Provider)</b>
+                                            <small>@Localizer[$"PlatformProviders.Purpose.{row.Provider}"]</small>
+                                        </button>
+                                    </td>
+                                    <td>@StateText(row)</td>
+                                    <td>
+                                        <b>@LastEvent(row)</b>
+                                        @if (row.LastEventAtUtc is not null)
+                                        {
+                                            <small>@Localizer[$"PlatformProviders.Event.{row.Provider}"]</small>
+                                        }
+                                    </td>
+                                    <td class="ig-num">@(row.FailuresIn24h?.ToString("N0", CultureInfo.CurrentCulture) ?? "—")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <p class="ig-foot">@Localizer["PlatformProviders.NoSecrets"]</p>
+                </List>
+                <Card>
+                    @if (PickedRow is { } picked)
+                    {
+                        @ProviderCard(picked)
+                    }
+                </Card>
+            </PlatformSplit>
+        }
+        else
+        {
+            @UnknownRow(RetryProvidersAsync)
+        }
+    </text>;
+
+    private RenderFragment ProviderCard(PlatformProviderView row) =>
+        @<PlatformCard Eyebrow="@Localizer[row.SignIn is null ? "PlatformProviders.CardEyebrow" : "PlatformProviders.CardEyebrowSignIn"]" Title="@Name(row.Provider)">
+            <Before>
+                <button type="button" class="ig-panel-back" @onclick="Unpick">
+                    <FlowIcon Name="chevron-left" Size="16" />@Localizer["PlatformProviders.PanelBack"]
+                </button>
+            </Before>
+            <ChildContent>
+                <dl class="ig-facts">
+                    <div class="ig-fact">
+                        <dt>@Localizer["PlatformProviders.FactState"]</dt>
+                        <dd>@StateText(row)</dd>
+                    </div>
+                    @if (row.SignIn is { } signIn)
+                    {
+                        <div class="ig-fact">
+                            <dt>@Localizer["PlatformProviders.FactVerified"]</dt>
+                            <dd>
+                                @Localizer[signIn.Verified ? "PlatformProviders.Yes" : "PlatformProviders.No"]
+                                <small>@VerifiedHint(signIn)</small>
+                            </dd>
+                        </div>
+                        <div class="ig-fact">
+                            <dt>@Localizer["PlatformProviders.FactSpaces"]</dt>
+                            <dd>
+                                @(signIn.SpacesEnabled is { } n
+                                    ? string.Format(CultureInfo.CurrentCulture, Localizer["PlatformProviders.SpacesEnabled"].Value, n)
+                                    : Localizer["PlatformProviders.SpacesNoFlag"].Value)
+                                <small>@Localizer["PlatformProviders.SpacesHint"]</small>
+                            </dd>
+                        </div>
+                    }
+                    <div class="ig-fact">
+                        <dt>@Localizer["PlatformProviders.FactKey"]</dt>
+                        <dd>
+                            @(row.KeyExpiresOn is { } expires
+                                ? string.Format(CultureInfo.CurrentCulture, Localizer["PlatformProviders.KeyValidUntil"].Value, expires.ToString("d MMMM yyyy", CultureInfo.CurrentCulture))
+                                : Localizer["PlatformProviders.KeyNoDate"].Value)
+                            <small>@Localizer["PlatformProviders.KeyHint"]</small>
+                        </dd>
+                    </div>
+                </dl>
+                @if (row.SignIn is not null)
+                {
+                    <p class="ig-note">@Localizer["PlatformProviders.SignInNote"]</p>
+                }
+                @if (row.SignIn is not null && _mayVerify)
+                {
+                    <div class="ig-reason">
+                        <label class="ig-reason-label" for="ig-reason-in">@Localizer["PlatformProviders.ReasonLabel"]</label>
+                        <input id="ig-reason-in" type="text" class="ig-reason-in" maxlength="@SignInProviderVerification.MaxReasonLength"
+                               placeholder="@Localizer["PlatformProviders.ReasonPlaceholder"]"
+                               value="@_reason" @oninput="@(e => _reason = e.Value?.ToString() ?? string.Empty)" />
+                    </div>
+                    @if (_actionError is not null)
+                    {
+                        <p class="flow-inline-message flow-inline-message-error" role="alert">@_actionError</p>
+                    }
+                }
+            </ChildContent>
+            <Actions>
+                @if (row.SignIn is { } signIn && _mayVerify)
+                {
+                    <button type="button" class="ig-act ig-act-primary" disabled="@(_acting || !ReasonLongEnough)"
+                            @onclick="@(() => ToggleVerifiedAsync(row.Provider, signIn.Verified))">
+                        @Localizer[signIn.Verified ? "PlatformProviders.Withdraw" : "PlatformProviders.MarkVerified"]
+                    </button>
+                }
+            </Actions>
+        </PlatformCard>;
+
+    private bool ReasonLongEnough => _reason.Trim().Length >= SignInProviderVerification.MinReasonLength;
+
+    private void Pick(PlatformProvider provider)
+    {
+        if (_picked != provider)
+        {
+            _reason = string.Empty;
+            _actionError = null;
+        }
+
+        _picked = provider;
+    }
+
+    private void Unpick() => _picked = null;
+
+    private async Task ToggleVerifiedAsync(PlatformProvider provider, bool verified)
+    {
+        if (PlatformProvidersClient.SignInKindOf(provider) is not { } kind || !ReasonLongEnough)
+            return;
+
+        _acting = true;
+        _actionError = null;
+        try
+        {
+            var result = verified
+                ? await Providers.WithdrawAsync(_operator, kind, _reason, CancellationToken.None)
+                : await Providers.MarkVerifiedAsync(_operator, kind, _reason, CancellationToken.None);
+            if (result.Succeeded)
+            {
+                _reason = string.Empty;
+                _providers = await Providers.GetProvidersAsync(_operator, CancellationToken.None);
+            }
+            else
+            {
+                _actionError = ErrorText(result.ErrorCode);
+            }
+        }
+        catch (Exception)
+        {
+            _actionError = Shared[OperatorErrorKeys.UnexpectedError];
+        }
+        finally
+        {
+            _acting = false;
+        }
+    }
+
+    private string ErrorText(string? code) => OperatorErrorKeys.KeyFor(OperatorErrorKeys.SignInProvider, code) is { } key
+        ? Localizer[key]
+        : Shared[OperatorErrorKeys.UnexpectedError];
+
+    private string Name(PlatformProvider provider) => Localizer[$"PlatformProviders.Name.{provider}"];
+
+    private RenderFragment StateText(PlatformProviderView row) => @<span class="ig-state-word ig-state-@row.State.ToString().ToLowerInvariant()"><i class="ig-dot" aria-hidden="true"></i>@Localizer[$"PlatformProviders.State.{row.State}"]</span>;
+
+    private string LastEvent(PlatformProviderView row) => row switch
+    {
+        { ActivityKnown: false } => Localizer["PlatformProviders.State.Unknown"],
+        { LastEventAtUtc: { } at } => RelativeAge(at),
+        _ => "—",
+    };
+
+    private string VerifiedHint(SignInProviderState signIn) => (signIn.Verified, signIn.ChangedAtUtc) switch
+    {
+        (false, _) => Localizer["PlatformProviders.NotVerifiedHint"],
+        (true, { } at) => string.Format(CultureInfo.CurrentCulture, Localizer["PlatformProviders.VerifiedSince"].Value, at.ToString("d MMMM yyyy", CultureInfo.CurrentCulture)),
+        (true, null) => Localizer["PlatformProviders.VerifiedByDefault"],
+    };
 
     private RenderFragment FailuresSection() => @<text>
         <h2 class="ig-group">@Localizer["PlatformIntegrations.FailuresGroup"]</h2>
