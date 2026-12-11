@@ -21,6 +21,7 @@
 @using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Web.Leasing
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject TimeProvider Clock
 @inject IScheduleAdminClient ScheduleClient
@@ -41,6 +42,9 @@
 @inject FlowOS.Web.Practitioner.IGoogleMeetClient MeetClient
 @inject FlowOS.Web.Integrations.IZoomClient ZoomClient
 @inject FlowOS.Web.Scheduling.PendingSlotId PendingSlotId
+@inject FlowOS.Web.Booking.IVenuelessBookingClient VenuelessBooking
+@inject FlowOS.Web.Relationships.ISessionInterestClient SessionInterest
+@inject FlowOS.Web.Student.IStudentClient StudentClient
 
 <PageTitle>@Localizer[IsEdit ? "EditSlot.PageTitle" : "CreateSlot.PageTitle"] — FlowOS</PageTitle>
 
@@ -375,7 +379,85 @@ else
             query.TryGetValue("days", out var days) ? days.ToString() : null,
             query.TryGetValue("from", out var from) ? from.ToString() : null,
             query.TryGetValue("format", out var format) ? format.ToString() : null,
-            disciplines, StudioTime, Clock.GetUtcNow());
+            disciplines, StudioTime, Clock.GetUtcNow(),
+            query.TryGetValue("date", out var date) ? date.ToString() : null,
+            query.TryGetValue("time", out var time) ? time.ToString() : null);
+
+        // #10828 layer 7f-3b — «Створити заняття» on a session request (?interest=<id>&student=<actor>): her own class answering it. A malformed id answers nothing.
+        if (query.TryGetValue("interest", out var interest) && Guid.TryParse(interest.ToString(), out var requestId))
+        {
+            _demandModel ??= EventWizardModel.CreateDefault(StudioTime, Clock.GetUtcNow());
+            _demandModel.Answer(requestId);
+            _requestStudentCandidate = query.TryGetValue("student", out var student) && Guid.TryParse(student.ToString(), out var studentId)
+                ? new PlatformActorId(studentId)
+                : null;
+        }
+    }
+
+    private PlatformActorId? _requestStudentCandidate;
+    private bool _requestStudentChecked;
+
+    // The person named in the URL is booked only when the request is this teacher's and names them (#11818: someone who asked need not have a student profile).
+    // Anything else answers the request and books nobody — a link can never put a stranger into a class.
+    private async Task CheckRequestStudentAsync(EventWizardModel model)
+    {
+        _requestStudentChecked = true;
+        if (model.AnsweredRequestId is not { } requestId || _requestStudentCandidate is not { } candidate || await GetActorIdAsync() is not { } teacher)
+            return;
+
+        try
+        {
+            if (await SessionInterest.FindStudentOfOwnRequestAsync(teacher, SessionInterestRequestId.From(requestId), CancellationToken.None) != candidate)
+                return;
+
+            var name = (await StudentClient.GetOwnProfileAsync(candidate, CancellationToken.None))?.DisplayName;
+            model.NameRequestStudent(candidate, string.IsNullOrWhiteSpace(name) ? FlowOS.Web.Relationships.SessionInterestFormatter.StudentFallback() : name.Trim());
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Reading the student of session request {RequestId} failed", requestId);
+        }
+    }
+
+    // A retry after the booking or the link failed finishes THAT class instead of creating a second one (the wizard stays open on the failure).
+    private Guid? _answeringSlotId;
+    private bool _requestStudentBooked;
+
+    // Books the person who asked (an individual session) and links the class to the request. A failure never removes the class: she stays here with the reason.
+    private async Task<bool> FinishRequestAsync(EventWizardModel wizard, PlatformActorId? actor, Guid slotId)
+    {
+        if (wizard.AnsweredRequestId is not { } requestId || actor is not { } teacher)
+            return true;
+
+        _answeringSlotId = slotId;
+        try
+        {
+            if (wizard.BookedOnPublish is { } student && !_requestStudentBooked)
+            {
+                await VenuelessBooking.BookAsync(slotId, student, attribution: null, CancellationToken.None);
+                _requestStudentBooked = true;
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateVenuelessEvent.StudentNotBooked", DomainErrorLocalizer.Localize(ex.Message)];
+            return false;
+        }
+
+        try
+        {
+            await SessionInterest.LinkSessionAsync(teacher, SessionInterestRequestId.From(requestId), slotId, CancellationToken.None);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateVenuelessEvent.SessionNotLinked", DomainErrorLocalizer.Localize(ex.Message)];
+            return false;
+        }
+
+        _answeringSlotId = null;
+        return true;
     }
 
     // The Web host reads the Practitioner discipline taxonomy (a platform-wide, non-tenant read) and maps
@@ -711,6 +793,13 @@ else
             var actor = await GetActorIdAsync();
             meetCreator = actor;
 
+            if (_answeringSlotId is { } made)
+            {
+                if (await FinishRequestAsync(wizard, actor, made))
+                    _afterSave = AfterCreate(ScheduleHrefFor(wizard.IsSelf), startUtc, made);
+                return;
+            }
+
             // DEC-406: «Google Meet» — the link is made first (a few seconds) and the class is created carrying it; if Google refuses, nothing is created.
             if (wizard.UsesGoogleMeet && !wizard.IsRequest)
             {
@@ -831,7 +920,7 @@ else
                         createdId = (await ScheduleClient.CreateVenuelessSlotAsync(
                             teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, discipline,
                             online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description, CancellationToken.None,
-                            eventType: eventType, byInvitation: false, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate)).Id;
+                            eventType: eventType, byInvitation: wizard.BookedOnPublish is not null, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate)).Id;
                     }
                 }
                 else
@@ -847,6 +936,9 @@ else
             await RecordMeetAsync(wizard, meet, createdId);
             meetKept = true;
             _zoomPendingSlotId = null;
+
+            if (createdId is { } created && !await FinishRequestAsync(wizard, actor, created))
+                return;
 
             _afterSave = AfterCreate(ScheduleHrefFor(wizard.IsSelf), startUtc, createdId);
         }
@@ -1194,6 +1286,9 @@ else
 
         if (_tenantId is not null && !IsEdit && CloneSourceId is null && !_defaultsLoaded)
             await LoadClassDefaultsAsync(_tenantId.Value);
+
+        if (!_requestStudentChecked && _demandModel is { AnsweredRequestId: not null } answering)
+            await CheckRequestStudentAsync(answering);
 
         if (!_disciplinesLoaded)
         {

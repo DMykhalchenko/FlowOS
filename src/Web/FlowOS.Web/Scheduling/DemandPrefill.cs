@@ -9,7 +9,7 @@ namespace FlowOS.Web.Scheduling;
 public static class DemandPrefill
 {
     // null when the query carries nothing the wizard can use, so the page keeps its own default.
-    public static EventWizardModel? TryCreate(string? discipline, string? days, string? from, string? format, IReadOnlyList<PickerOption<string>> disciplines, StudioTime studio, DateTimeOffset nowUtc)
+    public static EventWizardModel? TryCreate(string? discipline, string? days, string? from, string? format, IReadOnlyList<PickerOption<string>> disciplines, StudioTime studio, DateTimeOffset nowUtc, string? onDate = null, string? atTime = null)
     {
         var model = EventWizardModel.CreateDefault(studio, nowUtc);
         var used = false;
@@ -29,7 +29,15 @@ public static class DemandPrefill
         else if (string.Equals(format, "group", StringComparison.OrdinalIgnoreCase))
             used = true;
 
-        if (TryFirstDay(days, out var day))
+        // #10828 layer 7f-3b — a session request names one moment (?date=yyyy-MM-dd&time=HH:mm on the studio clock); it wins over a weekly pattern.
+        if (DateOnly.TryParseExact(onDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var exact))
+        {
+            model.Date = exact;
+            if (TimeOnly.TryParseExact(atTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at))
+                model.Start = at;
+            used = true;
+        }
+        else if (TryFirstDay(days, out var day))
         {
             var time = TimeOnly.TryParseExact(from, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : model.Start;
             var now = studio.ToDisplay(nowUtc).DateTime;

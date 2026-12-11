@@ -1,5 +1,7 @@
 # Create a venue-less event (`/practitioner/events/new`) — page spec
 
+> **Retired (#10828 layer 7f-3b).** The page and its route are gone: every create entry opens the event wizard at `/admin/schedule/new` (layer 7f-3a), and «Створити заняття» on a session request opens it too, with the requester in step 4 «Для кого» (board `EventWhoRequest`). The text below is the record of the old flat form, kept for its rulings; it describes no code.
+
 > **D26 (DEC-274, owner 2026-10-13):** step 1 has the collapsed block «Додатково» with the optional field «Що взяти з собою».
 
 > **D21 (DEC-249, DEC-250, DEC-254, owner 2026-10-13):** one wizard for every organiser — the row «Організатор», payment terms and «Перше заняття», the leader row «Веде».
@@ -8,8 +10,8 @@ Trace ID: TRC-004
 
 | field | value |
 |---|---|
-| **Route** | `/practitioner/events/new` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/CreateVenuelessEventPage.razor` |
+| **Route** | none — `/practitioner/events/new` was deleted in #10828 layer 7f-3b |
+| **Page file** | none — `CreateVenuelessEventPage.razor` was deleted in #10828 layer 7f-3b |
 | **Layout** | PractitionerGateLayout (folder default, `Components/Pages/Practitioner/_Imports.razor`) |
 | **Auth** | `AuthorizationPolicies.Practitioner` |
 | **Archetype** | Form (component-canon §4a — flat line-fields + bottom action dock) |

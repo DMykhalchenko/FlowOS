@@ -522,7 +522,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     {
         var studentCommitments = await SafeLoadAsync("actual:commitments", () => _commitments.GetAsync(actorId, from, to)).ConfigureAwait(false);
 
-        // #6520 — a practitioner creating venue-less classes (DEC-107, /practitioner/events/new) may
+        // #6520 — a practitioner creating venue-less classes (DEC-107; the wizard since #10828 layer 7f-3b) may
         // never explicitly switch to the Teacher facet: `ActualLoader` only reaches `_teacherCommitments`
         // when `roles` already names Teacher as the ACTIVE facet (ResolveActualFacet), so a class owned
         // via SlotOwner.Practitioner while the person is simply browsing as Student used to have no path

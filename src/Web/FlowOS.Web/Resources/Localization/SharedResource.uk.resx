@@ -3692,6 +3692,15 @@ Email: {Email}
   <data name="Wizard.Who.PayConnect" xml:space="preserve">
     <value>Підключіть оплату ›</value>
   </data>
+  <data name="Wizard.Who.For" xml:space="preserve">
+    <value>Для кого</value>
+  </data>
+  <data name="Wizard.Who.ForFromRequest" xml:space="preserve">
+    <value>з запиту</value>
+  </data>
+  <data name="Wizard.Who.ForBookedOnPublish" xml:space="preserve">
+    <value>{0} отримає запис, щойно ви опублікуєте заняття.</value>
+  </data>
   <data name="Wizard.Who.SelfLeads" xml:space="preserve">
     <value>Веде · {0}</value>
   </data>

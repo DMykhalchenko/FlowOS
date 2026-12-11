@@ -172,7 +172,7 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
     // The hand-off carries the request in the URL: the moment on the STUDIO's clock (12:00Z is 15:00 in September),
     // the format, the student, and the request id the form links its slot back to. Nothing is created here.
     [Fact]
-    public async Task CreateSession_Individual_OpensTheVenuelessFormPrefilled_AndCreatesNothing()
+    public async Task CreateSession_Individual_OpensTheWizardPrefilled_AndCreatesNothing()
     {
         var client = new FakeClient();
         var item = Item();
@@ -185,7 +185,7 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
         var year = item.Request.WindowStartsAt!.Value.Year;
         var uri = Services.GetRequiredService<NavigationManager>().Uri;
         Assert.EndsWith(
-            $"/practitioner/events/new?date={year}-09-15&time=15:00&type=individual&student={item.Request.StudentId.Value}&interest={item.Request.Id}", uri);
+            $"/admin/schedule/new?date={year}-09-15&time=15:00&format=individual&student={item.Request.StudentId.Value}&interest={item.Request.Id}", uri);
         Assert.Equal([(Practitioner, item.Request.Id, "ack")], client.Calls);
     }
 
@@ -204,7 +204,7 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
         await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
 
         Assert.EndsWith(
-            $"/practitioner/events/new?type=individual&student={item.Request.StudentId.Value}&interest={item.Request.Id}",
+            $"/admin/schedule/new?format=individual&student={item.Request.StudentId.Value}&interest={item.Request.Id}",
             Services.GetRequiredService<NavigationManager>().Uri);
     }
 
@@ -222,7 +222,7 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
 
         var uri = new Uri(Services.GetRequiredService<NavigationManager>().Uri);
         Assert.Equal(
-            $"?type=individual&student={item.Request.StudentId.Value}&discipline=Sound%20Healing&interest={item.Request.Id}",
+            $"?format=individual&student={item.Request.StudentId.Value}&discipline=Sound%20Healing&interest={item.Request.Id}",
             uri.Query);
     }
 
@@ -238,8 +238,7 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
         },
     };
 
-    // A group request opens «Заняття» and names no one: `type=class` is explicit because a bare `student`
-    // would imply an individual session.
+    // A group request opens the wizard as a group class and names no one (#10828 layer 7f-3b): nobody is booked into it.
     [Fact]
     public async Task CreateSession_Group_AsksForAClass_AndNamesNoStudent()
     {
@@ -251,7 +250,8 @@ public sealed class SessionInterestDetailTests : FlowOSTestContext
         await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
 
         var uri = Services.GetRequiredService<NavigationManager>().Uri;
-        Assert.Contains("&type=class&interest=", uri);
+        Assert.Contains("/admin/schedule/new?", uri);
+        Assert.Contains("format=group&interest=", uri);
         Assert.DoesNotContain("student=", uri);
     }
 
