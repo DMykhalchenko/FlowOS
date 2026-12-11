@@ -159,7 +159,7 @@ internal static class SyntezProductionProvisioner
 
         logger.LogInformation(
             "Syntez provisioning: complete for tenant '{Slug}' ({TenantId}), host '{Email}'.",
-            SyntezStudioFacts.Slug, tenantId, hostEmail);
+            SyntezStudioFacts.Slug, tenantId, EmailMask.Mask(hostEmail));
     }
 
     // Create-only by necessity, not by choice. A host-facet activation is an append-only EVENT (RES-005 —

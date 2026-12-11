@@ -10,6 +10,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- #12621 — EmailMask moved to the shared kernel so a module can mask an address in its logs too. A global import
+         keeps the three operator pages that show masked addresses compiling without an edit to each. -->
+    <Using Include="FlowOS.BuildingBlocks.Application.Privacy" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- DEC-030 A — governed trust weights ship alongside the app (read at AppContext.BaseDirectory). -->
     <Content Include="..\..\..\config\trust\weights.neutral-v1.json" Link="config\trust\weights.neutral-v1.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- discipline-taxonomy.md — MVP taxonomy (fixed; new entries require a release). -->
