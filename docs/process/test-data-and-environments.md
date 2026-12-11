@@ -34,7 +34,11 @@ Production environment throws at startup (fail loudly, never seed prod).
 | anything else unrecognised | **the boot throws** `seed.unknown_profile` (flowos-ops#1085) |
 | `dev-rich`, `demo` | `content-hub-showcase`, the eight `demo-*` S1–S8 verification scenarios, `demo-studios-with-schedule`, and — since #6764 — `demo-collaboration`, `demo-hoteling`, `demo-learning-plans`, `demo-solo-teacher`, `demo-teacher-students`, `demo-studio-clients` (see below) |
 | `multi-tenant` | `content-hub-showcase` |
-| `reference` (staging) | `reference-syntez` (fail-fast), `demo-bookable-stand`, and the six practitioner-platform scenarios below — #6764 added those so a staging walk-through reaches collaborations, leases, plans and the studio-less teacher |
+| `reference` (staging) | `reference-syntez` (fail-fast), `demo-bookable-stand`, `demo-syntez-ad` (below), and the six practitioner-platform scenarios below — #6764 added those so a staging walk-through reaches collaborations, leases, plans and the studio-less teacher |
+
+#### `demo-syntez-ad` — a staging copy of the «Синтез» page, for screen takes (flowos-marketing#234)
+
+A second tenant `syntez-ad`, `reference` profile only (the street comes from `Studios:ReferenceTenant:StreetAddress`, which the scenario requires — it throws without it). Same name and street as the reference studio, a week of classes (Hatha, Pilates, Stretch, topped up on every boot, one per day-and-hour that has none, never moved), the trial policy on at 300 ₴ («Перше заняття — 300 ₴»), the studio mark, and the public «Шукаю» form at `/s/syntez-ad/шукаю` (needs `Release.Relationships.Seek`, on at staging). Invented teachers as roster rows, no photos of people, no phone, demo prices. Recordings are made on this space and never on production or on `syntez`.
 
 #### Practitioner-platform scenarios (#6764)
 

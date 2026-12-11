@@ -109,7 +109,9 @@ internal static class SeedProfile
         // owner authors it, or we never learn whether she can), while the stand supplies something
         // bookable so a client path can be walked at all. Staging measured 2026-08-06 as five slots, all
         // in the past, and an empty stand reads as broken booking rather than as an empty stand.
-        "reference" => ["reference-syntez", "demo-bookable-stand", .. PractitionerPlatformScenarios],
+        // A second tenant that looks like «Синтез» for the screen takes of its ads (flowos-marketing#234): reads the street from the reference configuration, which only a staging-like profile has,
+        // so it is not in `demo`.
+        "reference" => ["reference-syntez", "demo-bookable-stand", "demo-syntez-ad", .. PractitionerPlatformScenarios],
         _ => [],
     };
 

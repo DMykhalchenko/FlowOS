@@ -8531,6 +8531,9 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Catalogue.SpacesMany" xml:space="preserve">
     <value>{0} spaces</value>
   </data>
+  <data name="Catalogue.RootDescriptionTail" xml:space="preserve">
+    <value>Find a class by city, style and district, and see the schedule, price and free places.</value>
+  </data>
   <data name="Catalogue.Window" xml:space="preserve">
     <value>in the next 14 days</value>
   </data>

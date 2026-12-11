@@ -8534,6 +8534,9 @@
   <data name="Catalogue.SpacesMany" xml:space="preserve">
     <value>{0} просторів</value>
   </data>
+  <data name="Catalogue.RootDescriptionTail" xml:space="preserve">
+    <value>Знайдіть заняття за містом, напрямом і районом: розклад, ціна та вільні місця.</value>
+  </data>
   <data name="Catalogue.Window" xml:space="preserve">
     <value>на найближчі 14 днів</value>
   </data>

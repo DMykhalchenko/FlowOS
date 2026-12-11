@@ -72,6 +72,9 @@ internal sealed class ClassCatalogueText(IStringLocalizer<PublicResource> l, Cul
         return $"{Count("Catalogue.Classes", classes)} {l["Catalogue.Window"].Value}" + (where.Length == 0 ? "." : $": {where}.");
     }
 
+    /// <summary>The snippet of <c>/classes</c> (#12646): the counted opening alone is 40 characters, too short to be a search snippet, so the sentence that says what the page is follows it.</summary>
+    public string RootDescription(string opening) => $"{opening} {l["Catalogue.RootDescriptionTail"].Value}";
+
     public string Count(string key, int count) =>
         string.Format(culture, l[ClassMoneyText.Plural(count, key)].Value, count);
 
