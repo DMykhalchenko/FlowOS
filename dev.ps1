@@ -1652,6 +1652,13 @@ function Write-BuildStamp {
 
 $gitleaksVersion = "8.18.4"
 
+# FlowOS#12611 (A). The release's own gitleaks_8.18.4_checksums.txt, read 2026-12-11; the downloaded archive is checked against it before
+# it is extracted, here and in the CI workflow, which reads this table. Platforms not listed install unverified, as before.
+$gitleaksSha256 = @{
+    "linux_x64"   = "ba6dbb656933921c775ee5a2d1c13a91046e7952e9d919f9bac4cec61d628e7d"
+    "linux_arm64" = "bf5f7f466ebfade1296c8bd32cf7d3f592c2aa78836aa9980ffbe2cadca7a861"
+}
+
 function Install-Gitleaks {
     # Gitleaks is the tool's proper product name, not a plural common noun.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'Gitleaks is the tool name, not a plural noun.')]
@@ -1690,6 +1697,16 @@ function Install-Gitleaks {
     catch {
         Write-Host "  Download failed: $($_.Exception.Message). Install gitleaks $gitleaksVersion manually into $binDir." -ForegroundColor Yellow
         return
+    }
+
+    $expected = $gitleaksSha256["${os}_${arch}"]
+    if ($expected) {
+        $actual = (Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($actual -ne $expected) {
+            Remove-Item -Force $tmp -ErrorAction SilentlyContinue
+            Write-Host "  gitleaks archive checksum mismatch (expected $expected, got $actual) — not installed." -ForegroundColor Yellow
+            return
+        }
     }
 
     if ($IsWindows) {
@@ -1772,6 +1789,18 @@ function Install-ShellCheck {
     Remove-Item -Force $tmp -ErrorAction SilentlyContinue
     Write-Host "  shellcheck $shellcheckVersion installed at: $target" -ForegroundColor Green
 }
+
+# FlowOS#12611 (A). The CI workflow installs these two from their GitHub releases, checked against these digests, instead of from PyPI and
+# the PowerShell Gallery (a Gallery answer of «No match was found» turned `ci` red on 2026-12-11). ruff's digests are the release's own
+# `.sha256` files; PSScriptAnalyzer publishes none, so its digest is the one computed from the release asset on 2026-12-11. Local setup
+# still installs ruff through pipx/uv and PSScriptAnalyzer from the Gallery.
+$ruffVersion = "0.17.4"
+$ruffSha256 = @{
+    "x86_64-unknown-linux-gnu"  = "3ab2b34aeacdbc1ea5c529cdbda3e05792633d587228123fd09f3b5a0facb27a"
+    "aarch64-unknown-linux-gnu" = "b939676db4532f748dc38c41361a29260f18b3e24a787d46d9278e449c25c2cf"
+}
+$psScriptAnalyzerVersion = "1.23.0"
+$psScriptAnalyzerSha256 = "b9969345f78251112fb75bdddc789be8689a343472a2e09762303aa03287afab"
 
 $shfmtVersion = "3.14.0"
 
