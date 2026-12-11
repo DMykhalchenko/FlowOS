@@ -131,6 +131,9 @@
     [Parameter] public EventCallback OnEnrolClick { get; set; }
     // #6433 — forwarded to CrmClientDetail's «Оплата» ▸ «Чек»; wired by the host only with an online rail.
     [Parameter] public EventCallback OnCheckoutClick { get; set; }
+    // #7486 layer 9 (D52-X15) — «Обʼєднати картки», the last row of «Ще»; the host opens the sheet. Drawn for the owner and the administrators
+    // only (the note's authority, read here), and never on a tombstone: a merged or erased card is the one thing the merge refuses on every pair.
+    [Parameter] public EventCallback OnMergeClick { get; set; }
 
     private ClientCardModel? _card;
     // #8286 — the rest of what the card says: the attendance, and how and when the person came onto the list. A read that fails leaves them empty (no row, no block), never the card.
@@ -176,7 +179,10 @@
         new(EventCallback.Factory.Create(this, OpenMembership), "ClientCard.ActionMembership", "card", "client-more-membership"),
         new(OnEnrolClick, "ClientCard.ActionEnrol", "route", "client-more-enrol"),
         new(OnCheckoutClick, "ClientCard.ActionCheckout", "receipt", "client-more-checkout"),
+        new(CanMerge ? OnMergeClick : default, "ClientCard.ActionMerge", "merge", "client-more-merge"),
     }.Where(a => a.Callback.HasDelegate).ToList();
+
+    private bool CanMerge => _noteVisible && _card is { IsErased: false };
 
     // Mirrors Client.UpdateProfile's own guard (INV-CRM-003, DEC-133/#5894): email OR phone, not both
     // required — a phone-only client (Client.CreateLinked's fallback-name case) must stay saveable.

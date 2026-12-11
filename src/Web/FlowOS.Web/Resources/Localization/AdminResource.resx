@@ -12422,4 +12422,73 @@
   <data name="Audit.Kind.IntegrationProvider" xml:space="preserve">
     <value>Outside service</value>
   </data>
+  <data name="ClientCard.ActionMerge" xml:space="preserve">
+    <value>Merge cards</value>
+  </data>
+  <data name="ClientMerge.Eyebrow" xml:space="preserve">
+    <value>{0} · merge</value>
+  </data>
+  <data name="ClientMerge.Title" xml:space="preserve">
+    <value>Merge with whom?</value>
+  </data>
+  <data name="ClientMerge.Search" xml:space="preserve">
+    <value>Name, phone or email</value>
+  </data>
+  <data name="ClientMerge.Similar" xml:space="preserve">
+    <value>Similar</value>
+  </data>
+  <data name="ClientMerge.All" xml:space="preserve">
+    <value>All students</value>
+  </data>
+  <data name="ClientMerge.Note" xml:space="preserve">
+    <value>A student with a different account cannot be merged — they are not in the list.</value>
+  </data>
+  <data name="ClientMerge.SamePhone" xml:space="preserve">
+    <value>same phone</value>
+  </data>
+  <data name="ClientMerge.SameEmail" xml:space="preserve">
+    <value>same email</value>
+  </data>
+  <data name="ClientMerge.SameName" xml:space="preserve">
+    <value>same name</value>
+  </data>
+  <data name="ClientMerge.Visits.One" xml:space="preserve">
+    <value>{0} visit</value>
+  </data>
+  <data name="ClientMerge.Visits.Few" xml:space="preserve">
+    <value>{0} visits</value>
+  </data>
+  <data name="ClientMerge.Visits.Many" xml:space="preserve">
+    <value>{0} visits</value>
+  </data>
+  <data name="ClientMerge.Since" xml:space="preserve">
+    <value>since {0}</value>
+  </data>
+  <data name="ClientMerge.ConfirmTitle" xml:space="preserve">
+    <value>{0} and {1}</value>
+  </data>
+  <data name="ClientMerge.Stays" xml:space="preserve">
+    <value>Stays</value>
+  </data>
+  <data name="ClientMerge.Joins" xml:space="preserve">
+    <value>Joins</value>
+  </data>
+  <data name="ClientMerge.HasAccount" xml:space="preserve">
+    <value>account</value>
+  </data>
+  <data name="ClientMerge.NoAccount" xml:space="preserve">
+    <value>no account</value>
+  </data>
+  <data name="ClientMerge.Moves" xml:space="preserve">
+    <value>Bookings, visits, memberships, payments, points and learning move from «{1}» to the card «{0}». Notes and contacts are added. The card with an account always stays.</value>
+  </data>
+  <data name="ClientMerge.Irreversible" xml:space="preserve">
+    <value>A merge cannot be undone.</value>
+  </data>
+  <data name="ClientMerge.Confirm" xml:space="preserve">
+    <value>Merge</value>
+  </data>
+  <data name="ClientMerge.ErrorBody" xml:space="preserve">
+    <value>Could not merge the cards. Nothing changed.</value>
+  </data>
 </root>
