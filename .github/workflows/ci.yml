@@ -348,7 +348,25 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: test-results-trx
-          path: artifacts/test-results/*.trx
+          # A run that collects coverage writes its TRX next to the coverage files (dev.ps1 Invoke-Test).
+          path: |
+            artifacts/test-results/*.trx
+            artifacts/coverage/*.trx
           if-no-files-found: ignore
           retention-days: 3
           overwrite: true
+
+      # FlowOS#12611 (E): coverage to Codecov, one Cobertura file per test assembly (Codecov merges them).
+      # - Only a full-scope run: a light run skips the integration suites, and its lower figure would read as a drop.
+      # - The token only on a push to main, as the owner asked. A pull request from a fork uploads without one,
+      #   which Codecov accepts for a public repository; a pull request from a branch of this repository has no
+      #   token either, and Codecov accepts that only while its «Global Upload Token» setting says «not required».
+      # - fail_ci_if_error false: Codecov is an outside service, and its outage must not turn `ci` red.
+      - name: Upload coverage to Codecov
+        if: success() && steps.scope.outputs.scope == 'full'
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
+        with:
+          token: ${{ github.event_name == 'push' && secrets.CODECOV_TOKEN || '' }}
+          files: artifacts/coverage/**/coverage.cobertura.xml
+          disable_search: true
+          fail_ci_if_error: false

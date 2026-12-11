@@ -58,11 +58,13 @@ goes grey just because the daemon's own pipeline is not running.
 [![lint](https://img.shields.io/endpoint?url=https%3A%2F%2Fflowos-ops.mykhalchenko.org%2Fbadge%2FDMykhalchenko%2FFlowOS%2Flint.json)](docs/process/quality-gates.md)
 [![secrets](https://img.shields.io/endpoint?url=https%3A%2F%2Fflowos-ops.mykhalchenko.org%2Fbadge%2FDMykhalchenko%2FFlowOS%2Fsecrets.json)](docs/process/quality-gates.md)
 [![audit](https://img.shields.io/endpoint?url=https%3A%2F%2Fflowos-ops.mykhalchenko.org%2Fbadge%2FDMykhalchenko%2FFlowOS%2Faudit.json)](docs/process/quality-gates.md)
+[![codecov](https://codecov.io/gh/DMykhalchenko/FlowOS/graph/badge.svg)](https://codecov.io/gh/DMykhalchenko/FlowOS)
 
 | Badge | What it measures on `main` |
 |---|---|
 | **ci** | The verdict of the whole run, from either source — restore, audit, format, lint, `lint-ps1`/`lint-yaml`/`lint-py`/`lint-md`/`lint-sh`, secrets, build, test. The five per-tool linters count toward that verdict since [flowos-ops#1394](https://github.com/DMykhalchenko/flowos-ops/issues/1394); before it they reported beside a green tick without blocking. |
-| **coverage** | Line coverage of the full solution. The nightly full run on GitHub Actions (`nightly.yml`, #11149) measures it and carries it in its `ci-summary` (`coverage.line`); the daemon shows the newest of that and its own `coverage` step (flowos-ops#3067). Links to the browsable per-file report for the newest measured commit. Older than 48 h it reads `stale`, and with no reading `not measured` — never a number from nowhere, never 0 %. `ci` itself measures no coverage. |
+| **coverage** | Line coverage of the full solution. The nightly full run on GitHub Actions (`nightly.yml`, #11149) measures it and carries it in its `ci-summary` (`coverage.line`); the daemon shows the newest of that and its own `coverage` step (flowos-ops#3067). Links to the browsable per-file report for the newest measured commit. Older than 48 h it reads `stale`, and with no reading `not measured` — never a number from nowhere, never 0 %. |
+| **codecov** | Line coverage from Codecov (#12611), without EF migrations (`.github/codecov.yml`): those are generated, two thirds of the lines, and nearly all executed, so the **coverage** badge above, which counts them, reads higher. It comes from the `ci` run on `main`, which collects coverage again since that change: every suite `ci` runs, container-backed ones included. The nightly figure above also counts the suites that `ci` skips on a light-scope change. Codecov keeps the per-file history and, for a pull request, the change against its base. |
 | **lint** | Dockerfiles (`hadolint`). The other non-.NET checkers of [#4199](https://github.com/DMykhalchenko/FlowOS/issues/4199) do **not** widen this step — each lands as its own named step instead (`lint-ps1` for PowerShell, `lint-yaml` for YAML), so a red says which tool found it. `dotnet format` is the separate `format` step and is covered by **ci**. Only the daemon's own pipeline run carries it: the `ci` workflow has no Dockerfile lint step, so this badge stays `not measured` while no build node runs. |
 | **secrets** | A `gitleaks` scan of the tree, server-side. The pre-commit hook runs the same config; this is the half that cannot be skipped. Either source: the daemon's `secrets` step, or the `Secret scan (gitleaks, committed tree)` step of the Actions run. |
 | **audit** | `dotnet restore` with NuGet auditing — a known-vulnerable dependency fails it. Either source: the daemon's `audit` step, or the `Security scan (vulnerable NuGet packages)` step of the Actions run. |
@@ -133,8 +135,8 @@ Stage-based local entrypoint (`./dev.ps1 <stage>`; PowerShell — install `pwsh`
 - `build` — explicit build stage.
 - `test` — build + the test suites, no coverage.
 - `coverage` — tests + Coverlet XML/HTML report.
-- `ci` — the local mirror of the `ci` workflow: lint, NuGet audit, strict build, tests, whitespace
-  format check, secret scan, release publish check.
+- `ci` — the local mirror of the `ci` workflow: lint, NuGet audit, strict build, tests with coverage,
+  whitespace format check, secret scan, release publish check.
 - `integration` — build + every suite including the container-backed ones (`RequiresContainer`),
   with coverage; needs Podman/Docker.
 - `e2e` — `RequiresE2E` browser tests against a container stack.

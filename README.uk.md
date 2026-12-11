@@ -58,11 +58,13 @@ Notifications, Payments, Platform, Practitioner, Relationships, Scheduling, Shop
 [![lint](https://img.shields.io/endpoint?url=https%3A%2F%2Fflowos-ops.mykhalchenko.org%2Fbadge%2FDMykhalchenko%2FFlowOS%2Flint.json)](docs/process/quality-gates.md)
 [![secrets](https://img.shields.io/endpoint?url=https%3A%2F%2Fflowos-ops.mykhalchenko.org%2Fbadge%2FDMykhalchenko%2FFlowOS%2Fsecrets.json)](docs/process/quality-gates.md)
 [![audit](https://img.shields.io/endpoint?url=https%3A%2F%2Fflowos-ops.mykhalchenko.org%2Fbadge%2FDMykhalchenko%2FFlowOS%2Faudit.json)](docs/process/quality-gates.md)
+[![codecov](https://codecov.io/gh/DMykhalchenko/FlowOS/graph/badge.svg)](https://codecov.io/gh/DMykhalchenko/FlowOS)
 
 | Значок | Що він вимірює на `main` |
 |---|---|
 | **ci** | Вердикт усього прогону з будь-якого джерела — restore, audit, format, lint, `lint-ps1`/`lint-yaml`/`lint-py`/`lint-md`/`lint-sh`, secrets, build, test. Пʼять окремих лінтерів входять у вердикт із [flowos-ops#1394](https://github.com/DMykhalchenko/flowos-ops/issues/1394); до того вони звітували поряд із зеленою позначкою, нічого не блокуючи. |
-| **coverage** | Покриття рядків усього рішення. Його вимірює нічний повний прогін на GitHub Actions (`nightly.yml`, #11149) і несе у своєму `ci-summary` (`coverage.line`); демон показує новіше з цього та власного кроку `coverage` (flowos-ops#3067). Веде на звіт по файлах для найновішого виміряного коміту. Старше за 48 год — показує `stale`, без жодного виміру — `not measured`; ніколи не число нізвідки і ніколи не 0 %. Сам `ci` покриття не вимірює. |
+| **coverage** | Покриття рядків усього рішення. Його вимірює нічний повний прогін на GitHub Actions (`nightly.yml`, #11149) і несе у своєму `ci-summary` (`coverage.line`); демон показує новіше з цього та власного кроку `coverage` (flowos-ops#3067). Веде на звіт по файлах для найновішого виміряного коміту. Старше за 48 год — показує `stale`, без жодного виміру — `not measured`; ніколи не число нізвідки і ніколи не 0 %. |
+| **codecov** | Покриття рядків із Codecov (#12611), без міграцій EF (`.github/codecov.yml`). Міграції згенеровані, становлять дві третини рядків і майже всі виконуються тестами, тож бейдж **coverage** вище, який їх рахує, показує більше. Число дає прогін `ci` на `main`, який знову збирає покриття: усі набори, що запускає `ci`, разом із контейнерними. Нічний вимір вище рахує ще й набори, які `ci` пропускає за легкого обсягу змін. Codecov зберігає історію по файлах і, для pull request, зміну відносно бази. |
 | **lint** | Dockerfile-и (`hadolint`). Інші не-.NET перевірки з [#4199](https://github.com/DMykhalchenko/FlowOS/issues/4199) цей крок **не** розширюють — кожна є окремим іменованим кроком (`lint-ps1` для PowerShell, `lint-yaml` для YAML), тож червоний колір каже, який інструмент щось знайшов. `dotnet format` — окремий крок `format`, його покриває **ci**. Цей крок несе лише власний конвеєр демона: у workflow `ci` перевірки Dockerfile немає, тож без збіркового вузла значок показує `not measured`. |
 | **secrets** | Сканування дерева `gitleaks` на сервері. Хук pre-commit запускає ту саму конфігурацію; це та половина, яку не можна пропустити. Будь-яке джерело: крок `secrets` демона або крок `Secret scan (gitleaks, committed tree)` прогону Actions. |
 | **audit** | `dotnet restore` з аудитом NuGet — відома вразлива залежність його валить. Будь-яке джерело: крок `audit` демона або крок `Security scan (vulnerable NuGet packages)` прогону Actions. |
@@ -132,7 +134,7 @@ Notifications, Payments, Platform, Practitioner, Relationships, Scheduling, Shop
 - `build` — явний етап збірки.
 - `test` — збірка + набори тестів, без покриття.
 - `coverage` — тести + звіт Coverlet XML/HTML.
-- `ci` — локальне дзеркало workflow `ci`: lint, аудит NuGet, сувора збірка, тести, перевірка
+- `ci` — локальне дзеркало workflow `ci`: lint, аудит NuGet, сувора збірка, тести з покриттям, перевірка
   пробілів форматування, сканування секретів, перевірка release publish.
 - `integration` — збірка + усі набори, зокрема ті, що потребують контейнера (`RequiresContainer`),
   з покриттям; потрібен Podman/Docker.
