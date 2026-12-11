@@ -29,6 +29,10 @@ permissions:
 
 jobs:
   check-body:
+    # Not for Dependabot (#12653): its body is release notes, not the template, so the check was red on every bot PR
+    # (five at once on the first npm run). The job is SKIPPED, not failed; a person's PR is judged as before. The login
+    # is GitHub's own, not text from the body, so a PR cannot claim it.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ${{ github.event.repository.private && 'ubicloud-standard-2-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:
