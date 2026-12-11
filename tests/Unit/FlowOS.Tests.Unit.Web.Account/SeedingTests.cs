@@ -101,6 +101,7 @@ public class SeedingTests
     [InlineData("verification-stand-memberships")]
     [InlineData("verification-stand-extras")]
     [InlineData("verification-stand-states")]
+    [InlineData("verification-stand-relations")]
     public void SeedProfile_ReferenceProfile_IncludesPractitionerPlatformScenarios(string scenario)
         => Assert.Contains(scenario, SeedProfile.ScenariosFor("reference"));
 
@@ -439,6 +440,21 @@ public class SeedingTests
 
         Assert.True(scenarios.IndexOf("verification-stand") >= 0);
         Assert.True(scenarios.IndexOf("verification-stand") < scenarios.IndexOf("verification-stand-memberships"));
+    }
+
+    // The relations scenario reads the classes of verification-stand-states and verification-stand-extras and returns silently while either is missing (#10657).
+    [Theory]
+    [InlineData("demo")]
+    [InlineData("dev-rich")]
+    [InlineData("reference")]
+    public void SeedProfile_RunsTheRelationsAfterTheClassesTheyBookOn(string profile)
+    {
+        var scenarios = SeedProfile.ScenariosFor(profile).ToList();
+        var relations = scenarios.IndexOf("verification-stand-relations");
+
+        Assert.True(relations > scenarios.IndexOf("verification-stand-states"));
+        Assert.True(relations > scenarios.IndexOf("verification-stand-extras"));
+        Assert.True(scenarios.IndexOf("verification-stand-states") >= 0);
     }
 
     [Fact]
