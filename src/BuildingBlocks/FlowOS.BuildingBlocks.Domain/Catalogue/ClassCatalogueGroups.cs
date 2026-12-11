@@ -2,7 +2,7 @@
 namespace FlowOS.BuildingBlocks.Domain.Catalogue;
 
 /// <summary>A discipline group that has a page in the class catalogue: <c>/classes/{city}/{Key}</c> (#9976).</summary>
-public sealed record ClassCatalogueGroup(string Key, string NameUk, string ClassesOfUk);
+public sealed record ClassCatalogueGroup(string Key, string NameUk, string ClassesOfUk, string NameEn = "");
 
 /// <summary>
 /// Which discipline groups the class catalogue has pages for, and which group a discipline belongs to
@@ -22,11 +22,11 @@ public static class ClassCatalogueGroups
             {
                 groups.AddRange(families
                     .Where(f => !string.IsNullOrWhiteSpace(f.ClassesOfUk))
-                    .Select(f => new ClassCatalogueGroup(f.Key, f.NameUk, f.ClassesOfUk!)));
+                    .Select(f => new ClassCatalogueGroup(f.Key, f.NameUk, f.ClassesOfUk!, f.NameEn)));
             }
             else if (!string.IsNullOrWhiteSpace(direction.ClassesOfUk))
             {
-                groups.Add(new ClassCatalogueGroup(direction.Key, direction.NameUk, direction.ClassesOfUk!));
+                groups.Add(new ClassCatalogueGroup(direction.Key, direction.NameUk, direction.ClassesOfUk!, direction.NameEn));
             }
         }
 

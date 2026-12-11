@@ -8495,6 +8495,12 @@
   <data name="Catalogue.Title" xml:space="preserve">
     <value>{0}: {1} на два тижні — FlowOS</value>
   </data>
+  <data name="Catalogue.InPlace" xml:space="preserve">
+    <value>{0}</value>
+  </data>
+  <data name="Catalogue.ClassesOf" xml:space="preserve">
+    <value>{0}</value>
+  </data>
   <data name="Catalogue.TitleSuffix" xml:space="preserve">
     <value> — FlowOS</value>
   </data>

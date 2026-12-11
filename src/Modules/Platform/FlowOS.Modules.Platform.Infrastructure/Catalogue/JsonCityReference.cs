@@ -68,6 +68,7 @@ public sealed partial class JsonCityReference : ICityReference
             {
                 Districts = ReadDistricts(slug, raw.Districts),
                 AlternateNames = ReadAlternateNames($"city '{slug}'", raw.NameUk!, raw.AlternateNames),
+                NameEn = string.IsNullOrWhiteSpace(raw.NameEn) ? null : raw.NameEn.Trim(),
             });
         }
 
@@ -129,7 +130,8 @@ public sealed partial class JsonCityReference : ICityReference
                 slug,
                 Required(raw.NameUk, $"nameUk of district '{slug}'"),
                 Required(raw.LocativeUk, $"locativeUk of district '{slug}'"),
-                ReadAlternateNames($"district '{slug}' of city '{citySlug}'", raw.NameUk!, raw.AlternateNames)));
+                ReadAlternateNames($"district '{slug}' of city '{citySlug}'", raw.NameUk!, raw.AlternateNames),
+                string.IsNullOrWhiteSpace(raw.NameEn) ? null : raw.NameEn.Trim()));
         }
 
         return districts;
@@ -158,6 +160,6 @@ public sealed partial class JsonCityReference : ICityReference
         string.IsNullOrWhiteSpace(value) ? throw new InvalidOperationException($"Cities config has a blank {what}.") : value.Trim();
 
     private sealed record Document(string? Version, IReadOnlyList<RawCity>? Cities);
-    private sealed record RawCity(string? Slug, string? NameUk, string? LocativeUk, IReadOnlyList<string>? Aliases, IReadOnlyList<RawDistrict>? Districts, IReadOnlyList<string>? AlternateNames = null);
-    private sealed record RawDistrict(string? Slug, string? NameUk, string? LocativeUk, IReadOnlyList<string>? AlternateNames = null);
+    private sealed record RawCity(string? Slug, string? NameUk, string? LocativeUk, IReadOnlyList<string>? Aliases, IReadOnlyList<RawDistrict>? Districts, IReadOnlyList<string>? AlternateNames = null, string? NameEn = null);
+    private sealed record RawDistrict(string? Slug, string? NameUk, string? LocativeUk, IReadOnlyList<string>? AlternateNames = null, string? NameEn = null);
 }

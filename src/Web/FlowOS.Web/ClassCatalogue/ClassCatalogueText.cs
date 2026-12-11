@@ -15,6 +15,10 @@ namespace FlowOS.Web.ClassCatalogue;
 /// </summary>
 internal sealed class ClassCatalogueText(IStringLocalizer<PublicResource> l, CultureInfo culture, ICityReference cities, ICatalogueReader catalogue)
 {
+    // The place and discipline names are stored in Ukrainian with a written locative; any other page culture reads the English names (#12647) and
+    // gets its preposition from the resource, so an English sentence never carries a Ukrainian word.
+    private bool Ukrainian => culture.TwoLetterISOLanguageName == "uk";
+
     private const char NoBreakSpace = ' ';
 
     /// <summary>The h1: «Йога у Києві», «Онлайн-йога», «Заняття у Києві», «Заняття».</summary>
@@ -76,27 +80,35 @@ internal sealed class ClassCatalogueText(IStringLocalizer<PublicResource> l, Cul
         string.Format(culture, l[ClassMoneyText.Plural(count, key)].Value, count);
 
     public string GroupName(string group) =>
-        ClassCatalogueGroups.All(catalogue).FirstOrDefault(g => g.Key == group)?.NameUk ?? group;
+        ClassCatalogueGroups.All(catalogue).FirstOrDefault(g => g.Key == group) is { } g
+            ? (Ukrainian || string.IsNullOrWhiteSpace(g.NameEn) ? g.NameUk : g.NameEn)
+            : group;
 
     public string Locative(string citySlug) =>
-        cities.TryGetBySlug(citySlug, out var city) ? city.LocativeUk : citySlug;
+        cities.TryGetBySlug(citySlug, out var city)
+            ? (Ukrainian ? city.LocativeUk : InPlace(city.NameEn ?? city.NameUk))
+            : citySlug;
+
+    private string InPlace(string name) => string.Format(culture, l["Catalogue.InPlace"].Value, name);
 
     /// <summary>Where a page is, in the locative: the district's («на Подолі», written in the city list, not derived) for a district page (#10317), else the city's.</summary>
     public string PlaceLocative(ClassCatalogueTarget target) =>
-        target.City is { } c && District(c, target.District) is { } d ? d.LocativeUk : target.City is { } city ? Locative(city) : string.Empty;
+        target.City is { } c && District(c, target.District) is { } d ? (Ukrainian ? d.LocativeUk : InPlace(d.NameEn ?? d.NameUk)) : target.City is { } city ? Locative(city) : string.Empty;
 
     /// <summary>The district's name as people search it («Поділ»); the slug when the city list no longer has it.</summary>
-    public string DistrictName(string citySlug, string districtSlug) => District(citySlug, districtSlug)?.NameUk ?? districtSlug;
+    public string DistrictName(string citySlug, string districtSlug) => District(citySlug, districtSlug) is { } d ? (Ukrainian ? d.NameUk : d.NameEn ?? d.NameUk) : districtSlug;
 
     /// <summary>The last crumb of a district page: «Поділ (Подол)» — the district with its other name once, in brackets (DEC-412 item 6; never in the h1 or the title), from the one table of place names.</summary>
     public string DistrictCrumb(string citySlug, string districtSlug) =>
-        District(citySlug, districtSlug)?.WithRussianInParentheses() ?? districtSlug;
+        Ukrainian ? District(citySlug, districtSlug)?.WithRussianInParentheses() ?? districtSlug : DistrictName(citySlug, districtSlug);
 
     private District? District(string citySlug, string? districtSlug) =>
         districtSlug is not null && cities.TryGetBySlug(citySlug, out var city) && city.TryGetDistrict(districtSlug, out var district) ? district : null;
 
     private string ClassesOf(string group) =>
-        ClassCatalogueGroups.All(catalogue).FirstOrDefault(g => g.Key == group)?.ClassesOfUk ?? string.Empty;
+        Ukrainian
+            ? ClassCatalogueGroups.All(catalogue).FirstOrDefault(g => g.Key == group)?.ClassesOfUk ?? string.Empty
+            : string.Format(culture, l["Catalogue.ClassesOf"].Value, GroupName(group).ToLower(culture));
 
     /// <summary>«Найближче — сьогодні, 19:00, Простір Дихання.» of one row, for the page that has nothing under its filters.</summary>
     public string? NearestLine(ClassCatalogueRow first, DateTimeOffset todayStartLocal, Func<DateTimeOffset, DateTimeOffset> toLocal) => Nearest(first, todayStartLocal, toLocal);

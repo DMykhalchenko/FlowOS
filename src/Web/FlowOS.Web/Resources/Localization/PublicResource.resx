@@ -8492,6 +8492,12 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="Catalogue.Title" xml:space="preserve">
     <value>{0}: {1} in the next two weeks — FlowOS</value>
   </data>
+  <data name="Catalogue.InPlace" xml:space="preserve">
+    <value>in {0}</value>
+  </data>
+  <data name="Catalogue.ClassesOf" xml:space="preserve">
+    <value>of {0}</value>
+  </data>
   <data name="Catalogue.TitleSuffix" xml:space="preserve">
     <value> — FlowOS</value>
   </data>
