@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -6,8 +7,9 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 namespace FlowOS.Modules.Scheduling.Application.Commands;
 
 // DEC-255 D21-S3 — the host assigns an INSTRUCTOR (a roster entry with no platform account) at once. A teacher, who has an account and a say, is asked instead
-// (RequestSubstitutionCommand): handing her a class she never agreed to would be the very thing the request exists to prevent.
-public sealed record ReplaceLeaderCommand(TenantId TenantId, ScheduleSlotId SlotId, StudioInstructorId NewLeaderId, SubstitutionScope Scope);
+// (RequestSubstitutionCommand): handing her a class she never agreed to would be the very thing the request exists to prevent. The one teacher who is NOT asked is the
+// host who puts THEMSELVES in (#12607): the person acting is the person agreeing, and a request to oneself is refused by SubstitutionRequest.
+public sealed record ReplaceLeaderCommand(TenantId TenantId, ScheduleSlotId SlotId, StudioInstructorId NewLeaderId, SubstitutionScope Scope, PlatformActorId? ByActorId = null);
 
 public sealed class ReplaceLeaderHandler
 {
@@ -42,7 +44,7 @@ public sealed class ReplaceLeaderHandler
         var newLeader = await _instructors.FindAsync(command.NewLeaderId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("scheduling.instructor_not_found");
 
-        if (newLeader.LinkedActorId is not null)
+        if (newLeader.LinkedActorId is { } linked && linked != command.ByActorId)
             throw new InvalidOperationException("substitution.teacher_must_be_asked");
 
         var affected = await LeaderReplacement.ScopeAsync(_slots, anchor, command.Scope, now, cancellationToken).ConfigureAwait(false);

@@ -183,7 +183,8 @@ else
             if (view.Options.PendingRequestId is not null)
                 keys.Add(new DockKey(Shared["Substitution.Host.AskAnother"].Value, "swap", EventCallback.Factory.Create(this, WithdrawAsync), DockKeyKind.Primary, Enabled: !_busy));
             else
-                keys.Add(new DockKey(Shared[Picked is { IsTeacher: false } ? "Substitution.Host.Assign" : "Substitution.Host.Ask"].Value, "check",
+                // #12607: the host who picks themselves is assigned at once, like an instructor without an account — nobody is asked.
+                keys.Add(new DockKey(Shared[Picked is { IsTeacher: false } or { IsYou: true } ? "Substitution.Host.Assign" : "Substitution.Host.Ask"].Value, "check",
                     EventCallback.Factory.Create(this, ReplaceAsync), DockKeyKind.Primary, Enabled: !_busy && Picked is not null));
         }
 
@@ -239,7 +240,8 @@ else
         }
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
-            _notice = DomainErrorLocalizer.Localize(ex.Message);
+            // #12607: a refusal is a sentence or the shared «something went wrong», never the raw key.
+            _notice = DomainErrorLocalizer.TryLocalize(ex.Message, out var words) ? words : Shared["Common.UnexpectedError"].Value;
         }
         finally
         {
