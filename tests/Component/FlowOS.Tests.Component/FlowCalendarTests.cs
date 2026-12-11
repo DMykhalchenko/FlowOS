@@ -1464,23 +1464,34 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fcal-today"));
     }
 
-    [Fact]
-    public async Task Week_SwipePage_IsIgnored()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public async Task Week_SwipePage_PagesTheWeekLikeTheArrows(int direction)
     {
-        var loads = 0;
-        var cut = Render<FlowCalendar<TestCalItem>>(p => p
-            .Add(c => c.Mode, CalendarMode.Week)
-            .Add(c => c.LoadItems, (_, _) =>
-            {
-                loads++;
-                return Task.FromResult<IReadOnlyList<TestCalItem>>([]);
-            }));
-        await cut.WaitForStateAsync(() => loads >= 1);
-        var before = loads;
+        static string FirstDay(IRenderedComponent<FlowCalendar<TestCalItem>> c)
+            => c.FindAll(".fcal-week-day").FirstOrDefault()?.Id ?? string.Empty;
 
-        await cut.InvokeAsync(() => cut.Instance.SwipePage(1));
+        async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> Loaded()
+        {
+            var c = Render<FlowCalendar<TestCalItem>>(p => p
+                .Add(x => x.Mode, CalendarMode.Week)
+                .Add(x => x.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
+            await c.WaitForStateAsync(() => FirstDay(c).Length > 0);
+            return c;
+        }
 
-        Assert.Equal(before, loads);
+        var swipedCut = await Loaded();
+        var initialDay = FirstDay(swipedCut);
+        await swipedCut.InvokeAsync(() => swipedCut.Instance.SwipePage(direction));
+        await swipedCut.WaitForStateAsync(() => FirstDay(swipedCut) != initialDay);
+
+        var arrowCut = await Loaded();
+        await arrowCut.FindAll(".fcal-nav-btn")[direction > 0 ? 1 : 0].ClickAsync(new());
+        await arrowCut.WaitForStateAsync(() => FirstDay(arrowCut) != initialDay);
+
+        Assert.Equal(FirstDay(arrowCut), FirstDay(swipedCut));
+        Assert.NotEqual(initialDay, FirstDay(swipedCut));
     }
 
     [Fact]

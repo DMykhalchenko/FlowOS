@@ -1438,11 +1438,11 @@
         await LoadAsync();
     }
 
-    // Called by js/flow-calendar.js once per recognised month-grid swipe, never per move.
+    // Called by js/flow-calendar.js once per recognised swipe of the month grid or of the week, never per move.
     [JSInvokable]
     public Task SwipePage(int direction) => InvokeAsync(async () =>
     {
-        if (_mode != CalendarMode.Month || _state == CalState.Loading)
+        if (_state == CalState.Loading)
             return;
         await (direction > 0 ? PageNext() : PagePrev());
     });

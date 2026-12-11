@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// FlowCalendar month swipe — docs/ui/components/FlowCalendar/spec.md → Header controls. A horizontal
+// FlowCalendar month and week swipe — docs/ui/components/FlowCalendar/spec.md → Header controls. A horizontal
 // swipe on the month GRID pages the month, the same step as the ‹ › arrows. The module decides locally
 // whether a gesture is a page turn and calls .NET once with the direction (+1 next, -1 previous); it
 // never reports a position, so a swipe costs one circuit round-trip, like a tap on an arrow.
@@ -31,10 +31,12 @@ export function attach(el, dotNet) {
 
     const onTouchStart = e => {
         const t = e.touches[0];
-        armed = e.touches.length === 1
-            && !!t
-            && el.classList.contains('fcal-shell--month')
-            && !!e.target.closest?.('.fcal-grid');
+        // #7603 (D39-G1) — the Week mode pages the same way: a swipe that starts on the strip of days or the list of the
+        // week turns the WEEK, as the arrows do. A row that swipes for its own keys keeps its drag (D15-W7).
+        const onMonth = el.classList.contains('fcal-shell--month') && !!e.target.closest?.('.fcal-grid');
+        const onWeek = el.classList.contains('fcal-shell--week') && !!e.target.closest?.('.fcal-wstrip, .fcal-week')
+            && !e.target.closest?.('[data-fsr]');
+        armed = e.touches.length === 1 && !!t && (onMonth || onWeek);
         if (armed) { x0 = t.clientX; y0 = t.clientY; }
     };
     const onTouchEnd = e => {
