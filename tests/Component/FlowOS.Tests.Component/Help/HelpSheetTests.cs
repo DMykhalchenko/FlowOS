@@ -126,6 +126,47 @@ public sealed class HelpSheetTests : FlowOSTestContext
         Assert.Null(_state.OpenSlug);
     }
 
+    // Board DeskHelpPanel (owner 19.11, variant c): on ≥1024 the key stands in the page head and a second press closes the help panel it opened.
+    [Fact]
+    public void Key_ASecondPressClosesTheSheetItOpened()
+    {
+        At("/calendar");
+        var cut = Render<FlowHelpKey>();
+
+        cut.Find("button.fhk").Click();
+        Assert.Equal("create-series", _state.OpenSlug);
+
+        cut.Find("button.fhk").Click();
+
+        Assert.Null(_state.OpenSlug);
+        Assert.Equal("false", cut.Find("button.fhk").GetAttribute("aria-expanded"));
+    }
+
+    [Fact]
+    public void DeskKey_IsTheSameKeyInItsOwnHolder_MarkedOpenWhileTheSheetIs()
+    {
+        At("/calendar");
+        var cut = Render<FlowHelpKey>(p => p.Add(k => k.Desk, true));
+
+        var holder = cut.Find(".fhk-desk");
+        Assert.Single(holder.QuerySelectorAll("button.fhk"));
+        Assert.DoesNotContain("fhk-desk--open", holder.ClassName);
+
+        cut.Find("button.fhk").Click();
+
+        Assert.Contains("fhk-desk--open", cut.Find(".fhk-desk").ClassName);
+    }
+
+    [Fact]
+    public void Key_WithoutDesk_HasNoDeskHolder()
+    {
+        At("/calendar");
+        var cut = Render<FlowHelpKey>();
+
+        Assert.Empty(cut.FindAll(".fhk-desk"));
+        Assert.Single(cut.FindAll("button.fhk"));
+    }
+
     [Fact]
     public void Sheet_IsNothingUntilOpened()
     {
