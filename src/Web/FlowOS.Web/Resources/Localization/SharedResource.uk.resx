@@ -1155,9 +1155,6 @@ TraceId: {TraceId}</value>
   <data name="Notifications.Type.PaymentCheckoutAbandoned" xml:space="preserve">
     <value>Вашу оплату не завершено</value>
   </data>
-  <data name="Notifications.Type.PaymentCheckoutAbandonedFinal" xml:space="preserve">
-    <value>Вашу оплату досі не завершено</value>
-  </data>
   <data name="Notifications.Type.PaymentReminder" xml:space="preserve">
     <value>Нагадування про оплату</value>
   </data>
@@ -1484,15 +1481,6 @@ TraceId: {TraceId}</value>
   </data>
   <data name="Email.payment.client_checkout_abandoned.Body.Templated" xml:space="preserve">
     <value>Вашу онлайн-оплату {Price} за заброньоване заняття не завершено. Місце поки за вами — завершіть оплату у FlowOS, щоб зберегти його.</value>
-  </data>
-  <data name="Email.payment.client_checkout_abandoned_final.Subject" xml:space="preserve">
-    <value>Вашу оплату досі не завершено</value>
-  </data>
-  <data name="Email.payment.client_checkout_abandoned_final.Body" xml:space="preserve">
-    <value>Ваше заняття скоро почнеться, а онлайн-оплату досі не завершено. Завершіть її у FlowOS, щоб зберегти місце.</value>
-  </data>
-  <data name="Email.payment.client_checkout_abandoned_final.Body.Templated" xml:space="preserve">
-    <value>Ваше заняття скоро почнеться, а онлайн-оплату {Price} досі не завершено. Завершіть її у FlowOS, щоб зберегти місце.</value>
   </data>
   <data name="Email.payment.client_payment_reminder.Subject" xml:space="preserve">
     <value>Нагадування про оплату</value>

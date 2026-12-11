@@ -145,7 +145,6 @@ internal static class EmailLetterMoodMap
         // #5625 — an abandoned online checkout: a duty with a clock the seat itself imposes (held until
         // the class starts, never released automatically by this reminder).
         ["payment.client_checkout_abandoned"] = EmailLetterMood.Queue,
-        ["payment.client_checkout_abandoned_final"] = EmailLetterMood.Queue,
         ["payment.client_payment_reminder"] = EmailLetterMood.Queue,
 
         // #4631 — a duty with a clock: fix the payment method before the next retry date, or before the

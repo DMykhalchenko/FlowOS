@@ -17,8 +17,8 @@ using Microsoft.Extensions.Logging;
 namespace FlowOS.Web.Payments;
 
 // #5625 — the third of three reminders in epic #5591: an online checkout was started and never completed,
-// so the booking stands unpaid while the seat is held. Owner ruling (2026-09-14): the client is reminded
-// 1h after the checkout was abandoned, then once more 12h before the class starts — then silence; the seat
+// so the booking stands unpaid while the seat is held. Owner ruling (2026-09-14), narrowed by DEC-339 (item 2):
+// the client is reminded ONCE, 1h after the checkout was abandoned — then silence; the seat
 // is NOT released automatically by this task (a separate, deliberately out-of-scope product decision).
 // Composed in Web because it spans Payments (the attempt), Booking (the seat), Scheduling (the class start
 // time) and Notifications (dispatch), and no module may reference another (#1904) — same shape as
@@ -32,14 +32,9 @@ namespace FlowOS.Web.Payments;
 public sealed class PaymentReminderSweeper
 {
     public const string AbandonedTemplateKey = "payment.client_checkout_abandoned";
-    public const string FinalTemplateKey = "payment.client_checkout_abandoned_final";
 
     // Owner ruling (2026-09-14) — the first reminder's own delay.
     internal static readonly TimeSpan AbandonedDelay = TimeSpan.FromHours(1);
-
-    // Owner ruling (2026-09-14) — the repeat's anchor: not a second delay off creation, but a lead time
-    // before the CLASS STARTS. "Больше не шлём" after this — there is no third stage.
-    internal static readonly TimeSpan FinalReminderLeadTime = TimeSpan.FromHours(12);
 
     // Batch size mirrors ExpireStalePaymentsCommand's own default (#3417) — the same shape of cross-tenant
     // sweep over the same Pending rows, just a different predicate over them.
@@ -142,14 +137,10 @@ public sealed class PaymentReminderSweeper
         if (slot is null || slot.StartUtc <= now)
             return 0;
 
-        // #5809 — the final reminder is a REPEAT of the abandoned one, not an independent trigger: it must
-        // never fire before the checkout is itself abandoned, even for a class starting within the lead
-        // time (where the lead-time condition alone is already true from the moment checkout starts).
+        // The reminder never fires before the checkout is itself abandoned, even for a class starting soon.
         var abandonedDue = payment.CreatedAt <= now - AbandonedDelay;
         if (!abandonedDue)
             return 0;
-
-        var finalDue = slot.StartUtc - FinalReminderLeadTime <= now;
 
         // Re-check the LIVE row right before sending, never the batch snapshot from SweepAsync — a webhook,
         // another tick, or the payer themselves may have settled it since GetReminderCandidatesAsync ran.
@@ -204,7 +195,7 @@ public sealed class PaymentReminderSweeper
             ["Price"] = PublicPriceDisplay.Format(fresh.AmountKopecks),
         };
 
-        var templateKey = finalDue ? FinalTemplateKey : AbandonedTemplateKey;
+        const string templateKey = AbandonedTemplateKey;
 
         try
         {
@@ -214,14 +205,13 @@ public sealed class PaymentReminderSweeper
                     payment.Id.Value.ToString(), parameters),
                 cancellationToken).ConfigureAwait(false);
 
-            if (finalDue)
-                await PushFinalAsync(fresh, tenantId, templateKey, payment, parameters, cancellationToken).ConfigureAwait(false);
+            await PushAsync(fresh, tenantId, templateKey, payment, parameters, cancellationToken).ConfigureAwait(false);
             return 1;
         }
         catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
         {
-            // Already reminded for this payment at this stage — the correct outcome of an at-least-15-
-            // minute re-sweep while the checkout stays abandoned, not an error.
+            // Already reminded for this payment — the correct outcome of an at-least-15-minute re-sweep
+            // while the checkout stays abandoned, not an error.
             return 0;
         }
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
@@ -232,9 +222,9 @@ public sealed class PaymentReminderSweeper
         }
     }
 
-    // D52-X25 — only the LAST abandonment pushes; the first stays in the app and by e-mail. Best-effort and in its own try: a push that fails must not be retried into the
+    // D52-X25, DEC-339 — the one reminder of an abandoned checkout also pushes. Best-effort and in its own try: a push that fails must not be retried into the
     // e-mail row that already exists (a re-sweep meets DuplicateRequest there and would never reach the push again).
-    private async Task PushFinalAsync(
+    private async Task PushAsync(
         Payment fresh, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, string templateKey, Payment payment, IReadOnlyDictionary<string, string> parameters, CancellationToken cancellationToken)
     {
         try
@@ -245,7 +235,7 @@ public sealed class PaymentReminderSweeper
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning(ex, "The final checkout reminder push failed for payment {PaymentId}.", payment.Id.Value);
+            _logger.LogWarning(ex, "The checkout reminder push failed for payment {PaymentId}.", payment.Id.Value);
         }
     }
 }

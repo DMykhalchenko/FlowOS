@@ -28,7 +28,7 @@ using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 namespace FlowOS.Tests.Component;
 
 // #5625 — the third of three reminders in epic #5591. Owner ruling (2026-09-14): the client who abandoned
-// an online checkout is reminded 1h after the attempt, then once more 12h before the booked class starts,
+// an online checkout is reminded once, 1h after the attempt (DEC-339 dropped the repeat before the class),
 // then silence — the seat is not released automatically. Drives the sweeper directly (the PeriodicWorker is
 // a thin timer around it), with a real RequestNotificationHandler over an in-memory unique-key store so the
 // correlation-key dedup this sweep relies on for idempotency is exercised for real, not asserted about.
@@ -71,7 +71,7 @@ public sealed class PaymentReminderSweeperTests
     }
 
     [Fact]
-    public async Task RepeatSweepInTheSameStage_SendsNothingNew()
+    public async Task RepeatSweep_SendsNothingNew()
     {
         var h = new Harness();
         h.SeedLiqPayCheckout(hoursUntilClassStarts: 240);
@@ -80,7 +80,7 @@ public sealed class PaymentReminderSweeperTests
         await h.Sweeper.SweepAsync(payment.CreatedAt.AddMinutes(70), CancellationToken.None);
         h.Attempted.Clear();
 
-        // An hour later, still nowhere near the 12h-before-class final window.
+        // An hour later: the checkout is still abandoned, the payment already reminded.
         var sent = await h.Sweeper.SweepAsync(payment.CreatedAt.AddMinutes(130), CancellationToken.None);
 
         Assert.Equal(0, sent);
@@ -91,7 +91,7 @@ public sealed class PaymentReminderSweeperTests
     public async Task DeliveredReminder_DoesNotResendOnTheNextSweep()
     {
         // #5719 — measured live on staging: the first sweep's row is DELIVERED (Requested -> Sent) between
-        // sweeps, unlike RepeatSweepInTheSameStage_SendsNothingNew above, which never advances the row's
+        // sweeps, unlike RepeatSweep_SendsNothingNew above, which never advances the row's
         // status and so cannot tell a fixed dedup from a broken one.
         var h = new Harness();
         h.SeedLiqPayCheckout(hoursUntilClassStarts: 240);
@@ -108,30 +108,25 @@ public sealed class PaymentReminderSweeperTests
     }
 
     [Fact]
-    public async Task WithinTwelveHoursOfClassStart_SendsTheFinalReminder_WithoutResendingTheFirst()
+    public async Task ClassApproaching_AfterTheOneReminder_SendsNoSecondOne()
     {
+        // DEC-339 item 2 — one reminder of non-payment, without pressure: the old repeat 12h before the class is gone.
         var h = new Harness();
         var (payment, slotStart) = h.SeedLiqPayCheckout(hoursUntilClassStarts: 20);
 
-        // Ordinary flow: the 1h reminder already went out on an earlier tick — well before the 12h-before
-        // -class window opens (slotStart - 12h is ~8h after creation here, comfortably past the 70min mark).
         await h.Sweeper.SweepAsync(payment.CreatedAt.AddMinutes(70), CancellationToken.None);
         h.Attempted.Clear();
 
         var sent = await h.Sweeper.SweepAsync(slotStart.AddHours(-11), CancellationToken.None);
 
-        Assert.Equal(1, sent);
-        var only = Assert.Single(h.Attempted);
-        Assert.Equal(PaymentReminderSweeper.FinalTemplateKey, only.TemplateKey);
-        // The already-sent abandoned-checkout reminder must not repeat — the dedup, not the sweep, holds the line.
-        Assert.DoesNotContain(h.Attempted, a => a.TemplateKey == PaymentReminderSweeper.AbandonedTemplateKey);
+        Assert.Equal(0, sent);
+        Assert.Empty(h.Attempted);
     }
 
     [Fact]
-    public async Task WithinTwelveHoursOfClassStart_ButCheckoutStillFresh_RemindsNobody()
+    public async Task ClassStartsSoon_ButCheckoutStillFresh_RemindsNobody()
     {
-        // #5809 — a class starting within the 12h lead time makes the final-window condition true from the
-        // moment checkout is created; the final reminder must still wait for AbandonedDelay to elapse first,
+        // #5809 — the reminder waits for AbandonedDelay to elapse even when the class starts soon,
         // just like the very first sweep after a fresh checkout for a far-off class does.
         var h = new Harness();
         var (payment, _) = h.SeedLiqPayCheckout(hoursUntilClassStarts: 10);
@@ -222,7 +217,7 @@ public sealed class PaymentReminderSweeperTests
         // row FIRST (it may fire at 70 minutes, before this sweep's own 70-minute tick does) and commit it
         // Expired straight to the store — no live call inside RemindOneAsync involved at all. A candidate
         // query that still filters on locally-Pending would never even offer this row to RemindOneAsync
-        // again, silently dropping every reminder for it, including the final one.
+        // again, silently dropping every reminder for it, including the one reminder.
         var h = new Harness();
         var (payment, _) = h.SeedMonobankCheckout(hoursUntilClassStarts: 240);
         payment.Expire(payment.CreatedAt.AddMinutes(70));
@@ -235,23 +230,23 @@ public sealed class PaymentReminderSweeperTests
     }
 
     [Fact]
-    public async Task LiqPayExpiredByTheTwentyFourHourTtl_StillGetsTheFinalReminder()
+    public async Task LiqPayExpiredByTheTwentyFourHourTtl_StillGetsTheAbandonedReminder()
     {
         // #5808 (code review) — the same failure mode as
         // AlreadyExpiredLocallyBeforeTheSweepEverSeesIt_StillGetsTheAbandonedReminder, but for the OTHER
         // path a row leaves Pending: ExpireStalePaymentsCommand's provider-agnostic 24h Ttl is the ONLY
         // thing that ever reaps a LiqPay row (no status endpoint to reconcile against), so a candidate
         // query that stayed Monobank-only for its Expired half would reproduce #5808 for LiqPay the moment
-        // a booking's final-reminder window opens more than 24h after the checkout was abandoned.
+        // a sweep first sees the row more than 24h after the checkout was abandoned.
         var h = new Harness();
-        var (payment, slotStart) = h.SeedLiqPayCheckout(hoursUntilClassStarts: 48);
+        var (payment, _) = h.SeedLiqPayCheckout(hoursUntilClassStarts: 48);
         payment.Expire(payment.CreatedAt.AddHours(24));
 
-        var sent = await h.Sweeper.SweepAsync(slotStart.AddHours(-11), CancellationToken.None);
+        var sent = await h.Sweeper.SweepAsync(payment.CreatedAt.AddHours(25), CancellationToken.None);
 
         Assert.Equal(1, sent);
         var only = Assert.Single(h.Attempted);
-        Assert.Equal(PaymentReminderSweeper.FinalTemplateKey, only.TemplateKey);
+        Assert.Equal(PaymentReminderSweeper.AbandonedTemplateKey, only.TemplateKey);
     }
 
     [Fact]

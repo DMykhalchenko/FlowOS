@@ -44,9 +44,9 @@ public static class PushEventCatalog
         // The «мало записів» rule tells the teacher and the space (MinBookingsCancelledNotificationHandler); the student hears it as booking.participant_cancelled.
         ["class.cancelled_min_bookings"] = new(PushEventType.Cancellation, LeaderAndHost),
 
-        // Only the reminder and the final abandonment push; the first abandonment stays in the app and «оплата пройшла» is «Інфо».
+        // Only the payment reminder and the one abandoned-checkout reminder push (DEC-339); «оплата пройшла» is «Інфо».
         ["payment.client_payment_reminder"] = new(PushEventType.StudentPayment, StudentOnly),
-        ["payment.client_checkout_abandoned_final"] = new(PushEventType.StudentPayment, StudentOnly),
+        ["payment.client_checkout_abandoned"] = new(PushEventType.StudentPayment, StudentOnly),
 
         // A class that matches a «Шукаю» request (D52-X63r): told to the person who asked, at most once a week (the sweep keeps the notice).
         ["seek.match"] = new(PushEventType.SeekMatch, StudentOnly),
