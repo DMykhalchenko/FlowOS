@@ -208,6 +208,44 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         cut.FindAll(".fcal-cell--today .fcal-ev").Count
         + (cut.FindAll(".fcal-cell--today .fcal-ev-more").FirstOrDefault() is { } more ? int.Parse(System.Text.RegularExpressions.Regex.Match(more.TextContent, "\\d+").Value) : 0);
 
+    // D52-X83 (#12708) — with no status chosen, a past class that is not closed yet is still on the calendar of the person who leads it; a closed one is not.
+    // The month is a past one (the 10th of last month), so every item is past whatever day the test runs.
+    private async Task<IReadOnlyList<string>> DefaultStatusTitlesInAPastMonth(CalendarRole role, params TestCalItem[] items)
+    {
+        var lastMonth = StudioToday.AddMonths(-1);
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.Role, role)
+            .Add(c => c.StartDate, new DateOnly(lastMonth.Year, lastMonth.Month, 15))
+            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+        await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
+        return cut.FindAll(".fcal-ev").Select(e => e.TextContent).ToList();
+    }
+
+    private static TestCalItem APastClass(string title, int? closedCount)
+    {
+        var lastMonth = StudioToday.AddMonths(-1);
+        return MakeItem(title, new DateOnly(lastMonth.Year, lastMonth.Month, 10)) with { ClosedCount = closedCount };
+    }
+
+    [Fact]
+    public async Task DefaultStatus_ACreator_StillSeesAPastClassThatIsNotClosed_AndNotAClosedOne()
+    {
+        var titles = await DefaultStatusTitlesInAPastMonth(
+            CalendarRole.Creator, APastClass("Still to close", null), APastClass("Already closed", 4));
+
+        Assert.Contains(titles, t => t.Contains("Still to close"));
+        Assert.DoesNotContain(titles, t => t.Contains("Already closed"));
+    }
+
+    [Fact]
+    public async Task DefaultStatus_AConsumer_DoesNotSeeAPastClass()
+    {
+        var titles = await DefaultStatusTitlesInAPastMonth(CalendarRole.Consumer, APastClass("Past for a student", null));
+
+        Assert.DoesNotContain(titles, t => t.Contains("Past for a student"));
+    }
+
     [Fact]
     public async Task FilterRow_OffersSearchStatusAndDiscipline_NothingElse_BecauseNothingElseHasData()
     {
@@ -2324,17 +2362,18 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([ended, upcoming])));
         await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
 
-        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-ev"));
+        // D52-X83 — the default shows everything of today, so a class that ended a minute ago is still there.
+        Assert.Equal(2, cut.FindAll(".fcal-cell--today .fcal-ev").Count);
         Assert.Contains("Upcoming", cut.Find(".ff-row .ff-pill[data-category='status']").TextContent);
 
-        await cut.InvokeAsync(() => cut.FindComponent<FlowFilter>().Instance.OnChange.InvokeAsync(new FilterChange("status", ["upcoming", "past"])));
-        Assert.Equal(2, cut.FindAll(".fcal-cell--today .fcal-ev").Count);
+        await cut.InvokeAsync(() => cut.FindComponent<FlowFilter>().Instance.OnChange.InvokeAsync(new FilterChange("status", ["upcoming"])));
+        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-ev"));
 
         await cut.InvokeAsync(() => cut.FindComponent<FlowFilter>().Instance.OnReset.InvokeAsync());
-        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-ev"));
+        Assert.Equal(2, cut.FindAll(".fcal-cell--today .fcal-ev").Count);
     }
 
-    // «Майбутні» — a class that has not ended; one that ended today is «Завершені» at any width. The one exception is the OLD phone screen (below 768 px, Release.Calendar.PhoneBoards
+    // «Майбутні» — a class that has not ended; one that ended today is also shown by default (D52-X83) and is «Завершені» once the status is chosen. The one exception is the OLD phone screen (below 768 px, Release.Calendar.PhoneBoards
     // off), where no filter is drawn to bring the ended classes back; it goes with the flag.
     private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderWithAnEndedClassAsync(bool narrow)
     {
@@ -2356,7 +2395,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var cut = await RenderWithAnEndedClassAsync(narrow: true);
 
         Assert.NotEmpty(cut.FindAll(".ff-pill[data-category='status']"));
-        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-dot"));
+        Assert.Equal(2, cut.FindAll(".fcal-cell--today .fcal-dot").Count);
     }
 
     // #7193 — each role sees its own projection: a Creator (teacher/host) calendar never shows followed events.
