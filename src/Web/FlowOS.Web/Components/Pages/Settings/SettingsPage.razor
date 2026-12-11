@@ -31,7 +31,6 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> Admin
 @inject IStringLocalizer<SharedResource> Shared
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.Integrations.IZoomClient ZoomClient
 @implements IDisposable
 
@@ -601,8 +600,8 @@ else
             return;
         }
 
-        // D52-N17 (#10622) — «Плани навчання» and «Мої викладачі» are pages of their own behind Release.Menu.OwnPages; the rest of the query (a teacher's card, the removal step) goes with the link.
-        if (SettingsDeepLinks.OwnPageFor(RequestedActive, ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages)) is { } ownPage)
+        // D52-N17 (#10622) — «Плани навчання» and «Мої викладачі» are pages of their own; the rest of the query (a teacher's card, the removal step) goes with the link.
+        if (SettingsDeepLinks.OwnPageFor(RequestedActive) is { } ownPage)
         {
             var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(Nav.ToAbsoluteUri(Nav.Uri).Query);
             var carried = query.Where(q => !string.Equals(q.Key, "active", StringComparison.OrdinalIgnoreCase)).ToDictionary(q => q.Key, q => (string?)q.Value.ToString());

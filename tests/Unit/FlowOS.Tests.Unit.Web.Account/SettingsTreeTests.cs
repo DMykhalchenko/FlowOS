@@ -186,17 +186,11 @@ public sealed class SettingsTreeTests
     public void MembershipPlansRoute_IsThePageOfTheKinds_NotACategory() =>
         Assert.Equal("/admin/memberships/plans", SettingsDeepLinks.MembershipPlansRoute);
 
-    // #10946 — the category is gone: its old id leaves for the page whether or not Release.Menu.OwnPages is lit; the other N17 pages still wait for the flag.
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void TheKindsCategory_AlwaysLeavesForItsPage(bool ownPagesLit) =>
-        Assert.Equal("/admin/memberships/plans", SettingsDeepLinks.OwnPageFor(SettingsTree.MembershipPlans, ownPagesLit));
-
+    // #10946 — the category is gone: its old id leaves for the page; so do the other N17 ids (Release.Menu.OwnPages removed, #10828 layer 7d).
     [Fact]
-    public void TheOtherOwnPages_NeedTheFlag()
+    public void TheOwnPageIds_LeaveForTheirPages()
     {
-        Assert.Null(SettingsDeepLinks.OwnPageFor(SettingsTree.StudentPeople, ownPagesLit: false));
-        Assert.Equal("/me/teachers", SettingsDeepLinks.OwnPageFor(SettingsTree.StudentPeople, ownPagesLit: true));
+        Assert.Equal("/admin/memberships/plans", SettingsDeepLinks.OwnPageFor(SettingsTree.MembershipPlans));
+        Assert.Equal("/me/teachers", SettingsDeepLinks.OwnPageFor(SettingsTree.StudentPeople));
     }
 }
