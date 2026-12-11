@@ -109,7 +109,7 @@ public sealed class SubstitutionClient : ISubstitutionClient
             return null;
 
         var options = await sp.GetRequiredService<GetSubstitutionOptionsHandler>()
-            .HandleAsync(new GetSubstitutionOptionsQuery(tenant, new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+            .HandleAsync(new GetSubstitutionOptionsQuery(tenant, new ScheduleSlotId(slotId), actorId), cancellationToken).ConfigureAwait(false);
         if (options is null)
             return null;
 
@@ -130,10 +130,11 @@ public sealed class SubstitutionClient : ISubstitutionClient
             .FindAsync(new StudioInstructorId(newLeaderId), tenant, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("scheduling.instructor_not_found");
 
-        if (instructor.LinkedActorId is null)
+        // An instructor without an account, or the host putting themselves in (#12607), is assigned at once; any other teacher is asked.
+        if (instructor.LinkedActorId is null || instructor.LinkedActorId == actorId)
         {
             await sp.GetRequiredService<ReplaceLeaderHandler>().HandleAsync(
-                new ReplaceLeaderCommand(tenant, new ScheduleSlotId(slotId), instructor.Id, scope), cancellationToken).ConfigureAwait(false);
+                new ReplaceLeaderCommand(tenant, new ScheduleSlotId(slotId), instructor.Id, scope, actorId), cancellationToken).ConfigureAwait(false);
             return SubstitutionOutcome.Assigned;
         }
 

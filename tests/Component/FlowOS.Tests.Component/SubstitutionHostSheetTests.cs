@@ -149,6 +149,42 @@ public sealed class SubstitutionHostSheetTests : FlowOSTestContext
         Assert.Equal(1, _resolved);
     }
 
+    // #12607 — the host picks their own card: it is a teacher card with an account, yet the key says «Призначити» and nobody waits for an answer (no push ask).
+    [Fact]
+    public async Task TheHostsOwnCard_IsAssigned_NotAsked()
+    {
+        var cut = RenderSheet(View(candidates: [new SubstitutionCandidate(Teacher, "Олена Коваль", true, null, IsYou: true), new SubstitutionCandidate(Instructor, "Остап Гнатюк", false, null)]));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".shs-leader").Count));
+        _client.ReplaceAsync(Actor, Studio, SlotId, Teacher.Value, SubstitutionScope.ThisClass, Arg.Any<CancellationToken>()).Returns(Task.FromResult(SubstitutionOutcome.Assigned));
+
+        cut.FindAll(".shs-leader")[0].Click();
+        Assert.Equal("Assign", DockLabels()[1]);
+        await cut.InvokeAsync(() => DockKeyOf("Assign").OnClick.InvokeAsync());
+
+        await _client.Received(1).ReplaceAsync(Actor, Studio, SlotId, Teacher.Value, SubstitutionScope.ThisClass, Arg.Any<CancellationToken>());
+        Assert.Equal(1, _resolved);
+        Assert.Null(Services.GetRequiredService<FlowOS.Web.Notifications.PushAskPrompt>().Current);
+    }
+
+    // #12607 — a refusal reaches the person as a sentence: a known code is translated, an unknown one is the shared «something went wrong», never «Error: <key>».
+    [Theory]
+    [InlineData("substitution.cannot_ask_yourself", "You don't need to invite yourself")]
+    [InlineData("substitution.some_future_code", "An unexpected error occurred")]
+    public async Task ARefusal_IsNeverShownAsARawKey(string code, string shown)
+    {
+        var cut = RenderSheet(View());
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".shs-leader").Count));
+        _client.ReplaceAsync(Actor, Studio, SlotId, Instructor.Value, SubstitutionScope.ThisClass, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<SubstitutionOutcome>(new InvalidOperationException(code)));
+
+        cut.FindAll(".shs-leader")[1].Click();
+        await cut.InvokeAsync(() => DockKeyOf("Assign").OnClick.InvokeAsync());
+
+        var notice = cut.Find(".shs-notice").TextContent;
+        Assert.Contains(shown, notice, StringComparison.Ordinal);
+        Assert.DoesNotContain(code, notice, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task ASeries_CanBeReplacedWhole_AndAClassWithoutOneOffersNoChoice()
     {
