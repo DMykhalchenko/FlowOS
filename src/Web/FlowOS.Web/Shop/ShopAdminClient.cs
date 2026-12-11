@@ -25,7 +25,9 @@ public sealed record TenantOrderView(
     DateTimeOffset PlacedAt,
     IReadOnlyList<OrderLineItemDto> LineItems,
     // #5698 — the client's platform actor, when linked, so the Web layer can resolve their face.
-    Guid? ClientActorId = null);
+    Guid? ClientActorId = null,
+    DateTimeOffset? IssuedAt = null,
+    DateTimeOffset? CancelledAt = null);
 
 public interface IShopAdminClient
 {
@@ -132,7 +134,7 @@ public sealed class ShopAdminClient : IShopAdminClient
             .Select(o => new TenantOrderView(
                 o.Id, o.ClientId, namesById.GetValueOrDefault(o.ClientId),
                 o.Status, o.TotalKopecks, o.PlacedAt, o.LineItems,
-                actorIdsById.GetValueOrDefault(o.ClientId)))
+                actorIdsById.GetValueOrDefault(o.ClientId), o.IssuedAt, o.CancelledAt))
             .ToList();
     }
 

@@ -1,74 +1,120 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* OrderDetail — the «Замовлення» detail of an order that is NO LONGER open (handed over or cancelled), mirroring SpaceDetail/WaitlistDetail: read-only, the dock carries only «Закрити».
-   An order still to hand over is not this sheet: it opens the shop's own panel and sheet (ShopOrderFlow, boards DeskShop / ShopIssue, #10828 layer 4b) with «Написати · Скасувати · Видати».
-   No board draws a closed order's sheet, so its body stays the facts it always had. The LINE ITEMS are the order — a row that says only "Client · ₴900" hides what was bought. *@
+@* OrderDetail — the RECORD of an order that is no longer open (boards ShopOrderIssued, ShopOrderCancelled; #10828 layer 4): what was bought, how and when it was paid, when it was handed over
+   or cancelled. Nothing to act on, so the dock carries only «Закрити»; the payment itself lives in «Оплати», and a paid cancelled order's refund is there too, which the cancelled record says.
+   An order still to hand over is not this sheet: it opens ShopOrderFlow (boards DeskShop / ShopIssue, layer 4b). *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Shop
 @inject ShellDockState Dock
+@inject IShopOrderCheckoutClient Payments
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject ILogger<OrderDetail> Logger
 @implements IDisposable
 
-<div class="ord-shell">
-    <header class="ord-hero">
-        <div class="ord-hero-ctx">@ClientName</div>
-        <h1 class="ord-hero-title">@AdminMoneyDisplay.Format(Order.TotalKopecks)</h1>
+<div class="ord-shell" data-testid="order-record">
+    <header class="ord-head">
+        <h2 class="ord-title">@AdminLocalizer["Order.Record.Title"]</h2>
+        <p class="ord-sub" data-testid="order-record-sub">@Subline</p>
     </header>
-
-    @* #6726 — the sheet grammar (DetailSheet/spec.md): the order's state is ONE outlined badge, not hero text; the placed-at
-       time is a labelled fact. The line items are what was bought, not facts about the order, so they keep the item-name ·
-       amount row without an icon or a caption label. *@
-    <div class="ord-rows">
-        <div class="ord-row">
-            <span class="ord-row-tx ord-row-tx--label">@AdminLocalizer["Order.Fact.Placed"]</span>
-            <span class="ord-row-rt">@StudioTime.ToDisplay(Order.PlacedAt).ToString("d MMMM, HH:mm")</span>
-        </div>
-    </div>
-
-    <div class="ord-badges">
-        <span class="ord-badge ord-badge--@StatusTone" role="status">@StatusLabel</span>
-    </div>
 
     <div class="ord-rows">
         @foreach (var item in Order.LineItems)
         {
             <div class="ord-row">
-                <span class="ord-row-tx">@item.ProductName ×@item.Quantity</span>
+                <span class="ord-row-tx">@string.Format(CultureInfo.CurrentCulture, AdminLocalizer["Order.Record.Line"].Value, item.ProductName, item.Quantity)</span>
                 <span class="ord-row-rt">@AdminMoneyDisplay.Format(item.LineTotalKopecks)</span>
             </div>
         }
+        <div class="ord-row">
+            <span class="ord-row-tx">@AdminLocalizer["Order.Record.Payment"]</span>
+            <span class="ord-row-rt ord-row-rt--quiet" data-testid="order-record-payment">@PaymentLine</span>
+        </div>
+        @if (Closed is { } closed)
+        {
+            <div class="ord-row">
+                <span class="ord-row-tx">@AdminLocalizer[closed.Issued ? "Order.Record.Issued" : "Order.Record.Cancelled"]</span>
+                <span class="ord-row-rt @(closed.Issued ? "ord-row-rt--take" : "ord-row-rt--fire")" data-testid="order-record-closed">@When(closed.At)</span>
+            </div>
+        }
     </div>
+
+    @if (Closed is { Issued: false })
+    {
+        <p class="ord-note" data-testid="order-record-refund-note">@AdminLocalizer["Order.Record.RefundNote"]</p>
+    }
 </div>
 
 @code {
     private int _dockToken;
+    private Guid _loadedOrderId;
+    private ShopOrderSettlement? _settlement;
+    private bool _settlementRead;
+
     [Parameter, EditorRequired] public TenantOrderView Order { get; set; } = default!;
     [Parameter, EditorRequired] public string ClientName { get; set; } = string.Empty;
-    [Parameter, EditorRequired] public string StatusLabel { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public TenantId Tenant { get; set; }
 
     [Parameter] public EventCallback OnClose { get; set; }
 
-    private Guid _loadedOrderId;
-
-    private string StatusTone => Order.Status switch
+    private (bool Issued, DateTimeOffset At)? Closed => (Order.IssuedAt, Order.CancelledAt) switch
     {
-        "Confirmed" or "Issued" => "ok",
-        "Cancelled" => "term",
-        _ => "wait",
+        ({ } issued, _) => (true, issued),
+        (null, { } cancelled) => (false, cancelled),
+        _ => null,
     };
 
-    protected override void OnParametersSet()
+    private string Subline => Closed is { } closed
+        ? $"{ClientName} · {string.Format(CultureInfo.CurrentCulture, AdminLocalizer[closed.Issued ? "Order.Record.IssuedOn" : "Order.Record.CancelledOn"].Value, When(closed.At))}"
+        : ClientName;
+
+    // «картка · сьогодні, 10:04»; «не було» when nothing took the money. While the read is out the line says nothing rather than «не було», which would be a claim.
+    private string PaymentLine => _settlement switch
+    {
+        { } paid => PaymentRecordFormatter.Method(paid.AcceptedMethod, paid.Provider) is { } method
+            ? $"{LowerFirst(method)} · {When(paid.At)}"
+            : When(paid.At),
+        null when _settlementRead => AdminLocalizer["Order.Record.NoPayment"].Value,
+        null => string.Empty,
+    };
+
+    private string When(DateTimeOffset at) => UnconfirmedRefundText.AttemptMade(AdminLocalizer, StudioTime, at);
+
+    private static string LowerFirst(string text) =>
+        text.Length == 0 ? text : char.ToLower(text[0], CultureInfo.CurrentCulture) + text[1..];
+
+    protected override async Task OnParametersSetAsync()
     {
         if (Order.OrderId == _loadedOrderId)
             return;
 
         _loadedOrderId = Order.OrderId;
-        _dockToken = Dock.Enter(new DockContext(
-            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-            OnClose: () => { }, CloseLabel: string.Empty,
-            Keys: [DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync))]));
+        _settlement = null;
+        _settlementRead = false;
+        if (_dockToken == 0)
+            _dockToken = Dock.Enter(new DockContext(
+                OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+                OnClose: () => { }, CloseLabel: string.Empty,
+                Keys: [DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync))]));
+
+        var id = Order.OrderId;
+        try
+        {
+            var settlement = await Payments.GetSettlementAsync(Tenant, id, CancellationToken.None);
+            // Another order may have been chosen while this one was read: its answer is not this order's payment.
+            if (id != _loadedOrderId)
+                return;
+            _settlement = settlement;
+            _settlementRead = true;
+        }
+        catch (Exception ex)
+        {
+            // Unknown is not «не було»: the payment line stays empty rather than claim no money was taken.
+            Logger.LogWarning(ex, "Reading the settlement of order {OrderId} failed for tenant {TenantId}", id, Tenant);
+        }
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();
