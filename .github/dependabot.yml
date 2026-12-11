@@ -53,6 +53,14 @@ updates:
         update-types:
           - "minor"
           - "patch"
+      # Majors need a migration each, so they come as ONE PR a month rather than one per package (#12653: four at once).
+      lint-toolchain-major:
+        update-types:
+          - "major"
+    ignore:
+      # jsdom 30+ needs Node ^22.22; the CI and nightly runners run Node 20 (#12642). Lift when they move to Node 22.22+.
+      - dependency-name: "jsdom"
+        versions: [">=30"]
     labels:
       - "type:chore"
       - "dependencies"
