@@ -11,7 +11,9 @@ public sealed record VenuelessBookingDto(
     Guid SlotId,
     string Status,
     DateTimeOffset RequestedAtUtc,
-    DateTimeOffset? ConfirmedAtUtc)
+    DateTimeOffset? ConfirmedAtUtc,
+    // #12666 — the teacher's own abonement the booking was made against; a caller deciding whether to offer a checkout reads it.
+    Guid? TeacherMembershipId = null)
 {
     public static VenuelessBookingDto From(BookingAggregate b) => new(
         b.Id.Value,
@@ -19,5 +21,6 @@ public sealed record VenuelessBookingDto(
         b.SlotId.Value,
         b.Status.ToString(),
         b.RequestedAtUtc,
-        b.ConfirmedAtUtc);
+        b.ConfirmedAtUtc,
+        b.TeacherMembershipId);
 }

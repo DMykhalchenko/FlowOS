@@ -52,7 +52,9 @@ public sealed record BookingConfirmed(
     DateTimeOffset OccurredAtUtc,
     bool IsDiscountedTrial = false,
     // #7370 — how the person attends; trailing and defaulted so a payload from before it reads back as InPerson.
-    AttendanceMode AttendanceMode = AttendanceMode.InPerson) : ICarriesPersonalData
+    AttendanceMode AttendanceMode = AttendanceMode.InPerson,
+    // #12666 — the teacher's own abonement the booking was made against (Booking.TeacherMembershipId); trailing and null-defaulted so an older payload reads back as none.
+    Guid? TeacherMembershipId = null) : ICarriesPersonalData
 {
     [JsonIgnore]
     public TenantId TenantId => TenantIdOrNull

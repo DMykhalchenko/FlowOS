@@ -175,6 +175,39 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         await orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // #12666 — a student who booked a teacher's class in a rented hall on the teacher's own abonement owes nothing: the order is the zero-debt tombstone, not the class
+    // price (a booking WITHOUT the abonement still owes it — RentedHallBooking_OwesTheSlotOwner_… above). The payload is the real event the booking raises.
+    [Fact]
+    public async Task ARentedHallBooking_OnTheTeachersAbonement_GetsAZeroDebtOrder()
+    {
+        var orders = OrderRepository();
+        var practitioner = PlatformActorId.New();
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(PricedSlot(25000, SlotOwner.Practitioner(practitioner)));
+        var clients = Substitute.For<IClientRepository>();
+        var handler = new OrderOnBookingConfirmedHandler(
+            orders, new OrderProvisioner(orders), slots, new PaymentPayerResolver(clients),
+            Substitute.For<ITenantTrialPolicyRepository>(), Substitute.For<ITenantPaymentPolicyRepository>(), Substitute.For<IPractitionerPaymentPolicyRepository>(), clients,
+            Substitute.For<IBookingRepository>(), NoPayments(),
+            NullLogger<OrderOnBookingConfirmedHandler>.Instance);
+        var message = OutboxMessage.For(
+            _tenant,
+            "FlowOS.Modules.Booking.Domain.Events.BookingConfirmed",
+            JsonSerializer.Serialize(new BookingConfirmed(
+                _tenant, new BookingId(_bookingId),
+                FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubject.OfActor(PlatformActorId.New()),
+                new BookingSlotId(_slotId), MembershipId: null, IsTrial: false, new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero),
+                TeacherMembershipId: Guid.NewGuid())),
+            new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero));
+
+        await handler.HandleAsync(message, CancellationToken.None);
+
+        var order = Captured(orders);
+        Assert.Equal(0, order.AmountDueKopecks);
+        Assert.True(order.IsSettled([]));
+    }
+
     // #9902 — a signed-in door resolves the membership AND the trial independently, so a newcomer who holds a membership reaches this handler with
     // MembershipId set and IsDiscountedTrial set. The membership covers the visit, so the booking owes ZERO: only a booking with no membership may owe
     // the discounted price. The control is the same booking without the membership, which MUST still owe 15000 — else the fix would pass by never billing.

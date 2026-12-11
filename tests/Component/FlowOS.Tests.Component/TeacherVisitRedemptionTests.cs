@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
@@ -19,10 +20,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
 
+using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+
 namespace FlowOS.Tests.Component;
 
-// #12666 (DEC-417 item 4) — a visit at the teacher's own class is drawn from the student's abonement of that teacher, through the
-// real Redeem handler over real aggregates; the store is a double keyed by the teacher, as the real one is.
+// #12666 (DEC-417 item 4) — at the seal of the teacher's own class, a visit is drawn from the abonement the student's BOOKING recorded, through the real
+// Redeem handler over real aggregates; the stores are doubles keyed as the real ones are.
 public sealed class TeacherVisitRedemptionTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
@@ -32,33 +36,50 @@ public sealed class TeacherVisitRedemptionTests
     private readonly PlatformActorId _teacher = PlatformActorId.New();
     private readonly PlatformActorId _student = PlatformActorId.New();
     private readonly List<TeacherMembership> _sold = [];
+    private readonly List<BookingAggregate> _bookings = [];
     private readonly IScheduleSlotRepository _slots = Substitute.For<IScheduleSlotRepository>();
     private int _slotReads;
 
     [Fact]
-    public async Task AtTheTeachersClassWithNoStudio_TheValidAbonementThatEndsSoonest_LosesOneVisit()
+    public async Task AtTheTeachersClassWithNoStudio_TheAbonementTheBookingRecorded_LosesOneVisit()
     {
-        var later = Sell(_teacher, _student, visits: 4, days: 30);
         var sooner = Sell(_teacher, _student, visits: 4, days: 10);
-        var otherTeachers = Sell(PlatformActorId.New(), _student, visits: 4, days: 5);
+        var recorded = Sell(_teacher, _student, visits: 4, days: 30);
         var slot = TeachersSlot(tenant: null);
+        Book(slot, _student, recorded);
 
         await Build(flagOn: true).RedeemAsync(slot.Id.Value, ClassEnd, [Present(_student)], default);
 
-        Assert.Equal(3, sooner.RemainingVisits);
-        Assert.Equal(4, later.RemainingVisits);
-        Assert.Equal(4, otherTeachers.RemainingVisits);
+        Assert.Equal(3, recorded.RemainingVisits);
+        Assert.Equal(4, sooner.RemainingVisits);
     }
 
     [Fact]
-    public async Task AtTheTeachersClassInARentedHall_TheTeachersAbonementIsDrawn()
+    public async Task AtTheTeachersClassInARentedHall_TheRecordedAbonementIsDrawn()
     {
         var abonement = Sell(_teacher, _student, visits: 4, days: 30);
         var slot = TeachersSlot(tenant: TenantId.New());
+        Book(slot, _student, abonement);
 
         await Build(flagOn: true).RedeemAsync(slot.Id.Value, ClassEnd, [Present(_student)], default);
 
         Assert.Equal(3, abonement.RemainingVisits);
+    }
+
+    // The student paid for this class (the booking recorded no abonement), or walked in with no booking: holding an abonement draws nothing.
+    [Fact]
+    public async Task AStudentWhoseBookingRecordedNoAbonement_OrWhoWalkedIn_IsNotDrawn()
+    {
+        var walkIn = PlatformActorId.New();
+        var paid = Sell(_teacher, _student, visits: 4, days: 30);
+        var walkInHeld = Sell(_teacher, walkIn, visits: 4, days: 30);
+        var slot = TeachersSlot(tenant: null);
+        Book(slot, _student, abonement: null);
+
+        await Build(flagOn: true).RedeemAsync(slot.Id.Value, ClassEnd, [Present(_student), Present(walkIn)], default);
+
+        Assert.Equal(4, paid.RemainingVisits);
+        Assert.Equal(4, walkInHeld.RemainingVisits);
     }
 
     [Fact]
@@ -75,26 +96,25 @@ public sealed class TeacherVisitRedemptionTests
     }
 
     [Fact]
-    public async Task AnAbonementThatEndedBeforeTheClass_IsNotDrawn_AndNothingThrows()
-    {
-        var ended = Sell(_teacher, _student, visits: 4, days: 2);
-        var slot = TeachersSlot(tenant: null);
-
-        await Build(flagOn: true).RedeemAsync(slot.Id.Value, ClassEnd, [Present(_student)], default);
-
-        Assert.Equal(4, ended.RemainingVisits);
-    }
-
-    [Fact]
     public async Task WithTheFlagOff_NothingIsReadOrDrawn()
     {
         var abonement = Sell(_teacher, _student, visits: 4, days: 30);
         var slot = TeachersSlot(tenant: null);
+        Book(slot, _student, abonement);
 
         await Build(flagOn: false).RedeemAsync(slot.Id.Value, ClassEnd, [Present(_student)], default);
 
         Assert.Equal(4, abonement.RemainingVisits);
         Assert.Equal(0, _slotReads);
+    }
+
+    private void Book(ScheduleSlot slot, PlatformActorId student, TeacherMembership? abonement)
+    {
+        var booking = BookingAggregate.CreateForVenuelessEvent(
+            student, new BookingSlotId(slot.Id.Value), bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slot.ScheduledRange.StartUtc, Now, teacherMembershipId: abonement?.Id.Value);
+        booking.Confirm(10, duplicateActiveBooking: false, Now);
+        _bookings.Add(booking);
     }
 
     private TeacherMembership Sell(PlatformActorId teacher, PlatformActorId student, int visits, int days)
@@ -130,9 +150,14 @@ public sealed class TeacherVisitRedemptionTests
         repository.FindAsync(Arg.Any<MembershipId>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
             .Returns(ci => _sold.SingleOrDefault(m => m.Id == ci.ArgAt<MembershipId>(0) && m.ActorId == ci.ArgAt<PlatformActorId>(1)));
 
+        var bookings = Substitute.For<IBookingRepository>();
+        bookings.GetBySlotIdsAsync(Arg.Any<IReadOnlyCollection<BookingSlotId>>(), Arg.Any<CancellationToken>())
+            .Returns(ci => (IReadOnlyList<BookingAggregate>)_bookings.Where(b => ci.ArgAt<IReadOnlyCollection<BookingSlotId>>(0).Contains(b.SlotId)).ToList());
+
         var services = new ServiceCollection()
             .AddSingleton(repository)
             .AddSingleton(_slots)
+            .AddSingleton(bookings)
             .AddSingleton(TimeProvider.System)
             .AddScoped<GetTeacherMembershipsForStudentsHandler>()
             .AddScoped<RedeemTeacherMembershipVisitHandler>()

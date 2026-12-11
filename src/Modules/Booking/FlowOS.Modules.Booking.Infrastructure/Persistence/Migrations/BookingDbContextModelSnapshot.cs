@@ -19,7 +19,7 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.8")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -336,6 +336,10 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("subject_kind");
+
+                    b.Property<Guid?>("TeacherMembershipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("teacher_membership_id");
 
                     b.Property<Guid?>("TenantIdOrNull")
                         .HasColumnType("uuid")
