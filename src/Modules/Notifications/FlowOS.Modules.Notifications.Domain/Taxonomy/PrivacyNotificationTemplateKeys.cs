@@ -23,6 +23,9 @@ public static class PrivacyNotificationTemplateKeys
     public const string ExportRejected = "privacy.export_rejected";
     public const string DeletionRejected = "privacy.deletion_rejected";
 
+    // DEC-326 / DEC-339 item 3 (#7628) — the person withdrew their own deletion request before the spaces were notified; this is the word that it is withdrawn.
+    public const string DeletionCancelled = "privacy.deletion_cancelled";
+
     // #3915 — the same two audiences' arrival keys would be the obvious reuse here, and they are wrong:
     // «A data export request is waiting» is news on the day it arrives and a lie forty days later, when
     // what an administrator needs to hear is that one has been waiting all that time. Distinct keys also
@@ -52,6 +55,7 @@ public static class PrivacyNotificationTemplateKeys
         DeletionCompleted,
         ExportRejected,
         DeletionRejected,
+        DeletionCancelled,
         ExportReady,
         ExportPendingReminder,
         DeletionPendingReminder,
