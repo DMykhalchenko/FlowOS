@@ -35,7 +35,7 @@ public sealed class TelegramMessageTemplateResolverTests
     }
 
     // DEC-339 item 3 (#7628) — the suspension notice is requested as `platform.tenant.suspended` and found by the one `telegram.` prefix step, in both languages, with no placeholder left in the text.
-    // The control is a subscription key, which has no Telegram text: it resolves to null, so the absence is a real answer of this resolver.
+    // The control is a key that does not exist: it resolves to null, so the absence is a real answer of this resolver (#12704 gave the subscription keys texts, so one of them is no longer a control).
     [Theory]
     [InlineData("uk")]
     [InlineData("en")]
@@ -46,7 +46,39 @@ public sealed class TelegramMessageTemplateResolverTests
         Assert.NotNull(text);
         Assert.DoesNotContain("{", text);
         Assert.Equal(text, _resolver.Resolve(TelegramTemplateKeys.TenantSuspended, locale));
-        Assert.Null(_resolver.Resolve("platform.subscription.suspension_lifted", locale));
+        Assert.Null(_resolver.Resolve("platform.tenant.no_such_notice", locale));
+    }
+
+    // #12704 — every notice of a subscription's life that SubscriptionSubjectNotificationHandler requests on Telegram has a text in both languages;
+    // without one the dispatcher marks the request Failed and retries it. The control is a key that does not exist, which resolves to null.
+    [Theory]
+    [InlineData("charge_failed")]
+    [InlineData("suspended")]
+    [InlineData("trial_expired")]
+    [InlineData("card_missing")]
+    [InlineData("ended_without_card")]
+    [InlineData("discount_expired")]
+    [InlineData("trial_extended")]
+    [InlineData("grace_granted")]
+    [InlineData("charge_retry_requested")]
+    [InlineData("dunning_stopped")]
+    [InlineData("dunning_restarted")]
+    [InlineData("cancellation_scheduled")]
+    [InlineData("invoice_settlement_confirmed")]
+    [InlineData("suspension_lifted")]
+    public void ASubscriptionNotice_Resolves_InBothLanguages(string notice)
+    {
+        var key = "platform.subscription." + notice;
+
+        var uk = _resolver.Resolve(key, "uk");
+        var en = _resolver.Resolve(key, "en");
+
+        Assert.False(string.IsNullOrWhiteSpace(uk));
+        Assert.False(string.IsNullOrWhiteSpace(en));
+        Assert.NotEqual(uk, en);
+        Assert.DoesNotContain("{", uk);
+        Assert.DoesNotContain("{", en);
+        Assert.Null(_resolver.Resolve("platform.subscription.no_such_notice", "uk"));
     }
 
     // «Де» — hall · address · its clarification — reaches the message of the confirmation and of the reminder; without it the static text is sent, never a raw {Where}.
