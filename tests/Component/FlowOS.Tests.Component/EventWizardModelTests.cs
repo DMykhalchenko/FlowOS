@@ -879,14 +879,39 @@ public sealed class EventWizardModelTests
         Assert.Equal(string.Empty, model.MeetingLink);
     }
 
+    // #10828 layer 7f — a hall-less in-person class opens in the wizard too. Its stored address is shown and locked (the update command has no place for one);
+    // with no address it stays «У просторі» and «Де» asks for a hall before it saves.
+    [Fact]
+    public void FromSlot_AHallLessClassWithAnAddress_ShowsTheAddress_AndLocksThePlace()
+    {
+        var model = EventWizardModel.FromSlot(Slot(ClassFormat.InPerson, hall: null) with { Location = " вул. Січових Стрільців, 1 " }, new DateTime(2027, 10, 20, 12, 0, 0), hallCapacity: null);
+
+        Assert.Equal(EventPlace.Elsewhere, model.Place);
+        Assert.Equal("вул. Січових Стрільців, 1", model.Address);
+        Assert.True(model.PlaceLocked);
+        Assert.Empty(model.ValidateWhere());
+    }
+
+    [Fact]
+    public void FromSlot_AHallLessClassWithNoAddress_AsksForAHall()
+    {
+        var model = EventWizardModel.FromSlot(Slot(ClassFormat.InPerson, hall: null), new DateTime(2027, 10, 20, 12, 0, 0), hallCapacity: null);
+
+        Assert.Equal(EventPlace.InStudio, model.Place);
+        Assert.False(model.PlaceLocked);
+        Assert.Equal([WhereError.HallRequired], model.ValidateWhere());
+    }
+
     [Theory]
-    [InlineData(ClassFormat.InPerson, true, "Class", true)]    // in one of the studio's halls
-    [InlineData(ClassFormat.Online, false, "Class", true)]     // online needs no hall
-    [InlineData(ClassFormat.InPerson, false, "Class", false)]  // off-site: the update command cannot write an address
-    [InlineData(ClassFormat.InPerson, true, "Series", true)]   // #7317 E3: a class of a series opens too, and «Зберегти» asks which classes the edit is for
-    [InlineData(ClassFormat.Online, false, "Series", true)]
-    public void CanEdit_OnlyAHallOrOnlineClass(ClassFormat format, bool hasHall, string eventType, bool expected)
-        => Assert.Equal(expected, EventWizardModel.CanEdit(Slot(format, hasHall ? Guid.NewGuid() : null, eventType)));
+    [InlineData(ClassFormat.InPerson, true)]
+    [InlineData(ClassFormat.Online, false)]
+    public void FromSlot_AClassWithAHallOrOnline_LocksNoPlace_EvenWithAStoredAddress(ClassFormat format, bool hasHall)
+    {
+        var model = EventWizardModel.FromSlot(Slot(format, hasHall ? Guid.NewGuid() : null) with { Location = "вул. Січових Стрільців, 1" }, new DateTime(2027, 10, 20, 12, 0, 0), hallCapacity: 20);
+
+        Assert.False(model.PlaceLocked);
+        Assert.Equal(EventPlace.InStudio, model.Place);
+    }
 
     [Fact]
     public void FromSlot_ASeriesClass_KnowsHowManyLaterOnesFollow_AndAPlainClassKnowsNoSeries()

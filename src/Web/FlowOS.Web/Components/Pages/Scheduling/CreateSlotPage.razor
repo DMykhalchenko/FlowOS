@@ -54,8 +54,8 @@
 
 <PageTitle>@Localizer[IsEdit ? "EditSlot.PageTitle" : "CreateSlot.PageTitle"] — FlowOS</PageTitle>
 
-@* #7317 — a CREATE, an edit and a copy show the five-step wizard (#10828 7a removed its flags). The flat form below stays only for what the wizard cannot hold yet:
-   the edit or the copy of an in-person class with no hall (`EventWizardModel.CanEdit`), until a board decides its «Де» step (#10828). *@
+@* #7317 — a CREATE, an edit and a copy show the five-step wizard (#10828 7a removed its flags). Since layer 7f the edit and the copy
+   of a hall-less class open in the wizard too, so nothing reaches the flat form below; layer 7f-2 deletes it. *@
 @* A no-hall tenant must onboard a space first — step 3's «У просторі» needs a hall and the wizard has no add-hall path
    (code review #7317 S3b); the same `_requiresSpaceOnboarding` gate the flat form uses takes precedence over the wizard. *@
 @if (NewTimeMode && _tenantId is { } newTimeTenant)
@@ -669,7 +669,7 @@ else
 }
 
 @code {
-    // Create always; an edit only once its class is loaded and the wizard can hold it (EventWizardModel.CanEdit) — a series, an off-site class and a clone stay on the flat form.
+    // Create always; an edit or a copy once its class is loaded (#10828 layer 7f: every class, a hall-less one too). An id that loads nothing stays on the flat form.
     private bool UseWizard => IsEdit ? _editWizardModel is not null : CloneSourceId is null || _cloneModel is not null;
 
     // #9040 — /admin/schedule/{id}/edit, /admin/schedule/new?from= and ?draft= are one component: a move between them (the edit's «Дублювати заняття») keeps this instance, so what one of them
@@ -2341,12 +2341,10 @@ else
         // #9039 — read before the wizard's model is built: its «Хто й скільки» step names this number when the seats are set below it.
         var availability = await ScheduleClient.GetAvailabilityAsync(tenantId, SlotId, CancellationToken.None);
 
-        if (EventWizardModel.CanEdit(slot))
-        {
-            var hallCapacity = slot.HallId is { } heldHall ? _halls.FirstOrDefault(h => h.Id == heldHall)?.Capacity : null;
-            _editWizardModel = EventWizardModel.FromSlot(slot, StudioTime.ToDisplay(slot.StartUtc).DateTime, hallCapacity, availability?.BookedCount ?? 0);
-            _editIsDraft = slot.Status == nameof(ScheduleSlotStatus.Draft);
-        }
+        // #10828 layer 7f — every class opens in the wizard, a hall-less one too (EventWizardModel.LockStoredAddress).
+        var hallCapacity = slot.HallId is { } heldHall ? _halls.FirstOrDefault(h => h.Id == heldHall)?.Capacity : null;
+        _editWizardModel = EventWizardModel.FromSlot(slot, StudioTime.ToDisplay(slot.StartUtc).DateTime, hallCapacity, availability?.BookedCount ?? 0);
+        _editIsDraft = slot.Status == nameof(ScheduleSlotStatus.Draft);
 
         _editDecided = true;
         _bookedCount = availability?.BookedCount;
@@ -2374,12 +2372,9 @@ else
         SeedFormFrom(slot, forClone: true);
         _calendarBadge = Localizer["CreateSlot.CloneBadge", slot.Title];
 
-        // #9040 — with the wizard on, the copy opens in it like any new class; one the wizard cannot hold (off-site, no hall) stays on the flat form, as for an edit.
-        if (EventWizardModel.CanEdit(slot))
-        {
-            var hallCapacity = slot.HallId is { } sourceHall ? _halls.FirstOrDefault(h => h.Id == sourceHall)?.Capacity : null;
-            _cloneModel = EventWizardModel.AsCopyOf(slot, StudioTime, Clock.GetUtcNow(), hallCapacity);
-        }
+        // #9040 — the copy opens in the wizard like any new class; a hall-less one asks for a hall on «Де» (#10828 layer 7f).
+        var hallCapacity = slot.HallId is { } sourceHall ? _halls.FirstOrDefault(h => h.Id == sourceHall)?.Capacity : null;
+        _cloneModel = EventWizardModel.AsCopyOf(slot, StudioTime, Clock.GetUtcNow(), hallCapacity);
     }
 
     // #11720 — «Дублювати» of a teacher's own class in a rented hall: read as the person's own (the read collapses «does not exist» and «is not yours» into null, so a foreign id leaves the
