@@ -79,7 +79,7 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 - 2026-11-20 · Tesseract
 
 ### A probe that clicks the first element matching a dock key's label hits a hidden 0×0 copy
-- **Cause / check:** the label exists twice — a hidden `.ar-key.ar-dock` (rect 0×0) and the visible `.fpa-key`. Select by `getBoundingClientRect().width > 0`; the browser container reaches the dev server as `http://host.containers.internal:5000`.
+- **Cause / check:** the label exists twice — a hidden `.ar-key.ar-dock` (rect 0×0) and the visible `.fpa-key`. Select by `getBoundingClientRect().width > 0`; the browser container reaches the dev server as `http://host.containers.internal:5000`. A LAN-IP base URL fails as «no sign-in door at /me/feed» then «documentElement=null» — the page never loaded, and `chrome-up.js --force` does not fix it (12-11, Brushka).
 - 2026-11-23 · Tesseract
 
 ### The shared local database holds rows encrypted with lost DataProtection keys, so every demo seed fails there
