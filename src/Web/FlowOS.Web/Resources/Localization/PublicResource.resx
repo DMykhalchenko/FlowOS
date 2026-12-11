@@ -10759,4 +10759,25 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="TeacherSell.Sell" xml:space="preserve">
     <value>Sell</value>
   </data>
+  <data name="TeacherSale.HeadState" xml:space="preserve">
+    <value>buying an abonement · waiting for payment</value>
+  </data>
+  <data name="TeacherSale.Awaiting" xml:space="preserve">
+    <value>awaiting</value>
+  </data>
+  <data name="TeacherSale.Valid" xml:space="preserve">
+    <value>Valid</value>
+  </data>
+  <data name="TeacherSale.ValidRange" xml:space="preserve">
+    <value>from {0} to {1}</value>
+  </data>
+  <data name="TeacherSale.Sold" xml:space="preserve">
+    <value>Sold</value>
+  </data>
+  <data name="TeacherSale.Note" xml:space="preserve">
+    <value>{0} gets the abonement as soon as you accept the payment.</value>
+  </data>
+  <data name="TeacherSale.Cancel" xml:space="preserve">
+    <value>Cancel the sale</value>
+  </data>
 </root>

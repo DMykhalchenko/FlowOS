@@ -10765,4 +10765,25 @@
   <data name="TeacherSell.Sell" xml:space="preserve">
     <value>Продати</value>
   </data>
+  <data name="TeacherSale.HeadState" xml:space="preserve">
+    <value>купує абонемент · чекає оплати</value>
+  </data>
+  <data name="TeacherSale.Awaiting" xml:space="preserve">
+    <value>очікує</value>
+  </data>
+  <data name="TeacherSale.Valid" xml:space="preserve">
+    <value>Діє</value>
+  </data>
+  <data name="TeacherSale.ValidRange" xml:space="preserve">
+    <value>з {0} до {1}</value>
+  </data>
+  <data name="TeacherSale.Sold" xml:space="preserve">
+    <value>Продано</value>
+  </data>
+  <data name="TeacherSale.Note" xml:space="preserve">
+    <value>{0} отримає абонемент, щойно ви приймете оплату.</value>
+  </data>
+  <data name="TeacherSale.Cancel" xml:space="preserve">
+    <value>Скасувати продаж</value>
+  </data>
 </root>

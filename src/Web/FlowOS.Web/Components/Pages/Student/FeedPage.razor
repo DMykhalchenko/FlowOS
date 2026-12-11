@@ -206,7 +206,7 @@
         }
     }
 
-    <FlowMasterDetail Sheet="true" OnDismiss="DismissDetailAsync" DetailOpen="@(_selectedSlot is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedBadges is not null || _selectedOrder is { IsOpen: false } || _selectedMembership is not null || _extendingMembership is not null || _issuingMembership || _payingExtension is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _enrolPresetClient is not null || _mergeFrom is not null || _addStudentOpen || _importOpen)">
+    <FlowMasterDetail Sheet="true" OnDismiss="DismissDetailAsync" DetailOpen="@(_selectedSlot is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedTeacherSale is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedBadges is not null || _selectedOrder is { IsOpen: false } || _selectedMembership is not null || _extendingMembership is not null || _issuingMembership || _payingExtension is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _enrolPresetClient is not null || _mergeFrom is not null || _addStudentOpen || _importOpen)">
         <Master>
     @* #7362 (board MainAlarm, D16-A2) — while a class of the space is in an alarm, the host's «Розклад» opens with the terracotta banner: when it began, what the space does, «Маршрут». *@
     @if (SpaceAlarmSince is { } alarmSince)
@@ -578,7 +578,7 @@
                        and refused, page-canon §6b's named defect, just never REACHED because the cell was
                        empty. Populating the cell for real made it reachable, so it must actually be hidden
                        rather than rely on the guard alone. *@
-                    @{ var rows = Visible.Where(i => i is PaymentFeedItem or DebtFeedItem or CreditFeedItem || (i is RentChargeFeedItem && _cell is not { HasSubViews: true })).ToList(); }
+                    @{ var rows = Visible.Where(i => i is PaymentFeedItem or DebtFeedItem or CreditFeedItem or TeacherSaleFeedItem || (i is RentChargeFeedItem && _cell is not { HasSubViews: true })).ToList(); }
                     @if (rows.Count == 0 && PeriodNarrowed)
                     {
                         @* #6239 — a period narrower than «Усе» can empty this cell too (its rows carry
@@ -605,8 +605,9 @@
                            OfType<PaymentFeedItem>() would have silently dropped every debt row here,
                            leaving the feed source's merge invisible. *@
                         @* #8757 — the ListRow board: the rows that ASK for a move («Нагадати» a debt, «Повернути» a refund owed) stand first under «Потребує дії · N»; the rest keep the
-                           cell's own day order below. A Teacher reads the cell and acts on nothing, so for one nothing asks and there is no group. *@
-                        var askingAll = _actualFacet == FeedRole.Teacher ? [] : rows.Where(r => r.ListRow?.Action is not null).ToList();
+                           cell's own day order below. A Teacher reads the cell and acts on nothing but their own abonement sales (#12666, board TeacherPaymentsSale): those
+                           are the only rows that ask for a Teacher. *@
+                        var askingAll = _actualFacet == FeedRole.Teacher ? rows.Where(r => r is TeacherSaleFeedItem).ToList() : rows.Where(r => r.ListRow?.Action is not null).ToList();
                         @* #9386 — a debt older than a month is not hidden but folded into one row «Старіші за місяць · N» (boards PaymentsOlder / PaymentsOlderOpen); the group's count is of the rest. *@
                         var olderDebts = askingAll.OfType<DebtFeedItem>().Where(d => OlderDebtPolicy.IsOlder(d, Clock.GetUtcNow())).OrderBy(d => d.Debt.ClassEndUtc ?? d.Debt.CreatedAt).ToList();
                         var asking = askingAll.Where(r => r is not DebtFeedItem d || !olderDebts.Contains(d)).ToList();
@@ -659,6 +660,11 @@
                                     else if (item is RentChargeFeedItem rentCharge)
                                     {
                                         <FlowCard Item="@rentCharge" OnOpen="@(() => OpenRentCharge(rentCharge))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
+                                    }
+                                    else if (item is TeacherSaleFeedItem teacherSale)
+                                    {
+                                        @* #12666 — the Teacher's own sale is theirs to settle, so its row opens and carries «Прийняти» though the rest of the Teacher cell is read-only. *@
+                                        <FlowCard Item="@teacherSale" OnOpen="@(() => OpenTeacherSale(teacherSale))" OnAction="@TeacherSaleRowAction(teacherSale)" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
                                     }
                                     else if (item is CreditFeedItem credit)
                                     {
@@ -1344,6 +1350,13 @@
                             OnRemind="@(() => RunRowActionAsync(debt, FeedRowAction.Remind))"
                             OnClose="ClearSelection" />
             }
+            else if (_selectedTeacherSale is { } teacherSaleOpen && _actorId is { } seller)
+            {
+                @* #12666 (boards TeacherSaleDetail, DeskTeacherSaleDetail) — «Прийняти» issues the abonement, «Скасувати продаж» withdraws it; either way the row leaves. *@
+                <TeacherSaleDetail Sale="teacherSaleOpen" TeacherId="seller"
+                                   OnResolved="@(() => TeacherSaleResolved(teacherSaleOpen))"
+                                   OnClose="ClearSelection" />
+            }
             else if (_selectedRentCharge is { } rentCharge)
             {
                 @* #4642 — a rent receivable is its own kind, not a DebtDetail: the payer is a teacher
@@ -1946,6 +1959,7 @@
     // #4904 — the credit half of the «Оплати» cell's selection: an over-settled order, the inverse of a
     // debt and a different aggregate state from a rent charge.
     private CreditFeedItem? _selectedCredit;
+    private TeacherSaleFeedItem? _selectedTeacherSale;
     private HostLeaseFeedItem? _selectedHostLease;
     private LeasedHallFeedItem? _selectedLeasedHall;
     private CollaborationRequestFeedItem? _selectedCollaborationRequest;
@@ -4186,6 +4200,19 @@
         ClearSelection();
     }
 
+    // #12666 — the teacher's own sale: the row and its «Прийняти» both open the sale, where the way it was paid is chosen.
+    private void OpenTeacherSale(TeacherSaleFeedItem item) => _selectedTeacherSale = item;
+
+    private EventCallback<FeedRowAction> TeacherSaleRowAction(TeacherSaleFeedItem item)
+        => EventCallback.Factory.Create<FeedRowAction>(this, _ => OpenTeacherSale(item));
+
+    // Accepted or withdrawn, the sale no longer waits: the row leaves, and an accepted one comes back as nothing here (no payment was recorded).
+    private void TeacherSaleResolved(TeacherSaleFeedItem item)
+    {
+        _items.RemoveAll(i => i.Id == item.Row.Sale.Id);
+        ClearSelection();
+    }
+
     // #4642 — a rent-charge row opens RentChargeDetail (settle/waive), never DebtDetail: the payer is a
     // teacher who owes rent, not a client with an unpaid order.
     private void OpenRentCharge(RentChargeFeedItem item) => _selectedRentCharge = item;
@@ -4662,6 +4689,7 @@
         DebtFeedItem d => _selectedDebt == d,
         RentChargeFeedItem r => _selectedRentCharge == r,
         CreditFeedItem c => _selectedCredit == c,
+        TeacherSaleFeedItem t => _selectedTeacherSale == t,
         HostLeaseFeedItem h => _selectedHostLease == h,
         LeasedHallFeedItem l => _selectedLeasedHall == l,
         CollaborationRequestFeedItem c => _selectedCollaborationRequest == c,
@@ -4711,6 +4739,7 @@
         _selectedDebt = null;
         _selectedRentCharge = null;
         _selectedCredit = null;
+        _selectedTeacherSale = null;
         _selectedHostLease = null;
         _selectedLeasedHall = null;
         _selectedCollaborationRequest = null;
