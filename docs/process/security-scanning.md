@@ -6,9 +6,13 @@ Research into free/OSS "Veracode/AppScan-class" scanning, and what FlowOS adopts
 
 ## Summary
 
-- **SCA (dependency vulnerabilities) — adopted, three layers, and only two of them gate:** GitHub
-  **Dependabot** (standing, scheduled, GitHub Advisory DB); the CI **`audit`** step, which blocks a PR
-  (#4209); and the on-demand **`./dev.ps1 security`** target, which runs the same command locally.
+- **SCA (dependency vulnerabilities) — adopted, four layers:**
+  - GitHub **Dependabot**: standing and scheduled, against the GitHub Advisory DB. Does not gate.
+  - The CI **`audit`** step, which blocks a PR (#4209).
+  - **Dependency review** on every PR (#12611). It fails on a dependency the PR adds or changes when that
+    dependency has a high-or-above advisory or a licence outside the allow-list. Not a required check yet.
+  - The on-demand **`./dev.ps1 security`** target, which runs the same command as `audit` locally.
+    Gating only when `FLOWOS_HOOK_SECURITY=1` is set or inside `./dev.ps1 ci`.
 - **SAST (code analysis) — the in-build baseline was NARROWER than this document claimed until #4207:**
   the NETAnalyzers **Security** category runs in-build at `warning` and is gated by the #2394 Release
   warnings-as-errors rule, but `AnalysisMode` was unset, so only the default subset of CA rules was
@@ -85,7 +89,20 @@ v2→v3 migration is a separate, larger follow-up, not in this task's scope.
    open their own PR. This is the *standing scheduled* SCA.
 2. **The CI `audit` step** (flowos-ops#1280) — the blocking PR gate, described above. Required, so a
    build node that does not declare it is refused the job rather than silently skipping it.
-3. **`./dev.ps1 security`** — the same command, on demand. Non-blocking by default (repo convention);
+3. **`.github/workflows/dependency-review.yml`** (#12611, C) — runs on every PR.
+   - **What it judges:** only what the PR adds or changes, by comparing the dependency graph of the PR's base
+     and head. Existing dependencies are not re-judged until a PR bumps them.
+   - **Vulnerabilities:** `fail-on-severity: high`, over both scopes (`runtime, development`). Every npm
+     package here is a devDependency, and the action's default scope (runtime only) would judge none of them.
+   - **Licences:** the allow-list is MIT, MIT-0, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, PostgreSQL,
+     OFL-1.1 and MPL-2.0. MPL-2.0, ISC and MIT-0 were added by the owner on 2026-12-11.
+   - **Measured from the repository's SBOM, 2026-12-11** (344 packages):
+     - The graph has a licence for every npm package and for none of the 61 NuGet ones, so the licence half
+       judges npm only.
+     - 4 npm packages are outside the list and would turn this red the first time a PR bumps them:
+       `argparse` (Python-2.0), `mdn-data` (CC0-1.0), `lodash.truncate` (CC0-1.0 AND MIT) and `uri-js`
+       (BSD-2-Clause AND BSD-2-Clause-Views).
+4. **`./dev.ps1 security`** — the same command, on demand. Non-blocking by default (repo convention);
    `FLOWOS_HOOK_SECURITY=1` makes it fail on findings, and `./dev.ps1 ci` enforces it unconditionally
    so the local mirror of the pipeline agrees with the pipeline.
 
@@ -129,13 +146,13 @@ remaining ~1,096 across 23 codes are a separate triage, not a side effect of a s
 |---|---|---|
 | **NETAnalyzers Security rules** (CA2100, CA3xxx, CA5xxx…) | yes, in-tree | **Already adopted.** `.editorconfig` sets `category-Security.severity = warning`; they run in-build and are now gated by #2394 (Release warnings-as-errors). This is the in-build SAST baseline. |
 | **Semgrep OSS** | yes (external CLI) | Viable deeper SAST (C# rulesets). External tool, not in-build; best as an occasional/CI scan, not a per-commit gate. Recommended as the next step if the CA baseline proves insufficient. |
-| **GitHub CodeQL** | **not free here** | Code scanning is free for **public** repos; on a **private** repo it requires GitHub Advanced Security (paid). This is the honest gap versus "Veracode/AppScan-class" free tooling — no free CodeQL-grade dataflow SAST for a private repo. |
+| **GitHub CodeQL** | **adopted 2026-12-11** | Code scanning is free for **public** repos. It was unavailable while the repository was private, because there it needs GitHub Advanced Security (paid). **Default setup** has been on since the flip (#12542 item 10): C#, JS/TS, Python and Actions, default query suite, on push, PRs and weekly. The owner chose default setup over a workflow, so no CodeQL workflow is in this repository (#12611). |
 | **SecurityCodeScan** (Roslyn analyzer) | yes | An in-build SAST analyzer, but adding it under the #2394 gate means every finding becomes a build error to triage up-front; deferred to avoid a large unscoped cleanup — evaluate with a real run first. |
 
 **Decision:** the CA Security-category analyzers (in-build, gated) are the adopted SAST baseline now; a
 deeper dedicated SAST (Semgrep OSS scan, or SecurityCodeScan after a triaged run) is the documented next
-step, not force-fit in this pass. CodeQL is explicitly noted as unavailable-free for the private repo so
-the gap isn't silently assumed covered.
+step, not force-fit in this pass. CodeQL was unavailable free while the repository was private. Its
+default setup has run since the repository went public (2026-12-11, see the table above).
 
 ## Image scanning — adopted (#4210)
 
@@ -325,7 +342,8 @@ swapping an id in a circuit message is the attack.
 
 ## Net posture after #2395
 
-- Vulnerable dependencies: scanned continuously (Dependabot), **gated per-PR** (CI `audit`, #4209) and
+- Vulnerable dependencies: scanned continuously (Dependabot), **gated per-PR** (CI `audit`, #4209),
+  reviewed per-PR for added or changed dependencies, licences included (dependency review, #12611), and
   on demand (`dev.ps1 security`). Unsuppressed findings: 0 as of 2026-08-19. One advisory is
   suppressed with a written reason and a test that fails when it stops being true
   (`GHSA-pgww-w46g-26qg`, #3057) — a suppression, not a clean bill of health.
@@ -335,6 +353,6 @@ swapping an id in a circuit message is the attack.
 - Container image OS layer: scanned on the staging-deploy path (not per-PR), **gated on CRITICAL**
   (0 as of 2026-08-19), HIGH visible but non-blocking (#4210, flowos-ops#1283/#1284).
 - Running site: scanned by ZAP, Nuclei and testssl.sh on staging (#9892) — report always visible, a confirmed High/Critical fails; production is refused by the script.
-- Documented gaps/follow-ups: free CodeQL-class SAST unavailable on the private repo; xunit v2 deprecation;
+- Documented gaps/follow-ups: CodeQL default setup is on since the repository went public (2026-12-11, #12542 item 10); xunit v2 deprecation;
   optional deeper SAST (Semgrep/SecurityCodeScan) if the baseline proves thin; a HIGH threshold for the
   image scan needs its own triage pass before it can gate.
