@@ -85,9 +85,14 @@ internal static class ScopedCssRenderGuard
                 if (ownedClasses.Contains(className))
                     continue; // the rule reaches an element this component owns — it works
 
-                var strangers = elements.Where(e => e.ClassList.Contains(className)).ToList();
+                // An element owned by ANOTHER component that styles the same class itself is that component's state, not a misdirected
+                // rule of this one: the rail and the dock both light their own key with `.is-on` (#10828 7b drew the rail in every shell).
+                var strangers = elements
+                    .Where(e => e.ClassList.Contains(className))
+                    .Where(e => !ByScope.Value.Any(other => other.Scope != scope && other.Classes.Contains(className) && e.HasAttribute(other.Scope)))
+                    .ToList();
                 if (strangers.Count == 0)
-                    continue; // absent from this render (an @if branch, an error state) — not a claim
+                    continue; // absent from this render (an @if branch, an error state), or another owner's own state — not a claim
 
                 failures.Add(
                     $"`.{className}` is styled by {owner} and IS on screen, but never on an element " +

@@ -6,8 +6,6 @@ Release.Attendance.StudioLessOccurrence
 Release.Leasing.FindHall
 Release.Notifications.ClassTermsChanged
 Release.Feed.ClassRow
-Release.Shell.DesktopRail
-Release.Shell.MenuBoard
 Release.Calendar.MyRequests
 Release.Booking.RouteByOwner
 Release.Booking.TransferProposal

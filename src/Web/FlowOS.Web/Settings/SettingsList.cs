@@ -11,23 +11,16 @@ public sealed record SettingsListRow(
     IReadOnlyList<string> CategoryIds,
     string? Route = null);
 
-// The list the boards draw (Settings, DeskSettings; #8354, #9134). With `Release.Shell.MenuBoard` on, only «Акаунт» is left: the role groups «Учень», «Викладач» and «Простір · Синтез» are buttons of the
-// «Меню» blocks (LauncherSheet), so a category of theirs has no row and keeps its `?active=<id>`. With the flag off — production until the owner promotes it — the list keeps the role rows, because the buttons
-// that replace them are not there to open those categories.
+// The list the boards draw (Settings, DeskSettings; #8354, #9134): only «Акаунт» is left. The role groups «Учень», «Викладач» and «Простір · Синтез» are buttons of the
+// «Меню» blocks (LauncherSheet), so a category of theirs has no row and keeps its `?active=<id>`; their rows serve the places (`/settings?place=…`).
 public static class SettingsList
 {
     public const string WhatsNew = "whats-new";
     public const string Feedback = "feedback";
     public const string Favourites = "favourites";
 
+    // The account categories the boards give a row of their own (boards Settings, DeskSettings, #9134).
     private static readonly SettingsListRow[] AccountRows =
-    [
-        new("profile", SettingsSection.Account, "Settings.List.Profile", [SettingsTree.Profile]),
-        new(WhatsNew, SettingsSection.Account, "Settings.List.WhatsNew", [], Route: "/me/whats-new"),
-    ];
-
-    // The account categories the boards give a row of their own once «Меню» owns the role groups (boards Settings, DeskSettings, #9134).
-    private static readonly SettingsListRow[] MenuBoardAccountRows =
     [
         new("profile", SettingsSection.Account, "Settings.List.Profile", [SettingsTree.Profile]),
         new(SettingsTree.Security, SettingsSection.Account, "Disciplines.SectionSecurity", [SettingsTree.Security]),
@@ -99,8 +92,6 @@ public static class SettingsList
     public static IReadOnlyList<SettingsListRow> VisibleForPlace(SettingsPlace place, SettingsTreeContext context) =>
         [.. PlaceRows(place).Where(row => row.Route is not null || VisibleCategories(row, context).Count > 0)];
 
-    private static readonly SettingsListRow[] All = [.. AccountRows, .. RoleRows];
-
     // The one category the «Меню» button «Інтеграції» opens with its siblings: Telegram and Messenger have no button of their own, so they stack under it (board Integrations), as the merged row did.
     private static readonly string[] SpaceIntegrations = [SettingsTree.Integrations, SettingsTree.Telegram, SettingsTree.Messenger];
 
@@ -110,9 +101,7 @@ public static class SettingsList
             ? [.. SpaceIntegrations.Take(1).Where(id => SettingsTree.Find(id) is { } node && SettingsTree.IsVisible(node, context))]
             : [categoryId];
 
-    private static IReadOnlyList<SettingsListRow> Rows(bool menuOwnsRoles) => menuOwnsRoles ? MenuBoardAccountRows : All;
-
-    public static IReadOnlyList<SettingsListRow> Every => [.. All, .. MenuBoardAccountRows.Where(r => All.All(a => a.Id != r.Id))];
+    public static IReadOnlyList<SettingsListRow> Every => [.. AccountRows, .. RoleRows];
 
     // The categories a row opens that this person may see, in the row's own order. A route row has none.
     public static IReadOnlyList<string> VisibleCategories(SettingsListRow row, SettingsTreeContext context) =>
@@ -126,15 +115,15 @@ public static class SettingsList
 
     // A row shows when its section is visible for the person and (for a category row) at least one of its
     // categories is. The route row has no category and follows its section.
-    public static IReadOnlyList<SettingsListRow> VisibleFor(SettingsTreeContext context, bool menuOwnsRoles = true) =>
+    public static IReadOnlyList<SettingsListRow> VisibleFor(SettingsTreeContext context) =>
     [
-        .. Rows(menuOwnsRoles).Where(row => IsSectionVisible(row.Section, context)
+        .. AccountRows.Where(row => IsSectionVisible(row.Section, context)
             && (row.Route is not null || VisibleCategories(row, context).Count > 0)),
     ];
 
     // The row whose body is showing `categoryId` — null for a category the list has no row for.
-    public static SettingsListRow? Find(string categoryId, SettingsTreeContext context, bool menuOwnsRoles = true) =>
-        VisibleFor(context, menuOwnsRoles).FirstOrDefault(row => VisibleCategories(row, context).Contains(categoryId, StringComparer.OrdinalIgnoreCase));
+    public static SettingsListRow? Find(string categoryId, SettingsTreeContext context) =>
+        VisibleFor(context).FirstOrDefault(row => VisibleCategories(row, context).Contains(categoryId, StringComparer.OrdinalIgnoreCase));
 
     private static bool IsSectionVisible(SettingsSection section, SettingsTreeContext context) => section switch
     {

@@ -7,7 +7,6 @@
 @implements IDisposable
 @using FlowOS.Web.Components
 @inject NavigationManager Nav
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 <span class="fam">
     <a class="fam-trigger" href="@Href" aria-label="@AriaLabel"
@@ -34,11 +33,8 @@
     [Parameter] public string AvatarInitial { get; set; } = "?";
     [Parameter] public string? AvatarSrc { get; set; }
 
-    // D52-N12 (#8861): with the «Меню» panel on (both release flags) the avatar leads to the person's SHEET — the same feed with `?menu=me` — not to a page of its own.
-    private string Href => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDesktopRail)
-        && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard)
-            ? $"{FacetRoutes.Feed}?menu=me"
-            : FacetRoutes.Account;
+    // D52-N12 (#8861): the avatar leads to the person's SHEET — the same feed with `?menu=me` — not to a page of its own.
+    private static string Href => $"{FacetRoutes.Feed}?menu=me";
 
     private bool _onAccount;
 

@@ -116,7 +116,10 @@ public sealed class GtmTagLayerGuardTests
     {
         // #11962 — the marker is drawn unless the server already counted the lead (`counted=1`).
         Assert.Contains("data-track-event=\"@(Counted ? null : \"generate_lead\")\"", Read("src/Web/FlowOS.Web/Components/Pages/Public/ConversionFormPage.razor"));
-        Assert.Contains("data-track-click=\"workspace_tile_open\"", Read("src/Web/FlowOS.Web/Components/Shared/LauncherSheet.razor"));
+        // The «Меню» board's tiles and rows carry it through one constant (#10828 layer 7b removed the old grid that wrote it inline).
+        var launcher = Read("src/Web/FlowOS.Web/Components/Shared/LauncherSheet.razor");
+        Assert.Contains("private const string TileOpenEvent = \"workspace_tile_open\";", launcher);
+        Assert.Contains("data-track-click=\"@TileOpenEvent\"", launcher);
     }
 
     private static string FindRepoRoot()

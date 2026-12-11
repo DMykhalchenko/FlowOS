@@ -36,6 +36,9 @@ public static class FoldedRoutes
         // #6951 — the three per-facet settings rings became one unified tree (epic #6941); the old routes are
         // redirects into it, and each translates its own `?active=` ids.
         new("/me/settings", "/settings", "#6951"),
+
+        // D52-N12 (#8861): the person is the right part of «Меню»; the old account page only redirects there (#10828 layer 7b).
+        new("/me/account", "/me/feed?menu=me", "#8861"),
     ];
 
     /// <summary>The surface a content assertion should target for a folded route.</summary>

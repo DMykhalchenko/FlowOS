@@ -24,7 +24,6 @@ public sealed partial class TouchTargetFloorGuardTests
         { Pages + "Scheduling/EventWizardWhereStep.razor.css", ".wzd-rent-find" },
         { Pages + "Account/SignInPage.razor.css", ".auth-prov" },
         { Pages + "Account/SignInPage.razor.css", ".auth-foot ::deep a" },
-        { Pages + "Account/AccountPage.razor.css", ".acc-public" },
         { Pages + "Notifications/NotificationsPage.razor.css", ".mn-mark-all" },
         { Pages + "Notifications/ChatSearchField.razor.css", ".cs-clear" },
         { Pages + "Notifications/ChatSearchBar.razor.css", ".cs-key" },

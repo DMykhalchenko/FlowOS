@@ -10,14 +10,17 @@ namespace FlowOS.Tests.Architecture.Web;
 ///
 /// #2609 moved the form out of MainLayout.razor into FlowAccountMenu.razor (the header's account
 /// popover) — the guard checks the COMPOSITION across files instead of one. D46-N2 (#7655) turned the avatar into
-/// a link to «Акаунт» (AccountPage.razor), which now carries the form: MainLayout must render the avatar link only
-/// for signed-in users, and the page it leads to must carry the form and be [Authorize]d. No single file proves
-/// #791's intent; together they still do.
+/// a link, and D52-N12 (#8861) points it at the person's part of «Меню» (LauncherSheet.razor), which now carries the form;
+/// `/me/account` only redirects there and stays [Authorize]d. MainLayout must render the avatar link only for signed-in
+/// users. No single file proves #791's intent; together they still do.
 /// </summary>
 public sealed class LogoutControlPresenceGuardTests
 {
     private static readonly string MainLayout = Path.Combine(
         FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Layout", "MainLayout.razor");
+
+    private static readonly string LauncherSheet = Path.Combine(
+        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "LauncherSheet.razor");
 
     private static readonly string AccountPage = Path.Combine(
         FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Account", "AccountPage.razor");
@@ -31,14 +34,14 @@ public sealed class LogoutControlPresenceGuardTests
         @"<FlowAccountMenu\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     [Fact]
-    public void AccountPage_ExposesASignOutControl()
+    public void ThePersonsPartOfTheMenu_ExposesASignOutControl()
     {
-        var pageMarkup = File.ReadAllText(AccountPage);
+        var markup = File.ReadAllText(LauncherSheet);
 
         Assert.True(
-            LogoutForm.IsMatch(pageMarkup),
-            "AccountPage.razor must expose a sign-out control — a " +
-            "<form method=\"post\" action=\"/account/logout\"> (#791, relocated by #2609 and #7655).");
+            LogoutForm.IsMatch(markup),
+            "LauncherSheet.razor (the person's part of «Меню», where the avatar leads) must expose a sign-out control — a " +
+            "<form method=\"post\" action=\"/account/logout\"> (#791, relocated by #2609, #7655 and #8861).");
     }
 
     [Fact]

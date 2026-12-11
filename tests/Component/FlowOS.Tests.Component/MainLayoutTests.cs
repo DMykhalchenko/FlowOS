@@ -60,7 +60,7 @@ public sealed class MainLayoutTests : FlowOSTestContext
         var cut = RenderShell();
 
         Assert.NotNull(cut.Find("a.flow-hact")); // the bell
-        Assert.Equal("/me/account", cut.Find("a.fam-trigger").GetAttribute("href")); // FlowAccountMenu's avatar link
+        Assert.Equal("/me/feed?menu=me", cut.Find("a.fam-trigger").GetAttribute("href")); // FlowAccountMenu's avatar link
         Assert.Empty(cut.FindAll("form.flow-lang-switch"));
         Assert.Empty(cut.FindAll("button.flow-theme-switch"));
         Assert.Empty(cut.FindAll("form.flow-logout-form"));

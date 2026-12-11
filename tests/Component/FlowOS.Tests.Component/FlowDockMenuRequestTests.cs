@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Bunit;
-using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Web.Components.Layout;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -16,7 +15,6 @@ public sealed class FlowDockMenuRequestTests : FlowOSTestContext
         JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
         foreach (var module in new[] { "sheet-swipe", "sheet-focus" })
             JSInterop.SetupModule($"./js/{module}.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.ShellDesktopRail, ReleaseFlags.ShellMenuBoard));
 
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Student"), new Claim("tenant_id", Guid.NewGuid().ToString())], "test"));
         return Render<CascadingValue<Task<AuthenticationState>>>(p => p

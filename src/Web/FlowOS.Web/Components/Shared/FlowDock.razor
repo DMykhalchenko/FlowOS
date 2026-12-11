@@ -24,7 +24,6 @@
 @inject ShellDockState Dock
 @inject ShellActionsState Actions
 @inject SheetHostState Sheets
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @implements IDisposable
 
 @* The paper fade hides while the sheet is up: the sheet reserves only the pill, so the fade's ramp would
@@ -97,16 +96,9 @@
                         disabled="@(IsLocked || SheetUp)"
                         @onclick="ToggleMenu">
                     <div class="dk-inner">
-                        @if (MenuOpen && !MenuBoard)
-                        {
-                            <span class="dk-circle"><FlowIcon Name="close" Size="22" /></span>
-                            <span>@Localizer["Common.Close"]</span>
-                        }
-                        else
-                        {
-                            <span class="dk-circle"><FlowIcon Name="dashboard" Size="22" /></span>
-                            <span>@Localizer["Nav.Menu"]</span>
-                        }
+                        @* Board Menu: the «Меню» screen is up and its dock key stays «Меню», lit — the board draws no «Закрити». *@
+                        <span class="dk-circle"><FlowIcon Name="dashboard" Size="22" /></span>
+                        <span>@Localizer["Nav.Menu"]</span>
                     </div>
                 </button>
             </div>
@@ -222,9 +214,6 @@ else if (_warmMenu)
     // Falls back to the localized default when the caller doesn't override it (#2557).
     [Parameter] public string? LockedHint { get; set; }
 
-    // Release.Shell.MenuBoard (board Menu): the «Меню» screen is up and its dock key stays «Меню», lit — the board draws no «Закрити».
-    private bool MenuBoard => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard);
-
     private string EffectiveLockedHint => LockedHint ?? Localizer["Nav.LockedHint"];
 
     private bool IsLocked => Locked && !Dock.ContextActive;
@@ -250,7 +239,7 @@ else if (_warmMenu)
     protected override void OnInitialized()
     {
         // #8497 — a person who has just become a teacher lands with «Меню» up, where the teaching sections are (board BecomeTeacherDone).
-        _menuOpen = TeacherWelcome.SlugFrom(Nav) is not null || AsksForMenu;
+        _menuOpen = TeacherWelcome.SlugFrom(Nav) is not null;
         _personRequested = _menuOpen && FlowRail.MenuPersonRequested(Nav);
         _actionsPath = PathOf(Nav.Uri);
         Dock.Changed += OnDockChanged;
@@ -275,9 +264,7 @@ else if (_warmMenu)
 
     // Any navigation closes the sheet (a tile, a Календар/Профіль key, browser back): it never outlives
     // the page it was opened over.
-    // D52-N12 (#8861): `?menu=1|me` raises the «Меню» sheet — the way the header avatar and an old /me/account link land. With the desktop rail on, the RAIL owns it (it is mounted at every width and
-    // draws the same sheet), so the dock does not raise a second one.
-    private bool AsksForMenu => !ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellDesktopRail) && FlowRail.MenuRequested(Nav);
+    // D52-N12 (#8861): `?menu=1|me` raises the «Меню» sheet. The RAIL owns that request (it is mounted at every width and draws the same sheet), so the dock never raises a second one.
 
     // #8935 — what the avatar asked for (the person alone) is the avatar's: the sheet this key opens shows the places.
     private bool _personRequested;
@@ -295,7 +282,7 @@ else if (_warmMenu)
             return;
         }
 
-        _menuOpen = AsksForMenu;
+        _menuOpen = false;
         // A change of the query alone (the search field types into it) keeps the column up; another page closes it.
         var path = PathOf(e.Location);
         if (path != _actionsPath)

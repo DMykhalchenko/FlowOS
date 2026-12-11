@@ -12,12 +12,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #6368 — the launcher sheet (the /me/workspace page until then) carries the grid unchanged.
-// #5335 — the Workspace app-launcher grid renders one tile per FeedGroupPolicy cell the active
-// facet resolves (the same source the Стрічка ring itself resolves from), plus Student's one
-// genuinely-unsurfaced extra (Дисципліни). The other three "extra" candidates the original spec
-// named (Абонемент/Мої записи/Моя історія) were dropped in review: they are dead-end redirects
-// folded into /me/account and /me/feed by #2903/#2912, not standalone pages.
+// The «Меню» sheet (#6368; board Menu, DeskMenu from 1024 px): the places of what the person HAS. The old tile grid went with Release.Shell.MenuBoard (#10828 layer 7b).
 public sealed class LauncherSheetTests : FlowOSTestContext
 {
     // D52-N1 / #9332: the person holds no creator role unless a test says otherwise (ViewAs / TeacherOrHost).
@@ -36,7 +31,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(Student());
         await Task.Delay(100);
 
-        Assert.NotEmpty(TileHrefs(cut));
+        Assert.NotEmpty(cut.FindAll("a.dp-tile"));
     }
 
     // #10763 — the sheet is mounted warm on every page load: a read that throws must not escape (bUnit fails the render on an unhandled exception, as the circuit would end).
@@ -49,11 +44,10 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(Student());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fer .fer-retry")));
-        Assert.Empty(TileHrefs(cut));
 
         cut.Find(".fer .fer-retry").Click();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(TileHrefs(cut)));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a.dp-tile")));
         Assert.Empty(cut.FindAll(".fer"));
     }
 
@@ -61,7 +55,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void AFailedReadOfTheFacts_LeavesThePlacesDrawn_WithoutAnErrorState()
     {
-        MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
         var reader = NSubstitute.Substitute.For<FlowOS.Web.Feed.IMenuFactsReader>();
         NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(reader.ReadAsync(default, default, default, default),
@@ -74,482 +67,11 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fer"));
     }
 
-    [Fact]
-    public void Student_RendersFeedTiles_WithoutThePublicPractitionersLink()
-    {
-        var cut = Render(Student());
+    // ── Owner 2026-10-22, board Menu: the sections by what the person HAS ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-        // StudentRankOrder: Актуальне · Навчання · Обране (3; «Досліджуйте» left with #8449), less
-        // «Обране», which #6368 keeps as a ring cell only, and less «Актуальне», which #6944 made a dock key
-        // = 1. #7202 took the «Викладачі» → /practitioners tile (#6696) out; with «Профіль» and
-        // «Зворотній звʼязок» the sheet is three tiles.
-        var hrefs = TileHrefs(cut);
-        Assert.Single(hrefs);
-        Assert.DoesNotContain("/me/feed", hrefs);
-        Assert.Contains($"/me/feed?group={FeedGroupPolicy.EnrollmentsId}", hrefs);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.FavoritesId}", hrefs);
-        Assert.DoesNotContain("/me/feed?group=discover", hrefs); // #8449 — the group is gone
-        Assert.DoesNotContain("/practitioners", hrefs);
-        Assert.DoesNotContain("/me/settings?active=disciplines", hrefs);
-    }
-
-    [Fact]
-    public void Teacher_RendersEveryTeacherRankOrderCell_AndNoPublicPractitionersExtra()
-    {
-        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        ViewAs(AppFacet.Teacher);
-
-        var cut = Render(parameters);
-
-        // TeacherRankOrder: 19 cells (includes «Учні»/new-students restored by #4953, «Запити» appended
-        // by #5655 — the requests this practitioner sent to studios — «Оренда приміщень» appended by #5953,
-        // the halls studios have offered THEM — «Шляхи» inserted after «Сторінки» by #5243. #5246 had
-        // also inserted «Навчання» here — a teacher is always also a student underneath — but #6136
-        // removed it (and «Досліджуй») from the Teacher/Host tile sets, owner ruling: those two are
-        // now student-facet-only).
-        // #6267 folded «Види абонементів» into «Абонементи» as a sub-view (§6a-subview): 19 → 18, no tile.
-        var hrefs = TileHrefs(cut);
-        // #6269 folded «Заняття» into «Розклад» (§6a-subview): 18 → 17.
-        // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
-        // #6299 made «Клієнти»/«Абонементи»/«Товари»/«Замовлення» Host-only (studio business): 16 → 12.
-        // #6295 folded «Простори» into «Розклад» as a sub-view (§6a-subview): 12 → 11.
-        // #6296 merged «Запити»/«Оренда приміщень» into one «Студії» tile (§6a-subview): 11 → 10.
-        // «Обране» left the Teacher grid (owner, 2026-09-30): 10 → 9.
-        // #6954 moved the «Сторінки» and «Навчальні плани» catalogues out of the feed into settings: 7 → 5.
-        Assert.Equal(5, hrefs.Count);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ContentId}", hrefs);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.LearningPathsId}", hrefs);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.WaitlistId}", hrefs);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ClientsId}", hrefs);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipsId}", hrefs);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ProductsId}", hrefs);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.OrdersId}", hrefs);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.SpacesId}", hrefs);
-        Assert.Contains($"/me/feed?group={FeedGroupPolicy.NewStudentsId}", hrefs);
-        Assert.Contains($"/me/feed?group={FeedGroupPolicy.StudioRelationsId}", hrefs);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.CollaborationRequestsId}", hrefs);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.LeasedHallsId}", hrefs);
-        Assert.DoesNotContain("/practitioners", hrefs);
-    }
-
-    [Fact]
-    public void Host_RendersEveryHostRankOrderCell_AndNoPublicPractitionersExtra()
-    {
-        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
-        ViewAs(AppFacet.Host);
-
-        var cut = Render(parameters);
-
-        // HostRankOrder: 19 cells («Шляхи» inserted after «Сторінки» by #5243; #5246 had also inserted
-        // «Навчання» here — a host is always also a student underneath — but #6136 removed it (and
-        // «Досліджуй») from the Teacher/Host tile sets, owner ruling: those two are now
-        // student-facet-only).
-        // #6267 folded «Види абонементів» into «Абонементи» as a sub-view (§6a-subview): 19 → 18, no tile.
-        var hrefs = TileHrefs(cut);
-        // #6269 folded «Заняття» into «Розклад» (§6a-subview): 18 → 17.
-        // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
-        // #6490 retired «pro-upgrade» as a ring cell entirely (moved to FlowAccountMenu): 16 → 15.
-        // «Обране» left the Host grid (owner, 2026-09-30): 15 → 14.
-        // #6956 retired «Товари» (shop catalogue → the `shop` settings category): 12 → 11 rendered tiles.
-        // #6954 moved «Сторінки» and «Навчальні плани» into settings: 11 → 9.
-        // #8500 retired «Повідомлення» as a feed cell (owner ruling 25.10): 9 → 8.
-        // #8329 retired «Бронювання»/«Черга» from the Host's ring (21c §2.2): 8 → 7.
-        Assert.Equal(7, hrefs.Count);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ContentId}", hrefs);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.LearningPathsId}", hrefs);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.MembershipPlansId}", hrefs);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.WaitlistId}", hrefs);
-        Assert.Contains($"/me/feed?group={FeedGroupPolicy.MembershipsId}", hrefs);
-        Assert.DoesNotContain("/practitioners", hrefs);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.EnrollmentsId}", hrefs);
-        Assert.DoesNotContain("/me/feed?group=discover", hrefs);
-    }
-
-    // #6944 — «Актуальне» is a dock key, not a tile: no sheet carries the bare feed route or `?group=actual`
-    // for any facet, and every remaining feed cell carries the fold-navigation query.
-    [Theory]
-    [InlineData(AppFacet.Student)]
-    [InlineData(AppFacet.Teacher)]
-    [InlineData(AppFacet.Host)]
-    public void ActualTile_IsNotInTheSheet_ForAnyFacet(AppFacet facet)
-    {
-        var parameters = facet == AppFacet.Student
-            ? Student()
-            : TeacherOrHost(facet == AppFacet.Host
-                ? FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host
-                : FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        if (facet != AppFacet.Student)
-            ViewAs(facet);
-
-        var hrefs = TileHrefs(Render(parameters));
-
-        Assert.NotEmpty(hrefs);
-        Assert.DoesNotContain("/me/feed", hrefs);
-        Assert.DoesNotContain($"/me/feed?group={FeedGroupPolicy.ActualId}", hrefs);
-    }
-
-    // #6490 / #6518 — the business cells are one flat, packed row, not one row per owner-sketch cluster
-    // and not a fixed-row-count balanced split either (PR #6514's PackBalanced, reverted by #6518 for
-    // stopping short of the grid's actual column capacity — a 6-tile Teacher set became 3+3 instead of
-    // 4+2). The two owner-sketch clusters concatenate into one row; the fixed last row (the consumer
-    // lenses) is unchanged. Read from the rendered DOM, not from FeedGroupPolicy.GridRowsFor alone — a
-    // page that ignored the policy would pass a policy test.
-    [Fact]
-    public void Host_Rows_FollowTheOwnersSketch()
-    {
-        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
-        ViewAs(AppFacet.Host);
-
-        var rows = RowIds(Render(parameters));
-
-        // #6944 — one flat row: the business cells, then the consumer lenses trailing them.
-        var row = Assert.Single(rows);
-        // #6490 retired «pro-upgrade» as a ring cell entirely (moved to FlowAccountMenu): 11 named -> 10.
-        // #6956 retired «Товари» (shop catalogue → the `shop` settings category): 10 named -> 9.
-        Assert.Equal(
-            [FeedGroupPolicy.StudioId, FeedGroupPolicy.PractitionersId, FeedGroupPolicy.ClientsId,
-             FeedGroupPolicy.PaymentsId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.HostLeasesId,
-             FeedGroupPolicy.OrdersId],
-            row);
-        // #6954 moved «Сторінки» and «Навчальні плани» into settings: they close the flow no longer.
-        Assert.DoesNotContain(FeedGroupPolicy.ContentId, row);
-        Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, row);
-    }
-
-    // A cell the row order does not name (one still waiting for its fold) is appended to the END of the
-    // business row, never dropped — so every resolved cell stays one tap away until its fold lands.
-    [Fact]
-    public void Host_UnnamedCells_StayReachable_InTheBusinessRow()
-    {
-        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
-        ViewAs(AppFacet.Host);
-
-        var rows = RowIds(Render(parameters));
-
-        // #6267 folded «Види абонементів» into «Абонементи» (§6a-subview): 19 → 18, and it is no cell at all
-        // now. #6269 folded «Заняття» into «Розклад»: 18 → 17. #6268 folded «Черга» into «Бронювання»:
-        // 17 → 16. #6490 retired «pro-upgrade» as a ring cell entirely: 16 → 15.
-        // Then «Обране» left the Host launcher grid (owner, 2026-09-30): 15 → 14.
-        // #6956 retired «Товари» (shop catalogue → the `shop` settings category): 12 → 11.
-        // #6954 moved «Сторінки» and «Навчальні плани» into settings: 11 → 9.
-        // #8500 retired «Повідомлення» as a feed cell (owner ruling 25.10): 9 → 8.
-        // #8329 retired «Бронювання»/«Черга» from the Host's ring (21c §2.2): 8 → 7.
-        Assert.Equal(7, rows.Sum(r => r.Length));
-        Assert.DoesNotContain(rows, r => r.Contains(FeedGroupPolicy.MembershipPlansId));
-        var row = Assert.Single(rows);
-        Assert.DoesNotContain(FeedGroupPolicy.ContentId, row);
-        Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, row);
-    }
-
-    [Fact]
-    public void Teacher_Rows_EndWithTheConsumerLenses()
-    {
-        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        ViewAs(AppFacet.Teacher);
-
-        var rows = RowIds(Render(parameters));
-
-        var row = Assert.Single(rows);
-        Assert.Equal(FeedGroupPolicy.ScheduleId, row[0]);
-        // #6954 moved «Сторінки» and «Навчальні плани» (#6616) into settings: «Платежі» closes the row now.
-        Assert.Equal(FeedGroupPolicy.PaymentsId, row[^1]);
-        Assert.DoesNotContain(FeedGroupPolicy.ContentId, row);
-        Assert.DoesNotContain(FeedGroupPolicy.LearningPathsId, row);
-        // #6268 folded «Черга» into «Бронювання» (§6a-subview): 17 → 16.
-        // #6299 made the four studio-business cells Host-only: 16 → 12.
-        // #6295 folded «Простори» into «Розклад» as a sub-view: 12 → 11.
-        // #6296 merged «Запити»/«Оренда приміщень» into one «Студії» tile: 11 → 10.
-        // «Обране» left the grid (owner, 2026-09-30): 10 → 9.
-        Assert.Equal(5, rows.Sum(r => r.Length));
-        Assert.Equal(
-            [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId,
-             FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioRelationsId],
-            row[..4]);
-    }
-    [Fact]
-    public void Student_Tiles_AreOneSequence_InTheOwnersOrder()
-    {
-        var cut = Render(Student());
-        var rows = RowIds(cut);
-
-        // #6351 — ONE sequence in the owner's order; #6368 took «Обране» out (owner: a lone tile on a
-        // phone's second line), so the four tiles are one line at every width.
-        var row = Assert.Single(rows);
-        Assert.Equal(
-            [FeedGroupPolicy.EnrollmentsId],
-            row);
-    }
-
-    [Theory]
-    [InlineData(AppFacet.Student)]
-    [InlineData(AppFacet.Teacher)]
-    [InlineData(AppFacet.Host)]
-    public void Grid_DrawsNoSectionHeaders(AppFacet facet)
-    {
-        var parameters = facet == AppFacet.Student
-            ? Student()
-            : TeacherOrHost(facet == AppFacet.Host
-                ? FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host
-                : FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        if (facet != AppFacet.Student)
-            ViewAs(facet);
-
-        var cut = Render(parameters);
-
-        Assert.NotEmpty(cut.FindAll("div.ws-row a.ws-tile"));
-        Assert.Empty(cut.FindAll(".ws-section-hdr"));
-        Assert.Empty(cut.FindAll("[role=group]"));
-    }
-
-    // #6138 — badges reuse the map IActiveFeedStore.GetRingCountsAsync returns, the one the Стрічка ring
-    // badges with (unread notifications per cell since #6257); a tile absent from that map carries no
-    // badge.
-    [Fact]
-    public void CountedTile_RendersBadge_UncountedTileDoesNotEvenWhenPresent()
-    {
-        Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore(
-            new Dictionary<string, int?> { [FeedGroupPolicy.BookingsId] = 3 }));
-
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-        [
-            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
-            new Claim(FlowClaimTypes.TenantIdSnakeCase, Guid.NewGuid().ToString()),
-            new Claim(ClaimTypes.Role, FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher),
-        ], "test"));
-        Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> parameters = p => p
-            .Add(x => x.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<LauncherSheet>();
-        ViewAs(AppFacet.Teacher);
-
-        var cut = Render(parameters);
-
-        var bookingsTile = cut.FindAll("a.ws-tile")
-            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.BookingsId}");
-        Assert.NotNull(bookingsTile.QuerySelector(".ws-badge"));
-        Assert.Equal("3", bookingsTile.QuerySelector(".ws-badge")!.TextContent);
-
-        // #6295 folded «Простори» into «Розклад» as a sub-view, so it is no longer a launcher tile of its
-        // own, and #6954 moved «Навч. плани» into settings — «Нові учні» (absent from the counts map above) is the
-        // uncounted control now.
-        var newStudentsTile = cut.FindAll("a.ws-tile")
-            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.NewStudentsId}");
-        Assert.Null(newStudentsTile.QuerySelector(".ws-badge"));
-    }
-
-    // #6275 — epic #6263's before/after GA4 baseline: every tile carries the active facet and its
-    // own tile id as data-track-click-* params, picked up by gtm-loader.js's click-delegation
-    // trigger (fires on every open, unlike the once-per-element data-track-event).
-    [Fact]
-    public void Student_TileCarriesTrackingAttributes_WithTheActiveFacetAndTileId()
-    {
-        var cut = Render(Student());
-
-        // «Навчання», not «Обране»: #6368 keeps «Обране» out of the Student sheet.
-        var discover = cut.FindAll("a.ws-tile")
-            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.EnrollmentsId}");
-
-        Assert.Equal("workspace_tile_open", discover.GetAttribute("data-track-click"));
-        Assert.Equal("student", discover.GetAttribute("data-track-click-facet"));
-        Assert.Equal(FeedGroupPolicy.EnrollmentsId, discover.GetAttribute("data-track-click-tile"));
-    }
-
-    [Fact]
-    public void Host_TileTrackingAttributeCarries_HostAsTheFacet()
-    {
-        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
-        ViewAs(AppFacet.Host);
-
-        var cut = Render(parameters);
-
-        var studio = cut.FindAll("a.ws-tile")
-            .Single(a => a.GetAttribute("href") == $"/me/feed?group={FeedGroupPolicy.StudioId}");
-        Assert.Equal("host", studio.GetAttribute("data-track-click-facet"));
-    }
-
-    // #6368 — icons only (owner, 2026-09-27: «В шторке только иконки», «Без ближайших занятий»): the
-    // Student upcoming widget the page carried (#5605/#6351) is not in the sheet, for any facet.
-    [Fact]
-    public void Student_Sheet_CarriesOnlyTheTiles_NoUpcomingClasses()
-    {
-        var cut = Render(Student());
-
-        Assert.Single(TileHrefs(cut));
-        Assert.Equal(3, cut.FindAll("a.ws-tile").Count);
-        Assert.Empty(cut.FindAll("section.ws-up"));
-        Assert.Empty(cut.FindAll(".fc-card"));
-    }
-
-    // #6368 / #6107 — reopening the sheet marks the tile of the page underneath as current (owner: «Да,
-    // при повторном открытии шторки»). Nothing else is marked. #6944: «Актуальне» is a dock key now, so
-    // over the bare feed no tile is current; over another feed cell, that cell's tile is.
-    [Fact]
-    public void OverAFeedCell_ThatCellsTile_IsCurrent_AndNoOther()
-    {
-        var parameters = Student();
-        Services.GetRequiredService<NavigationManager>().NavigateTo($"me/feed?group={FeedGroupPolicy.EnrollmentsId}");
-
-        var cut = Render(parameters);
-
-        var current = cut.FindAll("a.ws-tile[aria-current=page]");
-        Assert.Equal($"/me/feed?group={FeedGroupPolicy.EnrollmentsId}", Assert.Single(current).GetAttribute("href"));
-        Assert.Contains("is-current", current[0].GetAttribute("class") ?? string.Empty);
-    }
-
-    [Fact]
-    public void OverTheBareFeed_NoTileIsCurrent_BecauseActualIsADockKey()
-    {
-        var parameters = Student();
-        Services.GetRequiredService<NavigationManager>().NavigateTo("me/feed");
-
-        var cut = Render(parameters);
-
-        Assert.NotEmpty(TileHrefs(cut));
-        Assert.Empty(cut.FindAll("a.ws-tile[aria-current]"));
-    }
-
-    [Fact]
-    public void OverAPageNoTileOpens_NoTileIsCurrent()
-    {
-        var parameters = Student();
-        Services.GetRequiredService<NavigationManager>().NavigateTo("calendar");
-
-        var cut = Render(parameters);
-
-        Assert.NotEmpty(TileHrefs(cut));
-        Assert.Empty(cut.FindAll("a.ws-tile[aria-current]"));
-    }
-
-    [Theory]
-    [InlineData("/me/feed", "me/feed", true)]
-    [InlineData("/me/feed", "me/feed?group=actual", true)]
-    [InlineData("/me/feed", "me/feed?group=favorites", false)]
-    [InlineData("/me/feed?group=favorites", "me/feed?group=favorites", true)]
-    // A sub-view is still its parent cell (component-canon §6a-subview).
-    [InlineData("/me/feed?group=bookings", "me/feed?group=bookings&view=waitlist", true)]
-    [InlineData("/me/feed?group=bookings", "me/feed", false)]
-    [InlineData("/me/settings?active=disciplines", "me/settings?active=disciplines", true)]
-    [InlineData("/me/settings?active=disciplines", "me/settings", false)]
-    [InlineData("/me/feed", "me/feedback", false)]
-    [InlineData("/me/feed", "calendar", false)]
-    public void IsCurrent_MatchesPathAndTheDestinationPickingKeysOnly(string tileHref, string page, bool expected)
-        => Assert.Equal(expected, LauncherSheet.IsCurrent(tileHref, page));
-
-    // #7053 — «Профіль» and «Зворотній звʼязок» left the header account menu for the sheet: the last two tiles
-    // of the one flat flow, for every facet. The profile follows the ACTIVE facet (the dock key it replaced
-    // did too, #1928), so it always agrees with the role badge in the header.
-    [Theory]
-    [InlineData(AppFacet.Student, "/me/account")]
-    [InlineData(AppFacet.Teacher, "/practitioner/profile")]
-    [InlineData(AppFacet.Host, "/practitioner/profile")]
-    public void AccountTiles_AreTheLastTwo_ProfileFollowsTheActiveFacet(AppFacet facet, string profileHref)
-    {
-        var parameters = facet == AppFacet.Student
-            ? Student()
-            : TeacherOrHost(facet == AppFacet.Host
-                ? FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host
-                : FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        ViewAs(facet);
-
-        var cut = Render(parameters);
-
-        var all = cut.FindAll("a.ws-tile").Select(a => a.GetAttribute("href")).ToList();
-        Assert.Equal([profileHref, LauncherAccountTiles.FeedbackHref], all[^2..]);
-        Assert.Single(cut.FindAll("div.ws-row"));
-    }
-
-    [Fact]
-    public void AccountTiles_AreOrdinaryTiles_WithNoBadge_AndTheirOwnTrackingId()
-    {
-        var cut = Render(Student());
-
-        var profile = cut.FindAll("a.ws-tile").Single(a => a.GetAttribute("href") == "/me/account");
-        var feedback = cut.FindAll("a.ws-tile").Single(a => a.GetAttribute("href") == "/me/feedback");
-
-        Assert.Equal("profile", profile.GetAttribute("data-track-click-tile"));
-        Assert.Equal("feedback", feedback.GetAttribute("data-track-click-tile"));
-        Assert.Empty(profile.QuerySelectorAll(".ws-badge"));
-        Assert.Empty(feedback.QuerySelectorAll(".ws-badge"));
-        Assert.Contains("Profile", profile.TextContent, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void OverTheAccountScreen_TheProfileTile_IsCurrent()
-    {
-        var parameters = Student();
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/account");
-
-        var cut = Render(parameters);
-
-        var current = cut.FindAll("a.ws-tile[aria-current=page]");
-        Assert.Equal("/me/account", Assert.Single(current).GetAttribute("href"));
-    }
-
-    // #8008 — dark in production: with Release.Leasing.FindHall off (the default) the tile is absent even for a practitioner with a profile.
-    [Fact]
-    public void FindHallTile_FlagOff_IsAbsentEvenWithAProfile()
-    {
-        GivenPractitionerProfile(has: true);
-        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        ViewAs(AppFacet.Teacher);
-
-        var cut = Render(parameters);
-
-        Assert.DoesNotContain(LauncherAccountTiles.FindHallHref, cut.FindAll("a.ws-tile").Select(a => a.GetAttribute("href")));
-    }
-
-    // #8033 — «Знайти зал» follows the practitioner PROFILE, not the active Teacher role (owner, #7361 2026-10-18): with the flag on and a profile it is there
-    // whatever facet is active, and it still sits right before the two account tiles.
-    [Theory]
-    [InlineData(AppFacet.Teacher)]
-    [InlineData(AppFacet.Host)]
-    [InlineData(AppFacet.Student)]
-    public void FindHallTile_WithTheFlagOnAndAProfile_IsPresent_WhateverTheFacet(AppFacet facet)
-    {
+    private void OwnPagesOn() =>
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall));
-        GivenPractitionerProfile(has: true);
-        var parameters = facet == AppFacet.Student
-            ? Student()
-            : TeacherOrHost(facet == AppFacet.Host
-                ? FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host
-                : FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        ViewAs(facet);
-
-        var cut = Render(parameters);
-
-        var all = cut.FindAll("a.ws-tile").Select(a => a.GetAttribute("href")).ToList();
-        Assert.Contains(LauncherAccountTiles.FindHallHref, all);
-        Assert.Equal(LauncherAccountTiles.FindHallHref, all[^3]);
-        var tile = cut.Find($"a.ws-tile[href='{LauncherAccountTiles.FindHallHref}']");
-        Assert.Equal(LauncherAccountTiles.FindHallId, tile.GetAttribute("data-track-click-tile"));
-        Assert.Equal("workspace_tile_open", tile.GetAttribute("data-track-click"));
-    }
-
-    // The gate is the profile, not the role: a teacher-facet account with no practitioner profile does NOT get the tile.
-    [Fact]
-    public void FindHallTile_WithNoProfile_IsAbsentEvenForATeacherFacet()
-    {
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall));
-        GivenPractitionerProfile(has: false);
-        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher);
-        ViewAs(AppFacet.Teacher);
-
-        var cut = Render(parameters);
-
-        Assert.DoesNotContain(LauncherAccountTiles.FindHallHref, cut.FindAll("a.ws-tile").Select(a => a.GetAttribute("href")));
-    }
-
-    // ── Release.Shell.MenuBoard (owner 2026-10-22, board Menu): the sections by what the person HAS ──────────────────────────────────────────────────────────────────────────────────────────────────
-
-    private void MenuBoardAndOwnPagesOn() =>
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages));
-
-    private void MenuBoardOn() =>
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages));
 
     private void GivenSpaceNamed(string name, string? logoRef = null)
     {
@@ -560,21 +82,11 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Services.AddSingleton(client);
     }
 
-    [Fact]
-    public void MenuBoardOff_TheGridOfTilesIsUnchanged_AndNoBoardIsDrawn()
-    {
-        var cut = Render(Student());
-
-        Assert.NotEmpty(cut.FindAll("a.ws-tile"));
-        Assert.Empty(cut.FindAll(".dp"));
-    }
-
     // ── D52-N12 / #8861 layer 3 — one markup for the panel and the phone's sheet ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
     [Fact]
     public void MenuBoard_TheSheetHasAGrabHandle_ForTheSwipeOnAPhone()
     {
-        MenuBoardOn();
         var cut = Render(Student());
 
         Assert.NotEmpty(cut.FindAll(".dp"));                                   // the positive half: the sheet is the board's
@@ -584,7 +96,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuBoard_ATeacherWithAProfile_SeesTheTeachingTiles_AndTheCreateDoorUnderPlus()
     {
-        MenuBoardOn();
         GivenPractitionerProfile(has: true);
         ViewAs(AppFacet.Teacher);                                             // #12009: the place is the role's
         var cut = Render(PersonIn(null, PersonSurface("Марія")));   // no tenant: a teacher with no space of their own
@@ -604,7 +115,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuBoard_PlaceTiles_CarryTheTrackingAttributes_WithTheirFacetAndTileId()
     {
-        MenuBoardOn();
         GivenPractitionerProfile(has: true);
         ViewAs(AppFacet.Teacher);                                             // #12009: the place is the role's
         var cut = Render(PersonIn(null, PersonSurface("Марія")));
@@ -625,7 +135,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuBoard_AllScreenRows_CarryTheTrackingAttributes_WithTheirFacet()
     {
-        MenuBoardOn();
         GivenPractitionerProfile(has: true);
         ViewAs(AppFacet.Teacher);                                             // #12009: the place is the role's
         var cut = Render(PersonIn(null, PersonSurface("Марія")));
@@ -645,7 +154,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuBoard_AStudentWithoutAProfile_HasNoTeachingGroup()
     {
-        MenuBoardOn();
         GivenPractitionerProfile(has: false);
         var cut = Render(Student());
 
@@ -660,7 +168,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuBoard_AProfileWithoutTheTeacherRole_HasNoTeachingPlace_AndKeepsTheBecomeTeacherDoor()
     {
-        MenuBoardOn();
         GivenPractitionerProfile(has: true);
         var cut = Render(PersonIn(null, PersonSurface("Марія")));
 
@@ -677,7 +184,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [InlineData(false, "administrator")]
     public void MenuBoard_TheSpaceHeader_NamesTheViewersOwnRoleInTheSpace(bool viewerIsOwner, string role)
     {
-        MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
         var access = NSubstitute.Substitute.For<FlowOS.Web.Access.ISpaceAccessClient>();
@@ -695,7 +201,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuBoard_TheSpaceTiles_AreInTheBoardsOrder_AndThePaymentsOneCarriesItsCount()
     {
-        MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);   // registers its own store — the counted one goes AFTER it, the last registration wins
         Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore(new Dictionary<string, int?> { [FeedGroupPolicy.PaymentsId] = 2 }));
@@ -715,7 +220,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuBoard_OwnPagesOn_TheLearnersTeachersRowLeadsToItsPage()
     {
-        MenuBoardAndOwnPagesOn();
+        OwnPagesOn();
         GivenSpaceNamed("Простір Дихання");
         var cut = Render(TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher));
 
@@ -729,7 +234,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuBoard_OwnPagesOn_ASpacesPlansAndPagesLeadToTheirPages()
     {
-        MenuBoardAndOwnPagesOn();
+        OwnPagesOn();
         GivenSpaceNamed("Простір Дихання");
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
         ViewAs(AppFacet.Host);
@@ -749,7 +254,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuBoard_ASpace_ShowsItsTiles_AndFourGroupsOnTheSecondLevel()
     {
-        MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
         ViewAs(AppFacet.Host);
@@ -787,8 +291,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     public void MenuBoard_ASpace_HasTheRewardsRow_OnlyWhenTheFlagIsOn_AndNeverAsATile(bool flagOn)
     {
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(flagOn
-            ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.GamificationOwnerRules)
-            : new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
+            ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.GamificationOwnerRules)
+            : new OffReleaseFlagGate());
         GivenSpaceNamed("Простір Дихання");
         var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
         ViewAs(AppFacet.Host);
@@ -808,7 +312,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuBoard_ATeacherWithoutASpace_HasTheirGroupsAndSettingsOnTheSecondLevel()
     {
-        MenuBoardOn();
         GivenPractitionerProfile(has: true);
         ViewAs(AppFacet.Teacher);                                             // #12009: the place is the role's
         var cut = Render(PersonIn(null, PersonSurface("Марія")));
@@ -826,7 +329,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuBoard_Learning_ShowsItsTiles_AndItsRowsOnlyOnTheSecondLevel()
     {
-        MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
         var cut = Render(TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher));
 
@@ -863,7 +365,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuBoard_Learning_ShowsTheProfileCount_WhileTheProfileIsIncomplete_AndItOpensTheChecklist()
     {
-        MenuBoardOn();
         StudentChecklistIs(StudentChecklist(email: null));
 
         var cut = Render(Student());
@@ -879,7 +380,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [InlineData(false)]
     public void MenuBoard_Learning_HasNoProfileCount_WhenTheProfileIsComplete_OrWasNotRead(bool read)
     {
-        MenuBoardOn();
         StudentChecklistIs(read ? StudentChecklist(email: "maria@example.com") : null);
 
         var cut = Render(Student());
@@ -891,7 +391,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuBoard_Teaching_ShowsTheVisibilityCount_AndItOpensTheTeachersVisibilityChecklist()
     {
-        MenuBoardOn();
         GivenPractitionerProfile(has: true, disciplines: 1);
         var visibility = NSubstitute.Substitute.For<FlowOS.Web.Practitioner.ITeacherVisibilityClient>();
         var items = new[] { FlowOS.Web.SEO.VisibilityItem.Photo, FlowOS.Web.SEO.VisibilityItem.AboutMe, FlowOS.Web.SEO.VisibilityItem.Disciplines, FlowOS.Web.SEO.VisibilityItem.Contact, FlowOS.Web.SEO.VisibilityItem.ClassesInTwoWeeks, FlowOS.Web.SEO.VisibilityItem.PageAddress };
@@ -915,7 +414,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuBoard_ASpaceWithoutALogo_ShowsItsMonogramOnItsPlaceMark()
     {
-        MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
         var cut = Render(TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host));
 
@@ -929,7 +427,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuBoard_ASpaceWithALogo_ShowsTheImage_NotTheMonogram()
     {
-        MenuBoardOn();
         GivenSpaceNamed("Простір Дихання", logoRef: "logos/pd.png");
         var cut = Render(TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host));
 
@@ -944,7 +441,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuBoard_Learning_DrawsTheBoardsGlyphsAtTheirSize_AndHasNoMyPaymentsTile()
     {
-        MenuBoardOn();
         var cut = Render(Student());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile")));
@@ -965,7 +461,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [InlineData(false)]
     public void MenuBoard_Learning_MySeekRequestsRow_FollowsMyPayments_OnlyWithTheSeekFlag(bool seekOn)
     {
-        var on = new List<FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag> { FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard };
+        var on = new List<FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag>();
         if (seekOn)
             on.Add(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek);
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate([.. on]));
@@ -990,7 +486,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [InlineData(false)]
     public void MenuBoard_Teaching_DemandNearbyRow_FollowsCollaboration_OnlyWithTheSeekFlag(bool seekOn)
     {
-        var on = new List<FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag> { FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard };
+        var on = new List<FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag>();
         if (seekOn)
             on.Add(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.RelationshipsSeek);
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate([.. on]));
@@ -1014,7 +510,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuBoard_Learning_HasNoCountOnItsTilesOrRows()
     {
-        MenuBoardOn();
         var cut = Render(Student());
 
         Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile"));   // the positive half
@@ -1028,7 +523,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuSearch_Typing_OffersTheMatchingCell_AndOpeningItNavigatesToThatCell()
     {
-        MenuBoardOn();
         var cut = Render(Student());
         var localizer = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>>();
         var learning = localizer["Feed.GroupEnrollments"].Value;
@@ -1044,7 +538,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void MenuSearch_RunAll_ShowsItsAnswer_NotAnEndlessSearching()
     {
-        MenuBoardOn();
         var cut = Render(Student());
 
         cut.Find(".ms-in").Input("zzzz-no-such-thing");
@@ -1073,23 +566,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
             Task.FromResult(profile));
         Services.AddSingleton(client);
     }
-
-    // Each row's tile ids, read back from the rendered hrefs (every cell is `?group=<id>`).
-    private static List<string[]> RowIds(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
-        [.. cut.FindAll("div.ws-row").Select(row => row.QuerySelectorAll("a.ws-tile")
-            .Where(a => !IsAccountTile(a.GetAttribute("href")))
-            .Select(a => a.GetAttribute("href")!["/me/feed?group=".Length..])
-            .ToArray())];
-
-    private static IReadOnlyList<string?> TileHrefs(
-        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
-        cut.FindAll("a.ws-tile").Select(a => a.GetAttribute("href")).Where(h => !IsAccountTile(h)).ToList();
-
-    // #7053 — «Профіль» and «Зворотній звʼязок» are not feed cells: the feed-cell assertions above read around
-    // them, and the tests below read only them. #7361 — «Знайти зал» is the same kind of tile (appended by the
-    // sheet, never a ring cell), so the feed-cell counts read around it too; its own tests are below.
-    private static bool IsAccountTile(string? href) =>
-        href is "/me/account" or "/practitioner/profile" or LauncherAccountTiles.FeedbackHref or LauncherAccountTiles.FindHallHref;
 
     private int _failingGroupReads;
 
@@ -1241,7 +717,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Panel_AStudentWithNoSpaceAndNoTeaching_SeesLearningStartAndAnEmailInsteadOfALink()
     {
-        MenuBoardOn();
         var cut = Render(PersonIn(null, PersonSurface("Марія Бондар"), "maria@example.com"));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
@@ -1265,7 +740,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Panel_AnAddressNeverConfirmed_IsNotShownUnderTheName()
     {
-        MenuBoardOn();
         var cut = Render(PersonIn(null, PersonSurface("Марія Бондар"), "maria@example.com", confirmed: false));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
@@ -1276,7 +750,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Panel_APhoto_ReplacesTheDashedFrame_AndALink_TheEmail()
     {
-        MenuBoardOn();
         var cut = Render(PersonIn(null, PersonSurface("Олена Коваль", "/p/olena-koval", "/img/olena.jpg"), "olena@example.com"));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
@@ -1289,7 +762,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Panel_ThePlate_OfATeacherWithAProfile_OpensTheOwnProfile_AndTheSlugLineStays()
     {
-        MenuBoardOn();
         GivenPractitionerProfile(has: true);
         ViewAs(AppFacet.Teacher);                                             // #12009: the place is the role's
         var cut = Render(PersonIn(null, PersonSurface("Олена Коваль", "/p/olena-koval", "/img/olena.jpg"), "olena@example.com"));
@@ -1303,7 +775,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Panel_ThePlate_WithNoPractitionerProfile_IsNotALink()
     {
-        MenuBoardOn();
         GivenPractitionerProfile(has: false);
         var cut = Render(PersonIn(null, PersonSurface("Марія Бондар"), "maria@example.com"));
 
@@ -1315,7 +786,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Panel_ALink_RaisesOnNavigate_NotOnClose_AndTheScrimStillRaisesOnClose()
     {
-        MenuBoardOn();
         var closed = 0;
         var navigated = 0;
         var cut = Render(PersonIn(null, PersonSurface("Олена Коваль"), personRequested: true, sheet: s => s
@@ -1332,7 +802,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Panel_TheScrim_RaisesOnClose_NotOnNavigate()
     {
-        MenuBoardOn();
         var closed = 0;
         var navigated = 0;
         var cut = Render(PersonIn(null, PersonSurface("Олена Коваль"), personRequested: true, sheet: s => s
@@ -1349,7 +818,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Panel_ThePersonalBlockHoldsTheIconButtons_AndSignOutIsAPostForm()
     {
-        MenuBoardOn();
         var cut = Render(PersonIn(null, PersonSurface("Олена Коваль")));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
@@ -1366,7 +834,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Panel_ATeacherOfferedPro_HasTheCrownKeyAfterSettings_ToHerPlansPage()
     {
-        MenuBoardOn();
         var cut = Render(PersonIn(null, PersonSurface("Олена Коваль") with { ProKeyHref = "/practitioner/settings/billing/plans" }));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
@@ -1380,7 +847,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Panel_ASpaceOwner_SeesTheSpaceWithFourButtonsAndAnAccordion_AndOneCreateRow()
     {
-        MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
         var cut = Render(PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена Коваль")));
 
@@ -1419,7 +885,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Tiles_TheSpaceScheduleTile_NamesTheLiveClass_AndTheNextOne()
     {
-        MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
         var now = PinClockAt(new DateTimeOffset(2026, 11, 2, 10, 0, 0, TimeSpan.Zero));   // «іде зараз» is a question about the clock: pin it, never read the wall
         var live = new FlowOS.Web.Feed.MenuClassFact("Мобільність", now.AddMinutes(-20), now.AddMinutes(40));
@@ -1436,7 +901,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Tiles_ASpaceThatLetsItsHalls_HasTheRentalRequestsTile_AndOneThatDoesNotHasNot()
     {
-        MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
         GivenFacts(new(null, null, [], 0, LetsHalls: true));
         var cut = Render(PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена")));
@@ -1448,7 +912,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Tiles_ASpaceThatDoesNotLetItsHalls_HasNoRentalRequestsTile()
     {
-        MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
         GivenFacts(new(null, null, [], 0, LetsHalls: false));
         var cut = Render(PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена")));
@@ -1462,7 +925,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Tiles_TheRentalRequestsTile_CountsTheRequestsWaitingForTheSpace_OnTheTileAndTheRow()
     {
-        MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
         GivenFacts(new(null, null, [], 0, LetsHalls: true, Rents: false, RentalRequests: 2));
         var cut = Render(PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена")));
@@ -1477,7 +939,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Tiles_ASpaceWithNoRequestsWaiting_ShowsNoCountOnTheRentalRequestsTile()
     {
-        MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
         GivenFacts(new(null, null, [], 0, LetsHalls: true, Rents: false, RentalRequests: 0));
         var cut = Render(PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена")));
@@ -1491,7 +952,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Tiles_ATeacherWhoRents_HasTheRentTileWithItsDueCount()
     {
-        MenuBoardOn();
         GivenPractitionerProfile(has: true);
         ViewAs(AppFacet.Teacher);                                             // #12009: the place is the role's
         GivenFacts(new(null, new("Вечірня віньяса", PinClockAt(new DateTimeOffset(2026, 11, 2, 10, 0, 0, TimeSpan.Zero)).AddHours(3), new DateTimeOffset(2026, 11, 2, 14, 0, 0, TimeSpan.Zero), "Світлий зал"), [], RentDue: 1, LetsHalls: false, Rents: true));
@@ -1506,7 +966,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void TheLearningPlace_HasTheChipMyMemberships_Before_TheAllAboutOne()
     {
-        MenuBoardOn();
         GivenFacts(new(null, null, [], 0, false));
         var cut = Render(Student());
 
@@ -1524,7 +983,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void TheLearningPlace_HasThePillPropose_BetweenMembershipsAndAllAbout_AndSettingsIsDeskOnly()
     {
-        MenuBoardOn();
         GivenFacts(new(null, null, [], 0, false));
         var cut = Render(Student());
 
@@ -1541,7 +999,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public async Task PressingPropose_OpensTheProposeSheet_AndClosesTheMenu()
     {
-        MenuBoardOn();
         GivenFacts(new(null, null, [], 0, false));
         var closed = 0;
         Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore());
@@ -1561,7 +1018,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Tiles_APlanLinksToItsOwnCard_AndMoreLinksToTheWholeCell()
     {
-        MenuBoardOn();
         var first = Guid.NewGuid();
         var second = Guid.NewGuid();
         GivenFacts(new(null, null, [new("Основи віньяси", "Марія Б.", 3, 8, first), new("Пілатес для спини", "Простір Дихання", 5, 6, second), new("Хатха", null, 1, 6, Guid.NewGuid())], 0, false));
@@ -1576,7 +1032,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Tiles_OnePlanLinksToItsOwnCard()
     {
-        MenuBoardOn();
         var id = Guid.NewGuid();
         GivenFacts(new(null, null, [new("Хатха для початківців", null, 1, 6, id)], 0, false));
         var cut = Render(Student());
@@ -1590,7 +1045,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [InlineData(13, true)]
     public void Tiles_APlanBar_IsSegmentsUpToTwelveSteps_AndSolidFromThirteen(int steps, bool solid)
     {
-        MenuBoardOn();
         GivenFacts(new(null, null, [new("Довгий курс", null, 4, steps, Guid.NewGuid())], 0, false));
         var cut = Render(Student());
 
@@ -1604,7 +1058,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Tiles_TheNextClassOfATeacher_OpensThatClass()
     {
-        MenuBoardOn();
         GivenPractitionerProfile(has: true);
         ViewAs(AppFacet.Teacher);                                             // #12009: the place is the role's
         var slot = Guid.NewGuid();
@@ -1619,7 +1072,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Tiles_SeveralPlans_ShowTwoBands_AndAMoreLink_OnePlanShowsTheBigTile()
     {
-        MenuBoardOn();
         GivenFacts(new(null, null, [new("Основи віньяси", "Марія Б.", 3, 8), new("Пілатес для спини", "Простір Дихання", 5, 6), new("Хатха", null, 1, 6)], 0, false));
         var many = Render(Student());
 
@@ -1632,7 +1084,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Tiles_OnePlan_IsTheBigTileWithItsBar_AndNoMoreLink()
     {
-        MenuBoardOn();
         GivenFacts(new(null, null, [new("Хатха для початківців", null, 1, 6)], 0, false));
         var cut = Render(Student());
 
@@ -1649,7 +1100,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Panel_PickingAPlace_ChangesOnlyTheContent_NotTheAddressNorTheRightPart()
     {
-        MenuBoardOn();
         GivenSpaceNamed("Простір Дихання");
         GivenPractitionerProfile(has: true);
         HoldsTeacherAndHost();                                                // #12009: «Викладання» needs the teacher role beside the space's
@@ -1676,7 +1126,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Panel_WhenThePersonWasRequested_LightsThePersonalBlock()
     {
-        MenuBoardOn();
         var cut = Render(PersonIn(null, PersonSurface("Олена Коваль"), personRequested: true));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-card")));
@@ -1687,7 +1136,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     [Fact]
     public void Panel_OpenedWithoutTheRequest_ShowsThePlaces_EvenIfTheAddressStillCarriesIt()
     {
-        MenuBoardOn();
         var parameters = PersonIn(null, PersonSurface("Олена Коваль"));   // registers first: services cannot be added once one has been resolved
         Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/me/feed?menu=me");
         var cut = Render(parameters);
