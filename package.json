@@ -6,7 +6,7 @@
   "license": "Apache-2.0",
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "axe-core": "4.10.3",
+    "axe-core": "4.14.1",
     "eslint": "10.16.0",
     "globals": "17.15.0",
     "jsdom": "29.1.1",
