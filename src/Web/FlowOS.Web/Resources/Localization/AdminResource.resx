@@ -12377,4 +12377,46 @@
   <data name="PlatformProviders.ErrChanged" xml:space="preserve">
     <value>Someone has just changed this flag. The card shows it as it is now.</value>
   </data>
+  <data name="PlatformProviders.FactNeeds" xml:space="preserve">
+    <value>What is needed</value>
+  </data>
+  <data name="PlatformProviders.Needs.Facebook" xml:space="preserve">
+    <value>Meta app review</value>
+  </data>
+  <data name="PlatformProviders.NeedsHint.Facebook" xml:space="preserve">
+    <value>e-mail permission (#5168), privacy policy, data deletion</value>
+  </data>
+  <data name="PlatformProviders.CheckConnection" xml:space="preserve">
+    <value>Check connection</value>
+  </data>
+  <data name="PlatformProviders.Check.Ok" xml:space="preserve">
+    <value>The connection works</value>
+  </data>
+  <data name="PlatformProviders.Check.OkBalance" xml:space="preserve">
+    <value>The connection works · balance {0} ₴</value>
+  </data>
+  <data name="PlatformProviders.Check.NotConfigured" xml:space="preserve">
+    <value>Not configured on this stand: there is no key, so nothing was asked</value>
+  </data>
+  <data name="PlatformProviders.Check.Refused" xml:space="preserve">
+    <value>The service refused the key</value>
+  </data>
+  <data name="PlatformProviders.Check.Failing" xml:space="preserve">
+    <value>The service answered with a problem; the details are in the log</value>
+  </data>
+  <data name="PlatformProviders.Check.Unreachable" xml:space="preserve">
+    <value>The service did not answer</value>
+  </data>
+  <data name="PlatformProviders.SmsDaysLeft" xml:space="preserve">
+    <value>balance ≈ {0} days</value>
+  </data>
+  <data name="PlatformProviders.SmsBalance" xml:space="preserve">
+    <value>balance {0} ₴</value>
+  </data>
+  <data name="Audit.Action.platform.integrations.connection_check" xml:space="preserve">
+    <value>Connection to an outside service checked</value>
+  </data>
+  <data name="Audit.Kind.IntegrationProvider" xml:space="preserve">
+    <value>Outside service</value>
+  </data>
 </root>

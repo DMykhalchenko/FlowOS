@@ -531,6 +531,34 @@ public static class PlatformInfrastructureExtensions
         // resolve can throw on a malformed BaseUrl (see ISmsChannelAvailability).
         services.AddSingleton<FlowOS.Modules.Platform.Application.Identity.ISmsChannelAvailability,
             FlowOS.Modules.Platform.Infrastructure.Identity.TurboSmsChannelAvailability>();
+
+        // DEC-321 (#7585 layer 4) — «Перевірити зʼєднання» and the SMS row's «баланс ≈ N днів». The balance reader shares the sender's
+        // options and base-address rule; the held reading is a singleton so the table does not call TurboSMS on every page load.
+        services.AddSingleton<FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.Connections.SmsBalanceHold>();
+        services.AddHttpClient<
+            FlowOS.Modules.Platform.Application.PlatformAdmin.Connections.ISmsBalanceReader,
+            FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.Connections.TurboSmsBalanceReader>((sp, client) =>
+        {
+            var o = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<
+                FlowOS.Modules.Platform.Infrastructure.Identity.TurboSmsOptions>>().Value;
+            client.BaseAddress = new Uri(string.IsNullOrWhiteSpace(o.BaseUrl)
+                ? FlowOS.Modules.Platform.Infrastructure.Identity.TurboSmsOptions.DefaultBaseUrl
+                : o.BaseUrl);
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
+        services.AddHttpClient(FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.Connections.MonobankConnectionProbe.HttpClientName, (sp, client) =>
+        {
+            var o = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<
+                FlowOS.Modules.Platform.Infrastructure.Billing.PlatformBillingOptions>>().Value;
+            client.BaseAddress = new Uri(string.IsNullOrWhiteSpace(o.MonobankApiBaseUrl) ? "https://api.monobank.ua/" : o.MonobankApiBaseUrl);
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.Connections.IProviderConnectionProbe,
+            FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.Connections.MonobankConnectionProbe>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.Connections.IProviderConnectionProbe,
+            FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.Connections.SmsConnectionProbe>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.Connections.CheckProviderConnectionHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.Connections.GetSmsRunwayForOperatorHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IPhoneVerificationCodeRepository,
             FlowOS.Modules.Platform.Infrastructure.Identity.PhoneVerificationCodeRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Identity.IAccountPhoneConfirmation,

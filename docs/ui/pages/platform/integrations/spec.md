@@ -49,7 +49,25 @@ operator writes a reason (10+ characters) and presses «Позначити пе�
 `OperatorErrorKeys.SignInProvider`, never a code.
 
 Deviations from the board, by data: SMS's purpose is «коди входу» (no SMS reminders exist in code); the event subtitle of a
-payment provider is «оплата», not «вебхук»; «баланс ≈ N днів», «Що потрібно» and «Перевірити зʼєднання» are layer 4 of #7585.
+payment provider is «оплата», not «вебхук».
+
+## Checking a connection, the SMS balance, «Що потрібно» (#7585 layer 4, owner 2026-12-11)
+
+- **«Перевірити зʼєднання»** — an operator's key, primary, beside the flag key (which is now the outline one, as on the board),
+  for three services only: monobank (`GET api/merchant/pubkey` with the platform billing token), the SMS provider (the TurboSMS
+  balance) and the Telegram bot (the stand's own `platform-telegram-webhook` health check, i.e. `getWebhookInfo`). LiqPay, Google
+  and Facebook have no key: there is no read-only call worth making. Every press writes one light `Audit` entry
+  (`platform.integrations.connection_check`, subject «Зовнішній сервіс», a fixed id per service) **before** the call, so a check
+  that hangs is still on record. The answer is one line in the card (`role="status"`), in words: «Зʼєднання працює» (for SMS
+  with its balance), «Сервіс відхилив ключ», «Сервіс відповів із проблемою…», «Сервіс не відповів», or «На цьому стенді не
+  налаштовано…» when the stand has no key; the table is read again after it. No key, token or provider body reaches the page or
+  a log line — only an outcome. The line is not drawn on the board; it reuses the page's inline-message pattern.
+- **«баланс ≈ N днів»** under the SMS row's last event: the balance ÷ the average daily spend of the last 7 days (issued codes ×
+  `PlatformIntegrations:SmsPricePerMessage` ÷ 7), rounded down. With no price or no codes in the week it says the balance alone;
+  when TurboSMS gives no balance the row keeps its event word. The balance is held for 5 minutes, so a page load does not call
+  TurboSMS each time; «Перевірити зʼєднання» always asks anew.
+- **«Що потрібно»** — a fixed text per service, shown only where something is still owed: today Facebook («перевірка застосунку
+  Meta» / «дозвіл e-mail (#5168), політика, видалення даних»). It changes with a release, as the text does.
 
 The two sections below (integration failures, worker heartbeats) stay under the table (owner, 2026-12-11).
 

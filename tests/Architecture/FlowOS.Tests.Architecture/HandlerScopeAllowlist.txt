@@ -125,3 +125,4 @@ AttachFeedbackSupportThreadHandler	id-addressed
 GetFeedbackForSupportThreadHandler	id-addressed
 ListOpenHallSeekRequestsInCitiesHandler	platform-scope
 TellHallSeekHallAvailableHandler	id-addressed
+CheckProviderConnectionHandler	platform-scope

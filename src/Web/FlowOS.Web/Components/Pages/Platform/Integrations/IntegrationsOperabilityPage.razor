@@ -4,6 +4,7 @@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Platform
 @using FlowOS.Modules.Platform.Application.PlatformAdmin
+@using FlowOS.Modules.Platform.Application.PlatformAdmin.Connections
 @using FlowOS.Modules.Platform.Domain.SignInProviders
 @using FlowOS.Web.Components.Pages.Platform.Home
 @using FlowOS.Web.Components.Shared
@@ -80,6 +81,7 @@
     private string _reason = string.Empty;
     private bool _acting;
     private string? _actionError;
+    private (PlatformProvider Provider, ConnectionCheckResult? Result)? _checked;
 
     protected override async Task OnInitializedAsync()
     {
@@ -153,7 +155,11 @@
                                     <td>@StateText(row)</td>
                                     <td>
                                         <b>@LastEvent(row)</b>
-                                        @if (row.LastEventAtUtc is not null)
+                                        @if (RunwayText(row) is { } runway)
+                                        {
+                                            <small>@runway</small>
+                                        }
+                                        else if (row.LastEventAtUtc is not null)
                                         {
                                             <small>@Localizer[$"PlatformProviders.Event.{row.Provider}"]</small>
                                         }
@@ -211,6 +217,16 @@
                             </dd>
                         </div>
                     }
+                    @if (NeedsOutstanding(row.Provider))
+                    {
+                        <div class="ig-fact">
+                            <dt>@Localizer["PlatformProviders.FactNeeds"]</dt>
+                            <dd>
+                                @Localizer[$"PlatformProviders.Needs.{row.Provider}"]
+                                <small>@Localizer[$"PlatformProviders.NeedsHint.{row.Provider}"]</small>
+                            </dd>
+                        </div>
+                    }
                     <div class="ig-fact">
                         <dt>@Localizer["PlatformProviders.FactKey"]</dt>
                         <dd>
@@ -224,6 +240,11 @@
                 @if (row.SignIn is not null)
                 {
                     <p class="ig-note">@Localizer["PlatformProviders.SignInNote"]</p>
+                }
+                @if (_checked is { } check && check.Provider == row.Provider)
+                {
+                    <p class="flow-inline-message @(check.Result?.Outcome is ConnectionCheckOutcome.Ok ? "flow-inline-message-success" : "flow-inline-message-error")"
+                       role="status">@CheckText(check.Result)</p>
                 }
                 @if (row.SignIn is not null && _mayVerify)
                 {
@@ -240,9 +261,16 @@
                 }
             </ChildContent>
             <Actions>
+                @if (PlatformProvidersClient.CheckTargetOf(row.Provider) is { } target && _mayVerify)
+                {
+                    <button type="button" class="ig-act ig-act-primary ig-act-check" disabled="@_acting"
+                            @onclick="@(() => CheckConnectionAsync(row.Provider, target))">
+                        @Localizer["PlatformProviders.CheckConnection"]
+                    </button>
+                }
                 @if (row.SignIn is { } signIn && _mayVerify)
                 {
-                    <button type="button" class="ig-act ig-act-primary" disabled="@(_acting || !ReasonLongEnough)"
+                    <button type="button" class="ig-act ig-act-flag" disabled="@(_acting || !ReasonLongEnough)"
                             @onclick="@(() => ToggleVerifiedAsync(row.Provider, signIn.Verified))">
                         @Localizer[signIn.Verified ? "PlatformProviders.Withdraw" : "PlatformProviders.MarkVerified"]
                     </button>
@@ -258,6 +286,7 @@
         {
             _reason = string.Empty;
             _actionError = null;
+            _checked = null;
         }
 
         _picked = provider;
@@ -296,6 +325,48 @@
             _acting = false;
         }
     }
+
+    // «Перевірити зʼєднання» (DEC-321, #7585 layer 4): the answer stays in the card until another service is picked; the table is read again,
+    // so a check of the SMS provider also refreshes its «≈ N днів».
+    private async Task CheckConnectionAsync(PlatformProvider provider, ConnectionCheckTarget target)
+    {
+        _acting = true;
+        _checked = null;
+        try
+        {
+            var result = await Providers.CheckConnectionAsync(_operator, target, CancellationToken.None);
+            _checked = (provider, result);
+            _providers = await Providers.GetProvidersAsync(_operator, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            _checked = (provider, null);
+        }
+        finally
+        {
+            _acting = false;
+        }
+    }
+
+    private string CheckText(ConnectionCheckResult? result) => result switch
+    {
+        null => Shared[OperatorErrorKeys.UnexpectedError],
+        { Outcome: ConnectionCheckOutcome.Ok, SmsBalance: { } balance } =>
+            string.Format(CultureInfo.CurrentCulture, Localizer["PlatformProviders.Check.OkBalance"].Value, balance.ToString("N2", CultureInfo.CurrentCulture)),
+        _ => Localizer[$"PlatformProviders.Check.{result.Outcome}"],
+    };
+
+    // Board PlatformIntegrations: «Що потрібно» is shown only where something is still owed before the service can be used in full; today
+    // that is the Meta app review of Facebook (owner 2026-12-11). A plain list, not a stored state: it changes with a release, as the text does.
+    private static bool NeedsOutstanding(PlatformProvider provider) => provider is PlatformProvider.Facebook;
+
+    // Board PlatformIntegrations, the SMS row: «баланс ≈ N днів», or the balance alone when no spend or no price gives a rate.
+    private string? RunwayText(PlatformProviderView row) => row.SmsRunway switch
+    {
+        { DaysLeft: { } days } => string.Format(CultureInfo.CurrentCulture, Localizer["PlatformProviders.SmsDaysLeft"].Value, days),
+        { Balance: { } balance } => string.Format(CultureInfo.CurrentCulture, Localizer["PlatformProviders.SmsBalance"].Value, balance.ToString("N0", CultureInfo.CurrentCulture)),
+        _ => null,
+    };
 
     private string ErrorText(string? code) => OperatorErrorKeys.KeyFor(OperatorErrorKeys.SignInProvider, code) is { } key
         ? Localizer[key]
