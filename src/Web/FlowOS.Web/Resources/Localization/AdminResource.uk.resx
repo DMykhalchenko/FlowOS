@@ -3419,27 +3419,6 @@
   <data name="CreateHall.ForbiddenBody" xml:space="preserve">
     <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати приміщеннями.</value>
   </data>
-  <data name="CreateHall.Name" xml:space="preserve">
-    <value>Назва</value>
-  </data>
-  <data name="CreateHall.Capacity" xml:space="preserve">
-    <value>Місткість</value>
-  </data>
-  <data name="CreateHall.Equipment" xml:space="preserve">
-    <value>Обладнання</value>
-  </data>
-  <data name="CreateHall.AddPhoto" xml:space="preserve">
-    <value>Додати фото</value>
-  </data>
-  <data name="CreateHall.PhotoAlt" xml:space="preserve">
-    <value>Фото приміщення</value>
-  </data>
-  <data name="CreateHall.FileTooLarge" xml:space="preserve">
-    <value>Файл надто великий (макс. 10 МБ).</value>
-  </data>
-  <data name="CreateHall.PhotoUploadError" xml:space="preserve">
-    <value>Не вдалося завантажити фото. Спробуйте інший файл.</value>
-  </data>
   <data name="CreateInstructor.PageTitle" xml:space="preserve">
     <value>Новий викладач</value>
   </data>
@@ -8228,9 +8207,6 @@
   <data name="QuickAdd.InstructorTitle" xml:space="preserve">
     <value>Новий викладач</value>
   </data>
-  <data name="QuickAdd.HallTitle" xml:space="preserve">
-    <value>Нова кімната</value>
-  </data>
   <data name="QuickAdd.Add" xml:space="preserve">
     <value>Додати</value>
   </data>
@@ -12310,15 +12286,6 @@
   </data>
   <data name="ClientMerge.ErrorBody" xml:space="preserve">
     <value>Не вдалося обʼєднати картки. Нічого не змінилося.</value>
-  </data>
-  <data name="CreateSlot.CopyAtAddressTitle" xml:space="preserve">
-    <value>Це заняття поки не скопіювати</value>
-  </data>
-  <data name="CreateSlot.CopyAtAddressBody" xml:space="preserve">
-    <value>Адресу нового заняття ще не можна вказати. Створіть його з нуля.</value>
-  </data>
-  <data name="CreateSlot.CopyAtAddressCta" xml:space="preserve">
-    <value>Створити заняття ›</value>
   </data>
   <data name="EditSlot.NotFoundTitle" xml:space="preserve">
     <value>Заняття не знайдено</value>

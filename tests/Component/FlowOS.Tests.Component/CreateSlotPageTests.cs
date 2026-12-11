@@ -524,9 +524,9 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal("/admin/schedule", cut.Find(".flow-state-panel a").GetAttribute("href"));    // the fixture signs in within a studio
     }
 
-    // D52-X80 — the wizard cannot carry an address into a new class yet (#12640): a personal class with only an address gets a panel that offers a new class instead.
+    // #12640 — a personal class with only an address copies in the wizard: «Інше місце» with its address, and the new class is created there.
     [Fact]
-    public void EventWizardSelf_ACloneOfAnOwnClassAtAnAddress_ShowsThePanel_ThatOffersANewClass()
+    public async Task EventWizardSelf_ACloneOfAnOwnClassAtAnAddress_OpensTheWizardAtThatAddress_AndCreatesTheClassThere()
     {
         var actor = Guid.NewGuid();
         var id = Guid.NewGuid();
@@ -536,14 +536,23 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         var cut = RenderPage(actorId: actor);
 
-        cut.WaitForAssertion(() => Assert.Equal(1, _scheduleClient.VenuelessReads));
-        Assert.Empty(cut.FindAll(".wiz"));
-        Assert.Equal("This class can't be copied yet", cut.Find(".flow-state-panel h2").TextContent);
-        Assert.Equal("A new class can't be given an address yet. Create it from scratch.", cut.Find(".flow-state-panel p").TextContent);
-        Assert.Equal("/admin/schedule/new", cut.Find(".flow-state-panel a").GetAttribute("href"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wiz")));
+        Assert.Empty(cut.FindAll(".flow-state-panel"));
+        var host = cut.FindComponent<EventWizardHost>().Instance;
+        var copy = host.Resume!;
+        Assert.True(copy.IsSelf);
+        Assert.Equal(EventPlace.Elsewhere, copy.Place);
+        Assert.Equal("вул. Тестова, 1", copy.Address);
+        Assert.False(copy.PlaceLocked);
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(copy));
+
+        Assert.True(_scheduleClient.VenuelessCalled);
+        Assert.Equal("вул. Тестова, 1", _scheduleClient.LastVenuelessLocation);
+        Assert.Equal(new PlatformActorId(actor), _scheduleClient.LastVenuelessActor);
     }
 
-    // Only an address stops the copy: an online class of her own copies in the wizard (AsCopyOfOwn).
+    // An online class of her own copies in the wizard too (AsCopyOfOwn).
     [Fact]
     public void EventWizardSelf_ACloneOfAnOwnOnlineClass_OpensTheWizard()
     {

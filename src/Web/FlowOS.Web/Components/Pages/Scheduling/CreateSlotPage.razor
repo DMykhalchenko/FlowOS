@@ -45,7 +45,7 @@
 <PageTitle>@Localizer[IsEdit ? "EditSlot.PageTitle" : "CreateSlot.PageTitle"] — FlowOS</PageTitle>
 
 @* #7317 — a CREATE, an edit and a copy show the five-step wizard (#10828 7a removed its flags; layer 7f-2 removed the flat form). What is not the wizard is
-   one of four state panels (D52-X80): no studio, no space yet, a copy of an own class at an address, and a link that reads no class. *@
+   one of three state panels (D52-X80): no studio, no space yet, and a link that reads no class (a copy of an own class at an address copies in the wizard since #12640). *@
 @* A no-hall tenant must onboard a space first — step 3's «У просторі» needs a hall and the wizard has no add-hall path
    (code review #7317 S3b); `_requiresSpaceOnboarding` takes precedence over the wizard. *@
 @if (NewTimeMode && _tenantId is { } newTimeTenant)
@@ -112,15 +112,6 @@ else if (_requiresSpaceOnboarding)
         <a class="flow-btn-link" href="@($"/practitioner/venues/new?returnUrl={Uri.EscapeDataString(Navigation.Uri)}")">@Localizer["CreateSlot.NeedsSpaceCta"]</a>
     </section>
 }
-else if (_ownCopyAtAddress)
-{
-    @* D52-X80 (owner 11.12) — a copy of the teacher's own class held at an address: the wizard cannot carry an address yet (#12640), so the panel says so and offers a new class. *@
-    <section class="flow-panel flow-state-panel" role="alert">
-        <h2>@Localizer["CreateSlot.CopyAtAddressTitle"]</h2>
-        <p>@Localizer["CreateSlot.CopyAtAddressBody"]</p>
-        <a class="flow-btn-link" href="/admin/schedule/new">@Localizer["CreateSlot.CopyAtAddressCta"]</a>
-    </section>
-}
 else
 {
     @* D52-X80 (owner 11.12) — an edit or a copy whose link reads no class: the only case left once #10828 layer 7f-2 removed the flat form. *@
@@ -150,7 +141,6 @@ else
             _cloneLoaded = false;
             _cloneDecided = false;
             _cloneModel = null;
-            _ownCopyAtAddress = false;
             _resumeLoaded = false;
             _resumeDecided = false;
             _resumeModel = null;
@@ -169,7 +159,6 @@ else
     private bool _cloneDecided;
 
     private EventWizardModel? _cloneModel;
-    private bool _ownCopyAtAddress;
 
 
 
@@ -1330,13 +1319,6 @@ else
         if (slot is null)
             return false;
 
-        // D52-X80 / #12640 — the wizard cannot carry an address into a new class yet: an own class held at one gets its own panel, not a copy without its place.
-        // Online, a rented hall and a class with no place at all copy in the wizard (AsCopyOfOwn).
-        if (slot.Format != ClassFormat.Online && slot.RentedHallId is null && !string.IsNullOrWhiteSpace(slot.Location))
-        {
-            _ownCopyAtAddress = true;
-            return true;
-        }
 
         await LoadRentalsAsync();
         _cloneModel = EventWizardModel.AsCopyOfOwn(slot, StudioTime, Clock.GetUtcNow(), _rentals);

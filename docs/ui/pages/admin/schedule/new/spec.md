@@ -1,6 +1,6 @@
 # Create schedule slot (`/admin/schedule/new`) — page spec
 
-> **#10828 layer 7f-2, D52-X80 (owner 2026-12-11):** the flat form is gone. Every create, edit and copy opens in the wizard. The page has four panels besides it: «немає доступу», «потрібен простір», «Це заняття поки не скопіювати» (a teacher's own class held at an address, until #12640), and «Заняття не знайдено». The flat-form sections below are history: their CSS (`CreateSlotPage.razor.css`) and its guard `CreateSlotPageCssGuardTests` were deleted with the form.
+> **#10828 layer 7f-2, D52-X80 (owner 2026-12-11):** the flat form is gone. Every create, edit and copy opens in the wizard. The page has three panels besides it: «немає доступу», «потрібен простір» and «Заняття не знайдено». A teacher's own class held at an address copies to «Інше місце» with its address (#12640, board EventWhereOut); until #12640 it had a fourth panel, «Це заняття поки не скопіювати». The flat-form sections below are history: their CSS (`CreateSlotPage.razor.css`) and its guard `CreateSlotPageCssGuardTests` were deleted with the form.
 
 > **D26 (DEC-274, owner 2026-10-13):** step 1 has the collapsed block «Додатково» with the optional field «Що взяти з собою».
 
@@ -583,7 +583,7 @@ Canon: `component-canon.md` §4a-event. On this form:
 
 - Controls follow the shared order, **without group captions since #7208** (the captions «Що» / «Коли» / «Де та з ким» / «Умови» / «Оформлення» are removed): Організатор · Викладач (raised from the old «Де та з ким» group) → Тип, Дисципліна → Дата · Початок | Тривалість, series → Формат, Простір / Посилання → Місткість, Ціна, Учасники → Опис, Обкладинка. Before, Тип/Дисципліна sat above the `EditForm` while the rest was inside it, and Формат floated between the time block and Викладач.
 - Online Формат is not locked: see «Online format» above (#12412 replaced the Pro lock of #7170 / #7208 on this form; #12409 on the venue-less one).
-- **Викладач** and **Простір** pickers both carry the add action. It opens a sheet (`QuickAddInstructorSheet`, `QuickAddHallSheet`) instead of navigating — the paragraph above that says the form «survives the trip» is superseded: nothing is left, there is no trip. The new entry is selected on success.
+- **Викладач** and **Простір** pickers both carry the add action. It opened a sheet (`QuickAddInstructorSheet`, `QuickAddHallSheet` — the latter deleted with the flat form in #10828 layer 7f-2) instead of navigating — the paragraph above that says the form «survives the trip» is superseded: nothing is left, there is no trip. The new entry is selected on success.
 - The add action in inline mode is its own row under a hairline, in the accent ink with a plus (not a small text link at the chips' edge).
 - Changing Дата never changes the time already set. A time chosen BEFORE any date is held (`FlowDateTimeField.PendingTime`) and applied when the date is picked, instead of the 09:00 default.
 

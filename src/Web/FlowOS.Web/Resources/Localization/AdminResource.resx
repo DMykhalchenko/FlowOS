@@ -3419,27 +3419,6 @@
   <data name="CreateHall.ForbiddenBody" xml:space="preserve">
     <value>You need a studio to manage venues.</value>
   </data>
-  <data name="CreateHall.Name" xml:space="preserve">
-    <value>Name</value>
-  </data>
-  <data name="CreateHall.Capacity" xml:space="preserve">
-    <value>Capacity</value>
-  </data>
-  <data name="CreateHall.Equipment" xml:space="preserve">
-    <value>Equipment</value>
-  </data>
-  <data name="CreateHall.AddPhoto" xml:space="preserve">
-    <value>Add photo</value>
-  </data>
-  <data name="CreateHall.PhotoAlt" xml:space="preserve">
-    <value>Venue photo</value>
-  </data>
-  <data name="CreateHall.FileTooLarge" xml:space="preserve">
-    <value>File too large (max. 10 MB).</value>
-  </data>
-  <data name="CreateHall.PhotoUploadError" xml:space="preserve">
-    <value>Failed to upload photo. Try another file.</value>
-  </data>
   <data name="CreateInstructor.PageTitle" xml:space="preserve">
     <value>New instructor</value>
   </data>
@@ -8228,9 +8207,6 @@
   <data name="QuickAdd.InstructorTitle" xml:space="preserve">
     <value>New teacher</value>
   </data>
-  <data name="QuickAdd.HallTitle" xml:space="preserve">
-    <value>New space</value>
-  </data>
   <data name="QuickAdd.Add" xml:space="preserve">
     <value>Add</value>
   </data>
@@ -12310,15 +12286,6 @@
   </data>
   <data name="ClientMerge.ErrorBody" xml:space="preserve">
     <value>Could not merge the cards. Nothing changed.</value>
-  </data>
-  <data name="CreateSlot.CopyAtAddressTitle" xml:space="preserve">
-    <value>This class can't be copied yet</value>
-  </data>
-  <data name="CreateSlot.CopyAtAddressBody" xml:space="preserve">
-    <value>A new class can't be given an address yet. Create it from scratch.</value>
-  </data>
-  <data name="CreateSlot.CopyAtAddressCta" xml:space="preserve">
-    <value>Create a class ›</value>
   </data>
   <data name="EditSlot.NotFoundTitle" xml:space="preserve">
     <value>Class not found</value>
