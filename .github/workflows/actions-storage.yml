@@ -8,7 +8,7 @@
 #
 # Not a gate and not a required check. Nothing a release or a rollback needs is deleted: a release is promoted by image digest
 # from GHCR, and the script touches only the three diagnostic kinds it names.
-name: actions-storage
+name: Actions artifact storage cap
 
 "on":
   schedule:
@@ -35,7 +35,8 @@ jobs:
     runs-on: ${{ github.event.repository.private && 'ubicloud-standard-4-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Cap the artifact storage
         shell: pwsh

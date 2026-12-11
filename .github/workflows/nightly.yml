@@ -15,7 +15,7 @@
 #
 # Cost: one runner (Ubicloud while the repository is private, GitHub's own while public) for about 25-30 minutes a night (estimated, not measured on this runner — the first
 # `workflow_dispatch` run is the measurement); the timeout below is a ceiling on money, not a prediction.
-name: nightly
+name: Nightly full run
 
 "on":
   schedule:
@@ -36,11 +36,13 @@ jobs:
     runs-on: ${{ github.event.repository.private && 'ubicloud-standard-4-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 1
 
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
         with:
           global-json-file: global.json
           cache: false
