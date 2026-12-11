@@ -296,7 +296,7 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
                 .FindForAsync(slot.TenantId, crmClientId, slotId, cancellationToken).ConfigureAwait(false);
             var priced = slot.PriceKopecks is > 0;
             var trial = await services.GetRequiredService<TrialEligibilityLookup>()
-                .ResolveAsync(slot.TenantId, crmClientId, slot.Discipline, slot.PriceKopecks, slot.EventType, cancellationToken).ConfigureAwait(false);
+                .ResolveAsync(slot.TenantId, crmClientId, slotId, slot.Discipline, slot.PriceKopecks, slot.EventType, cancellationToken).ConfigureAwait(false);
 
             await services.GetRequiredService<CreateBookingHandler>().HandleAsync(new CreateBookingCommand(
                 slot.TenantId, new ClientId(crmClientId), new SlotId(slotId),
