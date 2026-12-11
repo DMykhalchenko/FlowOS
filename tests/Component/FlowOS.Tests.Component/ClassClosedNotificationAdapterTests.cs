@@ -109,6 +109,30 @@ public sealed class ClassClosedNotificationAdapterTests
         Assert.Contains($"actor:{hostActor}", notified);
     }
 
+    // #12681 — a teacher's class in a rented hall: a student's own booking is prompted by its own account, and the studio client beside it still is.
+    [Fact]
+    public async Task AStudentsOwnBooking_IsPromptedByItsAccount_AndTheClientBesideItStillIs()
+    {
+        var ownActor = Guid.NewGuid();
+        var bookerActor = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        var own = ABooking(Guid.NewGuid(), "Confirmed") with
+        {
+            SubjectKind = FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.PlatformActor,
+            SubjectId = ownActor,
+        };
+
+        var port = BuildWith(
+            [own, ABooking(clientId, "Confirmed")],
+            new Dictionary<Guid, ClientDto?> { [clientId] = AClient(clientId, bookerActor) },
+            out var notified);
+
+        await Notify(port, Guid.NewGuid());
+
+        Assert.Contains($"actor:{ownActor}", notified);
+        Assert.Contains($"actor:{bookerActor}", notified);
+    }
+
     [Fact]
     public async Task AnUnconfirmedBooking_IsNotPrompted()
     {
