@@ -58,13 +58,14 @@ export function attach(el, dotNet) {
     const end = (x, y) => {
         if (!armed) return;
         armed = false;
-        if (scrolled) return;
+        // A drag that STARTED on the handle is the handle's even when the sheet scrolled under the finger: an overflowing sheet is its own scroller, so a drag up on its handle scrolls it too (#7603).
+        if (scrolled && !fromHead) return;
         const dx = x - x0, dy = y - y0;
         // Only the shared phone sheet (.fsh-sheet) has a full-screen state; it is a class set here, never by Blazor, so a re-render cannot drop it.
         const full = el.classList.contains('fsh-sheet');
         const raised = full && el.hasAttribute('data-full');
         const what = verdict(dx, dy, raised, el.scrollHeight > el.clientHeight, fromHead);
-        if (what === 'raise' && full) { el.setAttribute('data-full', ''); return; }
+        if (what === 'raise' && full) { el.setAttribute('data-full', ''); el.scrollTop = 0; return; }
         if (what === 'lower') { el.removeAttribute('data-full'); return; }
         if (what !== 'close') return;
         // The circuit can be gone mid-gesture (navigated away, browser closed) — a rejected invoke is
