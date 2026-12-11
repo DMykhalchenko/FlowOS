@@ -107,4 +107,57 @@ public sealed class ClassCatalogueTextTests : FlowOSTestContext
     [Fact]
     public void TheRootOpening_WithNoOnlinePage_NamesTheCitiesAlone() =>
         Assert.Equal("51 заняття на найближчі 14 днів: у Києві, у Львові.", Text().RootOpening(51, ["kyiv", "lviv"], hasOnline: false));
+    // #12647 — an English page names the place and the discipline in English, whatever the stored Ukrainian locative says.
+    private static readonly JsonCityReference EnglishCities = JsonCityReference.FromJson("""
+        { "version": "v1", "cities": [
+          { "slug": "kyiv", "nameUk": "Київ", "nameEn": "Kyiv", "locativeUk": "у Києві", "aliases": [],
+            "districts": [ { "slug": "podil", "nameUk": "Поділ", "nameEn": "Podil", "locativeUk": "на Подолі", "alternateNames": ["Подол"] } ] } ] }
+        """);
+
+    private ClassCatalogueText EnglishText()
+    {
+        CultureInfo.CurrentUICulture = new CultureInfo("en");
+        return new ClassCatalogueText(Services.GetRequiredService<IStringLocalizer<PublicResource>>(), new CultureInfo("en"), EnglishCities, Catalogue);
+    }
+
+    [Fact]
+    public void AnEnglishPage_HasNoUkrainianInItsTitleHeadingOrDescription()
+    {
+        var text = EnglishText();
+        var kyivYoga = new ClassCatalogueTarget("kyiv", "yoga");
+        var podilYoga = new ClassCatalogueTarget("kyiv", "yoga", "podil");
+
+        Assert.Equal("Classes in Kyiv: 47 classes in the next two weeks — FlowOS", text.Title(new ClassCatalogueTarget("kyiv", null), 47));
+        Assert.Equal("Yoga in Kyiv", text.Heading(kyivYoga));
+        Assert.Equal("Yoga in Podil: 34 classes in the next two weeks — FlowOS", text.Title(podilYoga, 34));
+        Assert.Equal("Podil", text.DistrictCrumb("kyiv", "podil"));
+        Assert.Equal("Online yoga", text.Heading(new ClassCatalogueTarget("online", "yoga")));
+
+        var opening = text.Opening(Page(podilYoga, 34, 6, 3, 20_000, Row(17, space: null)), Today, Kyiv);
+        Assert.StartsWith("34 classes of yoga in Podil in the next 14 days", opening, StringComparison.Ordinal);
+        Assert.DoesNotContain(opening, c => c is >= '\u0400' and <= '\u04FF');
+    }
+
+    [Fact]
+    public void ACityWithoutAnEnglishName_FallsBackToItsUkrainianOne_NeverToABlank()
+    {
+        CultureInfo.CurrentUICulture = new CultureInfo("en");
+        Assert.Equal("Classes in Львів", new ClassCatalogueText(Services.GetRequiredService<IStringLocalizer<PublicResource>>(), new CultureInfo("en"), Cities, Catalogue)
+            .Heading(new ClassCatalogueTarget("lviv", null)));
+    }
+
+    [Fact]
+    public void EveryCityAndDistrictOfTheShippedList_HasAnEnglishName()
+    {
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "config", "catalogues", "cities.json")))
+            dir = Path.GetDirectoryName(dir);
+        var shipped = JsonCityReference.FromJson(File.ReadAllText(Path.Combine(dir!, "config", "catalogues", "cities.json")));
+
+        Assert.All(shipped.All, c =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(c.NameEn), c.Slug);
+            Assert.All(c.Districts, d => Assert.False(string.IsNullOrWhiteSpace(d.NameEn), c.Slug + "/" + d.Slug));
+        });
+    }
 }

@@ -11,6 +11,9 @@ public sealed record City(string Slug, string NameUk, string LocativeUk, IReadOn
     /// <summary>The other names of the city for structured data and the one parenthesis in the text (DEC-412 item 6); see <see cref="IHasAlternateNames"/>.</summary>
     public IReadOnlyList<string> AlternateNames { get; init; } = [];
 
+    /// <summary>The name an English page prints (#12647); null falls back to <c>NameUk</c>, so a city without one is never blank.</summary>
+    public string? NameEn { get; init; }
+
     /// <summary>The neighbourhoods a space of this city may pick from (#10213); empty when the city has no list.</summary>
     public IReadOnlyList<District> Districts { get; init; } = [];
 
