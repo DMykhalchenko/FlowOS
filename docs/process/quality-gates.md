@@ -518,6 +518,37 @@ as `-ChangeScope`:
 - A light or none run prints what it skipped as `[skipped: change scope …]` rows in the step table, and writes no
   build stamp, so the pre-push hook never mistakes it for a full pass.
 
+## What a `ci` run fetches from outside (FlowOS#12611, A)
+
+A run that depends on a third-party service can go red when that service has an outage, even though nothing
+in the code changed. On 2026-12-11 the PowerShell Gallery answered «No match was found» for the pinned
+PSScriptAnalyzer and turned `ci` red on a PR, three minutes after the same install had passed on `main`.
+
+**The rule:**
+- A tool comes from its **GitHub release**, the host that already serves the job's actions.
+- The installer looks in the **cache first**, downloads with retries only when the cache is cold, and
+  checks the download against a **sha256 pinned in `dev.ps1`**. The workflow reads every pin from
+  `dev.ps1`, so the cache key and the install can never disagree.
+- The pinned binary goes into `.flowos-tooling/bin`, which `dev.ps1` searches before `PATH`.
+- `CiToolDownloadsGuardTests` (Architecture) fails when:
+  - a `ci` step installs from a package gallery;
+  - a step downloads with curl and checks no sha256 in the same step;
+  - a pin the workflow reads matches no line in `dev.ps1`, or more than one.
+
+**Each external source and how a run depends on it:**
+
+| Source | What | How `ci` gets it |
+|---|---|---|
+| GitHub releases | gitleaks, shfmt, ruff, PSScriptAnalyzer (`.nupkg`) | Cache first. A cold cache downloads with `curl --retry 5` and checks the pinned sha256. ruff and gitleaks publish their own digests. shfmt and PSScriptAnalyzer don't, so their pin is the digest of the release asset, read on the date in `dev.ps1`. |
+| nuget.org | NuGet packages (restore) | `actions/cache` on `~/.nuget/packages`, keyed by the package and project files. It falls back to the newest cache, which stays correct because a package of a given version never changes. NuGet's own restore retries cover the rest. |
+| npm registry | lint devDependencies | `~/.npm` cached by `package-lock.json`; `npm ci --prefer-offline`. |
+| Docker Hub | `postgres:16-alpine` for the container-backed suites | Pulled before the suites, with 5 retries. The tag is read from `SharedPostgresContainer`. |
+| Microsoft download CDN | .NET SDK (`global.json`) | `actions/setup-dotnet`, which retries. Accepted: the SDK is too large to cache usefully, and the CDN is the SDK's only source. |
+| GitHub | the actions themselves | Accepted: the job runs on GitHub, so an outage there stops the job either way. |
+
+**Local setup** (`./dev.ps1 setup`) still installs ruff with pipx or uv, and PSScriptAnalyzer from the
+Gallery. The pins above bind CI only. Its gitleaks download now checks the same digest.
+
 ## Migrated test databases are cloned from a template (flowos-ops#2537)
 
 A container-backed test that needs the real schema must not migrate an empty database itself. Migrating
