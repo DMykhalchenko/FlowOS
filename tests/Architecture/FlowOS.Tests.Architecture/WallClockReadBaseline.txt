@@ -412,7 +412,6 @@ tests/Component/FlowOS.Tests.Component/OnlineJoinClientTests.cs	10
 tests/Component/FlowOS.Tests.Component/OnlineJoinDecisionTests.cs	2
 tests/Component/FlowOS.Tests.Component/OperatorAuditAdminClientTests.cs	6
 tests/Component/FlowOS.Tests.Component/OperatorLockedSignInTests.cs	1
-tests/Component/FlowOS.Tests.Component/OrderDetailTests.cs	2
 tests/Component/FlowOS.Tests.Component/OrderOnBookingConfirmedHandlerTests.cs	11
 tests/Component/FlowOS.Tests.Component/OrderOnMembershipPurchaseRequestedHandlerTests.cs	4
 tests/Component/FlowOS.Tests.Component/OrderPlacedProvisionsPaymentsOrderHandlerTests.cs	4

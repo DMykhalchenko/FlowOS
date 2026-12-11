@@ -4,71 +4,105 @@ using FlowOS.Modules.Shop.Application.Queries;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
+using FlowOS.Web.Payments;
 using FlowOS.Web.Shop;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #6726 — OrderDetail follows the detail-sheet grammar (docs/ui/components/DetailSheet/spec.md → The sheet grammar):
-// the order's state is ONE outlined badge, never hero text, and the placed-at time is a labelled fact.
+// #10828 layer 4 — the record of a closed order, drawn by the boards ShopOrderIssued and ShopOrderCancelled: «buyer · handed over / cancelled <when>», the line items,
+// «Оплата» (how and when, or «не було»), the closing row in its colour, and for a cancelled order the line that sends a paid one's refund to «Оплати».
 public sealed class OrderDetailTests : FlowOSTestContext
 {
-    private IRenderedComponent<OrderDetail> RenderDetail(string status, string statusLabel, params OrderLineItemDto[] items)
-    {
-        return Render<OrderDetail>(p => p
-            .Add(c => c.Order, new TenantOrderView(Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", status, 90000, DateTimeOffset.UtcNow, items))
+    private static readonly DateTimeOffset Placed = new(2025, 3, 4, 9, 0, 0, TimeSpan.Zero);
+    private readonly IShopOrderCheckoutClient _payments = Substitute.For<IShopOrderCheckoutClient>();
+
+    public OrderDetailTests() => Services.AddSingleton(_payments);
+
+    private IRenderedComponent<OrderDetail> RenderRecord(TenantOrderView order) =>
+        Render<OrderDetail>(p => p
+            .Add(c => c.Order, order)
             .Add(c => c.ClientName, "Daria Koval")
-            .Add(c => c.StatusLabel, statusLabel));
-    }
+            .Add(c => c.Tenant, new TenantId(Guid.NewGuid())));
 
-    [Theory]
-    [InlineData("Pending", "wait")]
-    [InlineData("Confirmed", "ok")]
-    [InlineData("Issued", "ok")]
-    [InlineData("Cancelled", "term")]
-    public void ShowsOneBadge_ToneFollowingTheStatus_AndNoStatusInTheHero(string status, string tone)
+    private static TenantOrderView Order(string status, DateTimeOffset? issued = null, DateTimeOffset? cancelled = null, params OrderLineItemDto[] items) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", status, 90000, Placed, items, null, issued, cancelled);
+
+    private void PaidInCash() =>
+        _payments.GetSettlementAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(new ShopOrderSettlement("cash", null, Placed.AddMinutes(4)));
+
+    [Fact]
+    public void AnIssuedOrder_SaysWhoAndWhen_HowItWasPaid_AndTheHandOverInTheTakeColour()
     {
-        var cut = RenderDetail(status, "Label");
+        PaidInCash();
 
-        var badge = Assert.Single(cut.FindAll(".ord-badge"));
-        Assert.Contains($"ord-badge--{tone}", badge.ClassList);
-        Assert.Equal("Label", badge.TextContent.Trim());
-        Assert.Empty(cut.FindAll(".ord-hero-sub"));
+        var cut = RenderRecord(Order("Issued", issued: Placed.AddMinutes(5),
+            items: new OrderLineItemDto(Guid.NewGuid(), "Yoga block", 1, 35000, 35000)));
+
+        Assert.StartsWith("Daria Koval · " + AdminText.Get("Order.Record.IssuedOn").Replace("{0}", "", StringComparison.Ordinal).Trim(),
+            cut.Find("[data-testid=order-record-sub]").TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Contains("Yoga block · 1", cut.Find(".ord-row-tx").TextContent);
+        var cash = AdminText.Get("Payments.MethodCash");
+        Assert.StartsWith(char.ToLowerInvariant(cash[0]) + cash[1..] + " · ", cut.Find("[data-testid=order-record-payment]").TextContent.Trim(), StringComparison.Ordinal);
+        var closed = cut.Find("[data-testid=order-record-closed]");
+        Assert.Contains("ord-row-rt--take", closed.ClassList);
+        Assert.Equal(AdminText.Get("Order.Record.Issued"), closed.PreviousElementSibling!.TextContent.Trim());
+        Assert.Empty(cut.FindAll("[data-testid=order-record-refund-note]"));
     }
 
     [Fact]
-    public void PlacedAt_IsALabelledFact()
+    public void ACancelledOrderThatTookNoMoney_SaysNoPayment_TheCancelInRose_AndWhereARefundWouldBe()
     {
-        var cut = RenderDetail("Pending", "Label");
+        var cut = RenderRecord(Order("Cancelled", cancelled: Placed.AddHours(1)));
 
-        Assert.Equal(AdminText.Get("Order.Fact.Placed"), Assert.Single(cut.FindAll(".ord-row-tx--label")).TextContent.Trim());
-        Assert.Empty(cut.FindAll(".ord-row-ic"));
+        Assert.Equal(AdminText.Get("Order.Record.NoPayment"), cut.Find("[data-testid=order-record-payment]").TextContent.Trim());
+        var closed = cut.Find("[data-testid=order-record-closed]");
+        Assert.Contains("ord-row-rt--fire", closed.ClassList);
+        Assert.Equal(AdminText.Get("Order.Record.Cancelled"), closed.PreviousElementSibling!.TextContent.Trim());
+        Assert.Equal(AdminText.Get("Order.Record.RefundNote"), cut.Find("[data-testid=order-record-refund-note]").TextContent.Trim());
     }
 
+    // Unknown is not «не було»: a read that failed leaves the line empty instead of saying no money was taken.
     [Fact]
-    public void LineItems_AreNameAndAmountRows_WithoutALabelOrAnIcon()
+    public void ASettlementThatCannotBeRead_IsNotReportedAsNoPayment()
     {
-        var cut = RenderDetail("Pending", "Label",
-            new OrderLineItemDto(Guid.NewGuid(), "Yoga mat", 2, 30000, 60000));
+        _payments.GetSettlementAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("payments down"));
 
-        Assert.Equal(2, cut.FindAll(".ord-row").Count);
-        var item = cut.FindAll(".ord-row")[1];
-        Assert.Contains("Yoga mat", item.QuerySelector(".ord-row-tx")!.TextContent);
-        Assert.Contains("×2", item.QuerySelector(".ord-row-tx")!.TextContent);
-        Assert.DoesNotContain("ord-row-tx--label", item.QuerySelector(".ord-row-tx")!.ClassList);
+        var cut = RenderRecord(Order("Issued", issued: Placed.AddMinutes(5)));
+
+        Assert.Equal(string.Empty, cut.Find("[data-testid=order-record-payment]").TextContent.Trim());
     }
 
-    // An order that is still to hand over is not this sheet (ShopOrderFlow opens it); this one is read-only, so its dock carries only the way out.
+    // A late answer for the order chosen before is not this order's payment.
+    [Fact]
+    public void ALateAnswerForThePreviousOrder_DoesNotLandOnTheNextOne()
+    {
+        var late = new TaskCompletionSource<ShopOrderSettlement?>();
+        var first = Order("Issued", issued: Placed);
+        var second = Order("Cancelled", cancelled: Placed);
+        _payments.GetSettlementAsync(Arg.Any<TenantId>(), first.OrderId, Arg.Any<CancellationToken>()).Returns(late.Task);
+        _payments.GetSettlementAsync(Arg.Any<TenantId>(), second.OrderId, Arg.Any<CancellationToken>()).Returns((ShopOrderSettlement?)null);
+        var tenant = new TenantId(Guid.NewGuid());
+        var cut = Render<OrderDetail>(p => p.Add(c => c.Order, first).Add(c => c.ClientName, "Daria Koval").Add(c => c.Tenant, tenant));
+
+        cut.Render(p => p.Add(c => c.Order, second).Add(c => c.ClientName, "Daria Koval").Add(c => c.Tenant, tenant));
+        cut.InvokeAsync(() => late.SetResult(new ShopOrderSettlement("cash", null, Placed)));
+
+        cut.WaitForAssertion(() => Assert.Equal(AdminText.Get("Order.Record.NoPayment"), cut.Find("[data-testid=order-record-payment]").TextContent.Trim()));
+    }
+
+    // An order still to hand over is not this sheet (ShopOrderFlow opens it); this one is a record, so its dock carries only the way out.
     [Theory]
     [InlineData("Issued")]
     [InlineData("Cancelled")]
     public void AClosedOrder_OffersOnlyTheExitKey_NoCancelNoDanger(string status)
     {
-        Render<OrderDetail>(p => p
-            .Add(c => c.Order, new TenantOrderView(Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", status, 90000, DateTimeOffset.UtcNow, []))
-            .Add(c => c.ClientName, "Daria Koval")
-            .Add(c => c.StatusLabel, status));
+        RenderRecord(Order(status, issued: status == "Issued" ? Placed : null, cancelled: status == "Cancelled" ? Placed : null));
 
         var keys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
         Assert.Single(keys);
