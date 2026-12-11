@@ -369,6 +369,50 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AfterTheViewLoadsForAnotherTenant_TheSwipeIsBoundAgainToTheNewLayout()
+    {
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-day").Count));
+        cut.WaitForAssertion(() => Assert.Single(HallDaysModule.Invocations["attach"]));
+
+        cut.Render(p => p.Add(x => x.Tenant, TenantId.New()));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, HallDaysModule.Invocations["attach"].Count()));
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(-1, 0)]
+    public async Task ASwipe_MovesToTheNeighbouringDay_LikeATap(int direction, int expectedPressed)
+    {
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-day").Count));
+        if (direction < 0)
+            cut.FindAll(".sh-day")[1].Click();
+
+        await cut.InvokeAsync(() => cut.Instance.SwipeDay(direction));
+
+        Assert.Equal("true", cut.FindAll(".sh-day")[expectedPressed].GetAttribute("aria-pressed"));
+        Assert.Single(cut.FindAll(".sh-day"), d => d.GetAttribute("aria-pressed") == "true");
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public async Task ASwipePastTheFirstOrTheLastDay_DoesNothing(int direction)
+    {
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-day").Count));
+        var pressed = direction < 0 ? 0 : 1;
+        if (direction > 0)
+            cut.FindAll(".sh-day")[1].Click();
+
+        await cut.InvokeAsync(() => cut.Instance.SwipeDay(direction));
+
+        Assert.Equal("true", cut.FindAll(".sh-day")[pressed].GetAttribute("aria-pressed"));
+    }
+
+    [Fact]
     public void AFailedRead_ShowsTheErrorState_AndRetryLoadsAgain()
     {
         var client = new FakeSpaceHallsClient(TwoHalls()) { Failure = new InvalidOperationException("boom") };
