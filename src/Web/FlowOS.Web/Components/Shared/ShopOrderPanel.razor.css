@@ -101,3 +101,10 @@
         background: var(--sheet-bottom, var(--paper-1));
     }
 }
+
+/* The cancel step's keys are the panel's foot (FlowPanelActions after the step, inside .sop): the step takes the free height, so the foot is the panel's bottom edge as on DeskShop. */
+@media (min-width: 1024px) {
+    .sop-step {
+        flex: 1 0 auto;
+    }
+}

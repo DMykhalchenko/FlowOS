@@ -17,14 +17,19 @@
         @* D41-F6a / D41-F6b — cancelling an order is irreversible and touches money, so it is a STEP of this panel (FlowConfirmStep), never a key that runs on the first press: the body is replaced, the dock is
            «Назад» and the destructive key. The words are OrderDetail's (what the handlers do: the stock goes back, a payment that took money is marked refund-owed, the client is not told). *@
         <div class="sop" data-testid="shop-order-panel-confirm">
-            <FlowConfirmStep Question="@Public["Order.CancelQuestion"]" ConfirmLabel="@Public["Order.CancelConfirm"]" ConfirmIcon="cancel" DoneAnnouncement="@Public["Order.CancelDone"]"
-                             Notice="@Error" OnConfirm="ConfirmCancelAsync" OnBack="LeaveConfirm">
-                <Facts>
-                    <strong>@Buyer</strong>
-                    <div>@PublicPriceDisplay.Format(TotalKopecks)</div>
-                </Facts>
-                <Consequences>@Public["Order.CancelConsequences"]</Consequences>
-            </FlowConfirmStep>
+            <div class="sop-step">
+                <FlowConfirmStep Question="@Public["Order.CancelQuestion"]" ConfirmLabel="@Public["Order.CancelConfirm"]" ConfirmIcon="cancel" DoneAnnouncement="@Public["Order.CancelDone"]"
+                                 Notice="@Error" OnConfirm="ConfirmCancelAsync" OnBack="LeaveConfirm">
+                    <Facts>
+                        <strong>@Buyer</strong>
+                        <div>@PublicPriceDisplay.Format(TotalKopecks)</div>
+                    </Facts>
+                    <Consequences>@Public["Order.CancelConsequences"]</Consequences>
+                </FlowConfirmStep>
+            </div>
+            @* Board DeskShop (D52-K1): from 768 px the step's «Назад» and «Скасувати замовлення» are the foot of THIS panel. The step hands them to the dock, and the foot that would draw them belongs to the
+               list's detail pane, which lies under this panel at 0×0 — so the panel brings its own, as UnpaidBookingSheet does (found by the live click at 1440, #10828 layer 4g). *@
+            <FlowPanelActions />
         </div>
     }
     else

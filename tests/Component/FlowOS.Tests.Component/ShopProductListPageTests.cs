@@ -284,6 +284,21 @@ public sealed class ShopProductListPageTests : FlowOSTestContext
         await _shop.Received(1).CancelOrderAsync(_tenantId, _unpaidOrder, Arg.Any<CancellationToken>());
     }
 
+    // Board DeskShop (D52-K1): at 1440 the panel is a side panel over the page, and the foot of the list's detail pane lies under it at 0×0 — the cancel step's keys are the foot of the panel itself,
+    // or the order cannot be cancelled on a desktop (found by the live click, #10828 layer 4g).
+    [Fact]
+    public async Task TheConfirmStep_DrawsItsKeysInTheFootOfThePanelItself()
+    {
+        var cut = RenderPage();
+        await OpenPanelAndAskToCancel(cut, 1);
+
+        cut.WaitForAssertion(() =>
+        {
+            var foot = Assert.Single(cut.FindAll("[data-testid=shop-order-panel-confirm] > .fpa"));
+            Assert.Single(foot.QuerySelectorAll("button.ar-key--danger"));
+        });
+    }
+
     [Fact]
     public async Task TheConfirmStep_CanBeLeftWithoutCancelling()
     {
