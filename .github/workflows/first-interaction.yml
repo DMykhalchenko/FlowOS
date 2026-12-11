@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# FlowOS#12611 (G) — a Ukrainian greeting on a person's first issue and first pull request, with links to CONTRIBUTING.uk.md and
+# the constitution. The texts are .github/first-interaction/issue.md and pr.md; the owner approves them.
+#
+# Why not actions/first-interaction: on a pull request from a fork the `pull_request` token is read-only, so the action can greet
+# a fork's PR only under `pull_request_target`, which this repository does not use anywhere (#12611). Instead:
+# - an ISSUE is greeted on `issues: opened`, whose token may comment;
+# - a PULL REQUEST is greeted on `workflow_run` after the `pr-body` workflow, which runs on every PR. A `workflow_run` job runs in
+#   the base repository's context with a write token, so it checks out nothing from the PR and runs nothing the PR wrote: it reads
+#   the PR through the API, and every value that came from the PR reaches the shell only through an environment variable.
+#   `workflow_run.pull_requests` is empty for a fork, so the PR is found among the open ones by its head sha.
+#
+# "First" is measured, not guessed: the author has exactly one issue (or one PR) in this repository, they are not the owner, a
+# member or a collaborator, and not a bot (every agent PR is opened by a bot). A comment carrying the marker
+# `<!-- flowos-first-interaction -->` is posted once; a later run of pr-body on the same PR finds it and posts nothing.
+# No new action: `gh` ships on the runner (.github/actions-allowlist.txt).
+name: First interaction
+
+"on":
+  issues:
+    types: [opened]
+  workflow_run:
+    workflows: [pr-body]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  greet:
+    runs-on: ${{ github.event.repository.private && 'ubicloud-standard-2' || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Check out the greeting texts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          sparse-checkout: .github/first-interaction
+          persist-credentials: false
+
+      - name: Greet a first issue or a first pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ISSUE_ASSOCIATION: ${{ github.event.issue.author_association }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = issues ]; then
+            number="$ISSUE_NUMBER"; author="$ISSUE_AUTHOR"; association="$ISSUE_ASSOCIATION"; kind=issue
+          else
+            pr=$(gh api "repos/$REPO/pulls?state=open&per_page=100" --paginate \
+              --jq ".[] | select(.head.sha == \"$HEAD_SHA\") | [.number, .user.login, .author_association] | @tsv" | head -1)
+            if [ -z "$pr" ]; then echo "no open PR has head $HEAD_SHA"; exit 0; fi
+            IFS=$'\t' read -r number author association <<< "$pr"; kind=pr
+          fi
+          case "$association" in OWNER|MEMBER|COLLABORATOR) echo "$author is $association: no greeting"; exit 0;; esac
+          case "$author" in *'[bot]') echo "$author is a bot: no greeting"; exit 0;; esac
+          count=$(gh api -X GET search/issues -f q="repo:$REPO is:$kind author:$author" --jq .total_count)
+          if [ "$count" -gt 1 ]; then echo "$author has $count of kind $kind: not the first"; exit 0; fi
+          marker='<!-- flowos-first-interaction -->'
+          if gh api "repos/$REPO/issues/$number/comments" --paginate --jq '.[].body' | grep -qF -- "$marker"; then
+            echo "#$number is already greeted"; exit 0
+          fi
+          gh api "repos/$REPO/issues/$number/comments" -F body=@".github/first-interaction/$kind.md" --jq .html_url
