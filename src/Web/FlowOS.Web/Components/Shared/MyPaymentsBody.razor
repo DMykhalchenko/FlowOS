@@ -20,7 +20,11 @@
 
 <div class="mp">
     <div class="mp-eyebrow">@Localizer["MyPayments.Eyebrow"]</div>
-    <h1 class="mp-title">@Localizer["MyPayments.Title"]</h1>
+    @* #10828 layer 3c-2 (board DeskHelpPanel, owner 11.12, option 1): from 1024 px the «?» key at the right end of this head row. *@
+    <div class="mp-titlerow">
+        <h1 class="mp-title">@Localizer["MyPayments.Title"]</h1>
+        <FlowHelpKey Head="true" />
+    </div>
 
     @if (_loading)
     {

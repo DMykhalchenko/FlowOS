@@ -32,7 +32,10 @@
 {
 @* #9462 (page-canon §2) — the title and the search («коли · на скільки · де») stay under the app header; the summary and the halls below them are the one scroller. *@
 <div class="fh-shell flow-list-page">
-    <h1 class="fh-title flow-list-head">@Localizer["FindHall.Title"]</h1>
+    <div class="fh-head flow-list-head">
+        <h1 class="fh-title">@Localizer["FindHall.Title"]</h1>
+        <FlowHelpKey Head="true" />
+    </div>
 
     @* #8305 — board FindHall: the query is three summary rows, each opening its own short sheet (boards FindHallWhen / FindHallDuration / FindHallWhere). *@
     <div class="fh-params flow-list-head">

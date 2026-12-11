@@ -2877,3 +2877,15 @@ html.lp-menu-open { overflow: hidden; }
         .us-key):not(.lp-btn):not([class*='flow-btn']) {
     --flow-press: 1;
 }
+
+/* #10828 layer 3c-2 (board DeskHelpPanel, owner 11.12, option 1): FlowCreatePanel's title row, with the «?» key at its right from 1024 px. Not on .flow-create-head itself: FlowWizardShell reuses that class. */
+.flow-create-titlerow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.flow-create-titlerow > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+}

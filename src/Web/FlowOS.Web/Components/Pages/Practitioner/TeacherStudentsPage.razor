@@ -24,6 +24,7 @@
     <p class="ts-kicker">@Shared["MyStudents.Kicker"]</p>
     <div class="ts-head">
         <h1 class="ts-title">@Shared["MyStudents.Title"]</h1>
+        <FlowHelpKey Head="true" />
         @if (_state == LoadState.Loaded && _students.Count > 0)
         {
             <a class="ts-invite ts-invite--desk" href="/practitioner/students?add=true" @onclick="OpenAdd" @onclick:preventDefault data-testid="my-students-invite-desk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>@Shared["MyStudents.Invite"]</a>
