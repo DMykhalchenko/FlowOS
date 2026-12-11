@@ -68,10 +68,15 @@
         queued = false;
         document.querySelectorAll('.pub-hero-sections[data-fold="more"]').forEach(measure);
     }
+    // A page that is not painted yet (an in-app browser loading behind its host app, a background tab) never runs animation frames, and a
+    // frame that never comes would leave every key drawn and the column running up under the top bar: a timer asks as well, whichever
+    // comes first measures, and the other finds nothing queued.
     function schedule() {
         if (queued) return;
         queued = true;
-        (root.requestAnimationFrame || root.setTimeout)(measureAll);
+        var run = function () { if (queued) measureAll(); };
+        if (root.requestAnimationFrame) root.requestAnimationFrame(run);
+        root.setTimeout(run, 100);
     }
 
     document.addEventListener('click', function (e) {
@@ -88,6 +93,8 @@
 
     root.addEventListener('resize', schedule);
     root.addEventListener('orientationchange', schedule);
+    root.addEventListener('load', schedule);
+    if (root.visualViewport) root.visualViewport.addEventListener('resize', schedule);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', schedule); else schedule();
 
