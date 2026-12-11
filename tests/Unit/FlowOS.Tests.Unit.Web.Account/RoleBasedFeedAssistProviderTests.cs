@@ -25,16 +25,15 @@ public sealed class RoleBasedFeedAssistProviderTests
     }
 
     [Fact]
-    public void PractitionerSchedule_Empty_HasThreeCards()
+    public void PractitionerSchedule_Empty_HasTwoCards_AndCreatingOpensTheWizard()
     {
         var set = _provider.GetAssist(FeedRole.Teacher, FeedGroupPolicy.ScheduleId, FeedAssistContext.Empty);
 
         Assert.NotNull(set);
-        // #1886 catalog: «Профіль» (setup) dropped — join-studio + create-class remain.
-        // #6479 adds a third: create a venue-less one-off event.
-        Assert.Equal(3, set!.Cards.Count);
+        // #1886 catalog: «Профіль» (setup) dropped — join-studio + create-class remain. #10828 layer 7f-3a removed #6479's third card (a venue-less
+        // one-off event): the wizard asks «Організатор» itself, so «create a class» is the only way to create one.
+        Assert.Equal(["/practitioner/find-space", "/admin/schedule/new"], set!.Cards.Select(c => c.NavigateTo).ToArray());
         Assert.Null(set.InlineLink);
-        Assert.Contains(set.Cards, c => c.NavigateTo == "/practitioner/events/new");
     }
 
     [Fact]
