@@ -202,7 +202,7 @@ src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor	2
 src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor	1
 src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor	3
 src/Web/FlowOS.Web/Components/Pages/Public/VenuelessBookingPage.razor	1
-src/Web/FlowOS.Web/Components/Pages/Scheduling/CreateSlotPage.razor	4
+src/Web/FlowOS.Web/Components/Pages/Scheduling/CreateSlotPage.razor	3
 src/Web/FlowOS.Web/Components/Pages/Scheduling/EventWizardHost.razor	1
 src/Web/FlowOS.Web/Components/Pages/Student/FeedPage.razor	8
 src/Web/FlowOS.Web/Components/Shared/EventDetail.razor	24
@@ -302,7 +302,7 @@ tests/Component/FlowOS.Tests.Component/CreateBookingPageTests.cs	4
 tests/Component/FlowOS.Tests.Component/CreateContentPageTests.cs	4
 tests/Component/FlowOS.Tests.Component/CreateLearningPathPageTests.cs	8
 tests/Component/FlowOS.Tests.Component/CreatePlatformContentPageTests.cs	4
-tests/Component/FlowOS.Tests.Component/CreateSlotPageTests.cs	29
+tests/Component/FlowOS.Tests.Component/CreateSlotPageTests.cs	27
 tests/Component/FlowOS.Tests.Component/CreateVenuelessEventPageTests.cs	9
 tests/Component/FlowOS.Tests.Component/CreditDetailTests.cs	2
 tests/Component/FlowOS.Tests.Component/DataDeletionPageTests.cs	1

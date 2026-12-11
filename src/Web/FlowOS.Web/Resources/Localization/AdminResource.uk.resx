@@ -550,9 +550,6 @@
   <data name="CreateSlot.PageTitle" xml:space="preserve">
     <value>Нова подія</value>
   </data>
-  <data name="CreateSlot.Title" xml:space="preserve">
-    <value>Нове заняття</value>
-  </data>
   <data name="CreateSlot.ForbiddenBody" xml:space="preserve">
     <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб створити заняття.</value>
   </data>
@@ -568,47 +565,11 @@
   <data name="CreateSlot.NeedsSpaceCta" xml:space="preserve">
     <value>Додати кімнату</value>
   </data>
-  <data name="CreateSlot.FormAria" xml:space="preserve">
-    <value>Створення заняття</value>
-  </data>
-  <data name="CreateSlot.Description" xml:space="preserve">
-    <value>Опис</value>
-  </data>
-  <data name="CreateSlot.CoverImage" xml:space="preserve">
-    <value>Обкладинка заняття</value>
-  </data>
-  <data name="CreateSlot.CoverImageAlt" xml:space="preserve">
-    <value>Попередній перегляд обкладинки</value>
-  </data>
-  <data name="CreateSlot.ReplaceCoverImage" xml:space="preserve">
-    <value>Замінити зображення</value>
-  </data>
-  <data name="CreateSlot.AddCoverImage" xml:space="preserve">
-    <value>Додати зображення</value>
-  </data>
-  <data name="CreateSlot.CoverImageFileTooLarge" xml:space="preserve">
-    <value>Файл надто великий (макс. 10 МБ).</value>
-  </data>
   <data name="CreateSlot.Start" xml:space="preserve">
     <value>Початок *</value>
   </data>
   <data name="CreateSlot.End" xml:space="preserve">
     <value>Кінець *</value>
-  </data>
-  <data name="CreateSlot.Capacity" xml:space="preserve">
-    <value>Місткість</value>
-  </data>
-  <data name="CreateSlot.CreateSlot" xml:space="preserve">
-    <value>Створити</value>
-  </data>
-  <data name="CreateSlot.InvalidStartDate" xml:space="preserve">
-    <value>Дата початку некоректна.</value>
-  </data>
-  <data name="CreateSlot.InvalidEndDate" xml:space="preserve">
-    <value>Дата закінчення некоректна або раніша за дату початку.</value>
-  </data>
-  <data name="CreateSlot.InvalidCapacity" xml:space="preserve">
-    <value>Місткість має бути додатним цілим числом.</value>
   </data>
   <data name="CreateSlot.Format" xml:space="preserve">
     <value>Формат</value>
@@ -628,83 +589,11 @@
   <data name="CreateSlot.UpgradeToPro" xml:space="preserve">
     <value>Перейти на Pro</value>
   </data>
-  <data name="CreateSlot.SpaceRequired" xml:space="preserve">
-    <value>Оберіть кімнату — заняття, до якого ніхто не дійде, — це не заняття.</value>
-  </data>
-  <data name="CreateSlot.SpaceMismatch" xml:space="preserve">
-    <value>Простір «{1}» не вказав практику «{0}» серед бажаних. Ви все одно можете запланувати заняття — цей перелік лише підказка, а не заборона.</value>
-  </data>
-  <data name="CreateSlot.DisciplineRequired" xml:space="preserve">
-    <value>Оберіть дисципліну — заняття без дисципліни не побачить ніхто.</value>
-  </data>
-  <data name="CreateSlot.InvalidPrice" xml:space="preserve">
-    <value>Ціна повинна бути невід’ємною сумою в гривнях.</value>
-  </data>
-  <data name="CreateSlot.FromCalendar" xml:space="preserve">
-    <value>з календаря</value>
-  </data>
-  <data name="CreateSlot.FromRequest" xml:space="preserve">
-    <value>із запиту</value>
-  </data>
   <data name="CreateSlot.CloneBadge" xml:space="preserve">
     <value>копія · {0}</value>
   </data>
   <data name="CreateVenuelessEvent.CloneBadge" xml:space="preserve">
     <value>копія · {0}</value>
-  </data>
-  <data name="CreateSlot.Discipline" xml:space="preserve">
-    <value>Дисципліна *</value>
-  </data>
-  <data name="CreateSlot.DisciplinePlaceholder" xml:space="preserve">
-    <value>Оберіть дисципліну</value>
-  </data>
-  <data name="CreateSlot.Hall" xml:space="preserve">
-    <value>Кімната *</value>
-  </data>
-  <data name="CreateSlot.HallPlaceholder" xml:space="preserve">
-    <value>Оберіть кімнату</value>
-  </data>
-  <data name="CreateSlot.Instructor" xml:space="preserve">
-    <value>Викладач *</value>
-  </data>
-  <data name="CreateSlot.EventType" xml:space="preserve">
-    <value>Тип події</value>
-  </data>
-  <data name="CreateSlot.DefaultTitleWithInstructor" xml:space="preserve">
-    <value>{0} · {1}</value>
-  </data>
-  <data name="CreateSlot.CoverImageFromHall" xml:space="preserve">
-    <value>Обкладинку не обрано — покажемо фото кімнати</value>
-  </data>
-  <data name="CreateSlot.InstructorPlaceholder" xml:space="preserve">
-    <value>Оберіть викладача</value>
-  </data>
-  <data name="CreateSlot.InstructorRequired" xml:space="preserve">
-    <value>Оберіть викладача — заняття хтось веде, і учасники мають знати, хто.</value>
-  </data>
-  <data name="CreateSlot.NeedsInstructorCta" xml:space="preserve">
-    <value>Додати викладача</value>
-  </data>
-  <data name="CreateSlot.Price" xml:space="preserve">
-    <value>Ціна</value>
-  </data>
-  <data name="CreateSlot.FreeClassNoPrepay" xml:space="preserve">
-    <value>Це заняття безкоштовне, тож онлайн-передоплата не пропонуватиметься. Задайте ціну, якщо хочете, щоб клієнти платили наперед.</value>
-  </data>
-  <data name="CreateSlot.NoProviderPrepay" xml:space="preserve">
-    <value>Це заняття платне, але онлайн-передоплата не пропонуватиметься — у його власника ще не підключено спосіб оплати.</value>
-  </data>
-  <data name="CreateSlot.TrialNoPriceNote" xml:space="preserve">
-    <value>Ви ввімкнули політику пробних занять, але в цього заняття немає ціни, тож знижка на пробне заняття не діятиме. Задайте ціну, якщо хочете пропонувати новим клієнтам пробне заняття зі знижкою.</value>
-  </data>
-  <data name="CreateSlot.SaveAsDraft" xml:space="preserve">
-    <value>Чернетка</value>
-  </data>
-  <data name="CreateSlot.Participants" xml:space="preserve">
-    <value>Учасники</value>
-  </data>
-  <data name="CreateSlot.AddParticipant" xml:space="preserve">
-    <value>Додати учня / клієнта</value>
   </data>
   <data name="CreateSlot.Date" xml:space="preserve">
     <value>Дата *</value>
@@ -724,74 +613,8 @@
   <data name="CreateSlot.ChangeEndManually" xml:space="preserve">
     <value>змінити вручну</value>
   </data>
-  <data name="CreateSlot.Appearance" xml:space="preserve">
-    <value>Оформлення</value>
-  </data>
-  <data name="CreateSlot.ParticipantsUnsettled" xml:space="preserve">
-    <value>Усіх записано, але розрахунок не вдалося зафіксувати для: {0}. Зафіксуйте його в розділі «Оплати».</value>
-  </data>
-  <data name="CreateSlot.TooManyParticipants" xml:space="preserve">
-    <value>Учасників більше, ніж дозволяє місткість. Скоротіть список або збільште місткість.</value>
-  </data>
-  <data name="CreateSlot.ParticipantsBookedSummary" xml:space="preserve">
-    <value>Заняття створено. Заброньовано {0} з {1}; {2} не вдалося забронювати.</value>
-  </data>
-  <data name="CreateSlot.SeriesTitle" xml:space="preserve">
-    <value>Нова серія</value>
-  </data>
-  <data name="CreateSlot.MasterclassTitle" xml:space="preserve">
-    <value>Майстер-клас</value>
-  </data>
-  <data name="CreateSlot.CreateSeries" xml:space="preserve">
-    <value>Створити</value>
-  </data>
-  <data name="CreateSlot.Frequency" xml:space="preserve">
-    <value>Періодичність</value>
-  </data>
-  <data name="CreateSlot.FreqWeekly" xml:space="preserve">
-    <value>Щотижня</value>
-  </data>
-  <data name="CreateSlot.FreqMonthly" xml:space="preserve">
-    <value>Щомісяця</value>
-  </data>
-  <data name="CreateSlot.SeriesEndMode" xml:space="preserve">
-    <value>Завершення</value>
-  </data>
-  <data name="CreateSlot.EndByCount" xml:space="preserve">
-    <value>Кількість занять</value>
-  </data>
-  <data name="CreateSlot.EndByDate" xml:space="preserve">
-    <value>До дати</value>
-  </data>
-  <data name="CreateSlot.InvalidSeriesCount" xml:space="preserve">
-    <value>Кількість занять повинна бути додатним цілим числом.</value>
-  </data>
-  <data name="CreateSlot.InvalidSeriesUntil" xml:space="preserve">
-    <value>Дата завершення недійсна.</value>
-  </data>
   <data name="EditSlot.PageTitle" xml:space="preserve">
     <value>Редагувати заняття</value>
-  </data>
-  <data name="EditSlot.Subtitle" xml:space="preserve">
-    <value>Редагування</value>
-  </data>
-  <data name="EditSlot.SubtitleBooked" xml:space="preserve">
-    <value>Записано: {0}</value>
-  </data>
-  <data name="EditSlot.Save" xml:space="preserve">
-    <value>Зберегти</value>
-  </data>
-  <data name="EditSlot.CancelEvent" xml:space="preserve">
-    <value>Скасувати заняття</value>
-  </data>
-  <data name="EditSlot.CancelConfirm" xml:space="preserve">
-    <value>Записані учасники отримають сповіщення, а скасування не можна буде відкликати. Продовжити?</value>
-  </data>
-  <data name="EditSlot.CancelEventConfirmAction" xml:space="preserve">
-    <value>Підтвердити скасування</value>
-  </data>
-  <data name="EditSlot.NotFound" xml:space="preserve">
-    <value>Це заняття не знайдено.</value>
   </data>
   <data name="CreateSlot.RequestDraftNotFound" xml:space="preserve">
     <value>Цю чернетку запиту не знайдено.</value>
@@ -8402,9 +8225,6 @@
   <data name="StudioSettings.AddressPinUnresolved" xml:space="preserve">
     <value>Не вдалося визначити адресу для цієї точки. Введіть адресу й виберіть точку на мапі ще раз.</value>
   </data>
-  <data name="CreateSlot.AddHallCta" xml:space="preserve">
-    <value>Додати кімнату</value>
-  </data>
   <data name="QuickAdd.InstructorTitle" xml:space="preserve">
     <value>Новий викладач</value>
   </data>
@@ -12490,5 +12310,23 @@
   </data>
   <data name="ClientMerge.ErrorBody" xml:space="preserve">
     <value>Не вдалося обʼєднати картки. Нічого не змінилося.</value>
+  </data>
+  <data name="CreateSlot.CopyAtAddressTitle" xml:space="preserve">
+    <value>Це заняття поки не скопіювати</value>
+  </data>
+  <data name="CreateSlot.CopyAtAddressBody" xml:space="preserve">
+    <value>Адресу нового заняття ще не можна вказати. Створіть його з нуля.</value>
+  </data>
+  <data name="CreateSlot.CopyAtAddressCta" xml:space="preserve">
+    <value>Створити заняття ›</value>
+  </data>
+  <data name="EditSlot.NotFoundTitle" xml:space="preserve">
+    <value>Заняття не знайдено</value>
+  </data>
+  <data name="EditSlot.NotFoundBody" xml:space="preserve">
+    <value>Можливо, його видалили або посилання застаріло.</value>
+  </data>
+  <data name="EditSlot.NotFoundCta" xml:space="preserve">
+    <value>До розкладу ›</value>
   </data>
 </root>
