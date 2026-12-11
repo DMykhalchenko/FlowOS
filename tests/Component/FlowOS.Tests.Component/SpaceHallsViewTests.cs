@@ -368,6 +368,38 @@ public sealed class SpaceHallsViewTests : FlowOSTestContext
         Assert.Equal(14, cut.FindAll(".sh-strip")[0].Children.Count(c => c.ClassName!.Contains("sh-cell--free")));
     }
 
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(-1, 0)]
+    public async Task ASwipe_MovesToTheNeighbouringDay_LikeATap(int direction, int expectedPressed)
+    {
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-day").Count));
+        if (direction < 0)
+            cut.FindAll(".sh-day")[1].Click();
+
+        await cut.InvokeAsync(() => cut.Instance.SwipeDay(direction));
+
+        Assert.Equal("true", cut.FindAll(".sh-day")[expectedPressed].GetAttribute("aria-pressed"));
+        Assert.Single(cut.FindAll(".sh-day"), d => d.GetAttribute("aria-pressed") == "true");
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public async Task ASwipePastTheFirstOrTheLastDay_DoesNothing(int direction)
+    {
+        var cut = RenderView(new FakeSpaceHallsClient(TwoHalls()));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".sh-day").Count));
+        var pressed = direction < 0 ? 0 : 1;
+        if (direction > 0)
+            cut.FindAll(".sh-day")[1].Click();
+
+        await cut.InvokeAsync(() => cut.Instance.SwipeDay(direction));
+
+        Assert.Equal("true", cut.FindAll(".sh-day")[pressed].GetAttribute("aria-pressed"));
+    }
+
     [Fact]
     public void AFailedRead_ShowsTheErrorState_AndRetryLoadsAgain()
     {

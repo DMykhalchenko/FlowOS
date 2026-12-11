@@ -146,6 +146,8 @@ public abstract class FlowOSTestContext : BunitContext
         // FlowCalendarTests drives the JSInvokable it calls instead.
         CalendarModule = JSInterop.SetupModule($"./js/flow-calendar.js?v={FlowOS.Web.AssetVersion.Current}");
         CalendarModule.Mode = JSRuntimeMode.Loose;
+        // #7603 — «Зали» imports its day-swipe module the same way; SpaceHallsViewTests drives the JSInvokable it calls.
+        JSInterop.SetupModule($"./js/hall-days-swipe.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
         var calendarPrefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
         // #8201 — the week grid's visible hours are «auto» unless a test plans getHours itself.
         calendarPrefs.Setup<string?>("getHours").SetResult(null);
