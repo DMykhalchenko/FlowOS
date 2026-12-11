@@ -109,7 +109,8 @@ public sealed class SealedRosterCorrectionHandlerTests
     }
 
     [Fact]
-    public async Task AClassWithNoStudio_IsCorrectedWithANullTenant_AndDrawsNoVisit()
+    // #12666 — the late visit is offered to the draw with no tenant, so the teacher's own abonement pays for it (DEC-417).
+    public async Task AClassWithNoStudio_IsCorrectedWithANullTenant_AndOffersTheVisitWithNoTenant()
     {
         var occurrence = await SealedClassAsync(tenant: null);
         var missed = ASubject();
@@ -118,7 +119,9 @@ public sealed class SealedRosterCorrectionHandlerTests
             .HandleAsync(new AddWalkInAfterSealCommand(null, occurrence.Id, missed, _teacher, ActingAsStudioOwner: false), default);
 
         Assert.Contains(occurrence.Parts, p => p.Subject == missed);
-        Assert.Equal(0, _consumption.Calls);
+        Assert.Equal(1, _consumption.Calls);
+        Assert.Null(_consumption.Tenant);
+        Assert.Equal(missed, Assert.Single(_consumption.Present).Subject);
         Assert.Null(Assert.Single(_notification.Sent).Tenant);
     }
 

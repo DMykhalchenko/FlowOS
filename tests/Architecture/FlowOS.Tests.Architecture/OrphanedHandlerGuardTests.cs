@@ -97,7 +97,6 @@ public sealed class OrphanedHandlerGuardTests
         ["AcceptTeacherMembershipSaleHandler"] = "#12666 — «Прийняти» in the teacher's «Оплати» calls it (next layer of the same stack)",
         ["CancelTeacherMembershipSaleHandler"] = "#12666 — the sale's sheet in the teacher's «Оплати» calls it (next layer of the same stack)",
         ["GetAwaitingTeacherSalesHandler"] = "#12666 — the teacher's «Оплати» reads it (next layer of the same stack)",
-        ["RedeemTeacherMembershipVisitHandler"] = "#9266 — the redemption of a visit on the teacher's own class calls it (later layer of the same stack)",
         // #7464 (DEC-270): the demand of a space is read here; its caller is the surface #7469 («Попит», the two groups and «Створити»), which this task blocks.
         // ── #2559, the original nineteen ──────────────────────────────────────────────────────────────
         // PromoteFromWaitlistHandler came OFF this list when it was wired: BookingCancelled now says which
@@ -277,7 +276,6 @@ public sealed class OrphanedHandlerGuardTests
         // #7427 — the leader-replacement command layer, landed ahead of the surfaces that call it (DEC-255). The host's sheet «Заміна викладача» and the actions in
         // «Потребує дії» («Прийняти / Відмовитись», «Замінити») are #7432, which is blocked by this task; the student's free cancel is on #7432 too.
         // #11245 — the guard no longer counts the file that DEFINES a handler as its caller; six were hidden by it (#11313). Four were deleted (superseded: GetLiveCollaborationsByTenant; the bell count is the length of the open list; the mailing filter and the teacher's withdraw of an invitation had no surface, owner 11.12); two wait for #9266.
-        ["GetTeacherMembershipsForStudentsHandler"] = "#9266 (DEC-417) — read only by a test; the teacher's own packages stack is its first caller (the student row is still to come)",
     };
 
     [Fact]

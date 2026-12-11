@@ -147,6 +147,15 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
         </a>
 
+        @* Board MyStudentCard (DEC-417, #12666): «Абонемент» — the teacher's own abonement the next visit is drawn from, and the visits left on it. *@
+        @if (_abonement is { } abonement)
+        {
+            <div class="tc-line" data-testid="my-student-card-abonement">
+                <span class="tc-line-k">@Shared["MyStudentCard.Abonement"]</span>
+                <span class="tc-line-v">@AbonementText(abonement)</span>
+            </div>
+        }
+
         @* Board MyStudentCard (DEC-417, #12666): «Продати абонемент» — the teacher's own abonements on sale; the sheet is TeacherSellNoPay. Dark behind Release.Memberships.TeacherSales. *@
         @if (_salePlans.Count > 0)
         {
@@ -228,6 +237,12 @@
     private string? _enrolReason;
     private IReadOnlyList<PlanChoice>? _choices;
     private IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipPlanDto> _salePlans = [];
+    private FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipDto? _abonement;
+
+    private string AbonementText(FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipDto abonement) =>
+        abonement.IsUnlimited
+            ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["MyStudentCard.AbonementUnlimited"].Value, abonement.PlanName)
+            : string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["MyStudentCard.AbonementLeft"].Value, abonement.PlanName, abonement.RemainingVisits);
     private bool _sellOpen;
     private bool _sellBusy;
     private bool _sellFailed;
@@ -271,7 +286,11 @@
             if (_row is not null)
                 _publishedPlans = (await PlanStart.GetPlansAsync(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PlanOwner.Practitioner(teacherId), CancellationToken.None)).Count;
             if (_row is not null && Release.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MembershipsTeacherSales))
+            {
                 _salePlans = [.. (await MembershipPlans.GetPlansAsync(teacherId, CancellationToken.None)).Where(p => p.IsActive)];
+                _abonement = FlowOS.Web.Adapters.TeacherVisitRedemption.Pick(
+                    await MembershipPlans.GetSoldToAsync(teacherId, _row.ActorId, CancellationToken.None), _row.ActorId.Value, DateOnly.FromDateTime(StudioTime.Today));
+            }
             if (_row is { ContactShared: true })
                 _phone = await PeopleClient.GetTeacherStudentPhoneAsync(teacherId, _row.ActorId, CancellationToken.None);
             await LoadAskStateAsync();

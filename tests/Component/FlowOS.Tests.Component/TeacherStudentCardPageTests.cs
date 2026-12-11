@@ -187,6 +187,32 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         Assert.Equal(shown, cut.FindAll("[data-testid=my-student-card-sell]").Count == 1);
     }
 
+    // Board MyStudentCard (DEC-417, #12666): «Абонемент» — the teacher's own abonement the next visit is drawn from and its visits left; one that is
+    // used up or ended, or any with the flag off, draws no row.
+    [Theory]
+    [InlineData(true, 2, "Пакет 4 · 2 left")]
+    [InlineData(true, 0, null)]
+    [InlineData(false, 2, null)]
+    public void TheAbonementRow_ShowsTheTeachersAbonementWithTheVisitsLeft(bool flagOn, int left, string? shown)
+    {
+        WithTeacherSales(flagOn);
+        var student = Row(channelOpen: true);
+        _sales = new FakeSales([]) { Held = [Held(student.ActorId.Value, "Пакет 4", left)] };
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=my-student-card-enrol]"));   // the positive half: the card is drawn
+        var rows = cut.FindAll("[data-testid=my-student-card-abonement] .tc-line-v");
+        if (shown is null)
+            Assert.Empty(rows);
+        else
+            Assert.Equal(shown, Assert.Single(rows).TextContent);
+    }
+
+    private static FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipDto Held(Guid student, string plan, int left) =>
+        new(Guid.NewGuid(), student, plan, left, false, "Active",
+            new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2100, 1, 1, 0, 0, 0, TimeSpan.Zero),
+            FlowOS.Modules.Memberships.Domain.ValueObjects.PlanScope.Group);
+
     // Board TeacherSellNoPay (owner 11.12, «без ордера, варіант c»): the abonements on sale with the first chosen, «Початок» today, and «Продати» records the sale for the chosen one.
     [Fact]
     public void TheSellSheet_SellsTheChosenAbonementFromToday_AndCloses()
@@ -242,6 +268,11 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         public List<(Guid PlanId, PlatformActorId Student, DateOnly FirstDay)> Sold { get; } = [];
 
         public bool Fails { get; init; }
+
+        public IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipDto> Held { get; init; } = [];
+
+        public Task<IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipDto>> GetSoldToAsync(PlatformActorId teacherId, PlatformActorId studentId, CancellationToken cancellationToken) =>
+            Task.FromResult(Held);
 
         public Task<IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipPlanDto>> GetPlansAsync(PlatformActorId teacherId, CancellationToken cancellationToken) => Task.FromResult(plans);
 

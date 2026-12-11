@@ -97,10 +97,16 @@ public sealed class SealedVisitConsumptionAdapterTests
             typeof(FlowOS.Web.Adapters.SealedVisitConsumptionAdapter),
             provider.GetRequiredService<IServiceScopeFactory>(),
             logger ?? NullLogger<FlowOS.Web.Adapters.SealedVisitConsumptionAdapter>.Instance,
-            TimeProvider.System)!;
+            TimeProvider.System,
+            NoTeacherDraw(provider))!;
 
         return (adapter, consumed);
     }
+
+    private static FlowOS.Web.Adapters.TeacherVisitRedemption NoTeacherDraw(IServiceProvider provider) => new(
+        provider.GetRequiredService<IServiceScopeFactory>(), new OffReleaseFlagGate(),
+        new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()),
+        NullLogger<FlowOS.Web.Adapters.TeacherVisitRedemption>.Instance);
 
     private static BookingDto AConfirmedBooking(Guid clientId, Guid? membershipId) => new(
         Guid.NewGuid(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client, clientId, Guid.NewGuid(), "Confirmed",
@@ -315,7 +321,8 @@ public sealed class SealedVisitConsumptionAdapterTests
         var port = new FlowOS.Web.Adapters.SealedVisitConsumptionAdapter(
             provider.GetRequiredService<IServiceScopeFactory>(),
             NullLogger<FlowOS.Web.Adapters.SealedVisitConsumptionAdapter>.Instance,
-            TimeProvider.System);
+            TimeProvider.System,
+            NoTeacherDraw(provider));
 
         var failed = await port.ConsumeAsync(Tenant, Guid.NewGuid(), ClassEndedAt,
             [

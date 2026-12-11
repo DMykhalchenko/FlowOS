@@ -53,15 +53,11 @@ public sealed class TimeoutSealActOccurrenceHandler
         // Only parts a host actually marked Present survive the resolve above, so this charges for
         // recorded attendance and never for a class that simply timed out.
         //
-        // DEC-364 item 4 — a studio-less class has no tenant to consume a visit in and no tenant CRM to write into (INV-REL-002), so the visit
-        // consumption is skipped; the seal above stands.
-        IReadOnlyList<FailedVisitDraw> failedDraws = [];
-        if (command.TenantId is { } tenantId)
-        {
-            failedDraws = await _visitConsumption
-                .ConsumeAsync(tenantId, occurrence.SlotId.Value, occurrence.ExpectedEndAt, SealedPresences.Of(occurrence), cancellationToken)
-                .ConfigureAwait(false);
-        }
+        // DEC-364 item 4 — a studio-less class has no tenant to consume a studio visit in; #12666 — the port still draws the teacher's own
+        // abonement there (DEC-417), so it is called for every class and decides by the class owner.
+        var failedDraws = await _visitConsumption
+            .ConsumeAsync(command.TenantId, occurrence.SlotId.Value, occurrence.ExpectedEndAt, SealedPresences.Of(occurrence), cancellationToken)
+            .ConfigureAwait(false);
 
         // #3145 — the timeout close is exactly when the prompt matters most: no host was there to tell
         // anyone the class is over and awaiting their confirmation. #3164 — and this is the path that

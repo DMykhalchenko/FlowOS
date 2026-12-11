@@ -149,19 +149,17 @@ internal static class SealedRosterCorrection
         TrustSubjectRef student,
         CancellationToken cancellationToken)
     {
-        // A class with no studio draws nothing (DEC-364): it has no studio membership to draw from.
-        if (tenantId is not { } studio)
-            return;
-
         var presences = SealedPresences.Of(occurrence).Where(p => p.Subject == student).ToList();
         if (presences.Count == 0)
             return;
 
         var failedDraws = await visitConsumption
-            .ConsumeAsync(studio, occurrence.SlotId.Value, occurrence.ExpectedEndAt, presences, cancellationToken)
+            .ConsumeAsync(tenantId, occurrence.SlotId.Value, occurrence.ExpectedEndAt, presences, cancellationToken)
             .ConfigureAwait(false);
 
-        await FailedVisitDraws.RecordAsync(repository, occurrence, studio, failedDraws, cancellationToken).ConfigureAwait(false);
+        // A class with no studio records nothing (DEC-364): the draw there is the teacher's own abonement (#12666), whose failures are logged.
+        if (tenantId is { } studio)
+            await FailedVisitDraws.RecordAsync(repository, occurrence, studio, failedDraws, cancellationToken).ConfigureAwait(false);
     }
 
     // Only a person with an account has a letter to receive: a phone-only walk-in has no actor to address.
