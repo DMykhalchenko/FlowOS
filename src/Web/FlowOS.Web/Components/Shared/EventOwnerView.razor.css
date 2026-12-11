@@ -36,17 +36,19 @@
 
 .eov-title {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
     margin: 4px 0 0;
     font: 600 28px/1.15 var(--display);
     color: var(--sumi);
 }
 
+/* #10828 layer 7e: the dot sits on the FIRST line of a title that wraps (board EventOwnerSolo), centred on that line's height. */
 .eov-dot {
     flex-shrink: 0;
     width: 8px;
     height: 8px;
+    margin-top: calc((1.15em - 8px) / 2);
     border-radius: 50%;
     background: var(--take-ink);
 }

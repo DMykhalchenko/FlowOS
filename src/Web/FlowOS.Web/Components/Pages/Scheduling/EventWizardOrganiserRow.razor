@@ -17,9 +17,9 @@
 @inject IHostingRequestClient HostingRequests
 
 @* #7431 — step 1's «Організатор» (board EventOrg, D21-O1): a row «<mark> Простір Дихання · мій простір ›» that opens the sheet «Хто організовує» — the person first («особисто»), then the
-   studio's own space («мій простір»), a tick on the current one, the dock «Назад · Обрати». It replaces, inside the wizard, the flat form's segmented switch (EventCreateModeSwitch): the wizard
-   had NO way to the personal form. Two variants today; a foreign studio «за запитом» is a request and arrives with its own slice, so it is not listed before it can be acted on. Renders nothing for
-   anyone who has no choice (Host-only, tenant-less teachers) and in edit mode. Choosing «особисто» goes where the switch went; choosing the studio's own space is this page. *@
+   studio's own space («мій простір»), then each studio she may ask to host «за запитом» (board EventOrgReq), a tick on the current one, the dock «Назад · Обрати». Since #10828 layer 7f-3a it is
+   the only place the organiser is chosen: choosing raises OrganiserChanged (or OnRequested for a studio asked), and the wizard redraws its own steps. Renders nothing for anyone who has no choice
+   (Host-only, tenant-less teachers) and in edit mode. *@
 
 @if (_visible)
 {
@@ -69,7 +69,7 @@
         }
 
         var user = (await AuthenticationStateTask).User;
-        // HoldsAsync, not IsActiveAsync: the choice exists because the PERSON holds both pages, whichever hat is on (the same rule as EventCreateModeSwitch).
+        // HoldsAsync, not IsActiveAsync: the choice exists because the PERSON holds both pages, whichever hat is on (the rule the deleted EventCreateModeSwitch had, #10828 layer 7f-3a).
         var hasTenant = TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId);
         _visible = hasTenant && await FacetRoles.HoldsAsync(user, AppFacet.Teacher);
         if (!_visible || _read)

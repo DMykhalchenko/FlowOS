@@ -43,6 +43,17 @@
         </button>
     }
 
+    @if (IsBooked && !string.IsNullOrWhiteSpace(UnpaidLine))
+    {
+        @* #10828 layer 7e (board EventStudentUnpaid, #10175): a booking that still owes payment draws the ochre block «Оплатіть до чт 15:00 · 300 ₴» right under the date. *@
+        <div class="esv-unpaid" role="status" data-testid="ev-unpaid-banner">
+            @UnpaidLine
+            @if (!string.IsNullOrWhiteSpace(UnpaidSub))
+            {
+                <span class="esv-unpaid-sub">@UnpaidSub</span>
+            }
+        </div>
+    }
     @if (IsBooked && !string.IsNullOrWhiteSpace(AlarmLine))
     {
         @* #7362 (board BookedSheetAlarm, D16-A2): the quiet banner while the class is held by an air alarm — no push, no sound (DEC-266). *@
@@ -282,6 +293,11 @@
     [Parameter] public string? OthersLine { get; set; }
     [Parameter] public bool CancelLate { get; set; }
     [Parameter] public string? CancelSub { get; set; }
+    // «Оплатіть до чт 15:00 · 300 ₴» of a booking that still owes payment, and its second line («інакше місце звільниться для черги») when a deadline is set; null when nothing is owed.
+    [Parameter] public string? UnpaidLine { get; set; }
+
+    [Parameter] public string? UnpaidSub { get; set; }
+
     [Parameter] public string? AlarmLine { get; set; }
     [Parameter] public string? AlarmRouteHref { get; set; }
     [Parameter] public string? AlarmRouteLabel { get; set; }
