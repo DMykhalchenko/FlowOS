@@ -6,7 +6,7 @@
 
 **Не відкривайте публічну задачу на GitHub про вразливість.**
 
-Повідомте приватно через [GitHub Security Advisories](../../security/advisories/new) цього
+Повідомте приватно через [GitHub Security Advisories](https://github.com/DMykhalchenko/FlowOS/security/advisories/new) цього
 репозиторію або листом супровідникові, указаному в [`.github/CODEOWNERS`](.github/CODEOWNERS).
 Писати можна українською або англійською.
 

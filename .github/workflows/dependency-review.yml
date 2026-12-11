@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# FlowOS#12611 (C) — dependency review on every pull request. It compares the dependency graph of the PR's base and head and fails
+# when the PR ADDS or CHANGES a dependency that has a known vulnerability of severity high or above, or whose licence is not in the
+# list below. Dependencies the PR does not touch are not judged, so an existing dependency outside the list turns this red only when
+# a PR bumps it. Coverage, measured 2026-12-11 from the repository's SBOM: the graph has a licence for every npm package and for none
+# of the 61 NuGet ones, so the licence half judges npm only; vulnerabilities are checked for both.
+#
+# Licence list: compatible with the kernel's Apache-2.0; MPL-2.0, ISC and MIT-0 allowed by the owner (2026-12-11). Not a
+# required check yet; the owner decides that once it has run on real PRs.
+#
+# Like dco.yml: GitHub's own runner while the repository is public, Ubicloud's smallest tier if it is ever private again; the
+# action reads the graph through the API, so no checkout. Needs the pattern `actions/dependency-review-action@*` in the
+# repository's Actions setting (.github/actions-allowlist.txt says where).
+name: Dependency review
+
+"on":
+  pull_request:
+
+concurrency:
+  group: dependency-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# The action only reads the dependency graph comparison; it posts no comment.
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    runs-on: ${{ github.event.repository.private && 'ubicloud-standard-2-ubuntu-2404' || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    steps:
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec  # v5.0.1
+        with:
+          fail-on-severity: high
+          # The action's default is `runtime` only; every npm package here is a devDependency (the lint tools CI runs), so the
+          # default would judge none of them.
+          fail-on-scopes: runtime, development
+          allow-licenses: MIT, MIT-0, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, PostgreSQL, OFL-1.1, MPL-2.0
