@@ -6,7 +6,8 @@
 # a PR bumps it. Coverage, measured 2026-12-11 from the repository's SBOM: the graph has a licence for every npm package and for none
 # of the 61 NuGet ones, so the licence half judges npm only; vulnerabilities are checked for both.
 #
-# Licence list: compatible with the kernel's Apache-2.0; MPL-2.0, ISC and MIT-0 allowed by the owner (2026-12-11). Not a
+# Licence list: compatible with the kernel's Apache-2.0; MPL-2.0, ISC and MIT-0 allowed by the owner (2026-12-11), BlueOak-1.0.0 too
+# (permissive, OSI-approved; minimatch and lru-cache under eslint 10 and jsdom 29, #12642). Not a
 # required check yet; the owner decides that once it has run on real PRs.
 #
 # Like dco.yml: GitHub's own runner while the repository is public, Ubicloud's smallest tier if it is ever private again; the
@@ -37,4 +38,4 @@ jobs:
           # The action's default is `runtime` only; every npm package here is a devDependency (the lint tools CI runs), so the
           # default would judge none of them.
           fail-on-scopes: runtime, development
-          allow-licenses: MIT, MIT-0, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, PostgreSQL, OFL-1.1, MPL-2.0
+          allow-licenses: MIT, MIT-0, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, PostgreSQL, OFL-1.1, MPL-2.0, BlueOak-1.0.0
