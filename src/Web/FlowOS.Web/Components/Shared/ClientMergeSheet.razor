@@ -1,0 +1,259 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.CRM.Application.Queries
+@using FlowOS.Web.CRM
+@using FlowOS.Web.Help
+@using FlowOS.Web.Scheduling
+@inject ICrmAdminClient Crm
+@inject IClientVisitsClient ClientVisits
+@inject IClientNoteAccess Access
+@inject AuthenticationStateProvider AuthState
+@inject StudioTime StudioTime
+@inject ShellDockState Dock
+@inject IStringLocalizer<AdminResource> Admin
+@inject ILogger<ClientMergeSheet> Logger
+@implements IDisposable
+
+@* «Обʼєднати картки» (#7486 layer 9, D52-X15; boards StudentMergePick, StudentMergeConfirm, DeskStudentMergePick, DeskStudentMergeConfirm).
+   Two steps of one sheet: «З ким обʼєднати?» — a search, «Схожі», «Усі учні» — and the confirmation «Залишиться» / «Приєднається» with one key,
+   «Обʼєднати», in the middle of the dock (D52-K20). No «Назад» (D52-E2): the sheet is closed by its scrim, a swipe or Esc. The list never holds
+   a card the merge would refuse — the query reads the aggregate's own rules — and who stays is the domain's answer (the card with an account). *@
+<div class="cms">
+    @if (_picked is { } picked)
+    {
+        var (stays, joins, staysVisits, joinsVisits) = Roles(picked);
+        <header class="cms-head">
+            <p class="cms-eyebrow">@Admin["ClientCard.ActionMerge"]</p>
+            <h1 class="cms-title">@Admin["ClientMerge.ConfirmTitle", Name(StartedFrom), Name(picked.Client)]</h1>
+        </header>
+
+        <p class="cms-label">@Admin["ClientMerge.Stays"]</p>
+        @Row(stays, AccountLine(stays, staysVisits), null)
+        <p class="cms-label">@Admin["ClientMerge.Joins"]</p>
+        @Row(joins, AccountLine(joins, joinsVisits), null)
+
+        <p class="cms-moves">@Admin["ClientMerge.Moves", Name(stays), Name(joins)]</p>
+        <p class="cms-irreversible">@Admin["ClientMerge.Irreversible"]</p>
+
+        @if (_notice is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+        }
+    }
+    else
+    {
+        <header class="cms-head">
+            <p class="cms-eyebrow">@Admin["ClientMerge.Eyebrow", Name(StartedFrom)]</p>
+            <h1 class="cms-title">@Admin["ClientMerge.Title"]</h1>
+        </header>
+
+        <label class="cms-search">
+            <FlowIcon Name="search" Size="18" />
+            <input type="search" inputmode="search" autocomplete="off" name="client-merge-search" class="cms-search-input"
+                   placeholder="@Admin["ClientMerge.Search"]" aria-label="@Admin["ClientMerge.Search"]"
+                   @bind="_term" @bind:event="oninput" @bind:after="SearchAsync" />
+        </label>
+
+        @if (_loading)
+        {
+            <div class="cms-skel" aria-busy="true"></div>
+        }
+        else
+        {
+            @if (_candidates.Similar.Count > 0)
+            {
+                <p class="cms-label">@Admin["ClientMerge.Similar"]</p>
+                @foreach (var c in _candidates.Similar)
+                {
+                    @Row(c.Client, SimilarLine(c), c)
+                }
+            }
+            @if (_candidates.Others.Count > 0)
+            {
+                <p class="cms-label">@Admin["ClientMerge.All"]</p>
+                @foreach (var c in _candidates.Others)
+                {
+                    @Row(c.Client, SinceLine(c.Client), c)
+                }
+            }
+        }
+
+        <p class="cms-note">@Admin["ClientMerge.Note"]</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+    [Parameter, EditorRequired] public ClientDto StartedFrom { get; set; } = default!;
+    // The survivor's id: the host opens its card, which may be the other one (the card with an account stays).
+    [Parameter] public EventCallback<Guid> OnMerged { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private MergeCandidates _candidates = MergeCandidates.None;
+    private IReadOnlyDictionary<Guid, ClientVisitSummary> _visits = new Dictionary<Guid, ClientVisitSummary>();
+    private MergeCandidate? _picked;
+    private string? _term;
+    private string? _notice;
+    private bool _loading = true;
+    private bool _busy;
+    private int _dockToken;
+    private int _searchVersion;
+
+    protected override async Task OnInitializedAsync()
+    {
+        RefreshDock();
+        await LoadAsync();
+    }
+
+    private Task SearchAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var version = ++_searchVersion;
+        try
+        {
+            var found = await Crm.GetMergeCandidatesAsync(new TenantId(TenantId), StartedFrom.Id, _term, CancellationToken.None);
+            if (version != _searchVersion)
+                return;
+
+            _candidates = found;
+            _visits = await ClientVisits.GetSummariesAsync(new TenantId(TenantId), [StartedFrom, .. found.Similar.Select(c => c.Client), .. found.Others.Select(c => c.Client)], CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A list that cannot be read is an empty one with the note under it, never a wrong one.
+            Logger.LogWarning(ex, "Merge candidates for client {ClientId} could not be read", StartedFrom.Id);
+            _candidates = MergeCandidates.None;
+        }
+        _loading = false;
+    }
+
+    private RenderFragment Row(ClientDto client, string? line, MergeCandidate? pick) => __builder =>
+    {
+        var linked = client.LinkedActorId is not null;
+        if (pick is null)
+        {
+            <div class="cms-row">
+                <span class="cms-face @(linked ? null : "cms-face--none")" aria-hidden="true">@Initials(client)</span>
+                <span class="cms-text"><span class="cms-name">@Name(client)</span><span class="cms-sub">@line</span></span>
+            </div>
+        }
+        else
+        {
+            <button type="button" class="cms-row" data-testid="client-merge-candidate" @onclick="@(() => Pick(pick))">
+                <span class="cms-face @(linked ? null : "cms-face--none")" aria-hidden="true">@Initials(client)</span>
+                <span class="cms-text"><span class="cms-name">@Name(client)</span><span class="cms-sub">@line</span></span>
+            </button>
+        }
+    };
+
+    private void Pick(MergeCandidate candidate)
+    {
+        _picked = candidate;
+        _notice = null;
+        RefreshDock();
+    }
+
+    private (ClientDto Stays, ClientDto Joins, ClientVisitSummary? StaysVisits, ClientVisitSummary? JoinsVisits) Roles(MergeCandidate picked)
+    {
+        var (stays, joins) = picked.CandidateSurvives ? (picked.Client, StartedFrom) : (StartedFrom, picked.Client);
+        return (stays, joins, _visits.GetValueOrDefault(stays.Id), _visits.GetValueOrDefault(joins.Id));
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>();
+        if (_picked is not null)
+            keys.Add(new DockKey(Admin["ClientMerge.Confirm"].Value, "merge", EventCallback.Factory.Create(this, MergeAsync), DockKeyKind.Primary, Enabled: !_busy));
+
+        _dockToken = Dock.Enter(new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private async Task MergeAsync()
+    {
+        if (_busy || _picked is not { } picked)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+        try
+        {
+            // Asked again at the moment of the write: the key is drawn for the owner and the administrators, and a merge is not reversible.
+            if (!await Access.CanAccessAsync(new TenantId(TenantId), await ViewerAsync(), CancellationToken.None))
+            {
+                _notice = Admin["ClientMerge.ErrorBody"];
+                return;
+            }
+
+            var (stays, joins, _, _) = Roles(picked);
+            var survivor = await Crm.MergeClientsAsync(new TenantId(TenantId), stays.Id, joins.Id, CancellationToken.None);
+            await OnMerged.InvokeAsync(survivor.Id);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Merge of client {ClientId} refused", StartedFrom.Id);
+            _notice = Admin["ClientMerge.ErrorBody"];
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+            StateHasChanged();
+        }
+    }
+
+    private async Task<PlatformActorId?> ViewerAsync()
+    {
+        var user = (await AuthState.GetAuthenticationStateAsync()).User;
+        return Guid.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var viewerId) ? new PlatformActorId(viewerId) : null;
+    }
+
+    private string SimilarLine(MergeCandidate c)
+    {
+        var reason = c.Similarity switch
+        {
+            MergeSimilarity.SamePhone => Admin["ClientMerge.SamePhone"].Value,
+            MergeSimilarity.SameEmail => Admin["ClientMerge.SameEmail"].Value,
+            _ => Admin["ClientMerge.SameName"].Value,
+        };
+        return VisitsText(c.Client) is { } visits ? $"{reason} · {visits}" : reason;
+    }
+
+    private string? SinceLine(ClientDto client)
+    {
+        if (_visits.GetValueOrDefault(client.Id) is not { } visits)
+            return null;
+
+        var first = StudioTime.ToDisplay(visits.FirstVisitUtc);
+        var month = CultureInfo.CurrentCulture.DateTimeFormat.MonthGenitiveNames[first.Month - 1];
+        return Admin["ClientMerge.Since", first.Year == StudioTime.Today.Year ? month : $"{month} {first.Year}"];
+    }
+
+    private string AccountLine(ClientDto client, ClientVisitSummary? visits)
+    {
+        var account = client.LinkedActorId is null ? Admin["ClientMerge.NoAccount"].Value : Admin["ClientMerge.HasAccount"].Value;
+        return visits is null ? account : $"{account} · {VisitsCount(visits.Visits)}";
+    }
+
+    private string? VisitsText(ClientDto client) =>
+        _visits.GetValueOrDefault(client.Id) is { Visits: > 0 } visits ? VisitsCount(visits.Visits) : null;
+
+    private string VisitsCount(int n) => Admin[$"ClientMerge.Visits.{HelpFormat.Plural(n, CultureInfo.CurrentUICulture)}", n];
+
+    private static string Name(ClientDto client)
+    {
+        var name = $"{client.FirstName} {client.LastName}".Trim();
+        return name.Length > 0 ? name : client.Email ?? client.Phone ?? string.Empty;
+    }
+
+    private static string Initials(ClientDto client) =>
+        string.Concat(new[] { client.FirstName, client.LastName }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => char.ToUpperInvariant(p.Trim()[0]))) is { Length: > 0 } initials
+            ? initials
+            : "·";
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

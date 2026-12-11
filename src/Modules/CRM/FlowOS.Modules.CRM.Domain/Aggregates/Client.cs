@@ -521,28 +521,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     // «no consent» means both never asked and withdrawn, so copying one would revive what a person took back.
     public void MergeFrom(Client retired, DateTimeOffset now)
     {
-        if (retired.TenantId != TenantId)
-            throw new InvalidOperationException("crm.client_not_found");
-        if (retired.Id == Id)
-            throw new InvalidOperationException("crm.merge_same_client");
-        if (retired.MergedIntoClientId is not null || MergedIntoClientId is not null)
-            throw new InvalidOperationException("crm.client_already_merged");
-        if (IsErased || retired.IsErased)
-            throw new InvalidOperationException("crm.client_erased");
-
-        // A linked client is never merged into a different actor (anti-capture, DEC-133): the survivor must carry
-        // the retired client's own link, or the merge would orphan the person's account from this space.
-        if (retired.LinkedActorId is { } retiredActor)
-        {
-            if (LinkedActorId is null)
-                throw new InvalidOperationException("crm.merge_survivor_not_linked");
-            if (LinkedActorId != retiredActor)
-                throw new InvalidOperationException("crm.merge_actors_differ");
-        }
-
-        // A block is a decision about a person; folding a blocked client into an unblocked one would lift it.
-        if (retired.Status == ClientStatus.Blocked && Status != ClientStatus.Blocked)
-            throw new InvalidOperationException("crm.merge_blocked_into_active");
+        if (MergeRefusal(this, retired) is { } refusal)
+            throw new InvalidOperationException(refusal);
 
         var contact = string.IsNullOrWhiteSpace(retired.Email) ? string.Empty : $" <{retired.Email}>";
         if (!string.IsNullOrWhiteSpace(retired.PrivateNote) || contact.Length > 0)
@@ -565,6 +545,46 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         var retiredActorId = retired.LinkedActorId;
         retired.BecomeTombstone(Id);
         _events.Add(new ClientsMerged(TenantId, Id, retired.Id, now, retiredActorId));
+    }
+
+    /// <summary>
+    /// #7486 — which card stays when the host folds two cards together (D52-X15): the one with an account, always; when
+    /// neither has one, the card the host started from. The picker draws «Залишиться» / «Приєднається» from this, so it
+    /// never offers a pair the other way round.
+    /// </summary>
+    public static (Client Survivor, Client Retired) MergeRoles(Client startedFrom, Client other) =>
+        startedFrom.LinkedActorId is null && other.LinkedActorId is not null ? (other, startedFrom) : (startedFrom, other);
+
+    /// <summary>
+    /// #7486 — why <see cref="MergeFrom"/> would refuse this pair, or null when it would not. One list of rules, read by
+    /// the merge itself and by the host's picker, which leaves a refused card out of the list (D52-X15).
+    /// </summary>
+    public static string? MergeRefusal(Client survivor, Client retired)
+    {
+        if (retired.TenantId != survivor.TenantId)
+            return "crm.client_not_found";
+        if (retired.Id == survivor.Id)
+            return "crm.merge_same_client";
+        if (retired.MergedIntoClientId is not null || survivor.MergedIntoClientId is not null)
+            return "crm.client_already_merged";
+        if (survivor.IsErased || retired.IsErased)
+            return "crm.client_erased";
+
+        // A linked client is never merged into a different actor (anti-capture, DEC-133): the survivor must carry
+        // the retired client's own link, or the merge would orphan the person's account from this space.
+        if (retired.LinkedActorId is { } retiredActor)
+        {
+            if (survivor.LinkedActorId is null)
+                return "crm.merge_survivor_not_linked";
+            if (survivor.LinkedActorId != retiredActor)
+                return "crm.merge_actors_differ";
+        }
+
+        // A block is a decision about a person; folding a blocked client into an unblocked one would lift it.
+        if (retired.Status == ClientStatus.Blocked && survivor.Status != ClientStatus.Blocked)
+            return "crm.merge_blocked_into_active";
+
+        return null;
     }
 
     private void BecomeTombstone(ClientId survivor)

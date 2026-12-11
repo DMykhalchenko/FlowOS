@@ -316,6 +316,8 @@ public sealed class ClientsFeedSourceTests
         public Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken ct) => throw new NotSupportedException();
         public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken ct) => throw new NotSupportedException();
         public Task<ClientDto> ReactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<MergeCandidates> GetMergeCandidatesAsync(TenantId tenantId, Guid startedFrom, string? searchTerm, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<ClientDto> MergeClientsAsync(TenantId tenantId, Guid survivorId, Guid retiredId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<string> InviteClientAsStudentAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)

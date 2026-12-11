@@ -1037,6 +1037,8 @@ public abstract class FlowOSTestContext : BunitContext
 
     private sealed class NullCrmAdminClient : FlowOS.Web.CRM.ICrmAdminClient
     {
+        public Task<FlowOS.Modules.CRM.Application.Queries.MergeCandidates> GetMergeCandidatesAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid startedFrom, string? searchTerm, CancellationToken cancellationToken) => Task.FromResult(FlowOS.Modules.CRM.Application.Queries.MergeCandidates.None);
+        public Task<FlowOS.Modules.CRM.Application.Queries.ClientDto> MergeClientsAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid survivorId, Guid retiredId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<FlowOS.BuildingBlocks.Application.Pagination.PagedResult<FlowOS.Modules.CRM.Application.Queries.ClientDto>> SearchClientsAsync(
             TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
             => Task.FromResult(new FlowOS.BuildingBlocks.Application.Pagination.PagedResult<FlowOS.Modules.CRM.Application.Queries.ClientDto>([], 0, page, pageSize));

@@ -12422,4 +12422,73 @@
   <data name="Audit.Kind.IntegrationProvider" xml:space="preserve">
     <value>Зовнішній сервіс</value>
   </data>
+  <data name="ClientCard.ActionMerge" xml:space="preserve">
+    <value>Обʼєднати картки</value>
+  </data>
+  <data name="ClientMerge.Eyebrow" xml:space="preserve">
+    <value>{0} · обʼєднати</value>
+  </data>
+  <data name="ClientMerge.Title" xml:space="preserve">
+    <value>З ким обʼєднати?</value>
+  </data>
+  <data name="ClientMerge.Search" xml:space="preserve">
+    <value>Ім’я, телефон або пошта</value>
+  </data>
+  <data name="ClientMerge.Similar" xml:space="preserve">
+    <value>Схожі</value>
+  </data>
+  <data name="ClientMerge.All" xml:space="preserve">
+    <value>Усі учні</value>
+  </data>
+  <data name="ClientMerge.Note" xml:space="preserve">
+    <value>Учня з іншим обліковим записом обʼєднати не можна — його немає в списку.</value>
+  </data>
+  <data name="ClientMerge.SamePhone" xml:space="preserve">
+    <value>той самий телефон</value>
+  </data>
+  <data name="ClientMerge.SameEmail" xml:space="preserve">
+    <value>та сама пошта</value>
+  </data>
+  <data name="ClientMerge.SameName" xml:space="preserve">
+    <value>те саме імʼя</value>
+  </data>
+  <data name="ClientMerge.Visits.One" xml:space="preserve">
+    <value>{0} відвідування</value>
+  </data>
+  <data name="ClientMerge.Visits.Few" xml:space="preserve">
+    <value>{0} відвідування</value>
+  </data>
+  <data name="ClientMerge.Visits.Many" xml:space="preserve">
+    <value>{0} відвідувань</value>
+  </data>
+  <data name="ClientMerge.Since" xml:space="preserve">
+    <value>ходить з {0}</value>
+  </data>
+  <data name="ClientMerge.ConfirmTitle" xml:space="preserve">
+    <value>{0} і {1}</value>
+  </data>
+  <data name="ClientMerge.Stays" xml:space="preserve">
+    <value>Залишиться</value>
+  </data>
+  <data name="ClientMerge.Joins" xml:space="preserve">
+    <value>Приєднається</value>
+  </data>
+  <data name="ClientMerge.HasAccount" xml:space="preserve">
+    <value>обліковий запис</value>
+  </data>
+  <data name="ClientMerge.NoAccount" xml:space="preserve">
+    <value>без облікового запису</value>
+  </data>
+  <data name="ClientMerge.Moves" xml:space="preserve">
+    <value>До картки «{0}» перейдуть записи, відвідування, абонементи, оплати, бали й навчання з «{1}». Нотатки й контакти додадуться. Картка з обліковим записом завжди залишається.</value>
+  </data>
+  <data name="ClientMerge.Irreversible" xml:space="preserve">
+    <value>Скасувати обʼєднання не можна.</value>
+  </data>
+  <data name="ClientMerge.Confirm" xml:space="preserve">
+    <value>Обʼєднати</value>
+  </data>
+  <data name="ClientMerge.ErrorBody" xml:space="preserve">
+    <value>Не вдалося обʼєднати картки. Нічого не змінилося.</value>
+  </data>
 </root>
