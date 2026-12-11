@@ -64,8 +64,10 @@ payment provider is «оплата», not «вебхук».
   a log line — only an outcome. The line is not drawn on the board; it reuses the page's inline-message pattern.
 - **«баланс ≈ N днів»** under the SMS row's last event: the balance ÷ the average daily spend of the last 7 days (issued codes ×
   `PlatformIntegrations:SmsPricePerMessage` ÷ 7), rounded down. With no price or no codes in the week it says the balance alone;
-  when TurboSMS gives no balance the row keeps its event word. The balance is held for 5 minutes, so a page load does not call
-  TurboSMS each time; «Перевірити зʼєднання» always asks anew.
+  with no SMS key configured the row keeps its event word. The balance is held for 5 minutes, so a page load does not call
+  TurboSMS each time; «Перевірити зʼєднання» always asks anew. **The page never waits for it** (#12605, owner 2026-12-11): the
+  table is drawn first and the balance is read after, with a 2-second budget; when TurboSMS refuses, fails, does not answer or
+  is slower than that, the row says «— · не вдалося отримати баланс» under its last event, in place of the event word.
 - **«Що потрібно»** — a fixed text per service, shown only where something is still owed: today Facebook («перевірка застосунку
   Meta» / «дозвіл e-mail (#5168), політика, видалення даних»). It changes with a release, as the text does.
 
