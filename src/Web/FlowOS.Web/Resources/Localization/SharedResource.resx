@@ -1057,6 +1057,9 @@
   <data name="Notifications.Type.PrivacyDeletionRejected" xml:space="preserve">
     <value>Your account deletion request was declined</value>
   </data>
+  <data name="Notifications.Type.PrivacyDeletionCancelled" xml:space="preserve">
+    <value>Your account deletion request was withdrawn</value>
+  </data>
   <data name="Notifications.Type.PrivacyExportPendingReminder" xml:space="preserve">
     <value>A data export request is still waiting</value>
   </data>
@@ -1653,6 +1656,12 @@ TraceId: {TraceId}</value>
   </data>
   <data name="Email.privacy.deletion_rejected.Body" xml:space="preserve">
     <value>We could not carry out your request to delete your account. A person will be in touch to explain why, and what you can do next.</value>
+  </data>
+  <data name="Email.privacy.deletion_cancelled.Subject" xml:space="preserve">
+    <value>Your account deletion request was withdrawn</value>
+  </data>
+  <data name="Email.privacy.deletion_cancelled.Body" xml:space="preserve">
+    <value>You withdrew your request to delete your account. Nothing was deleted and your account stays as it is. You can ask again at any time in Settings, under Privacy.</value>
   </data>
   <data name="Email.privacy.export_pending_reminder.Subject" xml:space="preserve">
     <value>A data export request is still waiting</value>

@@ -156,6 +156,7 @@ internal static class EmailLetterMoodMap
         // 6 · ВІДМОВА — we could not do what you asked.
         [PrivacyNotificationTemplateKeys.ExportRejected] = EmailLetterMood.Refusal,
         [PrivacyNotificationTemplateKeys.DeletionRejected] = EmailLetterMood.Refusal,
+        [PrivacyNotificationTemplateKeys.DeletionCancelled] = EmailLetterMood.Settled,
     };
 
     /// <summary>

@@ -228,6 +228,7 @@ public static class NotificationTaxonomy
         // it would leave the platform owing a dossier it has assembled and cannot hand over.
         [PrivacyNotificationTemplateKeys.ExportReady] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [PrivacyNotificationTemplateKeys.DeletionRejected] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [PrivacyNotificationTemplateKeys.DeletionCancelled] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
 
         // #3915 — the reminder is Transactional for the same reason its arrival twin is: it is the
         // mechanism enforcing a legal deadline, and Operational would put it one preference toggle away
