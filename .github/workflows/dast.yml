@@ -10,7 +10,7 @@
 # exit 4 and RED, never green; the summary is uploaded `if: always()`. Like e2e.yml this file declares no scan flags:
 # `./dev.ps1 dast` is the one entry point.
 #
-# Cost: one Ubicloud runner for an unmeasured time (image build + demo seed + a 5-minute baseline); the first
+# Cost: one runner (Ubicloud while the repository is private, GitHub's own while public) for an unmeasured time (image build + demo seed + a 5-minute baseline); the first
 # `workflow_dispatch` run is the measurement and the timeout is a ceiling on money. It runs weekly until that number is
 # known: the owner may tighten it.
 name: dast
@@ -31,7 +31,8 @@ permissions:
 
 jobs:
   dast:
-    runs-on: ubicloud-standard-4-ubuntu-2404
+    # #12542: GitHub's own runner while the repository is public, Ubicloud if it is ever private again. A scheduled run's payload has no repository, so it reads as public.
+    runs-on: ${{ github.event.repository.private && 'ubicloud-standard-4-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
