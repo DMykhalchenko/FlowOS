@@ -16,6 +16,7 @@ public sealed class MembershipsDbContext : DbContext
     public DbSet<MembershipPlan> MembershipPlans => Set<MembershipPlan>();
     public DbSet<TeacherMembershipPlan> TeacherMembershipPlans => Set<TeacherMembershipPlan>();
     public DbSet<TeacherMembership> TeacherMemberships => Set<TeacherMembership>();
+    public DbSet<TeacherMembershipSale> TeacherMembershipSales => Set<TeacherMembershipSale>();
     public DbSet<MembershipPurchase> MembershipPurchases => Set<MembershipPurchase>();
     public DbSet<MembershipGift> MembershipGifts => Set<MembershipGift>();
     public DbSet<MembershipExtensionPayment> MembershipExtensionPayments => Set<MembershipExtensionPayment>();
@@ -230,6 +231,37 @@ public sealed class MembershipsDbContext : DbContext
             b.HasIndex(nameof(TeacherMembership.ActorId), nameof(TeacherMembership.StudentId))
              .HasDatabaseName("ix_teacher_memberships_actor_student");
             b.HasIndex(nameof(TeacherMembership.StudentId)).HasDatabaseName("ix_teacher_memberships_student");
+        });
+
+        // #12666 — a teacher's sale awaiting payment (owner 11.12, option c): no tenant, no Order. No foreign key to the plan, for the reason MembershipPurchase
+        // gives below: the terms and price are snapshotted at sale and never re-read. Status and method are strings, so a value can be added anywhere.
+        builder.Entity<TeacherMembershipSale>(b =>
+        {
+            b.ToTable("teacher_membership_sales", "memberships");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).HasConversion(id => id.Value, raw => new TeacherMembershipSaleId(raw)).HasColumnName("id");
+            b.Property(x => x.ActorId).HasConversion(id => id.Value, raw => new PlatformActorId(raw)).HasColumnName("actor_id");
+            b.Property(x => x.StudentId).HasConversion(id => id.Value, raw => new PlatformActorId(raw)).HasColumnName("student_id");
+            b.Property(x => x.PlanId).HasConversion(id => id.Value, raw => new MembershipPlanId(raw)).HasColumnName("plan_id");
+            b.Property(x => x.PlanName).HasColumnName("plan_name").HasMaxLength(Membership.PlanNameMaxLength);
+            b.Property(x => x.VisitCount).HasColumnName("visit_count");
+            b.Property(x => x.IsUnlimited).HasColumnName("is_unlimited");
+            b.Property(x => x.ValidityDays).HasColumnName("validity_days");
+            b.Property(x => x.Scope).HasColumnName("scope").HasConversion<int>();
+            b.Property(x => x.PriceKopecks).HasColumnName("price_kopecks");
+            b.Property(x => x.FirstDay).HasColumnName("first_day");
+            b.Property(x => x.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32);
+            b.Property(x => x.PaidWith).HasColumnName("paid_with").HasConversion<string>().HasMaxLength(32);
+            b.Property(x => x.SoldAt).HasColumnName("sold_at");
+            b.Property(x => x.ClosedAt).HasColumnName("closed_at");
+            b.Property(x => x.MembershipId)
+             .HasConversion(id => id.HasValue ? id.Value.Value : (Guid?)null, raw => raw.HasValue ? new MembershipId(raw.Value) : null)
+             .HasColumnName("membership_id");
+            b.Ignore(x => x.DomainEvents);
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.HasIndex(nameof(TeacherMembershipSale.ActorId), nameof(TeacherMembershipSale.Status))
+             .HasDatabaseName("ix_teacher_membership_sales_actor_status");
+            b.HasIndex(nameof(TeacherMembershipSale.StudentId)).HasDatabaseName("ix_teacher_membership_sales_student");
         });
 
         // #3733 — the purchase attempt. Deliberately NO foreign key to membership_plans: the plan's terms

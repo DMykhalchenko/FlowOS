@@ -6,7 +6,8 @@ using FlowOS.Modules.Memberships.Domain.ValueObjects;
 namespace FlowOS.Modules.Memberships.Application.Commands;
 
 // DEC-417 (#9266) — the teacher sells one of their own plans to a student, who is a platform actor. The plan is looked up by
-// the teacher's id, so another teacher's plan (or a studio's) is simply not found. Taking the payment is a separate step.
+// the teacher's id, so another teacher's plan (or a studio's) is simply not found. #12666 (owner 11.12, option c): the sale waits for the money,
+// and the abonement is issued only when the teacher accepts the money (the accept step of the sale) — there is no Order (DEC-107).
 public sealed record SellTeacherMembershipCommand(
     PlatformActorId TeacherId,
     MembershipPlanId PlanId,
@@ -24,13 +25,13 @@ public sealed class SellTeacherMembershipHandler
         _time = time;
     }
 
-    public async Task<TeacherMembershipDto> HandleAsync(SellTeacherMembershipCommand command, CancellationToken cancellationToken)
+    public async Task<TeacherMembershipSaleDto> HandleAsync(SellTeacherMembershipCommand command, CancellationToken cancellationToken)
     {
         var plan = await _repository.FindPlanAsync(command.PlanId, command.TeacherId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("membership.plan_not_found");
-        var membership = plan.Sell(command.StudentId, command.FirstDay, _time.GetUtcNow());
-        await _repository.AddAsync(membership, cancellationToken).ConfigureAwait(false);
+        var sale = plan.StartSale(command.StudentId, command.FirstDay, _time.GetUtcNow());
+        await _repository.AddSaleAsync(sale, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return TeacherMembershipDto.From(membership);
+        return TeacherMembershipSaleDto.From(sale);
     }
 }

@@ -31,5 +31,14 @@ public interface ITeacherMembershipRepository
 
     Task AddAsync(TeacherMembership membership, CancellationToken cancellationToken);
 
+    // #12666 — a sale awaiting the teacher's acceptance of the money (owner 11.12, option c). Found by the teacher's id, so another teacher's sale is not found.
+    Task<TeacherMembershipSale?> FindSaleAsync(TeacherMembershipSaleId id, PlatformActorId teacherId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<TeacherMembershipSale>> GetAwaitingSalesAsync(PlatformActorId teacherId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<TeacherMembershipSale>> GetSalesInvolvingAsync(PlatformActorId actor, CancellationToken cancellationToken);
+
+    Task AddSaleAsync(TeacherMembershipSale sale, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
