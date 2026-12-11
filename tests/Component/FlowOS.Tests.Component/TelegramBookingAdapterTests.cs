@@ -5,6 +5,7 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Booking.Domain.Events;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -12,6 +13,7 @@ using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Web.Telegram;
 using NSubstitute;
 using Xunit;
+using CrmClient = FlowOS.Modules.CRM.Domain.Aggregates.Client;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using BookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
@@ -27,6 +29,17 @@ namespace FlowOS.Tests.Component;
 public sealed class TelegramBookingAdapterTests
 {
     private static readonly TenantId Tenant = TenantId.New();
+    private static readonly PlatformActorId Actor = new(Guid.NewGuid());
+
+    // The bound person's own client in this studio: a booking is cancelled only when its subject is this client or the person (#12635).
+    private readonly CrmClient _own = CrmClient.Create(Tenant, "Ніна", "Клієнт", "nina@example.com", gdprConsentGiven: true);
+
+    private IClientRepository Clients()
+    {
+        var clients = Substitute.For<IClientRepository>();
+        clients.FindByLinkedActorAsync(Tenant, Actor, Arg.Any<CancellationToken>()).Returns(_own);
+        return clients;
+    }
 
     [Fact]
     public async Task CancelBooking_AClassThatHasBegun_ReportsTheSpecificRefusal_NotGeneric()
@@ -38,7 +51,7 @@ public sealed class TelegramBookingAdapterTests
         // class_already_started — the one refusal DEC-274 item 2 (#7474) leaves on time.
         var booking = Booking.Create(
             Tenant,
-            new BookingClientId(Guid.NewGuid()),
+            new BookingClientId(_own.Id.Value),
             new BookingSlotId(Guid.NewGuid()),
             tenantSuspended: false,
             bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
@@ -65,7 +78,7 @@ public sealed class TelegramBookingAdapterTests
             getClientBookings: null!,
             bookingRepository: bookingRepo,
             slotRepository: slotRepo,
-            clients: null!,
+            clients: Clients(),
             resolveClient: null!,
             isSlotInstructor: null!,
             users: null!,
@@ -78,7 +91,7 @@ public sealed class TelegramBookingAdapterTests
             actorBooker: null!,
             trials: null!);
 
-        var result = await adapter.CancelBookingAsync(Tenant, bookingId, CancellationToken.None);
+        var result = await adapter.CancelBookingAsync(Tenant, Actor, bookingId, CancellationToken.None);
 
         Assert.Equal(TelegramBookingOutcome.ClassStarted, result.Outcome);
     }
@@ -92,7 +105,7 @@ public sealed class TelegramBookingAdapterTests
         var farStart = new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero);
         var booking = Booking.Create(
             Tenant,
-            new BookingClientId(Guid.NewGuid()),
+            new BookingClientId(_own.Id.Value),
             new BookingSlotId(Guid.NewGuid()),
             tenantSuspended: false,
             bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
@@ -117,7 +130,7 @@ public sealed class TelegramBookingAdapterTests
             getClientBookings: null!,
             bookingRepository: bookingRepo,
             slotRepository: slotRepo,
-            clients: null!,
+            clients: Clients(),
             resolveClient: null!,
             isSlotInstructor: null!,
             users: null!,
@@ -130,7 +143,7 @@ public sealed class TelegramBookingAdapterTests
             actorBooker: null!,
             trials: null!);
 
-        var result = await adapter.CancelBookingAsync(Tenant, Guid.NewGuid(), CancellationToken.None);
+        var result = await adapter.CancelBookingAsync(Tenant, Actor, Guid.NewGuid(), CancellationToken.None);
 
         Assert.Equal(TelegramBookingOutcome.CancelledWithoutRefund, result.Outcome);
         Assert.Equal(BookingStatus.Cancelled, booking.Status);
@@ -144,7 +157,7 @@ public sealed class TelegramBookingAdapterTests
         var farStart = new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero);
         var booking = Booking.Create(
             Tenant,
-            new BookingClientId(Guid.NewGuid()),
+            new BookingClientId(_own.Id.Value),
             new BookingSlotId(Guid.NewGuid()),
             tenantSuspended: false,
             bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
@@ -170,7 +183,7 @@ public sealed class TelegramBookingAdapterTests
             getClientBookings: null!,
             bookingRepository: bookingRepo,
             slotRepository: slotRepo,
-            clients: null!,
+            clients: Clients(),
             resolveClient: null!,
             isSlotInstructor: null!,
             users: null!,
@@ -183,10 +196,97 @@ public sealed class TelegramBookingAdapterTests
             actorBooker: null!,
             trials: null!);
 
-        var result = await adapter.CancelBookingAsync(Tenant, Guid.NewGuid(), CancellationToken.None);
+        var result = await adapter.CancelBookingAsync(Tenant, Actor, Guid.NewGuid(), CancellationToken.None);
 
         Assert.Equal(TelegramBookingOutcome.CancelledMovedLate, result.Outcome);
         Assert.Equal(BookingStatus.Cancelled, booking.Status);
         Assert.True(booking.DomainEvents.OfType<BookingCancelled>().Single().WithoutRefund);
+    }
+
+    // #12635 — a callback's booking id is the sender's to choose: another person's booking in the same studio is answered as missing and stays booked.
+    [Fact]
+    public async Task CancelBooking_OfAnotherClientsBooking_IsNotFound_AndTheBookingStands()
+    {
+        var farStart = new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        var foreign = Booking.Create(
+            Tenant,
+            new BookingClientId(Guid.NewGuid()),
+            new BookingSlotId(Guid.NewGuid()),
+            tenantSuspended: false,
+            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: farStart,
+            nowUtc: new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.Zero));
+
+        var result = await AdapterOver(foreign).CancelBookingAsync(Tenant, Actor, Guid.NewGuid(), CancellationToken.None);
+
+        Assert.Equal(TelegramBookingOutcome.NotFound, result.Outcome);
+        Assert.NotEqual(BookingStatus.Cancelled, foreign.Status);
+    }
+
+    [Fact]
+    public async Task CancelBooking_OfAnotherPersonsActorBooking_IsNotFound_AndTheBookingStands()
+    {
+        var farStart = new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        var foreign = Booking.CreateForVenuelessEvent(
+            new PlatformActorId(Guid.NewGuid()), new BookingSlotId(Guid.NewGuid()),
+            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: farStart, nowUtc: new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.Zero));
+
+        var result = await AdapterOver(foreign).CancelBookingAsync(Tenant, Actor, Guid.NewGuid(), CancellationToken.None);
+
+        Assert.Equal(TelegramBookingOutcome.NotFound, result.Outcome);
+        Assert.NotEqual(BookingStatus.Cancelled, foreign.Status);
+    }
+
+    [Fact]
+    public async Task CancelBooking_OfThePersonsOwnActorBooking_IsCancelled()
+    {
+        var farStart = new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        var own = Booking.CreateForVenuelessEvent(
+            Actor, new BookingSlotId(Guid.NewGuid()),
+            bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: farStart, nowUtc: new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.Zero));
+
+        var result = await AdapterOver(own, farStart).CancelBookingAsync(Tenant, Actor, Guid.NewGuid(), CancellationToken.None);
+
+        Assert.Equal(TelegramBookingOutcome.Cancelled, result.Outcome);
+        Assert.Equal(BookingStatus.Cancelled, own.Status);
+    }
+
+    private TelegramBookingAdapter AdapterOver(Booking booking, DateTimeOffset? slotStart = null)
+    {
+        var bookingRepo = Substitute.For<IBookingRepository>();
+        bookingRepo.FindAsync(Arg.Any<BookingId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(booking);
+
+        var slotRepo = Substitute.For<IScheduleSlotRepository>();
+        if (slotStart is { } start)
+        {
+            slotRepo.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(ScheduleSlot.Create(Tenant, "Morning Yoga", new TimeRange(start, start.AddHours(1)), 10, "Hatha", HallId.New()));
+        }
+
+        var tenantStatus = Substitute.For<ITenantStatusQuery>();
+        tenantStatus.GetCancellationWindowHoursAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(24);
+
+        return new TelegramBookingAdapter(
+            createBooking: null!,
+            cancelBooking: new CancelBookingHandler(bookingRepo),
+            getClientBookings: null!,
+            bookingRepository: bookingRepo,
+            slotRepository: slotRepo,
+            clients: Clients(),
+            resolveClient: null!,
+            isSlotInstructor: null!,
+            users: null!,
+            students: null!,
+            practitioners: null!,
+            usableMembership: null!,
+            tenantStatus: tenantStatus,
+            checkout: null!,
+            configuration: null!,
+            actorBooker: null!,
+            trials: null!);
     }
 }

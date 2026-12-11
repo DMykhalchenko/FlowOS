@@ -186,7 +186,7 @@ public sealed class TelegramScheduleAndBookingHandlerTests
 
         var bookingId = Guid.NewGuid();
         var bookingPort = Substitute.For<ITelegramBookingPort>();
-        bookingPort.CancelBookingAsync(Tenant, bookingId, Arg.Any<CancellationToken>())
+        bookingPort.CancelBookingAsync(Tenant, actorId, bookingId, Arg.Any<CancellationToken>())
             .Returns(new TelegramBookingResult(TelegramBookingOutcome.ClassStarted));
 
         var sender = Substitute.For<INotificationSender>();
@@ -207,7 +207,7 @@ public sealed class TelegramScheduleAndBookingHandlerTests
 
         var bookingId = Guid.NewGuid();
         var bookingPort = Substitute.For<ITelegramBookingPort>();
-        bookingPort.CancelBookingAsync(Tenant, bookingId, Arg.Any<CancellationToken>())
+        bookingPort.CancelBookingAsync(Tenant, actorId, bookingId, Arg.Any<CancellationToken>())
             .Returns(new TelegramBookingResult(TelegramBookingOutcome.CancelledWithoutRefund));
 
         var sender = Substitute.For<INotificationSender>();
@@ -228,7 +228,7 @@ public sealed class TelegramScheduleAndBookingHandlerTests
 
         var bookingId = Guid.NewGuid();
         var bookingPort = Substitute.For<ITelegramBookingPort>();
-        bookingPort.CancelBookingAsync(Tenant, bookingId, Arg.Any<CancellationToken>())
+        bookingPort.CancelBookingAsync(Tenant, actorId, bookingId, Arg.Any<CancellationToken>())
             .Returns(new TelegramBookingResult(TelegramBookingOutcome.CancelledMovedLate));
 
         var sender = Substitute.For<INotificationSender>();

@@ -50,13 +50,13 @@ public sealed class TelegramCancelBookingHandler : ITelegramUpdateHandler
             return;
         }
 
-        if (binding.ActorId is null)
+        if (binding.ActorId is not { } actorId)
         {
             await _sender.SendAsync(tenantId, chatId, TelegramTemplateKeys.ErrorAccountNotLinked, locale, cancellationToken);
             return;
         }
 
-        var result = await _bookingPort.CancelBookingAsync(tenantId, bookingId, cancellationToken);
+        var result = await _bookingPort.CancelBookingAsync(tenantId, actorId, bookingId, cancellationToken);
 
         var templateKey = result.Outcome switch
         {
