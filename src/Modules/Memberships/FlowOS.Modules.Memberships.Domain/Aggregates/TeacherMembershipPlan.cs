@@ -83,6 +83,21 @@ public sealed class TeacherMembershipPlan : IPlatformOwned, IHasDomainEvents
         return plan;
     }
 
+    // #12666 — the teacher edits their plan from «Мої абонементи» (board TeacherPackages → PlanNew). Like MembershipPlan.UpdateDetails it changes what the NEXT
+    // buyer gets and never what a student already holds; the whole sellable shape is judged again, since a teacher plan was born under the current bounds.
+    public void UpdateDetails(string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, PlanScope scope, DateTimeOffset now)
+    {
+        MembershipPlan.EnsureSellable(name, visitCount, isUnlimited, validityDays, priceKopecks);
+
+        Name = name.Trim();
+        IsUnlimited = isUnlimited;
+        VisitCount = isUnlimited ? 0 : visitCount;
+        ValidityDays = validityDays;
+        PriceKopecks = priceKopecks;
+        Scope = PlanScopes.Ensure(scope);
+        _events.Add(new TeacherMembershipPlanUpdated(ActorId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, Scope, now));
+    }
+
     // Withdrawing an offer never touches what a student already holds: a TeacherMembership copies its terms at sale and
     // keeps no reference back, exactly as Membership does.
     public void Deactivate() => IsActive = false;

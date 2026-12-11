@@ -1,0 +1,180 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/practitioner/packages"
+@attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
+@implements IDisposable
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Memberships.Application.Queries
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Profile
+@inject ITeacherMembershipPlansClient Plans
+@inject IPractitionerClient Practitioner
+@inject ShellDockState Dock
+@inject NavigationManager Navigation
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<TeacherPackagesPage> Logger
+
+@* «Мої абонементи» of a teacher with no space (#12666, DEC-417; boards TeacherPackages / DeskTeacherPackages): the kinds the teacher sells, with terms, price and
+   sale state; a row opens its form (PlanNew). Phone: rows and the dock key «Новий абонемент»; from 1024 px a table and the key in the head. *@
+
+<PageTitle>@Localizer["TeacherPlans.Title"] — FlowOS</PageTitle>
+
+<div class="tpk flow-list-page">
+    <header class="tpk-head flow-list-head">
+        @if (_eyebrow is not null)
+        {
+            <a class="tpk-eyebrow" href="@($"{FacetRoutes.Feed}?menu=1")">@_eyebrow</a>
+        }
+        <div class="tpk-titleline">
+            <h1 class="tpk-title">@Localizer["TeacherPlans.Title"]</h1>
+            <a class="tpk-new-desk" href="/practitioner/packages/new" data-testid="teacher-plan-new">@Localizer["TeacherPlans.New"]</a>
+        </div>
+        <p class="tpk-lede">@Localizer["TeacherPlans.Lede"]</p>
+    </header>
+
+    @if (_forbidden)
+    {
+        <p class="tpk-empty" role="alert">@Localizer["TeacherPlans.Forbidden"]</p>
+    }
+    else if (_loading)
+    {
+        <div aria-busy="true"><FlowSkeleton Lines="4" /></div>
+    }
+    else if (_failed)
+    {
+        <FlowErrorState Title="@Localizer["TeacherPlans.LoadError"]" OnRetry="LoadAsync" />
+    }
+    else
+    {
+        <div class="tpk-section">
+            <span class="tpk-section-name">@Localizer["TeacherPlans.Kinds"]</span>
+            <span class="tpk-section-count" data-testid="teacher-plan-count">@_plans.Count</span>
+        </div>
+
+        <div class="tpk-list flow-list-scroll" role="list" aria-label="@Localizer["TeacherPlans.Kinds"]">
+            @foreach (var plan in _plans)
+            {
+                <div role="listitem">
+                    <a class="tpk-row@(plan.IsActive ? null : " tpk-row--off")" href="@($"/practitioner/packages/{plan.Id}/edit")" data-testid="teacher-plan-row">
+                        <span class="tpk-main">
+                            <span class="tpk-name">@plan.Name</span>
+                            <span class="tpk-terms">@Terms(plan)</span>
+                        </span>
+                        <span class="tpk-price">@PublicPriceDisplay.Format(plan.PriceKopecks)</span>
+                    </a>
+                </div>
+            }
+        </div>
+
+        <table class="tpk-table flow-list-scroll" aria-label="@Localizer["TeacherPlans.Kinds"]">
+            <thead>
+                <tr>
+                    <th scope="col">@Localizer["TeacherPlans.ColPlan"]</th>
+                    <th scope="col">@Localizer["TeacherPlans.ColVisits"]</th>
+                    <th scope="col">@Localizer["TeacherPlans.ColTerm"]</th>
+                    <th scope="col" class="tpk-num">@Localizer["TeacherPlans.ColPrice"]</th>
+                    <th scope="col">@Localizer["TeacherPlans.ColState"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var plan in _plans)
+                {
+                    <tr class="@(plan.IsActive ? null : "tpk-row--off")">
+                        <td><a href="@($"/practitioner/packages/{plan.Id}/edit")">@plan.Name</a></td>
+                        <td>@Visits(plan)</td>
+                        <td>@Term(plan)</td>
+                        <td class="tpk-num">@PublicPriceDisplay.Format(plan.PriceKopecks)</td>
+                        <td>@State(plan)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private IReadOnlyList<TeacherMembershipPlanDto> _plans = [];
+    private PlatformActorId? _actor;
+    private string? _eyebrow;
+    private bool _loading = true;
+    private bool _failed;
+    private bool _forbidden;
+    private int _dockToken;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _actor = await ActorIdAsync();
+        _forbidden = _actor is null;
+        if (_actor is null)
+        {
+            _loading = false;
+            return;
+        }
+
+        _dockToken = Dock.Enter(new DockContext(
+            OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty,
+            Keys: [new DockKey(Localizer["TeacherPlans.New"].Value, "add", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/practitioner/packages/new")), DockKeyKind.Primary)],
+            HiddenOnDesktop: true));
+
+        await LoadAsync();
+        try
+        {
+            var profile = await Practitioner.GetOwnProfileAsync(_actor.Value, CancellationToken.None);
+            _eyebrow = string.IsNullOrWhiteSpace(profile?.DisplayName) ? null : string.Format(CultureInfo.CurrentCulture, Localizer["TeacherPlans.Eyebrow"].Value, profile.DisplayName);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The teacher's name for the eyebrow of the teacher plans page could not be read");
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        if (_actor is not { } actor)
+            return;
+        _loading = true;
+        _failed = false;
+        try
+        {
+            var plans = await Plans.GetPlansAsync(actor, CancellationToken.None);
+            _plans = [.. plans.OrderBy(p => !p.IsActive)];
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Loading the teacher's membership plans failed");
+            _failed = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string Visits(TeacherMembershipPlanDto plan) =>
+        plan.IsUnlimited ? Localizer["TeacherPlans.Unlimited"].Value : ProfileMetaFormatter.Plural(Localizer, "TeacherPlans.Visits", plan.VisitCount);
+
+    private string Term(TeacherMembershipPlanDto plan) =>
+        string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Issue.Term"].Value, plan.ValidityDays);
+
+    private string State(TeacherMembershipPlanDto plan) =>
+        plan.IsActive ? Localizer["TeacherPlans.OnSale"].Value : Localizer["TeacherPlans.Withdrawn"].Value;
+
+    private string Terms(TeacherMembershipPlanDto plan) => $"{Visits(plan)} · {Term(plan)} · {State(plan)}";
+
+    private async Task<PlatformActorId?> ActorIdAsync()
+    {
+        if (AuthState is null)
+            return null;
+        var state = await AuthState;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

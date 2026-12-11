@@ -10693,4 +10693,58 @@
   <data name="LearningPlans.Progress" xml:space="preserve">
     <value>Прогрес</value>
   </data>
+  <data name="TeacherPlans.Title" xml:space="preserve">
+    <value>Мої абонементи</value>
+  </data>
+  <data name="TeacherPlans.Eyebrow" xml:space="preserve">
+    <value>Викладання · {0}</value>
+  </data>
+  <data name="TeacherPlans.Lede" xml:space="preserve">
+    <value>Абонементи, які ви продаєте своїм учням. Оплата йде вам.</value>
+  </data>
+  <data name="TeacherPlans.Kinds" xml:space="preserve">
+    <value>Види абонементів</value>
+  </data>
+  <data name="TeacherPlans.New" xml:space="preserve">
+    <value>Новий абонемент</value>
+  </data>
+  <data name="TeacherPlans.Visits.One" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="TeacherPlans.Visits.Few" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="TeacherPlans.Visits.Many" xml:space="preserve">
+    <value>{0} занять</value>
+  </data>
+  <data name="TeacherPlans.Unlimited" xml:space="preserve">
+    <value>Безліміт</value>
+  </data>
+  <data name="TeacherPlans.OnSale" xml:space="preserve">
+    <value>продається</value>
+  </data>
+  <data name="TeacherPlans.Withdrawn" xml:space="preserve">
+    <value>знято з продажу</value>
+  </data>
+  <data name="TeacherPlans.ColPlan" xml:space="preserve">
+    <value>Абонемент</value>
+  </data>
+  <data name="TeacherPlans.ColVisits" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="TeacherPlans.ColTerm" xml:space="preserve">
+    <value>Строк</value>
+  </data>
+  <data name="TeacherPlans.ColPrice" xml:space="preserve">
+    <value>Ціна</value>
+  </data>
+  <data name="TeacherPlans.ColState" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="TeacherPlans.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити абонементи</value>
+  </data>
+  <data name="TeacherPlans.Forbidden" xml:space="preserve">
+    <value>Абонементи веде викладач із профілем.</value>
+  </data>
 </root>

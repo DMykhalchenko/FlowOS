@@ -1,0 +1,323 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/practitioner/packages/new"
+@page "/practitioner/packages/{PlanId:guid}/edit"
+@attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Memberships.Domain.Aggregates
+@using FlowOS.Modules.Memberships.Domain.ValueObjects
+@using FlowOS.Web.Memberships
+@inject ITeacherMembershipPlansClient Plans
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<PublicResource> Public
+@inject ILogger<TeacherPlanFormPage> Logger
+
+@* The form of a teacher's own plan (#12666, DEC-417): the board TeacherPackages opens PlanNew, «ті самі поля, що в простору». It draws the fields a teacher plan carries —
+   name, type, classes, term, price, «Діє на», and «Стан» on an edit; the space's «Початок строку», «Пауза» and «Подарунок» belong to MembershipPlan only (DEC-418/419, the teacher's
+   gift is #12603). *@
+
+<PageTitle>@PanelTitle — FlowOS</PageTitle>
+
+<FlowCreatePanel Title="@PanelTitle"
+                 Subtitle="@PanelSubtitle"
+                 ParentLabel="@Public["TeacherPlans.Title"]"
+                 ParentHref="@ListRoute"
+                 OnSave="SaveFromDock"
+                 SaveLabel="@SaveLabel"
+                 CanSave="@(!_saving && !_editLoading && !_loadFailed && !_forbidden)"
+                 Summary="@SummaryCard">
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Public["TeacherPlans.Forbidden"]</p>
+        </section>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="status">@_message</p>
+        }
+
+        @if (_editLoading)
+        {
+            <FlowSkeleton Lines="4" />
+        }
+        else if (_loadFailed)
+        {
+            <FlowErrorState Title="@Localizer["EditMembershipPlan.LoadError"]" OnRetry="RetryLoadAsync" />
+        }
+        else
+        {
+            <section aria-label="@Localizer["CreateMembershipPlan.FormAria"]">
+                <EditForm EditContext="_editContext" OnValidSubmit="@SubmitAsync">
+                    <DataAnnotationsValidator />
+                    <FlowFormSummary />
+                    <FlowLineField Label="@Localizer["CreateMembershipPlan.Name"]" Name="plan-name" @bind-Value="_model.Name" />
+
+                    <FlowSegmented AriaLabel="@Localizer["CreateMembershipPlan.Type"]"
+                                   Items="@TypeLabels"
+                                   ActiveIndex="@(_isUnlimited ? 1 : 0)"
+                                   ActiveIndexChanged="i => _isUnlimited = i == 1"
+                                   Filled="true" />
+
+                    @if (_isUnlimited)
+                    {
+                        <FlowLineField Label="@Localizer["CreateMembershipPlan.ValidityDays"]" Name="plan-validity-days" Type="number" @bind-Value="_model.ValidityDaysText" />
+                    }
+                    else
+                    {
+                        <FlowFieldRow>
+                            <FlowLineField Label="@Localizer["CreateMembershipPlan.Visits"]" Name="plan-visits" Type="number" @bind-Value="_model.VisitsText" />
+                            <FlowLineField Label="@Localizer["CreateMembershipPlan.ValidityDays"]" Name="plan-validity-days-2" Type="number" @bind-Value="_model.ValidityDaysText" />
+                        </FlowFieldRow>
+                    }
+
+                    <FlowLineField Label="@Localizer["CreateMembershipPlan.PriceUah"]" Name="plan-price" Type="number" @bind-Value="_model.PriceText" />
+
+                    <div class="tpf-scope" role="group" aria-labelledby="tpf-scope-title">
+                        <div class="tpf-scope__head">
+                            <span id="tpf-scope-title" class="tpf-scope__title">@Localizer["CreateMembershipPlan.Scope"]</span>
+                            <span class="tpf-scope__hint">@Localizer["CreateMembershipPlan.ScopeHint"]</span>
+                        </div>
+                        @foreach (var area in ScopeAreas)
+                        {
+                            var captured = area.Flag;
+                            <div class="tpf-scope__row">
+                                <span class="tpf-scope__label">@Localizer[area.LabelKey]</span>
+                                <FlowSwitch Checked="_scope.HasFlag(captured)"
+                                            name="@("plan-scope-" + area.Slug)"
+                                            aria-label="@Localizer[area.LabelKey]"
+                                            OnToggle="() => _scope ^= captured" />
+                            </div>
+                        }
+                    </div>
+
+                    @if (IsEdit)
+                    {
+                        <FlowSegmented Label="@Localizer["CreateMembershipPlan.Status"]"
+                                       Items="@StatusLabels"
+                                       ActiveIndex="@(_isActive ? 0 : 1)"
+                                       ActiveIndexChanged="i => _isActive = i == 0"
+                                       Filled="true" />
+                    }
+                </EditForm>
+            </section>
+        }
+    }
+</FlowCreatePanel>
+
+@code {
+    private const string ListRoute = "/practitioner/packages";
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    [Parameter] public Guid PlanId { get; set; }
+
+    private sealed record ScopeArea(PlanScope Flag, string Slug, string LabelKey);
+    private static readonly ScopeArea[] ScopeAreas =
+    [
+        new(PlanScope.Group, "group", "CreateMembershipPlan.ScopeGroup"),
+        new(PlanScope.Individual, "individual", "CreateMembershipPlan.ScopeIndividual"),
+        new(PlanScope.Online, "online", "CreateMembershipPlan.ScopeOnline"),
+        new(PlanScope.EventsAndWorkshops, "events", "CreateMembershipPlan.ScopeEvents"),
+        new(PlanScope.Offsite, "offsite", "CreateMembershipPlan.ScopeOffsite")
+    ];
+
+    private readonly PlanModel _model = new();
+    private EditContext _editContext = default!;
+    private ServerFieldErrors _serverErrors = default!;
+    private PlatformActorId? _actor;
+    private PlanScope _scope = PlanScopes.Default;
+    private bool _isUnlimited;
+    private bool _isActive = true;
+    private bool _forbidden;
+    private bool _editLoading;
+    private bool _editLoaded;
+    private bool _loadFailed;
+    private bool _saving;
+    private string? _message;
+
+    private bool IsEdit => PlanId != Guid.Empty;
+    private string PanelTitle => IsEdit ? Localizer["EditMembershipPlan.Title"] : Localizer["CreateMembershipPlan.Title"];
+    private string? PanelSubtitle => IsEdit ? Localizer["EditMembershipPlan.Subtitle"].Value : null;
+    private string SaveLabel => IsEdit ? Localizer["EditMembershipPlan.Save"] : Localizer["CreateMembershipPlan.CreatePlan"];
+    private string[] TypeLabels => [Localizer["CreateMembershipPlan.TypeByCount"], Localizer["CreateMembershipPlan.TypeUnlimited"]];
+    private string[] StatusLabels => [Localizer["CreateMembershipPlan.StatusActive"], Localizer["CreateMembershipPlan.StatusWithdrawn"]];
+
+    private RenderFragment? SummaryCard => _forbidden || _editLoading || _loadFailed ? null : SummaryContent;
+    private RenderFragment SummaryContent => @<FlowLiveCard Title="@_model.Name" Placeholder="@Localizer["CreateMembershipPlan.CardTitleEmpty"].Value" Rows="@CardRows" />;
+    private IReadOnlyList<FlowLiveCard.Row> CardRows =>
+    [
+        new(Localizer["CreateMembershipPlan.CardVisits"], _isUnlimited ? Localizer["CreateMembershipPlan.TypeUnlimited"].Value : _model.VisitsText),
+        new(Localizer["CreateMembershipPlan.CardTerm"], string.IsNullOrWhiteSpace(_model.ValidityDaysText) ? null : string.Format(CultureInfo.CurrentCulture, Localizer["CreateMembershipPlan.CardTermDays"].Value, _model.ValidityDaysText)),
+        new(Localizer["CreateMembershipPlan.CardPrice"], decimal.TryParse(_model.PriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var price) && price > 0 ? $"{price.ToString("0.##", CultureInfo.CurrentCulture)} ₴" : null),
+        new(Localizer["CreateMembershipPlan.CardFor"], string.Join(", ", ScopeAreas.Where(a => _scope.HasFlag(a.Flag)).Select(a => Localizer[a.LabelKey].Value)))
+    ];
+
+    protected override void OnInitialized()
+    {
+        _editContext = new EditContext(_model);
+        _serverErrors = new ServerFieldErrors(_editContext);
+        _editLoading = IsEdit;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            _actor = await ActorIdAsync();
+            _forbidden = _actor is null;
+            if (_actor is { } actor && IsEdit && !_editLoaded)
+                await LoadAsync(actor);
+        }
+        finally
+        {
+            _editLoading = false;
+        }
+    }
+
+    private async Task LoadAsync(PlatformActorId actor)
+    {
+        _editLoaded = true;
+        _loadFailed = false;
+        try
+        {
+            var plan = (await Plans.GetPlansAsync(actor, CancellationToken.None)).FirstOrDefault(p => p.Id == PlanId);
+            if (plan is null)
+            {
+                _message = Localizer["EditMembershipPlan.NotFound"];
+                return;
+            }
+            _model.Name = plan.Name;
+            _isUnlimited = plan.IsUnlimited;
+            _model.VisitsText = plan.VisitCount.ToString(CultureInfo.InvariantCulture);
+            _model.ValidityDaysText = plan.ValidityDays.ToString(CultureInfo.InvariantCulture);
+            _model.PriceText = Money.FromKopecks(plan.PriceKopecks).Uah.ToString(CultureInfo.InvariantCulture);
+            _scope = plan.Scope;
+            _isActive = plan.IsActive;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Loading the teacher plan {PlanId} for edit failed", PlanId);
+            _loadFailed = true;
+        }
+    }
+
+    private async Task RetryLoadAsync()
+    {
+        if (_actor is not { } actor)
+            return;
+        _editLoading = true;
+        try
+        {
+            await LoadAsync(actor);
+        }
+        finally
+        {
+            _editLoading = false;
+        }
+    }
+
+    private async Task SaveFromDock()
+    {
+        if (_editContext.Validate())
+            await SubmitAsync();
+    }
+
+    private void Reject(string code)
+    {
+        _serverErrors.Map(DomainErrorFields.Names.Name, _model, nameof(PlanModel.Name))
+            .Map(DomainErrorFields.Names.Validity, _model, nameof(PlanModel.ValidityDaysText))
+            .Map(DomainErrorFields.Names.Price, _model, nameof(PlanModel.PriceText));
+        if (_isUnlimited)
+            _serverErrors.Unmap(DomainErrorFields.Names.Visits);
+        else
+            _serverErrors.Map(DomainErrorFields.Names.Visits, _model, nameof(PlanModel.VisitsText));
+        var message = DomainErrorLocalizer.Localize(code);
+        _message = _serverErrors.TryPlace(code, message) ? null : message;
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_actor is not { } actor)
+            return;
+        var visitCount = 0;
+        if (!_isUnlimited && (!int.TryParse(_model.VisitsText, out visitCount) || visitCount <= 0 || visitCount > MembershipPlan.VisitCountMax))
+        {
+            Reject(DomainErrorCodes.Membership.PlanVisitsInvalid);
+            return;
+        }
+        if (!int.TryParse(_model.ValidityDaysText, out var validityDays) || validityDays < 1 || validityDays > MembershipPlan.ValidityDaysMax)
+        {
+            Reject(DomainErrorCodes.Membership.PlanDurationInvalid);
+            return;
+        }
+        if (!decimal.TryParse(_model.PriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var priceUah) || priceUah <= 0)
+        {
+            Reject(DomainErrorCodes.Membership.PlanPriceInvalid);
+            return;
+        }
+        if ((_scope & PlanScopes.Applied) == 0)
+        {
+            Reject(DomainErrorCodes.Membership.PlanScopeInvalid);
+            return;
+        }
+
+        var input = new TeacherPlanInput(_model.Name!, visitCount, _isUnlimited, validityDays, Money.FromUah(priceUah).Kopecks, _scope);
+        _saving = true;
+        _message = null;
+        try
+        {
+            if (IsEdit)
+                await Plans.UpdateAsync(actor, PlanId, input, _isActive, CancellationToken.None);
+            else
+                await Plans.CreateAsync(actor, input, CancellationToken.None);
+            Navigation.NavigateTo(ListRoute);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Reject(ex.Message);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Saving the teacher plan failed");
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task<PlatformActorId?> ActorIdAsync()
+    {
+        if (AuthState is null)
+            return null;
+        var state = await AuthState;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    private sealed class PlanModel
+    {
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.NameRequired))]
+        [MaxLength(128, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.NameMaxLength))]
+        public string? Name { get; set; }
+
+        public string? VisitsText { get; set; }
+
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.ValidityDaysRequired))]
+        public string? ValidityDaysText { get; set; }
+
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.PriceRequired))]
+        public string? PriceText { get; set; }
+    }
+}
