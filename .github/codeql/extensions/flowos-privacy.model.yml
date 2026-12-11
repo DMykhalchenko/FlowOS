@@ -1,0 +1,12 @@
+# CodeQL data extension (code scanning default setup reads .github/codeql/extensions).
+#
+# EmailMask.Mask (#12621) is the one way an address reaches a log line: the first letter and the domain only,
+# never enough to write to the person. CodeQL cannot see that, so cs/exposure-of-sensitive-information flagged
+# every log that names an address through it (alerts 73-90, #12692). Declared here as a barrier on its return value.
+# Whether the alerts close is read from code scanning on main after the merge; if they stay open, the kind below is the first thing to change.
+extensions:
+  - addsTo:
+      pack: codeql/csharp-all
+      extensible: barrierModel
+    data:
+      - ["FlowOS.BuildingBlocks.Application.Privacy", "EmailMask", false, "Mask", "(System.String)", "", "ReturnValue", "privacy", "manual"]
