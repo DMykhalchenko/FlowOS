@@ -20,6 +20,7 @@ public sealed class SubstitutionOptionsTests
     private readonly FakeStudioInstructorRepository _instructors = new();
     private readonly FakePractitionerAvailabilityRepository _availability = new();
     private readonly FakeSubstitutionRequestRepository _requests = new();
+    private readonly PlatformActorId _teacherActor = PlatformActorId.New();
     private readonly StudioInstructor _maria;
     private readonly StudioInstructor _teacher;
     private readonly StudioInstructor _instructor;
@@ -28,7 +29,7 @@ public sealed class SubstitutionOptionsTests
     {
         _maria = StudioInstructor.Create(_tenant, "Марія Бондар");
         _teacher = StudioInstructor.Create(_tenant, "Олена Коваль");
-        _teacher.LinkActor(PlatformActorId.New());
+        _teacher.LinkActor(_teacherActor);
         _instructor = StudioInstructor.Create(_tenant, "Остап Гнатюк");
         foreach (var i in new[] { _maria, _teacher, _instructor })
             _instructors.AddAsync(i, CancellationToken.None).GetAwaiter().GetResult();
@@ -58,6 +59,22 @@ public sealed class SubstitutionOptionsTests
         Assert.True(options.Candidates.Single(c => c.Id == _teacher.Id).IsTeacher);
         Assert.False(options.Candidates.Single(c => c.Id == _instructor.Id).IsTeacher);
         Assert.All(options.Candidates, c => Assert.Null(c.BusyFromUtc));
+    }
+
+    // #12607 — the card linked to the person looking is marked as theirs (the sheet assigns it at once); nobody else's is, and with no viewer none is.
+    [Fact]
+    public async Task TheViewersOwnCard_IsMarkedAsTheirs_AndOnlyIt()
+    {
+        var slot = OpenClass(Start, _maria.Id);
+        var handler = new GetSubstitutionOptionsHandler(_slots, _instructors, _availability, _requests);
+
+        var mine = await handler.HandleAsync(new GetSubstitutionOptionsQuery(_tenant, slot.Id, _teacherActor), CancellationToken.None);
+        var someoneElse = await handler.HandleAsync(new GetSubstitutionOptionsQuery(_tenant, slot.Id, PlatformActorId.New()), CancellationToken.None);
+
+        Assert.True(mine!.Candidates.Single(c => c.Id == _teacher.Id).IsYou);
+        Assert.Single(mine.Candidates, c => c.IsYou);
+        Assert.DoesNotContain(someoneElse!.Candidates, c => c.IsYou);
+        Assert.DoesNotContain((await Options(slot.Id))!.Candidates, c => c.IsYou);
     }
 
     [Fact]

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# FlowOS#12611 (E). EF migrations are generated code, two thirds of the coverable lines, and the container suites execute almost
+# all of them (2026-12-11: 365,124 lines at 99.0 %). Counted, they lift the figure from 85.5 % to 94.6 %, so they are left out
+# and the badge measures hand-written code. The statuses are informational: coverage is advisory (docs/process/quality-gates.md
+# → Coverage Governance) until the owner makes it blocking.
+ignore:
+  - "**/Migrations/**"
+
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true

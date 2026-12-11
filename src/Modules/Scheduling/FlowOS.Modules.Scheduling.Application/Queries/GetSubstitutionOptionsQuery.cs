@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -9,7 +10,8 @@ namespace FlowOS.Modules.Scheduling.Application.Queries;
 // One leader the host may put in a class's place, as the sheet «Заміна викладача» lists them (board Subst): a TEACHER has an account and is asked, an instructor without
 // one is assigned at once. `BusyFromUtc` is set when she cannot take THIS class — another class of the studio or her own calendar overlaps it — and the row is then inactive
 // with the reason «зайнята о 19:00». Only this class is measured here; a series is refused whole by the command, the sheet shows that refusal.
-public sealed record SubstitutionCandidate(StudioInstructorId Id, string Name, bool IsTeacher, DateTimeOffset? BusyFromUtc);
+// `IsYou` (#12607): the card is linked to the person looking — a host putting themselves in is assigned, not asked.
+public sealed record SubstitutionCandidate(StudioInstructorId Id, string Name, bool IsTeacher, DateTimeOffset? BusyFromUtc, bool IsYou = false);
 
 // What the host's sheet needs about a class that wants a replacement (DEC-255 D21-S1/S2): the class, whether it belongs to a series, the request still awaited, and the
 // leaders — the one who now leads the class is not among them (D21-S2).
@@ -24,7 +26,7 @@ public sealed record SubstitutionOptionsDto(
     SubstitutionRequestId? PendingRequestId,
     IReadOnlyList<SubstitutionCandidate> Candidates);
 
-public sealed record GetSubstitutionOptionsQuery(TenantId TenantId, ScheduleSlotId SlotId);
+public sealed record GetSubstitutionOptionsQuery(TenantId TenantId, ScheduleSlotId SlotId, PlatformActorId? ViewerActorId = null);
 
 public sealed class GetSubstitutionOptionsHandler
 {
@@ -61,7 +63,8 @@ public sealed class GetSubstitutionOptionsHandler
             foreach (var instructor in roster.Where(i => !i.IsArchived && !i.IsAnonymised && i.Id != slot.InstructorId).OrderBy(i => i.DisplayName, StringComparer.CurrentCultureIgnoreCase))
             {
                 var busy = await IsBusyAsync(slot, instructor, range, cancellationToken).ConfigureAwait(false);
-                candidates.Add(new SubstitutionCandidate(instructor.Id, instructor.DisplayName, instructor.LinkedActorId is not null, busy ? range.StartUtc : null));
+                candidates.Add(new SubstitutionCandidate(instructor.Id, instructor.DisplayName, instructor.LinkedActorId is not null, busy ? range.StartUtc : null,
+                    IsYou: query.ViewerActorId is { } viewer && instructor.LinkedActorId == viewer));
             }
         }
         finally

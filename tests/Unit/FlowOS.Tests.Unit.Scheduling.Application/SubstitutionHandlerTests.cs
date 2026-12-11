@@ -76,6 +76,29 @@ public sealed class SubstitutionHandlerTests
         Assert.Equal(Maria.Id, slot.InstructorId);
     }
 
+    // #12607 — the host puts THEMSELVES in: the person acting is the person agreeing, so nobody is asked and the class changes leader at once.
+    [Fact]
+    public async Task TheHostPuttingThemselvesIn_IsAssignedAtOnce()
+    {
+        var slot = OpenClass(FirstStart, Maria.Id);
+
+        var changed = await Replace().HandleAsync(new ReplaceLeaderCommand(_tenant, slot.Id, Teacher.Id, SubstitutionScope.ThisClass, _teacherActor), CancellationToken.None);
+
+        Assert.Equal(1, changed);
+        Assert.Equal(Teacher.Id, slot.InstructorId);
+    }
+
+    // The control: the same teacher put in by SOMEONE ELSE is still asked, not assigned.
+    [Fact]
+    public async Task ATeacherPutInByAnotherPerson_IsStillAsked()
+    {
+        var slot = OpenClass(FirstStart, Maria.Id);
+
+        Assert.Equal("substitution.teacher_must_be_asked",
+            await KeyOf(() => Replace().HandleAsync(new ReplaceLeaderCommand(_tenant, slot.Id, Teacher.Id, SubstitutionScope.ThisClass, _host), CancellationToken.None)));
+        Assert.Equal(Maria.Id, slot.InstructorId);
+    }
+
     [Fact]
     public async Task AskingATeacher_ChangesNothingUntilSheAccepts()
     {

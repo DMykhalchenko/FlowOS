@@ -1652,6 +1652,13 @@ function Write-BuildStamp {
 
 $gitleaksVersion = "8.18.4"
 
+# FlowOS#12611 (A). The release's own gitleaks_8.18.4_checksums.txt, read 2026-12-11; the downloaded archive is checked against it before
+# it is extracted, here and in the CI workflow, which reads this table. Platforms not listed install unverified, as before.
+$gitleaksSha256 = @{
+    "linux_x64"   = "ba6dbb656933921c775ee5a2d1c13a91046e7952e9d919f9bac4cec61d628e7d"
+    "linux_arm64" = "bf5f7f466ebfade1296c8bd32cf7d3f592c2aa78836aa9980ffbe2cadca7a861"
+}
+
 function Install-Gitleaks {
     # Gitleaks is the tool's proper product name, not a plural common noun.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'Gitleaks is the tool name, not a plural noun.')]
@@ -1690,6 +1697,16 @@ function Install-Gitleaks {
     catch {
         Write-Host "  Download failed: $($_.Exception.Message). Install gitleaks $gitleaksVersion manually into $binDir." -ForegroundColor Yellow
         return
+    }
+
+    $expected = $gitleaksSha256["${os}_${arch}"]
+    if ($expected) {
+        $actual = (Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($actual -ne $expected) {
+            Remove-Item -Force $tmp -ErrorAction SilentlyContinue
+            Write-Host "  gitleaks archive checksum mismatch (expected $expected, got $actual) — not installed." -ForegroundColor Yellow
+            return
+        }
     }
 
     if ($IsWindows) {
@@ -1772,6 +1789,18 @@ function Install-ShellCheck {
     Remove-Item -Force $tmp -ErrorAction SilentlyContinue
     Write-Host "  shellcheck $shellcheckVersion installed at: $target" -ForegroundColor Green
 }
+
+# FlowOS#12611 (A). The CI workflow installs these two from their GitHub releases, checked against these digests, instead of from PyPI and
+# the PowerShell Gallery (a Gallery answer of «No match was found» turned `ci` red on 2026-12-11). ruff's digests are the release's own
+# `.sha256` files; PSScriptAnalyzer publishes none, so its digest is the one computed from the release asset on 2026-12-11. Local setup
+# still installs ruff through pipx/uv and PSScriptAnalyzer from the Gallery.
+$script:ruffVersion = "0.17.4"
+$script:ruffSha256 = @{
+    "x86_64-unknown-linux-gnu"  = "3ab2b34aeacdbc1ea5c529cdbda3e05792633d587228123fd09f3b5a0facb27a"
+    "aarch64-unknown-linux-gnu" = "b939676db4532f748dc38c41361a29260f18b3e24a787d46d9278e449c25c2cf"
+}
+$script:psScriptAnalyzerVersion = "1.23.0"
+$script:psScriptAnalyzerSha256 = "b9969345f78251112fb75bdddc789be8689a343472a2e09762303aa03287afab"
 
 $shfmtVersion = "3.14.0"
 
@@ -2155,10 +2184,10 @@ switch ($Stage) {
         # gating half of the `Format Check` step below, which used to compile the solution a second
         # time to fail on diagnostics this build had already computed and then discarded.
         Invoke-Build -NoRestore -StrictWarnings
-        # Coverage collection temporarily disabled in `ci` (owner request, 2026-09-02) — re-enable
-        # by restoring -CollectCoverage once the cause of red `ci` checks on new PRs is confirmed
-        # and coverage is cleared as a contributor. Track: FlowOS#4942.
-        Invoke-Test -NoBuild -SkipContainerSuites:($ChangeScope -eq "light")
+        # FlowOS#12611 (E): coverage is collected again, as one Cobertura file per test assembly under
+        # artifacts/coverage, which the workflow uploads to Codecov. It was switched off on 2026-09-02 (#4942)
+        # while red checks were investigated; that investigation was never done, and the owner asked for it back.
+        Invoke-Test -NoBuild -CollectCoverage -SkipContainerSuites:($ChangeScope -eq "light")
         # FlowOS#5256: whitespace only. The `analyzers` pass (2m11s of the step's 2m12s here) is now
         # the strict build above; `style` gates at a severity no rule in .editorconfig reaches. Both
         # halves of that claim, and what would make them stop holding, are on Invoke-Format.

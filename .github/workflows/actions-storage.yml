@@ -25,12 +25,16 @@ concurrency:
   group: actions-storage
   cancel-in-progress: false
 
+# Read-only at workflow level; the one job that deletes artifacts gets `actions: write` itself (OpenSSF Scorecard,
+# Token-Permissions, #12611 D: a write permission at the top level scored the whole repository 0).
 permissions:
   contents: read
-  actions: write
 
 jobs:
   cap:
+    permissions:
+      contents: read
+      actions: write
     # #12542: GitHub's own runner while the repository is public, Ubicloud if it is ever private again. A scheduled run's payload has no repository, so it reads as public.
     runs-on: ${{ github.event.repository.private && 'ubicloud-standard-4-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 15
