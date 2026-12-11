@@ -2,9 +2,11 @@
 @* FlowHeadActions — the page actions of a feed screen, in the head of the screen from 1024 px (D52-K4, boards DeskFeedHeadActions, DeskKeyStyleActual): raised round keys of 48 px at the right of the title row, an 11/700 one-word
    label under each circle, the full text as the accessible name. The create key has the green «+». It draws the same list the phone's dock column gets (ShellActionsState / DockPageAction), so the two cannot drift apart.
    Below 1024 px it is not drawn (the stylesheet decides): the phone has the «Дії» column, a tablet today's behaviour. A page action that is a link is an <a>, one that runs a callback is a <button>. *@
+@* #10828 layer 3c (board DeskHelpPanel, owner 11.12, option 1): the «?» key of the page's help article leads the row, left of the page's keys; it draws itself only where an article speaks of the page. *@
 @if (Actions.Count > 0)
 {
     <div class="fha" role="group" aria-label="@Label">
+        <FlowHelpKey Head="true" />
         @foreach (var action in Actions)
         {
             var a = action;
@@ -26,6 +28,10 @@
             }
         }
     </div>
+}
+else
+{
+    <FlowHelpKey Head="true" />
 }
 
 @code {

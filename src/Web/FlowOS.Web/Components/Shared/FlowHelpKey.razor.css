@@ -41,22 +41,16 @@
     color: var(--take-ink);
 }
 
-/* Board DeskHelpPanel (D52-D1, #10828 layer 3c): from 1024 px with the rail, the key at the right end of the page head — 22 px from the top, on the page's 24 px gutter; while the help panel is open
-   (12 px from the edge, 440 px wide) it stands 40 px left of the panel and above its layer, so the second press reaches it. Fixed: the page scrolls inside .flow-content, the head row does not move. */
-.fhk-desk {
+/* Board DeskHelpPanel (D52-D1, #10828 layer 3c; owner 11.12, option 1): from 1024 px with the rail, the head copy stands in the page's own head row, left of that page's keys. The panel docks over the page
+   and closes on its scrim or Escape as well, so the key needs no place above it. */
+.fhk-head {
     display: none;
 }
 
 @media (min-width: 1024px) {
-    .flow-shell--rail .fhk-desk {
-        position: fixed;
-        top: 22px;
-        right: 24px;
-        z-index: 29;
-        display: block;
-    }
-
-    .flow-shell--rail .fhk-desk--open {
-        right: calc(12px + 440px + 40px);
+    .flow-shell--rail .fhk-head {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-self: center;
     }
 }
