@@ -93,6 +93,7 @@ public class SeedingTests
     [InlineData("demo-hoteling")]
     [InlineData("demo-learning-plans")]
     [InlineData("demo-solo-teacher")]
+    [InlineData("demo-teacher-regular-cycle")]
     [InlineData("demo-teacher-students")]
     [InlineData("demo-studio-clients")]
     [InlineData("demo-help-articles")]
