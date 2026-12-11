@@ -110,7 +110,6 @@ public static class NotificationTaxonomy
         // so Operational (opt-out-able) at Normal urgency — same reasoning as attendance.class.closed
         // above, whose payment-side counterpart this is.
         ["payment.client_checkout_abandoned"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
-        ["payment.client_checkout_abandoned_final"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #7329 (A7) - the host pressed «Нагадати»: one reminder to the payer of an order that is still owed. A prompt to act, not a receipt, so
         // Operational (opt-out-able) at Normal urgency, like the automatic checkout reminders it sits beside. NOT a one-shot template

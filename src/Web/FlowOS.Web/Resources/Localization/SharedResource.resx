@@ -1158,9 +1158,6 @@ TraceId: {TraceId}</value>
   <data name="Notifications.Type.PaymentCheckoutAbandoned" xml:space="preserve">
     <value>Your payment wasn't completed</value>
   </data>
-  <data name="Notifications.Type.PaymentCheckoutAbandonedFinal" xml:space="preserve">
-    <value>Your payment still isn't complete</value>
-  </data>
   <data name="Notifications.Type.PaymentReminder" xml:space="preserve">
     <value>Payment reminder</value>
   </data>
@@ -1495,15 +1492,6 @@ TraceId: {TraceId}</value>
   </data>
   <data name="Email.payment.client_checkout_abandoned.Body.Templated" xml:space="preserve">
     <value>Your online payment of {Price} for a class you booked did not go through. Your seat is still held — complete the payment in FlowOS to keep it.</value>
-  </data>
-  <data name="Email.payment.client_checkout_abandoned_final.Subject" xml:space="preserve">
-    <value>Your payment still isn't complete</value>
-  </data>
-  <data name="Email.payment.client_checkout_abandoned_final.Body" xml:space="preserve">
-    <value>Your class starts soon and your online payment still has not gone through. Complete it in FlowOS to keep your seat.</value>
-  </data>
-  <data name="Email.payment.client_checkout_abandoned_final.Body.Templated" xml:space="preserve">
-    <value>Your class starts soon and your online payment of {Price} still has not gone through. Complete it in FlowOS to keep your seat.</value>
   </data>
   <data name="Email.payment.client_payment_reminder.Subject" xml:space="preserve">
     <value>Payment reminder</value>

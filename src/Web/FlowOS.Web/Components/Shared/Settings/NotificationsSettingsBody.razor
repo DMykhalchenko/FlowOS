@@ -954,9 +954,6 @@ else
             "payment.client_checkout_abandoned", "Notifications.Type.PaymentCheckoutAbandoned",
             NotificationChannel.Email, IsPlatformScoped: false));
         _types.Add(new NotificationTypeOption(
-            "payment.client_checkout_abandoned_final", "Notifications.Type.PaymentCheckoutAbandonedFinal",
-            NotificationChannel.Email, IsPlatformScoped: false));
-        _types.Add(new NotificationTypeOption(
             "booking.reminder.upcoming", "Notifications.Type.BookingReminderUpcoming",
             NotificationChannel.Email, IsPlatformScoped: true, SecondaryChannel: NotificationChannel.Telegram));
     }

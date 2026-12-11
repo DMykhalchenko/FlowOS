@@ -16,7 +16,7 @@ public sealed class EventSoundCatalogTests
     [InlineData("payment.host_refund_owed")]
     [InlineData("payment.host_over_settled")]
     [InlineData("payment.client_payment_reminder")]
-    [InlineData("payment.client_checkout_abandoned_final")]
+    [InlineData("payment.client_checkout_abandoned")]
     public void OtherPaymentMatters_HaveNoSound(string key) =>
         Assert.Null(EventSoundCatalog.SoundOf(key, NotificationChannel.WebPush));
 
