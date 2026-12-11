@@ -3472,9 +3472,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
     // #11720 — a class of her own held in a hall she rents is copied in the wizard, which can take a rented hall (the flat form below cannot); any other class of hers keeps the flat form.
     private bool CopiesInTheWizard =>
-        _ownClass && _model?.TenantId is not null
-        && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard)
-        && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf);
+        _ownClass && _model?.TenantId is not null;
 
     private Task OpenVenuelessCloneAsync()
     {

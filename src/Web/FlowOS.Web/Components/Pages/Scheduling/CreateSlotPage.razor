@@ -48,15 +48,14 @@
    Reused rather than copied: two spellings of «Майстер-клас» is exactly the drift this fold removes. *@
 @inject IStringLocalizer<PublicResource> Public
 @inject ILogger<CreateSlotPage> Logger
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.Practitioner.IGoogleMeetClient MeetClient
 @inject FlowOS.Web.Integrations.IZoomClient ZoomClient
 @inject FlowOS.Web.Scheduling.PendingSlotId PendingSlotId
 
 <PageTitle>@Localizer[IsEdit ? "EditSlot.PageTitle" : "CreateSlot.PageTitle"] — FlowOS</PageTitle>
 
-@* #7317 — behind `Release.Scheduling.EventWizard` (default-off): a CREATE shows the five-step wizard instead of the flat form below. The wizard is built in slices and
-   merges dark; the flat form is deleted with the flag once all five steps and the overview are done. Edit keeps the flat form until its own slice. *@
+@* #7317 — a CREATE, an edit and a copy show the five-step wizard (#10828 7a removed its flags). The flat form below stays only for what the wizard cannot hold yet:
+   the edit or the copy of an in-person class with no hall (`EventWizardModel.CanEdit`), until a board decides its «Де» step (#10828). *@
 @* A no-hall tenant must onboard a space first — step 3's «У просторі» needs a hall and the wizard has no add-hall path
    (code review #7317 S3b); the same `_requiresSpaceOnboarding` gate the flat form uses takes precedence over the wizard. *@
 @if (NewTimeMode && _tenantId is { } newTimeTenant)
@@ -76,7 +75,7 @@ else if (ResumeDecisionPending)
 {
     @* #8266 c — a reopened draft of a request has not been read yet; neither a blank wizard nor the flat form may flash first. *@
 }
-else if (UseWizard && CanSaveFromWizard && !_requiresSpaceOnboarding)
+else if (UseWizard && !_requiresSpaceOnboarding)
 {
     @* A draft-save failure (rare — the host guards the title, the hall is the tenant's own) has no home in the flat
        form's `_message` block below, which the wizard replaces; surface it here, above the wizard, where the person is. *@
@@ -671,7 +670,7 @@ else
 
 @code {
     // Create always; an edit only once its class is loaded and the wizard can hold it (EventWizardModel.CanEdit) — a series, an off-site class and a clone stay on the flat form.
-    private bool UseWizard => WizardFlagOn && (IsEdit ? _editWizardModel is not null : CloneSourceId is null || _cloneModel is not null);
+    private bool UseWizard => IsEdit ? _editWizardModel is not null : CloneSourceId is null || _cloneModel is not null;
 
     // #9040 — /admin/schedule/{id}/edit, /admin/schedule/new?from= and ?draft= are one component: a move between them (the edit's «Дублювати заняття») keeps this instance, so what one of them
     // loaded would otherwise answer for the next — the copy opened as «Зміна заняття», on the original's own day. A change of the route's identity forgets what was read.
@@ -700,24 +699,19 @@ else
 
     // #9040 — «Дублювати заняття» with the wizard on: the copy opens in the wizard like any new class (a series, an off-site class stay on the flat form, as for an edit). Until the source is read
     // the page draws neither form, so the flat one does not flash.
-    private bool CloneDecisionPending => !IsEdit && WizardFlagOn && (_tenantId is not null || OwnWizardOn) && CloneSourceId is not null && !_cloneDecided;
+    private bool CloneDecisionPending => !IsEdit && CloneSourceId is not null && !_cloneDecided;
 
-    // #11720 — the personal path («особисто») is on: a class of the person's own can be copied into the wizard, with or without a studio of theirs.
-    private bool OwnWizardOn => WizardFlagOn && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf);
 
     private bool _cloneDecided;
 
     private EventWizardModel? _cloneModel;
 
-    private bool WizardFlagOn => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard);
 
-    // #11693 — a person with no studio saves only a class of their own, so without the «особисто» path the wizard could write nothing: the page says so instead (#4796).
-    private bool CanSaveFromWizard => _tenantId is not null || ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf);
 
     // A personal class is looked for in «Календар»: a teacher with no studio has no /admin/schedule (#10112).
     private static string ScheduleHrefFor(bool personal) => personal ? "/calendar" : "/admin/schedule";
 
-    private bool EditWizardDecisionPending => IsEdit && WizardFlagOn && _tenantId is not null && !_editDecided;
+    private bool EditWizardDecisionPending => IsEdit && _tenantId is not null && !_editDecided;
 
     // Set once the edit read has answered (found or not), not when it is merely started: `_editLoaded` flips before the await.
     private bool _editDecided;
@@ -732,7 +726,7 @@ else
             ? draftId
             : null;
 
-    private bool ResumeDecisionPending => !IsEdit && WizardFlagOn && _tenantId is not null && ResumeDraftId is not null && !_resumeDecided;
+    private bool ResumeDecisionPending => !IsEdit && _tenantId is not null && ResumeDraftId is not null && !_resumeDecided;
 
     private bool _resumeDecided;
     private HostingRequestDraftDetail? _resumedDraft;
@@ -1262,15 +1256,14 @@ else
 
     private void ApplyDemandPrefill()
     {
-        if (IsEdit || !WizardFlagOn || CloneSourceId is not null || ResumeDraftId is not null)
+        if (IsEdit || CloneSourceId is not null || ResumeDraftId is not null)
             return;
 
         var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
         var disciplines = PractitionerClient.GetDisciplineTaxonomy()
             .Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d), d.Element))
             .ToList();
-        if (ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf)
-            && HallRentalPrefill.TryCreate(
+        if (HallRentalPrefill.TryCreate(
                 query.TryGetValue("rentalStudio", out var rentalStudio) ? rentalStudio.ToString() : null,
                 query.TryGetValue("rentalHall", out var rentalHall) ? rentalHall.ToString() : null,
                 query.TryGetValue("at", out var at) ? at.ToString() : null,
@@ -1874,7 +1867,7 @@ else
     // honest state: we do not yet know whether there is anything to say.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || _payContextLoaded || (_tenantId is null && !(UseWizard && CanSaveFromWizard)))
+        if (!firstRender || _payContextLoaded || (_tenantId is null && !UseWizard))
             return;
 
         _payContextLoaded = true;
@@ -2041,7 +2034,7 @@ else
     // only while the personal path is on; a failed read leaves the list empty — the step then offers «Знайти зал» and «Інше місце», and the server decides coverage again on save.
     private async Task LoadRentalsAsync()
     {
-        if (!ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf) || await GetActorIdAsync() is not { } actor)
+        if (await GetActorIdAsync() is not { } actor)
             return;
 
         try
@@ -2250,12 +2243,6 @@ else
     private async Task LoadRequestDraftAsync(Guid draftId)
     {
         _resumeLoaded = true;
-        if (!WizardFlagOn)
-        {
-            _resumeDecided = true;
-            return;
-        }
-
         try
         {
             var actor = await GetActorIdAsync();
@@ -2354,7 +2341,7 @@ else
         // #9039 — read before the wizard's model is built: its «Хто й скільки» step names this number when the seats are set below it.
         var availability = await ScheduleClient.GetAvailabilityAsync(tenantId, SlotId, CancellationToken.None);
 
-        if (WizardFlagOn && EventWizardModel.CanEdit(slot))
+        if (EventWizardModel.CanEdit(slot))
         {
             var hallCapacity = slot.HallId is { } heldHall ? _halls.FirstOrDefault(h => h.Id == heldHall)?.Capacity : null;
             _editWizardModel = EventWizardModel.FromSlot(slot, StudioTime.ToDisplay(slot.StartUtc).DateTime, hallCapacity, availability?.BookedCount ?? 0);
@@ -2388,7 +2375,7 @@ else
         _calendarBadge = Localizer["CreateSlot.CloneBadge", slot.Title];
 
         // #9040 — with the wizard on, the copy opens in it like any new class; one the wizard cannot hold (off-site, no hall) stays on the flat form, as for an edit.
-        if (WizardFlagOn && EventWizardModel.CanEdit(slot))
+        if (EventWizardModel.CanEdit(slot))
         {
             var hallCapacity = slot.HallId is { } sourceHall ? _halls.FirstOrDefault(h => h.Id == sourceHall)?.Capacity : null;
             _cloneModel = EventWizardModel.AsCopyOf(slot, StudioTime, Clock.GetUtcNow(), hallCapacity);
@@ -2402,7 +2389,7 @@ else
     {
         _cloneLoaded = true;
         _cloneDecided = true;
-        if (!OwnWizardOn || await GetActorIdAsync() is not { } actor)
+        if (await GetActorIdAsync() is not { } actor)
             return false;
 
         var slot = await ScheduleClient.GetVenuelessSlotForEditAsync(actor, sourceId, CancellationToken.None);

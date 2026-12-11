@@ -177,7 +177,7 @@ Boards `EditOverviewDraft` and `ConfirmDeleteDraft`: a class whose status is Dra
 
 ## The overview of five rows (#10112, boards EditOverview, EditWhen)
 
-With `Release.Scheduling.EventWizard` and `Release.Scheduling.EventWizardSelf` on, the page is the wizard's edit mode, as `/admin/schedule/{SlotId}/edit` has it since #9716: the class's cover card, then five rows — «Що», «Коли», «Де», «Хто», «Місця й ціна» — each with «Змінити» that opens its step (EditWhen and the others), the note about notifying the booked, and the one-key dock «Зберегти». With either flag off the one-page form above stays.
+The page is the wizard's edit mode, as `/admin/schedule/{SlotId}/edit` has it since #9716: the class's cover card, then five rows — «Що», «Коли», «Де», «Хто», «Місця й ціна» — each with «Змінити» that opens its step (EditWhen and the others), the note about notifying the booked, and the one-key dock «Зберегти». The one-page form above is gone with the event-wizard flags (#10828 7a).
 
 - **«Де» has no «Змінити».** The address a class was created with is locked once saved (#6538 — booked people travel to it), and the update has no place to carry one, so the row shows the address and nothing else. An online class has no address to lock.
 - **«Хто» is the teacher's own name** (the class is hers; there is no instructor to choose).

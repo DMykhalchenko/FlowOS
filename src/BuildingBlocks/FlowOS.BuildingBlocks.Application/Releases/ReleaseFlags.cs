@@ -38,28 +38,6 @@ public static class ReleaseFlags
         purpose: "The embeddable booking widget's framed page /embed/s/{slug} (ADR-0024, #7250). Dark — the frame is "
             + "refused for every studio — until the loader script (#7251) exists and the flow is verified from a cross-site page.");
 
-    /// <summary>The five-step event wizard that replaces the flat create form «Нове заняття» (D13-W1…W5 = DEC-204, #7317). It is built in slices —
-    /// the shell, then the rows of each step — and each slice merges dark: a half-built wizard must never replace a working form in front of a
-    /// studio. Flipped on by the owner once all five steps and the edit overview are done and verified on staging with the real action; the
-    /// flat form is then deleted with this flag.</summary>
-    public static readonly ReleaseFlag SchedulingEventWizard = new(
-        name: "Release.Scheduling.EventWizard",
-        owner: "DMykhalchenko",
-        removalDeadline: new DateOnly(2027, 1, 31),
-        purpose: "The five-step event wizard (#7317, D13-W1…W5) in place of the flat create form. Dark until all five steps are built and "
-            + "the create flow is verified on staging with the real action; then the flat form goes with the flag.");
-
-    /// <summary>The event wizard for a teacher who organises «особисто» (D21-O2, #7431): «особисто» in the organiser sheet stays in the wizard instead of leading
-    /// to the flat venue-less form, and the steps for it — «Веде», «Де» with the rented halls, the payment terms and their lock — are built in slices. Each slice merges
-    /// dark: a half-built path must never replace a working one in front of a teacher. Flipped on by the owner once the steps are done and verified on staging with the
-    /// real action; the flat venue-less form is then deleted with this flag.</summary>
-    public static readonly ReleaseFlag SchedulingEventWizardSelf = new(
-        name: "Release.Scheduling.EventWizardSelf",
-        owner: "DMykhalchenko",
-        removalDeadline: new DateOnly(2027, 1, 31),
-        purpose: "The event wizard's «особисто» organiser path (#7431, D21-O2) in place of the flat venue-less form. Dark until its steps are built and the create "
-            + "flow is verified on staging with the real action; then the flat form goes with the flag.");
-
     /// <summary>The occurrence of a class with no studio (DEC-364, #7393): the clock opens one for an independent teacher's venue-less class, so the teacher and the
     /// students meet attendance, reflections and a profile entry for a class that had none. It merges dark because the closing reminder and the closed-class email
     /// both need a tenant and a studio-less class gets neither yet, and because it is not verified on staging with a real venue-less class.</summary>
@@ -118,7 +96,6 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "Tell the booked when a class's time, place or price changes (#8129): in-app + mandatory e-mail. On at staging (mail to the sink); dark in "
             + "production until the owner has read the letter on staging and says so.");
-
 
     /// <summary>The desktop navigation rail (owner 2026-10-21, P0 «Оболочка»; D46-N5 / DEC-349): from 1024 px the left rail `FlowRail` — wordmark, avatar, bell, then Актуальне · Календар · Огляд · Учні · Зали · Магазин · Меню — replaces the
     /// header and the bottom dock. It changes the frame of every desktop page, so it merges dark and the owner flips it; the old header + dock are deleted with this flag.</summary>
@@ -430,5 +407,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The metrics by city on /platform/metrics (#7581, DEC-316): spaces, the week's bookings and Pro spaces per city with a floor of 3, and the week's SMS estimate. Dark in production until it is walked on staging; then the flag goes.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, BookingTransferProposal, AttendanceSealedRosterCorrection, LeasingFindHall, LeasingSeekHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, FeedReflectionRow, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce, PwaOfflineSnapshot, MembershipsGift, GamificationOwnerRules, ConversationsFounderWelcome, RelationshipsSeek, RelationshipsSeekTeacher, AccountKeyWithoutPhone, AccountTelegramOidc, PlatformProLimits, PlatformMetricsByCity];
 }

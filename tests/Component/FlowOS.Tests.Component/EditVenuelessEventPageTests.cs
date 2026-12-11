@@ -95,7 +95,7 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("form")));
+        cut.WaitForAssertion(() => Assert.Contains("Ранкова практика", cut.Markup));
         Assert.Empty(cut.FindAll(".edd"));
     }
 
@@ -110,119 +110,12 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("h1.flow-create-title"));
     }
 
-    // #6523 Part 3 — the durable, always-reachable place to find this event's booking link.
-    [Fact]
-    public void ExistingSlot_RendersBookingLink()
-    {
-        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, null, "Hatha", null, "BookingOpen");
-
-        var cut = RenderPage();
-
-        cut.WaitForAssertion(() => Assert.Contains($"/events/{_slotId}/book", cut.Find(".evl-link-value").TextContent));
-    }
-
-    [Fact]
-    public void ExistingSlot_PrefillsFields()
-    {
-        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 8, null, "Hatha", 15000, "BookingOpen", "A calm morning session.");
-
-        var cut = RenderPage();
-
-        cut.WaitForAssertion(() => Assert.Equal("Ранкова практика", cut.Find("h1.flow-create-title").TextContent.Trim()));
-        Assert.Equal("8", cut.Find("[name=event-capacity]").GetAttribute("value"));
-    }
-
-    // #6538 — the address is locked once saved: shown, but never editable.
-    [Fact]
-    public void ExistingSlot_WithLocation_RendersItReadOnly()
-    {
-        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1), 8, null, "Hatha", null, "BookingOpen", Location: "Київ, Хрещатий парк");
-
-        var cut = RenderPage();
-
-        cut.WaitForAssertion(() =>
-        {
-            var field = cut.Find("[name=event-location]");
-            Assert.Equal("Київ, Хрещатий парк", field.GetAttribute("value"));
-            Assert.True(field.HasAttribute("disabled"));
-        });
-    }
-
-    [Fact]
-    public void ExistingSlot_WithoutLocation_RendersNoAddressField()
-    {
-        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, null, "Hatha", null, "BookingOpen");
-
-        var cut = RenderPage();
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("h1.flow-create-title")));
-        Assert.Empty(cut.FindAll("[name=event-location]"));
-    }
-
-    // #6650 — a stored length that is not a standard chip stays visible as its own selected chip instead of
-    // being rounded to the nearest standard one on the next save.
-    [Fact]
-    public void ExistingSlot_WithAnOffGridLength_KeepsItAsItsOwnSelectedChip()
-    {
-        var start = DateTimeOffset.UtcNow.AddDays(1);
-        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", start, start.AddMinutes(50), 8, null, "Hatha", null, "BookingOpen");
-
-        var cut = RenderPage();
-
-        cut.WaitForAssertion(() => Assert.Equal("50 min", cut.Find(".etf-duration .opt-chip--sel").TextContent.Trim()));
-    }
-
-    [Fact]
-    public void Save_Calls_UpdateVenuelessSlot_WithTheSignedInActor()
-    {
-        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, null, "Hatha", null, "BookingOpen");
-        var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("h1.flow-create-title")));
-
-        cut.Find("button.flow-create-title-edit").Click();
-        cut.Find("input.flow-create-title-input").Input("Оновлена назва");
-        cut.Find("input.flow-create-title-input").KeyDown("Enter");
-        cut.Find("form").Submit();
-
-        cut.WaitForAssertion(() => Assert.True(_scheduleClient.UpdateCalled));
-        Assert.Equal(_actorId, _scheduleClient.LastUpdateActorId!.Value.Value);
-        Assert.Equal(_slotId, _scheduleClient.LastUpdateSlotId);
-        Assert.Equal("Оновлена назва", _scheduleClient.LastUpdateTitle);
-        cut.WaitForAssertion(() => Assert.EndsWith(
-            "/calendar",
-            Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri));
-    }
-
-    [Fact]
-    public async Task CancelConfirm_ThenConfirm_Calls_CancelVenuelessSlot_WithTheSignedInActor()
-    {
-        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, null, "Hatha", null, "BookingOpen");
-        var cut = RenderPage();
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-
-        // The dock danger key OPENS the two-step confirm rather than cancelling on first press —
-        // same shape CreateSlotPage.razor's own «Скасувати подію» key already uses.
-        var danger = dock.Current!.Keys!.First(k => k.Kind == DockKeyKind.Danger);
-        await cut.InvokeAsync(() => danger.OnClick.InvokeAsync());
-
-        Assert.False(_scheduleClient.CancelCalled);
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".flow-confirm")));
-
-        cut.Find(".flow-confirm .flow-btn-danger").Click();
-
-        cut.WaitForAssertion(() => Assert.True(_scheduleClient.CancelCalled));
-        Assert.Equal(_actorId, _scheduleClient.LastCancelActorId!.Value.Value);
-        Assert.Equal(_slotId, _scheduleClient.LastCancelSlotId);
-    }
-
     // #11698 — the overview of a class in a rented hall says the hall and its space in «Де» and offers no «Змінити» for it; «Зберегти» goes to the owner's own update.
     [Fact]
     public void AClassInARentedHall_NamesTheHallInTheOverview_WithNoKeyToChangeIt()
     {
         var studio = Guid.NewGuid();
         var hall = Guid.NewGuid();
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.SchedulingEventWizard, ReleaseFlags.SchedulingEventWizardSelf));
         _scheduleClient.RentedPlace = "Камерний зал · Простір Дихання";
         _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, hall, "Hatha", null, "BookingOpen",
             RentedStudioId: studio, RentedHallId: hall);
@@ -242,7 +135,6 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
     public void TheDuplicateRowOfTheOverview_OpensTheWizard_OnlyForAClassInARentedHall(bool rented, string expectedPath)
     {
         var hall = rented ? Guid.NewGuid() : (Guid?)null;
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.SchedulingEventWizard, ReleaseFlags.SchedulingEventWizardSelf));
         _scheduleClient.RentedPlace = "Камерний зал · Простір Дихання";
         _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, hall, "Hatha", null, "BookingOpen",
             Location: rented ? null : "вул. Тестова, 1", RentedStudioId: rented ? Guid.NewGuid() : null, RentedHallId: hall);
@@ -253,22 +145,6 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         cut.Find("button.edr").Click();
 
         Assert.EndsWith($"{expectedPath}{_slotId}", Services.GetRequiredService<NavigationManager>().Uri);
-    }
-
-    // The old form's booking link is the door of a class with no studio: a class in a rented hall is not booked there.
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void TheBookingLinkOfTheOldForm_IsOfferedOnlyForAClassWithNoStudio(bool rented)
-    {
-        var hall = rented ? Guid.NewGuid() : (Guid?)null;
-        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, hall, "Hatha", null, "BookingOpen",
-            RentedStudioId: rented ? Guid.NewGuid() : null, RentedHallId: hall);
-
-        var cut = RenderPage();
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-capacity]")));
-        Assert.Equal(rented ? 0 : 1, cut.FindAll(".evl-link-row").Count);
     }
 
     private static PractitionerProfileDto MakeProfile(IReadOnlyList<(string Name, string Category)> disciplines) =>

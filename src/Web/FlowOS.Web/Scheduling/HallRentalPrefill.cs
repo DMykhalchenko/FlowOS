@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Globalization;
-using FlowOS.BuildingBlocks.Application.Releases;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace FlowOS.Web.Scheduling;
@@ -13,10 +12,6 @@ public static class HallRentalPrefill
 
     public static string Href(Guid studioTenantId, Guid hallId, DateTimeOffset start, int minutes) =>
         $"{Prefix}{studioTenantId}&rentalHall={hallId}&at={Uri.EscapeDataString(start.UtcDateTime.ToString("O", CultureInfo.InvariantCulture))}&minutes={minutes.ToString(CultureInfo.InvariantCulture)}";
-
-    // The wizard reads this query only with both flags on: without them the href opens a form that knows nothing of the rental.
-    public static bool WizardOpensIt(IReleaseFlagGate releases) =>
-        releases.IsEnabled(ReleaseFlags.SchedulingEventWizard) && releases.IsEnabled(ReleaseFlags.SchedulingEventWizardSelf);
 
     public static bool IsHref(string? href) => href?.StartsWith(Prefix, StringComparison.Ordinal) == true;
 

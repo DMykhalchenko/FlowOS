@@ -2,11 +2,15 @@
 
 Trace ID: TRC-UI-ROUTE-REGISTRY-001 · #10623 · владелец 2026-11-17 (пункт 6). **Файл сгенерирован** `pwsh scripts/tooling/route-registry.ps1`; руками правится только `route-registry-verdicts.tsv` (вердикты маршрутов, которых нет в board-index).
 
-Маршрутов: **171**. Колонки: маршрут · доски телефона · десктопа · состояний (из [oard-index.md](board-index.md)) · release-флаги страницы (`ReleaseFlags.*` в .razor) · статья справки (oute: в docs/help/articles) · нужна ли доска · срок снятия редиректа (oute-registry-sunset.tsv) · соответствие живого экрана доске (oute-registry-conformance.tsv, #10655; «не проверено», пока нет строки) · файл страницы.
+Маршрутов: **171**. Колонки: маршрут · доски телефона · десктопа · состояний (из [oard-index.md](board-index.md)) · release-флаги страницы (`ReleaseFlags.*` в .razor) · статья справки (
+oute: в docs/help/articles) · нужна ли доска · срок снятия редиректа (
+oute-registry-sunset.tsv) · соответствие живого экрана доске (
+oute-registry-conformance.tsv, #10655; «не проверено», пока нет строки) · файл страницы.
 
 `ПОТРІБНА / вирішити` — у маршрута нет ни доски, ни исключения, ни вердикта: пустое место не заполняется догадкой.
 
-Флаги — только те, что названы в самом .razor страницы (ReleaseFlags.*); флаг внутри общего компонента страницы здесь не виден. Справка — по oute: статьи: сейчас статей **10** из **171** маршрутов (см. #10626).
+Флаги — только те, что названы в самом .razor страницы (ReleaseFlags.*); флаг внутри общего компонента страницы здесь не виден. Справка — по 
+oute: статьи: сейчас статей **10** из **171** маршрутов (см. #10626).
 
 | Маршрут | Телефон | Десктоп | Состояния | Флаги | Справка | Доска нужна? | Снятие | Соответствие | Страница |
 |---|---|---|---|---|---|---|---|---|---|
@@ -53,9 +57,9 @@ Trace ID: TRC-UI-ROUTE-REGISTRY-001 · #10623 · владелец 2026-11-17 (п
 | `/admin/payments/checkout` | `PayLinkClass`, `PayLinkFree`, `PayLinkQr` | `DeskPayLinkQr` | — | — | — | нет, по решению: форма адміна, фаза 1: лишається без змін (у фазі 2 — шторки з комірок); route-map.md: «остаётся (фаза 1)» (DEC-186 (I10)) | — | не проверено | `Admin/Payments/CheckoutRedirectPage.razor` |
 | `/admin/practitioners` | `Leaders`, `LeaderSheet`, `LeaderRemove`, `Access` | — | — | — | — | нет, по решению: сторінка-перенаправлення без власного екрану; переходить у таблицю редиректів (DEC-186 (I9)) | — | не проверено | `Admin/PractitionerBrowsePage.razor` |
 | `/admin/schedule` | `Main`, `MainAlarm`, `SlotPause` | `DeskSpace` | `SpaceEmpty`, `HostingRequest` | — | — | нет, по решению: сторінка-перенаправлення без власного екрану; переходить у таблицю редиректів (DEC-186 (I9)) | — | не проверено | `Admin/Schedule/ScheduleListPage.razor` |
-| `/admin/schedule/{SlotId:guid}/edit` | `EditOverview`, `EditWhen`, `EventPayLocked`, `EditOverviewFeed` | `DeskEditOverview` | `Subst`, `SubstReq`, `EditScopeSheet`, `EditOverviewClone`, `EditWhenMoved`, `EditWhenMovedBusy`, `EventSeatsBelowBooked`, `EditOverviewDraft`, `ConfirmDeleteDraft` | `SchedulingEventWizard`, `SchedulingEventWizardSelf` | — | нет, доска есть | — | не проверено | `Scheduling/CreateSlotPage.razor` |
+| `/admin/schedule/{SlotId:guid}/edit` | `EditOverview`, `EditWhen`, `EventPayLocked`, `EditOverviewFeed` | `DeskEditOverview` | `Subst`, `SubstReq`, `EditScopeSheet`, `EditOverviewClone`, `EditWhenMoved`, `EditWhenMovedBusy`, `EventSeatsBelowBooked`, `EditOverviewDraft`, `ConfirmDeleteDraft` | — | — | нет, доска есть | — | не проверено | `Scheduling/CreateSlotPage.razor` |
 | `/admin/schedule/import` | `ImportSched`, `ImportSchedIcs`, `ImportSchedTemplate`, `ImportAsk`, `ImportAskName` | — | — | — | — | нет, доска есть | — | не проверено | `Scheduling/ImportSchedulePage.razor` |
-| `/admin/schedule/new` | `EventPayTermsMinBookings` | `DeskWizPay` | `EventReviewMinBookings` | `SchedulingEventWizard`, `SchedulingEventWizardSelf` | `create-class` | нет, доска есть | — | не проверено | `Scheduling/CreateSlotPage.razor` |
+| `/admin/schedule/new` | `EventPayTermsMinBookings` | `DeskWizPay` | `EventReviewMinBookings` | — | `create-class` | нет, доска есть | — | не проверено | `Scheduling/CreateSlotPage.razor` |
 | `/admin/settings` | — | — | — | — | — | нет, по решению: сторінка-перенаправлення без власного екрану; переходить у таблицю редиректів (DEC-186 (I9)) | — | не проверено | `Settings/LegacySettingsRoutes.razor` |
 | `/admin/settings/billing/plans` | `Tariff`, `Pricing` | — | — | — | — | нет, доска есть | — | не проверено | `Admin/Settings/Billing/PlanComparisonPage.razor` |
 | `/admin/settings/disciplines` | `SpaceDisc` | — | — | — | — | нет, по решению: сторінка-перенаправлення без власного екрану; переходить у таблицю редиректів (DEC-186 (I9)) | — | не проверено | `Admin/Settings/DisciplinesSettingsPage.razor` |
@@ -142,7 +146,7 @@ Trace ID: TRC-UI-ROUTE-REGISTRY-001 · #10623 · владелец 2026-11-17 (п
 | `/practitioner/content` | `PractitionerPages` | `DeskPractitionerPages` | — | `MenuOwnPages` | — | нет, по решению: сторінка-перенаправлення без власного екрану; переходить у таблицю редиректів (DEC-186 (I9)) | — | не проверено | `Practitioner/ContentHub/PractitionerContentHubPage.razor` |
 | `/practitioner/content/{Id:guid}` | `ContentEdit`, `ContentEditDark` | `DeskContentEdit`, `DeskContentEditDark` | — | — | — | нет, по решению: форма контенту; зливається в `/content/{id}` — дошка у цільового маршруту (route-map #107) (DEC-186 (I6)) | — | не проверено | `Practitioner/ContentHub/EditPlatformContentPage.razor` |
 | `/practitioner/content/new` | `ContentNew`, `ContentNewDark` | `DeskContentNew`, `DeskContentNewDark` | — | — | — | нет, по решению: форма контенту; зливається в `/content/new` — дошка у цільового маршруту (route-map #106) (DEC-186 (I6)) | — | не проверено | `Practitioner/ContentHub/CreatePlatformContentPage.razor` |
-| `/practitioner/events/{SlotId:guid}/edit` | `EditOverview`, `EditWhen`, `EventPayLocked`, `EditOverviewFeed` | `EventDesk` | `Subst`, `SubstReq`, `EventStudentActions`, `EventMoveStudent`, `ScnBook`, `ScnCancel`, `ScnNotify`, `ScnWarn`, `EditScopeSheet`, `EditOverviewClone`, `EditWhenMoved`, `EditWhenMovedBusy`, `EventSeatsBelowBooked`, `EditOverviewDraft`, `ConfirmDeleteDraft` | `SchedulingEventWizard`, `SchedulingEventWizardSelf` | — | нет, доска есть | — | не проверено | `Practitioner/EditVenuelessEventPage.razor` |
+| `/practitioner/events/{SlotId:guid}/edit` | `EditOverview`, `EditWhen`, `EventPayLocked`, `EditOverviewFeed` | `EventDesk` | `Subst`, `SubstReq`, `EventStudentActions`, `EventMoveStudent`, `ScnBook`, `ScnCancel`, `ScnNotify`, `ScnWarn`, `EditScopeSheet`, `EditOverviewClone`, `EditWhenMoved`, `EditWhenMovedBusy`, `EventSeatsBelowBooked`, `EditOverviewDraft`, `ConfirmDeleteDraft` | — | — | нет, доска есть | — | не проверено | `Practitioner/EditVenuelessEventPage.razor` |
 | `/practitioner/events/new` | `EventPayTermsMinBookings` | `DeskWizPay` | `EventReviewMinBookings` | — | — | нет, доска есть | — | не проверено | `Practitioner/CreateVenuelessEventPage.razor` |
 | `/practitioner/find-hall` | `FindHall`, `FindHallWhen`, `FindHallDuration`, `FindHallWhere`, `BookHall` | — | — | `LeasingFindHall` | `find-hall` | нет, доска есть | — | не проверено | `Practitioner/FindHallPage.razor` |
 | `/practitioner/find-space` | `FindSpace`, `FindSpaceSheet`, `FindSpaceSentSheet` | `DeskFindSpace` | `FindSpaceEmpty` | — | — | нет, доска есть | — | не проверено | `Practitioner/FindSpacePage.razor` |

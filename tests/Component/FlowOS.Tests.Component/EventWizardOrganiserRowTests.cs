@@ -106,7 +106,6 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
     [Fact]
     public void ARequestRow_CarriesTheAskedStudiosLogo_AndAMarkWithoutAnImageKeepsItsInitials()
     {
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.SchedulingEventWizardSelf));
         Services.GetRequiredService<FlowOS.Web.Scheduling.IHostingRequestClient>()
             .GetRequestableStudiosAsync(Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.RequestableStudio>>([new(Guid.NewGuid(), "Йога-лофт «Тиша»", "asked-logo")]));
@@ -132,23 +131,6 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
         Assert.Contains("Me", cut.FindAll(".wzc-item")[0].TextContent);
     }
 
-    // A tap marks, «Обрати» decides: «Назад» and a tap alone leave the page where it is; «особисто» + «Обрати» goes to the venue-less form, carrying only the date.
-    [Fact]
-    public void OnlyTheChooseKeyMoves_AndInPersonGoesToTheVenuelessForm_CarryingOnlyTheDate()
-    {
-        var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo("/admin/schedule/new?date=2026-10-12&type=class");
-        var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко");
-        var dock = Services.GetRequiredService<ShellDockState>();
-
-        cut.Find(".wzr-row").Click();
-        cut.FindAll(".wzc-item")[0].Click();                      // marks «особисто»
-        Assert.DoesNotContain("/practitioner/events/new", nav.Uri);
-
-        cut.InvokeAsync(() => dock.Current!.Keys!.Last().OnClick.InvokeAsync());   // «Обрати»
-        Assert.EndsWith("/practitioner/events/new?date=2026-10-12", nav.Uri);
-    }
-
     [Fact]
     public void Back_ClosesTheSheet_AndChangesNothing()
     {
@@ -170,7 +152,6 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
     [Fact]
     public void WithTheFlagOn_ChoosingInPerson_StaysInTheWizard_AndReportsTheOrganiser()
     {
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.SchedulingEventWizardSelf));
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("/admin/schedule/new?date=2026-10-12");
         var reported = new List<EventOrganiser>();
@@ -188,7 +169,6 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
     [Fact]
     public void WithTheFlagOn_TheRowShowsThePersonWhileSheIsTheOrganiser_AndOwnSpaceReportsBack()
     {
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.SchedulingEventWizardSelf));
         var reported = new List<EventOrganiser>();
         var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко", organiser: EventOrganiser.Self, onChanged: reported.Add);
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -209,7 +189,6 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
     [Fact]
     public void ChoosingTheCurrentOrganiserAgain_ReportsNothing()
     {
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.SchedulingEventWizardSelf));
         var reported = new List<EventOrganiser>();
         var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко", onChanged: reported.Add);
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -232,7 +211,6 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
     [Fact]
     public void WithTheFlagOn_TheSheetListsTheStudiosSheMayAsk_AfterTheOwnSpace_AsByRequest()
     {
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.SchedulingEventWizardSelf));
         TheseStudiosMayBeAsked();
         var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко");
 
@@ -246,20 +224,8 @@ public sealed class EventWizardOrganiserRowTests : FlowOSTestContext
     }
 
     [Fact]
-    public void WithTheFlagOff_NoStudioIsOfferedForARequest()
-    {
-        TheseStudiosMayBeAsked();
-        var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко");
-
-        cut.Find(".wzr-row").Click();
-
-        Assert.Equal(2, cut.FindAll(".wzc-item").Count);
-    }
-
-    [Fact]
     public void ChoosingAStudioToAsk_ReportsThatStudio_AndTheRowThenNamesIt()
     {
-        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.SchedulingEventWizardSelf));
         TheseStudiosMayBeAsked();
         var reported = new List<FlowOS.Web.Scheduling.RequestableStudio>();
         var cut = RenderRow(FlowOSRoles.Teacher, tenant: true, studioName: "Простір Дихання", ownName: "Марія Коваленко", onRequested: reported.Add);
