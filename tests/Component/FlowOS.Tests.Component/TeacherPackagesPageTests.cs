@@ -143,5 +143,8 @@ public sealed class TeacherPackagesPageTests : FlowOSTestContext
             Updated.Add((teacherId, planId, input, isActive));
             return Task.FromResult(new TeacherMembershipPlanDto(planId, input.Name, input.VisitCount, input.IsUnlimited, input.ValidityDays, input.PriceKopecks, isActive, input.Scope));
         }
+
+        public Task<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipSaleDto> SellAsync(PlatformActorId teacherId, Guid planId, PlatformActorId studentId, DateOnly firstDay, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("the packages page sells nothing");
     }
 }

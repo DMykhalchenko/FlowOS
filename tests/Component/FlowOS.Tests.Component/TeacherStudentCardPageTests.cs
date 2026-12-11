@@ -22,11 +22,13 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
     private int _failingReads;
     private FakePeople _people = default!;
     private FakeInvites _invites = default!;
+    private FakeSales _sales = new([]);
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCard(IReadOnlyList<PersonRowDto> students, Guid personId, string? phone = null, StudentNextClass? next = null, string? note = null, IReadOnlyList<PlanChoice>? choices = null, IReadOnlyList<InvitableClass>? classes = null, IReadOnlyList<OpenInvitationView>? invited = null, StudentLastPayment? paid = null)
     {
         Services.AddSingleton<TimeProvider>(new FixedClock(Now));
         Services.AddScoped<ITeacherInvitationClient>(_ => _invites = new FakeInvites(classes ?? [], invited ?? []));
+        Services.AddScoped<FlowOS.Web.Memberships.ITeacherMembershipPlansClient>(_ => _sales);
         Services.AddScoped<IPeopleClient>(_ => _people = new FakePeople(students, phone, next, note, choices ?? []) { LastPayment = paid, FailingReads = _failingReads });
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
@@ -161,6 +163,100 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => cut.Find("[data-testid=my-student-card-personal-plan]"));
         Assert.Empty(cut.FindAll("[data-testid=my-student-card-enrol-count]"));
+    }
+
+    private static FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipPlanDto SalePlan(string name, long kopecks, bool active = true) =>
+        new(Guid.NewGuid(), name, 4, false, 30, kopecks, active, FlowOS.Modules.Memberships.Domain.ValueObjects.PlanScope.Group);
+
+    private void WithTeacherSales(bool on) =>
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(on ? [FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MembershipsTeacherSales] : []));
+
+    // #12666 (board MyStudentCard, DEC-417): «Продати абонемент» is offered while the teacher has an abonement on sale, and only with Release.Memberships.TeacherSales.
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void TheSellRow_IsThereOnlyWithAnAbonementOnSale_AndTheFlag(bool flagOn, bool onSale, bool shown)
+    {
+        WithTeacherSales(flagOn);
+        _sales = new FakeSales([SalePlan("Базовий", 80000, active: onSale)]);
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=my-student-card-enrol]"));   // the positive half: the card is drawn
+        Assert.Equal(shown, cut.FindAll("[data-testid=my-student-card-sell]").Count == 1);
+    }
+
+    // Board TeacherSellNoPay (owner 11.12, «без ордера, варіант c»): the abonements on sale with the first chosen, «Початок» today, and «Продати» records the sale for the chosen one.
+    [Fact]
+    public void TheSellSheet_SellsTheChosenAbonementFromToday_AndCloses()
+    {
+        WithTeacherSales(true);
+        var basic = SalePlan("Базовий", 80000);
+        var standard = SalePlan("Стандарт", 140000);
+        _sales = new FakeSales([basic, standard, SalePlan("Знятий", 50000, active: false)]);
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=my-student-card-sell]"));
+        cut.Find("[data-testid=my-student-card-sell]").Click();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=teacher-sell-plan]").Count));   // a withdrawn one is not offered
+        Assert.Equal("true", cut.FindAll("[data-testid=teacher-sell-plan]")[0].GetAttribute("aria-checked"));
+        Assert.Equal("Olena Koval", cut.Find("[data-testid=teacher-sell-student]").TextContent);
+        Assert.Equal("/settings?active=teacher-payments", cut.Find("[data-testid=teacher-sell-connect]").GetAttribute("href"));
+        cut.FindAll("[data-testid=teacher-sell-plan]")[1].Click();
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Sell"));
+        cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Sell").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=teacher-sell-plan]")));
+        var sold = Assert.Single(_sales.Sold);
+        Assert.Equal(standard.Id, sold.PlanId);
+        Assert.Equal(student.ActorId, sold.Student);
+        Assert.Equal(DateOnly.FromDateTime(Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>().Today), sold.FirstDay);
+    }
+
+    // A refusal keeps the sheet open with the failure, and nothing is recorded as sold.
+    [Fact]
+    public void AFailedSale_KeepsTheSheetOpenWithTheFailure()
+    {
+        WithTeacherSales(true);
+        _sales = new FakeSales([SalePlan("Базовий", 80000)]) { Fails = true };
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=my-student-card-sell]"));
+        cut.Find("[data-testid=my-student-card-sell]").Click();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Sell"));
+        cut.InvokeAsync(() => dock.Current!.Keys!.Single(k => k.Label == "Sell").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=teacher-sell-error]"));
+        Assert.NotEmpty(cut.FindAll("[data-testid=teacher-sell-plan]"));
+        Assert.Empty(_sales.Sold);
+    }
+
+    private sealed class FakeSales(IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipPlanDto> plans) : FlowOS.Web.Memberships.ITeacherMembershipPlansClient
+    {
+        public List<(Guid PlanId, PlatformActorId Student, DateOnly FirstDay)> Sold { get; } = [];
+
+        public bool Fails { get; init; }
+
+        public Task<IReadOnlyList<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipPlanDto>> GetPlansAsync(PlatformActorId teacherId, CancellationToken cancellationToken) => Task.FromResult(plans);
+
+        public Task<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipPlanDto> CreateAsync(PlatformActorId teacherId, FlowOS.Web.Memberships.TeacherPlanInput input, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipPlanDto> UpdateAsync(PlatformActorId teacherId, Guid planId, FlowOS.Web.Memberships.TeacherPlanInput input, bool isActive, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipSaleDto> SellAsync(PlatformActorId teacherId, Guid planId, PlatformActorId studentId, DateOnly firstDay, CancellationToken cancellationToken)
+        {
+            if (Fails)
+                throw new InvalidOperationException("sale failed");
+            Sold.Add((planId, studentId, firstDay));
+            return Task.FromResult(new FlowOS.Modules.Memberships.Application.Queries.TeacherMembershipSaleDto(Guid.NewGuid(), studentId.Value, "x", 4, false, 30, 80000, firstDay,
+                FlowOS.Modules.Memberships.Domain.ValueObjects.TeacherMembershipSaleStatus.AwaitingPayment, null, DateTimeOffset.MinValue, null));
+        }
     }
 
     [Fact]
