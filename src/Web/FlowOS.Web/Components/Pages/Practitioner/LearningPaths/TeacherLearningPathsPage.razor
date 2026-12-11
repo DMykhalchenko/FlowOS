@@ -2,31 +2,10 @@
 @page "/practitioner/learning-paths"
 @layout MainLayout
 @using FlowOS.Web.Components.Shared.Settings
-@using FlowOS.Web.Settings
-@inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
-@* «Плани навчання» of a teacher — its own page (D52-N17, #10622, behind Release.Menu.OwnPages; board LearningPlansCreated): the list of her own plans, the editor `/practitioner/learning-paths/new` and `/{id}`
-   unchanged. The list had no route of its own before; with the flag off a link to it leaves for the settings category it still is. *@
+@* «Плани навчання» of a teacher — its own page (D52-N17, #10622; board LearningPlansCreated): the list of her own plans, the editor `/practitioner/learning-paths/new` and `/{id}`
+   unchanged. The list had no route of its own before #10622. *@
 
-@if (_ownPage)
-{
-    <PageTitle>@Localizer["Feed.GroupLearningPaths"] — FlowOS</PageTitle>
-    <LearningPathsSettingsBody OwnPage="true" />
-}
-
-@code {
-    private bool _ownPage;
-
-    protected override void OnInitialized()
-    {
-        if (!ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages))
-        {
-            Nav.NavigateTo($"/settings?active={SettingsTree.LearningPaths}", replace: true);
-            return;
-        }
-
-        _ownPage = true;
-    }
-}
+<PageTitle>@Localizer["Feed.GroupLearningPaths"] — FlowOS</PageTitle>
+<LearningPathsSettingsBody OwnPage="true" />

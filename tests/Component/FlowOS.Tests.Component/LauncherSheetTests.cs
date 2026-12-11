@@ -69,10 +69,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
     // ── Owner 2026-10-22, board Menu: the sections by what the person HAS ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-    private void OwnPagesOn() =>
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages));
-
     private void GivenSpaceNamed(string name, string? logoRef = null)
     {
         var client = NSubstitute.Substitute.For<FlowOS.Web.Admin.IStudioSettingsClient>();
@@ -216,40 +212,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.InRange(hrefs.Length - 1, 1, MenuTileRules.TilesPerPlace);
     }
 
-    // D52-N17 (#10622, behind Release.Menu.OwnPages) — «Мої викладачі», «Плани навчання» of a space lead to the pages of their own; with the flag off they stay settings categories (the tests above).
-    [Fact]
-    public void MenuBoard_OwnPagesOn_TheLearnersTeachersRowLeadsToItsPage()
-    {
-        OwnPagesOn();
-        GivenSpaceNamed("Простір Дихання");
-        var cut = Render(TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher));
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-row .dp-pl")));
-        cut.FindAll(".dp-row .dp-pl").First().Click();
-        cut.Find("section[aria-labelledby='dp-h-learning'] button[data-testid='menu-all-about']").Click();
-
-        Assert.Equal("/me/teachers", cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").First().GetAttribute("href"));
-    }
-
-    [Fact]
-    public void MenuBoard_OwnPagesOn_ASpacesPlansAndPagesLeadToTheirPages()
-    {
-        OwnPagesOn();
-        GivenSpaceNamed("Простір Дихання");
-        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
-        ViewAs(AppFacet.Host);
-        var cut = Render(parameters);
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile")));
-        cut.Find("section[aria-labelledby='dp-h-spaces'] button.dp-pill").Click();
-
-        var hrefs = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray();
-        Assert.Contains("/admin/learning-paths", hrefs);
-        Assert.DoesNotContain("/settings?active=space-learning-paths", hrefs);
-        Assert.Contains("/admin/content", hrefs);
-        Assert.DoesNotContain("/settings?active=space-pages", hrefs);
-    }
-
     // The space's tiles (board MenuPlacesSpace); «Усе про простір» is its second level: Розклад / Люди / Гроші / Вміст (board MenuPlacesSpaceAll), then «Налаштування простору».
     [Fact]
     public void MenuBoard_ASpace_ShowsItsTiles_AndFourGroupsOnTheSecondLevel()
@@ -274,8 +236,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Contains("/me/feed?group=payments&paylink=true", hrefs);                                      // «Каса» opens the sheet «Посилання на оплату» over «Оплати» (#10670)
         Assert.Contains("/admin/schedule/import", hrefs);
         Assert.Contains("/admin/shop/products", hrefs);
-        Assert.Contains("/settings?active=space-pages", hrefs);
-        Assert.Contains("/settings?active=space-learning-paths", hrefs);
+        Assert.Contains("/admin/content", hrefs);
+        Assert.Contains("/admin/learning-paths", hrefs);
         Assert.Equal("/settings?place=space", cut.Find(".dp-ar--settings").GetAttribute("href"));        // «Налаштування простору» is the page narrowed to the space (D52-N9 / D52-N12), not a tree in the menu
         Assert.Empty(cut.FindAll(".dp-ar-list--nested"));
 
@@ -320,7 +282,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         cut.Find("section[aria-labelledby='dp-h-teaching'] button.dp-pill").Click();
 
         Assert.Equal(["/practitioner/schedule", "/practitioner/students", "/practitioner/collaborations", "/practitioner/venues", "/practitioner/find-space",
-            "/me/feed?group=studio-relations&view=leases", "/settings?active=pages", "/settings?active=learning-paths"],
+            "/me/feed?group=studio-relations&view=leases", "/practitioner/content", "/practitioner/learning-paths"],
             cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray());
         Assert.Equal("/settings?place=teach", cut.Find(".dp-ar--settings").GetAttribute("href"));
     }
@@ -337,7 +299,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Contains("/practitioners", cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile").Select(a => a.GetAttribute("href")));
         Assert.Empty(cut.FindAll(".dp-ar"));
         cut.Find("section[aria-labelledby='dp-h-learning'] button[data-testid='menu-all-about']").Click();
-        Assert.Equal("/settings?active=student-people", cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").First().GetAttribute("href"));
+        Assert.Equal("/me/teachers", cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").First().GetAttribute("href"));
         var rows = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)");
         Assert.Equal("/me/payments", rows.Last().GetAttribute("href"));   // D52-X3: «Мої оплати» is the last row, beside «Довіра», and not a tile
         Assert.Equal("My payments", rows.Last().TextContent.Trim());
@@ -724,7 +686,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal(["/me/feed?group=favorites", "/practitioners"], learnHrefs.Take(2));                  // the priority list: «Обране», «Знайти заняття», then what the person holds
         Assert.InRange(learnHrefs.Length, 2, MenuTileRules.TilesPerPlace);
         cut.Find(".dp-places button[data-testid='menu-all-about']").Click();
-        Assert.Equal("/settings?active=student-people", cut.FindAll(".dp-places .dp-all .dp-ar").First().GetAttribute("href"));
+        Assert.Equal("/me/teachers", cut.FindAll(".dp-places .dp-all .dp-ar").First().GetAttribute("href"));
         Assert.Empty(cut.FindAll("a.dp-start"));                                  // the doors are under «+»
         cut.FindAll(".dp-row .dp-pl").Last().Click();
         Assert.Equal(["/activate", "/onboarding/host"], cut.FindAll("a.dp-start").Select(a => a.GetAttribute("href")!).ToArray());

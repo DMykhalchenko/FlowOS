@@ -43,7 +43,7 @@ public static class SettingsDeepLinks
     // #9134 — the role groups left the settings list for «Меню»; a category keeps its `?active=<id>`, and these old or merged ids land on the one that now carries their body (docs/ui/redesign/settings-redirect-table.md).
     public const string ProfileEditRoute = "/practitioner/profile/edit?active=gallery";
 
-    // D52-N17 (#10622, behind Release.Menu.OwnPages): «Плани навчання» and «Мої викладачі» are pages of their own, no longer settings categories. The old `?active=<id>` leaves `/settings` for them, whoever holds
+    // D52-N17 (#10622): «Плани навчання» and «Мої викладачі» are pages of their own, no longer settings categories. The old `?active=<id>` leaves `/settings` for them, whoever holds
     // the link — a role that has no such entry reads the page's own «немає доступу», the redirect knows nothing of roles (owner 17.11).
     public const string SpaceLearningPathsRoute = "/admin/learning-paths";
     public const string TeacherLearningPathsRoute = "/practitioner/learning-paths";
@@ -61,10 +61,6 @@ public static class SettingsDeepLinks
         SettingsTree.MembershipPlans => MembershipPlansRoute,
         _ => null,
     };
-
-    // The page an id leaves `/settings` for: «Види абонементів» always (its category is gone, #10946), the other N17 pages only while Release.Menu.OwnPages is lit.
-    public static string? OwnPageFor(string? active, bool ownPagesLit) =>
-        string.Equals(active, SettingsTree.MembershipPlans, StringComparison.OrdinalIgnoreCase) || ownPagesLit ? OwnPageFor(active) : null;
 
     // A route an old id leaves `/settings` for: the gallery stays on the practitioner's profile editor (#6958), the practice qualities are gone (#6946).
     public static string? RouteFor(string? active) => active?.ToLowerInvariant() switch

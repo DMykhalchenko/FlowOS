@@ -3,17 +3,14 @@
 @layout MainLayout
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Components.Shared.Settings
-@using FlowOS.Web.Settings
 @using Microsoft.AspNetCore.Components.Authorization
-@inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
-@* «Плани навчання» of a space — its own page (D52-N17, #10622, behind Release.Menu.OwnPages; board LearningPlansCreated): the list of the plans with the shape of the settings category it replaces, the editor
-   `/admin/learning-paths/new` and `/{id}` unchanged. With the flag off this is still no screen: its cell was removed on purpose (#8329), and an old link in a bookmark or an e-mail must not answer 404
-   (#9575, found by the #9390 walk), so it redirects to the nearest live place. *@
+@* «Плани навчання» of a space — its own page (D52-N17, #10622, board LearningPlansCreated): the list of the plans with the shape of the settings category it replaces, the editor
+   `/admin/learning-paths/new` and `/{id}` unchanged. The old
+   `/settings?active=space-learning-paths` link leaves for this page (SettingsDeepLinks.OwnPageFor). *@
 
-@if (_ownPage)
+@if (_ready)
 {
     <PageTitle>@Localizer["Settings.Section.SpaceLearningPaths"] — FlowOS</PageTitle>
     <LearningPathsSettingsBody Studio="true" Tenant="_tenantId" OwnPage="true" />
@@ -23,17 +20,11 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
-    private bool _ownPage;
+    private bool _ready;
     private TenantId? _tenantId;
 
     protected override async Task OnInitializedAsync()
     {
-        if (!ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages))
-        {
-            Nav.NavigateTo($"/settings?active={SettingsTree.SpaceLearningPaths}", replace: true);
-            return;
-        }
-
         if (AuthState is not null)
         {
             var user = (await AuthState).User;
@@ -41,6 +32,6 @@
             _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? new TenantId(g) : null;
         }
 
-        _ownPage = true;
+        _ready = true;
     }
 }

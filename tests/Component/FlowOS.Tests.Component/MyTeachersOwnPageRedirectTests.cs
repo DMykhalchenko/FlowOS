@@ -17,7 +17,7 @@ using FlowOS.Modules.Relationships.Domain.ValueObjects;
 
 namespace FlowOS.Tests.Component;
 
-// D52-N17 (#10622) — the old `/settings?active=student-people` of a student leaves for «Мої викладачі» when Release.Menu.OwnPages is lit, with the query it carried; dark it stays the category.
+// D52-N17 (#10622) — the old `/settings?active=student-people` of a student leaves for «Мої викладачі» with the query it carried (Release.Menu.OwnPages removed, #10828 layer 7d).
 public sealed class MyTeachersOwnPageRedirectTests : FlowOSTestContext
 {
     private readonly Guid _tenantId = Guid.NewGuid();
@@ -38,10 +38,8 @@ public sealed class MyTeachersOwnPageRedirectTests : FlowOSTestContext
 
     private string PathAndQuery => new Uri(Services.GetRequiredService<NavigationManager>().Uri).PathAndQuery;
 
-    private void RenderSettingsAt(string url, bool flagOn)
+    private void RenderSettingsAt(string url)
     {
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            flagOn ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages) : new OffReleaseFlagGate());
         Services.GetRequiredService<NavigationManager>().NavigateTo(url);
 
         Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
@@ -50,23 +48,13 @@ public sealed class MyTeachersOwnPageRedirectTests : FlowOSTestContext
     }
 
     [Fact]
-    public void FlagOn_TheOldCategoryLink_LeavesForTheOwnPage_WithItsQuery()
+    public void TheOldCategoryLink_LeavesForTheOwnPage_WithItsQuery()
     {
         var teacher = Guid.NewGuid();
 
-        RenderSettingsAt($"/settings?active=student-people&teacher={teacher}", flagOn: true);
+        RenderSettingsAt($"/settings?active=student-people&teacher={teacher}");
 
         Assert.Equal($"/me/teachers?teacher={teacher}", PathAndQuery);
-    }
-
-    [Fact]
-    public void FlagOff_TheOldCategoryLink_StaysOnSettings()
-    {
-        ComponentFactories.AddStub<FlowOS.Web.Components.Shared.Settings.MyTeachersSettingsBody>();
-
-        RenderSettingsAt("/settings?active=student-people", flagOn: false);
-
-        Assert.StartsWith("/settings", PathAndQuery);
     }
 
     private Task<AuthenticationState> AuthState()
