@@ -4,6 +4,7 @@
 Notifications/MessagesPage.razor	migrated	layer 1 (the sample of #9457)
 Student/FeedPage.razor	migrated	layer 2 — «Актуальне» and the other cells of the feed
 Admin/Crm/ClientListPage.razor	exempt	a redirect to the feed's «Клієнти» cell (FeedPage, layer 2), not a screen of its own
+Practitioner/TeacherPackagesPage.razor	migrated	#12666 — «Мої абонементи» of a teacher: the title and the lede stay, the kinds are the scroller
 Practitioner/TeacherStudentsPage.razor	migrated	layer 3 — «Мої учні» (the list route; the list beside a card is TeacherStudentCardPage)
 Settings/SettingsPage.razor	migrated	layer 3 — the settings surface: the list's title and «‹ Назад» stay, the category body («Ведучі» among them) is the scroller
 Practitioner/CollaborationsPage.razor	migrated	layer 4 — «Співпраця з просторами»: the title stays, the first row («Знайти простір») and the groups are the scroller; the list is the master of a panel / sheet

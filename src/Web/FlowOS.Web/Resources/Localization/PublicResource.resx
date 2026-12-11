@@ -10687,4 +10687,58 @@ If you did not add this address, you can ignore this letter.</value>
   <data name="LearningPlans.Progress" xml:space="preserve">
     <value>Progress</value>
   </data>
+  <data name="TeacherPlans.Title" xml:space="preserve">
+    <value>My memberships</value>
+  </data>
+  <data name="TeacherPlans.Eyebrow" xml:space="preserve">
+    <value>Teaching · {0}</value>
+  </data>
+  <data name="TeacherPlans.Lede" xml:space="preserve">
+    <value>Memberships you sell to your students. The payment goes to you.</value>
+  </data>
+  <data name="TeacherPlans.Kinds" xml:space="preserve">
+    <value>Membership kinds</value>
+  </data>
+  <data name="TeacherPlans.New" xml:space="preserve">
+    <value>New membership</value>
+  </data>
+  <data name="TeacherPlans.Visits.One" xml:space="preserve">
+    <value>{0} class</value>
+  </data>
+  <data name="TeacherPlans.Visits.Few" xml:space="preserve">
+    <value>{0} classes</value>
+  </data>
+  <data name="TeacherPlans.Visits.Many" xml:space="preserve">
+    <value>{0} classes</value>
+  </data>
+  <data name="TeacherPlans.Unlimited" xml:space="preserve">
+    <value>Unlimited</value>
+  </data>
+  <data name="TeacherPlans.OnSale" xml:space="preserve">
+    <value>on sale</value>
+  </data>
+  <data name="TeacherPlans.Withdrawn" xml:space="preserve">
+    <value>withdrawn</value>
+  </data>
+  <data name="TeacherPlans.ColPlan" xml:space="preserve">
+    <value>Membership</value>
+  </data>
+  <data name="TeacherPlans.ColVisits" xml:space="preserve">
+    <value>Classes</value>
+  </data>
+  <data name="TeacherPlans.ColTerm" xml:space="preserve">
+    <value>Term</value>
+  </data>
+  <data name="TeacherPlans.ColPrice" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="TeacherPlans.ColState" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="TeacherPlans.LoadError" xml:space="preserve">
+    <value>Could not load your memberships</value>
+  </data>
+  <data name="TeacherPlans.Forbidden" xml:space="preserve">
+    <value>Memberships are kept by a teacher with a profile.</value>
+  </data>
 </root>
