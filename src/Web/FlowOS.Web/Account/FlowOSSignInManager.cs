@@ -43,6 +43,6 @@ internal sealed class FlowOSSignInManager(
     }
 
     private bool IsSessionOf(FlowOSUser user) =>
-        contextAccessor.HttpContext?.User is { Identity.IsAuthenticated: true } principal
+        Context.User is { Identity.IsAuthenticated: true } principal
         && string.Equals(principal.FindFirst(ClaimTypes.NameIdentifier)?.Value, user.Id.ToString(), StringComparison.OrdinalIgnoreCase);
 }

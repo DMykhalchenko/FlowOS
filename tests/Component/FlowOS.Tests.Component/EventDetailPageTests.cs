@@ -7552,6 +7552,26 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void StudioLess_TheConductKeyReadsAsOnItsBoard_InUkrainian()
+    {
+        var original = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("uk");
+        try
+        {
+            var (id, owner, _) = StudioLessClass(true);
+
+            var cut = RenderAsOwner(id, owner);
+
+            var dock = Services.GetRequiredService<ShellDockState>();
+            cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Провести заняття"), TimeSpan.FromSeconds(3));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = original;
+        }
+    }
+
+    [Fact]
     public void StudioLess_FlagOff_TheOwnerIsNotOfferedTheConductKey_AndNothingIsAsked()
     {
         var (id, owner, _) = StudioLessClass(false);

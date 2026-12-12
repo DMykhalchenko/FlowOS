@@ -38,6 +38,9 @@ public sealed class KnownDeviceSignInTests
     [InlineData("/account/google-callback", SignInWay.Google)]
     [InlineData("/account/facebook-callback", SignInWay.Facebook)]
     [InlineData("/account/sign-in/phone/confirm", SignInWay.Phone)]
+    [InlineData("/signin-telegram", SignInWay.Telegram)]
+    [InlineData("/account/complete-facebook-signup", SignInWay.Facebook)]
+    [InlineData("/account/reset-password", SignInWay.EmailAndPassword)]
     [InlineData("/something/else", SignInWay.Phone)]
     public void WayOf_ReadsTheRouteThatRan(string path, SignInWay expected)
         => Assert.Equal(expected, KnownDeviceSignIn.WayOf(new PathString(path)));
