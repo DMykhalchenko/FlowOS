@@ -212,6 +212,10 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Platform.Domain.Identity.KnownDevice"] =
             "a record of signing in, made for every account by the act itself and swept 90 days after last_seen — probing it would make every account read as HasData",
 
+        // #12756 — CheckoutBuyerId marks an unpaid checkout's analytics visitor, cleared when paid and on account deletion. It is not data the
+        // person has: excluded on purpose.
+        ["FlowOS.Modules.Platform.Domain.Subscriptions.Subscription"] =
+            "CheckoutBuyerId only names whose analytics visitor an unpaid checkout holds; it is not data of the person (#12756).",
         ["FlowOS.Modules.Platform.Domain.Subscriptions.BillingPaymentMethod"] =
             "who saved a card — only a space's owner (read by StudioHostProbe) or a teacher buying their own tariff can; the card is a billing record that the erasure revokes, not a record of the person's own data",
 

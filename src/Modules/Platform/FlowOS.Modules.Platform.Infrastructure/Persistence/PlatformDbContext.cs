@@ -886,6 +886,13 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(s => s.Id)
              .HasConversion(id => id.Value, raw => new SubscriptionId(raw))
              .HasColumnName("id");
+            b.Property(s => s.CheckoutOrderId).HasColumnName("checkout_order_id").HasMaxLength(128);
+            b.Property(s => s.CheckoutClientId).HasColumnName("checkout_client_id").HasMaxLength(64);
+            b.Property(s => s.CheckoutSessionId).HasColumnName("checkout_session_id").HasMaxLength(64);
+            b.Property(s => s.CheckoutAdConsent).HasColumnName("checkout_ad_consent");
+            b.Property(s => s.CheckoutBuyerId)
+             .HasConversion(id => id!.Value.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("checkout_buyer_id");
             // The discriminated subject (studio TenantId / practitioner PlatformActorId) — a Kind + an
             // opaque Guid, NOT a foreign key into either identity (anti-capture; no join to a tenant table).
             b.ComplexProperty(s => s.Subject, sb =>

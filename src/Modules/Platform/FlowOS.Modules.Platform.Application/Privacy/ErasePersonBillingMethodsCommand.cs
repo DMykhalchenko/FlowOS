@@ -33,8 +33,13 @@ public sealed class ErasePersonBillingMethodsHandler(IBillingPaymentMethodReposi
             erased++;
         }
 
+        // #12756 — and the analytics visitor of a checkout they opened and never paid.
+        var checkouts = await subscriptions.FindWithCheckoutVisitorOfAsync(command.ActorId, cancellationToken).ConfigureAwait(false);
+        foreach (var subscription in checkouts)
+            subscription.ForgetCheckoutVisitor();
+
         // The card's port shares the subscriptions' PlatformDbContext and leaves the commit to it.
-        if (erased > 0)
+        if (erased > 0 || checkouts.Count > 0)
             await subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return erased;
     }

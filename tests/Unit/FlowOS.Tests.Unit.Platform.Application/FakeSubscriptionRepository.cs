@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 
@@ -59,6 +60,9 @@ internal sealed class FakeSubscriptionRepository : ISubscriptionRepository
     public Task<IReadOnlyDictionary<SubscriptionStatus, int>> CountByStatusAsync(CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyDictionary<SubscriptionStatus, int>>(
             _stored.GroupBy(s => s.Status).ToDictionary(g => g.Key, g => g.Count()));
+
+    public Task<IReadOnlyList<Subscription>> FindWithCheckoutVisitorOfAsync(PlatformActorId buyer, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Subscription>>(_stored.Where(s => s.CheckoutBuyerId == buyer).ToList());
 
     public Task AddAsync(Subscription subscription, CancellationToken cancellationToken)
     {

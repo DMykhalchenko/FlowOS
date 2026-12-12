@@ -99,6 +99,11 @@ public sealed record SubscriptionDiscountExpired(
 // revenue consumer never has to special-case "no charge happened" as "nothing to record" — this is a
 // settlement of zero WITH a reason, not a silent gap. Distinct from SubscriptionRenewed, which always
 // implies a charge attempt succeeded.
+// #12756 — a hosted checkout with a consenting buyer was paid; the only consumer counts it in analytics.
+public sealed record SubscriptionCheckoutPaid(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, string OrderId, long AmountKopecks,
+    string ClientId, string? SessionId, bool AdConsent, DateTimeOffset At);
+
 public sealed record SubscriptionRenewedWithoutCharge(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At,
     DateTimeOffset CurrentPeriodEndsAt, Money Amount, string Reason);

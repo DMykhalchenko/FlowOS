@@ -162,8 +162,13 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ISpaceOwnerGuard _owner;
 
-    public SubscriptionBillingClient(IServiceScopeFactory scopeFactory, ISpaceOwnerGuard owner)
+    // #12756 — circuit-scoped, so taken here and not from the per-operation child scope.
+    private readonly FlowOS.Web.Analytics.CheckoutConversionVisitor? _visitor;
+
+    public SubscriptionBillingClient(IServiceScopeFactory scopeFactory, ISpaceOwnerGuard owner,
+        FlowOS.Web.Analytics.CheckoutConversionVisitor? visitor = null)
     {
+        _visitor = visitor;
         _scopeFactory = scopeFactory;
         _owner = owner;
     }
@@ -203,7 +208,7 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
         {
             var checkout = await handler
                 .HandleAsync(
-                    new StartSubscriptionPurchaseCommand(subject, period, resultUrl, acceptedTermsShown, buyer),
+                    new StartSubscriptionPurchaseCommand(subject, period, resultUrl, acceptedTermsShown, buyer, _visitor?.Value),
                     DateTimeOffset.UtcNow, cancellationToken)
                 .ConfigureAwait(false);
             return SubscriptionPurchaseResult.Ok(checkout);

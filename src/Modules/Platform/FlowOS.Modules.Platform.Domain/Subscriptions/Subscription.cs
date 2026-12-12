@@ -102,6 +102,17 @@ public sealed class Subscription : IHasDomainEvents
     public DateTimeOffset? ChargeInitiatedAt { get; private set; }
     public string? PendingChargeOrderId { get; private set; }
 
+    // #12756 — the consenting buyer's analytics visitor of the newest hosted checkout; all null when there is none, and once it is paid.
+    public string? CheckoutOrderId { get; private set; }
+
+    public string? CheckoutClientId { get; private set; }
+
+    public string? CheckoutSessionId { get; private set; }
+
+    public bool CheckoutAdConsent { get; private set; }
+
+    public PlatformActorId? CheckoutBuyerId { get; private set; }
+
     // The acquirer's OWN reference for the in-flight charge above (#5192) — Monobank's invoiceId, which does
     // not exist until the acquirer answers and so cannot be part of BeginCharge (that mints and persists
     // PendingChargeOrderId BEFORE the POST, for the crash-retry rule). A SECOND, later write onto the same
@@ -158,6 +169,39 @@ public sealed class Subscription : IHasDomainEvents
     public IReadOnlyList<SubscriptionInvoice> Invoices => _invoices.AsReadOnly();
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    /// <summary>#12756 — keeps the visitor of the checkout being opened; a newer checkout replaces it, one without consent clears it.</summary>
+    public void RecordCheckoutVisitor(string orderId, CheckoutVisitor? visitor, PlatformActorId buyer)
+    {
+        ForgetCheckoutVisitor();
+        if (visitor is not { } seen || string.IsNullOrWhiteSpace(seen.ClientId))
+            return;
+
+        CheckoutOrderId = orderId;
+        CheckoutClientId = seen.ClientId;
+        CheckoutSessionId = seen.SessionId;
+        CheckoutAdConsent = seen.AdConsent;
+        CheckoutBuyerId = buyer;
+    }
+
+    /// <summary>#12756 — the checkout <paramref name="orderId"/> was paid: says so once, with its visitor, and forgets the visitor.</summary>
+    public void CompleteCheckout(string orderId, Money amount, DateTimeOffset now)
+    {
+        if (orderId != CheckoutOrderId || CheckoutClientId is not { } clientId)
+            return;
+
+        _domainEvents.Add(new SubscriptionCheckoutPaid(Id, Subject, orderId, amount.Kopecks, clientId, CheckoutSessionId, CheckoutAdConsent, now));
+        ForgetCheckoutVisitor();
+    }
+
+    public void ForgetCheckoutVisitor()
+    {
+        CheckoutOrderId = null;
+        CheckoutClientId = null;
+        CheckoutSessionId = null;
+        CheckoutAdConsent = false;
+        CheckoutBuyerId = null;
+    }
 
     private Subscription() { }
 

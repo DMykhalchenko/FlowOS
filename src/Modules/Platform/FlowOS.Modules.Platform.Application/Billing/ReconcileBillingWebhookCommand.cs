@@ -170,6 +170,7 @@ public sealed class ReconcileBillingWebhookHandler
                     subscription.Activate(now, periodEnd, order.Period);
                 else
                     subscription.CompleteExtension(now, order.Period); // #12369 — a second paid checkout buys its own period
+                subscription.CompleteCheckout(result.OrderId, SubscriptionPlanPricing.PriceFor(order.Subject.Kind, order.Period ?? subscription.Period), now);
                 break;
 
             // #11972 — an extension bought while Pro was live: the new period starts where the current one ends at this moment
@@ -178,6 +179,7 @@ public sealed class ReconcileBillingWebhookHandler
                 && subscription.Status is SubscriptionStatus.Trialing or SubscriptionStatus.Active:
                 await AttachCardAsync(subscription, order.Subject, result, now, cancellationToken).ConfigureAwait(false);
                 subscription.CompleteExtension(now, order.Period);
+                subscription.CompleteCheckout(result.OrderId, SubscriptionPlanPricing.PriceFor(order.Subject.Kind, order.Period ?? subscription.Period), now);
                 break;
 
             // #12369 — paid after the row left Trialing/Active (trial swept, renewal failed): the period starts now. After a
@@ -187,6 +189,7 @@ public sealed class ReconcileBillingWebhookHandler
                 && !subscription.SuspendedByOperator:
                 await AttachCardAsync(subscription, order.Subject, result, now, cancellationToken).ConfigureAwait(false);
                 subscription.Activate(now, periodEnd, order.Period);
+                subscription.CompleteCheckout(result.OrderId, SubscriptionPlanPricing.PriceFor(order.Subject.Kind, order.Period ?? subscription.Period), now);
                 break;
 
             // A renewal success advances the paid period; a failure of the pending charge enters dunning. Only an Active

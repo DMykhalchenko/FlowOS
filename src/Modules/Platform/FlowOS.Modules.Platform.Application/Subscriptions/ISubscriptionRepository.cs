@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 
 namespace FlowOS.Modules.Platform.Application.Subscriptions;
@@ -53,6 +54,8 @@ public interface ISubscriptionRepository
     // (uq_subscriptions_subject). Default member so the many test fakes stay unchanged; the real repository answers.
     Task<IReadOnlyList<Subscription>> ListForStudiosAsync(CancellationToken cancellationToken)
         => throw new NotSupportedException("ListForStudiosAsync must be implemented by the real repository.");
+
+    Task<IReadOnlyList<Subscription>> FindWithCheckoutVisitorOfAsync(PlatformActorId buyer, CancellationToken cancellationToken);
 
     Task AddAsync(Subscription subscription, CancellationToken cancellationToken);
 
