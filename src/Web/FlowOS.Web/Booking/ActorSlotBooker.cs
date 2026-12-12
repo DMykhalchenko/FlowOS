@@ -73,7 +73,7 @@ public sealed class ActorSlotBooker
     // #11751 — a door that read the visitor's first touch keeps it on the booking, as the studio route does.
     public async Task<VenuelessBookingDto> BookAsync(
         ScheduleSlot slot, PlatformActorId actorId, bool bookerIsSlotInstructor, AttendanceMode? attendanceMode, AttributionInfo? attribution,
-        CancellationToken cancellationToken, ConsentRecord? consent = null)
+        CancellationToken cancellationToken, ConsentRecord? consent = null, AttributionInfo? lastTouch = null)
     {
         var slotId = new SlotId(slot.Id.Value);
         var capacity = slot.Capacity ?? 0;
@@ -87,11 +87,11 @@ public sealed class ActorSlotBooker
                 new CreateBookingForActorOnTenantSlotCommand(
                     actorId, hall, slotId, capacity, SlotOwnerIsPractitioner: true, bookerIsSlotInstructor,
                     slot.ScheduledRange.StartUtc, isOpen, attribution, SlotFormat: slot.Format, AttendanceMode: attendanceMode, Consent: consent,
-                    TeacherMembershipId: teacherMembershipId),
+                    TeacherMembershipId: teacherMembershipId, LastTouch: lastTouch),
                 cancellationToken).ConfigureAwait(false);
 
         return await _venueless.HandleAsync(
-            new CreateVenuelessBookingCommand(actorId, slotId, capacity, bookerIsSlotInstructor, slot.ScheduledRange.StartUtc, isOpen, attribution, SlotFormat: slot.Format, AttendanceMode: attendanceMode, Consent: consent, TeacherMembershipId: teacherMembershipId),
+            new CreateVenuelessBookingCommand(actorId, slotId, capacity, bookerIsSlotInstructor, slot.ScheduledRange.StartUtc, isOpen, attribution, SlotFormat: slot.Format, AttendanceMode: attendanceMode, Consent: consent, TeacherMembershipId: teacherMembershipId, LastTouch: lastTouch),
             cancellationToken).ConfigureAwait(false);
     }
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Events;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -104,6 +105,20 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
 
         GiftRecipientName = MembershipGift.ErasedRecipientName;
         GiftWish = null;
+    }
+
+    // #12748 — where the buyer came from: the first touch and the last non-direct one, as a booking keeps them. Both null for a direct visitor.
+    public AttributionInfo? Attribution { get; private set; }
+    public AttributionInfo? LastTouch { get; private set; }
+
+    // Recorded once, when the purchase is requested.
+    public void RecordTouches(AttributionInfo? first, AttributionInfo? last)
+    {
+        if (Attribution is not null || LastTouch is not null)
+            throw new InvalidOperationException("membership.purchase_touches_already_recorded");
+
+        Attribution = first;
+        LastTouch = last;
     }
 
     // Required by EF Core for materialization.

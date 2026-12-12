@@ -64,7 +64,9 @@ public sealed record CreateBookingCommand(
     // #11965 — the booking this one replaces in a move (RescheduleClient only); the first-touch counts skip it.
     Guid? RescheduledFromBookingId = null,
     // D52-X70 (#12332) — the person's own move made after the deadline (RescheduleClient only).
-    bool MovedAfterCancellationDeadline = false);
+    bool MovedAfterCancellationDeadline = false,
+    // #12748 — the visitor's last non-direct touch, stored beside the first one.
+    AttributionInfo? LastTouch = null);
 
 public sealed class CreateBookingHandler
 {
@@ -120,6 +122,7 @@ public sealed class CreateBookingHandler
             var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed, command.TrialIsDiscounted, command.SlotFormat, command.AttendanceMode, command.SlotIsRegularClass, command.BookedThrough, command.RescheduledFromBookingId, command.MovedAfterCancellationDeadline);
             if (command.Consent is { } consent)
                 booking.RecordConsent(consent);
+            booking.RecordLastTouch(command.LastTouch);
             booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now, command.SlotFormat);
 
             await _repository.AddAsync(booking, ct).ConfigureAwait(false);

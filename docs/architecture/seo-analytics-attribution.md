@@ -353,3 +353,12 @@ See `docs/architecture/seo-geo-local-discovery-guide.md` for the SEO/structured-
 - **Maps.** The link for the business card is `/s/{slug}?utm_source=maps`; `LocalBusiness` is added to the home `/s`; booking inside the maps is later (#7231).
 - **The button on a site.** `/embed/*` has neither GTM nor the banner (DEC-331 item 4) — turning the widget on (#7258) follows #7606.
 - **QR.** `Net.Codecrete.QrCodeGenerator` through `QrCodeSvg.Encode`; the QR of the link carries the mark `qr`.
+
+## #12748 delta — the last non-direct touch, and attribution on a membership purchase (2026-12-12)
+
+- **Two touches.** `Booking` and `MembershipPurchase` keep `Attribution` (first touch, unchanged meaning, what every channel count reads) and `LastTouch`.
+- **What replaces the last touch:** a page load with any `utm_*`, or with a referrer from another site. A direct or in-app visit does not; neither does a return from a payment or sign-in host, or a referrer-only landing on `/account/*`. There is no expiry beyond the cookie's own 180 days.
+- **Storage:** the same `flowos-attribution` cookie (`last` inside it) and a `flowos-last-touch` key in localStorage. No new cookie.
+- **Widget:** the frame has no storage, so its own address is both touches. A move's replacement booking has no last touch; the counts skip it.
+- **Counts for a studio's test:** `docs/operations/queries/paid-traffic-weekly-counts.sql`.
+

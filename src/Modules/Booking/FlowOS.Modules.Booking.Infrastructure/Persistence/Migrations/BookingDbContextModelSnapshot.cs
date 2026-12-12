@@ -259,6 +259,10 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_trial");
 
+                    b.Property<string>("LastTouch")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("last_touch");
+
                     b.Property<Guid?>("MembershipId")
                         .HasColumnType("uuid")
                         .HasColumnName("membership_id");

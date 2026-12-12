@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.Events;
@@ -289,5 +290,19 @@ public sealed class MembershipPurchaseTests
         purchase.ReinstateAfterLateSettlement();
 
         Assert.Equal(MembershipPurchaseStatus.Requested, purchase.Status);
+    }
+
+    [Fact]
+    public void RecordTouches_KeepsBothTouches_AndIsRecordedOnce()
+    {
+        var first = AttributionInfo.Capture("link", "social", null, null, null, null);
+        var last = AttributionInfo.Capture("ig", "paid", "syntez-2026-12", null, null, null);
+        var purchase = Requested();
+
+        purchase.RecordTouches(first, last);
+
+        Assert.Equal(first, purchase.Attribution);
+        Assert.Equal(last, purchase.LastTouch);
+        Assert.Throws<InvalidOperationException>(() => purchase.RecordTouches(first, last));
     }
 }

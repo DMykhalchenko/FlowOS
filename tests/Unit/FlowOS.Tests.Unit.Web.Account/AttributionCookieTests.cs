@@ -74,7 +74,17 @@ public sealed class AttributionCookieTests
             dir = dir.Parent;
         var script = File.ReadAllText(Path.Combine(dir!.FullName, "src/Web/FlowOS.Web/wwwroot/js/attribution.js"));
 
-        Assert.Contains("} else if (!hasCookie()) {", script, StringComparison.Ordinal);
+        Assert.Contains("} else if (touched || !hasCookie()) {", script, StringComparison.Ordinal);
         Assert.Contains("writeCookie(stored);", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ResolveLast_ReadsTheNestedLastTouch_AndResolveStaysTheFirst()
+    {
+        var json = "{\"utmMedium\":\"social\",\"last\":{\"utmMedium\":\"paid\",\"utmCampaign\":\"syntez-2026-12\"}}";
+        var context = HttpContextWithCookie(Uri.EscapeDataString(json));
+
+        Assert.Equal("social", AttributionCookie.Resolve(context)!.Value.UtmMedium);
+        Assert.Equal("syntez-2026-12", AttributionCookie.ResolveLast(context)!.Value.UtmCampaign);
     }
 }
