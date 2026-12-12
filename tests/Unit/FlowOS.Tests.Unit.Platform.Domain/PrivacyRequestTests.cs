@@ -39,6 +39,38 @@ public class PrivacyRequestTests
         Assert.Equal(request.Id, evt.RequestId);
     }
 
+    // #10541 (DEC-303 item 1) — «виправлення» is the third type; its ordinal is appended after the two persisted ones.
+    [Fact]
+    public void Request_DataCorrection_RaisesDataCorrectionRequested_AndIsTheThirdType()
+    {
+        var actorId = PlatformActorId.New();
+
+        var request = PrivacyRequest.Request(actorId, PrivacyRequestType.DataCorrection, new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero));
+
+        Assert.Equal(2, (int)PrivacyRequestType.DataCorrection);
+        Assert.Equal(PrivacyRequestStatus.Requested, request.Status);
+        var evt = Assert.IsType<DataCorrectionRequested>(Assert.Single(request.DomainEvents));
+        Assert.Equal(actorId, evt.ActorId);
+        Assert.Equal(request.Id, evt.RequestId);
+    }
+
+    [Fact]
+    public void DataCorrection_IsCompletedWithANote_NeedingNeitherAnArtifactNorSteps_AndRefusedWithAReason()
+    {
+        var at = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+        var completed = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataCorrection, at);
+        var refused = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataCorrection, at);
+
+        completed.Complete("operator@example.com", "name corrected in the history", at.AddDays(2));
+        refused.Reject("operator@example.com", "could not verify the requester", at.AddDays(2));
+
+        Assert.Equal(PrivacyRequestStatus.Completed, completed.Status);
+        Assert.Equal("name corrected in the history", completed.ResolutionNote);
+        Assert.Contains(completed.DomainEvents, e => e is PrivacyRequestCompleted c && c.RequestType == PrivacyRequestType.DataCorrection);
+        Assert.Equal(PrivacyRequestStatus.Rejected, refused.Status);
+        Assert.Contains(refused.DomainEvents, e => e is PrivacyRequestRejected r && r.RequestType == PrivacyRequestType.DataCorrection);
+    }
+
     [Fact]
     public void Complete_RecordsResolverAndRaisesCompleted()
     {

@@ -5,6 +5,7 @@ namespace FlowOS.Modules.Platform.Domain.Privacy;
 
 public sealed record DataExportRequested(PlatformActorId ActorId, PrivacyRequestId RequestId, DateTimeOffset RequestedAtUtc);
 public sealed record AccountDeletionRequested(PlatformActorId ActorId, PrivacyRequestId RequestId, DateTimeOffset RequestedAtUtc);
+public sealed record DataCorrectionRequested(PlatformActorId ActorId, PrivacyRequestId RequestId, DateTimeOffset RequestedAtUtc);
 
 // The terminal pair (#3860). Both carry RequestType because a subscriber acting on the outcome — telling
 // the person their export is ready, or that their deletion is done — needs to know WHICH obligation was

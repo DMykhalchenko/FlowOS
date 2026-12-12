@@ -639,9 +639,12 @@
     private string SubjectText(PrivacyRequestQueueItem row) =>
         row.SubjectEmail is { } email ? EmailMask.Mask(email) : Localizer["PrivacyQueue.AccountGone"].Value;
 
-    private string KindName(string requestType) => requestType == nameof(PrivacyRequestType.AccountDeletion)
-        ? Localizer["PrivacyQueue.KindDeletion"].Value
-        : Localizer["PrivacyQueue.KindExport"].Value;
+    private string KindName(string requestType) => requestType switch
+    {
+        nameof(PrivacyRequestType.AccountDeletion) => Localizer["PrivacyQueue.KindDeletion"].Value,
+        nameof(PrivacyRequestType.DataCorrection) => Localizer["PrivacyQueue.KindCorrection"].Value,
+        _ => Localizer["PrivacyQueue.KindExport"].Value,
+    };
 
     private string CountLine()
     {

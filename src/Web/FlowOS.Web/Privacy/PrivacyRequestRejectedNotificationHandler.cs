@@ -28,6 +28,7 @@ public sealed class PrivacyRequestRejectedNotificationHandler : PrivacyRequestRe
     {
         PrivacyRequestType.DataExport => PrivacyNotificationTemplateKeys.ExportRejected,
         PrivacyRequestType.AccountDeletion => PrivacyNotificationTemplateKeys.DeletionRejected,
+        PrivacyRequestType.DataCorrection => PrivacyNotificationTemplateKeys.CorrectionRejected,
         _ => null,
     };
 }

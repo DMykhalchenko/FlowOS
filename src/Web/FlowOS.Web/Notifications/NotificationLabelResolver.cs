@@ -118,6 +118,11 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [PrivacyNotificationTemplateKeys.DeletionPendingReminder] = "Notifications.Type.PrivacyDeletionPendingReminder",
             [PrivacyNotificationTemplateKeys.ExportOverdueEscalation] = "Notifications.Type.PrivacyExportOverdueEscalation",
             [PrivacyNotificationTemplateKeys.DeletionOverdueEscalation] = "Notifications.Type.PrivacyDeletionOverdueEscalation",
+            [PrivacyNotificationTemplateKeys.CorrectionRequested] = "Notifications.Type.PrivacyCorrectionRequested",
+            [PrivacyNotificationTemplateKeys.CorrectionCompleted] = "Notifications.Type.PrivacyCorrectionCompleted",
+            [PrivacyNotificationTemplateKeys.CorrectionRejected] = "Notifications.Type.PrivacyCorrectionRejected",
+            [PrivacyNotificationTemplateKeys.CorrectionPendingReminder] = "Notifications.Type.PrivacyCorrectionPendingReminder",
+            [PrivacyNotificationTemplateKeys.CorrectionOverdueEscalation] = "Notifications.Type.PrivacyCorrectionOverdueEscalation",
 
             // #3922 — the conversion lead arrival, registered with the handler that dispatches it.
             [ConversionNotificationTemplateKeys.LeadCaptured] = "Notifications.Type.ConversionLeadCaptured",
@@ -217,6 +222,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [HallRentalConfirmedNotificationHandler.TemplateKey] = ["Name", "Window", "Price"],
             [PrivacyNotificationTemplateKeys.ExportRequested] = ["Name"],
             [PrivacyNotificationTemplateKeys.DeletionRequested] = ["Name"],
+            [PrivacyNotificationTemplateKeys.CorrectionRequested] = ["Name"],
 
             // #4171 — Name is ALWAYS present here (FeedbackSubmissionNotificationHandler writes "—" for an
             // anonymous submitter, so the structured email details block never loses a row), which is
