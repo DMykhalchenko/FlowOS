@@ -30,6 +30,7 @@ public sealed class StudentFacingReadModelsCarryNoOtherPersonGuardTests
             "SlotId", "TenantId", "Title", "StartUtc", "EndUtc", "Capacity", "InstructorDisplayName", "InstructorActorId", "Discipline", "HallId",
             "PriceKopecks", "OwnerActorId", "EventType", "Format", "BookingOpenedAtUtc", "Confidential",
             "RecurrenceGroupId", // #12147 layer 20: the series id of a class, nothing of another person
+            "TrialOfferKind", "TrialOfferPercent", // #12660: the offer the class makes itself, a fact of the class, nothing of a person
         ],
         [typeof(PublicPractitionerProfileDto)] =
         [

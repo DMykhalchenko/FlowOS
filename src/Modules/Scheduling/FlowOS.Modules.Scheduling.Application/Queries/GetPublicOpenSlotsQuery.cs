@@ -99,7 +99,9 @@ public sealed class GetPublicOpenSlotsHandler
                     s.Format.ToString(),
                     s.BookingOpenedAtUtc,
                     s.IsConfidential,
-                    s.RecurrenceGroupId);
+                    s.RecurrenceGroupId,
+                    s.PaymentTerms.Trial().Kind.ToString(),
+                    s.PaymentTerms.Trial().Percent);
             })
             .ToList();
     }
@@ -135,4 +137,8 @@ public sealed record PublicSlotDto(
     // #7673 — the leader's switch: the catalogue draws one bit for it, never a count (D52-X10 Q3).
     bool Confidential = false,
     // #12147 layer 20 — the series this date belongs to (null for a single class), so «Усі дати ›» can list the others.
-    Guid? RecurrenceGroupId = null);
+    Guid? RecurrenceGroupId = null,
+    // #12660 — the first-class offer the class makes itself (DEC-250 D21-K2): the kind's name («None», «Free», «Percent») and the percent, so a listing reads
+    // it with the figure the booking page shows. Trailing and defaulted: every existing construction site keeps compiling.
+    string TrialOfferKind = "None",
+    byte TrialOfferPercent = 0);
