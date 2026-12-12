@@ -7513,6 +7513,72 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         return (id, tenantId, student);
     }
 
+    // #12719 (boards EventOwnerSoloStarted, EventOwnerSoloPastAttended) — a teacher with no studio conducts their own class, behind Release.Attendance.StudioLessOccurrence.
+    private (Guid Id, Guid Owner, Guid Student) StudioLessClass(bool flag)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            flag ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceStudioLessOccurrence)
+                 : new OffReleaseFlagGate());
+        var id = Guid.NewGuid();
+        var owner = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Йога в парку", StartUtc: Start, EndUtc: Start.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: string.Empty, InstructorActorId: null,
+            Capacity: 8, Booked: 1, Status: "BookingOpen", HallName: null, PriceKopecks: null,
+            OwnerActorId: owner));
+        var student = Guid.NewGuid();
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, student, "Марта Дорошенко", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending, PartId: Guid.NewGuid()),
+        ], []);
+        return (id, owner, student);
+    }
+
+    private IRenderedComponent<EventDetail> RenderAsOwner(Guid id, Guid owner)
+        => Render<EventDetail>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(StudentUser(owner))))
+            .Add(p => p.SlotId, id).Add(p => p.AsPage, true));
+
+    [Fact]
+    public void StudioLess_FlagOn_TheOwnerIsOfferedTheConductKey_AndTheClientIsAskedWithNoTenant()
+    {
+        var (id, owner, _) = StudioLessClass(true);
+
+        var cut = RenderAsOwner(id, owner);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.True(dock.AllKeys().Any(k => k.Label == "Run the class"), "keys: " + string.Join("|", dock.AllKeys().Select(k => k.Label)) + " asked=" + _attendanceClient.MayConductAskedFor.Count), TimeSpan.FromSeconds(3));
+        Assert.Contains(owner, _attendanceClient.MayConductAskedFor);
+    }
+
+    [Fact]
+    public void StudioLess_FlagOff_TheOwnerIsNotOfferedTheConductKey_AndNothingIsAsked()
+    {
+        var (id, owner, _) = StudioLessClass(false);
+
+        var cut = RenderAsOwner(id, owner);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys), TimeSpan.FromSeconds(3));
+        Assert.DoesNotContain("Detail.LoadError", cut.Markup);
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Run the class");
+        Assert.Empty(_attendanceClient.MayConductAskedFor);
+    }
+
+    [Fact]
+    public void StudioLess_FlagOn_TheRosterOpensWithNoWalkInDoor()
+    {
+        var (id, owner, _) = StudioLessClass(true);
+        var cut = RenderAsOwner(id, owner);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Run the class"));
+
+        cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Run the class").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
+        Assert.Empty(cut.FindAll(".ev-whocame-add"));
+    }
+
     // DEC-390 (#9161, boards AttendSealed) — the list of a class that is over, behind Release.Attendance.SealedRosterCorrection.
     private static readonly DateTimeOffset WindowOpenUntil = new(2099, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
