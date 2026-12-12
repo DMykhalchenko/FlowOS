@@ -345,6 +345,25 @@
     [SupplyParameterFromQuery(Name = "utm_content")]
     public string? UtmContent { get; set; }
 
+    // #7636 / DEC-342 item 2 — what a button on a site narrows the panel to; applied on the read, so a class outside it is never sent to the frame.
+    [SupplyParameterFromQuery(Name = "hall")]
+    public string? HallFilter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "teacher")]
+    public string? TeacherFilter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "discipline")]
+    public string? DisciplineFilter { get; set; }
+
+    private BookingWidgetFilter? Filter
+    {
+        get
+        {
+            var filter = new BookingWidgetFilter(HallFilter, TeacherFilter, DisciplineFilter);
+            return filter.IsEmpty ? null : filter;
+        }
+    }
+
     private AttributionInfo? _attribution;
     private VisitorClock? _visitor;
     private string? _hostOrigin;
@@ -495,7 +514,7 @@
     {
         try
         {
-            _view = await Widget.GetAsync(Slug, CancellationToken.None);
+            _view = await Widget.GetAsync(Slug, CancellationToken.None, Filter);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

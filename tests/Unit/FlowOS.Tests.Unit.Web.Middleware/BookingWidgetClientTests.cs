@@ -77,6 +77,61 @@ public sealed class BookingWidgetClientTests
         await _tenants.DidNotReceive().FindBySlugAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
+    // #7636 / DEC-342 item 2 — what a button on a site narrows the panel to is applied on the read.
+    private static readonly Guid LightHall = Guid.NewGuid();
+    private static readonly Guid SmallHall = Guid.NewGuid();
+    private static readonly Guid Olena = Guid.NewGuid();
+    private static readonly Guid Maria = Guid.NewGuid();
+
+    private void ThreeClasses() =>
+        _slots =
+        [
+            Slot("Morning hatha", 3) with { HallId = LightHall, InstructorId = Olena, Discipline = "yoga" },
+            Slot("Evening vinyasa", 5) with { HallId = LightHall, InstructorId = Maria, Discipline = "yoga" },
+            Slot("Pilates", 7) with { HallId = SmallHall, InstructorId = Maria, Discipline = "pilates" },
+        ];
+
+    [Fact]
+    public async Task AHallFilter_ListsOnlyThatHallsClasses()
+    {
+        ThreeClasses();
+
+        var view = await Build().GetAsync(Slug, CancellationToken.None, new BookingWidgetFilter(Hall: LightHall.ToString()));
+
+        Assert.Equal(["Morning hatha", "Evening vinyasa"], view!.Classes.Select(c => c.Title));
+    }
+
+    [Fact]
+    public async Task ATeacherAndADisciplineFilter_NarrowTogether()
+    {
+        ThreeClasses();
+
+        var view = await Build().GetAsync(Slug, CancellationToken.None, new BookingWidgetFilter(Teacher: Maria.ToString(), Discipline: "YOGA"));
+
+        Assert.Equal("Evening vinyasa", Assert.Single(view!.Classes).Title);
+    }
+
+    [Theory]
+    [InlineData("not-an-id")]
+    [InlineData("00000000-0000-0000-0000-000000000001")]
+    public async Task AHallThatNamesNothingTheStudioHas_ListsNothing_NotTheWholeSchedule(string hall)
+    {
+        ThreeClasses();
+
+        var view = await Build().GetAsync(Slug, CancellationToken.None, new BookingWidgetFilter(Hall: hall));
+
+        Assert.Empty(view!.Classes);
+    }
+
+    [Fact]
+    public async Task NoFilter_ListsEveryClass()
+    {
+        ThreeClasses();
+
+        Assert.Equal(3, (await Build().GetAsync(Slug, CancellationToken.None))!.Classes.Count);
+        Assert.Equal(3, (await Build().GetAsync(Slug, CancellationToken.None, new BookingWidgetFilter()))!.Classes.Count);
+    }
+
     [Fact]
     public async Task AnUnknownSlug_HasNoWidget() =>
         Assert.Null(await Build().GetAsync("no-such-studio", CancellationToken.None));
