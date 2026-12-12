@@ -59,6 +59,49 @@ public sealed class BookingReturnKeyExchangeTests(SharedPostgresContainer postgr
             .HandleAsync(new ExchangeBookingReturnKeyCommand(key), CancellationToken.None);
     }
 
+    // DEC-297 / #10532 — the sealed copy the SMS of a paid booking is sent from lives in its own column: it survives a reload and the exchange of the
+    // return key (which writes its own columns by a conditional UPDATE), and it is gone once forgotten.
+    [Fact]
+    public async Task ThePaidLinkSealedToken_SurvivesTheExchange_AndIsGoneOnceForgotten()
+    {
+        var clock = new FixedClock(Now);
+        var booking = BookingAggregate.Create(
+            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: Now.AddDays(1), nowUtc: Now);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, Now);
+        string key;
+        await using (var ctx = new BookingDbContext(Options()))
+        {
+            var repository = new BookingRepository(ctx);
+            await repository.AddAsync(booking, CancellationToken.None);
+            await repository.SaveChangesAsync(CancellationToken.None);
+            var token = await new IssueBookingPersonalLinkHandler(repository)
+                .HandleAsync(new IssueBookingPersonalLinkCommand(booking.TenantId, booking.Id), CancellationToken.None);
+            key = await new IssueBookingReturnKeyHandler(repository, clock)
+                .HandleAsync(new IssueBookingReturnKeyCommand(token, Sealed), CancellationToken.None);
+        }
+
+        Assert.Equal(Sealed, await StoredCopyAsync(booking));
+        Assert.Equal(Sealed, await ExchangeAsync(key, clock, Task.CompletedTask));
+        Assert.Equal(Sealed, await StoredCopyAsync(booking));
+
+        await using (var ctx = new BookingDbContext(Options()))
+        {
+            var repository = new BookingRepository(ctx);
+            var found = await repository.FindAsync(booking.Id, booking.TenantId, CancellationToken.None);
+            found!.ForgetPaidLinkToken();
+            await repository.SaveChangesAsync(CancellationToken.None);
+        }
+
+        Assert.Null(await StoredCopyAsync(booking));
+    }
+
+    private async Task<string?> StoredCopyAsync(BookingAggregate booking)
+    {
+        await using var ctx = new BookingDbContext(Options());
+        return (await new BookingRepository(ctx).FindAsync(booking.Id, booking.TenantId, CancellationToken.None))!.PaidLinkSealedToken;
+    }
+
     [Fact]
     public async Task TwoParallelExchangesOfOneKey_GiveExactlyOneOfThemTheToken()
     {

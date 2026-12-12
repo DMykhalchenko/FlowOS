@@ -273,6 +273,11 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("online_joined_at_utc");
 
+                    b.Property<string>("PaidLinkSealedToken")
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)")
+                        .HasColumnName("paid_link_sealed_token");
+
                     b.Property<DateTimeOffset?>("PaidOnSiteAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("paid_on_site_at_utc");

@@ -25,6 +25,7 @@ public sealed class IssueBookingReturnKeyHandler
 
         var key = BookingPersonalLink.NewReturnKey();
         booking.IssueReturnKey(BookingPersonalLink.Hash(key), command.SealedToken, _clock.GetUtcNow(), BookingPersonalLink.ReturnKeyLifetime);
+        booking.KeepPaidLinkToken(command.SealedToken);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return key;
     }

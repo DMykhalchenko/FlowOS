@@ -34,7 +34,7 @@ public sealed record PersonalLinkBooking(Guid BookingId, Guid SlotId, bool IsCan
 // ADR-0014: each call opens its own DI scope, so overlapping calls on one circuit never share a DbContext.
 public sealed class BookingPersonalLinkClient : IBookingPersonalLinkClient
 {
-    private const string SealPurpose = "FlowOS.Booking.PersonalLink.ReturnKey.v1";
+    internal const string SealPurpose = "FlowOS.Booking.PersonalLink.ReturnKey.v1";
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IDataProtector _sealer;

@@ -1253,6 +1253,8 @@ builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPaymentComplet
 // #11962 (layer 2) — a completed ONLINE payment of a consented checkout sent to GA4 as a purchase (owner ruling: LiqPay and monobank only).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Analytics.Ga4PurchaseOnPaymentCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Analytics.Ga4PurchaseOnMonobankPaymentCompletedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.PaidGuestBookingLinkSmsOnPaymentCompletedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.PaidGuestBookingLinkSmsOnMonobankPaymentCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPaymentAcceptedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnMonobankPaymentCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPosChargeCompletedHandler>();

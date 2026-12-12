@@ -137,6 +137,7 @@ public sealed class BookingDbContext : DbContext
             b.Property(x => x.ReturnKeyHash).HasColumnName("return_key_hash").HasMaxLength(BookingAggregate.ReturnKeyHashLength);
             b.Property(x => x.ReturnKeySealedToken).HasColumnName("return_key_sealed_token").HasMaxLength(BookingAggregate.MaxSealedTokenLength);
             b.Property(x => x.ReturnKeyExpiresAtUtc).HasColumnName("return_key_expires_at_utc");
+            b.Property(x => x.PaidLinkSealedToken).HasColumnName("paid_link_sealed_token").HasMaxLength(BookingAggregate.MaxSealedTokenLength);
             b.Property(x => x.ReturnedAtUtc).HasColumnName("returned_at_utc");
             b.HasIndex(x => x.ReturnKeyHash)
              .HasDatabaseName("ux_bookings_return_key_hash")

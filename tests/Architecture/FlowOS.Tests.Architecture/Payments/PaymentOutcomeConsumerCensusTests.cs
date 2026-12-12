@@ -494,6 +494,11 @@ public sealed class PaymentOutcomeConsumerCensusTests
             or "LiqPayPaymentSettledAfterFailureHostAlertHandler")
             return "Notification";
 
+        // DEC-297 / #10532 — PaidGuestBookingLinkSmsOn*Handler texts a paid guest the link of their booking: it tells a person and moves no booking, membership or
+        // order toward a consistent state, so like a notification it never counts toward subject coverage.
+        if (handler.StartsWith("PaidGuestBookingLinkSms", StringComparison.Ordinal))
+            return "Notification";
+
         // #11962 — Ga4PurchaseOn*Handler sends the completed online payment to analytics as a conversion: it moves no booking,
         // membership or order toward a consistent state, so like a notification it never counts toward subject coverage.
         if (handler.StartsWith("Ga4Purchase", StringComparison.Ordinal))
