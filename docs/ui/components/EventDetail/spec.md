@@ -540,6 +540,10 @@ Once the class's act occurrence is **sealed**, the detail describes what happene
 - **No dock change.** The dock already withholds every booking key once a class has begun, and the time-state line «Заняття відбулося» already says why.
 - **An empty list is an answer.** For a teacher, «Присутні · 0» with a quiet «Ніхто не прийшов» line; that is distinct from a refusal, which renders nothing. A class that ended but is **not yet sealed** keeps its ordinary state: until the host or the timeout seals it, attendance is not settled, and a count taken then could still change.
 
+## A class with no studio, viewer without a seat (#12762, D52-X76, board `EventStudentSolo`)
+
+The dock carries «Записатися» while the class is open, in the future and has a free seat; it opens the class's own page `/events/{SlotId}/book`, which is where such a class is booked. The sheet states no way of paying: that page takes no online payment.
+
 ## An individual session (#6767, TRC-INDIVIDUAL-001)
 
 An `Individual` slot has **one seat** (INV-SCH-006), so everything in this sheet that measures *how full* a class is says nothing about it. `EventDetailViewModel.EventType` (from `EventDetailDto.EventType`) switches three things; every other row, the dock and the pay flow are untouched.

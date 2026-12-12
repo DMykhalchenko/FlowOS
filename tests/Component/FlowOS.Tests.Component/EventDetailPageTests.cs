@@ -1930,29 +1930,45 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
     }
 
     // The same slot, viewed by someone who is NOT its owning practitioner: a coherent read (never the
-    // error state), but no «Редагувати» and no booking key either — none of that is wired for venue-less
-    // yet (Part 3 of #6523 books through its own door, not this dock).
+    // error state), none of the owner's keys, and «Записатися» to the class's own booking page (#12762, board EventStudentSolo).
     [Fact]
-    public void NonOwner_OfVenuelessSlot_SeesNoErrorAndNoActionKeys()
+    public void NonOwner_OfOpenVenuelessSlot_HasBookKey_ThatOpensItsBookingPage_AndNoOwnerKeys()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(
-            SlotId: id, Title: "Особисте заняття", StartUtc: Upcoming, EndUtc: Upcoming.AddHours(1),
-            StudioName: string.Empty, TenantId: null, InstructorDisplayName: string.Empty, InstructorActorId: null,
-            Capacity: 8, Booked: 0, Status: "BookingOpen", HallName: null, PriceKopecks: null,
-            OwnerActorId: Guid.NewGuid()));
+        UseClient(VenuelessForStranger(id, Upcoming, booked: 0));
 
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+        var cut = RenderAs(id, StudentUser(Guid.NewGuid()));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Book"));
+        Assert.DoesNotContain("Detail.LoadError", cut.Markup);
+        Assert.NotEmpty(cut.FindAll(".esv"));        // the student sheet of a class with no studio (board EventStudentSolo)
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Edit" or "Join waitlist" or "Cancel" or "Reschedule" or "Conduct");
+
+        cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Book").OnClick.InvokeAsync());
+        Assert.EndsWith($"/events/{id}/book", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Theory]
+    [InlineData(true, 0)]      // the class has begun
+    [InlineData(false, 8)]     // no seat left
+    public void NonOwner_OfVenuelessSlot_ThatCannotBeBooked_HasNoBookKey(bool begun, int booked)
+    {
+        var id = Guid.NewGuid();
+        UseClient(VenuelessForStranger(id, begun ? DateTimeOffset.UnixEpoch : Upcoming, booked));
+
+        var cut = RenderAs(id, StudentUser(Guid.NewGuid()));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.DoesNotContain("Detail.LoadError", cut.Markup);
-        Assert.NotEmpty(cut.FindAll(".esv"));        // the student sheet of a class with no studio (board EventStudentSolo)
-        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Edit");
-        Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Book" or "Join waitlist" or "Cancel" or "Reschedule" or "Conduct");
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Book");
     }
+
+    private static EventDetailViewModel VenuelessForStranger(Guid id, DateTimeOffset start, int booked) => new(
+        SlotId: id, Title: "Особисте заняття", StartUtc: start, EndUtc: start.AddHours(1),
+        StudioName: string.Empty, TenantId: null, InstructorDisplayName: string.Empty, InstructorActorId: null,
+        Capacity: 8, Booked: booked, Status: "BookingOpen", HallName: null, PriceKopecks: null,
+        OwnerActorId: Guid.NewGuid());
 
     // ── #6696 — «Переглянути публічно»: the owner's link to the page a client sees. Ownership is the set that
     // may not book the class (#2523/#6523); the destination is the class's own booking page, or for a
