@@ -6,7 +6,7 @@ namespace FlowOS.Modules.Attendance.Application.Queries;
 
 // #6460 — batch twin of FindOccurrenceBySlotQuery for a picker (checkout's class/occurrence picker) that
 // must know many slots' roster state at once. A slot absent from the result has never been opened.
-public sealed record GetOccurrenceStatusesBySlotIdsQuery(TenantId TenantId, IReadOnlyCollection<SlotId> SlotIds);
+public sealed record GetOccurrenceStatusesBySlotIdsQuery(TenantId? TenantId, IReadOnlyCollection<SlotId> SlotIds);
 
 public sealed class GetOccurrenceStatusesBySlotIdsQueryHandler
 {

@@ -6,7 +6,7 @@ namespace FlowOS.Modules.Attendance.Application.Queries;
 
 // DEC-059 — resolves a slot's occurrence id so the Web layer can seal it (SealActOccurrenceCommand
 // takes an ActOccurrenceId, not a SlotId). Null when no occurrence has been opened for this slot yet.
-public sealed record FindOccurrenceBySlotQuery(TenantId TenantId, SlotId SlotId);
+public sealed record FindOccurrenceBySlotQuery(TenantId? TenantId, SlotId SlotId);
 
 public sealed class FindOccurrenceBySlotQueryHandler
 {

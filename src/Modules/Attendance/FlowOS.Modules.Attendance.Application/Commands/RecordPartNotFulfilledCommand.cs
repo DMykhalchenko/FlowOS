@@ -8,7 +8,7 @@ namespace FlowOS.Modules.Attendance.Application.Commands;
 // ScheduledStartAt: the UTC start time of the session slot — used to enforce the
 // no-show window (DEC-027, #1315). The caller (API/job) owns this value.
 public sealed record RecordPartNotFulfilledCommand(
-    TenantId TenantId,
+    TenantId? TenantId,
     ActOccurrenceId OccurrenceId,
     TrustSubjectRef RecordedBy,
     ActRole Role,

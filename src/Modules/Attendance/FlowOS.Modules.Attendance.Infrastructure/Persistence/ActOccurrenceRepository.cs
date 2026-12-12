@@ -57,7 +57,7 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     // ScheduleSlotRepository.GetByIdsAsync already translates cleanly (unlike Contains over Parts.Subject,
     // a converted value nested in an owned collection — see CountConductedBySubjectsAsync below).
     public async Task<IReadOnlyDictionary<Guid, OccurrenceStatus>> FindStatusesBySlotIdsAsync(
-        IReadOnlyCollection<SlotId> slotIds, TenantId tenantId, CancellationToken cancellationToken)
+        IReadOnlyCollection<SlotId> slotIds, TenantId? tenantId, CancellationToken cancellationToken)
     {
         // An empty set is a legitimate caller state (an empty picker window), and `WHERE SlotId IN ()` is not.
         if (slotIds.Count == 0) return new Dictionary<Guid, OccurrenceStatus>();

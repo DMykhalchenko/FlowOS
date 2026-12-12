@@ -8,7 +8,7 @@ namespace FlowOS.Modules.Attendance.Application.Commands;
 
 // #8662 — the composing (Web) layer records an edge as composed only after TrustLedger.AppendActEntry has taken it
 // (appended, or sanction-withheld). Marked in the save that raised it, an edge was lost for good when its append then failed.
-public sealed record MarkLedgerEdgesComposedCommand(TenantId TenantId, ActOccurrenceId OccurrenceId, IReadOnlyList<TrustEdgeEligibilityRaised> Edges);
+public sealed record MarkLedgerEdgesComposedCommand(TenantId? TenantId, ActOccurrenceId OccurrenceId, IReadOnlyList<TrustEdgeEligibilityRaised> Edges);
 
 public sealed class MarkLedgerEdgesComposedHandler
 {

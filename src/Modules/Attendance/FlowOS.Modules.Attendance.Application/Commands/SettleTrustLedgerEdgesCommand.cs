@@ -12,7 +12,7 @@ namespace FlowOS.Modules.Attendance.Application.Commands;
 // exists for exactly the case none of those cover — a timeout-sealed occurrence whose Teacher<->Host
 // edge has no visiting student to ride the eligibility on. Sealed-only (ReconcileLedgerEligibilities'
 // own guard); idempotent — a call with nothing newly eligible returns an empty result.
-public sealed record SettleTrustLedgerEdgesCommand(TenantId TenantId, ActOccurrenceId OccurrenceId);
+public sealed record SettleTrustLedgerEdgesCommand(TenantId? TenantId, ActOccurrenceId OccurrenceId);
 
 // #4378-style — the TrustEdgeEligibilityRaised events this settlement raised, captured before
 // SaveChangesAsync clears them. The Web-layer caller composes these into TrustLedger.AppendActEntry

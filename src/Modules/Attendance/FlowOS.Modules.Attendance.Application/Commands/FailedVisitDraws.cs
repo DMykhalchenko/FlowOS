@@ -13,7 +13,7 @@ internal static class FailedVisitDraws
     public static async Task RecordAsync(
         IActOccurrenceRepository repository,
         ActOccurrence sealedOccurrence,
-        TenantId tenantId,
+        TenantId? tenantId,
         IReadOnlyList<FailedVisitDraw> failures,
         CancellationToken cancellationToken)
     {

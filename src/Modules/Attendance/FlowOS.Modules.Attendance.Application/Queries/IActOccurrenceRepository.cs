@@ -31,7 +31,7 @@ public interface IActOccurrenceRepository
     // absent from the result has never been opened — the same "null = not opened" contract FindBySlotAsync
     // already uses, just carried as absence-from-dictionary instead of a null aggregate.
     Task<IReadOnlyDictionary<Guid, OccurrenceStatus>> FindStatusesBySlotIdsAsync(
-        IReadOnlyCollection<SlotId> slotIds, TenantId tenantId, CancellationToken cancellationToken);
+        IReadOnlyCollection<SlotId> slotIds, TenantId? tenantId, CancellationToken cancellationToken);
 
     // DEC-148 rule 2 — the occurrence holding this part. A walk-in's payment order is keyed by its part id, the
     // one handle that survives an account merge (DEC-137 re-points the subject, never the part).
