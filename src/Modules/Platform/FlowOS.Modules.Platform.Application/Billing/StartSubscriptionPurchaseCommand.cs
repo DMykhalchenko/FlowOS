@@ -23,7 +23,9 @@ public sealed record StartSubscriptionPurchaseCommand(
     BillingPeriod Period,
     string? ResultUrl,
     IReadOnlyList<AcceptedTermsEdition> AcceptedTermsShown,
-    PlatformActorId StartedBy);
+    PlatformActorId StartedBy,
+    // #12756 — null without analytics consent.
+    CheckoutVisitor? Visitor = null);
 
 public sealed class StartSubscriptionPurchaseHandler
 {
@@ -129,6 +131,7 @@ public sealed class StartSubscriptionPurchaseHandler
         }
 
         subscription.RecordTermsAcceptance(accepted, orderId, now, command.StartedBy);
+        subscription.RecordCheckoutVisitor(orderId, command.Visitor, command.StartedBy);
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return checkout;

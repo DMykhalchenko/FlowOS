@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
@@ -25,6 +26,10 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
     public Task<Subscription?> FindBySubjectAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
         => Aggregates.FirstOrDefaultAsync(
             s => s.Subject.Kind == subject.Kind && s.Subject.Id == subject.Id, cancellationToken);
+
+    public async Task<IReadOnlyList<Subscription>> FindWithCheckoutVisitorOfAsync(PlatformActorId buyer, CancellationToken cancellationToken)
+        => await Aggregates // order-free: every row is cleared, none is listed
+            .Where(s => s.CheckoutBuyerId == buyer).ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public async Task<IReadOnlyList<Subscription>> FindDueForChargeAsync(DateTimeOffset now, CancellationToken cancellationToken)
         => await Aggregates

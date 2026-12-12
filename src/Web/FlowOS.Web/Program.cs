@@ -1742,6 +1742,12 @@ builder.Services.AddSingleton<FlowOS.Web.Booking.PublicBookingPhoneStandingRateL
 // use (HttpContext is gone by then). CircuitHandler registration is app-wide, not per-page.
 builder.Services.AddScoped<FlowOS.Web.Booking.PublicBookingCircuitClientIp>();
 builder.Services.AddScoped<FlowOS.Web.Geo.VisitorCityHint>();
+// #12756 — a subscription checkout's consented analytics visitor, captured at circuit open, and the purchase it becomes once paid.
+builder.Services.AddScoped<FlowOS.Web.Analytics.CheckoutConversionVisitor>();
+builder.Services.AddScoped<
+    Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
+    FlowOS.Web.Analytics.CheckoutConversionVisitorCaptureHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Analytics.Ga4PurchaseOnSubscriptionCheckoutPaidHandler>();
 builder.Services.AddScoped<FlowOS.Web.Geo.IViewerProfileCityClient, FlowOS.Web.Geo.ViewerProfileCityClient>();
 builder.Services.AddScoped<
     Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,

@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using System.Text;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -459,6 +460,47 @@ public sealed class ReconcileBillingWebhookHandlerTests
 
         Assert.Equal(SubscriptionConflict.Code, ex.Message);
         Assert.Empty(env.Callbacks.Recorded);
+    }
+
+    // #12756 — the only event analytics counts, so it comes once, with the price of the period paid, and the visitor is forgotten.
+    [Fact]
+    public async Task CaptureSuccess_OfAConsentingBuyer_SaysTheCheckoutWasPaid_AndForgetsTheVisitor()
+    {
+        var sub = TrialingSubscription();
+        var env = Env(sub);
+        var order = BillingOrderReference.New(BillingChargePurpose.Capture, Subject, BillingPeriod.Month);
+        sub.RecordCheckoutVisitor(order.ToOrderId(), new CheckoutVisitor("11.22", "1700000000", AdConsent: false), PlatformActorId.New());
+
+        await env.Handler.HandleAsync(Command(order, "success", token: "card_tok_1"), CancellationToken.None);
+
+        var paid = Assert.Single(sub.DomainEvents.OfType<SubscriptionCheckoutPaid>());
+        Assert.Equal(SubscriptionPlanPricing.PriceFor(Subject.Kind, BillingPeriod.Month).Kopecks, paid.AmountKopecks);
+        Assert.Equal("11.22", paid.ClientId);
+        Assert.Null(sub.CheckoutClientId);
+        Assert.Null(sub.CheckoutBuyerId);
+    }
+
+    [Fact]
+    public void AVisitorThatDoesNotFitItsColumn_IsDropped()
+    {
+        var sub = TrialingSubscription();
+
+        sub.RecordCheckoutVisitor("order", new CheckoutVisitor(new string('1', 65), null, AdConsent: false), PlatformActorId.New());
+
+        Assert.Null(sub.CheckoutClientId);
+    }
+
+    [Fact]
+    public async Task ARenewalCharge_SaysNoCheckoutWasPaid()
+    {
+        var sub = ActiveSubscription();
+        var env = Env(sub);
+        sub.RecordCheckoutVisitor("an-older-checkout", new CheckoutVisitor("11.22", null, AdConsent: false), PlatformActorId.New());
+
+        await env.Handler.HandleAsync(
+            Command(BillingOrderReference.New(BillingChargePurpose.Renewal, Subject, BillingPeriod.Month), "success"), CancellationToken.None);
+
+        Assert.Empty(sub.DomainEvents.OfType<SubscriptionCheckoutPaid>());
     }
 
     private static ReconcileBillingWebhookCommand Command(

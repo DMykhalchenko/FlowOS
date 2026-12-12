@@ -1413,6 +1413,29 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("charge_initiated_at");
 
+                    b.Property<bool>("CheckoutAdConsent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("checkout_ad_consent");
+
+                    b.Property<Guid?>("CheckoutBuyerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("checkout_buyer_id");
+
+                    b.Property<string>("CheckoutClientId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("checkout_client_id");
+
+                    b.Property<string>("CheckoutOrderId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("checkout_order_id");
+
+                    b.Property<string>("CheckoutSessionId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("checkout_session_id");
+
                     b.Property<DateTimeOffset?>("CurrentPeriodEndsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("current_period_ends_at");

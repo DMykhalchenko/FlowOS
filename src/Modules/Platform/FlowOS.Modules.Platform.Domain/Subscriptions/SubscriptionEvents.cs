@@ -94,6 +94,11 @@ public sealed record SubscriptionDiscountRemoved(
 public sealed record SubscriptionDiscountExpired(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At);
 
+// #12756 — a hosted checkout with a consenting buyer was paid; the only consumer counts it in analytics.
+public sealed record SubscriptionCheckoutPaid(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, string OrderId, long AmountKopecks,
+    string ClientId, string? SessionId, bool AdConsent, DateTimeOffset At);
+
 // A billing period advanced with NO charge attempted, because the subject held a 100% discount (comp) at
 // the time (#4537). Amount is always zero UAH, carried explicitly rather than omitted so a settlement/
 // revenue consumer never has to special-case "no charge happened" as "nothing to record" — this is a

@@ -33,6 +33,21 @@ public sealed class ErasePersonBillingMethodsHandlerTests
     }
 
     [Fact]
+    public async Task TheVisitorOfAnUnpaidCheckoutThePersonOpened_IsForgotten()
+    {
+        var actor = PlatformActorId.New();
+        var subscription = Subscription.StartTrial(SubscriptionSubject.Practitioner(actor), SubscriptionPlan.Pro, BillingPeriod.Month, Saved, TimeSpan.FromDays(1));
+        subscription.RecordCheckoutVisitor("order", new CheckoutVisitor("11.22", null, AdConsent: false), actor);
+        var (handler, subscriptions) = Build(actor);
+        subscriptions.FindWithCheckoutVisitorOfAsync(actor, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Subscription>>([subscription]));
+
+        await handler.HandleAsync(new ErasePersonBillingMethodsCommand(actor), CancellationToken.None);
+
+        Assert.Null(subscription.CheckoutClientId);
+        await subscriptions.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task EveryCardOfThePersonsOwnSubscription_IsRevoked_AndItsTokenErased_AndTheRowKeepsItsBrand()
     {
         var actor = PlatformActorId.New();
