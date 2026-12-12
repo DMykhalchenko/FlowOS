@@ -55,10 +55,10 @@ internal static class KnownDeviceSignIn
         => path switch
         {
             _ when path.StartsWithSegments("/account/passkey") => SignInWay.Passkey,
-            _ when path.StartsWithSegments("/account/telegram-signin") => SignInWay.Telegram,
+            _ when path.StartsWithSegments("/account/telegram-signin") || path.StartsWithSegments("/signin-telegram") => SignInWay.Telegram,
             _ when path.StartsWithSegments("/account/google-callback") || path.StartsWithSegments("/account/google-challenge") => SignInWay.Google,
-            _ when path.StartsWithSegments("/account/facebook-callback") || path.StartsWithSegments("/account/facebook-challenge") => SignInWay.Facebook,
-            _ when path.StartsWithSegments("/account/login") => SignInWay.EmailAndPassword,
+            _ when path.StartsWithSegments("/account/facebook-callback") || path.StartsWithSegments("/account/facebook-challenge") || path.StartsWithSegments("/account/complete-facebook-signup") => SignInWay.Facebook,
+            _ when path.StartsWithSegments("/account/login") || path.StartsWithSegments("/account/reset-password") => SignInWay.EmailAndPassword,
             _ => SignInWay.Phone,
         };
 }
