@@ -376,6 +376,76 @@ public sealed class TelegramScheduleAndBookingHandlerTests
         Assert.Null(args[6]);
     }
 
+    // ─── «Взяти місце» (DEC-338, #7627) ───────────────────────────────────────
+
+    private static TelegramTakeSeatHandler BuildTakeSeatHandler(FakeTelegramBindingRepository repo, INotificationSender sender, ITelegramBookingPort port) =>
+        new(new GetTelegramIdentityBindingHandler(repo), new UpdateLastSeenHandler(repo), sender, port);
+
+    [Fact]
+    public async Task TakeSeatHandler_TheOwnPromotedEntry_SaysTheSeatIsTaken()
+    {
+        var repo = new FakeTelegramBindingRepository();
+        var actorId = await BindAnActor(repo);
+        var entryId = Guid.NewGuid();
+        var port = Substitute.For<ITelegramBookingPort>();
+        port.AcceptPromotionAsync(Tenant, actorId, entryId, Arg.Any<CancellationToken>()).Returns(new TelegramBookingResult(TelegramBookingOutcome.PromotionAccepted));
+        var sender = Substitute.For<INotificationSender>();
+
+        await BuildTakeSeatHandler(repo, sender, port).HandleAsync(Tenant, ACancelCallback($"waitlist:take:{entryId}"), CancellationToken.None);
+
+        await sender.Received(1).SendAsync(Tenant, ChatId, TelegramTemplateKeys.WaitlistSeatTaken, Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(TelegramBookingOutcome.PromotionGone)]
+    [InlineData(TelegramBookingOutcome.NotFound)]
+    [InlineData(TelegramBookingOutcome.Refused)]
+    public async Task TakeSeatHandler_AnythingButAnAcceptance_SaysTheOfferIsGone(TelegramBookingOutcome outcome)
+    {
+        var repo = new FakeTelegramBindingRepository();
+        await BindAnActor(repo);
+        var port = Substitute.For<ITelegramBookingPort>();
+        port.AcceptPromotionAsync(default, default, default, default).ReturnsForAnyArgs(new TelegramBookingResult(outcome));
+        var sender = Substitute.For<INotificationSender>();
+
+        await BuildTakeSeatHandler(repo, sender, port).HandleAsync(Tenant, ACancelCallback($"waitlist:take:{Guid.NewGuid()}"), CancellationToken.None);
+
+        await sender.Received(1).SendAsync(Tenant, ChatId, TelegramTemplateKeys.WaitlistOfferGone, Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task TakeSeatHandler_AnUnboundSender_IsRefused_AndNothingIsAccepted()
+    {
+        var port = Substitute.For<ITelegramBookingPort>();
+        var sender = Substitute.For<INotificationSender>();
+
+        await BuildTakeSeatHandler(new FakeTelegramBindingRepository(), sender, port).HandleAsync(Tenant, ACancelCallback($"waitlist:take:{Guid.NewGuid()}"), CancellationToken.None);
+
+        await port.DidNotReceiveWithAnyArgs().AcceptPromotionAsync(default, default, default, default);
+        await sender.Received(1).SendAsync(Tenant, ChatId, TelegramTemplateKeys.ErrorBindingRequired, Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task TakeSeatHandler_AnIdThatIsNotAGuid_DoesNothing()
+    {
+        var repo = new FakeTelegramBindingRepository();
+        await BindAnActor(repo);
+        var sender = Substitute.For<INotificationSender>();
+
+        await BuildTakeSeatHandler(repo, sender, Substitute.For<ITelegramBookingPort>()).HandleAsync(Tenant, ACancelCallback("waitlist:take:x"), CancellationToken.None);
+
+        Assert.Empty(sender.ReceivedCalls());
+    }
+
+    [Fact]
+    public void TakeSeatHandler_CanHandle_OnlyItsOwnCallback()
+    {
+        var h = BuildTakeSeatHandler(new FakeTelegramBindingRepository(), Substitute.For<INotificationSender>(), Substitute.For<ITelegramBookingPort>());
+
+        Assert.True(h.CanHandle(ACancelCallback("waitlist:take:abc")));
+        Assert.False(h.CanHandle(ACancelCallback("booking:cancel:abc")));
+    }
+
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
     private static TelegramGetScheduleHandler BuildScheduleHandler(FakeTelegramBindingRepository repo, INotificationSender? sender)

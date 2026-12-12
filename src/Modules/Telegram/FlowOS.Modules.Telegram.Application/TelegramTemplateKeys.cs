@@ -71,6 +71,12 @@ public static class TelegramTemplateKeys
     public const string ButtonCancelBooking = "telegram.button.cancel_booking";
     public const string ButtonYesCancel = "telegram.button.yes_cancel";
     public const string ButtonNo = "telegram.button.no";
+
+    // DEC-338 (#7627) — the promoted-from-waitlist notice: take the seat, or find the way there; and what the bot answers to the first.
+    public const string ButtonTakeSeat = "telegram.button.take_seat";
+    public const string ButtonRoute = "telegram.button.route";
+    public const string WaitlistSeatTaken = "telegram.waitlist.seat_taken";
+    public const string WaitlistOfferGone = "telegram.waitlist.offer_gone";
     public const string BookingCancellationClosed = "telegram.booking.cancellation_closed";
     public const string BookingCancelledWithoutRefund = "telegram.booking.cancelled_without_refund";
     public const string BookingCancelledMovedLate = "telegram.booking.cancelled_moved_late";

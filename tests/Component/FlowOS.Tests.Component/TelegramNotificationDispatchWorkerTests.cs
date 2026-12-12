@@ -39,10 +39,34 @@ public sealed class TelegramNotificationDispatchWorkerTests
         var bookingId = Guid.NewGuid();
         var notification = NotificationRequest.Create(Tenant, NotificationChannel.Telegram, "booking.confirmed", "client:x", bookingId.ToString(), true, false);
 
-        var button = Assert.Single(TelegramNotificationDispatchWorker.CancelButtonFor(notification)!);
+        var button = Assert.Single(TelegramNotificationDispatchWorker.ButtonsFor(notification)!);
 
         Assert.Equal($"booking:cancel:{bookingId}", button.CallbackData);
         Assert.Equal(TelegramTemplateKeys.ButtonCancelBooking, button.LabelKey);
+    }
+
+    [Fact]
+    public void APromotedNotice_OffersTakeTheSeat_AndTheRouteWhenThereIsAnAddress()
+    {
+        var entryId = Guid.NewGuid();
+        var parameters = new Dictionary<string, string> { [TelegramNotificationDispatchWorker.RouteUrlParameter] = "https://www.google.com/maps/search/?api=1&query=x" };
+        var notification = NotificationRequest.Create(Tenant, NotificationChannel.Telegram, TelegramTemplateKeys.WaitlistPromoted, "client:x", entryId.ToString(), true, false, parameters: parameters);
+
+        var buttons = TelegramNotificationDispatchWorker.ButtonsFor(notification)!;
+
+        Assert.Equal([$"waitlist:take:{entryId}", null], buttons.Select(b => b.CallbackData));
+        Assert.Equal("https://www.google.com/maps/search/?api=1&query=x", buttons[1].Url);
+        Assert.Equal([TelegramTemplateKeys.ButtonTakeSeat, TelegramTemplateKeys.ButtonRoute], buttons.Select(b => b.LabelKey));
+    }
+
+    [Fact]
+    public void APromotedNotice_WithNoAddress_OffersOnlyTheSeat()
+    {
+        var notification = NotificationRequest.Create(Tenant, NotificationChannel.Telegram, TelegramTemplateKeys.WaitlistPromoted, "client:x", Guid.NewGuid().ToString(), true, false);
+
+        var button = Assert.Single(TelegramNotificationDispatchWorker.ButtonsFor(notification)!);
+
+        Assert.StartsWith("waitlist:take:", button.CallbackData);
     }
 
     [Theory]
@@ -52,7 +76,7 @@ public sealed class TelegramNotificationDispatchWorkerTests
     {
         var notification = NotificationRequest.Create(Tenant, NotificationChannel.Telegram, templateKey, "client:x", correlationKey, true, false);
 
-        Assert.Null(TelegramNotificationDispatchWorker.CancelButtonFor(notification));
+        Assert.Null(TelegramNotificationDispatchWorker.ButtonsFor(notification));
     }
 
     // #2671 — a `client:` ref now resolves THROUGH the CRM row to the person behind it, so the studio's

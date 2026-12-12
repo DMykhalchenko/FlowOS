@@ -5,6 +5,7 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Booking.Domain.Events;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -89,7 +90,10 @@ public sealed class TelegramBookingAdapterTests
             checkout: null!,
             configuration: null!,
             actorBooker: null!,
-            trials: null!);
+            trials: null!,
+            waitlist: null!,
+            acceptPromotion: null!,
+            clock: TimeProvider.System);
 
         var result = await adapter.CancelBookingAsync(Tenant, Actor, bookingId, CancellationToken.None);
 
@@ -141,7 +145,10 @@ public sealed class TelegramBookingAdapterTests
             checkout: null!,
             configuration: null!,
             actorBooker: null!,
-            trials: null!);
+            trials: null!,
+            waitlist: null!,
+            acceptPromotion: null!,
+            clock: TimeProvider.System);
 
         var result = await adapter.CancelBookingAsync(Tenant, Actor, Guid.NewGuid(), CancellationToken.None);
 
@@ -194,7 +201,10 @@ public sealed class TelegramBookingAdapterTests
             checkout: null!,
             configuration: null!,
             actorBooker: null!,
-            trials: null!);
+            trials: null!,
+            waitlist: null!,
+            acceptPromotion: null!,
+            clock: TimeProvider.System);
 
         var result = await adapter.CancelBookingAsync(Tenant, Actor, Guid.NewGuid(), CancellationToken.None);
 
@@ -287,6 +297,101 @@ public sealed class TelegramBookingAdapterTests
             checkout: null!,
             configuration: null!,
             actorBooker: null!,
-            trials: null!);
+            trials: null!,
+            waitlist: null!,
+            acceptPromotion: null!,
+            clock: TimeProvider.System);
+    }
+
+    // DEC-338 (#7627) — «Взяти місце»: the entry id is callback data, so only the bound person's own promoted entry is accepted.
+    private (TelegramBookingAdapter Adapter, WaitlistEntry Entry, IWaitlistRepository Repo) APromotedEntry(
+        BookingSubject subject, TimeSpan adapterOffset = default)
+    {
+        var now = new DateTimeOffset(2026, 12, 14, 9, 0, 0, TimeSpan.Zero);
+        var entry = WaitlistEntry.Join(
+            Tenant, subject, new BookingSlotId(Guid.NewGuid()), bookerIsSlotInstructor: false, slotAtCapacity: true,
+            duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: now.AddDays(3), nowUtc: now,
+            bookerHasActiveBooking: false);
+        entry.TryPromote(true, new BookingId(Guid.NewGuid()), now.AddDays(3), now);
+
+        var repo = Substitute.For<IWaitlistRepository>();
+        repo.FindAsync(entry.Id, Tenant, Arg.Any<CancellationToken>()).Returns(entry);
+        var clock = new FixedClock(now + adapterOffset);
+
+        var adapter = new TelegramBookingAdapter(
+            createBooking: null!, cancelBooking: null!, getClientBookings: null!, bookingRepository: null!, slotRepository: null!,
+            clients: Clients(), resolveClient: null!, isSlotInstructor: null!, users: null!, students: null!, practitioners: null!,
+            usableMembership: null!, tenantStatus: null!, checkout: null!, configuration: null!, actorBooker: null!, trials: null!,
+            waitlist: repo, acceptPromotion: new AcceptWaitlistPromotionHandler(repo), clock: clock);
+        return (adapter, entry, repo);
+    }
+
+    [Fact]
+    public async Task AcceptPromotion_TheBoundPersonsOwnPromotedEntry_IsAccepted()
+    {
+        var (adapter, entry, _) = APromotedEntry(BookingSubject.OfClient(new BookingClientId(_own.Id.Value)));
+
+        var result = await adapter.AcceptPromotionAsync(Tenant, Actor, entry.Id.Value, CancellationToken.None);
+
+        Assert.Equal(TelegramBookingOutcome.PromotionAccepted, result.Outcome);
+        Assert.Equal(WaitlistStatus.Accepted, entry.Status);
+    }
+
+    [Fact]
+    public async Task AcceptPromotion_AnActorSubject_IsAcceptedForThatActor()
+    {
+        var (adapter, entry, _) = APromotedEntry(new BookingSubject(BookingSubjectKind.PlatformActor, Actor.Value));
+
+        var result = await adapter.AcceptPromotionAsync(Tenant, Actor, entry.Id.Value, CancellationToken.None);
+
+        Assert.Equal(TelegramBookingOutcome.PromotionAccepted, result.Outcome);
+    }
+
+    [Fact]
+    public async Task AcceptPromotion_SomeoneElsesEntry_AnswersNotFound_AndChangesNothing()
+    {
+        var (adapter, entry, _) = APromotedEntry(BookingSubject.OfClient(new BookingClientId(Guid.NewGuid())));
+
+        var result = await adapter.AcceptPromotionAsync(Tenant, Actor, entry.Id.Value, CancellationToken.None);
+
+        Assert.Equal(TelegramBookingOutcome.NotFound, result.Outcome);
+        Assert.Equal(WaitlistStatus.Promoted, entry.Status);
+    }
+
+    [Fact]
+    public async Task AcceptPromotion_AMissingEntry_AnswersNotFound()
+    {
+        var (adapter, _, _) = APromotedEntry(BookingSubject.OfClient(new BookingClientId(_own.Id.Value)));
+
+        var result = await adapter.AcceptPromotionAsync(Tenant, Actor, Guid.NewGuid(), CancellationToken.None);
+
+        Assert.Equal(TelegramBookingOutcome.NotFound, result.Outcome);
+    }
+
+    [Fact]
+    public async Task AcceptPromotion_AfterTheOfferRanOut_IsGone_AndTheEntryStaysPromoted()
+    {
+        var (adapter, entry, _) = APromotedEntry(BookingSubject.OfClient(new BookingClientId(_own.Id.Value)), TimeSpan.FromDays(2));
+
+        var result = await adapter.AcceptPromotionAsync(Tenant, Actor, entry.Id.Value, CancellationToken.None);
+
+        Assert.Equal(TelegramBookingOutcome.PromotionGone, result.Outcome);
+        Assert.Equal(WaitlistStatus.Promoted, entry.Status);
+    }
+
+    [Fact]
+    public async Task AcceptPromotion_TwiceInARow_SecondIsGone()
+    {
+        var (adapter, entry, _) = APromotedEntry(BookingSubject.OfClient(new BookingClientId(_own.Id.Value)));
+
+        await adapter.AcceptPromotionAsync(Tenant, Actor, entry.Id.Value, CancellationToken.None);
+        var second = await adapter.AcceptPromotionAsync(Tenant, Actor, entry.Id.Value, CancellationToken.None);
+
+        Assert.Equal(TelegramBookingOutcome.PromotionGone, second.Outcome);
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 }

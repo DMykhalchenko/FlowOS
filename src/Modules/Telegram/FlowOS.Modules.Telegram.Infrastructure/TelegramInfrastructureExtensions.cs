@@ -74,6 +74,7 @@ public static class TelegramInfrastructureExtensions
         services.AddScoped<ITelegramUpdateHandler, TelegramGetScheduleHandler>();
         services.AddScoped<ITelegramUpdateHandler, TelegramCreateBookingHandler>();
         services.AddScoped<ITelegramUpdateHandler, TelegramCancelBookingHandler>();
+        services.AddScoped<ITelegramUpdateHandler, TelegramTakeSeatHandler>();
         services.AddScoped<ITelegramUpdateHandler, TelegramGetUpcomingBookingsHandler>();
         services.AddScoped<ITelegramMiniAppAuthService, TelegramMiniAppAuthService>();
         services.AddScoped<ITelegramDeduplicationStore, TelegramDeduplicationStore>();

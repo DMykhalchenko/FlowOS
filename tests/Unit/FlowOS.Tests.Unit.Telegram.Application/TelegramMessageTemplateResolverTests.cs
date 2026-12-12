@@ -58,6 +58,10 @@ public sealed class TelegramMessageTemplateResolverTests
     [InlineData(TelegramTemplateKeys.ButtonCancelBooking)]
     [InlineData(TelegramTemplateKeys.ButtonYesCancel)]
     [InlineData(TelegramTemplateKeys.ButtonNo)]
+    [InlineData(TelegramTemplateKeys.ButtonTakeSeat)]
+    [InlineData(TelegramTemplateKeys.ButtonRoute)]
+    [InlineData(TelegramTemplateKeys.WaitlistSeatTaken)]
+    [InlineData(TelegramTemplateKeys.WaitlistOfferGone)]
     public void TheCancelStepTexts_Resolve_InBothLanguages(string key)
     {
         var resolver = new TelegramMessageTemplateResolver(NullLogger<TelegramMessageTemplateResolver>.Instance);
