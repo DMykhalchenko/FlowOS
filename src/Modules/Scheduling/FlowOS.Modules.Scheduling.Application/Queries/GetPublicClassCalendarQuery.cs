@@ -81,7 +81,9 @@ public sealed class GetPublicClassCalendarHandler
                 EventType: slot.EventType.ToString(),
                 Format: slot.Format.ToString(),
                 BookingOpenedAtUtc: slot.BookingOpenedAtUtc,
-                Confidential: slot.IsConfidential));
+                Confidential: slot.IsConfidential,
+                TrialOfferKind: slot.PaymentTerms.Trial().Kind.ToString(),
+                TrialOfferPercent: slot.PaymentTerms.Trial().Percent));
         }
 
         return result;
@@ -155,4 +157,7 @@ public sealed record PublicClassSlot(
     DateTimeOffset? BookingOpenedAtUtc = null,
     // #7673 (D49-D12, D52-X10 Q3) — a confidential class on a public surface is one bit, «Є місця» / «Запис закрито», and no counter. The producer has already collapsed the count (it reports the whole capacity as free
     // while the class is open), so a view that forgets this flag still shows no registered number; the flag lets a view draw the bit instead of a number of seats.
-    bool Confidential = false);
+    bool Confidential = false,
+    // #12660 (#7424) — the class's own first-class offer, TrialOfferKind name («None» | «Free» | «Percent») and its percent: what a listing needs to draw the same mark the booking page offers. Straight off PaymentTerms.Trial().
+    string TrialOfferKind = "None",
+    byte TrialOfferPercent = 0);

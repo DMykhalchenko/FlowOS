@@ -74,6 +74,31 @@ public sealed class GetPublicClassCalendarHandlerTests
 
     // #3391 — the page cannot show what the read does not return: the price is carried through as the raw
     // nullable, priced and unpriced alike (the view decides that null and 0 both read as free).
+    // #12660 — the class's own first-class offer reaches the listing, so the classes page draws the figure the booking charges.
+    [Fact]
+    public async Task CarriesTheClassesOwnFirstClassOffer_AndNoneWhenItOffersNothing()
+    {
+        var percent = ScheduleSlot.Create(Tenant, "Hatha", new TimeRange(Now.AddHours(1), Now.AddHours(2)), 10, "Hatha", Space, priceKopecks: 35_000);
+        percent.SetPaymentTerms(PaymentTerms.Create(PaymentTiming.Prepay, TrialOffer.OfPercent(40)), hasBookings: false);
+        percent.OpenBooking();
+        var free = ScheduleSlot.Create(Tenant, "Nidra", new TimeRange(Now.AddHours(1), Now.AddHours(2)), 10, "Hatha", Space, priceKopecks: 35_000);
+        free.SetPaymentTerms(PaymentTerms.Create(PaymentTiming.Prepay, TrialOffer.Free), hasBookings: false);
+        free.OpenBooking();
+        var none = NewSlot("Open mat");
+        none.OpenBooking();
+        var repo = new FakeScheduleSlotRepository();
+        foreach (var slot in new[] { percent, free, none })
+            await repo.AddAsync(slot, default);
+
+        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository(), new FakeHallRepository(), new AllVisibleHiddenActors());
+        var result = await handler.HandleAsync(new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)), _ => Task.FromResult(0), default);
+
+        var p = result.Single(r => r.Id == percent.Id.Value);
+        Assert.Equal(("Percent", (byte)40), (p.TrialOfferKind, p.TrialOfferPercent));
+        Assert.Equal("Free", result.Single(r => r.Id == free.Id.Value).TrialOfferKind);
+        Assert.Equal("None", result.Single(r => r.Id == none.Id.Value).TrialOfferKind);
+    }
+
     [Fact]
     public async Task CarriesThePriceThrough_PricedAndUnpricedAlike()
     {
