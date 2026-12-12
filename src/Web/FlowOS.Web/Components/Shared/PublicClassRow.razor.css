@@ -68,3 +68,19 @@
 .pcr-seats--full {
     color: var(--fire-ink);
 }
+
+/* #12660 (SpaceClasses): the price pill and, under it, the class's own first-class figure — 12px, right-aligned, one line. */
+.pcr-end {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.pcr-trial {
+    display: block;
+    margin-top: 3px;
+    font-size: 12px;
+    color: var(--sumi-2);
+    white-space: nowrap;
+    text-align: right;
+}

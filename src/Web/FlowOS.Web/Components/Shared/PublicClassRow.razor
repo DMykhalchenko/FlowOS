@@ -7,6 +7,8 @@
    docs/ui/components/PublicClassRow/spec.md. The week row and the month panel keep their own lines. *@
 @using System.Globalization
 @using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Modules.Payments.Application.Queries
+@using FlowOS.Web.Booking
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Profile
@@ -36,15 +38,22 @@
     {
         <span class="pcr-seats@(full ? " pcr-seats--full" : "")">@Seats(available, individual, full, cancelled, started)</span>
     }
-    @if (leadsToBook)
-    {
-        <a class="pcr-chip flow-price-key@(full ? " pcr-chip--queue" : "")" href="/s/@Slug/book/@Slot.Id"
-           aria-label="@($"{Localizer["StudioClasses.Book"].Value}: {Slot.Title}")">@ChipText(full)</a>
-    }
-    else
-    {
-        <span class="pcr-chip pcr-chip--inert flow-price-key flow-price-key--inert">@InertText(individual, cancelled, started)</span>
-    }
+    <span class="pcr-end">
+        @if (leadsToBook)
+        {
+            <a class="pcr-chip flow-price-key@(full ? " pcr-chip--queue" : "")" href="/s/@Slug/book/@Slot.Id"
+               aria-label="@($"{Localizer["StudioClasses.Book"].Value}: {Slot.Title}")">@ChipText(full)</a>
+        }
+        else
+        {
+            <span class="pcr-chip pcr-chip--inert flow-price-key flow-price-key--inert">@InertText(individual, cancelled, started)</span>
+        }
+        @if (!Wide && !cancelled && !started && FirstClassMark.Kopecks(Slot.EventType, Slot.PriceKopecks, Slot.Discipline, Slot.TrialOfferKind, Slot.TrialOfferPercent, Trial) is { } first)
+        {
+            @* #12660 (boards SpaceClasses, DeskSpaceClasses): the class's own first-class figure under its price, the one the booking page offers. *@
+            <span class="pcr-trial">@Localizer["Catalogue.Trial", first > 0 ? PublicPriceDisplay.Format(first) : Localizer["Catalogue.Free"].Value]</span>
+        }
+    </span>
 </div>
 
 @code {
@@ -60,6 +69,9 @@
     /// The desktop month's row (board DeskSpaceClassesMonth): the hall joins the person under the title and the seats get a column of
     /// their own, so the line does not carry them a second time.
     [Parameter] public bool Wide { get; set; }
+
+    /// #12660 — the studio's trial policy, the fallback of a class that offers no first class of its own.
+    [Parameter] public TrialClassPolicyResult? Trial { get; set; }
 
     private string RowClass(bool cancelled) => "pcr" + (cancelled ? " pcr--cancelled" : "") + (Wide ? " pcr--wide" : "");
 

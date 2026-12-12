@@ -213,6 +213,64 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Contains("7", cut.Find(".cls-month-panel .pcr-seats").TextContent);
     }
 
+    // #12660 (boards SpaceClasses, DeskSpaceClasses) — a class's own first class (#7424) is drawn under its price in the list and on its week card, at the figure the booking
+    // page offers; a class that offers nothing keeps the studio's mark (the policy), and with neither there is no mark.
+    private static PublicClassSlot FirstClassSlot(string offerKind = "None", byte percent = 0, long price = 50_000) =>
+        SlotToday(OpenId, 10, 3, PublicClassStatus.Open, priceKopecks: price) with { Discipline = "yoga", TrialOfferKind = offerKind, TrialOfferPercent = percent };
+
+    [Theory]
+    [InlineData("Free", 0, 50_000L, "first — free")]
+    [InlineData("Percent", 20, 50_000L, "first — 400\u00A0₴")]
+    [InlineData("Percent", 50, 50_001L, "first — 250.01\u00A0₴")]
+    public void AClassWithItsOwnFirstClass_ShowsItUnderThePrice_InTheListAndOnTheWeekCard_WithTheStudioPolicyOff(string kind, int percent, long price, string expected)
+    {
+        var cut = RenderPageWithTrial(TrialClassPolicyResult.Disabled, FirstClassSlot(kind, (byte)percent, price));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda .pcr")));
+        Assert.Equal(expected, Assert.Single(cut.FindAll(".cls-view--agenda .pcr .pcr-trial")).TextContent.Trim());
+        Assert.Contains(cut.FindAll(".cls-week-row .cls-week-seats"), e => e.TextContent.Trim() == expected);
+    }
+
+    [Fact]
+    public void AClassThatOffersNothing_KeepsTheStudioMark()
+    {
+        var cut = RenderPageWithTrial(new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null), FirstClassSlot());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda .pcr")));
+        Assert.Equal("first — free", Assert.Single(cut.FindAll(".cls-view--agenda .pcr .pcr-trial")).TextContent.Trim());
+        Assert.Single(cut.FindAll(".cls-lede-block .cls-trial-line"));
+    }
+
+    [Fact]
+    public void AClassThatOffersNothing_UnderADisabledStudioPolicy_ShowsNoMark()
+    {
+        var cut = RenderPageWithTrial(TrialClassPolicyResult.Disabled, FirstClassSlot());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda .pcr")));
+        Assert.Empty(cut.FindAll(".pcr-trial"));
+        Assert.DoesNotContain(cut.FindAll(".cls-week-row .cls-week-seats"), e => e.TextContent.Contains("first"));
+    }
+
+    [Fact]
+    public void TheClassesOwnFirstClass_WinsOverTheStudioPolicy()
+    {
+        var cut = RenderPageWithTrial(new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null), FirstClassSlot("Percent", 20));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda .pcr")));
+        Assert.Equal("first — 400\u00A0₴", Assert.Single(cut.FindAll(".cls-view--agenda .pcr .pcr-trial")).TextContent.Trim());
+    }
+
+    [Fact]
+    public void NoFirstClassMark_OnAFreeClass_OrAnIndividualOne()
+    {
+        var free = FirstClassSlot("Free", price: 0);
+        var individual = FirstClassSlot("Free") with { EventType = "Individual", Id = Guid.NewGuid() };
+        var cut = RenderPageWithTrial(new TrialClassPolicyResult(Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null), free, individual);
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-view--agenda .pcr").Count));
+        Assert.Empty(cut.FindAll(".pcr-trial"));
+    }
+
     // #3518 — the map needs BOTH a usable tenant address and a configured platform Maps key; this helper
     // lets each map test control both independently instead of the address-only RenderPage above.
     private IRenderedComponent<StudioClassesPage> RenderPageWithNap(

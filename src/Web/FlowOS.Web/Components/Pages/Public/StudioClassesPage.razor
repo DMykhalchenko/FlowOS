@@ -800,7 +800,7 @@ else
     //    in the agenda card, the week row and the month tap-day panel (canon § Capacity states). ──
 
     private RenderFragment AgendaRow(PublicClassSlot slot, bool wide = false) => @<text>
-        <PublicClassRow @key="slot.Id" Slot="@slot" Slug="@Slug" BookingOpen="@(_nap?.IsBookingOpen ?? true)" Wide="@wide" />
+        <PublicClassRow @key="slot.Id" Slot="@slot" Slug="@Slug" BookingOpen="@(_nap?.IsBookingOpen ?? true)" Wide="@wide" Trial="@_trial" />
     </text>;
 
     // Board DeskSpaceClasses: a slot is time, title and the seats as text, with a bar at its left in the capacity tone the month uses;
@@ -827,6 +827,11 @@ else
         <span class="cls-week-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm")</span>
         <span class="cls-week-title">@slot.Title</span>
         <span class="cls-week-seats">@WeekSeats(slot, cancelled, started, individual)</span>
+        @if (!cancelled && !started && FlowOS.Web.Booking.FirstClassMark.Kopecks(slot.EventType, slot.PriceKopecks, slot.Discipline, slot.TrialOfferKind, slot.TrialOfferPercent, _trial) is { } first)
+        {
+            @* #12660 (board DeskSpaceClasses): the class's own first-class figure on its card, the one the booking page offers. *@
+            <span class="cls-week-seats">@Localizer["Catalogue.Trial", first > 0 ? PublicPriceDisplay.Format(first) : Localizer["Catalogue.Free"].Value]</span>
+        }
     </text>;
 
     private string WeekSeats(PublicClassSlot slot, bool cancelled, bool started, bool individual)

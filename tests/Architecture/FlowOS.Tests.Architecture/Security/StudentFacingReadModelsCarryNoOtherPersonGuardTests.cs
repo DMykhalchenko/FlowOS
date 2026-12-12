@@ -23,7 +23,7 @@ public sealed class StudentFacingReadModelsCarryNoOtherPersonGuardTests
         [typeof(PublicClassSlot)] =
         [
             "Id", "Title", "StartUtc", "EndUtc", "Capacity", "BookedCount", "Status", "PriceKopecks", "InstructorName", "ImageUrl", "Description",
-            "InstructorId", "Discipline", "HallName", "HallId", "TeacherAvatarRef", "EventType", "Format", "InstructorNameableInMarkup", "BookingOpenedAtUtc", "Confidential",
+            "InstructorId", "Discipline", "HallName", "HallId", "TeacherAvatarRef", "EventType", "Format", "InstructorNameableInMarkup", "BookingOpenedAtUtc", "Confidential", "TrialOfferKind", "TrialOfferPercent",
         ],
         [typeof(PublicSlotDto)] =
         [

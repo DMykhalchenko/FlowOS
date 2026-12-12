@@ -132,16 +132,6 @@ internal sealed class ClassCatalogueClient(
     // no trial there), and never above the class price (the order is written at the lower of the two).
     // #12660 — the class's own first-class offer (Free, Percent n) decides first, at the price the booking charges (TrialOffer.PriceFor); only a class that offers
     // nothing falls back to the studio's policy, exactly as TrialEligibilityLookup orders them.
-    internal static long? TrialLabelKopecks(PublicSlotDto slot, TrialClassPolicyResult? trial)
-    {
-        if (!FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(slot.EventType) || slot.PriceKopecks is not { } price || price <= 0 || string.IsNullOrEmpty(slot.Discipline))
-            return null;
-
-        if (Enum.TryParse<TrialOfferKind>(slot.TrialOfferKind, out var kind) && kind != TrialOfferKind.None)
-            return kind == TrialOfferKind.Free ? 0 : TrialOffer.OfPercent(slot.TrialOfferPercent).PriceFor(price);
-
-        return trial is { Enabled: true }
-            ? (trial.DiscountedPriceKopecks is { } discounted && discounted > 0 ? Math.Min(discounted, price) : 0)
-            : null;
-    }
+    internal static long? TrialLabelKopecks(PublicSlotDto slot, TrialClassPolicyResult? trial) =>
+        FlowOS.Web.Booking.FirstClassMark.Kopecks(slot.EventType, slot.PriceKopecks, slot.Discipline, slot.TrialOfferKind, slot.TrialOfferPercent, trial);
 }
