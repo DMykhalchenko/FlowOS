@@ -26,8 +26,9 @@ public enum AnalyticsRouteKind
 /// </summary>
 public static class AnalyticsRoutes
 {
+    // #12752 — /events/{SlotId}/book (guest booking) and /invite/{Token} (an invitation; the address is the credential) are booking routes of a space.
     // #12645 — /pages/{TenantSlug}/{Slug} is a studio's own public content page, a tenant surface like /s and /p (D40-A1): no tag there either.
-    private static readonly string[] UntaggedPrefixes = ["/s", "/p", "/pages", "/help", "/embed", "/gift", "/b"];
+    private static readonly string[] UntaggedPrefixes = ["/s", "/p", "/pages", "/help", "/embed", "/gift", "/b", "/events", "/invite"];
 
     // The public indexable SEO families (#11359): the class catalogue /classes[/city[/group[/district]]] and the guides /guides[/slug]. An organic landing on them is the reason they exist, so they carry
     // the container after consent, the notice and page_view like the landing does. The /en twin reaches here as the same root path (PublicLanguageMiddleware strips the prefix), and

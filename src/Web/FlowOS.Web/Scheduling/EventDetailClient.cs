@@ -425,13 +425,9 @@ public sealed class EventDetailClient : IEventDetailClient
     // so a resolve→membership→create sequence still shares a single DbContext within the call.
     private readonly IServiceScopeFactory _scopeFactory;
 
-    // #11962 — circuit-scoped, NOT resolved from the per-operation child scope: only the circuit's instance holds what was captured at circuit open.
-    private readonly FlowOS.Web.Analytics.CheckoutConversionVisitor? _conversionVisitor;
-
-    public EventDetailClient(IServiceScopeFactory scopeFactory, FlowOS.Web.Analytics.CheckoutConversionVisitor? conversionVisitor = null)
+    public EventDetailClient(IServiceScopeFactory scopeFactory)
     {
         _scopeFactory = scopeFactory;
-        _conversionVisitor = conversionVisitor;
     }
 
     // #4952/DEC-109 — every method on this client assumes a tenant (attendance, following,
@@ -1725,7 +1721,7 @@ public sealed class EventDetailClient : IEventDetailClient
                 // #4544 — the class's owner takes the money (DEC-094 rule 1), not the venue.
                 tenantId, detail.Owner.ToPayee(), payerClientId, orderId,
                 chargeKopecks, detail.Title, callbackUrl, monobankWebHookUrl, returnUrl,
-                ClientDisplayName: clientDisplayName, Provider: provider, Visitor: _conversionVisitor?.Value, OnSiteAlternative: onSiteAlternative),
+                ClientDisplayName: clientDisplayName, Provider: provider, OnSiteAlternative: onSiteAlternative),
             cancellationToken).ConfigureAwait(false);
     }
 

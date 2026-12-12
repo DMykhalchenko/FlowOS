@@ -169,18 +169,13 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
     // several independent reads on load — precisely the shape that throws «A second operation was started
     // on this context instance» (#2453).
     private readonly IServiceScopeFactory _scopeFactory;
-    // #11962 — circuit-scoped, NOT resolved from the per-operation child scope: only the circuit's instance holds what was captured at circuit open.
-    private readonly FlowOS.Web.Analytics.CheckoutConversionVisitor? _conversionVisitor;
-
     // #12748 — the circuit's own JS runtime: a purchase is requested by a click, where the first and last touch can be read back.
     private readonly Microsoft.JSInterop.IJSRuntime? _js;
 
-    public MembershipPurchaseClient(IServiceScopeFactory scopeFactory, FlowOS.Web.Analytics.CheckoutConversionVisitor? conversionVisitor = null,
-        Microsoft.JSInterop.IJSRuntime? js = null)
+    public MembershipPurchaseClient(IServiceScopeFactory scopeFactory, Microsoft.JSInterop.IJSRuntime? js = null)
     {
         _js = js;
         _scopeFactory = scopeFactory;
-        _conversionVisitor = conversionVisitor;
     }
 
     public async Task<StorefrontPurchaseContext?> GetPurchaseContextAsync(
@@ -386,7 +381,7 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
                     // its order is provisioned with the same payee, so this agrees with it rather than racing it.
                     tenantId, ConnectionOwner.Studio(tenantId), payerClientId, orderId, amountKopecks, description,
                     LiqPayCallbackUrl: callbackUrl, MonobankWebHookUrl: monobankWebHookUrl, ReturnUrl: returnUrl,
-                    ClientDisplayName: clientDisplayName, Visitor: _conversionVisitor?.Value, OnSiteAlternative: onSiteAlternative),
+                    ClientDisplayName: clientDisplayName, OnSiteAlternative: onSiteAlternative),
                 cancellationToken).ConfigureAwait(false);
     }
 }
