@@ -142,7 +142,7 @@ Identical in kind to `pages/p/[Slug]/spec.md`, and it is a hard rule, not a pref
 
 ## The first sentence (D52-V1, #10025)
 
-Under the h1 — the phone `Meta` of PublicHero, the desktop `pub-desk-sub` — stands ONE sentence built by `PublicMetaDescriptions.StudioFacts`: «{вулиця}, {місто}. {N} занять цього тижня, від {min} ₴. Перше заняття — {trial} ₴.» A clause with no data is dropped; the prices carry a no-break space before ₴. The page does not repeat its name; the meta description is «{Назва} — » + the same sentence (`StudioHome`), one builder. The studio's directions and district are not on the public read model, so the clause is not drawn until they are.
+Under the h1 — the phone `Meta` of PublicHero, the desktop `pub-desk-sub` — stands ONE sentence built by `PublicMetaDescriptions.StudioFacts`: «{вулиця}, {місто}. {N} занять цього тижня, від {min} ₴. Перше заняття — {trial} ₴.» A clause with no data is dropped; the prices carry a no-break space before ₴. The page does not repeat its name; the meta description is «{Назва} — » + the same sentence (`StudioHome`), one builder. The studio's directions and district are not on the public read model, so the clause is not drawn until they are. The meta description, and only it, also names up to three of the space's declared disciplines after the address («{вулиця}, {місто}. Хатха, Пілатес, Стретчинг. …»), and the title names up to three (#12749).
 
 ## Page regions
 

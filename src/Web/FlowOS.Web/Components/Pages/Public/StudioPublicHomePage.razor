@@ -52,7 +52,7 @@
         var (weekCount, weekMinPrice) = WeekFigures(_home);
         var description = PublicMetaDescriptions.StudioHome(
             Localizer, System.Globalization.CultureInfo.CurrentUICulture, _home.Name, _home.StreetAddress, PublicMetaDescriptions.CityWithDistrict(_home.AddressLocality, _home.Business?.District),
-            weekCount, weekMinPrice, _home.Trial);
+            weekCount, weekMinPrice, _home.Trial, DisciplineNames(_home));
         var title = Title(_home);
         <meta name="description" content="@description" />
         <meta property="og:title" content="@title" />
@@ -350,10 +350,14 @@ else
     // #10315 — the title names what is taught and where; the disciplines are the space's own (StudioBusinessFacts), shown by their display names.
     private string Title(StudioPublicHome home)
     {
-        var taxonomy = Taxonomy.GetAll();
         return PublicMetaDescriptions.StudioTitle(
-            Localizer, home.Name, home.Business?.District, home.AddressLocality,
-            (home.Business?.Disciplines ?? []).Select(d => DisciplineDisplayName.Resolve(d, taxonomy)));
+            Localizer, home.Name, home.Business?.District, home.AddressLocality, DisciplineNames(home));
+    }
+
+    private IEnumerable<string> DisciplineNames(StudioPublicHome home)
+    {
+        var taxonomy = Taxonomy.GetAll();
+        return (home.Business?.Disciplines ?? []).Select(d => DisciplineDisplayName.Resolve(d, taxonomy));
     }
 
     private string? ConditionDetail(StudioPublicConditionItem item) =>
