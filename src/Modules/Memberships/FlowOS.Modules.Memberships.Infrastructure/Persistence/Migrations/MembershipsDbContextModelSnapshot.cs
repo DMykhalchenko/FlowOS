@@ -514,6 +514,10 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Attribution")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("attribution");
+
                     b.Property<string>("CancellationReason")
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)")
@@ -560,6 +564,10 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsUnlimited")
                         .HasColumnType("boolean")
                         .HasColumnName("is_unlimited");
+
+                    b.Property<string>("LastTouch")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("last_touch");
 
                     b.Property<Guid?>("MembershipId")
                         .HasColumnType("uuid")

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
@@ -302,6 +303,16 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(p => p.CompletedAt).HasColumnName("completed_at");
             b.Property(p => p.CancelledAt).HasColumnName("cancelled_at");
             b.Property(p => p.CancellationReason).HasColumnName("cancellation_reason").HasMaxLength(128);
+            // #12748 — first and last non-direct touch, jsonb as on a booking.
+            foreach (var (touch, column) in new[] { (nameof(MembershipPurchase.Attribution), "attribution"), (nameof(MembershipPurchase.LastTouch), "last_touch") })
+            {
+                b.Property<AttributionInfo?>(touch)
+                 .HasColumnName(column)
+                 .HasColumnType("jsonb")
+                 .HasConversion(
+                     v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                     v => string.IsNullOrEmpty(v) ? (AttributionInfo?)null : System.Text.Json.JsonSerializer.Deserialize<AttributionInfo?>(v, (System.Text.Json.JsonSerializerOptions?)null));
+            }
             b.Property(p => p.MembershipId)
              .HasConversion(
                  id => id.HasValue ? id.Value.Value : (Guid?)null,

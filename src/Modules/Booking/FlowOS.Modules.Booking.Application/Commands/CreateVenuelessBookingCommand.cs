@@ -31,7 +31,9 @@ public sealed record CreateVenuelessBookingCommand(
     // DEC-281 / #7558 — the platform terms and policy the person agreed to by this booking, where the sheet asked; null where none is recorded.
     ConsentRecord? Consent = null,
     // #12666 — the student's valid abonement from this class's teacher, resolved by the caller (Booking cannot see Memberships); null = pay-per-class.
-    Guid? TeacherMembershipId = null);
+    Guid? TeacherMembershipId = null,
+    // #12748 — the visitor's last non-direct touch, stored beside the first one.
+    AttributionInfo? LastTouch = null);
 
 public sealed class CreateVenuelessBookingHandler
 {
@@ -67,6 +69,7 @@ public sealed class CreateVenuelessBookingHandler
                 command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.Attribution, command.SlotFormat, command.AttendanceMode, command.TeacherMembershipId);
             if (command.Consent is { } consent)
                 booking.RecordConsent(consent);
+            booking.RecordLastTouch(command.LastTouch);
             booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now, command.SlotFormat);
 
             await _repository.AddAsync(booking, ct).ConfigureAwait(false);

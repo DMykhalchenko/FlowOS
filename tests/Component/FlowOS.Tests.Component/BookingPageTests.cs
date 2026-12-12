@@ -959,8 +959,8 @@ public sealed class BookingPageTests : FlowOSTestContext
     public async Task SignedIn_ClassInARentedHall_IsBookedOnTheActorRoute_WithNoStudioClient(bool confidential)
     {
         var (cut, clients) = RenderRentedHall(RentedHallDetail() with { Confidential = confidential }, StudentUser());
-        JSInterop.Setup<BookingPage.CapturedAttribution?>("flowosAttribution.get")
-            .SetResult(new BookingPage.CapturedAttribution("instagram", null, null, null, null, null));
+        JSInterop.Setup<FlowOS.Web.Account.AttributionInterop.CapturedAttribution?>("flowosAttribution.get")
+            .SetResult(new FlowOS.Web.Account.AttributionInterop.CapturedAttribution("instagram", null, null, null, null, null));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")));
 
         await cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")[^1].ClickAsync(new());   // «На місці»

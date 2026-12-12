@@ -92,6 +92,13 @@ public sealed class BookingDbContext : DbContext
              .HasConversion(
                  v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
                  v => string.IsNullOrEmpty(v) ? (AttributionInfo?)null : System.Text.Json.JsonSerializer.Deserialize<AttributionInfo?>(v, (System.Text.Json.JsonSerializerOptions?)null));
+            // #12748 — the last non-direct touch, the same shape as the first.
+            b.Property(x => x.LastTouch)
+             .HasColumnName("last_touch")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                 v => string.IsNullOrEmpty(v) ? (AttributionInfo?)null : System.Text.Json.JsonSerializer.Deserialize<AttributionInfo?>(v, (System.Text.Json.JsonSerializerOptions?)null));
             // DEC-281 — the platform terms and policy accepted by the act of booking; jsonb like the attribution beside it, NULL for a door that records none.
             b.Property(x => x.Consent)
              .HasColumnName("consent")

@@ -324,6 +324,7 @@ public static class PublicBookingGuestRegisterEndpoints
                 // #7256 — this door is a plain HTTP POST with no JS interop, so it reads the first-touch value
                 // from the cookie attribution.js mirrors it into, as the account it just created did above.
                 Attribution: AttributionCookie.Resolve(ctx),
+                LastTouch: AttributionCookie.ResolveLast(ctx),
                 // #7408 — the three trial facts below come from the chosen way resolved above, not an
                 // unconditional auto-resolve.
                 TrialRequested: trialRequested,
