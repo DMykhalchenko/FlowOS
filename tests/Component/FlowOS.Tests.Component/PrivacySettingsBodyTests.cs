@@ -15,21 +15,93 @@ namespace FlowOS.Tests.Component;
 public sealed class PrivacySettingsBodyTests : FlowOSTestContext
 {
     [Fact]
-    public void NoRequests_RendersTheBoardsThreeRows_AndThePolicyLine()
+    public void NoRequests_RendersTheBoardsFourRows_AndThePolicyLine()
     {
         var cut = RenderWith(new FakePrivacyRequestClient([]));
 
         cut.WaitForAssertion(() =>
         {
             Assert.Equal("Data", cut.Find("h2.prv-h").TextContent.Trim());
-            Assert.Equal(["Cookies", "Download a copy of my data", "Delete my account"], cut.FindAll(".prv-item .k").Select(k => k.TextContent.Trim()));
+            Assert.Equal(["Cookies", "Download a copy of my data", "Correct my data", "Delete my account"], cut.FindAll(".prv-item .k").Select(k => k.TextContent.Trim()));
             Assert.Single(cut.FindAll("button.prv-item--cookie[data-cc-open]"));
             Assert.Single(cut.FindAll("button.prv-item--export"));
             Assert.Single(cut.FindAll("button.prv-item--danger"));
-            Assert.Equal(3, cut.FindAll(".prv-chev").Count);
+            Assert.Equal(4, cut.FindAll(".prv-chev").Count);
             Assert.Equal("/privacy", cut.Find(".prv-policy a").GetAttribute("href"));
             Assert.Equal("we'll put a file together, and it will be here", cut.Find(".prv-item--export .v").TextContent.Trim());
             Assert.Equal("classes, bookings and messages will be deleted", cut.Find(".prv-item--danger .v").TextContent.Trim());
+        });
+    }
+
+    [Fact]
+    public void Correction_RowSitsBetweenTheCopyAndTheDeletion()
+    {
+        var cut = RenderWith(new FakePrivacyRequestClient([]));
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll(".prv-item").Select(r => r.QuerySelector(".k")!.TextContent.Trim()).ToList();
+            Assert.Equal(rows.IndexOf("Download a copy of my data") + 1, rows.IndexOf("Correct my data"));
+            Assert.Equal(rows.IndexOf("Correct my data") + 1, rows.IndexOf("Delete my account"));
+        });
+    }
+
+    [Fact]
+    public async Task Correction_SheetKeepsTheKeyDeadUntilSomethingIsWritten()
+    {
+        var cut = RenderWith(new FakePrivacyRequestClient([]));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=privacy-correction-row]")));
+        await cut.InvokeAsync(() => cut.Find("[data-testid=privacy-correction-row]").Click());
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=privacy-correction-send]").GetAttribute("disabled")));
+        cut.Find("#prc-text").Input("   ");
+        Assert.NotNull(cut.Find("[data-testid=privacy-correction-send]").GetAttribute("disabled"));
+        Assert.Equal("/settings?active=profile", cut.Find(".prc-own").GetAttribute("href"));
+    }
+
+    [Fact]
+    public async Task Correction_SendingFilesTheTrimmedText_AndShowsTheConfirmationWithTheConversation()
+    {
+        var client = new FakePrivacyRequestClient([]);
+        var cut = RenderWith(client);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=privacy-correction-row]")));
+        await cut.InvokeAsync(() => cut.Find("[data-testid=privacy-correction-row]").Click());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#prc-text")));
+
+        cut.Find("#prc-text").Input("  I was marked absent on 3 December, but I was there  ");
+        await cut.InvokeAsync(() => cut.Find("[data-testid=privacy-correction-send]").Click());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=privacy-correction-sent]")));
+        Assert.Equal("I was marked absent on 3 December, but I was there", client.CorrectionText);
+        Assert.Equal("/me/messages/c/c0c0c0c0-0000-4000-8000-000000000001", cut.Find("[data-testid=privacy-correction-open]").GetAttribute("href"));
+    }
+
+    [Fact]
+    public async Task Correction_AFailureStaysInTheSheet_WithTheTextKept()
+    {
+        var client = new FakePrivacyRequestClient([]) { CorrectionResult = PrivacyRequestResult.Fail("privacy.request_already_pending") };
+        var cut = RenderWith(client);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=privacy-correction-row]")));
+        await cut.InvokeAsync(() => cut.Find("[data-testid=privacy-correction-row]").Click());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#prc-text")));
+
+        cut.Find("#prc-text").Input("A wrong date");
+        await cut.InvokeAsync(() => cut.Find("[data-testid=privacy-correction-send]").Click());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".prc [role=alert]")));
+        Assert.Empty(cut.FindAll("[data-testid=privacy-correction-sent]"));
+        Assert.Equal("A wrong date", cut.Find("#prc-text").GetAttribute("value") ?? cut.Find("#prc-text").TextContent);
+    }
+
+    [Fact]
+    public void Correction_AnOpenRequestIsAFact_NotAKey()
+    {
+        var cut = RenderWith(new FakePrivacyRequestClient([new PrivacyRequestDto(Guid.NewGuid(), "DataCorrection", "Requested", ReadyAt, null)]));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll("[data-testid=privacy-correction-row]"));
+            Assert.Contains("pending", cut.Find(".prv-item--correction .v").TextContent, StringComparison.OrdinalIgnoreCase);
         });
     }
 
@@ -167,7 +239,7 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
             Assert.Equal("Download", row.QuerySelector(".prv-act")!.TextContent.Trim());
             Assert.Null(row.QuerySelector(".prv-chev"));
             Assert.Empty(cut.FindAll("button.prv-item--export"));
-            Assert.Equal(3, cut.FindAll(".prv-item").Count);
+            Assert.Equal(4, cut.FindAll(".prv-item").Count);
         });
     }
 
@@ -232,7 +304,16 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
         public Task<MyDataExportDto?> GetMyDataExportAsync(Guid actorId, CancellationToken ct)
             => Task.FromResult(Export);
 
-        public Task<PrivacyRequestResult> RequestDataCorrectionAsync(Guid actorId, CancellationToken ct) => Task.FromResult(PrivacyRequestResult.Ok());
+        public string? CorrectionText { get; private set; }
+        public PrivacyRequestResult CorrectionResult { get; set; } = PrivacyRequestResult.Ok(Guid.Parse("c0c0c0c0-0000-4000-8000-000000000001"));
+
+        public Task<PrivacyRequestResult> RequestDataCorrectionAsync(Guid actorId, string description, CancellationToken ct)
+        {
+            CorrectionText = description;
+            if (CorrectionResult.Success)
+                _requests = [.. _requests, new PrivacyRequestDto(Guid.NewGuid(), "DataCorrection", "Requested", ReadyAt, null)];
+            return Task.FromResult(CorrectionResult);
+        }
 
         public Task<PrivacyRequestResult> RequestDataExportAsync(Guid actorId, CancellationToken ct)
         {
