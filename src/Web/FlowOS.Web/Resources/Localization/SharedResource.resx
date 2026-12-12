@@ -6480,4 +6480,40 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="PrivacySettings.CorrectionThreadMark" xml:space="preserve">
     <value>Data correction request</value>
   </data>
+  <data name="Notifications.Type.NewSignIn" xml:space="preserve">
+    <value>New sign-in to your account</value>
+  </data>
+  <data name="Notifications.Type.NewSignIn.Templated" xml:space="preserve">
+    <value>Signed in from {Device} on {When}. If this was not you, open Security in your settings.</value>
+  </data>
+  <data name="Email.account.new_sign_in.Subject" xml:space="preserve">
+    <value>New sign-in to your FlowOS account</value>
+  </data>
+  <data name="Email.account.new_sign_in.Body" xml:space="preserve">
+    <value>Your account was signed in to from a new device. Details are in FlowOS.</value>
+  </data>
+  <data name="Email.account.new_sign_in.Body.Templated" xml:space="preserve">
+    <value>Your account was signed in to from {Device} on {When} ({Way}). If this was not you, open Security in your FlowOS settings. This letter was sent to {DeliveredTo}.</value>
+  </data>
+  <data name="Notifications.SignIn.UnknownDevice" xml:space="preserve">
+    <value>an unknown device</value>
+  </data>
+  <data name="Notifications.SignIn.Way.Phone" xml:space="preserve">
+    <value>phone number</value>
+  </data>
+  <data name="Notifications.SignIn.Way.Passkey" xml:space="preserve">
+    <value>passkey</value>
+  </data>
+  <data name="Notifications.SignIn.Way.Telegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="Notifications.SignIn.Way.Google" xml:space="preserve">
+    <value>Google</value>
+  </data>
+  <data name="Notifications.SignIn.Way.Facebook" xml:space="preserve">
+    <value>Facebook</value>
+  </data>
+  <data name="Notifications.SignIn.Way.EmailAndPassword" xml:space="preserve">
+    <value>e-mail and password</value>
+  </data>
 </root>

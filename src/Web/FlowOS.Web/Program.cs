@@ -861,6 +861,7 @@ builder.Services.AddScoped<Microsoft.AspNetCore.Components.Authorization.Authent
     FlowOS.Web.Security.FlowOSRevalidatingAuthenticationStateProvider>();
 // #5976 — the choke point every sign-in door funnels through; registered AFTER Identity's own so it wins.
 builder.Services.AddScoped<Microsoft.AspNetCore.Identity.SignInManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>, FlowOS.Web.Account.FlowOSSignInManager>();
+builder.Services.AddScoped<FlowOS.Web.Account.IKnownDeviceSignInRecorder, FlowOS.Web.Account.KnownDeviceSignInRecorder>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IOperatorAuditAdminClient, FlowOS.Web.Platform.OperatorAuditAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IMetricsAdminClient, FlowOS.Web.Platform.MetricsAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformRolesAdminClient, FlowOS.Web.Platform.PlatformRolesAdminClient>();
@@ -1401,6 +1402,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.NotificationRet
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.NotificationDiscardedByOperatorAuditHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.OwnDisciplineTakenDownAuditHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.OwnDisciplineTakenDownNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.NewSignInNotificationHandler>();
 // #5975 — the Telegram-binding revoke (action B) lives in the Telegram module's own DbContext.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.PlatformTelegramBindingRevokedAuditHandler>();
 // #4619 — the automated data-export path, choreographed over the outbox: assemble on request, hand the

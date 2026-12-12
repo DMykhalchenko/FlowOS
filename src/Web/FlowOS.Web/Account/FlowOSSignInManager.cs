@@ -22,15 +22,27 @@ internal sealed class FlowOSSignInManager(
     IOptions<IdentityOptions> optionsAccessor,
     ILogger<SignInManager<FlowOSUser>> logger,
     IAuthenticationSchemeProvider schemes,
-    IUserConfirmation<FlowOSUser> confirmation)
+    IUserConfirmation<FlowOSUser> confirmation,
+    IKnownDeviceSignInRecorder knownDevices)
     : SignInManager<FlowOSUser>(userManager, contextAccessor, claimsFactory, optionsAccessor, logger, schemes, confirmation)
 {
-    public override Task SignInWithClaimsAsync(
+    public override async Task SignInWithClaimsAsync(
         FlowOSUser user, AuthenticationProperties? authenticationProperties, IEnumerable<Claim> additionalClaims)
     {
         if (user.OperatorLockKind is { } kind)
             throw new OperatorLockedSignInException(kind, user.OperatorLockReason ?? string.Empty);
 
-        return base.SignInWithClaimsAsync(user, authenticationProperties, additionalClaims);
+        // Read BEFORE the base call: it sets Context.User to the new principal, so afterwards every sign-in looks like a refresh of this person's own session.
+        var refreshOfThisPersonsSession = IsSessionOf(user);
+
+        await base.SignInWithClaimsAsync(user, authenticationProperties, additionalClaims).ConfigureAwait(false);
+
+        // #12717 — after the session exists, so a refused or failed sign-in leaves no device behind; a refresh of a session already this person's (a changed password, a changed language) is not a sign-in.
+        if (!refreshOfThisPersonsSession)
+            await knownDevices.RecordAsync(user, Context.RequestAborted).ConfigureAwait(false);
     }
+
+    private bool IsSessionOf(FlowOSUser user) =>
+        Context.User is { Identity.IsAuthenticated: true } principal
+        && string.Equals(principal.FindFirst(ClaimTypes.NameIdentifier)?.Value, user.Id.ToString(), StringComparison.OrdinalIgnoreCase);
 }

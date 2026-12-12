@@ -121,6 +121,8 @@ public static class NotificationTaxonomy
         ["collaboration.invited"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         // D49-D7a / #9546 — a platform operator took the teacher's OWN discipline off /p; the in-app notice carries the reason.
         // Operational/Normal: a notice to one person about their own page, with no legal deadline.
+        // #12717 / DEC-337 — a sign-in from a device the account has not been seen on: a security notice the person cannot switch off, and one that must not wait for the morning.
+        ["account.new_sign_in"] = new(NotificationCategory.Transactional, NotificationPriority.Critical),
         ["practitioner.own_discipline_taken_down"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         // D52-X39e (#11551) — the buyer of a gift is told it was activated: a quiet fact («Інфо»), in the app only, so Operational at Normal urgency.
         ["memberships.gift_activated"] = new(NotificationCategory.Operational, NotificationPriority.Normal),

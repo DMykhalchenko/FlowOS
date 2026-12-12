@@ -26,6 +26,8 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             ["collaboration.invited"] = "Notifications.Type.CollaborationInvited",
             // D49-D7a / #9546 — registered with the handler that dispatches it.
             [OwnDisciplineTakenDownNotificationHandler.TemplateKey] = "Notifications.Type.OwnDisciplineTakenDown",
+            // #12717 — the notice of a sign-in from a new device.
+            [NewSignInNotificationHandler.TemplateKey] = "Notifications.Type.NewSignIn",
             // #5953 — registered WITH the handler that dispatches it, for the reason every entry here
             // states: an unmapped key does not fail, it degrades to the generic title.
             [HostLeaseProposedNotificationHandler.TemplateKey] = "Notifications.Type.LeaseProposed",
@@ -216,6 +218,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [BookingTransferDeclinedNotificationHandler.Key] = ["Name", "ClassName", "When"],
             [BookingTransferExpiredNotificationHandler.Key] = ["Name", "ClassName", "When"],
             [OwnDisciplineTakenDownNotificationHandler.TemplateKey] = ["Discipline", "Reason"],
+            [NewSignInNotificationHandler.TemplateKey] = ["Device", "When"],
             [PaymentRefundOverpaidNotificationHandler.TemplateKey] = ["Returned", "Asked"],
             [MembershipGiftActivatedNotificationHandler.TemplateKey] = ["Name", "Plan", "Space"],
             [MembershipGiftIssuedNotificationHandler.TemplateKey] = ["Name", "Plan", "Space"],
