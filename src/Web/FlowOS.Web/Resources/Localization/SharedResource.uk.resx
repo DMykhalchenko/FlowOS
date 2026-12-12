@@ -4431,6 +4431,9 @@ Email: {Email}
   <data name="MyStudents.Unnamed" xml:space="preserve">
     <value>Без імені</value>
   </data>
+  <data name="MyStudents.Booked" xml:space="preserve">
+    <value>Записані</value>
+  </data>
   <data name="MyStudents.Today" xml:space="preserve">
     <value>сьогодні</value>
   </data>

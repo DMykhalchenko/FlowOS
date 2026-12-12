@@ -117,6 +117,10 @@ public enum PersonSource
     Studio = 3,
 }
 
+// D52-X82 (board MyStudentsBooked, #12666): a person with a confirmed seat in a class of the teacher's own that has not been marked yet. They are a «клієнт» until the teacher marks them «був» — then the
+// attendance makes them a student and this row goes; «не був» with no other seat in an open class takes it away as well. Nothing but what the booking and the class already hold.
+public sealed record BookedPersonDto(PlatformActorId ActorId, string DisplayName, string? AvatarUrl, Guid SlotId, string ClassTitle, DateTimeOffset StartUtc);
+
 public sealed record PeoplePageDto(IReadOnlyList<PersonRowDto> Rows, int Total, PeopleCountsDto Counts);
 
 // Board DeskMyStudents, «Оплати вам»: the last payment a student made to this teacher.
