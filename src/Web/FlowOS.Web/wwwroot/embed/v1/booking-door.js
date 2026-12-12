@@ -9,7 +9,9 @@
 // FlowOS page (/embed/s/<slug>). It never fetches data and never draws booking UI. The frame — and the
 // live connection behind it — exists only while the widget is open.
 //
-// Contract (stable within v1): the `studio`, `lang` and `theme` attributes; the element's own text as the
+// Contract (stable within v1): the `studio`, `lang` and `theme` attributes, and (#7636, DEC-342) the optional `hall`,
+// `teacher` and `discipline` that narrow the panel to them and `variant` (`fill` | `outline`) for the look of the button;
+// the element's own text as the
 // button label; the DOM events `flowos:widget_open`, `flowos:service_selected`, `flowos:booking_complete`
 // and `flowos:close` dispatched on the element (bubbling), none of which carries personal data.
 (function () {
@@ -63,6 +65,20 @@
         return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
 
+    // The values a studio may pin the panel to, passed on as they are to /embed/s/<slug>, which narrows the read. Short and plain:
+    // an attribute the page supplies is never trusted to be a URL or a long string.
+    var FILTERS = ['hall', 'teacher', 'discipline'];
+
+    function filterValue(element, name) {
+        var value = (element.getAttribute(name) || '').trim();
+        return /^[A-Za-z0-9_.-]{1,64}$/.test(value) ? value : '';
+    }
+
+    // `outline` draws the label and a border in the space colour on the page's own background; anything else is the fill.
+    function variant(element) {
+        return element.getAttribute('variant') === 'outline' ? 'outline' : 'fill';
+    }
+
     // Styles are set through the CSSOM, never as markup: a studio's own Content-Security-Policy may forbid
     // inline <style> and style="" on its page, and the widget must not need that page relaxed.
     function style(node, declarations) {
@@ -100,12 +116,14 @@
 
     BookingDoor.prototype._renderTrigger = function (label) {
         var self = this;
+        var outline = variant(this) === 'outline';
         var button = document.createElement('button');
         button.type = 'button';
         button.textContent = label;
         style(button, {
             'display': 'inline-flex', 'align-items': 'center', 'min-height': '48px', 'padding': '12px 20px',
-            'border': '0', 'border-radius': '8px', 'background': this._config.fill, 'color': this._config.ink,
+            'border': outline ? '2px solid ' + this._config.fill : '0', 'border-radius': '8px',
+            'background': outline ? 'transparent' : this._config.fill, 'color': outline ? this._config.fill : this._config.ink,
             'font': 'inherit', 'font-weight': '500', 'line-height': '1.2', 'cursor': 'pointer',
             '-webkit-tap-highlight-color': 'transparent'
         });
@@ -133,6 +151,10 @@
         // name one sends none, and the frame shows the studio's clock alone.
         var zone = window.Intl && Intl.DateTimeFormat().resolvedOptions().timeZone;
         if (zone) params.set('tz', zone);
+        FILTERS.forEach(function (name) {
+            var value = filterValue(self, name);
+            if (value) params.set(name, value);
+        });
         // Campaign parameters of the page the visitor arrived on travel with the frame; nothing else of the URL does.
         new URLSearchParams(window.location.search).forEach(function (value, name) {
             if (/^utm_[a-z_]{1,24}$/.test(name)) params.set(name, value.slice(0, 120));
