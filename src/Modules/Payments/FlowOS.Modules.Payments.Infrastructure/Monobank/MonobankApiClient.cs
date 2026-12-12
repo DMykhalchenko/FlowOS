@@ -78,6 +78,52 @@ public sealed class MonobankApiClient : IMonobankApiClient
     // 200-row sweep inside its 15-minute tick would start failing real checkouts.
     private static readonly TimeSpan StatusQueryTimeout = TimeSpan.FromSeconds(10);
 
+    // #11064 — a receipt is a few pages; anything far larger is not one, and it is not buffered into the response.
+    private const int MaxReceiptBytes = 5 * 1024 * 1024;
+
+    public async Task<byte[]?> GetReceiptAsync(string invoiceId, string merchantToken, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"https://api.monobank.ua/api/merchant/invoice/receipt?invoiceId={Uri.EscapeDataString(invoiceId)}");
+        request.Headers.Add("X-Token", merchantToken);
+
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(StatusQueryTimeout);
+        try
+        {
+            using var response = await _http.SendAsync(request, deadline.Token).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("Monobank receipt for {InvoiceId} is not available: HTTP {Status}.", invoiceId, (int)response.StatusCode);
+                return null;
+            }
+
+            var body = await response.Content.ReadFromJsonAsync<ReceiptBody>(deadline.Token).ConfigureAwait(false);
+            return DecodePdf(body?.File);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException
+            || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            _logger.LogWarning(ex, "Monobank receipt for {InvoiceId} is not available: {ExceptionType}.", invoiceId, ex.GetType().Name);
+            return null;
+        }
+    }
+
+    // The file is served under our own origin, so it must be what it says: base64 of a PDF.
+    private static byte[]? DecodePdf(string? file)
+    {
+        if (string.IsNullOrEmpty(file) || file.Length > MaxReceiptBytes / 3 * 4)
+            return null;
+
+        var bytes = new byte[file.Length];
+        return Convert.TryFromBase64String(file, bytes, out var written) && bytes.AsSpan(0, written).StartsWith("%PDF"u8)
+            ? bytes[..written]
+            : null;
+    }
+
+    private sealed record ReceiptBody(string? File);
+
     public async Task<MonobankInvoiceStatusResult?> GetInvoiceStatusAsync(
         string invoiceId, string merchantToken, CancellationToken cancellationToken)
     {

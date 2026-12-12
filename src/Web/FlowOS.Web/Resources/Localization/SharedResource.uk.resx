@@ -6489,4 +6489,7 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Notifications.SignIn.Way.EmailAndPassword" xml:space="preserve">
     <value>e-mail і пароль</value>
   </data>
+  <data name="Payment.ReceiptNotReady" xml:space="preserve">
+    <value>Чек поки недоступний</value>
+  </data>
 </root>
