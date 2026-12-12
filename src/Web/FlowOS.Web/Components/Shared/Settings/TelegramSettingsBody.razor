@@ -69,6 +69,7 @@ else
     @if (_sheet is Sheet.Token or Sheet.TokenHow)
     {
         <FlowSheet CssClass="tsb-sheet" Label="@Localizer["TelegramSettings.SheetConnectTitle"]" OnClose="CloseSheet">
+          <div class="tsb-panel">
             @if (_sheet == Sheet.Token)
             {
                 <h2 class="tsb-sheet-title">@Localizer["TelegramSettings.SheetConnectTitle"]</h2>
@@ -93,6 +94,9 @@ else
                     <li>@Localizer["TelegramSettings.HowStep3"]</li>
                 </ol>
             }
+            @* #12732 — the key of this sheet («Підключити» / «Готово») is the foot of its panel from 768 px, where the shared dock is not drawn (boards DeskIntegrationsTelegramToken, DeskIntegrationsTelegramHow). *@
+            <FlowPanelActions />
+          </div>
         </FlowSheet>
     }
 
