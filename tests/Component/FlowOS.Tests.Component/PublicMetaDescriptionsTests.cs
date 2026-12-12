@@ -138,9 +138,9 @@ public sealed class PublicMetaDescriptionsTests : FlowOSTestContext
     }
 
     [Fact]
-    public void StudioTitle_NamesUpToTwoDisciplinesAndThePlace() => InUkrainian(() =>
+    public void StudioTitle_NamesUpToThreeDisciplinesAndThePlace() => InUkrainian(() =>
         Assert.Equal(
-            "Синтез · Хатха-йога, Пілатес · Поділ, Київ — FlowOS",
+            "Синтез · Хатха-йога, Пілатес, Стретчинг · Поділ, Київ — FlowOS",
             PublicMetaDescriptions.StudioTitle(L, "Синтез", Podil, "Київ", ["Хатха-йога", "Пілатес", "Стретчинг"])));
 
     [Fact]
@@ -215,4 +215,15 @@ public sealed class PublicMetaDescriptionsTests : FlowOSTestContext
     [Fact]
     public void PractitionerFacts_WithNothingKnown_IsNull() => InUkrainian(() =>
         Assert.Null(PublicMetaDescriptions.PractitionerFacts(L, Uk, [], null, null, null, null)));
+
+    [Fact]
+    public void StudioHome_NamesUpToThreeDisciplines_AfterTheAddress_OrUnderTheName()
+    {
+        string[] disciplines = ["Хатха", "Пілатес", "Стретчинг", "Аеройога"];
+
+        Assert.Equal("Синтез — вул. Юрківська, 28, Київ. Хатха, Пілатес, Стретчинг.",
+            PublicMetaDescriptions.StudioHome(L, Uk, "Синтез", "вул. Юрківська, 28", "Київ", 0, null, null, disciplines));
+        Assert.Equal("Синтез — Хатха, Пілатес, Стретчинг.",
+            PublicMetaDescriptions.StudioHome(L, Uk, "Синтез", null, null, 0, null, null, disciplines));
+    }
 }

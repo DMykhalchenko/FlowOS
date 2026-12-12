@@ -32,9 +32,16 @@ internal static class PublicMetaDescriptions
     /// <summary>/s/{slug}: «{Name} — {street}, {city}. {N занять} цього тижня, від {min} ₴. Перше заняття — {trial} ₴.»</summary>
     internal static string StudioHome(
         IStringLocalizer<PublicResource> l, CultureInfo culture, string name, string? street, string? city,
-        int classesThisWeek, long? minPriceKopecks, TrialClassPolicyResult? trial)
+        int classesThisWeek, long? minPriceKopecks, TrialClassPolicyResult? trial, IEnumerable<string>? disciplines = null)
     {
         var sentences = StudioSentences(l, culture, street, city, classesThisWeek, minPriceKopecks, trial);
+        // #12749 — what the space declares it teaches follows the address; with no address it leads, under the name. The head only:
+        // the sentence under the h1 (StudioFacts) is unchanged.
+        if (Top(disciplines ?? [], 3) is { } what)
+        {
+            var afterAddress = sentences.Count > 0 && sentences[0].IsAddress;
+            sentences.Insert(afterAddress ? 1 : 0, (what + ".", !afterAddress));
+        }
         if (sentences.Count == 0)
             return name + l["StudioHome.MetaDescriptionSuffix"].Value;
 
@@ -139,12 +146,12 @@ internal static class PublicMetaDescriptions
     private const string TitleSeparator = " · ";
 
     /// <summary>
-    /// The title of /s/{slug} (#10315): «{Name} · {up to two disciplines} · {district}, {city} — FlowOS». A part with no data is dropped; with neither disciplines nor a
+    /// The title of /s/{slug} (#10315, #12749): «{Name} · {up to three disciplines} · {district}, {city} — FlowOS». A part with no data is dropped; with neither disciplines nor a
     /// place the title is the earlier «{Name} — простір[ на Подолі]», so it is never emptier than it was.
     /// </summary>
     internal static string StudioTitle(IStringLocalizer<PublicResource> l, string name, District? district, string? city, IEnumerable<string> disciplines)
     {
-        var what = TopTwo(disciplines);
+        var what = Top(disciplines, 3);
         var where = Join(district?.NameUk, city);
         return what is null && where is null
             ? StudioTitle(l, name, district)
@@ -158,7 +165,7 @@ internal static class PublicMetaDescriptions
     /// <summary>The title of /p/{slug} (#10315): «{Name} · викладач · {up to two disciplines} · {city} — FlowOS»; with neither disciplines nor a city, «{Name} — FlowOS».</summary>
     internal static string PractitionerTitle(IStringLocalizer<PublicResource> l, string name, IEnumerable<string> disciplines, string? city)
     {
-        var what = TopTwo(disciplines);
+        var what = Top(disciplines, 2);
         return what is null && string.IsNullOrWhiteSpace(city)
             ? name + ProductSuffix
             : Titled(name, l["Title.Teacher"].Value, what, city);
@@ -167,8 +174,8 @@ internal static class PublicMetaDescriptions
     private static string Titled(params string?[] parts) =>
         string.Join(TitleSeparator, parts.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim())) + ProductSuffix;
 
-    private static string? TopTwo(IEnumerable<string> disciplines) =>
-        Join([.. disciplines.Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.OrdinalIgnoreCase).Take(2)]);
+    private static string? Top(IEnumerable<string> disciplines, int count) =>
+        Join([.. disciplines.Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.OrdinalIgnoreCase).Take(count)]);
 
     /// <summary>The page title of a content page: «{Page title} — {Space}, {city}»; a part with no data is dropped.</summary>
     internal static string ContentTitle(string pageTitle, string? space, string? city)
