@@ -68,7 +68,7 @@
     }
     else if (Phase != OwnClassPhase.Cancelled)
     {
-    @if (Phase == OwnClassPhase.Finished)
+    @if (Phase == OwnClassPhase.Finished && PastShown is null)
     {
         @* Board EventOwnerSoloPast (#11584): «записано · оплатили · сума» — no «у черзі» (nothing waits for a class that is over) and no attendance: a class with no studio has none to read. *@
         <div class="eov-strip @(ShowSum ? "eov-strip--three" : "eov-strip--one")" role="group" aria-label="@Localizer["EventOwner.StripAria"]" data-testid="eov-own-past-strip">
@@ -91,6 +91,11 @@
             }
             <div class="eov-cell"><div class="eov-num">@Math.Max(0, Roster.Registered - PastShown.PresentCount)</div><div class="eov-cap">@Localizer["EventOwner.NotCame"]</div></div>
         </div>
+        @if (OwnClass && Phase == OwnClassPhase.Finished)
+        {
+            @* Boards EventOwnerSoloPastAttended / DeskEventOwnerSoloPastAttended (#12719, owner ruling 12.12): the teacher closed their own class, which confirmed their own presence — one line under the strip. *@
+            <div class="eov-conducted" data-testid="eov-conducted">✓ @Localizer["EventOwner.Conducted"]</div>
+        }
     }
     else if (RosterFailed)
     {

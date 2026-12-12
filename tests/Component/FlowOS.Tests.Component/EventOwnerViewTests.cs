@@ -186,6 +186,49 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
         Assert.DoesNotContain(cut.FindAll(".eov-name"), n => n.TextContent.Contains("Учень 4"));   // the one who was booked and did not come has no row: the read carries no per-person «not came»
     }
 
+    // #12719 (boards EventOwnerSoloPastAttended / DeskEventOwnerSoloPastAttended) — the teacher's own class with no studio, once the attendance of it exists: the strip of what came of it, and one line saying they ran it.
+    private IRenderedComponent<EventOwnerView> DrawOwnPast(FlowOS.Web.Profile.PastClassDto? past, ClassRosterView roster)
+        => Render<EventOwnerView>(p => p
+            .Add(c => c.Title, "Йога в парку")
+            .Add(c => c.StartUtc, Start.AddDays(-4)).Add(c => c.EndUtc, Start.AddDays(-4).AddHours(1))
+            .Add(c => c.OwnClass, true).Add(c => c.YouLead, true).Add(c => c.Phase, OwnClassPhase.Finished)
+            .Add(c => c.Roster, roster)
+            .Add(c => c.Past, past)
+            .Add(c => c.OnAdd, EventCallback.Empty));
+
+    [Fact]
+    public void AnOwnFinishedClassWithAttendance_DrawsWhatCameOfIt_AndTheLineThatYouRanIt()
+    {
+        var rows = Enumerable.Range(1, 6).Select(i => Row($"Учень {i}", BookingPaymentMark.None)).ToList();
+
+        var cut = DrawOwnPast(new FlowOS.Web.Profile.PastClassDto(5, [.. Enumerable.Range(1, 5).Select(i => new FlowOS.Web.Profile.PastClassAttendeeDto(Guid.NewGuid(), $"Учень {i}", null))]), Roster(rows));
+
+        Assert.Contains("5 / 6", cut.Find("[data-testid=eov-past-strip]").TextContent);
+        Assert.Contains("You ran this class", cut.Find("[data-testid=eov-conducted]").TextContent);
+        Assert.Equal(3, cut.FindAll("[data-testid=eov-came-row]").Count);
+        Assert.Empty(cut.FindAll("[data-testid=eov-own-past-strip]"));
+    }
+
+    [Fact]
+    public void AnOwnFinishedClassWithNoAttendanceRead_KeepsTheStripOfTheFlagOffBoard_AndNoLine()
+    {
+        var rows = Enumerable.Range(1, 6).Select(i => Row($"Учень {i}", BookingPaymentMark.None)).ToList();
+
+        var cut = DrawOwnPast(null, Roster(rows));
+
+        Assert.NotEmpty(cut.FindAll("[data-testid=eov-own-past-strip]"));
+        Assert.Empty(cut.FindAll("[data-testid=eov-conducted]"));
+        Assert.Empty(cut.FindAll("[data-testid=eov-past-strip]"));
+    }
+
+    [Fact]
+    public void AFinishedClassOfASpace_HasNoLineThatYouRanIt()
+    {
+        var cut = DrawPast(Roster(Enumerable.Range(1, 3).Select(i => Row($"Учень {i}", BookingPaymentMark.None)).ToList()), came: 3);
+
+        Assert.Empty(cut.FindAll("[data-testid=eov-conducted]"));
+    }
+
     [Fact]
     public void AFinishedClassOfALeaderWhoDoesNotHostIt_HasNoSum()
     {
