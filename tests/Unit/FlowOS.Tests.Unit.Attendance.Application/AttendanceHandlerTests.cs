@@ -329,6 +329,11 @@ public sealed class StudioLessConductHandlerTests
 {
     private static readonly DateTimeOffset ExpectedEnd = new(2026, 12, 12, 12, 0, 0, TimeSpan.Zero);
 
+    private sealed class AssembledProof : IPresenceProof
+    {
+        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
+    }
+
     private static TrustSubjectRef ASubject()
         => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
 
@@ -345,6 +350,41 @@ public sealed class StudioLessConductHandlerTests
             new RecordStudentPresentCommand(null, occ.Id, student, teacher, CommitKind.Booked), CancellationToken.None);
 
         Assert.Contains(occ.Parts, p => p.Role == ActRole.Student && p.Subject == student);
+    }
+
+    [Fact]
+    public void Seal_ByTheTeacherOfAClassWithNoStudio_ConfirmsTheirOwnPresenceAndCloses()
+    {
+        var teacher = ASubject();
+        var occ = ActOccurrence.OpenOnSchedule(null, SlotId.New(), teacher, ExpectedEnd, conductor: teacher);
+
+        occ.Seal(teacher, new AssembledProof(), ExpectedEnd);
+
+        Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
+        Assert.Equal(PartFulfilment.Present, occ.Parts.Single(p => p.Role == ActRole.Host).Fulfilment);
+    }
+
+    [Fact]
+    public void Seal_ByAnotherSubject_OfAClassWithNoStudio_IsRefused_AndTheTeacherPartIsLeftAlone()
+    {
+        var teacher = ASubject();
+        var occ = ActOccurrence.OpenOnSchedule(null, SlotId.New(), teacher, ExpectedEnd, conductor: teacher);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.Seal(ASubject(), new AssembledProof(), ExpectedEnd));
+
+        Assert.Equal("act.not_conductor", ex.Message);
+        Assert.Equal(PartFulfilment.Pending, occ.Parts.Single(p => p.Role == ActRole.Host).Fulfilment);
+    }
+
+    [Fact]
+    public void Seal_ByTheHostOfAStudioClass_StillRefusesAPendingOwnPart()
+    {
+        var host = ASubject();
+        var occ = ActOccurrence.OpenOnSchedule(TenantId.New(), SlotId.New(), host, ExpectedEnd, conductor: host);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.Seal(host, new AssembledProof(), ExpectedEnd));
+
+        Assert.Equal("act.cannot_seal_with_pending_parts", ex.Message);
     }
 
     [Fact]

@@ -1070,6 +1070,19 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         SealCore(proof);
     }
 
+    // #12719 — a class with no studio is run by its teacher alone: they are the host and the conductor, and their own «Завершити» is the word «я провів заняття», so a host part
+    // still Pending is confirmed by that click before the seal. Only for the teacher closing their own class: anyone else sealing it (the conductor is not the host) meets the rule above.
+    public void Seal(TrustSubjectRef sealedBy, IPresenceProof proof, DateTimeOffset now)
+    {
+        EnsureOpen();
+        EnsureConductor(sealedBy);
+
+        if (TenantIdOrNull is null && HostPart is { Fulfilment: PartFulfilment.Pending } host && host.Subject == sealedBy)
+            ConfirmOwnPresence(sealedBy, now);
+
+        Seal(sealedBy, proof);
+    }
+
     // DEC-059 — the clock closes the class (TimeoutSealActOccurrenceHandler), after resolving every Pending part
     // as not fulfilled. No actor: nobody conducted this close, so there is nobody to check.
     public void SealOnTimeout(IPresenceProof proof) => SealCore(proof);

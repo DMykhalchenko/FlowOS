@@ -23,6 +23,7 @@ public sealed class SealActOccurrenceHandler
     private readonly IPresenceProof _presenceProof;
     private readonly ISealedVisitConsumptionPort _visitConsumption;
     private readonly IClassClosedNotificationPort _closedNotification;
+    private readonly TimeProvider _clock;
 
     // #3120 — the consumption port is REQUIRED, not an optional parameter defaulting to null. That
     // default is precisely how the previous gap stayed invisible: a call site that omits it compiles,
@@ -37,8 +38,10 @@ public sealed class SealActOccurrenceHandler
         IActOccurrenceRepository repository,
         IPresenceProof presenceProof,
         ISealedVisitConsumptionPort visitConsumption,
-        IClassClosedNotificationPort closedNotification)
+        IClassClosedNotificationPort closedNotification,
+        TimeProvider? clock = null)
     {
+        _clock = clock ?? TimeProvider.System;
         _repository = repository;
         _presenceProof = presenceProof;
         _visitConsumption = visitConsumption;
@@ -72,7 +75,7 @@ public sealed class SealActOccurrenceHandler
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
-        occurrence.Seal(command.SealedBy, _presenceProof);
+        occurrence.Seal(command.SealedBy, _presenceProof, _clock.GetUtcNow());
 
         // Captured before SaveChangesAsync, which clears the aggregate's DomainEvents as it drains them
         // to the outbox (#4378 — see SealActOccurrenceResult).
