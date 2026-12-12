@@ -30,6 +30,10 @@ H.run(async () => {
     H.checks.pop();                       // the failure was the point; do not let it fail this run
     throw new Error('recorded as failed');
   });
+  let loadMsg = null;
+  try { await H.authenticate(s.send, { base: 'http://127.0.0.1:9' }); } catch (e) { loadMsg = e.message; }
+  H.check('a base URL the browser cannot load is named as a failed load, not a missing sign-in door',
+    /could not load http:\/\/127\.0\.0\.1:9/.test(loadMsg ?? ''), loadMsg ? loadMsg.slice(0, 80) : 'it did not throw');
   const r = spawnSync(process.execPath, ['-e', `const H=require('./_harness');H.run(async()=>{H.check('x',false)})`], { cwd: __dirname });
   H.check('a failed check() makes run() exit 1', r.status === 1, `exit ${r.status}`);
   s.close();

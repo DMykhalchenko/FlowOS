@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Media;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Profile;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Scheduling;
@@ -117,7 +119,15 @@ public sealed class StudioInstructorClient : IStudioInstructorClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetStudioLeadersHandler>();
-        return await handler.HandleAsync(new GetStudioLeadersQuery(tenantId), cancellationToken).ConfigureAwait(false);
+        var leaders = await handler.HandleAsync(new GetStudioLeadersQuery(tenantId), cancellationToken).ConfigureAwait(false);
+
+        // A teacher with an account is drawn with the person's own face, as on the class card (#2681); the roster row's AvatarUrl only exists for an instructor without an account.
+        var actors = leaders.Where(l => l.LinkedActorId.HasValue).Select(l => new PlatformActorId(l.LinkedActorId!.Value)).Distinct().ToList();
+        if (actors.Count == 0)
+            return leaders;
+
+        var faces = await scope.ServiceProvider.GetRequiredService<IPersonAvatarClient>().GetManyAsync(actors, cancellationToken).ConfigureAwait(false);
+        return [.. leaders.Select(l => l.LinkedActorId is { } actor && faces.TryGetValue(actor, out var face) ? l with { AvatarUrl = $"/media/{face}" } : l)];
     }
 
     public async Task DeleteAsync(TenantId tenantId, Guid instructorId, CancellationToken cancellationToken)

@@ -77,6 +77,10 @@ async function authenticate(send, o) {
     return 'cookie';
   }
   await C.nav(send, o.base + '/me/feed', 1500);
+  // A base the container cannot reach loads no document (or Chrome's error page), and the missing door below
+  // would then read as a session problem. Say what happened: the page never loaded (#3357).
+  const loaded = await C.evaluate(send, `!!document.documentElement && location.origin === ${JSON.stringify(new URL(o.base).origin)}`);
+  if (!loaded) throw new Error(`the browser could not load ${o.base}/me/feed — nothing was served from ${new URL(o.base).origin} (an address the container cannot reach? from the container use http://host.containers.internal:<port>)`);
   const r = await C.fillAndSubmitLogin(send, o.email, o.pass);
   if (r === 'already-signed-in')
     console.warn(`WARNING: no sign-in door at /me/feed — running as whoever the session already is, NOT as ${o.email}`);
