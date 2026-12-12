@@ -78,6 +78,25 @@ public class PrivacyRequestHandlersTests
         Assert.Equal(2, requests.Count);
     }
 
+    // #10541 (DEC-303 item 1) — a correction can be filed once at a time, and does not block an export or a deletion of the same person.
+    [Fact]
+    public async Task RequestDataCorrection_CreatesRequest_OnceAtATime_AndIsIndependentOfTheOtherTypes()
+    {
+        var repository = new FakePrivacyRequestRepository();
+        var handler = new RequestDataCorrectionHandler(repository, TimeProvider.System);
+        var actorId = PlatformActorId.New();
+        await new RequestDataExportHandler(repository).HandleAsync(new RequestDataExportCommand(actorId), CancellationToken.None);
+
+        await handler.HandleAsync(new RequestDataCorrectionCommand(actorId), CancellationToken.None);
+
+        var requests = await repository.GetAllByActorAsync(actorId, CancellationToken.None);
+        Assert.Equal(2, requests.Count);
+        Assert.Contains(requests, r => r.RequestType.ToString() == "DataCorrection");
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => handler.HandleAsync(new RequestDataCorrectionCommand(actorId), CancellationToken.None));
+        Assert.Equal("privacy.request_already_pending", ex.Message);
+    }
+
     [Fact]
     public async Task GetMyPrivacyRequests_ReturnsOnlyTheCallingActorsRequests()
     {

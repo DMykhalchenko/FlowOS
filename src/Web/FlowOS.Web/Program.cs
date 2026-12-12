@@ -1386,6 +1386,7 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Privacy.OrphanedDataExportRequest
     "privacy-orphaned-export-request-sweep", FlowOS.Web.Privacy.OrphanedDataExportRequestSweepWorker.SweepInterval);
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportRequestedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.AccountDeletionRequestedNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataCorrectionRequestedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestCompletedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestRejectedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestCancelledNotificationHandler>();

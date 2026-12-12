@@ -254,6 +254,7 @@ internal sealed class UnansweredPrivacyRequestSweepWorker : PeriodicWorker
     {
         PrivacyRequestType.DataExport => PrivacyNotificationTemplateKeys.ExportOverdueEscalation,
         PrivacyRequestType.AccountDeletion => PrivacyNotificationTemplateKeys.DeletionOverdueEscalation,
+        PrivacyRequestType.DataCorrection => PrivacyNotificationTemplateKeys.CorrectionOverdueEscalation,
         _ => null,
     };
 
@@ -262,6 +263,7 @@ internal sealed class UnansweredPrivacyRequestSweepWorker : PeriodicWorker
     {
         PrivacyRequestType.DataExport => PrivacyNotificationTemplateKeys.ExportPendingReminder,
         PrivacyRequestType.AccountDeletion => PrivacyNotificationTemplateKeys.DeletionPendingReminder,
+        PrivacyRequestType.DataCorrection => PrivacyNotificationTemplateKeys.CorrectionPendingReminder,
         _ => null,
     };
 }

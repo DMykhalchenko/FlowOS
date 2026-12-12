@@ -245,6 +245,12 @@ public static class NotificationTaxonomy
         // by the message being DIFFERENT and arriving once, not by the hour it arrives at.
         [PrivacyNotificationTemplateKeys.ExportOverdueEscalation] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [PrivacyNotificationTemplateKeys.DeletionOverdueEscalation] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        // #10541 — the correction obligation: Transactional for the same reasons as its export and deletion twins.
+        [PrivacyNotificationTemplateKeys.CorrectionRequested] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [PrivacyNotificationTemplateKeys.CorrectionCompleted] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [PrivacyNotificationTemplateKeys.CorrectionRejected] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [PrivacyNotificationTemplateKeys.CorrectionPendingReminder] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [PrivacyNotificationTemplateKeys.CorrectionOverdueEscalation] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
 
         // #3922 — a locale-density conversion lead arrived, addressed to the platform administrators.
         // Operational/Normal, deliberately NOT Transactional like its privacy neighbour: the privacy pair

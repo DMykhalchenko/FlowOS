@@ -6372,4 +6372,55 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Email.legal.version_announced.Body.Templated" xml:space="preserve">
     <value>Версія {Version} одного з документів FlowOS (умов, політики приватності, оферти чи правил повернення) набуде чинності {EffectiveFrom}. До цієї дати діє версія, з якою ви погодилися. Прочитати нову можна на сторінці документа, а погодитися з нею — під час наступного запису.</value>
   </data>
+  <data name="Notifications.Type.PrivacyCorrectionRequested" xml:space="preserve">
+    <value>Хтось попросив виправити свої дані</value>
+  </data>
+  <data name="Notifications.Type.PrivacyCorrectionRequested.Templated" xml:space="preserve">
+    <value>Запит на виправлення даних: {Name}</value>
+  </data>
+  <data name="Notifications.Type.PrivacyCorrectionCompleted" xml:space="preserve">
+    <value>Ваш запит на виправлення даних виконано</value>
+  </data>
+  <data name="Notifications.Type.PrivacyCorrectionRejected" xml:space="preserve">
+    <value>Ваш запит на виправлення даних відхилено</value>
+  </data>
+  <data name="Notifications.Type.PrivacyCorrectionPendingReminder" xml:space="preserve">
+    <value>Запит на виправлення даних досі без відповіді</value>
+  </data>
+  <data name="Notifications.Type.PrivacyCorrectionOverdueEscalation" xml:space="preserve">
+    <value>Спливає строк відповіді на запит виправлення даних</value>
+  </data>
+  <data name="Email.privacy.correction_requested.Subject" xml:space="preserve">
+    <value>Запит на виправлення даних чекає на відповідь</value>
+  </data>
+  <data name="Email.privacy.correction_requested.Body" xml:space="preserve">
+    <value>Хтось попросив у FlowOS виправити свої дані. Закон дає один місяць від дня звернення. Відкрийте чергу запитів приватності у FlowOS, щоб побачити, хто і коли попросив, і записати, що ви зробили.</value>
+  </data>
+  <data name="Email.privacy.correction_requested.Body.Templated" xml:space="preserve">
+    <value>Надійшов запит на виправлення даних: {Name}. Закон дає один місяць від дня звернення. Відкрийте чергу запитів приватності у FlowOS, щоб побачити дату запиту й записати, що ви зробили.</value>
+  </data>
+  <data name="Email.privacy.correction_completed.Subject" xml:space="preserve">
+    <value>Ваш запит на виправлення даних виконано</value>
+  </data>
+  <data name="Email.privacy.correction_completed.Body" xml:space="preserve">
+    <value>Ми виконали ваш запит на виправлення даних. Якщо чогось бракує або щось незрозуміло — дайте відповідь на цей лист, і вам допоможе людина.</value>
+  </data>
+  <data name="Email.privacy.correction_rejected.Subject" xml:space="preserve">
+    <value>Ваш запит на виправлення даних відхилено</value>
+  </data>
+  <data name="Email.privacy.correction_rejected.Body" xml:space="preserve">
+    <value>Ми не змогли виконати ваш запит на виправлення даних. З вами зв’яжеться людина, яка пояснить причину й підкаже, що можна зробити далі.</value>
+  </data>
+  <data name="Email.privacy.correction_pending_reminder.Subject" xml:space="preserve">
+    <value>Запит на виправлення даних досі без відповіді</value>
+  </data>
+  <data name="Email.privacy.correction_pending_reminder.Body" xml:space="preserve">
+    <value>Запит людини на виправлення її даних досі відкритий. Закон дає один місяць від дня звернення. Відкрийте чергу запитів на приватність у FlowOS, щоб побачити, скільки він чекає, і записати, що ви зробили.</value>
+  </data>
+  <data name="Email.privacy.correction_overdue_escalation.Subject" xml:space="preserve">
+    <value>Спливає строк відповіді на запит виправлення даних</value>
+  </data>
+  <data name="Email.privacy.correction_overdue_escalation.Body" xml:space="preserve">
+    <value>Запит людини на виправлення її даних відкритий уже понад три тижні. Відповісти треба протягом місяця від дня звернення. Відкрийте чергу запитів на приватність у FlowOS — там видно, скільки цей запит чекає — і завершіть його або запишіть, чому відмовили.</value>
+  </data>
 </root>

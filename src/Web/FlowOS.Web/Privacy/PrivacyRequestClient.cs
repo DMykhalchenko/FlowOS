@@ -14,6 +14,9 @@ public interface IPrivacyRequestClient
 
     Task<PrivacyRequestResult> RequestAccountDeletionAsync(Guid actorId, CancellationToken cancellationToken);
 
+    /// <summary>#10541 (DEC-303 item 1) — the person asks for a correction; it lands in the operator queue as «Виправлення».</summary>
+    Task<PrivacyRequestResult> RequestDataCorrectionAsync(Guid actorId, CancellationToken cancellationToken);
+
     /// <summary>DEC-326: the person withdraws their own deletion request before the spaces are notified.</summary>
     Task<PrivacyRequestResult> CancelRequestAsync(Guid actorId, Guid requestId, CancellationToken cancellationToken);
 
@@ -53,6 +56,21 @@ public sealed class PrivacyRequestClient : IPrivacyRequestClient
         try
         {
             await handler.HandleAsync(new RequestDataExportCommand(new PlatformActorId(actorId)), cancellationToken).ConfigureAwait(false);
+            return PrivacyRequestResult.Ok();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return PrivacyRequestResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<PrivacyRequestResult> RequestDataCorrectionAsync(Guid actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<RequestDataCorrectionHandler>();
+        try
+        {
+            await handler.HandleAsync(new RequestDataCorrectionCommand(new PlatformActorId(actorId)), cancellationToken).ConfigureAwait(false);
             return PrivacyRequestResult.Ok();
         }
         catch (InvalidOperationException ex)
