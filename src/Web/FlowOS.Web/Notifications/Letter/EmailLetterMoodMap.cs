@@ -37,6 +37,8 @@ internal static class EmailLetterMoodMap
         // 2 · ЗВЕРШЕНО — a finished thing. No CTA, whatever the resolver says.
         ["booking.confirmed"] = EmailLetterMood.Settled,
         [BookingConfirmedNotificationHandler.StudioLessTemplateKey] = EmailLetterMood.Settled,
+        // #12717 — a fact already true (someone signed in), told as it stands; the letter names where to look, it carries no button.
+        [NewSignInNotificationHandler.TemplateKey] = EmailLetterMood.Settled,
         ["payment.host_received"] = EmailLetterMood.Settled,
         [PrivacyNotificationTemplateKeys.ExportCompleted] = EmailLetterMood.Settled,
         [PrivacyNotificationTemplateKeys.DeletionCompleted] = EmailLetterMood.Settled,
@@ -195,6 +197,7 @@ internal static class EmailLetterMoodMap
         // (Numeric); the payer's own «Оплату отримано» key does not exist yet (D50-S1 produces it), so no key lists a payment-number row.
         ["booking.confirmed"] = [new("ClassName"), new("When"), new("Where")],
         [BookingConfirmedNotificationHandler.StudioLessTemplateKey] = [new("ClassName"), new("When"), new("Where"), new("Price", Kind: EmailLetterFactKind.Numeric)],
+        [NewSignInNotificationHandler.TemplateKey] = [new("Device"), new("When"), new("Way")],
         ["booking.participant_cancelled"] = [new("ClassName"), new("When"), new("Where")],
         ["booking.reminder.upcoming"] = [new("ClassName"), new("When")],
         ["booking.reminder.leader"] = [new("ClassName"), new("When")],

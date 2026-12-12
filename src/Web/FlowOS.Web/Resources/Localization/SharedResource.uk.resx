@@ -6453,4 +6453,40 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="PrivacySettings.CorrectionThreadMark" xml:space="preserve">
     <value>Запит на виправлення даних</value>
   </data>
+  <data name="Notifications.Type.NewSignIn" xml:space="preserve">
+    <value>Новий вхід в акаунт</value>
+  </data>
+  <data name="Notifications.Type.NewSignIn.Templated" xml:space="preserve">
+    <value>Вхід з пристрою {Device}, {When}. Якщо це були не ви, відкрийте «Безпека» в налаштуваннях.</value>
+  </data>
+  <data name="Email.account.new_sign_in.Subject" xml:space="preserve">
+    <value>Новий вхід у ваш акаунт FlowOS</value>
+  </data>
+  <data name="Email.account.new_sign_in.Body" xml:space="preserve">
+    <value>У ваш акаунт увійшли з нового пристрою. Подробиці — у FlowOS.</value>
+  </data>
+  <data name="Email.account.new_sign_in.Body.Templated" xml:space="preserve">
+    <value>У ваш акаунт увійшли з пристрою {Device}, {When} ({Way}). Якщо це були не ви, відкрийте «Безпека» в налаштуваннях FlowOS. Цей лист надіслано на {DeliveredTo}.</value>
+  </data>
+  <data name="Notifications.SignIn.UnknownDevice" xml:space="preserve">
+    <value>невідомий пристрій</value>
+  </data>
+  <data name="Notifications.SignIn.Way.Phone" xml:space="preserve">
+    <value>номер телефону</value>
+  </data>
+  <data name="Notifications.SignIn.Way.Passkey" xml:space="preserve">
+    <value>ключ доступу</value>
+  </data>
+  <data name="Notifications.SignIn.Way.Telegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="Notifications.SignIn.Way.Google" xml:space="preserve">
+    <value>Google</value>
+  </data>
+  <data name="Notifications.SignIn.Way.Facebook" xml:space="preserve">
+    <value>Facebook</value>
+  </data>
+  <data name="Notifications.SignIn.Way.EmailAndPassword" xml:space="preserve">
+    <value>e-mail і пароль</value>
+  </data>
 </root>

@@ -1402,6 +1402,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.NotificationRet
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.NotificationDiscardedByOperatorAuditHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.OwnDisciplineTakenDownAuditHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.OwnDisciplineTakenDownNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.NewSignInNotificationHandler>();
 // #5975 — the Telegram-binding revoke (action B) lives in the Telegram module's own DbContext.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.PlatformTelegramBindingRevokedAuditHandler>();
 // #4619 — the automated data-export path, choreographed over the outbox: assemble on request, hand the

@@ -27,6 +27,8 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         ["booking.confirmed"] = ["ClassName", "When", "Where", "DeliveredTo"],
         // #11647 — the studio-less twin: also the price, and the place is the free text the teacher gave.
         [BookingConfirmedNotificationHandler.StudioLessTemplateKey] = ["ClassName", "When", "Where", "Price", "DeliveredTo"],
+        // #12717 — a sign-in from a new device: which device, when, and how; the address it went to.
+        [NewSignInNotificationHandler.TemplateKey] = ["Device", "When", "Way", "DeliveredTo"],
         // #5623 — the upcoming-class reminder (24h/2h before start).
         ["booking.reminder.upcoming"] = ["ClassName", "When"],
         ["booking.reminder.leader"] = ["ClassName", "When"],
