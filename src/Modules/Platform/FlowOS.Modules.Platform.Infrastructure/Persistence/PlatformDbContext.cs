@@ -620,6 +620,8 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(d => d.Label).HasColumnName("label").HasMaxLength(FlowOS.Modules.Platform.Domain.Identity.KnownDevice.MaxLabelLength);
             // A STRING: the enum's numbering is then not a storage contract.
             b.Property(d => d.Way).HasColumnName("way").HasConversion<string>().HasMaxLength(32);
+            // Required mapping hygiene, not an opt-out: the outbox interceptor reads the events off the instance.
+            b.Ignore(d => d.DomainEvents);
             b.Property(d => d.FirstSeenAt).HasColumnName("first_seen_at");
             b.Property(d => d.LastSeenAt).HasColumnName("last_seen_at");
             b.HasIndex(d => new { d.ActorId, d.DeviceHash }).IsUnique().HasDatabaseName("uq_known_devices_actor_device");

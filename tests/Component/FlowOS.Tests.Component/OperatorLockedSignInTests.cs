@@ -34,7 +34,8 @@ public sealed class OperatorLockedSignInTests
             Options.Create(new IdentityOptions()),
             NullLogger<SignInManager<FlowOSUser>>.Instance,
             Substitute.For<IAuthenticationSchemeProvider>(),
-            Substitute.For<IUserConfirmation<FlowOSUser>>());
+            Substitute.For<IUserConfirmation<FlowOSUser>>(),
+            Substitute.For<IKnownDeviceSignInRecorder>());
     }
 
     private static DefaultHttpContext NewHttpContext()

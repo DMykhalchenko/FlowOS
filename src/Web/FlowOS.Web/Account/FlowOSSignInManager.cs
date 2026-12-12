@@ -22,15 +22,19 @@ internal sealed class FlowOSSignInManager(
     IOptions<IdentityOptions> optionsAccessor,
     ILogger<SignInManager<FlowOSUser>> logger,
     IAuthenticationSchemeProvider schemes,
-    IUserConfirmation<FlowOSUser> confirmation)
+    IUserConfirmation<FlowOSUser> confirmation,
+    IKnownDeviceSignInRecorder knownDevices)
     : SignInManager<FlowOSUser>(userManager, contextAccessor, claimsFactory, optionsAccessor, logger, schemes, confirmation)
 {
-    public override Task SignInWithClaimsAsync(
+    public override async Task SignInWithClaimsAsync(
         FlowOSUser user, AuthenticationProperties? authenticationProperties, IEnumerable<Claim> additionalClaims)
     {
         if (user.OperatorLockKind is { } kind)
             throw new OperatorLockedSignInException(kind, user.OperatorLockReason ?? string.Empty);
 
-        return base.SignInWithClaimsAsync(user, authenticationProperties, additionalClaims);
+        await base.SignInWithClaimsAsync(user, authenticationProperties, additionalClaims).ConfigureAwait(false);
+
+        // #12717 — after the session exists, so a refused or failed sign-in leaves no device behind.
+        await knownDevices.RecordAsync(user, Context.RequestAborted).ConfigureAwait(false);
     }
 }

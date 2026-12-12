@@ -301,6 +301,7 @@ public static class PlatformInfrastructureExtensions
         // #12717 — the known-device record of a sign-in and its 90-day sweep (DEC-337 item 5).
         services.AddScoped<FlowOS.Modules.Platform.Application.KnownDevices.IKnownDeviceRepository, FlowOS.Modules.Platform.Infrastructure.KnownDevices.KnownDeviceRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.KnownDevices.PurgeExpiredKnownDevicesHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.KnownDevices.RecordKnownDeviceSignInHandler>();
         services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.KnownDevices.KnownDeviceRetentionWorker>(
             "known-device-retention",
             FlowOS.Modules.Platform.Infrastructure.KnownDevices.KnownDeviceRetentionWorker.SweepInterval);
