@@ -887,8 +887,8 @@ public sealed class PlatformDbContext : IdentityDbContext<
              .HasConversion(id => id.Value, raw => new SubscriptionId(raw))
              .HasColumnName("id");
             b.Property(s => s.CheckoutOrderId).HasColumnName("checkout_order_id").HasMaxLength(128);
-            b.Property(s => s.CheckoutClientId).HasColumnName("checkout_client_id").HasMaxLength(64);
-            b.Property(s => s.CheckoutSessionId).HasColumnName("checkout_session_id").HasMaxLength(64);
+            b.Property(s => s.CheckoutClientId).HasColumnName("checkout_client_id").HasMaxLength(CheckoutVisitor.MaxIdLength);
+            b.Property(s => s.CheckoutSessionId).HasColumnName("checkout_session_id").HasMaxLength(CheckoutVisitor.MaxIdLength);
             b.Property(s => s.CheckoutAdConsent).HasColumnName("checkout_ad_consent");
             b.Property(s => s.CheckoutBuyerId)
              .HasConversion(id => id!.Value.Value, raw => new PlatformActorId(raw))

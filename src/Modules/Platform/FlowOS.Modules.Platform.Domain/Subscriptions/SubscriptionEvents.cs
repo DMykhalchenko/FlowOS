@@ -94,16 +94,16 @@ public sealed record SubscriptionDiscountRemoved(
 public sealed record SubscriptionDiscountExpired(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At);
 
-// A billing period advanced with NO charge attempted, because the subject held a 100% discount (comp) at
-// the time (#4537). Amount is always zero UAH, carried explicitly rather than omitted so a settlement/
-// revenue consumer never has to special-case "no charge happened" as "nothing to record" — this is a
-// settlement of zero WITH a reason, not a silent gap. Distinct from SubscriptionRenewed, which always
-// implies a charge attempt succeeded.
 // #12756 — a hosted checkout with a consenting buyer was paid; the only consumer counts it in analytics.
 public sealed record SubscriptionCheckoutPaid(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, string OrderId, long AmountKopecks,
     string ClientId, string? SessionId, bool AdConsent, DateTimeOffset At);
 
+// A billing period advanced with NO charge attempted, because the subject held a 100% discount (comp) at
+// the time (#4537). Amount is always zero UAH, carried explicitly rather than omitted so a settlement/
+// revenue consumer never has to special-case "no charge happened" as "nothing to record" — this is a
+// settlement of zero WITH a reason, not a silent gap. Distinct from SubscriptionRenewed, which always
+// implies a charge attempt succeeded.
 public sealed record SubscriptionRenewedWithoutCharge(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At,
     DateTimeOffset CurrentPeriodEndsAt, Money Amount, string Reason);

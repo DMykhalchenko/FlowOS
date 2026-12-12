@@ -174,7 +174,9 @@ public sealed class Subscription : IHasDomainEvents
     public void RecordCheckoutVisitor(string orderId, CheckoutVisitor? visitor, PlatformActorId buyer)
     {
         ForgetCheckoutVisitor();
-        if (visitor is not { } seen || string.IsNullOrWhiteSpace(seen.ClientId))
+        // The values come from the browser's cookies: one that does not fit its column is dropped, never a reason to refuse the purchase.
+        if (visitor is not { } seen || string.IsNullOrWhiteSpace(seen.ClientId) || seen.ClientId.Length > CheckoutVisitor.MaxIdLength
+            || seen.SessionId?.Length > CheckoutVisitor.MaxIdLength)
             return;
 
         CheckoutOrderId = orderId;

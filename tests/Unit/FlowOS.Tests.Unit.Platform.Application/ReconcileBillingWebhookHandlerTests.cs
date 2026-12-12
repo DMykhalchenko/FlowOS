@@ -481,6 +481,16 @@ public sealed class ReconcileBillingWebhookHandlerTests
     }
 
     [Fact]
+    public void AVisitorThatDoesNotFitItsColumn_IsDropped()
+    {
+        var sub = TrialingSubscription();
+
+        sub.RecordCheckoutVisitor("order", new CheckoutVisitor(new string('1', 65), null, AdConsent: false), PlatformActorId.New());
+
+        Assert.Null(sub.CheckoutClientId);
+    }
+
+    [Fact]
     public async Task ARenewalCharge_SaysNoCheckoutWasPaid()
     {
         var sub = ActiveSubscription();
