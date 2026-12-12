@@ -57,10 +57,10 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
         Assert.Equal(all, TeacherStudentSegments.Narrow(all, TeacherStudentSegments.All, Now));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(IReadOnlyList<PersonRowDto> students, int followers = 0)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(IReadOnlyList<PersonRowDto> students, int followers = 0, IReadOnlyList<BookedPersonDto>? booked = null)
     {
         Services.AddSingleton<TimeProvider>(new FixedClock(Now));
-        Services.AddScoped<IPeopleClient>(_ => new FakePeople(students, followers) { FailingReads = _failingReads });
+        Services.AddScoped<IPeopleClient>(_ => new FakePeople(students, followers) { FailingReads = _failingReads, Booked = booked ?? [] });
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
@@ -202,6 +202,55 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
     }
 
     // Board MyStudentsEmpty (#10116): the kicker stands above the title, the count is part of each tab, and the three ways are the page's own numbered column.
+    private static BookedPersonDto Booked(string name, Guid? actor = null) =>
+        new(new PlatformActorId(actor ?? Guid.NewGuid()), name, null, Guid.NewGuid(), "Yin", Now.AddDays(2));
+
+    // D52-X82 (board MyStudentsBooked, #12666): a person booked and not yet marked stands in their own section above the students, with the class and «Написати».
+    [Fact]
+    public void ABookedPersonStandsInTheBookedSection_WithTheClassAndAWriteLink()
+    {
+        var booked = Booked("Sofia Lys");
+        var cut = RenderPage([Row("Marta", 90, 1)], booked: [booked]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=my-students-booked-row]")));
+        var row = cut.Find("[data-testid=my-students-booked-row]");
+        Assert.Contains("Sofia Lys", row.TextContent);
+        Assert.Contains("Yin", cut.Find("[data-testid=my-students-booked-class]").TextContent);
+        Assert.Equal($"/me/messages/c/new?with={booked.ActorId.Value}", cut.Find("[data-testid=my-students-booked-write]").GetAttribute("href"));
+        Assert.Contains("Booked", cut.Find("[data-testid=my-students-booked-head]").TextContent);
+        Assert.DoesNotContain("Sofia", string.Concat(cut.FindAll("[data-testid=my-student-row]").Select(r => r.TextContent)));
+    }
+
+    // Marked «був» means an attendance: the person is a student then and is not shown twice.
+    [Fact]
+    public void ABookedPersonWhoAlreadyAttended_IsNotInTheBookedSection()
+    {
+        var student = Row("Marta", 90, 1);
+        var cut = RenderPage([student], booked: [Booked("Marta", student.ActorId.Value), Booked("Sofia Lys")]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=my-students-booked-row]")));
+        Assert.Contains("Sofia Lys", cut.Find("[data-testid=my-students-booked-row]").TextContent);
+    }
+
+    [Fact]
+    public void WithNoBookedPerson_ThereIsNoBookedSection()
+    {
+        var cut = RenderPage([Row("Marta", 90, 1)]);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-row]")));
+        Assert.Empty(cut.FindAll("[data-testid=my-students-booked-head]"));
+    }
+
+    // A teacher with no student yet but a seat booked sees the section above the empty state, not instead of it.
+    [Fact]
+    public void WhenThereAreNoStudentsYet_TheBookedSectionStillShows()
+    {
+        var cut = RenderPage([], booked: [Booked("Sofia Lys")]);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=my-students-booked-row]")));
+        Assert.NotEmpty(cut.FindAll("[data-testid=my-students-empty]"));
+    }
+
     [Fact]
     public void TheEmptyState_HasTheKickerAboveTheTitle_AndTheThreeWays()
     {
@@ -218,6 +267,10 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
     {
         // #10732 — the first N reads fail, so the error state and its retry can be tested.
         public int FailingReads { get; set; }
+
+        public IReadOnlyList<BookedPersonDto> Booked { get; set; } = [];
+
+        public Task<IReadOnlyList<BookedPersonDto>> GetTeacherBookedAsync(PlatformActorId teacherId, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Booked);
 
         public Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken) =>
             FailingReads > 0 && FailingReads-- > 0 ? throw new InvalidOperationException("read failed") : Task.FromResult(query.Relation == PeopleRelationFilter.Followers

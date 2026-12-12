@@ -507,3 +507,71 @@
 .ts-head ::deep .fhk-head {
     margin-left: auto;
 }
+
+/* D52-X82 (boards MyStudentsBooked, DeskMyStudentsBooked): the «Записані» section sits above the order line on a phone and under the filter chips from 1024 px, so the block is a column and the chips take the first place there. */
+.ts-body {
+    display: flex;
+    flex-direction: column;
+}
+
+.ts-order--booked {
+    display: flex;
+}
+
+/* A booked row stays a flex row from 1024 px up too (board DeskMyStudentsBooked): the disc, the name and the class, «Написати» at the right edge. The class title gives way, the day and hour do not. */
+.ts-booked-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line-row);
+    box-sizing: border-box;
+}
+
+.ts-booked-sub {
+    display: flex;
+    min-width: 0;
+}
+
+.ts-booked-title {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.ts-booked-when {
+    flex-shrink: 0;
+    padding-left: 0.3em;
+    white-space: nowrap;
+}
+
+.ts-write {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--line-soft);
+    border-radius: 18px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.ts-write:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+@media (min-width: 1024px) {
+    .ts-body > .ts-flags {
+        order: -1;
+    }
+
+    .ts-order--booked {
+        margin-top: 18px;
+    }
+}

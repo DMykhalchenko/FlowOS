@@ -27,6 +27,8 @@ using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Web.Booking;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
@@ -41,6 +43,11 @@ namespace FlowOS.Web.People;
 public interface IPeopleClient
 {
     Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken);
+
+    // D52-X82 (board MyStudentsBooked, #12666): who holds a confirmed seat in a class of the teacher's own that is still to be marked, by the soonest class. The caller removes the people it already lists
+    // as students.
+    Task<IReadOnlyList<BookedPersonDto>> GetTeacherBookedAsync(PlatformActorId teacherId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<BookedPersonDto>>([]);
 
 
     // PEOPLE-004: every action delegates to the handler of the aggregate that owns the row. Before it does, the
@@ -95,6 +102,63 @@ public sealed class PeopleClient : IPeopleClient
 
     public Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken)
         => GetPageAsync(teacherId, query, LoadComposedAsync, cancellationToken);
+
+    // A class that ended is looked back at this long for a mark still owed; the future is read as far as the teacher's own «Мої заняття» does.
+    private static readonly TimeSpan BookedLookBack = TimeSpan.FromDays(14);
+    private static readonly TimeSpan BookedHorizon = TimeSpan.FromDays(60);
+
+    public async Task<IReadOnlyList<BookedPersonDto>> GetTeacherBookedAsync(PlatformActorId teacherId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var window = await sp.GetRequiredService<IScheduleSlotRepository>()
+            .GetOwnedOrLedInWindowAsync(teacherId, [], now - BookedLookBack, now + BookedHorizon, cancellationToken).ConfigureAwait(false);
+        var slots = window
+            .Where(s => s.Owner.Kind == SlotOwnerKind.Practitioner && s.Owner.Id == teacherId.Value
+                && s.Status != ScheduleSlotStatus.Draft && s.Status != ScheduleSlotStatus.Cancelled)
+            .ToDictionary(s => s.Id.Value);
+        if (slots.Count == 0)
+            return [];
+
+        var bookings = await sp.GetRequiredService<IBookingRepository>().GetBySlotIdsAsync([.. slots.Keys.Select(id => new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(id))], cancellationToken).ConfigureAwait(false);
+        var seats = bookings
+            .Where(b => b.Status == BookingStatus.Confirmed && b.Subject.Kind == FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.PlatformActor && b.Subject.Id != teacherId.Value)
+            .ToList();
+        if (seats.Count == 0)
+            return [];
+
+        // A class that has not ended owes nothing yet; one that has is still owed only until the teacher has closed it (sealed, abandoned or moved).
+        var occurrences = sp.GetRequiredService<IActOccurrenceRepository>();
+        var closed = new HashSet<Guid>();
+        foreach (var slotId in seats.Select(b => b.SlotId.Value).Distinct().Where(id => slots[id].ScheduledRange.EndUtc <= now))
+        {
+            var occurrence = await occurrences.FindBySlotAsync(new FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId(slotId), BookingRouteSelector.For(slots[slotId]).TenantOfPlace, cancellationToken).ConfigureAwait(false);
+            if (occurrence is not null && occurrence.Status is not (FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus.Open or FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus.Closing))
+                closed.Add(slotId);
+        }
+
+        // One row per person, at the soonest class still owed.
+        var soonest = seats
+            .Where(b => !closed.Contains(b.SlotId.Value))
+            .GroupBy(b => b.Subject.Id)
+            .Select(g => g.OrderBy(b => slots[b.SlotId.Value].ScheduledRange.StartUtc).First())
+            .OrderBy(b => slots[b.SlotId.Value].ScheduledRange.StartUtc)
+            .ToList();
+        if (soonest.Count == 0)
+            return [];
+
+        var named = await ResolveNamesAsync(
+            sp, [.. soonest.Select(b => new PersonRowDto(b.Subject.AsPlatformActorId(), string.Empty, null, PersonRelation.None, false, false, false, null, null, 0, []))], cancellationToken).ConfigureAwait(false);
+        var byActor = named.ToDictionary(r => r.ActorId.Value);
+
+        return [.. soonest.Select(b =>
+        {
+            var slot = slots[b.SlotId.Value];
+            var face = byActor[b.Subject.Id];
+            return new BookedPersonDto(face.ActorId, face.DisplayName, face.AvatarUrl, slot.Id.Value, slot.Title, slot.ScheduledRange.StartUtc);
+        })];
+    }
 
     private async Task<PeoplePageDto> GetPageAsync(
         PlatformActorId actorId, PeopleQuery query,

@@ -32,6 +32,8 @@ The teacher's own list of students — the people who come to THEM, whichever st
 
 **Door:** «Мої учні» is the FIRST tile of «Викладання» in the Menu (D27-T1, DEC-278, #7489; boards `MenuPlacesTeach`, `MenuPlacesSpace`, `DeskMenuPlacesTeachAll`, `DeskMenuPlacesSpace`, `DeskMenuOwnerPhoto`, light and dark): «Мої учні · Виплати · Заняття · Напрями» are shown and «Сторінки» goes under «Показати все». The tile leads to `/practitioner/students`. The launcher key follows only after the board PR is merged (AGENTS.md → *Before any UI change*).
 
+**«Записані» (D52-X82, #12666, boards `MyStudentsBooked`, `DeskMyStudentsBooked`):** a person with a confirmed seat in a class of the teacher's own that is not yet marked stands in a section «Записані · N» above the students: avatar, name, the soonest such class with its day and hour, and «Написати» (`/me/messages/c/new?with=`). They become a student once marked «був»; a class the teacher closed (sealed, abandoned, moved) no longer holds them. The section is not drawn when empty; with no students yet it stands above the empty state. On a phone it sits under the tabs and above the order line, from 1024 px under the filter chips.
+
 ## The head stays, the rows scroll (#9462, page-canon §2)
 
 «Мої учні» is a list page on the shared mechanism when it is the list alone: the title, the tabs, the numerals, the order line and the flags stay and the rows (or the empty state) scroll. With a student's card beside it (`/practitioner/students/{id}`, ≥1024) or under the add sheet the page keeps its old behaviour — the card route is registered as pending in the list-page register. The page keeps the position it had (18 / 32 px on a phone, 26 / 40 px from 768).

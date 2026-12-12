@@ -19,6 +19,26 @@
 @* «Мої учні» (boards MyStudents / MyStudentsEmpty, D27-T1, #8762; spec docs/ui/pages/practitioner/students/spec.md): the teacher's own list — the people who come to THEM, read from the
    teacher lens of «Люди» (actor-scoped, PEOPLE-001). Three numerals narrow it by attendance (D27-K5); «Підписники» is the people who follow. *@
 @{ var listPage = !Beside && !_addOpen;
+   RenderFragment booked = @<text>
+   @if (_booked.Count > 0)
+   {
+       @* D52-X82 (boards MyStudentsBooked / DeskMyStudentsBooked, #12666): a person booked on a class of the teacher's own and not yet marked — name, the soonest such class, «Написати». *@
+       <p class="ts-order ts-order--booked" data-testid="my-students-booked-head">@Shared["MyStudents.Booked"]<span class="ts-order-n">@_booked.Count</span></p>
+       <ul class="ts-list" aria-label="@Shared["MyStudents.Booked"]">
+           @foreach (var seat in _booked)
+           {
+               <li class="ts-booked-row" data-testid="my-students-booked-row">
+                   <span class="ts-disc" aria-hidden="true">@if (!string.IsNullOrEmpty(seat.AvatarUrl)) {<img class="ts-photo" src="@seat.AvatarUrl" alt="" loading="lazy" />} else {@InitialsOf(seat.DisplayName)}</span>
+                   <span class="ts-what">
+                       <span class="ts-name">@NameOf(seat.DisplayName)</span>
+                       <span class="ts-sub ts-booked-sub" data-testid="my-students-booked-class"><span class="ts-booked-title">@seat.ClassTitle</span><span class="ts-booked-when">@BookedWhen(seat)</span></span>
+                   </span>
+                   <a class="ts-write" href="/me/messages/c/new?with=@seat.ActorId.Value" data-testid="my-students-booked-write">@Shared["MyStudents.Write"]</a>
+               </li>
+           }
+       </ul>
+   }
+   </text>;
    @* #9462 (page-canon §2) — the list route keeps its head (title, tabs, numerals, flags) and scrolls its rows. With a card beside it (TeacherStudentCardPage) or under the add sheet the page is not the list's alone and keeps its old behaviour. *@
    RenderFragment list = @<main class="ts @(Beside ? "ts--beside" : null) @(listPage ? "flow-list-page" : null)" role="@(Beside ? "region" : null)" aria-label="@(Beside ? Shared["MyStudents.Title"].Value : null)">
     <p class="ts-kicker">@Shared["MyStudents.Kicker"]</p>
@@ -80,6 +100,7 @@
         }
         else if (_students.Count == 0)
         {
+            <div class="ts-body">@booked</div>
             <section class="ts-empty flow-list-scroll" data-testid="my-students-empty">
                 <h2 class="ts-empty-title">@Shared["MyStudents.EmptyTitle"]</h2>
                 <p class="ts-quiet">@Shared["MyStudents.EmptyText"]</p>
@@ -96,11 +117,14 @@
             @* From 1024 px the same axis is a strip of text tabs under the title (board DeskMyStudents); the numerals above are the phone's face of it. *@
             <FlowFeedGroupBar Class="ts-seg-strip" ShowZeroCounts="true" Tabs="StripTabs" ActiveId="@_view" OnActivate="SelectSegment" AriaLabel="@Localizer["Feed.ClientsSegments"]" />
             <ClientsStats Tabs="SegmentTabs" ActiveId="@_view" ResetId="@TeacherStudentSegments.All" OnActivate="SelectSegment" AriaLabel="@Localizer["Feed.ClientsSegments"]" />
+            <div class="ts-body">
+            @booked
             <p class="ts-order">@Shared["MyStudents.Order"]<span class="ts-order-n">@Visible.Count</span></p>
             @* From 1024 px the rows are a table (board DeskMyStudents): Учень · Де ходить · Останнє · Відв. *@
             <div class="ts-flags">
                 <button type="button" class="ts-flag" aria-pressed="@(_flag == ContactFlag ? "true" : "false")" @onclick="() => ToggleFlag(ContactFlag)" data-testid="my-students-flag-contact">@Shared["MyStudents.FlagContact"] <span class="ts-flag-n">@_students.Count(r => r.ContactShared)</span></button>
                 <button type="button" class="ts-flag" aria-pressed="@(_flag == AwaitingFlag ? "true" : "false")" @onclick="() => ToggleFlag(AwaitingFlag)" data-testid="my-students-flag-awaiting">@Shared["MyStudents.FlagAwaiting"] <span class="ts-flag-n">@_students.Count(r => r.AwaitingPayment)</span></button>
+            </div>
             </div>
             <div class="ts-cols" aria-hidden="true">
                 <span class="ts-cols-who">@Shared["MyStudents.ColStudent"]</span>
@@ -189,6 +213,7 @@ else
     private LoadState _state = LoadState.Loading;
     private IReadOnlyList<PersonRowDto> _students = [];
     private IReadOnlyList<PersonRowDto> _followerRows = [];
+    private IReadOnlyList<BookedPersonDto> _booked = [];
     private PeopleCountsDto _counts = new(0, 0, 0, 0, 0);
     private string _view = TeacherStudentSegments.All;
     private bool _followers;
@@ -293,6 +318,9 @@ else
             var followers = await PeopleClient.GetTeacherPeopleAsync(teacherId, new PeopleQuery(PeopleRelationFilter.Followers, PeopleStateFilter.All, 0, 500), CancellationToken.None);
             _students = [.. students.Rows.Where(TeacherStudentSegments.IsListed)];
             _followerRows = followers.Rows;
+            // A person already attended is a student and stands in the list below, not here.
+            var attended = _students.Where(r => r.ActCount > 0).Select(r => r.ActorId).ToHashSet();
+            _booked = [.. (await PeopleClient.GetTeacherBookedAsync(teacherId, Now, CancellationToken.None)).Where(b => !attended.Contains(b.ActorId))];
             _counts = students.Counts with { Clients = _students.Count };
             _state = LoadState.Loaded;
         }
@@ -349,12 +377,24 @@ else
 
     private static string CardHref(PersonRowDto row) => $"/practitioner/students/{row.ActorId.Value}";
 
-    private string NameOf(PersonRowDto row) => string.IsNullOrWhiteSpace(row.DisplayName) ? Shared["MyStudents.Unnamed"].Value : row.DisplayName;
+    private string NameOf(PersonRowDto row) => NameOf(row.DisplayName);
 
-    private string Initials(PersonRowDto row)
+    private string NameOf(string displayName) => string.IsNullOrWhiteSpace(displayName) ? Shared["MyStudents.Unnamed"].Value : displayName;
+
+    private string Initials(PersonRowDto row) => InitialsOf(row.DisplayName);
+
+    private string InitialsOf(string displayName)
     {
-        var parts = NameOf(row).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var parts = NameOf(displayName).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         return string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    }
+
+    // The soonest class still owed a mark, «Yin на ніч · сьогодні, 00:00» in the studio's time.
+    private string BookedWhen(BookedPersonDto booked)
+    {
+        var start = StudioTime.ToDisplay(booked.StartUtc);
+        var day = start.Date == StudioTime.Today ? Shared["MyStudents.Today"].Value : start.ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentCulture);
+        return $"· {day}, {start:HH:mm}";
     }
 
     // Today and yesterday in words, the rest as «пн, 12 жовт.» in the studio's time.
