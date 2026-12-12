@@ -88,7 +88,7 @@ internal sealed class NewSignInNotificationHandler(
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
             // A domain refusal is permanent for this event; bubbling it would jam the outbox row's retries for ever.
-            logger.LogWarning("The {TemplateKey} notification on {Channel} was refused for outbox message {OutboxId}: {Code}. Not retried.", TemplateKey, channel, message.Id, ex.Message);
+            logger.LogWarning("The {TemplateKey} notification was refused for outbox message {OutboxId}: {Code}. Not retried.", TemplateKey, message.Id, ex.Message);
         }
     }
 
