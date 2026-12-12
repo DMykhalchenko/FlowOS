@@ -47,7 +47,7 @@ internal static class TrustEligibilityLedgerComposer
     // has no idempotency key for it yet (occurrence + edge — a Practitioner decision, #8662).
     public static async Task ComposeAsync(
         IServiceProvider sp,
-        TenantId tenant,
+        TenantId? tenant,
         IReadOnlyList<TrustEdgeEligibilityRaised> raised,
         CancellationToken cancellationToken)
     {

@@ -1761,27 +1761,27 @@ public sealed class FeedPageTests : FlowOSTestContext
     // never exercises it (no host-role user in these tests), so every call is unreachable here.
     private sealed class NullAttendanceAdminClient : FlowOS.Web.Attendance.IAttendanceAdminClient
     {
-        public Task<bool> MayConductAsync(Guid tenantId, Guid slotId, Guid actorId, CancellationToken ct) => Task.FromResult(false);
+        public Task<bool> MayConductAsync(Guid? tenantId, Guid slotId, Guid actorId, CancellationToken ct) => Task.FromResult(false);
         public Task<FlowOS.Web.Attendance.OpenOccurrenceResult> OpenOccurrenceForSlotAsync(Guid tenantId, Guid slotId, Guid hostActorId, CancellationToken ct)
             => throw new NotSupportedException();
-        public Task<FlowOS.Web.Attendance.SealOccurrenceResult> SealOccurrenceForSlotAsync(Guid tenantId, Guid slotId, Guid sealedByActorId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.SealOccurrenceResult> SealOccurrenceForSlotAsync(Guid? tenantId, Guid slotId, Guid sealedByActorId, CancellationToken ct)
             => throw new NotSupportedException();
-        public Task<FlowOS.Web.Attendance.RosterDto> GetRosterForSlotAsync(Guid tenantId, Guid slotId, CancellationToken ct, Guid? viewerActorId = null)
+        public Task<FlowOS.Web.Attendance.RosterDto> GetRosterForSlotAsync(Guid? tenantId, Guid slotId, CancellationToken ct, Guid? viewerActorId = null)
             => throw new NotSupportedException();
         public Task<IReadOnlyDictionary<Guid, FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus>> GetOccurrenceStatusesForSlotsAsync(
-            Guid tenantId, IReadOnlyCollection<Guid> slotIds, CancellationToken ct)
+            Guid? tenantId, IReadOnlyCollection<Guid> slotIds, CancellationToken ct)
             => throw new NotSupportedException();
-        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordStudentPresentAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordStudentPresentAsync(Guid? tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken ct)
             => throw new NotSupportedException();
-        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordTeacherPresentAsync(Guid tenantId, Guid occurrenceId, Guid teacherActorId, Guid recordedByActorId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordTeacherPresentAsync(Guid? tenantId, Guid occurrenceId, Guid teacherActorId, Guid recordedByActorId, CancellationToken ct)
             => throw new NotSupportedException();
-        public Task<FlowOS.Web.Attendance.MarkAllPresentResult> MarkAllStudentsPresentAsync(Guid tenantId, Guid occurrenceId, Guid recordedByActorId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.MarkAllPresentResult> MarkAllStudentsPresentAsync(Guid? tenantId, Guid occurrenceId, Guid recordedByActorId, CancellationToken ct)
             => throw new NotSupportedException();
-        public Task<FlowOS.Web.Attendance.RosterActionResult> ConfirmOwnPresenceAsync(Guid tenantId, Guid occurrenceId, Guid actorId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.RosterActionResult> ConfirmOwnPresenceAsync(Guid? tenantId, Guid occurrenceId, Guid actorId, CancellationToken ct)
             => throw new NotSupportedException();
-        public Task<FlowOS.Web.Attendance.RosterActionResult> DeclineOwnPresenceAsync(Guid tenantId, Guid occurrenceId, Guid actorId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.RosterActionResult> DeclineOwnPresenceAsync(Guid? tenantId, Guid occurrenceId, Guid actorId, CancellationToken ct)
             => throw new NotSupportedException();
-        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordPartNotFulfilledAsync(Guid tenantId, Guid occurrenceId, FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, Guid recordedByActorId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordPartNotFulfilledAsync(Guid? tenantId, Guid occurrenceId, FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, Guid recordedByActorId, CancellationToken ct)
             => throw new NotSupportedException();
         public Task<FlowOS.Web.Attendance.RosterActionResult> AddWalkInAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken ct)
             => throw new NotSupportedException();
