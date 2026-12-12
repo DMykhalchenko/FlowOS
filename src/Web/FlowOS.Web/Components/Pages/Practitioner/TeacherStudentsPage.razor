@@ -27,11 +27,11 @@
        <ul class="ts-list" aria-label="@Shared["MyStudents.Booked"]">
            @foreach (var seat in _booked)
            {
-               <li class="ts-row" data-testid="my-students-booked-row">
+               <li class="ts-booked-row" data-testid="my-students-booked-row">
                    <span class="ts-disc" aria-hidden="true">@if (!string.IsNullOrEmpty(seat.AvatarUrl)) {<img class="ts-photo" src="@seat.AvatarUrl" alt="" loading="lazy" />} else {@InitialsOf(seat.DisplayName)}</span>
                    <span class="ts-what">
                        <span class="ts-name">@NameOf(seat.DisplayName)</span>
-                       <span class="ts-sub" data-testid="my-students-booked-class">@BookedClass(seat)</span>
+                       <span class="ts-sub ts-booked-sub" data-testid="my-students-booked-class"><span class="ts-booked-title">@seat.ClassTitle</span><span class="ts-booked-when">@BookedWhen(seat)</span></span>
                    </span>
                    <a class="ts-write" href="/me/messages/c/new?with=@seat.ActorId.Value" data-testid="my-students-booked-write">@Shared["MyStudents.Write"]</a>
                </li>
@@ -390,11 +390,11 @@ else
     }
 
     // The soonest class still owed a mark, «Yin на ніч · сьогодні, 00:00» in the studio's time.
-    private string BookedClass(BookedPersonDto booked)
+    private string BookedWhen(BookedPersonDto booked)
     {
         var start = StudioTime.ToDisplay(booked.StartUtc);
         var day = start.Date == StudioTime.Today ? Shared["MyStudents.Today"].Value : start.ToString("ddd, d MMM", System.Globalization.CultureInfo.CurrentCulture);
-        return $"{booked.ClassTitle} · {day}, {start:HH:mm}";
+        return $"· {day}, {start:HH:mm}";
     }
 
     // Today and yesterday in words, the rest as «пн, 12 жовт.» in the studio's time.

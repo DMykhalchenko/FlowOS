@@ -518,6 +518,35 @@
     display: flex;
 }
 
+/* A booked row stays a flex row from 1024 px up too (board DeskMyStudentsBooked): the disc, the name and the class, «Написати» at the right edge. The class title gives way, the day and hour do not. */
+.ts-booked-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line-row);
+    box-sizing: border-box;
+}
+
+.ts-booked-sub {
+    display: flex;
+    min-width: 0;
+}
+
+.ts-booked-title {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.ts-booked-when {
+    flex-shrink: 0;
+    padding-left: 0.3em;
+    white-space: nowrap;
+}
+
 .ts-write {
     flex-shrink: 0;
     display: inline-flex;
