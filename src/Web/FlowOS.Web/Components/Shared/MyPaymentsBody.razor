@@ -11,6 +11,7 @@
 @using FlowOS.Web.Scheduling
 @implements IDisposable
 @inject IStudentPaymentHistoryClient Client
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate Releases
 @inject NavigationManager Nav
 @inject StudioTime Studio
 @inject TimeProvider Clock
@@ -105,6 +106,13 @@
             @foreach (var (label, value) in SheetRows(selected))
             {
                 <div class="mp-line"><span class="mp-line-label">@label</span><span class="mp-line-value">@value</span></div>
+            }
+            @if (ReceiptHref(selected) is { } receipt)
+            {
+                <div class="mp-line">
+                    <span class="mp-line-label">@Localizer["MyPayments.Sheet.Receipt"]</span>
+                    <span class="mp-line-value"><a class="mp-link" data-action="receipt" href="@receipt" target="_blank" rel="noopener">@Localizer["MyPayments.Sheet.ReceiptOpen"]</a></span>
+                </div>
             }
             <p class="mp-sheet-foot">
                 @(selected.PayeeIsTeacher ? Localizer["MyPayments.Sheet.QuestionTeacher"] : Localizer["MyPayments.Sheet.QuestionSpace"])
@@ -286,6 +294,14 @@
         PersonPaymentStatus.Refunded => "mp-status mp-status--take",
         _ => "mp-status",
     };
+
+    // #11064 (D52-X1, board MyPaymentDetail) — only a settled card payment through monobank acquiring has a receipt, and only the paid state is drawn with it.
+    private string? ReceiptHref(StudentPaymentRowDto row) =>
+        row is { Kind: StudentPaymentRowKind.Payment, Status: PersonPaymentStatus.Paid, AcceptedMethod: null, TenantId: { } space }
+        && row.Provider == nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)
+        && Releases.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PaymentsProviderReceipt)
+            ? PaymentReceiptEndpoints.PathOf(space, row.Id)
+            : null;
 
     // The rows under the amount, as the boards show them: a payment says the way; a refund adds when and why; a membership class says what it was.
     private IEnumerable<(string Label, string Value)> SheetRows(StudentPaymentRowDto row)

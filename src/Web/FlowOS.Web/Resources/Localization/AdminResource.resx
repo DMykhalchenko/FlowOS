@@ -10733,6 +10733,12 @@
   <data name="MyPayments.Sheet.Method" xml:space="preserve">
     <value>Method</value>
   </data>
+  <data name="MyPayments.Sheet.Receipt" xml:space="preserve">
+    <value>Receipt</value>
+  </data>
+  <data name="MyPayments.Sheet.ReceiptOpen" xml:space="preserve">
+    <value>Open the monobank receipt</value>
+  </data>
   <data name="MyPayments.Sheet.For" xml:space="preserve">
     <value>For</value>
   </data>

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Web.Components.Shared;
@@ -319,6 +320,39 @@ public sealed class MyPaymentsBodyTests : FlowOSTestContext
             Assert.Contains("to the card, usually 1–3 days", sheet);
             Assert.DoesNotContain("something_unknown", sheet);
             Assert.DoesNotContain("Reason", sheet);
+        });
+    }
+
+    // #11064 — the receipt row (board MyPaymentDetail): a paid monobank card payment with the release flag on, and nothing else.
+    [Theory]
+    [InlineData("Monobank", null, PersonPaymentStatus.Paid, true, true)]
+    [InlineData("Monobank", null, PersonPaymentStatus.Paid, false, false)]
+    [InlineData("LiqPay", null, PersonPaymentStatus.Paid, true, false)]
+    [InlineData("MonobankTerminal", null, PersonPaymentStatus.Paid, true, false)]
+    [InlineData("Monobank", "cash", PersonPaymentStatus.Paid, true, false)]
+    [InlineData("Monobank", null, PersonPaymentStatus.Refunded, true, false)]
+    public void TheReceiptRow_IsForAPaidMonobankCardPayment(string provider, string? method, PersonPaymentStatus status, bool flagOn, bool shown)
+    {
+        if (flagOn)
+            Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.PaymentsProviderReceipt));
+        var row = Paid("Mat Pilates", new(2026, 11, 9, 18, 0, 0, TimeSpan.Zero), provider: provider, method: method, status: status);
+        _client.First = PageOf(null, row);
+        var cut = RenderBody();
+        cut.WaitForElement("button.mp-row").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(cut.Find("[data-sheet='payment']"));
+            var links = cut.FindAll("a[data-action='receipt']");
+            if (!shown)
+            {
+                Assert.Empty(links);
+                return;
+            }
+
+            var link = Assert.Single(links);
+            Assert.Equal($"/payments/receipt/{Space}/{row.Id}", link.GetAttribute("href"));
+            Assert.Equal("_blank", link.GetAttribute("target"));
         });
     }
 
