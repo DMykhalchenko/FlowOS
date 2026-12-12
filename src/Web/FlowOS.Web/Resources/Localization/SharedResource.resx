@@ -217,6 +217,9 @@
   <data name="Common.AccessUnavailable" xml:space="preserve">
     <value>Access unavailable</value>
   </data>
+  <data name="Actions.NewAnnounce" xml:space="preserve">
+    <value>New in «Needs action» — now {0}.</value>
+  </data>
   <data name="Common.UnexpectedError" xml:space="preserve">
     <value>An unexpected error occurred. Please try again.</value>
   </data>
@@ -1054,6 +1057,9 @@
   <data name="Notifications.Type.PrivacyDeletionRejected" xml:space="preserve">
     <value>Your account deletion request was declined</value>
   </data>
+  <data name="Notifications.Type.PrivacyDeletionCancelled" xml:space="preserve">
+    <value>Your account deletion request was withdrawn</value>
+  </data>
   <data name="Notifications.Type.PrivacyExportPendingReminder" xml:space="preserve">
     <value>A data export request is still waiting</value>
   </data>
@@ -1155,9 +1161,6 @@ TraceId: {TraceId}</value>
   <data name="Notifications.Type.PaymentCheckoutAbandoned" xml:space="preserve">
     <value>Your payment wasn't completed</value>
   </data>
-  <data name="Notifications.Type.PaymentCheckoutAbandonedFinal" xml:space="preserve">
-    <value>Your payment still isn't complete</value>
-  </data>
   <data name="Notifications.Type.PaymentReminder" xml:space="preserve">
     <value>Payment reminder</value>
   </data>
@@ -1205,6 +1208,15 @@ TraceId: {TraceId}</value>
   </data>
   <data name="Notifications.Type.SubscriptionDunningRestarted" xml:space="preserve">
     <value>Payment retries resumed</value>
+  </data>
+  <data name="Notifications.Type.TenantSuspended" xml:space="preserve">
+    <value>Your space was suspended</value>
+  </data>
+  <data name="Email.platform.tenant.suspended.Subject" xml:space="preserve">
+    <value>Your space was suspended</value>
+  </data>
+  <data name="Email.platform.tenant.suspended.Body" xml:space="preserve">
+    <value>The FlowOS platform operator suspended your space: bookings and sign-ups are paused, your data is kept. Open FlowOS to see where it stands, or write to support.</value>
   </data>
   <data name="Notifications.Type.SubscriptionSuspensionLifted" xml:space="preserve">
     <value>Your subscription suspension was lifted</value>
@@ -1493,15 +1505,6 @@ TraceId: {TraceId}</value>
   <data name="Email.payment.client_checkout_abandoned.Body.Templated" xml:space="preserve">
     <value>Your online payment of {Price} for a class you booked did not go through. Your seat is still held — complete the payment in FlowOS to keep it.</value>
   </data>
-  <data name="Email.payment.client_checkout_abandoned_final.Subject" xml:space="preserve">
-    <value>Your payment still isn't complete</value>
-  </data>
-  <data name="Email.payment.client_checkout_abandoned_final.Body" xml:space="preserve">
-    <value>Your class starts soon and your online payment still has not gone through. Complete it in FlowOS to keep your seat.</value>
-  </data>
-  <data name="Email.payment.client_checkout_abandoned_final.Body.Templated" xml:space="preserve">
-    <value>Your class starts soon and your online payment of {Price} still has not gone through. Complete it in FlowOS to keep your seat.</value>
-  </data>
   <data name="Email.payment.client_payment_reminder.Subject" xml:space="preserve">
     <value>Payment reminder</value>
   </data>
@@ -1653,6 +1656,12 @@ TraceId: {TraceId}</value>
   </data>
   <data name="Email.privacy.deletion_rejected.Body" xml:space="preserve">
     <value>We could not carry out your request to delete your account. A person will be in touch to explain why, and what you can do next.</value>
+  </data>
+  <data name="Email.privacy.deletion_cancelled.Subject" xml:space="preserve">
+    <value>Your account deletion request was withdrawn</value>
+  </data>
+  <data name="Email.privacy.deletion_cancelled.Body" xml:space="preserve">
+    <value>You withdrew your request to delete your account. Nothing was deleted and your account stays as it is. You can ask again at any time in Settings, under Privacy.</value>
   </data>
   <data name="Email.privacy.export_pending_reminder.Subject" xml:space="preserve">
     <value>A data export request is still waiting</value>
@@ -4449,6 +4458,9 @@ Submitted: {SubmittedAt}</value>
   <data name="MyStudents.Unnamed" xml:space="preserve">
     <value>No name</value>
   </data>
+  <data name="MyStudents.Booked" xml:space="preserve">
+    <value>Booked</value>
+  </data>
   <data name="MyStudents.Today" xml:space="preserve">
     <value>today</value>
   </data>
@@ -6374,5 +6386,17 @@ Open FlowOS to book it or to say it does not suit you.</value>
   </data>
   <data name="Feed.RowAction.Accept" xml:space="preserve">
     <value>Accept</value>
+  </data>
+  <data name="Notifications.Type.LegalVersionAnnounced" xml:space="preserve">
+    <value>A new version of a FlowOS document is coming</value>
+  </data>
+  <data name="Email.legal.version_announced.Subject" xml:space="preserve">
+    <value>A new version of a FlowOS document takes effect soon</value>
+  </data>
+  <data name="Email.legal.version_announced.Body" xml:space="preserve">
+    <value>A new version of one of the FlowOS documents (the terms, the privacy policy, the offer or the refund policy) takes effect on a date announced on its page. Until then the version you agreed to stays in force. You can read the new one on the document page and agree to it at your next booking.</value>
+  </data>
+  <data name="Email.legal.version_announced.Body.Templated" xml:space="preserve">
+    <value>Version {Version} of a FlowOS document (the terms, the privacy policy, the offer or the refund policy) takes effect on {EffectiveFrom}. Until then the version you agreed to stays in force. You can read the new one on the document page and agree to it at your next booking.</value>
   </data>
 </root>

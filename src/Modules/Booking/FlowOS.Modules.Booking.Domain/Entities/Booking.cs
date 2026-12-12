@@ -175,6 +175,11 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
 
     public DateTimeOffset? ReturnedAtUtc { get; private set; }
 
+    // DEC-297 / #10532 — the SMS with the link of a PAID guest booking carries the very token the guest already holds on screen and in the calendar, so
+    // the token cannot be reissued (that retires the old link). It is kept here sealed by the host, from the moment the guest goes to the checkout until
+    // the settled payment's SMS is sent or has nothing to send to, and then erased: it is a bearer secret and lives only that long.
+    public string? PaidLinkSealedToken { get; private set; }
+
     // #7675 / DEC-355 item 11 — what the student writes at the booking, for the LEADER of the class and nobody
     // else. A new thing: NOT the CRM `Client.PrivateNote` (the studio's own note about a client), which is not
     // shown in a class roster and is not this. Personal data: it is described into the export by
@@ -909,7 +914,21 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         ReturnKeyHash = null;
         ReturnKeySealedToken = null;
         ReturnKeyExpiresAtUtc = null;
+        PaidLinkSealedToken = null;
     }
+
+    public void KeepPaidLinkToken(string sealedToken)
+    {
+        if (sealedToken is not { Length: > 0 and <= MaxSealedTokenLength })
+        {
+            throw new InvalidOperationException("booking.return_key_token_invalid");
+        }
+
+        PaidLinkSealedToken = sealedToken;
+    }
+
+    // Idempotent: the outbox delivers at least once.
+    public void ForgetPaidLinkToken() => PaidLinkSealedToken = null;
 
     // One key per booking: a new checkout replaces the previous key. It is the booking's way back from the provider and nothing else.
     public void IssueReturnKey(string keyHash, string sealedToken, DateTimeOffset nowUtc, TimeSpan lifetime)

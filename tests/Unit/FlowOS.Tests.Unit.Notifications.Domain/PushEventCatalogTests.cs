@@ -68,11 +68,11 @@ public sealed class PushEventCatalogTests
     }
 
     [Fact]
-    public void StudentPayment_PushesOnlyTheReminderAndTheFinalAbandonment()
+    public void StudentPayment_PushesOnlyTheReminderAndTheOneAbandonedCheckoutReminder()
     {
         Assert.True(PushEventCatalog.ReceivesPush("payment.client_payment_reminder", EventRelation.Attends));
-        Assert.True(PushEventCatalog.ReceivesPush("payment.client_checkout_abandoned_final", EventRelation.Attends));
-        Assert.False(PushEventCatalog.IsPushed("payment.client_checkout_abandoned"));
+        Assert.True(PushEventCatalog.ReceivesPush("payment.client_checkout_abandoned", EventRelation.Attends));
+        Assert.False(PushEventCatalog.IsPushed("payment.client_checkout_abandoned_final"));
     }
 
     [Theory]

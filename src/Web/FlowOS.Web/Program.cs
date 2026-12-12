@@ -1253,6 +1253,8 @@ builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPaymentComplet
 // #11962 (layer 2) — a completed ONLINE payment of a consented checkout sent to GA4 as a purchase (owner ruling: LiqPay and monobank only).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Analytics.Ga4PurchaseOnPaymentCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Analytics.Ga4PurchaseOnMonobankPaymentCompletedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.PaidGuestBookingLinkSmsOnPaymentCompletedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.PaidGuestBookingLinkSmsOnMonobankPaymentCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPaymentAcceptedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnMonobankPaymentCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPosChargeCompletedHandler>();
@@ -1386,6 +1388,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportReq
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.AccountDeletionRequestedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestCompletedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestRejectedNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestCancelledNotificationHandler>();
+builder.Services.AddScoped<FlowOS.Web.Legal.ILegalVersionAnnouncedRecipientResolver, FlowOS.Web.Legal.LegalVersionAnnouncedRecipientResolver>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Legal.LegalVersionAnnouncedNotificationHandler>();
 // DEC-326 (#7594) — a person withdrew their own request: one entry in the operator trail, the person as its actor.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestCancelledAuditHandler>();
 // #5971 / ADR-0022 — legal publish and practitioner suspend live in modules whose DbContext is not the
@@ -1637,6 +1642,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionC
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionDunningStoppedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionDunningRestartedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionSuspensionLiftedNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.TenantSuspendedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionCancellationScheduledNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionInvoiceSettlementConfirmedNotificationHandler>();
 // #6036 — opens the signing requests #6035's renderer/store exist to serve: the recurring Акт per
@@ -1661,6 +1667,7 @@ builder.Services.AddScoped<FlowOS.Web.Account.IPasskeyPromptClient, FlowOS.Web.A
 builder.Services.AddScoped<FlowOS.Web.WhatsNew.IWhatsNewViewClient, FlowOS.Web.WhatsNew.WhatsNewViewClient>();
 // #7293 — the one origin every absolute public link is built from (configured, else the request's).
 builder.Services.AddSingleton<FlowOS.Web.Presentation.IPublicOrigin, FlowOS.Web.Presentation.PublicOriginProvider>();
+builder.Services.AddSingleton<FlowOS.Modules.Platform.Application.Identity.ISmsAutofillDomain, FlowOS.Web.Presentation.SignInSmsAutofillDomain>();
 // #5720 — PersonalInfoSettingsBody's social-media-link read/write, off the circuit-scoped DbContext.
 builder.Services.AddScoped<FlowOS.Web.Account.IPersonalInfoIdentityClient, FlowOS.Web.Account.PersonalInfoIdentityClient>();
 builder.Services.AddScoped<FlowOS.Web.Errors.IErrorPageIdentityClient, FlowOS.Web.Errors.ErrorPageIdentityClient>();

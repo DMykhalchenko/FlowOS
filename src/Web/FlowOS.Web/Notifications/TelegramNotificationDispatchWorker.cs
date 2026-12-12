@@ -171,7 +171,7 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
         {
             result = await sender.SendAsync(
                 notification.TenantId, chatId, notification.TemplateKey, binding.LanguageCode, cancellationToken,
-                notification.Parameters);
+                notification.Parameters, ButtonsFor(notification));
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
@@ -205,6 +205,33 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
             cancellationToken);
         return false;
     }
+
+    // DEC-338 / D42-T1 (#7627) — the confirmation of a booking offers its cancel (the bot then asks «Точно?»). The booking id is the notification's correlation key
+    // (BookingConfirmedNotificationHandler); any other template, or a key that is not an id, carries no button. The platform bot's chat has no cancel handler, so this
+    // is used on the studio bot's path only.
+    internal static IReadOnlyList<TelegramButton>? ButtonsFor(NotificationRequest notification)
+    {
+        if (!Guid.TryParse(notification.CorrelationKey, out var id))
+            return null;
+
+        if (notification.TemplateKey == BookingConfirmedTemplateKey)
+            return [TelegramButton.Callback(TelegramTemplateKeys.ButtonCancelBooking, $"booking:cancel:{id}")];
+
+        // The promoted notice: the seat, and the way there when the class has an address (RouteUrl is built where the notice is requested).
+        if (notification.TemplateKey == TelegramTemplateKeys.WaitlistPromoted)
+        {
+            var buttons = new List<TelegramButton> { TelegramButton.Callback(TelegramTemplateKeys.ButtonTakeSeat, $"waitlist:take:{id}") };
+            if (notification.Parameters.TryGetValue(RouteUrlParameter, out var url) && Uri.TryCreate(url, UriKind.Absolute, out _))
+                buttons.Add(TelegramButton.Link(TelegramTemplateKeys.ButtonRoute, url));
+            return buttons;
+        }
+
+        return null;
+    }
+
+    internal const string RouteUrlParameter = "RouteUrl";
+
+    private const string BookingConfirmedTemplateKey = "booking.confirmed";
 
     private static async Task<bool> SendThroughPlatformAsync(
         NotificationRequest notification,

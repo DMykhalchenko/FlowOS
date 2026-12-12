@@ -79,7 +79,7 @@ public sealed class TelegramBookingAdapterClientTests
             clients: clients, resolveClient: new ResolveOrCreateLinkedClientHandler(clients),
             isSlotInstructor: null!,
             users: users, students: Substitute.For<IStudentClient>(), practitioners: Substitute.For<IPractitionerClient>(),
-            usableMembership: null!, tenantStatus: null!, checkout: null!, configuration: null!, actorBooker: null!, trials: null!);
+            usableMembership: null!, tenantStatus: null!, checkout: null!, configuration: null!, actorBooker: null!, trials: null!, waitlist: null!, acceptPromotion: null!, clock: TimeProvider.System);
         return (adapter, added);
     }
 }

@@ -100,7 +100,6 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
 
             // #5625 — the client-facing counterpart: an online checkout started and never completed.
             ["payment.client_checkout_abandoned"] = "Notifications.Type.PaymentCheckoutAbandoned",
-            ["payment.client_checkout_abandoned_final"] = "Notifications.Type.PaymentCheckoutAbandonedFinal",
             ["payment.client_payment_reminder"] = "Notifications.Type.PaymentReminder",
 
             // #3883 — the privacy request types. Registered with the handlers that dispatch them rather
@@ -113,6 +112,8 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [PrivacyNotificationTemplateKeys.DeletionCompleted] = "Notifications.Type.PrivacyDeletionCompleted",
             [PrivacyNotificationTemplateKeys.ExportRejected] = "Notifications.Type.PrivacyExportRejected",
             [PrivacyNotificationTemplateKeys.DeletionRejected] = "Notifications.Type.PrivacyDeletionRejected",
+            [PrivacyNotificationTemplateKeys.DeletionCancelled] = "Notifications.Type.PrivacyDeletionCancelled",
+            [LegalNotificationTemplateKeys.VersionAnnounced] = "Notifications.Type.LegalVersionAnnounced",
             [PrivacyNotificationTemplateKeys.ExportPendingReminder] = "Notifications.Type.PrivacyExportPendingReminder",
             [PrivacyNotificationTemplateKeys.DeletionPendingReminder] = "Notifications.Type.PrivacyDeletionPendingReminder",
             [PrivacyNotificationTemplateKeys.ExportOverdueEscalation] = "Notifications.Type.PrivacyExportOverdueEscalation",
@@ -166,6 +167,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [SubscriptionNotificationTemplateKeys.DunningStopped] = "Notifications.Type.SubscriptionDunningStopped",
             [SubscriptionNotificationTemplateKeys.DunningRestarted] = "Notifications.Type.SubscriptionDunningRestarted",
             [SubscriptionNotificationTemplateKeys.SuspensionLifted] = "Notifications.Type.SubscriptionSuspensionLifted",
+            [TenantNotificationTemplateKeys.Suspended] = "Notifications.Type.TenantSuspended",
             [SubscriptionNotificationTemplateKeys.CancellationScheduled] = "Notifications.Type.SubscriptionCancellationScheduled",
             [SubscriptionNotificationTemplateKeys.InvoiceSettlementConfirmed] = "Notifications.Type.SubscriptionInvoiceSettlementConfirmed",
 

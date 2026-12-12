@@ -13,6 +13,8 @@ public interface ITelegramBookingPort
     Task<TelegramBookingResult> RequestBookingAsync(TenantId tenantId, PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken);
     // #12635 — the booking id comes from callback data, which the sender controls: the adapter cancels it only when it is this person's own booking, and answers NotFound otherwise.
     Task<TelegramBookingResult> CancelBookingAsync(TenantId tenantId, PlatformActorId actorId, Guid bookingId, CancellationToken cancellationToken);
+    // DEC-338 (#7627) — «Взяти місце»: the entry id comes from callback data, so the adapter accepts it only for this person's own promoted entry (NotFound otherwise).
+    Task<TelegramBookingResult> AcceptPromotionAsync(TenantId tenantId, PlatformActorId actorId, Guid entryId, CancellationToken cancellationToken);
     Task<IReadOnlyList<TelegramBookingDto>> GetUpcomingBookingsAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken);
 }
 
@@ -34,6 +36,10 @@ public enum TelegramBookingOutcome
     // three refusals it knows; Booking throws eleven, and every invariant added later will be a twelfth.
     // Without this, the twelfth escaped into a bot webhook Telegram retries forever.
     Refused,
+
+    // DEC-338 (#7627): appended — the outcome is not persisted, but the habit is the same.
+    PromotionAccepted,
+    PromotionGone,
 }
 
 public sealed record TelegramBookingResult(TelegramBookingOutcome Outcome, Guid? BookingId = null, TelegramBookingPayment? Payment = null);

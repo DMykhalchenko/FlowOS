@@ -130,9 +130,18 @@ internal sealed class ClassCatalogueClient(
     // (TrialEligibilityLookup.IsRegularClass); null when the studio's policy is off or the event is a masterclass or an individual session.
     // #12055 — and exactly as the booking gets it: never on a free or unpriced class or one without a discipline (the lookup offers
     // no trial there), and never above the class price (the order is written at the lower of the two).
+    // #12660 — the class's own first-class offer (Free, Percent n) decides first, at the price the booking charges (TrialOffer.PriceFor); only a class that offers
+    // nothing falls back to the studio's policy, exactly as TrialEligibilityLookup orders them.
     internal static long? TrialLabelKopecks(PublicSlotDto slot, TrialClassPolicyResult? trial)
-        => FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(slot.EventType) && trial is { Enabled: true }
-           && slot.PriceKopecks is { } price && price > 0 && !string.IsNullOrEmpty(slot.Discipline)
+    {
+        if (!FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(slot.EventType) || slot.PriceKopecks is not { } price || price <= 0 || string.IsNullOrEmpty(slot.Discipline))
+            return null;
+
+        if (Enum.TryParse<TrialOfferKind>(slot.TrialOfferKind, out var kind) && kind != TrialOfferKind.None)
+            return kind == TrialOfferKind.Free ? 0 : TrialOffer.OfPercent(slot.TrialOfferPercent).PriceFor(price);
+
+        return trial is { Enabled: true }
             ? (trial.DiscountedPriceKopecks is { } discounted && discounted > 0 ? Math.Min(discounted, price) : 0)
             : null;
+    }
 }

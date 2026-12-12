@@ -56,7 +56,6 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // reconciled, so this is supplied on every send; the static Body below is still the fallback of
         // last resort, same discipline as every other entry in this table.
         ["payment.client_checkout_abandoned"] = ["Price"],
-        ["payment.client_checkout_abandoned_final"] = ["Price"],
         ["payment.client_payment_reminder"] = ["Price"],
 
         // #5502 — the requester's email, resolved as-of-now by the arrival handler
@@ -115,6 +114,9 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         [SubscriptionNotificationTemplateKeys.GraceGranted] = ["Days", "GraceUntil"],
         [SubscriptionNotificationTemplateKeys.CancellationScheduled] = ["EffectiveAt"],
         [SubscriptionNotificationTemplateKeys.InvoiceSettlementConfirmed] = ["Reference"],
+
+        // DEC-324 — the number and the day a newer version of a legal document takes effect.
+        [LegalNotificationTemplateKeys.VersionAnnounced] = [LegalNotificationTemplateKeys.VersionParameter, LegalNotificationTemplateKeys.EffectiveFromParameter],
 
         // #4619 — the ONE key here whose parameter is the message rather than a detail of it. The others
         // enrich a body that is still true without them; an export-ready letter with no link hands over

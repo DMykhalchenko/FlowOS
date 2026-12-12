@@ -58,9 +58,25 @@ public static class TelegramTemplateKeys
     public const string PaymentHostReceived = "telegram.payment.host_received";
     // #5886 — the mirror-image alert: money the studio holds is owed back to the payer.
     public const string PaymentHostRefundOwed = "telegram.payment.host_refund_owed";
+
+    // DEC-339 item 3 (#7628) — the notice `platform.tenant.suspended` found by the resolver's one `telegram.` prefix step.
+    public const string TenantSuspended = "telegram.platform.tenant.suspended";
     public const string BookingClassFull = "telegram.booking.class_full";
     public const string BookingAlreadyBooked = "telegram.booking.already_booked";
     public const string BookingCancelled = "telegram.booking.cancelled";
+
+    // DEC-338 / D42-T1 (#7627) — a cancel is a second step: the question and the two buttons under it, and the label of the button that opens it.
+    public const string BookingCancelConfirm = "telegram.booking.cancel_confirm";
+    public const string BookingCancelKept = "telegram.booking.cancel_kept";
+    public const string ButtonCancelBooking = "telegram.button.cancel_booking";
+    public const string ButtonYesCancel = "telegram.button.yes_cancel";
+    public const string ButtonNo = "telegram.button.no";
+
+    // DEC-338 (#7627) — the promoted-from-waitlist notice: take the seat, or find the way there; and what the bot answers to the first.
+    public const string ButtonTakeSeat = "telegram.button.take_seat";
+    public const string ButtonRoute = "telegram.button.route";
+    public const string WaitlistSeatTaken = "telegram.waitlist.seat_taken";
+    public const string WaitlistOfferGone = "telegram.waitlist.offer_gone";
     public const string BookingCancellationClosed = "telegram.booking.cancellation_closed";
     public const string BookingCancelledWithoutRefund = "telegram.booking.cancelled_without_refund";
     public const string BookingCancelledMovedLate = "telegram.booking.cancelled_moved_late";

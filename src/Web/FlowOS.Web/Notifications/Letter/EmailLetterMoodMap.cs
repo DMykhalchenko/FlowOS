@@ -85,6 +85,7 @@ internal static class EmailLetterMoodMap
         [SubscriptionNotificationTemplateKeys.DunningStopped] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.DunningRestarted] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.SuspensionLifted] = EmailLetterMood.Movement,
+        [TenantNotificationTemplateKeys.Suspended] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.CancellationScheduled] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.InvoiceSettlementConfirmed] = EmailLetterMood.Settled,
 
@@ -145,7 +146,6 @@ internal static class EmailLetterMoodMap
         // #5625 — an abandoned online checkout: a duty with a clock the seat itself imposes (held until
         // the class starts, never released automatically by this reminder).
         ["payment.client_checkout_abandoned"] = EmailLetterMood.Queue,
-        ["payment.client_checkout_abandoned_final"] = EmailLetterMood.Queue,
         ["payment.client_payment_reminder"] = EmailLetterMood.Queue,
 
         // #4631 — a duty with a clock: fix the payment method before the next retry date, or before the
@@ -156,6 +156,10 @@ internal static class EmailLetterMoodMap
         // 6 · ВІДМОВА — we could not do what you asked.
         [PrivacyNotificationTemplateKeys.ExportRejected] = EmailLetterMood.Refusal,
         [PrivacyNotificationTemplateKeys.DeletionRejected] = EmailLetterMood.Refusal,
+        [PrivacyNotificationTemplateKeys.DeletionCancelled] = EmailLetterMood.Settled,
+
+        // DEC-324 — a version takes effect at a date somebody else set; until then the one in force stays. A duty with a clock, no fact block.
+        [LegalNotificationTemplateKeys.VersionAnnounced] = EmailLetterMood.Queue,
     };
 
     /// <summary>

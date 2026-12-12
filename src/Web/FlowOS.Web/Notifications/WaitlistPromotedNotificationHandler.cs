@@ -7,6 +7,10 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Telegram.Application;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Geo;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Scheduling;
 
@@ -28,15 +32,21 @@ public sealed class WaitlistPromotedNotificationHandler : IOutboxEventHandler
 {
     private readonly RequestNotificationHandler _requestNotification;
     private readonly StudioTime _studioTime;
+    private readonly IScheduleSlotRepository _slots;
+    private readonly ITenantRepository _tenants;
     private readonly ILogger<WaitlistPromotedNotificationHandler> _logger;
 
     public WaitlistPromotedNotificationHandler(
         RequestNotificationHandler requestNotification,
         StudioTime studioTime,
+        IScheduleSlotRepository slots,
+        ITenantRepository tenants,
         ILogger<WaitlistPromotedNotificationHandler> logger)
     {
         _requestNotification = requestNotification;
         _studioTime = studioTime;
+        _slots = slots;
+        _tenants = tenants;
         _logger = logger;
     }
 
@@ -65,6 +75,11 @@ public sealed class WaitlistPromotedNotificationHandler : IOutboxEventHandler
             [NotificationParameterKeys.TargetRoute] = NotificationTarget.ForEvent(payload.SlotId.Value),
             ["DeadlineAt"] = _studioTime.ToDisplay(payload.PromotionExpiresAtUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of()),
         };
+
+        // DEC-338 (#7627) — «Маршрут»: a map search for the space's address, only for a class held in a hall (an online class has none).
+        var routeUrl = await RouteUrlAsync(payload, cancellationToken);
+        if (routeUrl is not null)
+            parameters[TelegramNotificationDispatchWorker.RouteUrlParameter] = routeUrl;
 
         try
         {
@@ -104,6 +119,20 @@ public sealed class WaitlistPromotedNotificationHandler : IOutboxEventHandler
                 + "Not retried — a rejection does not become acceptance.",
                 message.Id, ex.Message);
         }
+    }
+
+    private async Task<string?> RouteUrlAsync(WaitlistPromotedPayload payload, CancellationToken cancellationToken)
+    {
+        var tenantId = new TenantId(payload.TenantId.Value);
+        var slot = await _slots.FindAsync(new ScheduleSlotId(payload.SlotId.Value), tenantId, cancellationToken).ConfigureAwait(false);
+        if (slot?.HallId is null)
+            return null;
+
+        var tenant = await _tenants.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        var address = SpaceAddress.Line(tenant?.StreetAddress, tenant?.AddressLocality, null);
+        return string.IsNullOrWhiteSpace(address)
+            ? null
+            : "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(address);
     }
 
     // The event's own shape, as JSON. Value objects serialise as { "Value": "<guid>" }.

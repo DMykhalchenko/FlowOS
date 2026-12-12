@@ -217,6 +217,9 @@
   <data name="Common.AccessUnavailable" xml:space="preserve">
     <value>Немає доступу</value>
   </data>
+  <data name="Actions.NewAnnounce" xml:space="preserve">
+    <value>У «Потребує дії» з’явилося нове — тепер {0}.</value>
+  </data>
   <data name="Common.UnexpectedError" xml:space="preserve">
     <value>Сталася неочікувана помилка. Спробуйте ще раз.</value>
   </data>
@@ -1054,6 +1057,9 @@
   <data name="Notifications.Type.PrivacyDeletionRejected" xml:space="preserve">
     <value>Ваш запит на видалення акаунта відхилено</value>
   </data>
+  <data name="Notifications.Type.PrivacyDeletionCancelled" xml:space="preserve">
+    <value>Запит на видалення акаунта скасовано</value>
+  </data>
   <data name="Notifications.Type.PrivacyExportPendingReminder" xml:space="preserve">
     <value>Запит на копію даних досі без відповіді</value>
   </data>
@@ -1155,9 +1161,6 @@ TraceId: {TraceId}</value>
   <data name="Notifications.Type.PaymentCheckoutAbandoned" xml:space="preserve">
     <value>Вашу оплату не завершено</value>
   </data>
-  <data name="Notifications.Type.PaymentCheckoutAbandonedFinal" xml:space="preserve">
-    <value>Вашу оплату досі не завершено</value>
-  </data>
   <data name="Notifications.Type.PaymentReminder" xml:space="preserve">
     <value>Нагадування про оплату</value>
   </data>
@@ -1205,6 +1208,15 @@ TraceId: {TraceId}</value>
   </data>
   <data name="Notifications.Type.SubscriptionDunningRestarted" xml:space="preserve">
     <value>Повторні спроби списати оплату відновлено</value>
+  </data>
+  <data name="Notifications.Type.TenantSuspended" xml:space="preserve">
+    <value>Ваш простір призупинено</value>
+  </data>
+  <data name="Email.platform.tenant.suspended.Subject" xml:space="preserve">
+    <value>Ваш простір призупинено</value>
+  </data>
+  <data name="Email.platform.tenant.suspended.Body" xml:space="preserve">
+    <value>Оператор платформи FlowOS призупинив ваш простір: записи й реєстрації на паузі, дані збережено. Відкрийте FlowOS, щоб побачити стан, або напишіть у підтримку.</value>
   </data>
   <data name="Notifications.Type.SubscriptionSuspensionLifted" xml:space="preserve">
     <value>Призупинення вашої підписки знято</value>
@@ -1485,15 +1497,6 @@ TraceId: {TraceId}</value>
   <data name="Email.payment.client_checkout_abandoned.Body.Templated" xml:space="preserve">
     <value>Вашу онлайн-оплату {Price} за заброньоване заняття не завершено. Місце поки за вами — завершіть оплату у FlowOS, щоб зберегти його.</value>
   </data>
-  <data name="Email.payment.client_checkout_abandoned_final.Subject" xml:space="preserve">
-    <value>Вашу оплату досі не завершено</value>
-  </data>
-  <data name="Email.payment.client_checkout_abandoned_final.Body" xml:space="preserve">
-    <value>Ваше заняття скоро почнеться, а онлайн-оплату досі не завершено. Завершіть її у FlowOS, щоб зберегти місце.</value>
-  </data>
-  <data name="Email.payment.client_checkout_abandoned_final.Body.Templated" xml:space="preserve">
-    <value>Ваше заняття скоро почнеться, а онлайн-оплату {Price} досі не завершено. Завершіть її у FlowOS, щоб зберегти місце.</value>
-  </data>
   <data name="Email.payment.client_payment_reminder.Subject" xml:space="preserve">
     <value>Нагадування про оплату</value>
   </data>
@@ -1643,6 +1646,12 @@ TraceId: {TraceId}</value>
   </data>
   <data name="Email.privacy.deletion_rejected.Body" xml:space="preserve">
     <value>Ми не змогли виконати ваш запит на видалення акаунта. З вами зв’яжеться людина, яка пояснить причину й підкаже, що можна зробити далі.</value>
+  </data>
+  <data name="Email.privacy.deletion_cancelled.Subject" xml:space="preserve">
+    <value>Запит на видалення акаунта скасовано</value>
+  </data>
+  <data name="Email.privacy.deletion_cancelled.Body" xml:space="preserve">
+    <value>Ви скасували запит на видалення акаунта. Нічого не видалено, акаунт залишається як є. Подати запит знову можна будь-коли в налаштуваннях, у розділі «Приватність».</value>
   </data>
   <data name="Email.privacy.export_pending_reminder.Subject" xml:space="preserve">
     <value>Запит на копію даних досі без відповіді</value>
@@ -4422,6 +4431,9 @@ Email: {Email}
   <data name="MyStudents.Unnamed" xml:space="preserve">
     <value>Без імені</value>
   </data>
+  <data name="MyStudents.Booked" xml:space="preserve">
+    <value>Записані</value>
+  </data>
   <data name="MyStudents.Today" xml:space="preserve">
     <value>сьогодні</value>
   </data>
@@ -6347,5 +6359,17 @@ FlowOS росте разом із людьми, які ним користуют
   </data>
   <data name="Feed.RowAction.Accept" xml:space="preserve">
     <value>Прийняти</value>
+  </data>
+  <data name="Notifications.Type.LegalVersionAnnounced" xml:space="preserve">
+    <value>Незабаром нова версія документа FlowOS</value>
+  </data>
+  <data name="Email.legal.version_announced.Subject" xml:space="preserve">
+    <value>Незабаром набуває чинності нова версія документа FlowOS</value>
+  </data>
+  <data name="Email.legal.version_announced.Body" xml:space="preserve">
+    <value>Нова версія одного з документів FlowOS (умов, політики приватності, оферти чи правил повернення) набуде чинності в дату, указану на сторінці документа. До цієї дати діє версія, з якою ви погодилися. Прочитати нову можна на сторінці документа, а погодитися з нею — під час наступного запису.</value>
+  </data>
+  <data name="Email.legal.version_announced.Body.Templated" xml:space="preserve">
+    <value>Версія {Version} одного з документів FlowOS (умов, політики приватності, оферти чи правил повернення) набуде чинності {EffectiveFrom}. До цієї дати діє версія, з якою ви погодилися. Прочитати нову можна на сторінці документа, а погодитися з нею — під час наступного запису.</value>
   </data>
 </root>

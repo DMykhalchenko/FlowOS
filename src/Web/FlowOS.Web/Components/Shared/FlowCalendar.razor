@@ -1004,7 +1004,20 @@
         StateHasChanged();
     });
 
-    private bool MatchesStatus(TItem item) => RangeMode || (_statuses.Count == 0 ? StatusOf(item) == StatusUpcoming : _statuses.Contains(StatusOf(item)));
+    // D52-X83 (#12708) — with no status chosen the calendar shows what is still to come, everything of today, and (for the person who leads) any past class that is not closed yet:
+    // «лише майбутні» hid the class that still had to be closed. A closed past class, and a cancelled one, show only under their own status.
+    private bool MatchesStatus(TItem item) => RangeMode || (_statuses.Count == 0 ? MatchesDefaultStatus(item) : _statuses.Contains(StatusOf(item)));
+
+    private bool MatchesDefaultStatus(TItem item)
+    {
+        var status = StatusOf(item);
+        if (status == StatusUpcoming)
+            return true;
+        if (status == StatusCancelled)
+            return false;
+        return StudioDay(item.StartUtc) == DateOnly.FromDateTime(StudioTime.Today)
+            || (Role == CalendarRole.Creator && !IsClosed(item));
+    }
 
     private IReadOnlyList<FilterOption> FormatOptions => [.. _loaded
         .Select(i => i.ClassFormat)
@@ -1438,11 +1451,11 @@
         await LoadAsync();
     }
 
-    // Called by js/flow-calendar.js once per recognised month-grid swipe, never per move.
+    // Called by js/flow-calendar.js once per recognised swipe of the month grid or of the week, never per move.
     [JSInvokable]
     public Task SwipePage(int direction) => InvokeAsync(async () =>
     {
-        if (_mode != CalendarMode.Month || _state == CalState.Loading)
+        if (_state == CalState.Loading)
             return;
         await (direction > 0 ? PageNext() : PagePrev());
     });

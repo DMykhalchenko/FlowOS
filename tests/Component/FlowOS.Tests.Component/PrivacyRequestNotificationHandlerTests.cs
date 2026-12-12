@@ -295,6 +295,61 @@ public sealed class PrivacyRequestNotificationHandlerTests
         EmailBareInAppOpensPrivacy(attempted);
     }
 
+    private static readonly DateTimeOffset WithdrawnAt = new(2026, 12, 11, 9, 0, 0, TimeSpan.Zero);
+
+    private static OutboxMessage ACancelledMessage(Guid actorId, Guid requestId) =>
+        AnOutboxRowFor(new PrivacyRequestCancelled(
+            new PlatformActorId(actorId), new PrivacyRequestId(requestId), WithdrawnAt));
+
+    // DEC-326 / DEC-339 item 3 (#7628) — the person withdrew their own deletion request and is told it is withdrawn, on both channels, with nothing else in the message.
+    [Fact]
+    public async Task Withdrawal_TellsTheSubject_OnEmailAndInApp()
+    {
+        var (request, attempted, _) = BuildNotifications();
+        var subject = Guid.NewGuid();
+        var requestId = Guid.NewGuid();
+        var handler = new PrivacyRequestCancelledNotificationHandler(
+            request, NullLogger<PrivacyRequestCancelledNotificationHandler>.Instance);
+
+        await handler.HandleAsync(ACancelledMessage(subject, requestId), CancellationToken.None);
+
+        Assert.Equal(
+            new[] { NotificationChannel.Email, NotificationChannel.InApp }.Order(),
+            attempted.Select(a => a.Channel).Order());
+        Assert.All(attempted, a => Assert.Equal($"actor:{subject}", a.RecipientRef));
+        Assert.All(attempted, a => Assert.Equal(PrivacyNotificationTemplateKeys.DeletionCancelled, a.TemplateKey));
+        Assert.All(attempted, a => Assert.Equal(requestId.ToString(), a.CorrelationKey));
+        Assert.All(attempted, a => Assert.Equal(TenantId.Platform, a.TenantId));
+    }
+
+    [Fact]
+    public async Task Withdrawal_Replay_AddsNoSecondNotification()
+    {
+        var (request, attempted, _) = BuildNotifications();
+        var handler = new PrivacyRequestCancelledNotificationHandler(
+            request, NullLogger<PrivacyRequestCancelledNotificationHandler>.Instance);
+        var message = ACancelledMessage(Guid.NewGuid(), Guid.NewGuid());
+
+        await handler.HandleAsync(message, CancellationToken.None);
+        await handler.HandleAsync(message, CancellationToken.None);
+
+        Assert.Equal(2, attempted.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task Withdrawal_WithoutAnActor_IsRefused_NotSilentlySkipped()
+    {
+        var (request, attempted, _) = BuildNotifications();
+        var handler = new PrivacyRequestCancelledNotificationHandler(
+            request, NullLogger<PrivacyRequestCancelledNotificationHandler>.Instance);
+        var unreadable = OutboxMessage.For(
+            null, typeof(PrivacyRequestCancelled).FullName!, "{}", WithdrawnAt);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(unreadable, CancellationToken.None));
+
+        Assert.Empty(attempted);
+    }
+
     [Fact]
     public async Task Resolution_Replay_AddsNoSecondNotification()
     {

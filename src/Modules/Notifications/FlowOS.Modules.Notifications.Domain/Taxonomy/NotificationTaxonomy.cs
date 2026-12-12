@@ -110,7 +110,6 @@ public static class NotificationTaxonomy
         // so Operational (opt-out-able) at Normal urgency — same reasoning as attendance.class.closed
         // above, whose payment-side counterpart this is.
         ["payment.client_checkout_abandoned"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
-        ["payment.client_checkout_abandoned_final"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #7329 (A7) - the host pressed «Нагадати»: one reminder to the payer of an order that is still owed. A prompt to act, not a receipt, so
         // Operational (opt-out-able) at Normal urgency, like the automatic checkout reminders it sits beside. NOT a one-shot template
@@ -229,6 +228,10 @@ public static class NotificationTaxonomy
         // it would leave the platform owing a dossier it has assembled and cannot hand over.
         [PrivacyNotificationTemplateKeys.ExportReady] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [PrivacyNotificationTemplateKeys.DeletionRejected] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [PrivacyNotificationTemplateKeys.DeletionCancelled] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+
+        // DEC-324 / DEC-336 (D42-C2) — documents are one of the few things e-mail carries by default and cannot be unsubscribed from: a person is bound by the version that takes effect.
+        [LegalNotificationTemplateKeys.VersionAnnounced] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
 
         // #3915 — the reminder is Transactional for the same reason its arrival twin is: it is the
         // mechanism enforcing a legal deadline, and Operational would put it one preference toggle away
@@ -311,6 +314,9 @@ public static class NotificationTaxonomy
         [SubscriptionNotificationTemplateKeys.SuspensionLifted] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.CancellationScheduled] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [SubscriptionNotificationTemplateKeys.InvoiceSettlementConfirmed] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+
+        // DEC-339 item 3 (#7628) — the operator suspended the space: its bookings stop, so the owner must not miss it by having muted pings. Transactional, like the Pro notices above.
+        [TenantNotificationTemplateKeys.Suspended] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
     };
 
     // The notification types the product sends today (the registered set) — for tests and admin surfaces.

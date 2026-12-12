@@ -56,6 +56,19 @@
     opacity: .6;
 }
 
+/* #7603 (D39-G2, board MotionSheetFull): a phone sheet whose content overflows is pulled up by its handle to the full screen — no scrim to see, a square top, the handle kept and the
+   device's own top inset above it (sheet-swipe.js sets data-full; a pull down brings it back to its height, the next one closes it). Phone only: from 600px the sheet is a dialog. */
+@media (max-width: 599px) {
+    .fsh-sheet[data-full] {
+        top: 0;
+        height: 100%;
+        max-height: none;
+        border-top: 0;
+        border-radius: 0;
+        padding-top: calc(8px + env(safe-area-inset-top));
+    }
+}
+
 @keyframes fsh-sheet-in {
     from { transform: translateY(100%); }
     to { transform: translateY(0); }

@@ -57,9 +57,9 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Contains("A seat freed up for you", labels);
 
         // #2860 — booking.confirmed is Transactional (mandatory, no switch); the waitlist promotion is Operational
-        // (a live switch). Four switches in all: waitlist plus the three #5724 reminders (upcoming class, the two
-        // payment-abandoned stages).
-        Assert.Equal(4, cut.FindAll(".ns-list:not(.ns-digest):not([data-push-list]) .asr [role=switch]").Count);
+        // (a live switch). Three switches in all: waitlist plus the two #5724 reminders (upcoming class, the
+        // one payment-abandoned reminder, DEC-339).
+        Assert.Equal(3, cut.FindAll(".ns-list:not(.ns-digest):not([data-push-list]) .asr [role=switch]").Count);
     }
 
     [Fact]
@@ -304,14 +304,14 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Contains("Upcoming class", cut.Markup);
     }
 
-    // #5724 — the checkout-abandoned pair (#5625): both stages get independent rows.
+    // #5724 — the checkout-abandoned reminder (#5625); DEC-339 left one of its two stages.
     [Fact]
-    public void AClientOfTheStudio_GetsBothPaymentAbandonedSwitches()
+    public void AClientOfTheStudio_GetsTheOnePaymentAbandonedSwitch()
     {
         var cut = RenderFor(openTypes: true, teacher: false, isClient: true);
 
         Assert.Contains("Your payment wasn't completed", cut.Markup);
-        Assert.Contains("Your payment still isn't complete", cut.Markup);
+        Assert.DoesNotContain("Your payment still isn't complete", cut.Markup);
     }
 
     // A person with no CRM client relationship anywhere is never the participant these three reminders are
@@ -323,7 +323,6 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
         Assert.DoesNotContain("Upcoming class", cut.Markup);
         Assert.DoesNotContain("Your payment wasn't completed", cut.Markup);
-        Assert.DoesNotContain("Your payment still isn't complete", cut.Markup);
     }
 
     // booking.reminder.upcoming is platform-scoped even though its audience gate is "is a client of this
@@ -675,8 +674,8 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var row = cut.FindAll(".asr").Single(r => r.QuerySelector(".asr-title")?.TextContent == "Booking confirmed");
         Assert.Null(row.QuerySelector("[role=switch]"));
         Assert.NotNull(row.QuerySelector(".ns-mandatory"));
-        // The Operational rows switch (waitlist plus the three #5724 reminders) — never one for booking.confirmed itself.
-        Assert.Equal(4, cut.FindAll(".ns-list:not(.ns-digest):not([data-push-list]) .asr [role=switch]").Count);
+        // The Operational rows switch (waitlist plus the two #5724 reminders) — never one for booking.confirmed itself.
+        Assert.Equal(3, cut.FindAll(".ns-list:not(.ns-digest):not([data-push-list]) .asr [role=switch]").Count);
     }
 
     // #2860 — a Telegram-delivered row's toggle is live only when Telegram is connected. Disconnected, the

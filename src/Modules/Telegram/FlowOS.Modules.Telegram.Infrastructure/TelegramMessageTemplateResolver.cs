@@ -35,6 +35,12 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
 
     public TelegramMessageTemplateResolver(ILogger<TelegramMessageTemplateResolver> logger) => _logger = logger;
 
+    static TelegramMessageTemplateResolver()
+    {
+        foreach (var (key, texts) in TelegramSubscriptionNotices.All)
+            Templates.Add(key, texts);
+    }
+
     private static readonly Dictionary<string, Dictionary<string, string>> Templates = new()
     {
         [TelegramTemplateKeys.StartOnboardingPrompt] = new()
@@ -212,6 +218,13 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Потрібно повернути оплату платникові. Деталі — у FlowOS.",
             ["uk-UA"] = "Потрібно повернути оплату платникові. Деталі — у FlowOS.",
         },
+        // DEC-339 item 3 (#7628) — no cause and no parameter: the operator's free text never reaches the owner.
+        [TelegramTemplateKeys.TenantSuspended] = new()
+        {
+            ["en"] = "The FlowOS platform operator suspended your space: bookings and sign-ups are paused, your data is kept. Open FlowOS to see where it stands, or write to support.",
+            ["uk"] = "Оператор платформи FlowOS призупинив ваш простір: записи й реєстрації на паузі, дані збережено. Відкрийте FlowOS, щоб побачити стан, або напишіть у підтримку.",
+            ["uk-UA"] = "Оператор платформи FlowOS призупинив ваш простір: записи й реєстрації на паузі, дані збережено. Відкрийте FlowOS, щоб побачити стан, або напишіть у підтримку.",
+        },
         [TelegramTemplateKeys.HallSeek] = new()
         {
             ["en"] = "A hall that fits your «Looking for a hall» request is available. Open FlowOS to see it.",
@@ -259,6 +272,60 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["en"] = "Your booking has been cancelled.",
             ["uk"] = "Ваш запис скасовано.",
             ["uk-UA"] = "Ваш запис скасовано.",
+        },
+        [TelegramTemplateKeys.BookingCancelConfirm] = new()
+        {
+            ["en"] = "Cancel this booking? Refunds follow the space's rules.",
+            ["uk"] = "Скасувати цей запис? Повернення коштів — за правилами простору.",
+            ["uk-UA"] = "Скасувати цей запис? Повернення коштів — за правилами простору.",
+        },
+        [TelegramTemplateKeys.BookingCancelKept] = new()
+        {
+            ["en"] = "Your booking stays as it is.",
+            ["uk"] = "Запис залишається без змін.",
+            ["uk-UA"] = "Запис залишається без змін.",
+        },
+        [TelegramTemplateKeys.ButtonCancelBooking] = new()
+        {
+            ["en"] = "Cancel",
+            ["uk"] = "Скасувати",
+            ["uk-UA"] = "Скасувати",
+        },
+        [TelegramTemplateKeys.ButtonYesCancel] = new()
+        {
+            ["en"] = "Yes, cancel",
+            ["uk"] = "Так, скасувати",
+            ["uk-UA"] = "Так, скасувати",
+        },
+        [TelegramTemplateKeys.ButtonNo] = new()
+        {
+            ["en"] = "No",
+            ["uk"] = "Ні",
+            ["uk-UA"] = "Ні",
+        },
+        [TelegramTemplateKeys.ButtonTakeSeat] = new()
+        {
+            ["en"] = "Take the seat",
+            ["uk"] = "Взяти місце",
+            ["uk-UA"] = "Взяти місце",
+        },
+        [TelegramTemplateKeys.ButtonRoute] = new()
+        {
+            ["en"] = "Route",
+            ["uk"] = "Маршрут",
+            ["uk-UA"] = "Маршрут",
+        },
+        [TelegramTemplateKeys.WaitlistSeatTaken] = new()
+        {
+            ["en"] = "The seat is yours — you have taken it. Book the class to confirm your place.",
+            ["uk"] = "Місце за вами — ви його взяли. Запишіться на заняття, щоб підтвердити участь.",
+            ["uk-UA"] = "Місце за вами — ви його взяли. Запишіться на заняття, щоб підтвердити участь.",
+        },
+        [TelegramTemplateKeys.WaitlistOfferGone] = new()
+        {
+            ["en"] = "This offer is no longer available.",
+            ["uk"] = "Ця пропозиція вже недоступна.",
+            ["uk-UA"] = "Ця пропозиція вже недоступна.",
         },
         [TelegramTemplateKeys.BookingCancellationClosed] = new()
         {

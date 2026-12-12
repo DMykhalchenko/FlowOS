@@ -1,3 +1,5 @@
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -50,6 +52,8 @@ public sealed class WaitlistPromotedNotificationHandlerTests
         var handler = new WaitlistPromotedNotificationHandler(
             request,
             new StudioTime(new ConfigurationBuilder().Build()),
+            Substitute.For<IScheduleSlotRepository>(),
+            Substitute.For<ITenantRepository>(),
             NullLogger<WaitlistPromotedNotificationHandler>.Instance);
 
         return (handler, attempted);
