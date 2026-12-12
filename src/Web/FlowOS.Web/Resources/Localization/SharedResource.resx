@@ -6384,4 +6384,16 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Feed.RowAction.Accept" xml:space="preserve">
     <value>Accept</value>
   </data>
+  <data name="Notifications.Type.LegalVersionAnnounced" xml:space="preserve">
+    <value>A new version of a FlowOS document is coming</value>
+  </data>
+  <data name="Email.legal.version_announced.Subject" xml:space="preserve">
+    <value>A new version of a FlowOS document takes effect soon</value>
+  </data>
+  <data name="Email.legal.version_announced.Body" xml:space="preserve">
+    <value>A new version of one of the FlowOS documents (the terms, the privacy policy, the offer or the refund policy) takes effect on a date announced on its page. Until then the version you agreed to stays in force. You can read the new one on the document page and agree to it at your next booking.</value>
+  </data>
+  <data name="Email.legal.version_announced.Body.Templated" xml:space="preserve">
+    <value>Version {Version} of a FlowOS document (the terms, the privacy policy, the offer or the refund policy) takes effect on {EffectiveFrom}. Until then the version you agreed to stays in force. You can read the new one on the document page and agree to it at your next booking.</value>
+  </data>
 </root>

@@ -113,6 +113,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [PrivacyNotificationTemplateKeys.ExportRejected] = "Notifications.Type.PrivacyExportRejected",
             [PrivacyNotificationTemplateKeys.DeletionRejected] = "Notifications.Type.PrivacyDeletionRejected",
             [PrivacyNotificationTemplateKeys.DeletionCancelled] = "Notifications.Type.PrivacyDeletionCancelled",
+            [LegalNotificationTemplateKeys.VersionAnnounced] = "Notifications.Type.LegalVersionAnnounced",
             [PrivacyNotificationTemplateKeys.ExportPendingReminder] = "Notifications.Type.PrivacyExportPendingReminder",
             [PrivacyNotificationTemplateKeys.DeletionPendingReminder] = "Notifications.Type.PrivacyDeletionPendingReminder",
             [PrivacyNotificationTemplateKeys.ExportOverdueEscalation] = "Notifications.Type.PrivacyExportOverdueEscalation",

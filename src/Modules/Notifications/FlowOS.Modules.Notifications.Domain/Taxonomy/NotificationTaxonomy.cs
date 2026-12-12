@@ -230,6 +230,9 @@ public static class NotificationTaxonomy
         [PrivacyNotificationTemplateKeys.DeletionRejected] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
         [PrivacyNotificationTemplateKeys.DeletionCancelled] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
 
+        // DEC-324 / DEC-336 (D42-C2) — documents are one of the few things e-mail carries by default and cannot be unsubscribed from: a person is bound by the version that takes effect.
+        [LegalNotificationTemplateKeys.VersionAnnounced] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+
         // #3915 — the reminder is Transactional for the same reason its arrival twin is: it is the
         // mechanism enforcing a legal deadline, and Operational would put it one preference toggle away
         // from the silence this whole slice exists to end.

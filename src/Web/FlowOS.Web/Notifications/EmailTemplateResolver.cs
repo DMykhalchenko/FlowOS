@@ -115,6 +115,9 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         [SubscriptionNotificationTemplateKeys.CancellationScheduled] = ["EffectiveAt"],
         [SubscriptionNotificationTemplateKeys.InvoiceSettlementConfirmed] = ["Reference"],
 
+        // DEC-324 — the number and the day a newer version of a legal document takes effect.
+        [LegalNotificationTemplateKeys.VersionAnnounced] = [LegalNotificationTemplateKeys.VersionParameter, LegalNotificationTemplateKeys.EffectiveFromParameter],
+
         // #4619 — the ONE key here whose parameter is the message rather than a detail of it. The others
         // enrich a body that is still true without them; an export-ready letter with no link hands over
         // nothing, and its delivery is what completes a GDPR obligation. So the static Body below is

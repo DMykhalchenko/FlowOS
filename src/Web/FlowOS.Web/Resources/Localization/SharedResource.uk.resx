@@ -6357,4 +6357,16 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Feed.RowAction.Accept" xml:space="preserve">
     <value>Прийняти</value>
   </data>
+  <data name="Notifications.Type.LegalVersionAnnounced" xml:space="preserve">
+    <value>Незабаром нова версія документа FlowOS</value>
+  </data>
+  <data name="Email.legal.version_announced.Subject" xml:space="preserve">
+    <value>Незабаром набуває чинності нова версія документа FlowOS</value>
+  </data>
+  <data name="Email.legal.version_announced.Body" xml:space="preserve">
+    <value>Нова версія одного з документів FlowOS (умов, політики приватності, оферти чи правил повернення) набуде чинності в дату, указану на сторінці документа. До цієї дати діє версія, з якою ви погодилися. Прочитати нову можна на сторінці документа, а погодитися з нею — під час наступного запису.</value>
+  </data>
+  <data name="Email.legal.version_announced.Body.Templated" xml:space="preserve">
+    <value>Версія {Version} одного з документів FlowOS (умов, політики приватності, оферти чи правил повернення) набуде чинності {EffectiveFrom}. До цієї дати діє версія, з якою ви погодилися. Прочитати нову можна на сторінці документа, а погодитися з нею — під час наступного запису.</value>
+  </data>
 </root>

@@ -157,6 +157,9 @@ internal static class EmailLetterMoodMap
         [PrivacyNotificationTemplateKeys.ExportRejected] = EmailLetterMood.Refusal,
         [PrivacyNotificationTemplateKeys.DeletionRejected] = EmailLetterMood.Refusal,
         [PrivacyNotificationTemplateKeys.DeletionCancelled] = EmailLetterMood.Settled,
+
+        // DEC-324 — a version takes effect at a date somebody else set; until then the one in force stays. A duty with a clock, no fact block.
+        [LegalNotificationTemplateKeys.VersionAnnounced] = EmailLetterMood.Queue,
     };
 
     /// <summary>
