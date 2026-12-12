@@ -110,10 +110,15 @@ public sealed class PrivacyRequestNotificationHandlerTests
             JsonSerializer.Serialize(domainEvent, domainEvent.GetType()),
             DateTimeOffset.UtcNow);
 
+    private static readonly DateTimeOffset RequestedAt = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+
     private static OutboxMessage ARequestedMessage(Guid actorId, Guid requestId, PrivacyRequestType requestType) =>
-        AnOutboxRowFor(requestType == PrivacyRequestType.DataExport
-            ? new DataExportRequested(new PlatformActorId(actorId), new PrivacyRequestId(requestId), DateTimeOffset.UtcNow)
-            : new AccountDeletionRequested(new PlatformActorId(actorId), new PrivacyRequestId(requestId), DateTimeOffset.UtcNow));
+        AnOutboxRowFor(requestType switch
+        {
+            PrivacyRequestType.DataExport => new DataExportRequested(new PlatformActorId(actorId), new PrivacyRequestId(requestId), RequestedAt),
+            PrivacyRequestType.DataCorrection => new DataCorrectionRequested(new PlatformActorId(actorId), new PrivacyRequestId(requestId), RequestedAt),
+            _ => (object)new AccountDeletionRequested(new PlatformActorId(actorId), new PrivacyRequestId(requestId), RequestedAt),
+        });
 
     private static OutboxMessage ACompletedMessage(Guid actorId, Guid requestId, PrivacyRequestType requestType) =>
         AnOutboxRowFor(new PrivacyRequestCompleted(
@@ -158,6 +163,28 @@ public sealed class PrivacyRequestNotificationHandlerTests
         Assert.All(attempted, a => Assert.Equal(requestId.ToString(), a.CorrelationKey));
         Assert.All(attempted, a => Assert.Equal(PrivacyNotificationTemplateKeys.ExportRequested, a.TemplateKey));
         Assert.All(attempted, a => Assert.Equal(TenantId.Platform, a.TenantId));
+    }
+
+    // #10541 (DEC-303 item 1) — a correction request reaches every administrator, on both channels, under the platform tenant, keyed by the request id.
+    [Fact]
+    public async Task CorrectionArrival_NotifiesEveryPlatformAdmin_OnBothChannels_AndNotTheSubject()
+    {
+        var (request, attempted, _) = BuildNotifications();
+        var admin = Guid.NewGuid();
+        var subject = Guid.NewGuid();
+        var requestId = Guid.NewGuid();
+        var handler = new DataCorrectionRequestedNotificationHandler(AnAlerter(request, AdminsAre(admin)), AddressIs());
+
+        await handler.HandleAsync(ARequestedMessage(subject, requestId, PrivacyRequestType.DataCorrection), CancellationToken.None);
+
+        Assert.Equal(2, attempted.Count);
+        Assert.All(attempted, a => Assert.Equal($"actor:{admin}", a.RecipientRef));
+        Assert.Contains(attempted, a => a.Channel == NotificationChannel.Email);
+        Assert.Contains(attempted, a => a.Channel == NotificationChannel.InApp);
+        Assert.All(attempted, a => Assert.Equal(PrivacyNotificationTemplateKeys.CorrectionRequested, a.TemplateKey));
+        Assert.All(attempted, a => Assert.Equal(requestId.ToString(), a.CorrelationKey));
+        Assert.All(attempted, a => Assert.Equal(TenantId.Platform, a.TenantId));
+        Assert.Equal(typeof(DataCorrectionRequested).FullName, handler.EventType);
     }
 
     [Fact]
@@ -251,6 +278,7 @@ public sealed class PrivacyRequestNotificationHandlerTests
     [Theory]
     [InlineData(PrivacyRequestType.DataExport, PrivacyNotificationTemplateKeys.ExportCompleted)]
     [InlineData(PrivacyRequestType.AccountDeletion, PrivacyNotificationTemplateKeys.DeletionCompleted)]
+    [InlineData(PrivacyRequestType.DataCorrection, PrivacyNotificationTemplateKeys.CorrectionCompleted)]
     public async Task Completion_TellsTheSubject_WithTheTemplateForThatObligation(
         PrivacyRequestType requestType, string expectedTemplateKey)
     {
@@ -273,6 +301,7 @@ public sealed class PrivacyRequestNotificationHandlerTests
     [Theory]
     [InlineData(PrivacyRequestType.DataExport, PrivacyNotificationTemplateKeys.ExportRejected)]
     [InlineData(PrivacyRequestType.AccountDeletion, PrivacyNotificationTemplateKeys.DeletionRejected)]
+    [InlineData(PrivacyRequestType.DataCorrection, PrivacyNotificationTemplateKeys.CorrectionRejected)]
     public async Task Rejection_TellsTheSubject_AndCarriesNothingOfTheOperatorsReason(
         PrivacyRequestType requestType, string expectedTemplateKey)
     {

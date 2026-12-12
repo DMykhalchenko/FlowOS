@@ -128,6 +128,9 @@ internal static class EmailLetterMoodMap
         [PrivacyNotificationTemplateKeys.DeletionPendingReminder] = EmailLetterMood.Queue,
         [PrivacyNotificationTemplateKeys.ExportOverdueEscalation] = EmailLetterMood.Queue,
         [PrivacyNotificationTemplateKeys.DeletionOverdueEscalation] = EmailLetterMood.Queue,
+        [PrivacyNotificationTemplateKeys.CorrectionRequested] = EmailLetterMood.Queue,
+        [PrivacyNotificationTemplateKeys.CorrectionPendingReminder] = EmailLetterMood.Queue,
+        [PrivacyNotificationTemplateKeys.CorrectionOverdueEscalation] = EmailLetterMood.Queue,
         ["payment.host_over_settled"] = EmailLetterMood.Queue,
 
         // #5886 — an unresolved obligation with the same shape as the over-settled credit directly above:
@@ -156,7 +159,9 @@ internal static class EmailLetterMoodMap
         // 6 · ВІДМОВА — we could not do what you asked.
         [PrivacyNotificationTemplateKeys.ExportRejected] = EmailLetterMood.Refusal,
         [PrivacyNotificationTemplateKeys.DeletionRejected] = EmailLetterMood.Refusal,
+        [PrivacyNotificationTemplateKeys.CorrectionRejected] = EmailLetterMood.Refusal,
         [PrivacyNotificationTemplateKeys.DeletionCancelled] = EmailLetterMood.Settled,
+        [PrivacyNotificationTemplateKeys.CorrectionCompleted] = EmailLetterMood.Settled,
 
         // DEC-324 — a version takes effect at a date somebody else set; until then the one in force stays. A duty with a clock, no fact block.
         [LegalNotificationTemplateKeys.VersionAnnounced] = EmailLetterMood.Queue,

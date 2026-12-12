@@ -232,6 +232,8 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
         public Task<MyDataExportDto?> GetMyDataExportAsync(Guid actorId, CancellationToken ct)
             => Task.FromResult(Export);
 
+        public Task<PrivacyRequestResult> RequestDataCorrectionAsync(Guid actorId, CancellationToken ct) => Task.FromResult(PrivacyRequestResult.Ok());
+
         public Task<PrivacyRequestResult> RequestDataExportAsync(Guid actorId, CancellationToken ct)
         {
             ExportRequested = true;

@@ -47,6 +47,13 @@ public static class PrivacyNotificationTemplateKeys
     public const string ExportOverdueEscalation = "privacy.export_overdue_escalation";
     public const string DeletionOverdueEscalation = "privacy.deletion_overdue_escalation";
 
+    // DEC-303 item 1 (#10541) — the third obligation, «виправлення»: arrival to the administrators, the outcome to the person, the reminder and the day-21 escalation, one key each as for export and deletion.
+    public const string CorrectionRequested = "privacy.correction_requested";
+    public const string CorrectionCompleted = "privacy.correction_completed";
+    public const string CorrectionRejected = "privacy.correction_rejected";
+    public const string CorrectionPendingReminder = "privacy.correction_pending_reminder";
+    public const string CorrectionOverdueEscalation = "privacy.correction_overdue_escalation";
+
     public static readonly IReadOnlyList<string> All =
     [
         ExportRequested,
@@ -61,5 +68,10 @@ public static class PrivacyNotificationTemplateKeys
         DeletionPendingReminder,
         ExportOverdueEscalation,
         DeletionOverdueEscalation,
+        CorrectionRequested,
+        CorrectionCompleted,
+        CorrectionRejected,
+        CorrectionPendingReminder,
+        CorrectionOverdueEscalation,
     ];
 }

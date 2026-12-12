@@ -38,6 +38,7 @@ public sealed class PrivacyRequestCompletedNotificationHandler : PrivacyRequestR
                 ? null
                 : PrivacyNotificationTemplateKeys.ExportCompleted,
         PrivacyRequestType.AccountDeletion => PrivacyNotificationTemplateKeys.DeletionCompleted,
+        PrivacyRequestType.DataCorrection => PrivacyNotificationTemplateKeys.CorrectionCompleted,
         _ => null,
     };
 

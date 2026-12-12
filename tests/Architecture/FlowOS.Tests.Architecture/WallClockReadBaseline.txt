@@ -453,7 +453,7 @@ tests/Component/FlowOS.Tests.Component/PractitionerFeedItemTests.cs	5
 tests/Component/FlowOS.Tests.Component/PractitionerIntegrationGdprErasureHandlerTests.cs	2
 tests/Component/FlowOS.Tests.Component/PractitionerPublicProfileAuraTests.cs	16
 tests/Component/FlowOS.Tests.Component/PractitionerScheduleClientTests.cs	1
-tests/Component/FlowOS.Tests.Component/PrivacyRequestNotificationHandlerTests.cs	12
+tests/Component/FlowOS.Tests.Component/PrivacyRequestNotificationHandlerTests.cs	10
 tests/Component/FlowOS.Tests.Component/PrivacyRequestQueuePageTests.cs	9
 tests/Component/FlowOS.Tests.Component/PrivacyRequestRepositoryUnalertedTests.cs	8
 tests/Component/FlowOS.Tests.Component/PrivacySettingsBodyTests.cs	10
