@@ -3059,7 +3059,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
                 // the dock is «Розсилка · Дублювати» again and the marks are the rows of the body.
                 var conductOffered = _model.TenantId is null && _canConduct && !IsCancelledClass && CancelClockUtc >= _model.StartUtc && !_occurrenceSealed;
                 if (conductOffered)
-                    keys.Add(new DockKey(Localizer["Detail.Conduct"].Value, "attendance", EventCallback.Factory.Create(this, OpenConductFromDock), DockKeyKind.Primary, Enabled: !_busy));
+                    keys.Add(new DockKey(Localizer["Detail.ConductOwn"].Value, "attendance", EventCallback.Factory.Create(this, OpenConductFromDock), DockKeyKind.Primary, Enabled: !_busy));
 
                 // #6608 — the same stopgap as the tenant dock below: a venue-less class that has begun has no «Змінити» to hold «Дублювати», so it stays a key there (нет доски, #8251).
                 if (OwnsAsPerson && !conductOffered && (_model.StartUtc <= DateTimeOffset.UtcNow || IsCancelledClass) && !IsDraftClass && keys.Count - 1 < DetailKeyBudget)

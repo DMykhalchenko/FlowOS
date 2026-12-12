@@ -5,7 +5,7 @@ role: teaching
 section: Гроші
 route: /practitioner/packages
 minutes: 3
-updated: 2026-12-11
+updated: 2026-12-12
 state: teacher-solo-regular-cycle
 flag: Release.Memberships.TeacherSales
 related: [accept-payment, sell-membership]
@@ -20,10 +20,10 @@ steps:
     route: /practitioner/students
   - title: Торкніться «Продати»
     text: "Продаж з’являється в «Оплатах» зі станом «очікує». Абонемент учень отримає, щойно ви приймете оплату. Якщо оплату не підключено, у вікні є рядок «Підключити оплату» — «Продати» працює і без нього, оплату тоді приймаєте на місці."
-    selector: "[data-testid=teacher-sell-plan]"
+    selector: ".dk-key:has-text('Продати'), .fpa-key:has-text('Продати')"
     route: /practitioner/students
   - title: Прийміть оплату в «Оплатах»
-    text: "Відкрийте продаж, оберіть «Готівка» чи «Термінал» і підтвердьте. Або «Скасувати продаж», якщо учень передумав. Після оплати абонемент з’являється в учня, а в його картці — рядок «Абонемент» із залишком занять."
+    text: "Відкрийте продаж, оберіть «Готівка» чи «Термінал» і підтвердьте. Або «Скасувати продаж», якщо учень передумав. Після оплати абонемент з’являється в учня, а в його картці — рядок «Абонемент» із залишком занять. Відмітка «був» на вашому занятті списує з нього один візит."
     selector: "[data-testid=teacher-sale-method]"
     route: /me/feed?group=payments
 ---

@@ -2837,6 +2837,9 @@
   <data name="Detail.Cancel" xml:space="preserve">
     <value>Скасувати</value>
   </data>
+  <data name="Detail.ConductOwn" xml:space="preserve">
+    <value>Провести заняття</value>
+  </data>
   <data name="Detail.Conduct" xml:space="preserve">
     <value>Відмітити</value>
   </data>
