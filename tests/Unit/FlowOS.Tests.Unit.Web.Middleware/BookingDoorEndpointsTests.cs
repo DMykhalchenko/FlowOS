@@ -100,6 +100,18 @@ public sealed class BookingDoorEndpointsTests
         Assert.InRange(new FileInfo(Path.Combine(root, "src/Web/FlowOS.Web/wwwroot/embed/v1/booking-door.js")).Length, 1, 20 * 1024);
     }
 
+    // #7636 — a discipline is «Aerial Yoga» and a hall may be in Cyrillic: the loader trims and cuts the value and the server judges it. A character
+    // class here once dropped such a value, and the button then listed the whole schedule (found in review of PR 12761).
+    [Fact]
+    public void TheLoader_PassesAFilterValueOnAsItIs_TrimmedAndCut_AndNeverJudgesItsCharacters()
+    {
+        var loader = File.ReadAllText(Path.Combine(FindRepoRoot(), "src/Web/FlowOS.Web/wwwroot/embed/v1/booking-door.js"));
+
+        Assert.Contains("return (element.getAttribute(name) || '').trim().slice(0, 64);", loader, StringComparison.Ordinal);
+        Assert.DoesNotContain("A-Za-z0-9", loader, StringComparison.Ordinal);
+        Assert.Contains("if (value) params.set(name, value);", loader, StringComparison.Ordinal);
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

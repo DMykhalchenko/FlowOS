@@ -2327,6 +2327,7 @@ app.MapClientEndpoints();
 app.MapNotificationEndpoints();
 app.MapMembershipEndpoints();
 app.MapPaymentEndpoints();
+FlowOS.Web.Payments.PaymentReceiptEndpoints.MapPaymentReceiptEndpoints(app);
 app.MapPlatformBillingEndpoints();
 // Gamification (achievements + points/leaderboard/rewards) is free for every studio (#6960): it was a Pro
 // capability under #3182 until the owner lifted the gate. Each endpoint carries its own authorization.

@@ -339,6 +339,9 @@ file sealed class FakeMonobankApiClient : IMonobankApiClient
         return Task.FromResult(StatusResult);
     }
 
+    public Task<byte[]?> GetReceiptAsync(string invoiceId, string merchantToken, CancellationToken cancellationToken)
+        => throw new NotSupportedException("This fake covers checkout, not receipts.");
+
     // #5057 — a checkout fake never refunds; this is the honest answer, not a silent success.
     public Task<MonobankCancelResult?> CancelInvoiceAsync(
         string invoiceId, string extRef, long amountKopecks, string merchantToken, CancellationToken cancellationToken)

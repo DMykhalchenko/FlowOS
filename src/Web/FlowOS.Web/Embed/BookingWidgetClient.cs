@@ -27,7 +27,23 @@ public sealed record BookingWidgetClass(
     bool Online,
     bool Individual,
     // #7673 (D52-X10 Q3) — a confidential class draws the bit «Є місця» in place of the fill dots, and its Booked is already the collapsed 0 (the producer never reports a count of it).
-    bool Confidential = false);
+    bool Confidential = false,
+    // #7636 — the hall of the slot, used only to filter on the read, like TeacherId.
+    Guid? HallId = null);
+
+// #7636 / DEC-342 item 2 — what a button on a site narrows the panel to: the `hall`, `teacher` and `discipline` of the frame URL, exactly as the loader sends them.
+// A value that names nothing the studio has (a typo, an id of another space) narrows to an empty list, never to the whole schedule: «only that hall» is what the owner asked for.
+public sealed record BookingWidgetFilter(string? Hall = null, string? Teacher = null, string? Discipline = null)
+{
+    public bool IsEmpty => string.IsNullOrWhiteSpace(Hall) && string.IsNullOrWhiteSpace(Teacher) && string.IsNullOrWhiteSpace(Discipline);
+
+    internal bool Matches(BookingWidgetClass c) =>
+        Accepts(Hall, c.HallId) && Accepts(Teacher, c.TeacherId)
+        && (string.IsNullOrWhiteSpace(Discipline) || string.Equals(c.Discipline, Discipline.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private static bool Accepts(string? wanted, Guid? actual) =>
+        string.IsNullOrWhiteSpace(wanted) || (Guid.TryParse(wanted.Trim(), out var id) && actual == id);
+}
 
 public sealed record BookingWidgetView(
     string Slug,
@@ -43,7 +59,7 @@ public sealed record BookingWidgetView(
 // stranger which.
 public interface IBookingWidgetClient
 {
-    Task<BookingWidgetView?> GetAsync(string slug, CancellationToken cancellationToken);
+    Task<BookingWidgetView?> GetAsync(string slug, CancellationToken cancellationToken, BookingWidgetFilter? filter = null);
 }
 
 public sealed class BookingWidgetClient : IBookingWidgetClient
@@ -61,7 +77,7 @@ public sealed class BookingWidgetClient : IBookingWidgetClient
         _clock = clock ?? TimeProvider.System;
     }
 
-    public async Task<BookingWidgetView?> GetAsync(string slug, CancellationToken cancellationToken)
+    public async Task<BookingWidgetView?> GetAsync(string slug, CancellationToken cancellationToken, BookingWidgetFilter? filter = null)
     {
         if (!_flags.IsEnabled(ReleaseFlags.BookingEmbedWidget) || string.IsNullOrWhiteSpace(slug))
             return null;
@@ -101,7 +117,9 @@ public sealed class BookingWidgetClient : IBookingWidgetClient
                 string.IsNullOrWhiteSpace(s.Discipline) ? null : s.Discipline,
                 Online: s.Format == "Online",
                 Individual: s.EventType == "Individual",
-                Confidential: s.Confidential))
+                Confidential: s.Confidential,
+                HallId: s.HallId))
+            .Where(c => filter is null || filter.Matches(c))
             .ToList();
 
         var (colour, ink) = WidgetColours.For(settings.ColourHex, settings.InkHex, tenant.Accent);

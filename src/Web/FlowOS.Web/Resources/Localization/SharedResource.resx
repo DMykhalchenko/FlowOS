@@ -6516,4 +6516,7 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Notifications.SignIn.Way.EmailAndPassword" xml:space="preserve">
     <value>e-mail and password</value>
   </data>
+  <data name="Payment.ReceiptNotReady" xml:space="preserve">
+    <value>The receipt is not available yet</value>
+  </data>
 </root>
