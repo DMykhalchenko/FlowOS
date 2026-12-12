@@ -30,8 +30,11 @@ internal sealed class TelegramNotificationSender : INotificationSender
         string templateKey,
         string? userLocale,
         CancellationToken cancellationToken,
-        IReadOnlyDictionary<string, string>? parameters = null)
+        IReadOnlyDictionary<string, string>? parameters = null,
+        IReadOnlyList<TelegramButton>? buttons = null)
     {
+        TelegramButton.EnsureWithinLimit(buttons);
+
         var config = await _db.TelegramBotConfigs
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.IsEnabled, cancellationToken)
@@ -51,11 +54,18 @@ internal sealed class TelegramNotificationSender : INotificationSender
             return new TelegramSendResult(false, null);
         }
 
+        var markup = InlineButtonRow.Build(buttons, label => _templates.Resolve(label, locale));
+        if (buttons is { Count: > 0 } && markup is null)
+        {
+            _logger.LogWarning("A button of {TemplateKey} has no label text for locale {Locale}; notification not sent", templateKey, locale);
+            return new TelegramSendResult(false, null);
+        }
+
         var botClient = new TelegramBotClient(config.BotToken);
 
         try
         {
-            var sent = await botClient.SendMessage(chatId, text, cancellationToken: cancellationToken)
+            var sent = await botClient.SendMessage(chatId, text, replyMarkup: markup, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
             return new TelegramSendResult(true, sent.Id.ToString());
         }
