@@ -22,7 +22,8 @@ public sealed class MembershipRepository : IMembershipRepository
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => await _db.Memberships
             .Include(m => m.ConsumedVisits)
-            .Where(m => m.TenantId == tenantId && m.ValidUntil >= from && m.ValidUntil <= to)
+            // #12718 — an Active membership that ends AFTER the window (an unlimited one runs for decades) is still issued and still running; the window selects what ends in it, not which memberships exist.
+            .Where(m => m.TenantId == tenantId && m.ValidUntil >= from && (m.ValidUntil <= to || m.Status == MembershipStatus.Active))
             .OrderBy(m => m.ValidUntil)
             .ThenBy(m => m.Id) // #11449 — many memberships share one expiry day
             .ToListAsync(cancellationToken);
