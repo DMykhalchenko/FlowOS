@@ -6195,6 +6195,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventOwner.Moved" xml:space="preserve">
     <value>moved</value>
   </data>
+  <data name="EventOwner.Conducted" xml:space="preserve">
+    <value>You ran this class</value>
+  </data>
   <data name="EventOwner.Came" xml:space="preserve">
     <value>came</value>
   </data>
