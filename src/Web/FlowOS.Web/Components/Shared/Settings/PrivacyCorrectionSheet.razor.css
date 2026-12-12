@@ -1,0 +1,14 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #10541, D52-X84 — boards PrivacyCorrection*: title, the profile link, one field, one full-width key. */
+.prc { display: flex; flex-direction: column; padding: 4px 4px 8px; }
+.prc-title { margin: 0; font-family: var(--display); font-weight: 600; font-size: 26px; line-height: 1.1; }
+.prc-lead { margin: 8px 0 0; font-size: 15px; line-height: 1.4; color: var(--sumi-2); }
+.prc-own { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 13px; line-height: 1.35; font-weight: 600; color: var(--take-ink); text-decoration: none; }
+.prc-field { margin-top: 16px; font-size: 13px; font-weight: 600; }
+.prc-text { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 14px; background: transparent; font: inherit; font-size: 15px; line-height: 1.4; color: var(--sumi); resize: none; }
+.prc-text:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); border-color: var(--take-ink); }
+.prc-count { margin-top: 4px; text-align: right; font-size: 12px; color: var(--sumi-2); }
+.prc-key { margin-top: 16px; width: 100%; height: 48px; border-radius: 24px; border: 1px solid color-mix(in srgb, var(--take-ink) 60%, transparent); background: color-mix(in srgb, var(--take-ink) 18%, transparent); font: inherit; font-size: 15px; font-weight: 700; color: var(--take-ink); cursor: pointer; }
+.prc-key:disabled { border-color: var(--line); background: color-mix(in srgb, var(--sumi) 5%, transparent); color: color-mix(in srgb, var(--sumi) 40%, transparent); cursor: default; }
+.prc-open { display: flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box; }
+.prc-done { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-bottom: 14px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--take-ink) 50%, transparent); background: color-mix(in srgb, var(--take-ink) 18%, transparent); font-size: 20px; color: var(--take-ink); }

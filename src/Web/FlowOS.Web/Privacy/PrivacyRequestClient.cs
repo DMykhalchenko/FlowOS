@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Privacy;
+using FlowOS.Web.Conversations;
+using FlowOS.Web.Localization;
 using FlowOS.Modules.Platform.Domain.Privacy;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Privacy;
 
@@ -14,8 +17,12 @@ public interface IPrivacyRequestClient
 
     Task<PrivacyRequestResult> RequestAccountDeletionAsync(Guid actorId, CancellationToken cancellationToken);
 
-    /// <summary>#10541 (DEC-303 item 1) — the person asks for a correction; it lands in the operator queue as «Виправлення».</summary>
-    Task<PrivacyRequestResult> RequestDataCorrectionAsync(Guid actorId, CancellationToken cancellationToken);
+    /// <summary>
+    /// #10541 (DEC-303 item 1, D52-X84) — the person asks for a correction. What they wrote goes into «Підтримка FlowOS» as the first message,
+    /// marked «Запит на виправлення даних», and the request lands in the operator queue as «Виправлення». The text is required (nothing to fix
+    /// without it); the result names the conversation so the confirmation can open it.
+    /// </summary>
+    Task<PrivacyRequestResult> RequestDataCorrectionAsync(Guid actorId, string description, CancellationToken cancellationToken);
 
     /// <summary>DEC-326: the person withdraws their own deletion request before the spaces are notified.</summary>
     Task<PrivacyRequestResult> CancelRequestAsync(Guid actorId, Guid requestId, CancellationToken cancellationToken);
@@ -27,9 +34,11 @@ public interface IPrivacyRequestClient
     Task<MyDataExportDto?> GetMyDataExportAsync(Guid actorId, CancellationToken cancellationToken);
 }
 
-public sealed record PrivacyRequestResult(bool Success, string? ErrorCode = null)
+public sealed record PrivacyRequestResult(bool Success, string? ErrorCode = null, Guid? ConversationId = null)
 {
     public static PrivacyRequestResult Ok() => new(true);
+
+    public static PrivacyRequestResult Ok(Guid conversationId) => new(true, null, conversationId);
     public static PrivacyRequestResult Fail(string errorCode) => new(false, errorCode);
 }
 
@@ -38,6 +47,9 @@ public sealed record PrivacyRequestResult(bool Success, string? ErrorCode = null
 // on) the one circuit-scoped DbContext (#2453). See ADR-0014, StudioSettingsClient.
 public sealed class PrivacyRequestClient : IPrivacyRequestClient
 {
+    /// <summary>Board PrivacyCorrection (D52-X84): the field takes up to 1000 characters.</summary>
+    public const int MaxCorrectionLength = 1000;
+
     private readonly IServiceScopeFactory _scopeFactory;
 
     public PrivacyRequestClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
@@ -64,14 +76,33 @@ public sealed class PrivacyRequestClient : IPrivacyRequestClient
         }
     }
 
-    public async Task<PrivacyRequestResult> RequestDataCorrectionAsync(Guid actorId, CancellationToken cancellationToken)
+    public async Task<PrivacyRequestResult> RequestDataCorrectionAsync(Guid actorId, string description, CancellationToken cancellationToken)
     {
+        var text = description?.Trim() ?? string.Empty;
+        if (text.Length == 0 || text.Length > MaxCorrectionLength)
+            return PrivacyRequestResult.Fail("privacy.correction_text_invalid");
+
+        var actor = new PlatformActorId(actorId);
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<RequestDataCorrectionHandler>();
+        var sp = scope.ServiceProvider;
+
+        // Asked before the message is written: a second open correction is refused, and a refused one must not leave a message behind.
+        var mine = await sp.GetRequiredService<GetMyPrivacyRequestsQueryHandler>()
+            .HandleAsync(new GetMyPrivacyRequestsQuery(actor), cancellationToken).ConfigureAwait(false);
+        if (mine.Any(r => r.RequestType == nameof(PrivacyRequestType.DataCorrection) && r.Status == nameof(PrivacyRequestStatus.Requested)))
+            return PrivacyRequestResult.Fail("privacy.request_already_pending");
+
+        var mark = sp.GetRequiredService<IStringLocalizer<SharedResource>>()["PrivacySettings.CorrectionThreadMark"].Value;
+        var sent = await sp.GetRequiredService<IConversationsClient>()
+            .SendToSupportAsync(actorId, null, $"{mark} · {text}", cancellationToken).ConfigureAwait(false);
+        if (sent.Kind != ConversationsResultKind.Success)
+            return PrivacyRequestResult.Fail(sent.Message ?? "privacy.correction_not_sent");
+
         try
         {
-            await handler.HandleAsync(new RequestDataCorrectionCommand(new PlatformActorId(actorId)), cancellationToken).ConfigureAwait(false);
-            return PrivacyRequestResult.Ok();
+            await sp.GetRequiredService<RequestDataCorrectionHandler>()
+                .HandleAsync(new RequestDataCorrectionCommand(actor), cancellationToken).ConfigureAwait(false);
+            return PrivacyRequestResult.Ok(sent.Value);
         }
         catch (InvalidOperationException ex)
         {

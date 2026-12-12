@@ -275,7 +275,7 @@ public sealed class DataDeletionPageTests : FlowOSTestContext
         public PrivacyRequestResult ExportResult { get; set; } = PrivacyRequestResult.Ok();
         public PrivacyRequestResult DeletionResult { get; set; } = PrivacyRequestResult.Ok();
 
-        public Task<PrivacyRequestResult> RequestDataCorrectionAsync(Guid actorId, CancellationToken ct) => Task.FromResult(PrivacyRequestResult.Ok());
+        public Task<PrivacyRequestResult> RequestDataCorrectionAsync(Guid actorId, string description, CancellationToken ct) => Task.FromResult(PrivacyRequestResult.Ok());
 
         public Task<PrivacyRequestResult> RequestDataExportAsync(Guid actorId, CancellationToken ct)
         {

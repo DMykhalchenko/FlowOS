@@ -6423,4 +6423,34 @@ FlowOS росте разом із людьми, які ним користуют
   <data name="Email.privacy.correction_overdue_escalation.Body" xml:space="preserve">
     <value>Запит людини на виправлення її даних відкритий уже понад три тижні. Відповісти треба протягом місяця від дня звернення. Відкрийте чергу запитів на приватність у FlowOS — там видно, скільки цей запит чекає — і завершіть його або запишіть, чому відмовили.</value>
   </data>
+  <data name="PrivacySettings.CorrectionTitle" xml:space="preserve">
+    <value>Виправити дані</value>
+  </data>
+  <data name="PrivacySettings.CorrectionHint" xml:space="preserve">
+    <value>щось записано неправильно — напишіть нам</value>
+  </data>
+  <data name="PrivacySettings.CorrectionOwnLink" xml:space="preserve">
+    <value>Імʼя, телефон, пошту й фото ви змінюєте самі в профілі</value>
+  </data>
+  <data name="PrivacySettings.CorrectionFieldLabel" xml:space="preserve">
+    <value>Що неправильно і як має бути</value>
+  </data>
+  <data name="PrivacySettings.CorrectionPlaceholder" xml:space="preserve">
+    <value>Мене відмічено як «не був» 3 грудня, а я була</value>
+  </data>
+  <data name="PrivacySettings.CorrectionSend" xml:space="preserve">
+    <value>Надіслати запит</value>
+  </data>
+  <data name="PrivacySettings.CorrectionSentTitle" xml:space="preserve">
+    <value>Запит надіслано</value>
+  </data>
+  <data name="PrivacySettings.CorrectionSentBody" xml:space="preserve">
+    <value>Відповімо протягом 30 днів. Відповідь буде в розмові «Підтримка FlowOS».</value>
+  </data>
+  <data name="PrivacySettings.CorrectionOpenConversation" xml:space="preserve">
+    <value>Відкрити розмову</value>
+  </data>
+  <data name="PrivacySettings.CorrectionThreadMark" xml:space="preserve">
+    <value>Запит на виправлення даних</value>
+  </data>
 </root>

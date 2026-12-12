@@ -1,0 +1,87 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #10541, D52-X84 (boards PrivacyCorrection, PrivacyCorrectionEmpty, PrivacyCorrectionSent, DeskSettingsPrivacyCorrection*): «Виправити дані». A FlowSheet — a bottom sheet on a
+   phone and the right-hand side panel from 1024 px. At the top the link to the profile (most corrections the person makes themselves); one required field; «Надіслати запит».
+   After sending: the confirmation and «Відкрити розмову» — the thread in «Підтримка FlowOS», where the answer is. *@
+@using FlowOS.Web.Privacy
+@inject IPrivacyRequestClient PrivacyClient
+@inject IStringLocalizer<SharedResource> Shared
+
+<FlowSheet Label="@Shared["PrivacySettings.CorrectionTitle"].Value" LabelledBy="prc-title" OnClose="OnClose">
+    <div class="prc">
+        @if (_conversationId is { } conversation)
+        {
+            <span class="prc-done" aria-hidden="true">✓</span>
+            <h2 id="prc-title" class="prc-title">@Shared["PrivacySettings.CorrectionSentTitle"]</h2>
+            <p class="prc-lead" data-testid="privacy-correction-sent">@Shared["PrivacySettings.CorrectionSentBody"]</p>
+            @* The sheet closes by FlowSheet's own means (a scrim tap, Escape, a swipe): no «Закрити» of its own (component-canon §4d). The board PrivacyCorrectionSent draws one; that is a board defect, raised in the PR. *@
+            <a class="prc-key prc-open" data-testid="privacy-correction-open" href="@("/me/messages/c/" + conversation)">@Shared["PrivacySettings.CorrectionOpenConversation"]</a>
+        }
+        else
+        {
+            <h2 id="prc-title" class="prc-title">@Shared["PrivacySettings.CorrectionTitle"]</h2>
+            <a class="prc-own" href="@ProfileHref">
+                <span>@Shared["PrivacySettings.CorrectionOwnLink"]</span>
+                <span aria-hidden="true">›</span>
+            </a>
+            <label class="prc-field" for="prc-text">@Shared["PrivacySettings.CorrectionFieldLabel"]</label>
+            <textarea id="prc-text" class="prc-text" rows="4" maxlength="@PrivacyRequestClient.MaxCorrectionLength" required
+                      placeholder="@Shared["PrivacySettings.CorrectionPlaceholder"]" disabled="@_busy"
+                      @bind="_text" @bind:event="oninput"></textarea>
+            <span class="prc-count">@_text.Trim().Length / @PrivacyRequestClient.MaxCorrectionLength</span>
+            @if (_error is not null)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+            }
+            <button type="button" class="prc-key" data-testid="privacy-correction-send" disabled="@(!CanSend)" @onclick="SendAsync">@Shared["PrivacySettings.CorrectionSend"]</button>
+        }
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    /// <summary>Raised once the request is filed, so the row can show «очікує обробки» behind the sheet.</summary>
+    [Parameter] public EventCallback OnSent { get; set; }
+
+    private static readonly string ProfileHref = "/settings?active=" + FlowOS.Web.Settings.SettingsTree.Profile;
+
+    private string _text = string.Empty;
+    private bool _busy;
+    private string? _error;
+    private Guid? _conversationId;
+
+    private bool CanSend => !_busy && _text.Trim().Length is > 0 and <= PrivacyRequestClient.MaxCorrectionLength;
+
+    private async Task SendAsync()
+    {
+        if (!CanSend) return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            var result = await PrivacyClient.RequestDataCorrectionAsync(ActorId, _text.Trim(), CancellationToken.None);
+            if (result.Success && result.ConversationId is { } conversation)
+            {
+                _conversationId = conversation;
+                await OnSent.InvokeAsync();
+            }
+            else
+            {
+                _error = result.ErrorCode == "privacy.request_already_pending"
+                    ? Shared["PrivacySettings.ErrAlreadyPending"]
+                    : Shared["PrivacySettings.ErrGeneric"];
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // A refusal the client did not map: the sheet stays open with the text kept (a circuit has no middleware to catch it).
+            _error = Shared["PrivacySettings.ErrGeneric"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
