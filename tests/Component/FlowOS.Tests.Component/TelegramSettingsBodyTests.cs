@@ -197,6 +197,21 @@ public sealed class TelegramSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[name=telegram-add-channel]"));
     }
 
+    // #12732, boards DeskIntegrationsTelegramToken / DeskIntegrationsTelegramHow: from 768 px the shared dock is not drawn, so the token sheet and its «how» step draw their own key.
+    [Fact]
+    public void TheTokenSheet_AndItsHowStep_DrawTheirOwnKeyAsThePanelFoot()
+    {
+        var cut = RenderWith(Off);
+        cut.WaitForAssertion(() => cut.Find("[name=telegram-connect]"));
+        cut.Find("[name=telegram-connect]").Click();
+
+        Assert.Equal(["Connect"], cut.Find(".tsb-sheet .fpa").QuerySelectorAll(".fpa-key").Select(k => k.GetAttribute("aria-label")!).ToArray());
+
+        cut.Find("[name=telegram-how]").Click();
+
+        Assert.Equal(["Done"], cut.Find(".tsb-sheet .fpa").QuerySelectorAll(".fpa-key").Select(k => k.GetAttribute("aria-label")!).ToArray());
+    }
+
     // #11183, board DeskIntegrationsTelegramOn: from 1024 px the shared dock is not drawn, so the sheet must draw its own two keys as the foot of its panel — measured on staging 2026-11-23, build 95ba0a472: the keys
     // were in the dock state and in the DOM, and the sheet stood over them.
     [Fact]
