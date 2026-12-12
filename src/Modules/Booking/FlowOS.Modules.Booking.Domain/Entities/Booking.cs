@@ -108,6 +108,19 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // seo-analytics-attribution.md). Null when the visitor arrived with no campaign context.
     public AttributionInfo? Attribution { get; private set; }
 
+    // #12748 — the last non-direct touch before this booking, beside the first one above; the channel counts keep reading the first.
+    // Null for a direct visitor and for the replacement a move creates (the counts skip it and read the original).
+    public AttributionInfo? LastTouch { get; private set; }
+
+    // Recorded once, at creation, like the consent below.
+    public void RecordLastTouch(AttributionInfo? lastTouch)
+    {
+        if (LastTouch is not null)
+            throw new InvalidOperationException("booking.last_touch_already_recorded");
+
+        LastTouch = lastTouch;
+    }
+
     // DEC-281 — the platform terms and policy this booking was made under; null for a booking made at a door that records none (a staff booking, a Telegram booking).
     public ConsentRecord? Consent { get; private set; }
 

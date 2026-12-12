@@ -4,6 +4,7 @@
 @attribute [AllowAnonymous]
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Attribution
+@using FlowOS.Web.Account
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Booking.Application.Commands
@@ -2309,7 +2310,7 @@ else
             // (that bug is the in-app EventDetail path, which asked nothing at all).
             SlotStatusIsBookingOpen: true,
             TenantBookingClosed: bookingClosed,
-            MembershipId: membershipId, Attribution: attribution,
+            MembershipId: membershipId, Attribution: attribution, LastTouch: await ReadLastTouchAsync(),
             TrialRequested: trial.TrialApplies,
             SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(Slot.EventType),
             HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
@@ -2330,7 +2331,7 @@ else
         var consent = _asksConsentAgain
             ? await ConsentResolver.ResolveAsync(FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.PublicPage, Time.GetUtcNow(), CancellationToken.None)
             : null;
-        var booking = await ActorBooking.BookAsync(SlotId, actor, await ReadAttributionAsync(), CancellationToken.None, consent);
+        var booking = await ActorBooking.BookAsync(SlotId, actor, await ReadAttributionAsync(), CancellationToken.None, consent, await ReadLastTouchAsync());
         await DrainOutboxNowAsync();
         return (booking.Id, FlowOS.Web.Booking.TrialEligibility.None);
     }
@@ -2630,6 +2631,7 @@ else
                 TenantBookingClosed: bookingClosed,
                 MembershipId: membershipId,
                 Attribution: await ReadAttributionAsync(),
+                LastTouch: await ReadLastTouchAsync(),
                 TrialRequested: trial.TrialApplies,
                 SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(Slot.EventType),
                 HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
@@ -2735,27 +2737,9 @@ else
         return client is not null && booking.ClientId == client.Id.Value;
     }
 
-    private async Task<AttributionInfo?> ReadAttributionAsync()
-    {
-        try
-        {
-            var captured = await JS.InvokeAsync<CapturedAttribution?>("flowosAttribution.get");
-            if (captured is null) return null;
+    private Task<AttributionInfo?> ReadAttributionAsync() => AttributionInterop.ReadFirstAsync(JS);
 
-            return AttributionInfo.Capture(
-                captured.UtmSource, captured.UtmMedium, captured.UtmCampaign,
-                captured.UtmTerm, captured.UtmContent, captured.ReferrerHost);
-        }
-        catch (Exception ex) when (ex is Microsoft.JSInterop.JSException or Microsoft.JSInterop.JSDisconnectedException)
-        {
-            // Attribution is optional metadata — never worth failing a booking over.
-            return null;
-        }
-    }
-
-    internal sealed record CapturedAttribution(
-        string? UtmSource, string? UtmMedium, string? UtmCampaign,
-        string? UtmTerm, string? UtmContent, string? ReferrerHost);
+    private Task<AttributionInfo?> ReadLastTouchAsync() => AttributionInterop.ReadLastAsync(JS);
 
     private enum BookState { Loading, Ready, NotFound, AlreadyStarted, Success, PayRedirect, Returned, SignInRequired, GuestConfirmed, AlreadyBooked, OwnClass, Cancelled }
     private enum PayChoice { None, Online, Studio }

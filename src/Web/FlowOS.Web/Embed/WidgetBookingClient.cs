@@ -307,6 +307,8 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
                 TenantBookingClosed: bookingClosed,
                 MembershipId: membershipId,
                 Attribution: attribution,
+                // The frame has no storage, so the frame's own address is both the first and the last touch.
+                LastTouch: attribution,
                 TrialRequested: trial.TrialApplies,
                 SlotIsRegularClass: TrialEligibilityLookup.IsRegularClass(slot.EventType),
                 HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,

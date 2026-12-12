@@ -918,4 +918,19 @@ public sealed class BookingTests
 
         Assert.Empty(booking.DomainEvents);
     }
+
+    [Fact]
+    public void RecordLastTouch_KeepsTheFirstTouch_AndIsRecordedOnce()
+    {
+        var first = AttributionInfo.Capture("link", "social", null, null, null, null);
+        var last = AttributionInfo.Capture("ig", "paid", "syntez-2026-12", null, null, null);
+        var booking = BookingAggregate.Create(
+            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: new DateTimeOffset(2026, 1, 12, 10, 0, 0, TimeSpan.Zero), nowUtc: new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero), attribution: first);
+
+        booking.RecordLastTouch(last);
+
+        Assert.Equal(first, booking.Attribution);
+        Assert.Equal(last, booking.LastTouch);
+        Assert.Throws<InvalidOperationException>(() => booking.RecordLastTouch(first));
+    }
 }

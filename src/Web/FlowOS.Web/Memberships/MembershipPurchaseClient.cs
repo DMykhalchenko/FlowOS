@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Commands;
@@ -13,6 +14,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Web.Account;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
@@ -170,8 +172,13 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
     // #11962 — circuit-scoped, NOT resolved from the per-operation child scope: only the circuit's instance holds what was captured at circuit open.
     private readonly FlowOS.Web.Analytics.CheckoutConversionVisitor? _conversionVisitor;
 
-    public MembershipPurchaseClient(IServiceScopeFactory scopeFactory, FlowOS.Web.Analytics.CheckoutConversionVisitor? conversionVisitor = null)
+    // #12748 — the circuit's own JS runtime: a purchase is requested by a click, where the first and last touch can be read back.
+    private readonly Microsoft.JSInterop.IJSRuntime? _js;
+
+    public MembershipPurchaseClient(IServiceScopeFactory scopeFactory, FlowOS.Web.Analytics.CheckoutConversionVisitor? conversionVisitor = null,
+        Microsoft.JSInterop.IJSRuntime? js = null)
     {
+        _js = js;
         _scopeFactory = scopeFactory;
         _conversionVisitor = conversionVisitor;
     }
@@ -294,20 +301,25 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
         return state?.Purchase;
     }
 
+    private async Task<(AttributionInfo? First, AttributionInfo? Last)> ReadTouchesAsync() =>
+        _js is null ? default : (await AttributionInterop.ReadFirstAsync(_js), await AttributionInterop.ReadLastAsync(_js));
+
     public async Task<MembershipPurchaseDto> RequestPurchaseAsync(
         TenantId tenantId, Guid clientId, Guid planId, CancellationToken cancellationToken)
     {
+        var (first, last) = await ReadTouchesAsync().ConfigureAwait(false);
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<RequestMembershipPurchaseHandler>()
             .HandleAsync(
                 new RequestMembershipPurchaseCommand(
-                    tenantId, new MembershipClientId(clientId), new MembershipPlanId(planId)),
+                    tenantId, new MembershipClientId(clientId), new MembershipPlanId(planId), Attribution: first, LastTouch: last),
                 cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<MembershipPurchaseDto> RequestGiftPurchaseAsync(
         TenantId tenantId, Guid clientId, Guid planId, MembershipGiftIntent gift, CancellationToken cancellationToken)
     {
+        var (first, last) = await ReadTouchesAsync().ConfigureAwait(false);
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
         if (!sp.GetRequiredService<IReleaseFlagGate>().IsEnabled(ReleaseFlags.MembershipsGift))
@@ -316,7 +328,7 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
         return await sp.GetRequiredService<RequestMembershipPurchaseHandler>()
             .HandleAsync(
                 new RequestMembershipPurchaseCommand(
-                    tenantId, new MembershipClientId(clientId), new MembershipPlanId(planId), gift),
+                    tenantId, new MembershipClientId(clientId), new MembershipPlanId(planId), gift, first, last),
                 cancellationToken).ConfigureAwait(false);
     }
 

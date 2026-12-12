@@ -15,7 +15,23 @@ internal static class AttributionCookie
 
     private static readonly JsonSerializerOptions SerializerOptions = new() { PropertyNameCaseInsensitive = true };
 
-    public static AttributionInfo? Resolve(HttpContext? context)
+    public static AttributionInfo? Resolve(HttpContext? context) => Capture(Read(context));
+
+    /// <summary>#12748 — the last non-direct touch, carried inside the same cookie.</summary>
+    public static AttributionInfo? ResolveLast(HttpContext? context) => Capture(Read(context)?.Last);
+
+    private static AttributionInfo? Capture(Payload? payload) =>
+        payload is null
+            ? null
+            : AttributionInfo.Capture(
+                payload.UtmSource,
+                payload.UtmMedium,
+                payload.UtmCampaign,
+                payload.UtmTerm,
+                payload.UtmContent,
+                payload.ReferrerHost);
+
+    private static Payload? Read(HttpContext? context)
     {
         var raw = context?.Request.Cookies[Name];
         if (string.IsNullOrWhiteSpace(raw))
@@ -25,17 +41,7 @@ internal static class AttributionCookie
         {
             // The JS side writes the cookie via encodeURIComponent; ASP.NET Core's cookie parser
             // does not itself URL-decode values, so undo it here (a no-op if it ever did).
-            var payload = JsonSerializer.Deserialize<Payload>(Uri.UnescapeDataString(raw), SerializerOptions);
-            if (payload is null)
-                return null;
-
-            return AttributionInfo.Capture(
-                payload.UtmSource,
-                payload.UtmMedium,
-                payload.UtmCampaign,
-                payload.UtmTerm,
-                payload.UtmContent,
-                payload.ReferrerHost);
+            return JsonSerializer.Deserialize<Payload>(Uri.UnescapeDataString(raw), SerializerOptions);
         }
         catch (JsonException)
         {
@@ -51,5 +57,6 @@ internal static class AttributionCookie
         string? UtmCampaign,
         string? UtmTerm,
         string? UtmContent,
-        string? ReferrerHost);
+        string? ReferrerHost,
+        Payload? Last = null);
 }
