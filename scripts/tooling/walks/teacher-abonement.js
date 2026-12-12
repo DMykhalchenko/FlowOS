@@ -14,7 +14,6 @@ const STEP = process.argv[2];
 process.argv.splice(2, 1);
 const fact = (name, value) => console.log(`FACT ${name}: ${value}`);
 const text = (s, sel = 'body', n = 700) => s.eval(`(document.querySelector(${JSON.stringify(sel)})||document.body).innerText.replace(/\\n+/g,' | ').slice(0,${n})`);
-const dock = (label) => `() => [...document.querySelectorAll('.dock-wrap button, .ar-key')].find(b => (b.getAttribute('aria-label')||b.textContent).trim() === ${JSON.stringify(label)})`;
 
 const steps = {
   // The teacher invites a demo student: a contact name only; FlowOS sends nothing, the link is the invitation.
