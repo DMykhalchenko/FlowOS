@@ -10441,6 +10441,7 @@ broken one (#4788).
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — D33-S1, D33-S2 and §11a (K5).
 - Owner: Danylo
 - Related: #7286, #7518, #7535, #7242, DEC-290, DEC-122
+- Supplemented by: DEC-436 (what a new sign-in is, and the record of devices that the list of K5 will read)
 - Decision:
   1. **D33-S1. «Способи входу»** in `/account/settings/security` is a list: Телефон (the main one), Ключ доступу (device, date), Telegram, Google, Facebook, E-mail і пароль — each with «Додати» / «Прибрати». **Any one can be removed except the last.** The phone is changed by a code to the new number. Today the guard (`last_credential`) exists for the phone, e-mail, passkeys and the external logins; **the Telegram binding has no such guarantee** and gets it in the Task.
   2. **D33-S2 + K5. «Вийти на всіх інших пристроях»** is `UpdateSecurityStampAsync` followed by `RefreshSignInAsync` — P2. **The list «Де ви ввійшли» (device, browser, city, when; «Вийти» in each row) is deferred**: it needs a store of sessions and a geolocation by IP, that is new personal data, and is a separate decision (P3). W18-06 is drawn without the list.
@@ -11020,6 +11021,7 @@ broken one (#4788).
 - Status: **RATIFIED BY THE OWNER 2026-10-13** — D42-E1…E5 and §7a (K-E1, K-E2, K-E5).
 - Owner: Danylo
 - Related: #7286, #7518, #7610, #4123, #4253, DEC-295, DEC-327
+- Supplemented by: DEC-436 (item 5: what makes a sign-in «new», where it is recorded, how it is told)
 - Decision:
   1. **D42-E1 + K-E1. The shell** (all letters already go through `EmailLetterComposer`): the wordmark; the eyebrow «від чийого імені · тема»; the heading; one phrase; **a table of details** (what, when, where, the sum, the number) — **new, today the letter is prose, a button and a footer**; **one button**; a line after (the cancellation rule); the footer — «чому ви отримали лист», the requisites and the address **from `PricingCatalogueOptions.Merchant`** (DEC-327), the policy. The sender identity today is «FromName · FromAddress»; the preferences link exists.
   2. **D42-E2 + K-E2.** The subject = the heading + the subject of the matter: «Оплату отримано · Вечірня віньяса, вт 19:00». **The sender name is «Простір Дихання через FlowOS»; the address stays `no-reply@flowos.ua`** (`ReplyToAddress` has no default, deliberately).
@@ -12698,3 +12700,21 @@ broken one (#4788).
 - Context: the staging walk of #12528 (2026-12-10). «Мої учні» lists the people who came to the teacher's classes (the CLIENT relation), and the personal plan (D52-J) is made for one of them. But «Записати на план» on the card refused with `enrollment.no_open_teacher_edge` for everyone whose channel was closed, which is most of that list («Контакт · не розкрито»). A personal plan has no public address, so its student could not start it either: the plan could be made and never reach the person it was made for.
 - Decision: `IPeopleClient.EnrolTeacherStudentIntoPlanAsync` enrols the person directly when they are on the teacher's own list: they came to the teacher's class, and the teacher has neither hidden («Прибрати зі списку») nor blocked them (`TeacherStudentSegments.MayEnrolWithoutChannel`). For anyone else the open-channel gate of DEC-146 item 4 still applies (`IEnrollmentClient.EnrolIntoTeacherPlanAsync`). The plan rules of the domain (published, a personal plan only for its own student, not twice) are unchanged.
 - Consequences: an enrolment does not open the channel and discloses no contact. The student still sees the plan in their own enrolments and may withdraw at any time (DEC-032 / DEC-123 unchanged). A refusal the domain names is now shown on the picker in its own words instead of «Сталася неочікувана помилка».
+
+## DEC-436
+- Title: A new sign-in is a sign-in from a device with no known-device mark — recorded per device for 90 days, and the person is told
+- Status: Decided (owner, 2026-12-12, in the issue #12717)
+- Priority: P2
+- Owner: Danylo
+- Supplements: DEC-295 (D33-K5, the list of devices deferred), DEC-337 item 5 (D42-E5, the «Новий вхід» letter)
+- Related: #12717, #7626, #7539, DEC-295, DEC-337
+- Context: DEC-337 item 5 names the letter «Новий вхід» and DEC-295 defers the list of devices, but neither says what makes a sign-in new. Without that, nothing could be built.
+- Decision:
+  1. **A new sign-in** is a successful sign-in from a device that does not carry the «known device» mark for that account: a random id in a long-lived httpOnly cookie (`flow_device`, 400 days, set again at every sign-in). The IP takes no part. The first sign-in after registration is not new, and neither is the first after every record has aged out.
+  2. **Stored per device:** the hash of the id, «browser · OS» read from the User-Agent, the way of signing in, first_seen, last_seen. No IP and no city; the IP stays only on the fly for rate limits, as before. The way is read from the route that ran, because every door ends in one `SignInAsync` and none says how it signed the person in.
+  3. **Term:** a record is deleted 90 days after last_seen and when the account is deleted.
+  4. **Channel:** e-mail when the address is confirmed; otherwise «Вхідні» plus push. Never both families. The key is `account.new_sign_in`: Transactional (it cannot be switched off) and Critical (quiet hours do not hold it).
+  5. **«Це не я»** is `POST /account/sign-out-others` (#7539) plus a move to «Безпека»; it is #7626, not this decision's build.
+  6. **The table serves the list of devices** (D33-K5) without a new column: `platform.known_devices`, one row per person and device, `IPlatformOwned` (a person has no tenant, DEC-011).
+- Consequences: the privacy policy names the cookie and the 90-day record as a new version with its «Що змінилося». A browser that clears its cookies reads as a new device once. A new door of signing in must be added to `KnownDeviceSignIn.WayOf`, or its sign-ins are recorded as the phone's.
+- Impacted Docs: the privacy policy (uk, en); `docs/domain/decision-log.md` (this entry).
