@@ -51,6 +51,25 @@ public sealed class TelegramMessageTemplateResolverTests
 
     // #12704 — every notice of a subscription's life that SubscriptionSubjectNotificationHandler requests on Telegram has a text in both languages;
     // without one the dispatcher marks the request Failed and retries it. The control is a key that does not exist, which resolves to null.
+    // DEC-338 (#7627) — the question of the second step of a cancel, the answer that keeps the booking, and the three button labels.
+    [Theory]
+    [InlineData(TelegramTemplateKeys.BookingCancelConfirm)]
+    [InlineData(TelegramTemplateKeys.BookingCancelKept)]
+    [InlineData(TelegramTemplateKeys.ButtonCancelBooking)]
+    [InlineData(TelegramTemplateKeys.ButtonYesCancel)]
+    [InlineData(TelegramTemplateKeys.ButtonNo)]
+    public void TheCancelStepTexts_Resolve_InBothLanguages(string key)
+    {
+        var resolver = new TelegramMessageTemplateResolver(NullLogger<TelegramMessageTemplateResolver>.Instance);
+
+        var uk = resolver.Resolve(key, "uk");
+        var en = resolver.Resolve(key, "en");
+
+        Assert.False(string.IsNullOrWhiteSpace(uk));
+        Assert.False(string.IsNullOrWhiteSpace(en));
+        Assert.NotEqual(uk, en);
+    }
+
     [Theory]
     [InlineData("charge_failed")]
     [InlineData("suspended")]

@@ -171,7 +171,7 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
         {
             result = await sender.SendAsync(
                 notification.TenantId, chatId, notification.TemplateKey, binding.LanguageCode, cancellationToken,
-                notification.Parameters);
+                notification.Parameters, CancelButtonFor(notification));
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
@@ -205,6 +205,16 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
             cancellationToken);
         return false;
     }
+
+    // DEC-338 / D42-T1 (#7627) — the confirmation of a booking offers its cancel (the bot then asks «Точно?»). The booking id is the notification's correlation key
+    // (BookingConfirmedNotificationHandler); any other template, or a key that is not an id, carries no button. The platform bot's chat has no cancel handler, so this
+    // is used on the studio bot's path only.
+    internal static IReadOnlyList<TelegramButton>? CancelButtonFor(NotificationRequest notification) =>
+        notification.TemplateKey == BookingConfirmedTemplateKey && Guid.TryParse(notification.CorrelationKey, out var bookingId)
+            ? [TelegramButton.Callback(TelegramTemplateKeys.ButtonCancelBooking, $"booking:cancel:{bookingId}")]
+            : null;
+
+    private const string BookingConfirmedTemplateKey = "booking.confirmed";
 
     private static async Task<bool> SendThroughPlatformAsync(
         NotificationRequest notification,

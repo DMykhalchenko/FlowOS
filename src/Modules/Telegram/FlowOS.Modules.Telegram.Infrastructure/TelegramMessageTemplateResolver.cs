@@ -273,6 +273,36 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Ваш запис скасовано.",
             ["uk-UA"] = "Ваш запис скасовано.",
         },
+        [TelegramTemplateKeys.BookingCancelConfirm] = new()
+        {
+            ["en"] = "Cancel this booking? Refunds follow the space's rules.",
+            ["uk"] = "Скасувати цей запис? Повернення коштів — за правилами простору.",
+            ["uk-UA"] = "Скасувати цей запис? Повернення коштів — за правилами простору.",
+        },
+        [TelegramTemplateKeys.BookingCancelKept] = new()
+        {
+            ["en"] = "Your booking stays as it is.",
+            ["uk"] = "Запис залишається без змін.",
+            ["uk-UA"] = "Запис залишається без змін.",
+        },
+        [TelegramTemplateKeys.ButtonCancelBooking] = new()
+        {
+            ["en"] = "Cancel",
+            ["uk"] = "Скасувати",
+            ["uk-UA"] = "Скасувати",
+        },
+        [TelegramTemplateKeys.ButtonYesCancel] = new()
+        {
+            ["en"] = "Yes, cancel",
+            ["uk"] = "Так, скасувати",
+            ["uk-UA"] = "Так, скасувати",
+        },
+        [TelegramTemplateKeys.ButtonNo] = new()
+        {
+            ["en"] = "No",
+            ["uk"] = "Ні",
+            ["uk-UA"] = "Ні",
+        },
         [TelegramTemplateKeys.BookingCancellationClosed] = new()
         {
             ["en"] = "This session has already started, so it can no longer be cancelled.",

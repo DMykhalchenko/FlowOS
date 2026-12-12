@@ -11,6 +11,10 @@ public sealed class TelegramCancelBookingHandler : ITelegramUpdateHandler
 {
     private const string CallbackPrefix = "booking:cancel:";
 
+    // The second step (DEC-338 item 1): «Точно?» is asked by the first callback, and the cancel itself is done only by the confirmed one.
+    internal const string ConfirmPrefix = "booking:cancel_yes:";
+    internal const string DeclinePrefix = "booking:cancel_no:";
+
     private readonly GetTelegramIdentityBindingHandler _getBinding;
     private readonly UpdateLastSeenHandler _updateLastSeen;
     private readonly INotificationSender _sender;
@@ -29,14 +33,21 @@ public sealed class TelegramCancelBookingHandler : ITelegramUpdateHandler
     }
 
     public bool CanHandle(TelegramUpdate update) =>
-        update.CallbackData?.StartsWith(CallbackPrefix, StringComparison.OrdinalIgnoreCase) == true;
+        update.CallbackData is { } data
+        && (data.StartsWith(CallbackPrefix, StringComparison.OrdinalIgnoreCase)
+            || data.StartsWith(ConfirmPrefix, StringComparison.OrdinalIgnoreCase)
+            || data.StartsWith(DeclinePrefix, StringComparison.OrdinalIgnoreCase));
 
     public async Task HandleAsync(TenantId tenantId, TelegramUpdate update, CancellationToken cancellationToken)
     {
         if (update.FromUserId is not { } userId || update.ChatId is not { } chatId)
             return;
 
-        if (!Guid.TryParse(update.CallbackData?[CallbackPrefix.Length..], out var bookingId))
+        var data = update.CallbackData!;
+        var confirmed = data.StartsWith(ConfirmPrefix, StringComparison.OrdinalIgnoreCase);
+        var declined = data.StartsWith(DeclinePrefix, StringComparison.OrdinalIgnoreCase);
+        var prefix = confirmed ? ConfirmPrefix : declined ? DeclinePrefix : CallbackPrefix;
+        if (!Guid.TryParse(data[prefix.Length..], out var bookingId))
             return;
 
         var binding = await _getBinding.HandleAsync(
@@ -53,6 +64,26 @@ public sealed class TelegramCancelBookingHandler : ITelegramUpdateHandler
         if (binding.ActorId is not { } actorId)
         {
             await _sender.SendAsync(tenantId, chatId, TelegramTemplateKeys.ErrorAccountNotLinked, locale, cancellationToken);
+            return;
+        }
+
+        if (declined)
+        {
+            await _sender.SendAsync(tenantId, chatId, TelegramTemplateKeys.BookingCancelKept, locale, cancellationToken);
+            await _updateLastSeen.HandleAsync(new UpdateLastSeenCommand(tenantId, userId), cancellationToken);
+            return;
+        }
+
+        if (!confirmed)
+        {
+            await _sender.SendAsync(
+                tenantId, chatId, TelegramTemplateKeys.BookingCancelConfirm, locale, cancellationToken,
+                buttons:
+                [
+                    TelegramButton.Callback(TelegramTemplateKeys.ButtonYesCancel, $"{ConfirmPrefix}{bookingId}"),
+                    TelegramButton.Callback(TelegramTemplateKeys.ButtonNo, $"{DeclinePrefix}{bookingId}"),
+                ]);
+            await _updateLastSeen.HandleAsync(new UpdateLastSeenCommand(tenantId, userId), cancellationToken);
             return;
         }
 

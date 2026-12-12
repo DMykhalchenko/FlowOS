@@ -117,7 +117,9 @@ public sealed class TelegramScheduleAndBookingHandlerTests
 
         await h.HandleAsync(Tenant, new TelegramUpdate(1, "callback_query", null, UserId, ChatId, "cbq", $"booking:create:{slotId}"), CancellationToken.None);
 
-        await sender.Received(1).SendAsync(Tenant, ChatId, TelegramTemplateKeys.BookingConfirmed, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await sender.Received(1).SendAsync(
+            Tenant, ChatId, TelegramTemplateKeys.BookingConfirmed, Arg.Any<string>(), Arg.Any<CancellationToken>(),
+            Arg.Any<IReadOnlyDictionary<string, string>?>(), Arg.Is<IReadOnlyList<TelegramButton>?>(b => b != null && b.Count == 1));
     }
 
     // #6336 — a booking the studio's policy routes to a checkout gets the link IN the booking reply,
@@ -192,7 +194,7 @@ public sealed class TelegramScheduleAndBookingHandlerTests
         var sender = Substitute.For<INotificationSender>();
         var h = BuildCancelBookingHandler(repo, sender, bookingPort);
 
-        await h.HandleAsync(Tenant, new TelegramUpdate(1, "callback_query", null, UserId, ChatId, "cbq", $"booking:cancel:{bookingId}"), CancellationToken.None);
+        await h.HandleAsync(Tenant, new TelegramUpdate(1, "callback_query", null, UserId, ChatId, "cbq", $"booking:cancel_yes:{bookingId}"), CancellationToken.None);
 
         await sender.Received(1).SendAsync(Tenant, ChatId, TelegramTemplateKeys.BookingCancellationClosed, Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
@@ -213,7 +215,7 @@ public sealed class TelegramScheduleAndBookingHandlerTests
         var sender = Substitute.For<INotificationSender>();
         var h = BuildCancelBookingHandler(repo, sender, bookingPort);
 
-        await h.HandleAsync(Tenant, new TelegramUpdate(1, "callback_query", null, UserId, ChatId, "cbq", $"booking:cancel:{bookingId}"), CancellationToken.None);
+        await h.HandleAsync(Tenant, new TelegramUpdate(1, "callback_query", null, UserId, ChatId, "cbq", $"booking:cancel_yes:{bookingId}"), CancellationToken.None);
 
         await sender.Received(1).SendAsync(Tenant, ChatId, TelegramTemplateKeys.BookingCancelledWithoutRefund, Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
@@ -234,9 +236,144 @@ public sealed class TelegramScheduleAndBookingHandlerTests
         var sender = Substitute.For<INotificationSender>();
         var h = BuildCancelBookingHandler(repo, sender, bookingPort);
 
-        await h.HandleAsync(Tenant, new TelegramUpdate(1, "callback_query", null, UserId, ChatId, "cbq", $"booking:cancel:{bookingId}"), CancellationToken.None);
+        await h.HandleAsync(Tenant, new TelegramUpdate(1, "callback_query", null, UserId, ChatId, "cbq", $"booking:cancel_yes:{bookingId}"), CancellationToken.None);
 
         await sender.Received(1).SendAsync(Tenant, ChatId, TelegramTemplateKeys.BookingCancelledMovedLate, Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    private static TelegramUpdate ACancelCallback(string data) => new(1, "callback_query", null, UserId, ChatId, "cbq", data);
+
+    private static async Task<PlatformActorId> BindAnActor(FakeTelegramBindingRepository repo)
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        await new BindTelegramIdentityHandler(repo).HandleAsync(
+            new BindTelegramIdentityCommand(Tenant, UserId, ChatId, actorId, null, null), CancellationToken.None);
+        return actorId;
+    }
+
+    // DEC-338 / D42-T1 (#7627) — the first tap only asks «Точно?»; nothing is cancelled until the second one.
+    [Fact]
+    public async Task CancelBookingHandler_TheFirstTap_AsksForConfirmation_WithTwoButtons_AndCancelsNothing()
+    {
+        var repo = new FakeTelegramBindingRepository();
+        await BindAnActor(repo);
+        var bookingId = Guid.NewGuid();
+        var bookingPort = Substitute.For<ITelegramBookingPort>();
+        var sender = Substitute.For<INotificationSender>();
+        var h = BuildCancelBookingHandler(repo, sender, bookingPort);
+
+        await h.HandleAsync(Tenant, ACancelCallback($"booking:cancel:{bookingId}"), CancellationToken.None);
+
+        await bookingPort.DidNotReceiveWithAnyArgs().CancelBookingAsync(default, default, default, default);
+        var call = Assert.Single(sender.ReceivedCalls());
+        var args = call.GetArguments();
+        Assert.Equal(TelegramTemplateKeys.BookingCancelConfirm, args[2]);
+        var buttons = Assert.IsAssignableFrom<IReadOnlyList<TelegramButton>>(args[6]);
+        Assert.Equal([$"booking:cancel_yes:{bookingId}", $"booking:cancel_no:{bookingId}"], buttons.Select(b => b.CallbackData));
+        Assert.Equal([TelegramTemplateKeys.ButtonYesCancel, TelegramTemplateKeys.ButtonNo], buttons.Select(b => b.LabelKey));
+    }
+
+    [Fact]
+    public async Task CancelBookingHandler_No_KeepsTheBooking_AndCancelsNothing()
+    {
+        var repo = new FakeTelegramBindingRepository();
+        await BindAnActor(repo);
+        var bookingPort = Substitute.For<ITelegramBookingPort>();
+        var sender = Substitute.For<INotificationSender>();
+        var h = BuildCancelBookingHandler(repo, sender, bookingPort);
+
+        await h.HandleAsync(Tenant, ACancelCallback($"booking:cancel_no:{Guid.NewGuid()}"), CancellationToken.None);
+
+        await bookingPort.DidNotReceiveWithAnyArgs().CancelBookingAsync(default, default, default, default);
+        await sender.Received(1).SendAsync(Tenant, ChatId, TelegramTemplateKeys.BookingCancelKept, Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("booking:cancel:")]
+    [InlineData("booking:cancel_yes:")]
+    [InlineData("booking:cancel_no:")]
+    public async Task CancelBookingHandler_AnUnboundSender_IsRefused_AtEveryStep(string prefix)
+    {
+        var repo = new FakeTelegramBindingRepository();
+        var bookingPort = Substitute.For<ITelegramBookingPort>();
+        var sender = Substitute.For<INotificationSender>();
+        var h = BuildCancelBookingHandler(repo, sender, bookingPort);
+
+        await h.HandleAsync(Tenant, ACancelCallback($"{prefix}{Guid.NewGuid()}"), CancellationToken.None);
+
+        await bookingPort.DidNotReceiveWithAnyArgs().CancelBookingAsync(default, default, default, default);
+        await sender.Received(1).SendAsync(Tenant, ChatId, TelegramTemplateKeys.ErrorBindingRequired, Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("booking:cancel:x")]
+    [InlineData("booking:cancel_yes:x")]
+    [InlineData("booking:cancel_no:x")]
+    public async Task CancelBookingHandler_AnIdThatIsNotAGuid_DoesNothing(string data)
+    {
+        var repo = new FakeTelegramBindingRepository();
+        await BindAnActor(repo);
+        var bookingPort = Substitute.For<ITelegramBookingPort>();
+        var sender = Substitute.For<INotificationSender>();
+        var h = BuildCancelBookingHandler(repo, sender, bookingPort);
+
+        await h.HandleAsync(Tenant, ACancelCallback(data), CancellationToken.None);
+
+        await bookingPort.DidNotReceiveWithAnyArgs().CancelBookingAsync(default, default, default, default);
+        Assert.Empty(sender.ReceivedCalls());
+    }
+
+    [Fact]
+    public void CancelBookingHandler_CanHandle_TheTwoNewCallbacks_AndTheCreateHandlerDoesNot()
+    {
+        var cancel = BuildCancelBookingHandler(new FakeTelegramBindingRepository(), null, null);
+        var create = BuildCreateBookingHandler(new FakeTelegramBindingRepository(), null, null);
+
+        Assert.True(cancel.CanHandle(ACancelCallback("booking:cancel_yes:abc")));
+        Assert.True(cancel.CanHandle(ACancelCallback("booking:cancel_no:abc")));
+        Assert.False(create.CanHandle(ACancelCallback("booking:cancel_yes:abc")));
+        Assert.False(cancel.CanHandle(ACancelCallback("booking:create:abc")));
+    }
+
+    // The confirmed booking offers its own cancel; a payment reply (it carries the pay link) does not.
+    [Fact]
+    public async Task CreateBookingHandler_AConfirmedBooking_OffersItsCancelButton()
+    {
+        var repo = new FakeTelegramBindingRepository();
+        var actorId = await BindAnActor(repo);
+        var slotId = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        var bookingPort = Substitute.For<ITelegramBookingPort>();
+        bookingPort.RequestBookingAsync(Tenant, actorId, slotId, Arg.Any<CancellationToken>())
+            .Returns(new TelegramBookingResult(TelegramBookingOutcome.Confirmed, bookingId));
+        var sender = Substitute.For<INotificationSender>();
+        var h = BuildCreateBookingHandler(repo, sender, bookingPort);
+
+        await h.HandleAsync(Tenant, ACancelCallback($"booking:create:{slotId}"), CancellationToken.None);
+
+        var args = Assert.Single(sender.ReceivedCalls()).GetArguments();
+        Assert.Equal(TelegramTemplateKeys.BookingConfirmed, args[2]);
+        var button = Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<TelegramButton>>(args[6]));
+        Assert.Equal($"booking:cancel:{bookingId}", button.CallbackData);
+        Assert.Equal(TelegramTemplateKeys.ButtonCancelBooking, button.LabelKey);
+    }
+
+    [Fact]
+    public async Task CreateBookingHandler_AClassThatIsFull_OffersNoButton()
+    {
+        var repo = new FakeTelegramBindingRepository();
+        var actorId = await BindAnActor(repo);
+        var slotId = Guid.NewGuid();
+        var bookingPort = Substitute.For<ITelegramBookingPort>();
+        bookingPort.RequestBookingAsync(Tenant, actorId, slotId, Arg.Any<CancellationToken>())
+            .Returns(new TelegramBookingResult(TelegramBookingOutcome.ClassFull));
+        var sender = Substitute.For<INotificationSender>();
+        var h = BuildCreateBookingHandler(repo, sender, bookingPort);
+
+        await h.HandleAsync(Tenant, ACancelCallback($"booking:create:{slotId}"), CancellationToken.None);
+
+        var args = Assert.Single(sender.ReceivedCalls()).GetArguments();
+        Assert.Null(args[6]);
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
