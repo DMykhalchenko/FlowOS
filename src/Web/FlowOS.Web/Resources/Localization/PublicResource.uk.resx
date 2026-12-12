@@ -6198,6 +6198,9 @@
   <data name="EventOwner.Moved" xml:space="preserve">
     <value>перенесено</value>
   </data>
+  <data name="EventOwner.Conducted" xml:space="preserve">
+    <value>Ви провели заняття</value>
+  </data>
   <data name="EventOwner.Came" xml:space="preserve">
     <value>прийшли</value>
   </data>
