@@ -2613,17 +2613,17 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             // DEC-147 (#6362) — conduct belongs to the class's teacher at the start, or, when it has no teacher
             // with a platform account, to a Host of the studio. Asked only once the class has begun: before
             // that there is nothing to conduct. The client asks again on every conduct action.
-            // #6523 — Attendance is entirely tenant-scoped today (every IAttendanceAdminClient method takes
-            // a non-nullable Guid tenantId); a venue-less slot has no conduct roster to open yet.
-            var mayConduct = model?.TenantId is { } conductTenantId && _actor is { } conductViewer && DateTimeOffset.UtcNow >= model.StartUtc
-                && await AttendanceClient.MayConductAsync(conductTenantId, SlotId, conductViewer.Value, CancellationToken.None);
+            // #12719 — a class with no studio is conducted by its own teacher, behind Release.Attendance.StudioLessOccurrence
+            // (the sweeper opens its occurrence only with the flag on); the walk-in, payment and correction doors stay studio-only.
+            var mayConduct = model is not null && (model.TenantId is not null || StudioLessConductOffered(model)) && _actor is { } conductViewer && DateTimeOffset.UtcNow >= model.StartUtc
+                && await AttendanceClient.MayConductAsync(model.TenantId, SlotId, conductViewer.Value, CancellationToken.None);
             // #6494 — Sealed only, never Closing: the closing window is roster reconciliation and stays
             // Open (GetRosterForSlotAsync's own mapping), so «Провести заняття» must keep offering entry
             // to the roster there. Batch status lookup (#6460), not GetRosterForSlotAsync — that composes
             // CRM/walk-in detail this check does not need and, for a Sealed occurrence, also drains the
             // trust-eligibility ledger as a side effect, which every page load must not trigger.
             var occurrenceSealed = mayConduct
-                && (await AttendanceClient.GetOccurrenceStatusesForSlotsAsync(model!.TenantId!.Value, [SlotId], CancellationToken.None))
+                && (await AttendanceClient.GetOccurrenceStatusesForSlotsAsync(model!.TenantId, [SlotId], CancellationToken.None))
                     .TryGetValue(SlotId, out var occurrenceStatus)
                 && occurrenceStatus == FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus.Sealed;
 
@@ -3055,8 +3055,14 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
                     keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelClass), DockKeyKind.Destructive, Enabled: !_busy, Role: DockRoles.ConfirmOpener));
                 }
 
+                // #12719 (boards EventOwnerSoloStarted, EventOwnerSoloPastAttended) — with Release.Attendance.StudioLessOccurrence on, the owner's class that has begun is «Розсилка · Провести заняття»; once it is sealed
+                // the dock is «Розсилка · Дублювати» again and the marks are the rows of the body.
+                var conductOffered = _model.TenantId is null && _canConduct && !IsCancelledClass && CancelClockUtc >= _model.StartUtc && !_occurrenceSealed;
+                if (conductOffered)
+                    keys.Add(new DockKey(Localizer["Detail.Conduct"].Value, "attendance", EventCallback.Factory.Create(this, OpenConductFromDock), DockKeyKind.Primary, Enabled: !_busy));
+
                 // #6608 — the same stopgap as the tenant dock below: a venue-less class that has begun has no «Змінити» to hold «Дублювати», so it stays a key there (нет доски, #8251).
-                if (OwnsAsPerson && (_model.StartUtc <= DateTimeOffset.UtcNow || IsCancelledClass) && !IsDraftClass && keys.Count - 1 < DetailKeyBudget)
+                if (OwnsAsPerson && !conductOffered && (_model.StartUtc <= DateTimeOffset.UtcNow || IsCancelledClass) && !IsDraftClass && keys.Count - 1 < DetailKeyBudget)
                 {
                     keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenVenuelessCloneAsync), Enabled: !_busy));
                 }
@@ -5417,8 +5423,11 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
         if (_roster is null || _roster.State == FlowOS.Web.Attendance.RosterStateKind.NotOpen)
         {
-            await AttendanceClient.OpenOccurrenceForSlotAsync(_model.TenantId!.Value, SlotId, _actor.Value.Value, CancellationToken.None);
-            await LoadRosterAsync();
+            if (_model.TenantId is { } studio)
+            {
+                await AttendanceClient.OpenOccurrenceForSlotAsync(studio, SlotId, _actor.Value.Value, CancellationToken.None);
+                await LoadRosterAsync();
+            }
         }
 
         RefreshDock();
@@ -5457,7 +5466,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         if (_model is null) return;
         _conductLoading = true;
         StateHasChanged();
-        _roster = await AttendanceClient.GetRosterForSlotAsync(_model.TenantId!.Value, SlotId, CancellationToken.None, _actor?.Value);
+        _roster = await AttendanceClient.GetRosterForSlotAsync(_model.TenantId, SlotId, CancellationToken.None, _actor?.Value);
         _room = _model.IsOnline && _actor is { } roomViewer
             ? await Client.GetOnlineRoomAsync(SlotId, roomViewer, CancellationToken.None)
             : null;
@@ -5491,10 +5500,10 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _notice = null;
         StateHasChanged();
         var result = row.Role == FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host
-            ? await AttendanceClient.ConfirmOwnPresenceAsync(_model.TenantId!.Value, occurrenceId, actorId, CancellationToken.None)
+            ? await AttendanceClient.ConfirmOwnPresenceAsync(_model.TenantId, occurrenceId, actorId, CancellationToken.None)
             : row.Role == FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Teacher
-            ? await AttendanceClient.RecordTeacherPresentAsync(_model.TenantId!.Value, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None)
-            : await AttendanceClient.RecordStudentPresentAsync(_model.TenantId!.Value, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None);
+            ? await AttendanceClient.RecordTeacherPresentAsync(_model.TenantId, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None)
+            : await AttendanceClient.RecordStudentPresentAsync(_model.TenantId, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
         if (!result.IsSuccess)
             _notice = Localizer["Detail.MarkPresentFailed"];
@@ -5533,8 +5542,8 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         if (!HostSwitchable || _model is null || _roster?.OccurrenceId is not { } occurrenceId || HostRow?.ActorId is not { } hostActor)
             return true;
         var result = HostPresentNow
-            ? await AttendanceClient.ConfirmOwnPresenceAsync(_model.TenantId!.Value, occurrenceId, hostActor, CancellationToken.None)
-            : await AttendanceClient.DeclineOwnPresenceAsync(_model.TenantId!.Value, occurrenceId, hostActor, CancellationToken.None);
+            ? await AttendanceClient.ConfirmOwnPresenceAsync(_model.TenantId, occurrenceId, hostActor, CancellationToken.None)
+            : await AttendanceClient.DeclineOwnPresenceAsync(_model.TenantId, occurrenceId, hostActor, CancellationToken.None);
         if (result.IsSuccess)
             return true;
         _notice = Localizer["Detail.MarkPresentFailed"];
@@ -5567,7 +5576,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
     // DEC-390 — the door to fixing the list of a class that is over: the flag, a viewer who conducts it, and the window the roster read named still open.
     // The sheet is where the boards draw it, so it rides on the sheet. The aggregate decides again on every key.
-    private bool SealedCorrection => _canConduct
+    private bool SealedCorrection => _canConduct && !StudioLessClass
         && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceSealedRosterCorrection)
         && _roster is { State: FlowOS.Web.Attendance.RosterStateKind.Sealed, CorrectionWindowEndsAt: { } windowEnd }
         && CancelClockUtc <= windowEnd;
@@ -5674,7 +5683,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
 
         var marked = PresentStudentIds();
         marked.ExceptWith(_whoCameOpenPresent ?? []);
-        var tenant = _model.TenantId!.Value;
+        var tenant = _model.TenantId;
         var actor = _actor.Value.Value;
         var attendance = AttendanceClient;
         var changed = OnBookingChanged;
@@ -5686,13 +5695,20 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         if (marked.Count == 0)
             return;
 
+        // The undo of a mark is a studio's: a class with no studio has no retract door yet, so no «Скасувати» on its toast.
+        if (tenant is not { } undoTenant)
+        {
+            Notices.ShowToast(Localizer["Detail.WhoCame.Marked"].Value);
+            return;
+        }
+
         Notices.ShowToast(
             Localizer["Detail.WhoCame.Marked"].Value,
             Localizer["Detail.Cancel"].Value,
             async () =>
             {
                 foreach (var student in marked)
-                    await attendance.RetractPresenceAsync(tenant, occurrenceId, student, actor, CancellationToken.None);
+                    await attendance.RetractPresenceAsync(undoTenant, occurrenceId, student, actor, CancellationToken.None);
                 await changed.InvokeAsync();
             });
     }
@@ -5703,7 +5719,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         _conductBusy = true;
         _notice = null;
         StateHasChanged();
-        var result = await AttendanceClient.MarkAllStudentsPresentAsync(_model.TenantId!.Value, occurrenceId, _actor.Value.Value, CancellationToken.None);
+        var result = await AttendanceClient.MarkAllStudentsPresentAsync(_model.TenantId, occurrenceId, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
         if (!result.IsSuccess)
             _notice = Localizer["Detail.WhoCame.AllCameFailed"];
@@ -5719,8 +5735,8 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         StateHasChanged();
         if (_actor is null) return;
         var result = row.Role == FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host && row.ActorId is { } ownActor
-            ? await AttendanceClient.DeclineOwnPresenceAsync(_model.TenantId!.Value, occurrenceId, ownActor, CancellationToken.None)
-            : await AttendanceClient.RecordPartNotFulfilledAsync(_model.TenantId!.Value, occurrenceId, row.Role, row.ActorId, _model.StartUtc, _actor.Value.Value, CancellationToken.None);
+            ? await AttendanceClient.DeclineOwnPresenceAsync(_model.TenantId, occurrenceId, ownActor, CancellationToken.None)
+            : await AttendanceClient.RecordPartNotFulfilledAsync(_model.TenantId, occurrenceId, row.Role, row.ActorId, _model.StartUtc, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
         if (!result.IsSuccess && result.ErrorCode == "attendance.window_not_expired")
             _notice = Localizer["Detail.MarkAbsentTooEarly"];
@@ -5739,7 +5755,7 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
             _conductBusy = false;
             return;
         }
-        var result = await AttendanceClient.SealOccurrenceForSlotAsync(_model.TenantId!.Value, SlotId, _actor.Value.Value, CancellationToken.None);
+        var result = await AttendanceClient.SealOccurrenceForSlotAsync(_model.TenantId, SlotId, _actor.Value.Value, CancellationToken.None);
         _conductBusy = false;
         if (result.Kind == FlowOS.Web.Attendance.SealOccurrenceResultKind.HasPendingParts)
             _notice = Localizer["Detail.PendingParticipants"];
@@ -5771,7 +5787,13 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
     private bool _walkInOpen;
 
     // D52-X38 — the header key of «Хто прийшов» is drawn while the class is open; a class that is over is corrected through the dock's «Додати» and the key under the list.
-    private bool AddKeyShown => _roster?.State == FlowOS.Web.Attendance.RosterStateKind.Open && !CorrectionEditing;
+    private bool AddKeyShown => _roster?.State == FlowOS.Web.Attendance.RosterStateKind.Open && !CorrectionEditing && !StudioLessClass;
+
+    // #12719 — the walk-in, payment and correction doors are a studio's (their clients take a studio tenant); a class with no studio is conducted without them.
+    private bool StudioLessClass => _model is { TenantId: null };
+
+    private bool StudioLessConductOffered(EventDetailViewModel model)
+        => model.OwnerActorId is not null && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceStudioLessOccurrence);
 
     private void ToggleAddDoors()
     {
@@ -6119,7 +6141,10 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         // with no facet and no tenant claim (#2595). The host fallback keeps #2762's ACTIVE-facet rule — a
         // host browsing their student feed is not offered their studio's roster.
         _canConduct = model is not null && _mayConduct
-            && (_canEdit || (model.InstructorActorId is { } conductingActor && _actor is { } conductViewer && conductingActor == conductViewer.Value));
+            && (_canEdit
+                || (model.InstructorActorId is { } conductingActor && _actor is { } conductViewer && conductingActor == conductViewer.Value)
+                // #12719 — a class with no studio has no instructor field (#2719): its owning practitioner is the one who conducts it.
+                || (model.TenantId is null && model.OwnerActorId is { } owningActor && _actor is { } owningViewer && owningActor == owningViewer.Value));
 
         // #3111 — the SAME rule the client enforces, asked here only to decide whether to offer the key.
         // The host half rides on _canEdit — the ACTIVE Host facet, not mere Host membership (#2762).
