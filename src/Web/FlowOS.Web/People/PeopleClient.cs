@@ -170,7 +170,7 @@ public sealed class PeopleClient : IPeopleClient
 
         var people = await load(sp, actorId, cancellationToken).ConfigureAwait(false);
         var counts = new PeopleCountsDto(
-            people.Count(p => p.Relations.HasFlag(PersonRelation.Client)),
+            people.Count(p => IsInTeacherList(p.Relations)),
             people.Count(p => p.Relations.HasFlag(PersonRelation.Student)),
             people.Count(p => p.Relations.HasFlag(PersonRelation.Follower)),
             people.Count(p => p.IsHidden),
@@ -331,7 +331,7 @@ public sealed class PeopleClient : IPeopleClient
         var sp = scope.ServiceProvider;
 
         // Like every teacher action on a person (PEOPLE-004): only someone who is in this teacher's list.
-        var inList = (await LoadComposedAsync(sp, teacherId, cancellationToken).ConfigureAwait(false)).Any(p => p.ActorId == studentId && p.Relations.HasFlag(PersonRelation.Client));
+        var inList = (await LoadComposedAsync(sp, teacherId, cancellationToken).ConfigureAwait(false)).Any(p => p.ActorId == studentId && IsInTeacherList(p.Relations));
         if (!inList)
             throw new InvalidOperationException(DomainErrorCodes.People.ActionNotAvailable);
 
@@ -624,13 +624,17 @@ public sealed class PeopleClient : IPeopleClient
         return [.. byId.Values.Select(a => a.ToRow())];
     }
 
+    // Owner 12.12, #12721: a person who accepted the teacher's invitation holds an edge and no act yet, so the chain gives them no Client flag;
+    // the teacher's own list is still theirs — the invitation and the consent are a bond stronger than a booking.
+    internal static bool IsInTeacherList(PersonRelation relations) => relations.HasFlag(PersonRelation.Client) || relations.HasFlag(PersonRelation.Student);
+
     private static bool Matches(PersonRowDto p, PeopleQuery q) => q.State switch
     {
         PeopleStateFilter.Hidden => p.IsHidden,
         PeopleStateFilter.Blocked => p.IsBlocked,
         _ => q.Relation switch
         {
-            PeopleRelationFilter.Clients => p.Relations.HasFlag(PersonRelation.Client),
+            PeopleRelationFilter.Clients => IsInTeacherList(p.Relations),
             PeopleRelationFilter.Students => p.Relations.HasFlag(PersonRelation.Student),
             PeopleRelationFilter.Teachers => p.Relations.HasFlag(PersonRelation.TeacherWithChannel),
             _ => p.Relations.HasFlag(PersonRelation.Follower),

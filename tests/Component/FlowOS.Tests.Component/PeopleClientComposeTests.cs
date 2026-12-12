@@ -52,6 +52,18 @@ public sealed class PeopleClientComposeTests
     }
 
     [Fact]
+    public void EdgeOnlyStudent_IsInTheTeachersList_ButAFollowerIsNot()
+    {
+        var accepted = Assert.Single(PeopleClient.Compose([], [new RecentStudentEdge(NewId(), T1, true)], [], []));
+        var follower = Assert.Single(PeopleClient.Compose([], [], [NewId()], []));
+        var attended = Assert.Single(PeopleClient.Compose([Client(NewId())], [], [], []));
+
+        Assert.True(PeopleClient.IsInTeacherList(accepted.Relations));
+        Assert.True(PeopleClient.IsInTeacherList(attended.Relations));
+        Assert.False(PeopleClient.IsInTeacherList(follower.Relations));
+    }
+
+    [Fact]
     public void Follower_OffersBlock_AndABlockedFollowerOffersUnblock()
     {
         var f = NewId();
