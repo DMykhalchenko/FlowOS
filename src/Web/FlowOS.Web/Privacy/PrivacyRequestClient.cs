@@ -92,6 +92,8 @@ public sealed class PrivacyRequestClient : IPrivacyRequestClient
         if (mine.Any(r => r.RequestType == nameof(PrivacyRequestType.DataCorrection) && r.Status == nameof(PrivacyRequestStatus.Requested)))
             return PrivacyRequestResult.Fail("privacy.request_already_pending");
 
+        // Accepted limit: the message is written first and the request second, so a race (two tabs) or a refusal other than «already pending» can leave a marked message
+        // with no request, and a retry writes it again. The pre-check above closes the ordinary case; the reverse order would file a request nobody can answer from.
         var mark = sp.GetRequiredService<IStringLocalizer<SharedResource>>()["PrivacySettings.CorrectionThreadMark"].Value;
         var sent = await sp.GetRequiredService<IConversationsClient>()
             .SendToSupportAsync(actorId, null, $"{mark} · {text}", cancellationToken).ConfigureAwait(false);
