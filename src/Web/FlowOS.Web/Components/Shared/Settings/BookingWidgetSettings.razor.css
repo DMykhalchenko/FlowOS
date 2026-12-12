@@ -91,6 +91,7 @@
 
 .bws-key:focus-visible,
 .bws-chip:focus-visible,
+.bws-opt:focus-visible,
 .bws-snippet:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
@@ -124,8 +125,9 @@
     gap: 6px;
 }
 
-/* §0a choice chip: the selected state is the chip's own tonal plane, never the swatch colour. */
-.bws-chip {
+/* §0a choice chip: the selected state is the chip's own tonal plane, never the swatch colour. `.bws-opt` is the same chip for the «Що показати» choices. */
+.bws-chip,
+.bws-opt {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -140,7 +142,8 @@
     cursor: pointer;
 }
 
-.bws-chip--sel {
+.bws-chip--sel,
+.bws-opt--sel {
     background: var(--take-lo);
     color: var(--take-ink);
     font-weight: 500;
@@ -173,6 +176,20 @@
 
 .bws-trigger-label {
     position: relative;
+}
+
+/* The outline variant (#7636): the border and the label are drawn in the svg, in its own `color`; the HTML label only gives the key its size. */
+.bws-trigger-label--ghost {
+    visibility: hidden;
+}
+
+.bws-trigger--outline .bws-trigger-fill {
+    overflow: hidden;
+}
+
+.bws-opts {
+    flex: none;
+    padding: 6px 0 12px;
 }
 
 /* The two label inks of WidgetColour (LightInk / DarkInk) — fixed values, not theme tokens: the trigger
