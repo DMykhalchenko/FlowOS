@@ -181,7 +181,7 @@
                              FailedBooked="@_model.Booked" FailedCapacity="@_model.Capacity"
                              OnRetryRoster="@RetryRosterAsync"
                              AddRefusal="@(LeaderAddOnFailedRoster && _leaderAddRefusal is { } leaderAddRefusal ? DomainErrorLocalizer.Localize(leaderAddRefusal) : null)"
-                             Past="@(_ownClass || _rosterFailed ? null : _past)"
+                             Past="@((_ownClass && !StudioLessClass) || _rosterFailed ? null : _past)"
                              CanAdd="@(CanAddParticipant || OwnClassCanAdd || LeaderAddOnFailedRoster)"
                              Busy="@_busy"
                              Notice="@_notice"

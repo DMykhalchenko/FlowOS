@@ -7579,6 +7579,23 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-whocame-add"));
     }
 
+    [Fact]
+    public void StudioLess_AFinishedClassWithAttendance_ShowsWhatCameOfIt_AndThatTheTeacherRanIt()
+    {
+        var (id, owner, student) = StudioLessClass(true);
+        Services.AddScoped<FlowOS.Web.Profile.IPastClassClient>(_ => new FakePastClassClient(
+            new FlowOS.Web.Profile.PastClassDto(1, [new FlowOS.Web.Profile.PastClassAttendeeDto(student, "Марта Дорошенко", null)])));
+
+        Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient>(_ => new FakeOwnClassRosterClient(new FlowOS.Web.Booking.ClassRosterView(
+            FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace, 8, 1, 0, 0, 0, 0, null,
+            [new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), student, "Марта Дорошенко", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.None, null)], [])));
+
+        var cut = RenderAsOwner(id, owner);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=eov-conducted]")), TimeSpan.FromSeconds(3));
+        Assert.Contains("Марта Дорошенко", cut.Markup);
+    }
+
     // DEC-390 (#9161, boards AttendSealed) — the list of a class that is over, behind Release.Attendance.SealedRosterCorrection.
     private static readonly DateTimeOffset WindowOpenUntil = new(2099, 1, 1, 12, 0, 0, TimeSpan.Zero);
 

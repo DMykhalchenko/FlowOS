@@ -44,11 +44,12 @@ public sealed class PastClassClient : IPastClassClient
 
         var detail = await sp.GetRequiredService<GetEventDetailHandler>()
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
-        // A personal (tenant-less) slot opens no occurrence (DEC-109) — there is no past record to show.
-        if (detail?.TenantId is not { } tenantGuid)
+        if (detail is null)
             return null;
 
-        var tenant = new TenantId(tenantGuid);
+        // #12719 — a class with no studio has an occurrence only behind Release.Attendance.StudioLessOccurrence (the sweeper opens it), so no occurrence means nothing to show;
+        // its occurrence carries no tenant and is looked up by a null one.
+        TenantId? tenant = detail.TenantId is { } tenantGuid ? new TenantId(tenantGuid) : null;
         var occurrenceId = await sp.GetRequiredService<FindOccurrenceBySlotQueryHandler>()
             .HandleAsync(new FindOccurrenceBySlotQuery(tenant, new SlotId(slotId)), cancellationToken).ConfigureAwait(false);
         if (occurrenceId is null)
