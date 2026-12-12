@@ -32,9 +32,17 @@ internal sealed class FlowOSSignInManager(
         if (user.OperatorLockKind is { } kind)
             throw new OperatorLockedSignInException(kind, user.OperatorLockReason ?? string.Empty);
 
+        // Read BEFORE the base call: it sets Context.User to the new principal, so afterwards every sign-in looks like a refresh of this person's own session.
+        var refreshOfThisPersonsSession = IsSessionOf(user);
+
         await base.SignInWithClaimsAsync(user, authenticationProperties, additionalClaims).ConfigureAwait(false);
 
-        // #12717 — after the session exists, so a refused or failed sign-in leaves no device behind.
-        await knownDevices.RecordAsync(user, Context.RequestAborted).ConfigureAwait(false);
+        // #12717 — after the session exists, so a refused or failed sign-in leaves no device behind; a refresh of a session already this person's (a changed password, a changed language) is not a sign-in.
+        if (!refreshOfThisPersonsSession)
+            await knownDevices.RecordAsync(user, Context.RequestAborted).ConfigureAwait(false);
     }
+
+    private bool IsSessionOf(FlowOSUser user) =>
+        contextAccessor.HttpContext?.User is { Identity.IsAuthenticated: true } principal
+        && string.Equals(principal.FindFirst(ClaimTypes.NameIdentifier)?.Value, user.Id.ToString(), StringComparison.OrdinalIgnoreCase);
 }
