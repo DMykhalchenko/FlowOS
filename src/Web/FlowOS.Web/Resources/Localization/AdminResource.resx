@@ -8243,6 +8243,33 @@
   <data name="WidgetSettings.FirstStep.Teacher" xml:space="preserve">
     <value>Teacher</value>
   </data>
+  <data name="WidgetSettings.Scope" xml:space="preserve">
+    <value>What to show</value>
+  </data>
+  <data name="WidgetSettings.Scope.All" xml:space="preserve">
+    <value>All classes</value>
+  </data>
+  <data name="WidgetSettings.Scope.Hall" xml:space="preserve">
+    <value>Hall</value>
+  </data>
+  <data name="WidgetSettings.Scope.Teacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="WidgetSettings.Scope.Discipline" xml:space="preserve">
+    <value>Discipline</value>
+  </data>
+  <data name="WidgetSettings.Scope.None" xml:space="preserve">
+    <value>Nothing to pick from yet — add one first.</value>
+  </data>
+  <data name="WidgetSettings.Variant" xml:space="preserve">
+    <value>Look</value>
+  </data>
+  <data name="WidgetSettings.Variant.Fill" xml:space="preserve">
+    <value>Filled</value>
+  </data>
+  <data name="WidgetSettings.Variant.Outline" xml:space="preserve">
+    <value>Outline</value>
+  </data>
   <data name="WidgetSettings.Code" xml:space="preserve">
     <value>Code for your site</value>
   </data>

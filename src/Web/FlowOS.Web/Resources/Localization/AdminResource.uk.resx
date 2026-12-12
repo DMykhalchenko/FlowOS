@@ -8243,6 +8243,33 @@
   <data name="WidgetSettings.FirstStep.Teacher" xml:space="preserve">
     <value>Викладач</value>
   </data>
+  <data name="WidgetSettings.Scope" xml:space="preserve">
+    <value>Що показати</value>
+  </data>
+  <data name="WidgetSettings.Scope.All" xml:space="preserve">
+    <value>Усі заняття</value>
+  </data>
+  <data name="WidgetSettings.Scope.Hall" xml:space="preserve">
+    <value>Зал</value>
+  </data>
+  <data name="WidgetSettings.Scope.Teacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="WidgetSettings.Scope.Discipline" xml:space="preserve">
+    <value>Напрям</value>
+  </data>
+  <data name="WidgetSettings.Scope.None" xml:space="preserve">
+    <value>Ще немає з чого обрати — спершу додайте.</value>
+  </data>
+  <data name="WidgetSettings.Variant" xml:space="preserve">
+    <value>Вигляд</value>
+  </data>
+  <data name="WidgetSettings.Variant.Fill" xml:space="preserve">
+    <value>Заливка</value>
+  </data>
+  <data name="WidgetSettings.Variant.Outline" xml:space="preserve">
+    <value>Контур</value>
+  </data>
   <data name="WidgetSettings.Code" xml:space="preserve">
     <value>Код для сайту</value>
   </data>
