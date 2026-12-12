@@ -128,6 +128,27 @@ public sealed class FeedSourceOrderTests : IClassFixture<OutboxFixture>
     }
 
     [Fact]
+    public async Task TheMembershipsWindow_AlsoListsAnActiveMembershipThatEndsAfterIt_AndNotAnEndedOneBeforeIt()
+    {
+        var tenant = TenantId.New();
+        var now = new DateTimeOffset(2099, 6, 1, 0, 0, 0, TimeSpan.Zero).AddDays(Distinct(3_000));
+        var inside = Membership.Create(tenant, new MembershipClientId(Guid.NewGuid()), "inside", 8, now.AddDays(-30), now.AddDays(10));
+        var farAhead = Membership.Create(tenant, new MembershipClientId(Guid.NewGuid()), "unlimited", 0, now.AddDays(-30), now.AddYears(30), isUnlimited: true);
+        var before = Membership.Create(tenant, new MembershipClientId(Guid.NewGuid()), "ended", 8, now.AddDays(-400), now.AddDays(-200));
+        await SaveEachAsync([inside, farAhead, before], m => m.Id.Value, async m =>
+        {
+            await using var write = Memberships();
+            write.Memberships.Add(m);
+            await write.SaveChangesAsync();
+        });
+
+        await using var db = Memberships();
+        var found = await new MembershipRepository(db).GetExpiringInWindowAsync(tenant, now.AddDays(-90), now.AddDays(90), CancellationToken.None);
+
+        Assert.Equal([inside.Id, farAhead.Id], found.Select(m => m.Id));
+    }
+
+    [Fact]
     public async Task LeasesProposedAtOneInstant_ReadTheIdAfterTheProposal_ForTheStudioAndForTheGrantee()
     {
         var studio = TenantId.New();
