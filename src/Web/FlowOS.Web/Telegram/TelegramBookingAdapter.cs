@@ -44,6 +44,9 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
     private readonly IConfiguration _configuration;
     private readonly FlowOS.Web.Booking.ActorSlotBooker _actorBooker;
     private readonly FlowOS.Web.Booking.TrialEligibilityLookup _trials;
+    private readonly IWaitlistRepository _waitlist;
+    private readonly AcceptWaitlistPromotionHandler _acceptPromotion;
+    private readonly TimeProvider _clock;
 
     public TelegramBookingAdapter(
         CreateBookingHandler createBooking,
@@ -62,8 +65,14 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         SelfServiceBookingCheckout checkout,
         IConfiguration configuration,
         FlowOS.Web.Booking.ActorSlotBooker actorBooker,
-        FlowOS.Web.Booking.TrialEligibilityLookup trials)
+        FlowOS.Web.Booking.TrialEligibilityLookup trials,
+        IWaitlistRepository waitlist,
+        AcceptWaitlistPromotionHandler acceptPromotion,
+        TimeProvider clock)
     {
+        _waitlist = waitlist;
+        _acceptPromotion = acceptPromotion;
+        _clock = clock;
         _actorBooker = actorBooker;
         _trials = trials;
         _createBooking = createBooking;
@@ -233,14 +242,41 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         }
     }
 
+    public async Task<TelegramBookingResult> AcceptPromotionAsync(
+        TenantId tenantId, PlatformActorId actorId, Guid entryId, CancellationToken cancellationToken)
+    {
+        var entry = await _waitlist.FindAsync(new WaitlistEntryId(entryId), tenantId, cancellationToken);
+        // Someone else's entry answers exactly like a missing one, as the cancel does (#12635).
+        if (entry is null || !await IsOwnSubjectAsync(tenantId, actorId, entry.SubjectKind, entry.SubjectId, cancellationToken))
+            return new TelegramBookingResult(TelegramBookingOutcome.NotFound);
+
+        try
+        {
+            await _acceptPromotion.HandleAsync(new AcceptWaitlistPromotionCommand(tenantId, entry.Id, _clock.GetUtcNow()), cancellationToken);
+            return new TelegramBookingResult(TelegramBookingOutcome.PromotionAccepted);
+        }
+        // The offer ran out, or the entry is no longer an offer (answered already, or returned to the queue): nothing was taken.
+        catch (InvalidOperationException ex) when (ex.Message is "booking.promotion_expired" or "booking.invalid_waitlist_transition")
+        {
+            return new TelegramBookingResult(TelegramBookingOutcome.PromotionGone);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return new TelegramBookingResult(TelegramBookingOutcome.Refused);
+        }
+    }
+
     // The bound person's own booking: one keyed by them directly, or one of their linked client in this studio (the same client GetUpcomingBookingsAsync lists).
     private async Task<bool> IsOwnBookingAsync(TenantId tenantId, PlatformActorId actorId, FlowOS.Modules.Booking.Domain.Entities.Booking booking, CancellationToken cancellationToken)
+        => await IsOwnSubjectAsync(tenantId, actorId, booking.SubjectKind, booking.SubjectId, cancellationToken);
+
+    private async Task<bool> IsOwnSubjectAsync(TenantId tenantId, PlatformActorId actorId, BookingSubjectKind kind, Guid subjectId, CancellationToken cancellationToken)
     {
-        if (booking.SubjectKind == BookingSubjectKind.PlatformActor)
-            return booking.SubjectId == actorId.Value;
+        if (kind == BookingSubjectKind.PlatformActor)
+            return subjectId == actorId.Value;
 
         var linked = await _clients.FindByLinkedActorAsync(tenantId, actorId, cancellationToken).ConfigureAwait(false);
-        return linked is not null && !linked.IsErased && linked.Id.Value == booking.SubjectId;
+        return linked is not null && !linked.IsErased && linked.Id.Value == subjectId;
     }
 
     public async Task<IReadOnlyList<TelegramBookingDto>> GetUpcomingBookingsAsync(

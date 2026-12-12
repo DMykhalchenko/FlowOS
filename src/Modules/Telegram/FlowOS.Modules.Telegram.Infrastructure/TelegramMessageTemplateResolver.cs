@@ -303,6 +303,30 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Ні",
             ["uk-UA"] = "Ні",
         },
+        [TelegramTemplateKeys.ButtonTakeSeat] = new()
+        {
+            ["en"] = "Take the seat",
+            ["uk"] = "Взяти місце",
+            ["uk-UA"] = "Взяти місце",
+        },
+        [TelegramTemplateKeys.ButtonRoute] = new()
+        {
+            ["en"] = "Route",
+            ["uk"] = "Маршрут",
+            ["uk-UA"] = "Маршрут",
+        },
+        [TelegramTemplateKeys.WaitlistSeatTaken] = new()
+        {
+            ["en"] = "The seat is yours — you have taken it. Book the class to confirm your place.",
+            ["uk"] = "Місце за вами — ви його взяли. Запишіться на заняття, щоб підтвердити участь.",
+            ["uk-UA"] = "Місце за вами — ви його взяли. Запишіться на заняття, щоб підтвердити участь.",
+        },
+        [TelegramTemplateKeys.WaitlistOfferGone] = new()
+        {
+            ["en"] = "This offer is no longer available.",
+            ["uk"] = "Ця пропозиція вже недоступна.",
+            ["uk-UA"] = "Ця пропозиція вже недоступна.",
+        },
         [TelegramTemplateKeys.BookingCancellationClosed] = new()
         {
             ["en"] = "This session has already started, so it can no longer be cancelled.",
