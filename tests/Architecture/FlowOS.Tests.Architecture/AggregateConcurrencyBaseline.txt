@@ -65,6 +65,7 @@ PlatformDbContext.AccountMerge	unclassified - no token, no mechanism named yet
 PlatformDbContext.BillingPaymentMethod	unclassified - no token, no mechanism named yet
 PlatformDbContext.ConversionLead	unclassified - no token, no mechanism named yet
 PlatformDbContext.DocumentSigningRequest	unclassified - no token, no mechanism named yet
+PlatformDbContext.KnownDevice	held by unique index uq_known_devices_actor_device (one row per person and device); the one mutation is Touch, where last_seen only moves forward and the label is the latest sign-in, so last write wins correctly - DEC-337 item 5 (#12717)
 PlatformDbContext.PlaceCharacteristics	unclassified - no token, no mechanism named yet
 PlatformDbContext.PrivacyRequest	unclassified - no token, no mechanism named yet
 PlatformDbContext.ReleasePublication	unclassified - no token, no mechanism named yet
