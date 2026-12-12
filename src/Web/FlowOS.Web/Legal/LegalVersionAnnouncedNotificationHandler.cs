@@ -31,7 +31,7 @@ internal sealed class LegalVersionAnnouncedNotificationHandler : IOutboxEventHan
     private readonly RequestNotificationHandler _requestNotification;
     private readonly ILogger<LegalVersionAnnouncedNotificationHandler> _logger;
 
-    internal LegalVersionAnnouncedNotificationHandler(
+    public LegalVersionAnnouncedNotificationHandler(
         ILegalVersionAnnouncedRecipientResolver recipients,
         RequestNotificationHandler requestNotification,
         ILogger<LegalVersionAnnouncedNotificationHandler> logger)
