@@ -19,4 +19,7 @@ public enum PrivacyRequestType
 {
     DataExport = 0,
     AccountDeletion = 1,
+
+    // DEC-303 item 1 (#10541): «виправлення» — the person asks for a correction, today of the name that stands in the history. Appended, never inserted.
+    DataCorrection = 2,
 }

@@ -193,6 +193,22 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".pq-fld"), el => el.TextContent.Contains("delivered", StringComparison.OrdinalIgnoreCase));
     }
 
+    // #10541 (DEC-303 item 1) — a correction is a row of its own kind, resolved through the same form with no artifact field.
+    [Fact]
+    public void ACorrectionRow_IsNamedCorrection_AndItsResolveFormAsksForNoArtifact()
+    {
+        _client.Queue = [Pending("DataCorrection", 3, "fix@example.com")];
+
+        var cut = RenderQueue();
+        cut.WaitForAssertion(() => Assert.Contains("pq-row", cut.Markup));
+        Assert.Contains("Correction", cut.Markup);
+        Assert.DoesNotContain("Data export", cut.Markup);
+        cut.Find("button.pq-act").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("pq-form", cut.Markup));
+        Assert.DoesNotContain("delivered", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public void ResolveForm_DoesNotShowTheArtifactField_ForAnAccountDeletionRow()
     {

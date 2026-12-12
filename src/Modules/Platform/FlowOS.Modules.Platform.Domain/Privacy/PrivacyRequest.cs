@@ -79,6 +79,7 @@ public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
         {
             PrivacyRequestType.DataExport => new DataExportRequested(actorId, request.Id, now),
             PrivacyRequestType.AccountDeletion => new AccountDeletionRequested(actorId, request.Id, now),
+            PrivacyRequestType.DataCorrection => new DataCorrectionRequested(actorId, request.Id, now),
             _ => throw new InvalidOperationException("privacy.unknown_request_type"),
         });
 

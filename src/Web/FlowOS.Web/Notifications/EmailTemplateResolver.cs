@@ -64,6 +64,7 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // account falls back to.
         [PrivacyNotificationTemplateKeys.ExportRequested] = ["Name"],
         [PrivacyNotificationTemplateKeys.DeletionRequested] = ["Name"],
+        [PrivacyNotificationTemplateKeys.CorrectionRequested] = ["Name"],
 
         // #5953 — the offer's own terms, resolved at request time by HostLeaseProposedNotificationHandler:
         // whose venue, for which window, at what rate. Name is absent exactly when the tenant no longer

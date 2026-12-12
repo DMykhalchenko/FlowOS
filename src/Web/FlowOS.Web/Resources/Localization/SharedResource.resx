@@ -6399,4 +6399,55 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Email.legal.version_announced.Body.Templated" xml:space="preserve">
     <value>Version {Version} of a FlowOS document (the terms, the privacy policy, the offer or the refund policy) takes effect on {EffectiveFrom}. Until then the version you agreed to stays in force. You can read the new one on the document page and agree to it at your next booking.</value>
   </data>
+  <data name="Notifications.Type.PrivacyCorrectionRequested" xml:space="preserve">
+    <value>Someone asked to have their data corrected</value>
+  </data>
+  <data name="Notifications.Type.PrivacyCorrectionRequested.Templated" xml:space="preserve">
+    <value>Data correction request: {Name}</value>
+  </data>
+  <data name="Notifications.Type.PrivacyCorrectionCompleted" xml:space="preserve">
+    <value>Your data correction request is done</value>
+  </data>
+  <data name="Notifications.Type.PrivacyCorrectionRejected" xml:space="preserve">
+    <value>Your data correction request was declined</value>
+  </data>
+  <data name="Notifications.Type.PrivacyCorrectionPendingReminder" xml:space="preserve">
+    <value>A data correction request is still unanswered</value>
+  </data>
+  <data name="Notifications.Type.PrivacyCorrectionOverdueEscalation" xml:space="preserve">
+    <value>The deadline to answer a data correction request is running out</value>
+  </data>
+  <data name="Email.privacy.correction_requested.Subject" xml:space="preserve">
+    <value>A data correction request is waiting for an answer</value>
+  </data>
+  <data name="Email.privacy.correction_requested.Body" xml:space="preserve">
+    <value>Someone asked FlowOS to correct their data. The law gives one month from the day of the request. Open the privacy request queue in FlowOS to see who asked and when, and to record what you did.</value>
+  </data>
+  <data name="Email.privacy.correction_requested.Body.Templated" xml:space="preserve">
+    <value>A data correction request has arrived: {Name}. The law gives one month from the day of the request. Open the privacy request queue in FlowOS to see the date of the request and to record what you did.</value>
+  </data>
+  <data name="Email.privacy.correction_completed.Subject" xml:space="preserve">
+    <value>Your data correction request is done</value>
+  </data>
+  <data name="Email.privacy.correction_completed.Body" xml:space="preserve">
+    <value>We have completed your data correction request. If something is missing or unclear, reply to this letter and a person will help.</value>
+  </data>
+  <data name="Email.privacy.correction_rejected.Subject" xml:space="preserve">
+    <value>Your data correction request was declined</value>
+  </data>
+  <data name="Email.privacy.correction_rejected.Body" xml:space="preserve">
+    <value>We could not carry out your data correction request. A person will contact you to explain the reason and what you can do next.</value>
+  </data>
+  <data name="Email.privacy.correction_pending_reminder.Subject" xml:space="preserve">
+    <value>A data correction request is still unanswered</value>
+  </data>
+  <data name="Email.privacy.correction_pending_reminder.Body" xml:space="preserve">
+    <value>A person’s request to correct their data is still open. The law gives one month from the day of the request. Open the privacy request queue in FlowOS to see how long it has waited and to record what you did.</value>
+  </data>
+  <data name="Email.privacy.correction_overdue_escalation.Subject" xml:space="preserve">
+    <value>The deadline to answer a data correction request is running out</value>
+  </data>
+  <data name="Email.privacy.correction_overdue_escalation.Body" xml:space="preserve">
+    <value>A person’s request to correct their data has been open for over three weeks. It must be answered within a month of the day of the request. Open the privacy request queue in FlowOS, where you can see how long it has waited, and either complete it or record why it was declined.</value>
+  </data>
 </root>

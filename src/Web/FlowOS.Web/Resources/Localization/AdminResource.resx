@@ -12233,4 +12233,7 @@
   <data name="EditSlot.NotFoundCta" xml:space="preserve">
     <value>To the schedule ›</value>
   </data>
+  <data name="PrivacyQueue.KindCorrection" xml:space="preserve">
+    <value>Correction</value>
+  </data>
 </root>
