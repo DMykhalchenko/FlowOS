@@ -10760,6 +10760,12 @@
   <data name="MyPayments.Sheet.Method" xml:space="preserve">
     <value>Спосіб</value>
   </data>
+  <data name="MyPayments.Sheet.Receipt" xml:space="preserve">
+    <value>Чек</value>
+  </data>
+  <data name="MyPayments.Sheet.ReceiptOpen" xml:space="preserve">
+    <value>Відкрити чек monobank</value>
+  </data>
   <data name="MyPayments.Sheet.For" xml:space="preserve">
     <value>За що</value>
   </data>
