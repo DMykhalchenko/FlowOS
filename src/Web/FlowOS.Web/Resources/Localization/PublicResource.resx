@@ -2834,6 +2834,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="Detail.ConductOwn" xml:space="preserve">
+    <value>Run the class</value>
+  </data>
   <data name="Detail.Conduct" xml:space="preserve">
     <value>Run the class</value>
   </data>
