@@ -21,6 +21,9 @@ internal sealed class RecordingMonobankApi : IMonobankApiClient
     public string? StatusQueriedInvoiceId { get; private set; }
 
     public MonobankCancelResult? CancelAnswer { get; set; }
+
+    public Task<byte[]?> GetReceiptAsync(string invoiceId, string merchantToken, CancellationToken ct)
+        => throw new NotSupportedException("This fake covers refunds, not receipts.");
     public MonobankInvoiceStatusResult? StatusAnswer { get; set; }
 
     public Task<MonobankCancelResult?> CancelInvoiceAsync(
