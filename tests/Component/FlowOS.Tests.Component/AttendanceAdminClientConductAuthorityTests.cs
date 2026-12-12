@@ -187,6 +187,40 @@ public sealed class AttendanceAdminClientConductAuthorityTests
         Assert.All(occ.Parts.Where(p => p.Role == ActRole.Student), p => Assert.Equal(PartFulfilment.Present, p.Fulfilment));
     }
 
+    // #12719 — a teacher with no studio is the host and the conductor of their own class; there is no studio Host to fall back to.
+    [Fact]
+    public async Task StudioLess_TheTeacherConducts_MarksAPersonPresent_AndNobodyElseMay()
+    {
+        var teacher = PlatformActorId.New();
+        var student = PlatformActorId.New();
+        var stranger = PlatformActorId.New();
+        var h = new Harness(hosts: [stranger]);
+        var occ = h.Occurrence(teacher, conductor: teacher, studioLess: true);
+
+        Assert.True(await h.Client.MayConductAsync(null, occ.SlotId.Value, teacher.Value, CancellationToken.None));
+        Assert.False(await h.Client.MayConductAsync(null, occ.SlotId.Value, stranger.Value, CancellationToken.None));
+
+        var refused = await h.Client.RecordStudentPresentAsync(null, occ.Id.Value, student.Value, stranger.Value, CancellationToken.None);
+        var marked = await h.Client.RecordStudentPresentAsync(null, occ.Id.Value, student.Value, teacher.Value, CancellationToken.None);
+
+        Assert.Equal("act.not_conductor", refused.ErrorCode);
+        Assert.True(marked.IsSuccess);
+        Assert.Single(occ.Parts, p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present);
+    }
+
+    [Fact]
+    public async Task StudioLess_ATenantCannotMarkOnTheOccurrence()
+    {
+        var teacher = PlatformActorId.New();
+        var h = new Harness(hosts: []);
+        var occ = h.Occurrence(teacher, conductor: teacher, studioLess: true);
+
+        var result = await h.Client.RecordStudentPresentAsync(Tenant.Value, occ.Id.Value, PlatformActorId.New().Value, teacher.Value, CancellationToken.None);
+
+        Assert.Equal("act.not_conductor", result.ErrorCode);
+        Assert.DoesNotContain(occ.Parts, p => p.Role == ActRole.Student);
+    }
+
     private sealed class Harness
     {
         private readonly List<ActOccurrence> _store = [];
@@ -197,10 +231,10 @@ public sealed class AttendanceAdminClientConductAuthorityTests
         public Harness(IReadOnlyList<PlatformActorId> hosts)
         {
             var repository = Substitute.For<IActOccurrenceRepository>();
-            repository.FindAsync(Arg.Any<ActOccurrenceId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
-                .Returns(ci => _store.FirstOrDefault(o => o.Id == ci.Arg<ActOccurrenceId>() && o.TenantId == ci.Arg<TenantId>()));
-            repository.FindBySlotAsync(Arg.Any<AttSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
-                .Returns(ci => _store.FirstOrDefault(o => o.SlotId == ci.Arg<AttSlotId>() && o.TenantId == ci.Arg<TenantId>()));
+            repository.FindAsync(Arg.Any<ActOccurrenceId>(), Arg.Any<TenantId?>(), Arg.Any<CancellationToken>())
+                .Returns(ci => _store.FirstOrDefault(o => o.Id == ci.Arg<ActOccurrenceId>() && o.TenantIdOrNull == ci.Arg<TenantId?>()));
+            repository.FindBySlotAsync(Arg.Any<AttSlotId>(), Arg.Any<TenantId?>(), Arg.Any<CancellationToken>())
+                .Returns(ci => _store.FirstOrDefault(o => o.SlotId == ci.Arg<AttSlotId>() && o.TenantIdOrNull == ci.Arg<TenantId?>()));
             repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
 
             var hostResolver = Substitute.For<ITenantHostResolver>();
@@ -228,10 +262,10 @@ public sealed class AttendanceAdminClientConductAuthorityTests
                 NullLogger<AttendanceAdminClient>.Instance);
         }
 
-        public ActOccurrence Occurrence(PlatformActorId host, PlatformActorId? conductor)
+        public ActOccurrence Occurrence(PlatformActorId host, PlatformActorId? conductor, TenantId? tenant = default, bool studioLess = false)
         {
             var occ = ActOccurrence.Open(
-                Tenant, AttSlotId.New(), TrustSubjectRef.From(host), DateTimeOffset.UtcNow.AddHours(1),
+                studioLess ? null : tenant ?? Tenant, AttSlotId.New(), TrustSubjectRef.From(host), DateTimeOffset.UtcNow.AddHours(1),
                 conductor: conductor is { } c ? TrustSubjectRef.From(c) : null);
             _store.Add(occ);
             return occ;

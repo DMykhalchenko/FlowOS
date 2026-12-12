@@ -5814,7 +5814,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         public bool MayConduct { get; set; } = true;
         public List<Guid> MayConductAskedFor { get; } = [];
 
-        public Task<bool> MayConductAsync(Guid tenantId, Guid slotId, Guid actorId, CancellationToken ct)
+        public Task<bool> MayConductAsync(Guid? tenantId, Guid slotId, Guid actorId, CancellationToken ct)
         {
             MayConductAskedFor.Add(actorId);
             return Task.FromResult(MayConduct);
@@ -5835,7 +5835,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         public FlowOS.Web.Attendance.SealOccurrenceResultKind NextSealResult { get; set; } = FlowOS.Web.Attendance.SealOccurrenceResultKind.Sealed;
         public int SealCalls { get; private set; }
 
-        public Task<FlowOS.Web.Attendance.SealOccurrenceResult> SealOccurrenceForSlotAsync(Guid tenantId, Guid slotId, Guid sealedByActorId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.SealOccurrenceResult> SealOccurrenceForSlotAsync(Guid? tenantId, Guid slotId, Guid sealedByActorId, CancellationToken ct)
         {
             SealCalls++;
             return Task.FromResult(NextSealResult switch
@@ -5856,7 +5856,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         public int RecordTeacherPresentCalls { get; private set; }
         public int RecordPartNotFulfilledCalls { get; private set; }
 
-        public Task<FlowOS.Web.Attendance.RosterDto> GetRosterForSlotAsync(Guid tenantId, Guid slotId, CancellationToken ct, Guid? viewerActorId = null)
+        public Task<FlowOS.Web.Attendance.RosterDto> GetRosterForSlotAsync(Guid? tenantId, Guid slotId, CancellationToken ct, Guid? viewerActorId = null)
         {
             GetRosterCalls++;
             return Task.FromResult(NextRoster);
@@ -5868,19 +5868,19 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         public Dictionary<Guid, FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus> OccurrenceStatuses { get; } = [];
 
         public Task<IReadOnlyDictionary<Guid, FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus>> GetOccurrenceStatusesForSlotsAsync(
-            Guid tenantId, IReadOnlyCollection<Guid> slotIds, CancellationToken ct)
+            Guid? tenantId, IReadOnlyCollection<Guid> slotIds, CancellationToken ct)
             => Task.FromResult<IReadOnlyDictionary<Guid, FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus>>(
                 OccurrenceStatuses
                     .Where(kv => slotIds.Contains(kv.Key))
                     .ToDictionary(kv => kv.Key, kv => kv.Value));
 
-        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordStudentPresentAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordStudentPresentAsync(Guid? tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken ct)
         {
             RecordStudentPresentCalls++;
             return Task.FromResult(NextActionResult);
         }
 
-        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordTeacherPresentAsync(Guid tenantId, Guid occurrenceId, Guid teacherActorId, Guid recordedByActorId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordTeacherPresentAsync(Guid? tenantId, Guid occurrenceId, Guid teacherActorId, Guid recordedByActorId, CancellationToken ct)
         {
             RecordTeacherPresentCalls++;
             return Task.FromResult(NextActionResult);
@@ -5890,7 +5890,7 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
 
         public FlowOS.Web.Attendance.MarkAllPresentResult NextMarkAllResult { get; set; } = FlowOS.Web.Attendance.MarkAllPresentResult.Success(0);
 
-        public Task<FlowOS.Web.Attendance.MarkAllPresentResult> MarkAllStudentsPresentAsync(Guid tenantId, Guid occurrenceId, Guid recordedByActorId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.MarkAllPresentResult> MarkAllStudentsPresentAsync(Guid? tenantId, Guid occurrenceId, Guid recordedByActorId, CancellationToken ct)
         {
             MarkAllPresentCalls++;
             return Task.FromResult(NextMarkAllResult);
@@ -5899,19 +5899,19 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         public int ConfirmOwnPresenceCalls { get; private set; }
         public int DeclineOwnPresenceCalls { get; private set; }
 
-        public Task<FlowOS.Web.Attendance.RosterActionResult> ConfirmOwnPresenceAsync(Guid tenantId, Guid occurrenceId, Guid actorId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.RosterActionResult> ConfirmOwnPresenceAsync(Guid? tenantId, Guid occurrenceId, Guid actorId, CancellationToken ct)
         {
             ConfirmOwnPresenceCalls++;
             return Task.FromResult(NextActionResult);
         }
 
-        public Task<FlowOS.Web.Attendance.RosterActionResult> DeclineOwnPresenceAsync(Guid tenantId, Guid occurrenceId, Guid actorId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.RosterActionResult> DeclineOwnPresenceAsync(Guid? tenantId, Guid occurrenceId, Guid actorId, CancellationToken ct)
         {
             DeclineOwnPresenceCalls++;
             return Task.FromResult(NextActionResult);
         }
 
-        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordPartNotFulfilledAsync(Guid tenantId, Guid occurrenceId, FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, Guid recordedByActorId, CancellationToken ct)
+        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordPartNotFulfilledAsync(Guid? tenantId, Guid occurrenceId, FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, Guid recordedByActorId, CancellationToken ct)
         {
             RecordPartNotFulfilledCalls++;
             return Task.FromResult(NextActionResult);
