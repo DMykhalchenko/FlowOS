@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Platform.Application.KnownDevices;
 using FlowOS.Modules.Platform.Application.Merges;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -34,7 +35,7 @@ public sealed class EraseDeletedAccountHandlerTests
         var store = Substitute.For<IAccountMergeStore>();
         store.FindAsync(user.Id, Arg.Any<CancellationToken>()).Returns(user);
 
-        await new EraseDeletedAccountHandler(store, new FixedClock())
+        await new EraseDeletedAccountHandler(store, Substitute.For<IKnownDeviceRepository>(), new FixedClock())
             .HandleAsync(new EraseDeletedAccountCommand(PlatformActorId.From(user.Id)), CancellationToken.None);
 
         Assert.True(user.IsDeleted);
@@ -84,7 +85,7 @@ public sealed class EraseDeletedAccountHandlerTests
         var store = Substitute.For<IAccountMergeStore>();
         store.FindAsync(user.Id, Arg.Any<CancellationToken>()).Returns(user);
 
-        await new EraseDeletedAccountHandler(store, new FixedClock())
+        await new EraseDeletedAccountHandler(store, Substitute.For<IKnownDeviceRepository>(), new FixedClock())
             .HandleAsync(new EraseDeletedAccountCommand(PlatformActorId.From(user.Id)), CancellationToken.None);
 
         await store.DidNotReceive().DeleteExternalLoginsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
@@ -96,9 +97,26 @@ public sealed class EraseDeletedAccountHandlerTests
     {
         var store = Substitute.For<IAccountMergeStore>();
 
-        await new EraseDeletedAccountHandler(store, new FixedClock())
+        await new EraseDeletedAccountHandler(store, Substitute.For<IKnownDeviceRepository>(), new FixedClock())
             .HandleAsync(new EraseDeletedAccountCommand(PlatformActorId.New()), CancellationToken.None);
 
+        await store.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Erase_DeletesTheDevicesOfThePerson_EvenWhenTheAccountIsAlreadyATombstone()
+    {
+        var user = Person();
+        user.EraseForDeletion(At);
+        var store = Substitute.For<IAccountMergeStore>();
+        store.FindAsync(user.Id, Arg.Any<CancellationToken>()).Returns(user);
+        var devices = Substitute.For<IKnownDeviceRepository>();
+        var actor = PlatformActorId.From(user.Id);
+
+        await new EraseDeletedAccountHandler(store, devices, new FixedClock())
+            .HandleAsync(new EraseDeletedAccountCommand(actor), CancellationToken.None);
+
+        await devices.Received(1).DeleteAllForActorAsync(actor, Arg.Any<CancellationToken>());
         await store.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 }

@@ -207,6 +207,11 @@ public sealed class EmptinessProbeRegistryCoverageTests
         // Host role and the space as its tenant, which is what StudioHostProbe already reads when the account is asked about; the row is removed
         // with that access (RemoveSpaceAdministrator), never kept as a record of its own. Probing it would count the same fact twice.
         // DEC-429 / #12068 — the saver of a Pro card. Only a space's owner or a teacher can open a checkout, so the fact is already read through what makes them one.
+        // DEC-337 item 5 / #12717 — a device a person signed in from: made for EVERY account by the act of signing in, kept 90 days after last_seen and deleted with the account
+        // (EraseDeletedAccountHandler). Probing it would make every account that ever signed in read as HasData, so it says nothing about whether the person holds data of their own.
+        ["FlowOS.Modules.Platform.Domain.Identity.KnownDevice"] =
+            "a record of signing in, made for every account by the act itself and swept 90 days after last_seen — probing it would make every account read as HasData",
+
         ["FlowOS.Modules.Platform.Domain.Subscriptions.BillingPaymentMethod"] =
             "who saved a card — only a space's owner (read by StudioHostProbe) or a teacher buying their own tariff can; the card is a billing record that the erasure revokes, not a record of the person's own data",
 

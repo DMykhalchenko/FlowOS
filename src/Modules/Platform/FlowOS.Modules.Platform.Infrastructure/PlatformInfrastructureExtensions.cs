@@ -298,6 +298,13 @@ public static class PlatformInfrastructureExtensions
             "platform-admin-lookup-audit-retention",
             FlowOS.Modules.Platform.Infrastructure.Audit.PlatformAdminLookupRetentionWorker.SweepInterval);
 
+        // #12717 — the known-device record of a sign-in and its 90-day sweep (DEC-337 item 5).
+        services.AddScoped<FlowOS.Modules.Platform.Application.KnownDevices.IKnownDeviceRepository, FlowOS.Modules.Platform.Infrastructure.KnownDevices.KnownDeviceRepository>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.KnownDevices.PurgeExpiredKnownDevicesHandler>();
+        services.AddHeartbeatWorker<FlowOS.Modules.Platform.Infrastructure.KnownDevices.KnownDeviceRetentionWorker>(
+            "known-device-retention",
+            FlowOS.Modules.Platform.Infrastructure.KnownDevices.KnownDeviceRetentionWorker.SweepInterval);
+
         // ADR-0022 (#5971) — the central operator audit trail, its list query and its 24-month sweep.
         services.AddScoped<IOperatorAuditRepository, FlowOS.Modules.Platform.Infrastructure.Audit.OperatorAuditRepository>();
         services.AddScoped<OperatorAuditTrail>();

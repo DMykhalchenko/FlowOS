@@ -607,6 +607,26 @@ public sealed class PlatformDbContext : IdentityDbContext<
              .HasDatabaseName("uq_data_export_packages_privacy_request");
         });
 
+        // #12717 — a device a person signed in from (DEC-337 item 5). Platform-owned: an actor, no tenant. The id is never stored, only its hash.
+        builder.Entity<FlowOS.Modules.Platform.Domain.Identity.KnownDevice>(b =>
+        {
+            b.ToTable("known_devices", "platform");
+            b.HasKey(d => d.Id);
+            b.Property(d => d.Id).HasColumnName("id");
+            b.Property(d => d.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(d => d.DeviceHash).HasColumnName("device_hash").HasMaxLength(FlowOS.Modules.Platform.Domain.Identity.KnownDevice.DeviceHashLength);
+            b.Property(d => d.Label).HasColumnName("label").HasMaxLength(FlowOS.Modules.Platform.Domain.Identity.KnownDevice.MaxLabelLength);
+            // A STRING: the enum's numbering is then not a storage contract.
+            b.Property(d => d.Way).HasColumnName("way").HasConversion<string>().HasMaxLength(32);
+            b.Property(d => d.FirstSeenAt).HasColumnName("first_seen_at");
+            b.Property(d => d.LastSeenAt).HasColumnName("last_seen_at");
+            b.HasIndex(d => new { d.ActorId, d.DeviceHash }).IsUnique().HasDatabaseName("uq_known_devices_actor_device");
+            // The retention sweep deletes by age; without this it scans the whole table each tick.
+            b.HasIndex(d => d.LastSeenAt).HasDatabaseName("ix_known_devices_last_seen_at");
+        });
+
         builder.Entity<PlatformAdminLookupAudit>(b =>
         {
             b.ToTable("platform_admin_lookup_audits", "platform");
