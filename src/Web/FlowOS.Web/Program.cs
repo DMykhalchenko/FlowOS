@@ -1389,6 +1389,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.AccountDeleti
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestCompletedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestRejectedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestCancelledNotificationHandler>();
+builder.Services.AddScoped<FlowOS.Web.Legal.ILegalVersionAnnouncedRecipientResolver, FlowOS.Web.Legal.LegalVersionAnnouncedRecipientResolver>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Legal.LegalVersionAnnouncedNotificationHandler>();
 // DEC-326 (#7594) — a person withdrew their own request: one entry in the operator trail, the person as its actor.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestCancelledAuditHandler>();
 // #5971 / ADR-0022 — legal publish and practitioner suspend live in modules whose DbContext is not the
