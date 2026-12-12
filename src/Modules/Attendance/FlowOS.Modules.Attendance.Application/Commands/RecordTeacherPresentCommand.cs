@@ -6,7 +6,7 @@ using FlowOS.Modules.Attendance.Domain.ValueObjects;
 namespace FlowOS.Modules.Attendance.Application.Commands;
 
 public sealed record RecordTeacherPresentCommand(
-    TenantId TenantId,
+    TenantId? TenantId,
     ActOccurrenceId OccurrenceId,
     TrustSubjectRef Teacher,
     TrustSubjectRef RecordedBy);

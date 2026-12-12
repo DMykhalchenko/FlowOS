@@ -15,7 +15,7 @@ namespace FlowOS.Modules.Attendance.Application.Commands;
 // already happened once, to the reflection surface, which "had never been opened".
 
 public sealed record ConfirmOwnPresenceCommand(
-    TenantId TenantId,
+    TenantId? TenantId,
     ActOccurrenceId OccurrenceId,
     TrustSubjectRef Self);
 
@@ -41,7 +41,7 @@ public sealed class ConfirmOwnPresenceHandler
 }
 
 public sealed record DeclineOwnPresenceCommand(
-    TenantId TenantId,
+    TenantId? TenantId,
     ActOccurrenceId OccurrenceId,
     TrustSubjectRef Self);
 
@@ -69,7 +69,7 @@ public sealed class DeclineOwnPresenceHandler
 // The host settles a disagreement. `Resolution` is REQUIRED and positional — there is no sensible default
 // for "what did the host decide", and a default would let a caller resolve a dispute by omission.
 public sealed record HostResolvePresenceCommand(
-    TenantId TenantId,
+    TenantId? TenantId,
     ActOccurrenceId OccurrenceId,
     TrustSubjectRef Subject,
     PartFulfilment Resolution,

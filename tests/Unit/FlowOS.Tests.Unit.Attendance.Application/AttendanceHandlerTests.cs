@@ -67,9 +67,9 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
     public Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId? tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(o => o.SlotId == slotId && o.TenantIdOrNull == tenantId && o.Status != OccurrenceStatus.Moved));
     public Task<IReadOnlyDictionary<Guid, OccurrenceStatus>> FindStatusesBySlotIdsAsync(
-        IReadOnlyCollection<SlotId> slotIds, TenantId tenantId, CancellationToken ct)
+        IReadOnlyCollection<SlotId> slotIds, TenantId? tenantId, CancellationToken ct)
         => Task.FromResult<IReadOnlyDictionary<Guid, OccurrenceStatus>>(_store
-            .Where(o => o.TenantId == tenantId && slotIds.Contains(o.SlotId) && o.Status != OccurrenceStatus.Moved)
+            .Where(o => o.TenantIdOrNull == tenantId && slotIds.Contains(o.SlotId) && o.Status != OccurrenceStatus.Moved)
             .ToDictionary(o => o.SlotId.Value, o => o.Status));
     public Task<ActOccurrence?> FindByPartAsync(ParticipantPartId partId, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(o => o.TenantId == tenantId && o.Parts.Any(p => p.Id == partId)));
@@ -321,6 +321,48 @@ public sealed class RecordPartNotFulfilledHandlerTests
             new RecordPartNotFulfilledHandler(repo).HandleAsync(command, CancellationToken.None));
 
         Assert.Equal("attendance.window_not_expired", ex.Message);
+    }
+}
+
+// #12719 — a class with no studio has an occurrence with no tenant; the conduct commands reach it with a null tenant and never cross over to a tenant's.
+public sealed class StudioLessConductHandlerTests
+{
+    private static readonly DateTimeOffset ExpectedEnd = new(2026, 12, 12, 12, 0, 0, TimeSpan.Zero);
+
+    private static TrustSubjectRef ASubject()
+        => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
+
+    [Fact]
+    public async Task RecordStudentPresent_OnAStudioLessOccurrence_MarksThePerson()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var teacher = ASubject();
+        var student = ASubject();
+        var occ = ActOccurrence.Open(null, SlotId.New(), teacher, ExpectedEnd);
+        await repo.AddAsync(occ, CancellationToken.None);
+
+        await new RecordStudentPresentHandler(repo).HandleAsync(
+            new RecordStudentPresentCommand(null, occ.Id, student, teacher, CommitKind.Booked), CancellationToken.None);
+
+        Assert.Contains(occ.Parts, p => p.Role == ActRole.Student && p.Subject == student);
+    }
+
+    [Fact]
+    public async Task FindBySlot_NullTenant_DoesNotSeeATenantsOccurrence_AndTheTenantDoesNotSeeTheStudioLessOne()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var slot = SlotId.New();
+        var tenant = TenantId.New();
+        await repo.AddAsync(ActOccurrence.Open(tenant, slot, ASubject(), ExpectedEnd), CancellationToken.None);
+        var handler = new FindOccurrenceBySlotQueryHandler(repo);
+
+        Assert.Null(await handler.HandleAsync(new FindOccurrenceBySlotQuery(null, slot), CancellationToken.None));
+
+        var other = SlotId.New();
+        var studioLess = ActOccurrence.Open(null, other, ASubject(), ExpectedEnd);
+        await repo.AddAsync(studioLess, CancellationToken.None);
+        Assert.Equal(studioLess.Id.Value, (await handler.HandleAsync(new FindOccurrenceBySlotQuery(null, other), CancellationToken.None))!.Value);
+        Assert.Null(await handler.HandleAsync(new FindOccurrenceBySlotQuery(tenant, other), CancellationToken.None));
     }
 }
 
