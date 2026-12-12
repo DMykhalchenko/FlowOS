@@ -54,6 +54,44 @@ public sealed class BookingReturnKeyHandlerTests
         Assert.Equal(BookingPersonalLink.Hash(key), booking.ReturnKeyHash);
     }
 
+    // DEC-297 / #10532 — the sealed copy of the token that the SMS of a PAID booking is sent from. It outlives the return key (the guest may come back
+    // from the provider before the payment settles), it goes when the personal link is revoked, and it is erased on demand, repeatedly.
+    [Fact]
+    public async Task TheSealedToken_IsKeptForThePaidLinkSms_AndTheReturnDoesNotSpendIt()
+    {
+        var (booking, _, key) = await AKeyedBookingAsync();
+
+        Assert.Equal(Sealed, booking.PaidLinkSealedToken);
+        await ExchangeAsync(key);
+
+        Assert.Null(booking.ReturnKeySealedToken);
+        Assert.Equal(Sealed, booking.PaidLinkSealedToken);
+    }
+
+    [Fact]
+    public async Task TheSealedToken_GoesWhenThePersonalLinkIsRevoked_AndWhenForgotten_Twice()
+    {
+        var (revoked, _, _) = await AKeyedBookingAsync();
+        revoked.RevokePersonalLink();
+        Assert.Null(revoked.PaidLinkSealedToken);
+
+        var (forgotten, _, _) = await AKeyedBookingAsync();
+        forgotten.ForgetPaidLinkToken();
+        forgotten.ForgetPaidLinkToken();
+        Assert.Null(forgotten.PaidLinkSealedToken);
+    }
+
+    [Fact]
+    public async Task AnEmptySealedToken_IsNotKept()
+    {
+        var (booking, _, _) = await AKeyedBookingAsync();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => booking.KeepPaidLinkToken(string.Empty));
+
+        Assert.Equal("booking.return_key_token_invalid", ex.Message);
+        Assert.Equal(Sealed, booking.PaidLinkSealedToken);
+    }
+
     [Fact]
     public async Task TheKey_WorksOnce_AndYieldsTheSealedToken()
     {
