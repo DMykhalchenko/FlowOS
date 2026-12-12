@@ -106,6 +106,27 @@ public sealed class GetPublicOpenSlotsHandlerTests
         return slot;
     }
 
+    // #12660 — the class's own first-class offer reaches the listing's DTO, so a listing shows the figure the booking charges.
+    [Fact]
+    public async Task ProjectsTheSlotsOwnFirstClassOffer_AndNoneWhenItOffersNothing()
+    {
+        var percent = ScheduleSlot.CreateHistoricalFixture(Tenant, "Хатха", new TimeRange(Now, Later), 10, "Hatha", Space, priceKopecks: 35_000);
+        percent.SetPaymentTerms(PaymentTerms.Create(PaymentTiming.Prepay, TrialOffer.OfPercent(40)), hasBookings: false);
+        percent.OpenBooking();
+        var free = ScheduleSlot.CreateHistoricalFixture(Tenant, "Нідра", new TimeRange(Now, Later), 10, "Hatha", Space, priceKopecks: 35_000);
+        free.SetPaymentTerms(PaymentTerms.Create(PaymentTiming.Prepay, TrialOffer.Free), hasBookings: false);
+        free.OpenBooking();
+        var none = ScheduleSlot.CreateHistoricalFixture(Tenant, "Open Mat", new TimeRange(Now, Later), 10, "Hatha", Space, priceKopecks: 35_000);
+        none.OpenBooking();
+
+        var result = await Handle(instructors: [], slots: [percent, free, none]);
+
+        var p = result.Single(d => d.SlotId == percent.Id.Value);
+        Assert.Equal(("Percent", (byte)40), (p.TrialOfferKind, p.TrialOfferPercent));
+        Assert.Equal("Free", result.Single(d => d.SlotId == free.Id.Value).TrialOfferKind);
+        Assert.Equal("None", result.Single(d => d.SlotId == none.Id.Value).TrialOfferKind);
+    }
+
     private static async Task<IReadOnlyList<PublicSlotDto>> Handle(
         IReadOnlyList<StudioInstructor> instructors,
         IReadOnlyList<ScheduleSlot> slots,
