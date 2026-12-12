@@ -6450,4 +6450,34 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Email.privacy.correction_overdue_escalation.Body" xml:space="preserve">
     <value>A person’s request to correct their data has been open for over three weeks. It must be answered within a month of the day of the request. Open the privacy request queue in FlowOS, where you can see how long it has waited, and either complete it or record why it was declined.</value>
   </data>
+  <data name="PrivacySettings.CorrectionTitle" xml:space="preserve">
+    <value>Correct my data</value>
+  </data>
+  <data name="PrivacySettings.CorrectionHint" xml:space="preserve">
+    <value>something is recorded wrongly — tell us</value>
+  </data>
+  <data name="PrivacySettings.CorrectionOwnLink" xml:space="preserve">
+    <value>You change your name, phone, e-mail and photo yourself in the profile</value>
+  </data>
+  <data name="PrivacySettings.CorrectionFieldLabel" xml:space="preserve">
+    <value>What is wrong and what it should be</value>
+  </data>
+  <data name="PrivacySettings.CorrectionPlaceholder" xml:space="preserve">
+    <value>I am marked as absent on 3 December, but I was there</value>
+  </data>
+  <data name="PrivacySettings.CorrectionSend" xml:space="preserve">
+    <value>Send request</value>
+  </data>
+  <data name="PrivacySettings.CorrectionSentTitle" xml:space="preserve">
+    <value>Request sent</value>
+  </data>
+  <data name="PrivacySettings.CorrectionSentBody" xml:space="preserve">
+    <value>We will reply within 30 days. The reply will be in the «FlowOS Support» conversation.</value>
+  </data>
+  <data name="PrivacySettings.CorrectionOpenConversation" xml:space="preserve">
+    <value>Open the conversation</value>
+  </data>
+  <data name="PrivacySettings.CorrectionThreadMark" xml:space="preserve">
+    <value>Data correction request</value>
+  </data>
 </root>

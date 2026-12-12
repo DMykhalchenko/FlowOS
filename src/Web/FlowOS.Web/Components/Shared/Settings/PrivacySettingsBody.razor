@@ -85,6 +85,27 @@ else
             <p class="flow-inline-message flow-inline-message-error" role="alert">@_exportError</p>
         }
 
+        @* #10541, D52-X84 (board Privacy): the third row, between the copy and the deletion. It opens the sheet / side panel; an open correction is a fact, not a key. *@
+        @if (_correctionRequest is null)
+        {
+            <button type="button" class="prv-item prv-item--correction" data-testid="privacy-correction-row" @onclick="() => _correcting = true">
+                <span class="prv-item-body">
+                    <span class="k">@Shared["PrivacySettings.CorrectionTitle"]</span>
+                    <span class="v">@Shared["PrivacySettings.CorrectionHint"]</span>
+                </span>
+                <span class="prv-chev" aria-hidden="true">›</span>
+            </button>
+        }
+        else
+        {
+            <div class="prv-item prv-item--static prv-item--correction">
+                <span class="prv-item-body">
+                    <span class="k">@Shared["PrivacySettings.CorrectionTitle"]</span>
+                    <span class="v">@Shared["PrivacySettings.Pending"]</span>
+                </span>
+            </div>
+        }
+
         @* The board sends this row to the page DataDeletion, whose signed-in request («Надіслати запит на видалення», D38) is not built:
            /data-deletion is today the anonymous status page of Meta's callback. Until it is, the request stays here, behind its confirm. *@
         @if (_deletionRequest is null)
@@ -124,6 +145,11 @@ else
         }
     </div>
 
+    @if (_correcting)
+    {
+        <PrivacyCorrectionSheet ActorId="_actorId" OnClose="CloseCorrectionAsync" OnSent="ReloadAsync" />
+    }
+
     <p class="prv-policy">@Shared["PrivacySettings.PolicyBefore"]<a href="/privacy">@Shared["PrivacySettings.PolicyLink"]</a>.</p>
 }
 
@@ -136,6 +162,8 @@ else
     private bool _loading = true;
     private Guid _actorId;
     private RequestKind? _confirmingType;
+    private bool _correcting;
+    private PrivacyRequestDto? _correctionRequest;
     private PrivacyRequestDto? _exportRequest;
     private PrivacyRequestDto? _deletionRequest;
     private PrivacyRequestDto? _exportResolved;
@@ -167,6 +195,7 @@ else
         var requests = await PrivacyClient.GetMyRequestsAsync(_actorId, CancellationToken.None);
         _exportRequest = OpenOf(requests, PrivacyRequestType.DataExport);
         _deletionRequest = OpenOf(requests, PrivacyRequestType.AccountDeletion);
+        _correctionRequest = OpenOf(requests, PrivacyRequestType.DataCorrection);
 
         // #3860 — an operator can now close a request, and until this the tab fell straight back to
         // "you may request one", so a completed deletion looked identical to never having asked.
@@ -192,6 +221,12 @@ else
     }
 
     private void CancelConfirm() => _confirmingType = null;
+
+    private Task CloseCorrectionAsync()
+    {
+        _correcting = false;
+        return Task.CompletedTask;
+    }
 
     private async Task ConfirmExportAsync()
     {
