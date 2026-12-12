@@ -65,13 +65,13 @@
         return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
 
-    // The values a studio may pin the panel to, passed on as they are to /embed/s/<slug>, which narrows the read. Short and plain:
-    // an attribute the page supplies is never trusted to be a URL or a long string.
+    // The values a studio may pin the panel to, passed on as they are to /embed/s/<slug>, which narrows the read and answers a value
+    // it does not know with an empty list. Trimmed and cut, never judged here: a discipline is «Aerial Yoga», and a hall may be in Cyrillic.
+    // URLSearchParams encodes it, so an attribute the page supplies cannot become more than one query value.
     var FILTERS = ['hall', 'teacher', 'discipline'];
 
     function filterValue(element, name) {
-        var value = (element.getAttribute(name) || '').trim();
-        return /^[A-Za-z0-9_.-]{1,64}$/.test(value) ? value : '';
+        return (element.getAttribute(name) || '').trim().slice(0, 64);
     }
 
     // `outline` draws the label and a border in the space colour on the page's own background; anything else is the fill.
