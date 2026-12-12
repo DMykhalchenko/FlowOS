@@ -33,6 +33,12 @@ public interface IMonobankApiClient
         string invoiceId, string merchantToken, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The receipt of a settled invoice — GET /api/merchant/invoice/receipt, a PDF as base64 inside JSON (#11064). READ-ONLY.
+    /// </summary>
+    /// <returns>The PDF, or <c>null</c> when monobank has none to give: not ready yet, a transport error, a refusal or a body that is no PDF.</returns>
+    Task<byte[]?> GetReceiptAsync(string invoiceId, string merchantToken, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Cancels (refunds) a settled invoice — POST /api/merchant/invoice/cancel, «Скасування успішної оплати
     /// рахунку». Unlike <see cref="GetInvoiceStatusAsync"/> this MOVES MONEY, so
     /// <paramref name="extRef"/> is not optional to us even though the API marks it optional: it is the

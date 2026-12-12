@@ -144,4 +144,32 @@ public sealed class MonobankApiClientParsingTests
 
         Assert.Null(await client.CancelInvoiceAsync("p2_9", "ref", 4200, "x-token", CancellationToken.None));
     }
+
+    // #11064 — the receipt is served from our own origin, so only base64 of a PDF passes.
+    [Fact]
+    public async Task Receipt_DecodesThePdf_AndSendsTheMerchantToken()
+    {
+        var pdf = Encoding.ASCII.GetBytes("%PDF-1.7 receipt");
+        var handler = new CannedHandler(HttpStatusCode.OK, $$"""{"file":"{{Convert.ToBase64String(pdf)}}"}""");
+        var client = new MonobankApiClient(new HttpClient(handler), NullLogger<MonobankApiClient>.Instance);
+
+        var result = await client.GetReceiptAsync("p2_9", "x-token", CancellationToken.None);
+
+        Assert.Equal(pdf, result);
+        Assert.Equal("x-token", Assert.Single(handler.LastRequest!.Headers.GetValues("X-Token")));
+        Assert.EndsWith("/api/merchant/invoice/receipt?invoiceId=p2_9", handler.LastRequest.RequestUri!.ToString());
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, "{}")]
+    [InlineData(HttpStatusCode.OK, "{\"file\":\"not base64!\"}")]
+    [InlineData(HttpStatusCode.OK, "{\"file\":\"PGh0bWw+\"}")]
+    [InlineData(HttpStatusCode.OK, "<html>")]
+    [InlineData(HttpStatusCode.NotFound, "{\"file\":\"JVBERg==\"}")]
+    public async Task Receipt_IsNull_WhenMonobankHasNoPdfToGive(HttpStatusCode status, string body)
+    {
+        var client = new MonobankApiClient(new HttpClient(new CannedHandler(status, body)), NullLogger<MonobankApiClient>.Instance);
+
+        Assert.Null(await client.GetReceiptAsync("p2_9", "x-token", CancellationToken.None));
+    }
 }

@@ -438,6 +438,17 @@ internal static class SecurityExtensions
             // without the session cookie that came with it — so the ceiling is set to stop a machine
             // filling the table, not to ration a person: 15 per 10 minutes covers someone retrying a
             // flaky Telegram hand-off several times over.
+            // #11064 — opening a receipt costs one call to monobank with the payee's own token, so one person gets a small allowance of them.
+            options.AddPolicy("payment-receipt", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.User.FindFirst(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId)?.Value ?? ResolveClientIp(context),
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 10,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                }));
+
             options.AddPolicy("telegram-signin", context =>
             {
                 var ip = ResolveClientIp(context);
