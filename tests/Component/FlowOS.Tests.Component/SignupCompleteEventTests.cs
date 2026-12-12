@@ -11,8 +11,6 @@ public sealed class SignupCompleteEventTests
     [InlineData("/settings?active=profile&gate=new-account", null, "/settings?active=profile&gate=new-account&fos_evt=signup_complete")]
     [InlineData("/settings?active=profile&gate=new-account", "teach",
         "/settings?active=profile&gate=new-account&fos_evt=signup_complete&fos_ep_intent=teach")]
-    [InlineData("/events/3f2b8c1e-0000-4000-8000-000000011954/book?booked=7", null,
-        "/events/3f2b8c1e-0000-4000-8000-000000011954/book?booked=7&fos_evt=signup_complete")]
     [InlineData("/me/feed#today", "learn", "/me/feed?fos_evt=signup_complete&fos_ep_intent=learn#today")]
     public void AppendTo_AddsTheMarker_BeforeAnyFragment(string url, string? intent, string expected)
     {
@@ -21,6 +19,8 @@ public sealed class SignupCompleteEventTests
 
     // DEC-331 — these load no tag, so the marker could never fire there and would only stand in a shareable address.
     [Theory]
+    [InlineData("/events/3f2b8c1e-0000-4000-8000-000000011954/book?booked=7")]
+    [InlineData("/invite/some-token")]
     [InlineData("/s/lotus/book/3f2b8c1e-0000-4000-8000-000000011954?booked=7")]
     [InlineData("/p/olha-koval")]
     [InlineData("/gift/abc")]

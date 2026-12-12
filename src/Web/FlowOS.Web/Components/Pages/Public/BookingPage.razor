@@ -2180,8 +2180,6 @@ else
                 // site was dropped onto an ordinary list that said nothing about either the booking or
                 // the payment — silence at the exact moment they needed an answer.
                 ReturnUrl: $"{baseUrl}/s/{Slug}/book/{SlotId}?booked={held.BookingId}",
-                // #11962 — the payer's consented analytics visitor, for the server-side purchase; null without consent.
-                Visitor: CircuitServices.GetService<FlowOS.Web.Analytics.CheckoutConversionVisitor>()?.Value,
                 // D52-X66b (#12216) — a prepay-only class leaves no on-site way, so its payment is not refused at the online limit.
                 OnSiteAlternative: PayFlow != BookingPayFlow.OnlineRequired), CancellationToken.None);
 

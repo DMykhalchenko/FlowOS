@@ -27,7 +27,7 @@ internal static class SignupCompleteEvent
         return counted ? localUrl : AppendTo(localUrl, intent);
     }
 
-    // A first screen under /s, /p, /help, /embed, /gift or /b loads no tag (DEC-331), so nothing there could fire the
+    // A first screen on an untagged route (AnalyticsRoutes: /s, /p, /events, /invite and the rest) loads no tag (DEC-331), so nothing there could fire the
     // marker: it is left off rather than left standing in an address a person may share.
     internal static string AppendTo(string localUrl, RegistrationIntent? intent)
     {

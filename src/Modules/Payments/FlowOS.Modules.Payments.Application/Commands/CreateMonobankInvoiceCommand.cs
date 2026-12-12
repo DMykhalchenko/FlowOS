@@ -28,8 +28,6 @@ public sealed record CreateMonobankInvoiceCommand(
     // when no order exists yet under this reference; null keeps the venue, which is right for the
     // tenant-admin charge endpoint (the only caller that has no event owner to name).
     ConnectionOwner? Payee = null,
-    // #11962 — the payer's consented analytics visitor, kept on the attempt for the server-side conversion; null without consent.
-    ConversionVisitor? Visitor = null,
     // D52-X66b (#12216) — false when the payer cannot pay on site instead (a class whose policy is Required, a membership with no on-site way): such a
     // payment is never refused at the monthly online limit, it goes through and is counted past it. True for every caller that offers an on-site way.
     bool OnSiteAlternative = true);
@@ -138,8 +136,6 @@ public sealed class CreateMonobankInvoiceHandler
         var payment = Payment.Create(command.TenantId, order.Id, order.PayerFor(command.ClientId), providerOrderRef,
             command.AmountKopecks, command.Description, provider: PaymentProvider.Monobank,
             clientDisplayName: command.ClientDisplayName);
-        if (command.Visitor is { } visitor)
-            payment.RecordConversionVisitor(visitor);
         payment.AttachMonobankInvoice(new MonobankInvoiceId(invoiceId), pageUrl, DateTimeOffset.UtcNow);
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
 

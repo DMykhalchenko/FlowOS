@@ -123,16 +123,13 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // Set once, when the provider confirms the charge; null for a cash, terminal-by-staff, membership or old row. Never logged and never longer than four digits.
     public string? CardLastDigits { get; private set; }
 
-    // #11962 — the analytics visitor of an online checkout whose payer granted analytics consent; null otherwise. Read by the
-    // server-side conversion on completion, cleared by Erase.
+    // #12752 — rows written before 12.12.2026 hold the analytics visitor of a consented checkout. Nothing writes or reads them now; Erase clears them,
+    // and the columns go in a later release.
     public string? ConversionClientId { get; private set; }
 
     public string? ConversionSessionId { get; private set; }
 
     public bool ConversionAdConsent { get; private set; }
-
-    public ConversionVisitor? ConversionVisitor =>
-        ConversionClientId is { } clientId ? new ConversionVisitor(clientId, ConversionSessionId, ConversionAdConsent) : null;
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -456,18 +453,6 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         CallbackData = callbackData;
         CompletedAt = now;
         _events.Add(new PaymentCompleted(TenantId, Id, ProviderOrderRef, now));
-    }
-
-    [ExemptFromMoneyTransitionCoverage("records the payer's consented analytics visitor on a charge attempt; it neither settles nor abandons money")]
-    public void RecordConversionVisitor(ConversionVisitor visitor)
-    {
-        // A charge attempt only: a refund or a recorded settlement is not a checkout a visitor walked through.
-        if (Kind is not SettlementKind.Charge || IsClientErased || string.IsNullOrWhiteSpace(visitor.ClientId))
-            return;
-
-        ConversionClientId = visitor.ClientId;
-        ConversionSessionId = visitor.SessionId;
-        ConversionAdConsent = visitor.AdConsent;
     }
 
     [ExemptFromMoneyTransitionCoverage("records a display fact of an already settled charge; it neither settles nor abandons money")]

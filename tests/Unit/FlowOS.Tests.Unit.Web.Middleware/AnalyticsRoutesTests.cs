@@ -48,6 +48,8 @@ public sealed class AnalyticsRoutesTests
     [InlineData("/guidesx/a")]
     [InlineData("/me/classes")]
     [InlineData("/pages/syntez/tsiny")]
+    [InlineData("/events/3f2c1b9e-0000-0000-0000-000000000000/book")]
+    [InlineData("/invite/some-token")]
     public void AppStorefrontBookingAndEmbedRoutes_NeverCarryIt(string path) =>
         Assert.False(AnalyticsRoutes.IsMarketing(new PathString(path)));
 
@@ -70,6 +72,8 @@ public sealed class AnalyticsRoutesTests
     [InlineData("/guides/how-to-choose-a-yoga-class", AnalyticsRouteKind.Marketing)]
     [InlineData("/s/studio/classes", AnalyticsRouteKind.None)]
     [InlineData("/pages/syntez/tsiny", AnalyticsRouteKind.None)]
+    [InlineData("/events/3f2c1b9e-0000-0000-0000-000000000000/book", AnalyticsRouteKind.None)]
+    [InlineData("/invite/some-token", AnalyticsRouteKind.None)]
     [InlineData("/pages/syntez/pershyi-vizyt", AnalyticsRouteKind.None)]
     [InlineData("/pagesx/a", AnalyticsRouteKind.App)]
     public void KindOf_SeparatesMarketingFromTheAppFromTheUntagged(string path, AnalyticsRouteKind expected) =>

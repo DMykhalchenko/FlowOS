@@ -27,8 +27,6 @@ public sealed record GenerateLiqPayCheckoutCommand(
     string ReturnUrl,
     bool SaveCard = false,
     string? ClientDisplayName = null,
-    // #11962 — the payer's consented analytics visitor, kept on the attempt for the server-side conversion; null without consent.
-    ConversionVisitor? Visitor = null,
     // D52-X66b (#12216) — false when the payer cannot pay on site instead (a class whose policy is Required, a membership with no on-site way): such a
     // payment is never refused at the monthly online limit, it goes through and is counted past it. True for every caller that offers an on-site way.
     bool OnSiteAlternative = true);
@@ -153,8 +151,6 @@ public sealed class GenerateLiqPayCheckoutHandler
         var payment = Payment.Create(command.TenantId, order.Id, order.PayerFor(command.ClientId), providerOrderRef,
             command.AmountKopecks, command.Description, provider: PaymentProvider.LiqPay,
             clientDisplayName: command.ClientDisplayName);
-        if (command.Visitor is { } visitor)
-            payment.RecordConversionVisitor(visitor);
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
 
         // #4612 — the duplicate guard above is a READ, so two concurrent FIRST attempts for one booking
