@@ -23,6 +23,8 @@ address is not currently verified by a confirmation link.
 parameters and the *host name* of the referring site. It does not store your IP address, your browser
 user-agent, or the full referring URL.
 
+**Devices you sign in from:** to tell you about a sign-in from a new device, the platform sets a known-device cookie (a random number) in your browser and keeps, for each device, a hash of that number, a «browser · system» name read from the browser, the way you signed in, and the dates of the first and the latest sign-in. The IP address and the place of the sign-in are not stored. The first sign-in after registration is not counted as new.
+
 **What you do in the product:** the classes you book, whether you attended, memberships you hold, and
 the notifications sent to you.
 
@@ -65,11 +67,12 @@ The platform sets these in your browser:
 
 - a **sign-in cookie**, so you stay signed in;
 - an **anti-forgery cookie**, which prevents a third-party site from acting as you;
+- a **known-device cookie**, a random number by which the platform recognises a browser you have already signed in from (400 days);
 - a **language cookie** and a **theme setting**, so the interface renders the way you chose;
 - a **consent record**, storing the cookie choice you made;
 - an **attribution record**, holding the campaign parameters described above.
 
-The first three are necessary for the site to work. Analytics and marketing cookies are **off unless
+The first four are necessary for the site to work. Analytics and marketing cookies are **off unless
 you turn them on** — the consent banner defaults to denied, and nothing analytics-related loads until
 you accept. You can reopen those settings at any time from the cookie-settings link.
 
@@ -114,6 +117,8 @@ public content network. Access to them is checked against the same permissions a
 product.
 
 ## How long it is kept
+
+**Records of the devices you sign in from** are deleted 90 days after the latest sign-in from the device, and together with the account.
 
 Your account data is kept while your account exists. Records of payments are kept for as long as
 accounting and tax obligations require, which is longer than the rest. Booking and attendance
