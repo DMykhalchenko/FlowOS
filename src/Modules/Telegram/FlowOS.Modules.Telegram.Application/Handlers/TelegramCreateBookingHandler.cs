@@ -76,7 +76,12 @@ public sealed class TelegramCreateBookingHandler : ITelegramUpdateHandler
             ? new Dictionary<string, string> { ["PayUrl"] = payment.CheckoutUrl }
             : null;
 
-        await _sender.SendAsync(tenantId, chatId, templateKey, locale, cancellationToken, parameters);
+        // DEC-338: a confirmed booking offers its own cancel (the second step asks «Точно?»). The payment replies carry the pay link and stay without it.
+        IReadOnlyList<TelegramButton>? buttons = templateKey == TelegramTemplateKeys.BookingConfirmed && result.BookingId is { } bookingId
+            ? [TelegramButton.Callback(TelegramTemplateKeys.ButtonCancelBooking, $"booking:cancel:{bookingId}")]
+            : null;
+
+        await _sender.SendAsync(tenantId, chatId, templateKey, locale, cancellationToken, parameters, buttons);
         await _updateLastSeen.HandleAsync(new UpdateLastSeenCommand(tenantId, userId), cancellationToken);
     }
 }

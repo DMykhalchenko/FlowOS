@@ -64,6 +64,13 @@ public static class TelegramTemplateKeys
     public const string BookingClassFull = "telegram.booking.class_full";
     public const string BookingAlreadyBooked = "telegram.booking.already_booked";
     public const string BookingCancelled = "telegram.booking.cancelled";
+
+    // DEC-338 / D42-T1 (#7627) — a cancel is a second step: the question and the two buttons under it, and the label of the button that opens it.
+    public const string BookingCancelConfirm = "telegram.booking.cancel_confirm";
+    public const string BookingCancelKept = "telegram.booking.cancel_kept";
+    public const string ButtonCancelBooking = "telegram.button.cancel_booking";
+    public const string ButtonYesCancel = "telegram.button.yes_cancel";
+    public const string ButtonNo = "telegram.button.no";
     public const string BookingCancellationClosed = "telegram.booking.cancellation_closed";
     public const string BookingCancelledWithoutRefund = "telegram.booking.cancelled_without_refund";
     public const string BookingCancelledMovedLate = "telegram.booking.cancelled_moved_late";
