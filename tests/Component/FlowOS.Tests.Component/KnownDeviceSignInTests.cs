@@ -86,20 +86,6 @@ public sealed class KnownDeviceSignInTests
     }
 
     [Fact]
-    public async Task ARefreshOfTheSessionThatIsAlreadyThisPersons_IsNotASignIn_AndRecordsNothing()
-    {
-        var user = NewUser();
-        var http = Request();
-        http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())], "Identity.Application"));
-        var (recorder, repository) = NewRecorder(http);
-
-        await recorder.RecordAsync(user, CancellationToken.None);
-
-        await repository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
-        Assert.True(Microsoft.Extensions.Primitives.StringValues.IsNullOrEmpty(http.Response.Headers.SetCookie));
-    }
-
-    [Fact]
     public async Task AStoreThatFails_NeverFailsTheSignIn_AndSetsNoMark()
     {
         var http = Request();

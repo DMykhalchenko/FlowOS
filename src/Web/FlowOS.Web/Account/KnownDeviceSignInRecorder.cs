@@ -22,10 +22,6 @@ internal sealed class KnownDeviceSignInRecorder(
         if (contextAccessor.HttpContext is not { } http)
             return;
 
-        // A refresh of a session that is already this person's (a changed password, a changed language) is not a sign-in: the device was recorded when it was.
-        if (http.User.Identity?.IsAuthenticated == true && string.Equals(http.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, user.Id.ToString(), StringComparison.OrdinalIgnoreCase))
-            return;
-
         // It is a record, not a door: a sign-in is never refused, and never fails, because this could not be written.
         try
         {
