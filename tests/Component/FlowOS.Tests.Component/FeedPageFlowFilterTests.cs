@@ -160,6 +160,18 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         Assert.DoesNotContain(chosen, cut.Find(".fd-filter-line").TextContent);
     }
 
+    // D49-D8 (#7669): a discipline that only ever appears as the second of a class of two is still offered by «Актуальне»'s filter.
+    [Fact]
+    public void ADisciplineThatIsOnlySomebodysSecond_IsOffered()
+    {
+        IReadOnlyList<IEventFeedItem> open = [Class("Йога і звук", "vinyasa", 2, second: "yin"), Class("Хатха-клас", "hatha", 3)];
+        var cut = RenderFeed(FlowOSRoles.Host, $"/me/feed?group={FeedGroupPolicy.StudioId}", open);
+        cut.WaitForAssertion(() => Assert.Contains("Хатха-клас", cut.Markup));
+
+        OpenCategory(cut, "Discipline");
+        Assert.Equal(3, cut.FindAll(".ff-chip").Count);
+    }
+
     [Fact]
     public void ADisciplineCategory_IsNotDrawn_WhenTheCellCarriesFewerThanTwo()
     {
@@ -170,9 +182,9 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
         Assert.Contains(cut.FindAll(".ff-pill"), c => c.GetAttribute("aria-label")!.StartsWith("Search"));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string role, string url)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string role, string url, IReadOnlyList<IEventFeedItem>? open = null)
     {
-        Services.AddScoped<IActiveFeedStore>(_ => new FoldedClassesFeedStore());
+        Services.AddScoped<IActiveFeedStore>(_ => new FoldedClassesFeedStore(open));
         Services.AddSingleton<IFeedAssistProvider>(new NullAssist());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
 
@@ -190,15 +202,15 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
     }
 
-    private static FeedEventItemDto Class(string title, string discipline, int days) =>
-        new(Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddDays(days), DateTimeOffset.UtcNow.AddDays(days).AddHours(1), "Студія", "Марія Б.", DisciplineKey: discipline);
+    private static FeedEventItemDto Class(string title, string discipline, int days, string? second = null) =>
+        new(Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddDays(days), DateTimeOffset.UtcNow.AddDays(days).AddHours(1), "Студія", "Марія Б.", DisciplineKey: discipline, SecondDisciplineKey: second);
 
     private static SlotFeedItem Draft(string title) =>
         new(new ScheduleSlotDto(Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddDays(3), DateTimeOffset.UtcNow.AddDays(3).AddHours(1),
             10, "Draft", InstructorActorId: null, InstructorDisplayName: ""), "Draft");
 
     // «Розклад» as the store folds it, per facet; «Відкриті» carries three classes of three disciplines, «Чернетки» a slot with none.
-    private sealed class FoldedClassesFeedStore : IActiveFeedStore
+    private sealed class FoldedClassesFeedStore(IReadOnlyList<IEventFeedItem>? openClasses = null) : IActiveFeedStore
     {
         private static readonly IReadOnlyList<IEventFeedItem> Open =
             [Class("Віньяса-клас", "vinyasa", 2), Class("Інь-клас", "yin", 3), Class("Хатха-клас", "hatha", 4)];
@@ -219,7 +231,7 @@ public sealed class FeedPageFlowFilterTests : FlowOSTestContext
             if (id is null)
                 return Task.FromResult<IReadOnlyList<FeedGroup>>([]);
 
-            FeedGroup open = new(id, "Feed.ViewClassesOpen", true, openRole, (_, _) => Task.FromResult(Open), ViewId: FeedGroupPolicy.ViewOpen);
+            FeedGroup open = new(id, "Feed.ViewClassesOpen", true, openRole, (_, _) => Task.FromResult(openClasses ?? Open), ViewId: FeedGroupPolicy.ViewOpen);
             FeedGroup drafts = new(id, "Feed.ViewClassesDrafts", false, FeedRole.Slots, (_, _) => Task.FromResult(Drafts), ViewId: FeedGroupPolicy.ViewDrafts);
             return Task.FromResult<IReadOnlyList<FeedGroup>>([
                 open with { LabelKey = "Feed.GroupStudio", ViewId = null, SubViews = [open, drafts] },

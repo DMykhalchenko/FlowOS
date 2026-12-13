@@ -30,7 +30,7 @@ public sealed class GetSlotsByIdsQueryHandler
                 Discipline: s.Discipline, EventType: s.EventType.ToString(), Format: s.Format.ToString(),
                 OriginalStart: s.OriginalStart, ResumeAtUtc: s.ResumeAtUtc, Status: s.Status.ToString(), LeaderReplaced: s.LeaderReplaced, Confidential: s.IsConfidential,
                 PractitionerOwnerActorId: s.Owner.Kind == SlotOwnerKind.Practitioner ? s.Owner.Id : null,
-                    SecondDiscipline: SlotSecondDiscipline.Of(s)))
+                SecondDiscipline: SlotSecondDiscipline.Of(s)))
             .ToList();
     }
 }

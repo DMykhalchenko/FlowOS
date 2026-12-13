@@ -2619,7 +2619,7 @@
 
             var entries = Taxonomy.GetAll();
             _disciplineOptions = [.. _items
-                .Select(i => i.DisciplineKey)
+                .SelectMany(i => new[] { i.DisciplineKey, i.SecondDisciplineKey })
                 .OfType<string>()
                 .Concat(_disciplines)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
