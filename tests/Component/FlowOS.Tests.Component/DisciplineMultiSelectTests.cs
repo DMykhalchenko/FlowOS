@@ -20,6 +20,22 @@ public sealed class DisciplineMultiSelectTests : FlowOSTestContext
         new("Yin", "Water")
     ];
 
+    // D49-D10 (#7670): the filter finds a discipline by its synonym, and a word nobody has finds nothing.
+    [Fact]
+    public void Cloud_Search_FindsADisciplineByItsSynonym()
+    {
+        var cut = Render<DisciplineMultiSelect>(p => p
+            .Add(c => c.Entries, new DisciplineTaxonomyEntry[] { new("Vinyasa", "Wood", Synonyms: ["Power yoga"]), new("Yin", "Water") })
+            .Add(c => c.Selected, new HashSet<string>())
+            .Add(c => c.Label, "Дисципліни")
+            .Add(c => c.Mode, DisciplineMultiSelectMode.Cloud));
+
+        cut.Find(".dms-search input").Input("power yo");
+
+        Assert.Contains("Vinyasa", cut.Find(".dms-panel").TextContent);
+        Assert.DoesNotContain("Yin", cut.Find(".dms-panel").TextContent);
+    }
+
     [Fact]
     public void Dropdown_StartsClosed_AndOpensOnTriggerClick()
     {
