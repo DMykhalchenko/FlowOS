@@ -312,6 +312,7 @@ This is a source of truth for:
   `relationships.interest_note_too_long` (the trimmed note exceeds `MaxNoteLength` = 500, #6232: it is free text
   sent to another person and copied into the outbox payload, so it is bounded).
   TRC-INTEREST-001.
+  A request that names a space and no teacher is declined by that space's owner or administrator (`DeclineBySpace`, D52-X63z, #12806) — the one answer a space has.
 
 ### INV-REL-010
 - Context: Relationships
