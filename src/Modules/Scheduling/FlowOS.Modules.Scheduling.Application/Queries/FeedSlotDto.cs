@@ -51,4 +51,6 @@ public sealed record FeedSlotDto(
     // #7673 — the leader's confidentiality switch (ScheduleSlot.Confidential), set only by the producers that need it (GetSlotsByIdsQuery, for the visit counts and the overview); every other leaves it false.
     bool Confidential = false,
     // #11745 — the person who owns the class when it is a practitioner's own (in a hall or not); null for a studio's class. Set only by GetSlotsByIdsQuery, for the payment rules a teacher keeps herself.
-    Guid? PractitionerOwnerActorId = null);
+    Guid? PractitionerOwnerActorId = null,
+    // D49-D8 (#7669) — the one other discipline of a class of two (see SlotSecondDiscipline); null for a class of one. The class's own discipline stays in Discipline.
+    string? SecondDiscipline = null);

@@ -14,9 +14,10 @@ public static class FeedFilter
         (item.InstructorName ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase);
 
     // FlowFilter's «Дисципліна» (#8115): a row matches when its discipline slug is one of the chosen ones. A row that
-    // carries no discipline matches none — narrowing by a discipline never keeps a class that has no practice.
+    // carries no discipline matches none — narrowing by a discipline never keeps a class that has no practice. A class of two disciplines (D49-D8, #7669) matches either of them.
     public static bool MatchesDisciplines(IEventFeedItem item, IReadOnlySet<string> disciplines) =>
-        item.DisciplineKey is { } key && disciplines.Contains(key);
+        (item.DisciplineKey is { } key && disciplines.Contains(key))
+        || (item.SecondDisciplineKey is { } second && disciplines.Contains(second));
 
     // «Джерело» (D13-N5 as amended 03.11, #9446): the three sources a calendar or «Актуальне» row can come from. Nothing picked is all three on.
     public const string SourceMine = "mine";

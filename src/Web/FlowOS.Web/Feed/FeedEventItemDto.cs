@@ -38,6 +38,8 @@ public sealed record FeedEventItemDto(
     int SeriesMore = 0,
     // #8115 — see IEventFeedItem.DisciplineKey.
     string? DisciplineKey = null,
+    // D49-D8 (#7669) — see IEventFeedItem.SecondDisciplineKey.
+    string? SecondDisciplineKey = null,
     // #7315 — see IEventFeedItem.ClassFormat / OriginalStartUtc / ResumeAtUtc.
     FlowOS.BuildingBlocks.Domain.Online.ClassFormat Format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson,
     DateTimeOffset? OriginalStart = null,
@@ -80,6 +82,7 @@ public sealed record FeedEventItemDto(
     ViewerAttendanceMark IEventFeedItem.ViewerPastMark => PastMark;
     int? IEventFeedItem.RunAttendedCount => AttendedCount;
     string? IEventFeedItem.DisciplineKey => DisciplineKey;
+    string? IEventFeedItem.SecondDisciplineKey => SecondDisciplineKey;
     FlowOS.BuildingBlocks.Domain.Online.ClassFormat IEventFeedItem.ClassFormat => Format;
     DateTimeOffset? IEventFeedItem.OriginalStartUtc => OriginalStart;
     DateTimeOffset? IEventFeedItem.ResumeAtUtc => ResumeAt;

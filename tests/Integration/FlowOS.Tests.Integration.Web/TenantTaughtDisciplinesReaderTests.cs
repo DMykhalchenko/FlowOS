@@ -65,4 +65,26 @@ public sealed class TenantTaughtDisciplinesReaderTests : IAsyncLifetime
 
         Assert.Equal(["Hatha", "Vinyasa"], names);
     }
+
+    // D49-D8 (#7669): a class of two disciplines is two parts, and both are taught; a class of one (an old row with no parts included) reads as before.
+    [Fact]
+    public async Task GetAsync_CountsBothDisciplinesOfAClassOfTwoParts()
+    {
+        var mine = new TenantId(Guid.NewGuid());
+        var composite = ScheduleSlot.Create(
+            mine, "Yoga and sound", new TimeRange(Start.AddDays(1), Start.AddDays(1).AddMinutes(90)), 10, "Hatha", null, null, location: "Hall",
+            parts: [new SlotPart(0, "Hatha", null, 60), new SlotPart(1, "Sound healing", null, 30)]);
+        composite.OpenBooking(location: "Hall", nowUtc: Start.AddDays(-30));
+
+        await using (var ctx = new SchedulingDbContext(_options))
+        {
+            ctx.Set<ScheduleSlot>().AddRange(composite, Slot(mine, "Yin", 2));
+            await ctx.SaveChangesAsync();
+        }
+
+        await using var read = new SchedulingDbContext(_options);
+        var names = await new TenantTaughtDisciplinesReader(read).GetAsync(mine, CancellationToken.None);
+
+        Assert.Equal(["Hatha", "Sound healing", "Yin"], names);
+    }
 }

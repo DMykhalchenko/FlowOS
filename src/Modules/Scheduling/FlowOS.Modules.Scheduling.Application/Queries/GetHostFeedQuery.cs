@@ -78,7 +78,8 @@ public sealed class GetHostFeedHandler
                     s.Status.ToString(),
                     s.AlarmSinceUtc,
                     s.LeaderReplaced,
-                    seeking.Contains(s.Id));
+                    seeking.Contains(s.Id),
+                    SecondDiscipline: SlotSecondDiscipline.Of(s));
             })
             .OrderBy(s => s.StartUtc)
             .ToList();

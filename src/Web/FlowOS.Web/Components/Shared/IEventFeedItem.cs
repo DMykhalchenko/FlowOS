@@ -55,6 +55,9 @@ public interface IEventFeedItem : IFeedItem
     // carries none, so it cannot match a chosen discipline; only the projections of a class with a discipline set it.
     string? DisciplineKey => null;
 
+    // D49-D8 (#7669) — the one other discipline of a class of two (a class of one has none): the same slug as DisciplineKey, so a chosen discipline matches either of the two.
+    string? SecondDisciplineKey => null;
+
     // #4046 / DEC-081 — whether StudioName (the context eyebrow) NAMES the row's entity, or merely marks
     // its STATE. FlowCard's accent letter may draw from an entity name; it must never draw from a status
     // word, so a projection whose eyebrow carries a state — not a name — says so here and the letter falls

@@ -71,7 +71,8 @@ public sealed class GetTeacherCommitmentsHandler
                     s.OriginalStart,
                     s.ResumeAtUtc,
                     s.Status.ToString(),
-                    LeaderReplaced: s.LeaderReplaced);
+                    LeaderReplaced: s.LeaderReplaced,
+                    SecondDiscipline: SlotSecondDiscipline.Of(s));
             })
             .OrderBy(s => s.StartUtc)
             .ToList();

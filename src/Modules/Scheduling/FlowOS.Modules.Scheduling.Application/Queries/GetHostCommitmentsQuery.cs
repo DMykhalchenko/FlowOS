@@ -71,7 +71,8 @@ public sealed class GetHostCommitmentsHandler
                     s.ResumeAtUtc,
                     s.Status.ToString(),
                     LeaderReplaced: s.LeaderReplaced,
-                    SeekingReplacement: seeking.Contains(s.Id));
+                    SeekingReplacement: seeking.Contains(s.Id),
+                    SecondDiscipline: SlotSecondDiscipline.Of(s));
             })
             .OrderBy(s => s.StartUtc)
             .ToList();
