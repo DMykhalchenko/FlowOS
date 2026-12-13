@@ -81,6 +81,36 @@ public sealed class ScheduleSlotPartsTests
         Assert.Equal(7, Of(7).Length);
     }
 
+    // D49-D8 (#7669): at most two DIFFERENT disciplines across the parts; two parts of one discipline are still one.
+    [Fact]
+    public void ThreeDifferentDisciplines_AreRefused_TwoAreNot_AndTwoPartsOfOneAreOne()
+    {
+        Assert.Equal("schedule.too_many_disciplines", KeyOf(() => Create(
+            [new SlotPart(0, "yoga", null, 30), new SlotPart(1, "breathwork", null, 30), new SlotPart(2, "sound_healing", null, 30)])));
+
+        Assert.Equal(3, Create([new SlotPart(0, "yoga", null, 30), new SlotPart(1, "breathwork", null, 30), new SlotPart(2, "yoga", null, 30)]).Parts.Count);
+        Assert.Equal(2, Create([new SlotPart(0, "yoga", null, 45), new SlotPart(1, "yoga", null, 45)]).Parts.Count);
+    }
+
+    [Fact]
+    public void RenamingPartZeroToAThirdDiscipline_IsRefused_AndChangesNothing()
+    {
+        var slot = Create([new SlotPart(0, "yoga", null, 30), new SlotPart(1, "breathwork", null, 30), new SlotPart(2, "yoga", null, 30)]);
+
+        Assert.Equal("schedule.too_many_disciplines", KeyOf(() => slot.UpdateDetails("Нова назва", "pilates", slot.HallId, 10, null, null)));
+
+        Assert.Equal("yoga", slot.Discipline);
+        Assert.Equal("Практика", slot.Title);
+        Assert.Equal("yoga", slot.Parts[0].Discipline);
+    }
+
+    [Fact]
+    public void AClassWithNoParts_AndAClassWithOneDiscipline_ReadAsBefore()
+    {
+        Assert.Single(Create(parts: null).EffectiveParts);
+        Assert.Single(Create([new SlotPart(0, "yoga", null, 90)]).EffectiveParts);
+    }
+
     [Fact]
     public void APartShorterThanFiveMinutes_IsRefused_FiveIsNot()
     {
