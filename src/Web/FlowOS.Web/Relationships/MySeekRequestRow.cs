@@ -18,7 +18,9 @@ public sealed record MySeekRequestRow(
     MySeekRequestState State,
     DateTimeOffset ExpiresAtUtc,
     DateTimeOffset? EndedAtUtc,
-    bool TeacherConfirmed = false)
+    bool TeacherConfirmed = false,
+    // The space the request was addressed to (no teacher, a space hint): that space sees the student by name (D52-X63za).
+    string? ToSpace = null)
 {
     public bool IsLive => State is MySeekRequestState.Live or MySeekRequestState.Ending;
 }

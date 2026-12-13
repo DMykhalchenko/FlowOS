@@ -213,7 +213,7 @@
     {
         MySeekRequestState.SessionAppeared => "✓",
         MySeekRequestState.Faded or MySeekRequestState.DeclinedBySpace => "—",
-        _ => row.TeacherName ?? Localizer["MySeek.ToAll"].Value,
+        _ => row.TeacherName ?? Localizer[row.ToSpace is null ? "MySeek.ToAll" : "MySeek.ToSpace"].Value,
     };
 
     private string SideSub(MySeekRequestRow row) => row.State switch
@@ -222,7 +222,7 @@
         MySeekRequestState.Faded => Localizer["MySeek.Faded"].Value,
         MySeekRequestState.DeclinedBySpace => Localizer["MySeek.Declined"].Value,
         MySeekRequestState.Ending => Localizer["MySeek.Ending"].Value,
-        _ => row.TeacherName is null ? Localizer["MySeek.ToAllSub"].Value : Localizer["MySeek.To"].Value,
+        _ => row.TeacherName is null && row.ToSpace is null ? Localizer["MySeek.ToAllSub"].Value : Localizer["MySeek.To"].Value,
     };
 
     // «Усім викладачам · діє до 6 грудня» (MySeekRequestSheet); a finished request says how it ended instead.
@@ -231,7 +231,7 @@
         if (row.State == MySeekRequestState.DeclinedBySpace)
             return Localizer["MySeek.SpaceDeclined"].Value;
 
-        var to = row.TeacherName ?? Localizer["MySeek.Sheet.ToAll"].Value;
+        var to = row.TeacherName ?? row.ToSpace ?? Localizer["MySeek.Sheet.ToAll"].Value;
         var end = row.State switch
         {
             MySeekRequestState.SessionAppeared => Localizer["MySeek.Appeared"].Value,
