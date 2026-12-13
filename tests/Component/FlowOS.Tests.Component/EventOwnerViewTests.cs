@@ -3,6 +3,7 @@ using System.Globalization;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
+using FlowOS.Modules.Platform.Domain.Places;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -32,8 +33,9 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
             .Add(c => c.Roster, roster)
             .Add(c => c.OnAdd, EventCallback.Empty));
 
-    private IRenderedComponent<EventOwnerView> Draw(ClassRosterView roster, bool canAdd = false)
+    private IRenderedComponent<EventOwnerView> Draw(ClassRosterView roster, bool canAdd = false, EventCallback<Guid>? onWrite = null)
         => Render<EventOwnerView>(p => p
+            .Add(c => c.OnWrite, onWrite ?? default)
             .Add(c => c.Title, "Вечірня віньяса")
             .Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
             .Add(c => c.SpaceName, "Простір Дихання").Add(c => c.HallName, "Світлий зал")
@@ -98,11 +100,82 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
     [Fact]
     public void ARentedClassForTheHallOwner_ShowsTheCountAlone()
     {
-        var cut = Draw(new ClassRosterView(ClassRosterRole.Space, 12, 1, 0, 0, 0, 0, null, [], [], HallCountOnly: true));
+        var cut = Draw(new ClassRosterView(ClassRosterRole.Space, 12, 4, 0, 0, 0, 0, null, [], [], HallCountOnly: true));
 
-        Assert.Equal("1 / 12", cut.Find("[data-testid=eov-booked-num]").TextContent.Trim());
+        Assert.Equal("4", cut.Find("[data-testid=eov-booked-num]").TextContent.Trim());
         Assert.Single(cut.FindAll(".eov-cell"));
         Assert.Empty(cut.FindAll("[data-testid=eov-concealed]"));
+    }
+
+    // #7680 layer 2 (board EventRentOwner) — «1 год · оренда», «400 ₴ оплачено», the count, the renter with «Написати», the sentence about the students, the alarm line.
+    [Fact]
+    public void ARentedClassForTheHallOwner_ShowsTheRentTheRenterAndTheAlarmLine()
+    {
+        var renter = Guid.NewGuid();
+        Guid? written = null;
+        var cut = Draw(
+            new ClassRosterView(
+                ClassRosterRole.Space, 12, 9, 0, 0, 0, 0, null, [], [], HallCountOnly: true,
+                Rental: new RentedClassFacts("Марія Бондар", renter, 40000, RentPaid: true, ShelterMinutes: 3, HasShelter: true, DurationMinutes: 60)),
+            onWrite: EventCallback.Factory.Create<Guid>(this, id => written = id));
+
+        Assert.Equal("1 h", cut.Find("[data-testid=eov-rent-hours]").TextContent.Trim());
+        Assert.Contains("400", cut.Find("[data-testid=eov-rent-sum]").TextContent);
+        Assert.Equal("paid", cut.Find("[data-testid=eov-rent-state]").TextContent.Trim());
+        Assert.Equal("9", cut.Find("[data-testid=eov-booked-num]").TextContent.Trim());
+        Assert.Contains("Марія Бондар", cut.Find("[data-testid=eov-renter]").TextContent);
+        Assert.NotEmpty(cut.Find("[data-testid=eov-rent-note]").TextContent);
+        Assert.Contains("3 min", cut.Find("[data-testid=eov-rent-alarm]").TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=eov-roster-empty]"));
+
+        cut.Find("[data-testid=eov-renter-write]").Click();
+        Assert.Equal(renter, written);
+    }
+
+    [Fact]
+    public void ARentedClassNotYetPaid_ReadsToPay_AndAFreeOneDrawsNoRentCell_AndNoShelterNoAlarmLine()
+    {
+        var due = Draw(new ClassRosterView(
+            ClassRosterRole.Space, 12, 0, 0, 0, 0, 0, null, [], [], FewerThanMinimum: true, HallCountOnly: true,
+            Rental: new RentedClassFacts("Марія Бондар", Guid.NewGuid(), 40000, RentPaid: false, ShelterMinutes: null, HasShelter: false, DurationMinutes: 90)));
+        var free = Draw(new ClassRosterView(
+            ClassRosterRole.Space, 12, 5, 0, 0, 0, 0, null, [], [], HallCountOnly: true,
+            Rental: new RentedClassFacts(null, Guid.NewGuid(), null, RentPaid: false, ShelterMinutes: 0, HasShelter: true, DurationMinutes: 60)));
+
+        Assert.Equal("to pay", due.Find("[data-testid=eov-rent-state]").TextContent.Trim());
+        Assert.Equal("90 min", due.Find("[data-testid=eov-rent-hours]").TextContent.Trim());
+        Assert.Empty(due.FindAll("[data-testid=eov-rent-alarm]"));
+        Assert.Equal("fewer than 3", due.Find("[data-testid=eov-booked-num]").TextContent.Trim());
+        Assert.Empty(free.FindAll("[data-testid=eov-rent-sum]"));
+        Assert.Contains("inside the building", free.Find("[data-testid=eov-rent-alarm]").TextContent);
+    }
+
+    // Review of #12797 — the alarm line is the space's own rule: a space that continues on site or cancels must not read «Переходимо в укриття», and a shelter with no minutes declared draws no line.
+    [Theory]
+    [InlineData(ShelterAlarmOutcome.PauseAndShelter, 3, "3 min on foot")]
+    [InlineData(ShelterAlarmOutcome.PauseAndShelter, 0, "inside the building")]
+    [InlineData(ShelterAlarmOutcome.ContinueOnSite, 3, "continues on site")]
+    [InlineData(ShelterAlarmOutcome.Cancel, 3, "is cancelled")]
+    public void TheAlarmLine_FollowsTheSpacesRule(ShelterAlarmOutcome rule, int minutes, string expected)
+    {
+        var cut = Draw(new ClassRosterView(
+            ClassRosterRole.Space, 12, 5, 0, 0, 0, 0, null, [], [], HallCountOnly: true,
+            Rental: new RentedClassFacts("Марія Бондар", Guid.NewGuid(), null, RentPaid: false, ShelterMinutes: minutes, HasShelter: true, DurationMinutes: 60, AlarmRule: rule)));
+
+        var line = cut.Find("[data-testid=eov-rent-alarm]").TextContent;
+        Assert.Contains(expected, line);
+        if (rule != ShelterAlarmOutcome.PauseAndShelter)
+            Assert.DoesNotContain("shelter", line);
+    }
+
+    [Fact]
+    public void AShelterWithNoMinutesDeclared_DrawsNoAlarmLine()
+    {
+        var cut = Draw(new ClassRosterView(
+            ClassRosterRole.Space, 12, 5, 0, 0, 0, 0, null, [], [], HallCountOnly: true,
+            Rental: new RentedClassFacts("Марія Бондар", Guid.NewGuid(), null, RentPaid: false, ShelterMinutes: null, HasShelter: true, DurationMinutes: 60)));
+
+        Assert.Empty(cut.FindAll("[data-testid=eov-rent-alarm]"));
     }
 
     [Fact]

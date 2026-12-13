@@ -96,7 +96,9 @@ public sealed record ClassRosterView(
     bool Concealed = false,
     bool FewerThanMinimum = false,
     // #7680 (DEC-355 item 6, board EventRentOwner) — the owner of the hall sees a renter's class as a count and nothing else: no rows, no queue, no money. `Registered` is the number of everyone booked, from the first person.
-    bool HallCountOnly = false);
+    bool HallCountOnly = false,
+    // #7680 layer 2 — set only with HallCountOnly: who rents the hall for this class, the rent and whether it is paid, the shelter (board EventRentOwner).
+    RentedClassFacts? Rental = null);
 
 public interface IClassRosterClient
 {
@@ -251,9 +253,13 @@ public sealed class ClassRosterClient : IClassRosterClient
         // gets a count from three. Clients booked before the switch was turned on are still rows in the database and are counted, never shown.
         if (!role.Leads() && IsRentedClass(slot, sp) && !slot.IsConfidential)
         {
+            // D52-X85 (INV-PRIV-003) — the hall's owner reads a number only from three people, like a confidential class; below it «менше 3», never a 1 or a 2.
+            var booked = rows.Count + roster.ActorSeatCount;
+            var countable = AggregateDisclosure.IsDisclosable(booked);
             return new ClassRosterView(
-                role, slot.Capacity ?? 0, rows.Count + roster.ActorSeatCount, 0, 0, 0, 0,
-                PaidKopecks: null, Rows: [], Queue: [], HallCountOnly: true);
+                role, slot.Capacity ?? 0, countable ? booked : 0, 0, 0, 0, 0,
+                PaidKopecks: null, Rows: [], Queue: [], FewerThanMinimum: !countable, HallCountOnly: true,
+                Rental: await RentedClassFactsReader.ReadAsync(sp, slot, tenant, cancellationToken).ConfigureAwait(false));
         }
 
         if (slot.IsConfidential && !role.Leads())
