@@ -53,7 +53,7 @@ public sealed class ClassRosterClientTests
 
     private static Fixture Setup(
         IReadOnlyList<ScheduleSlot>? annasOtherSlots = null, TenantId? slotTenant = null, bool olhaCancelled = false,
-        bool annaPaidInCash = false, bool olhaOnMembership = false, bool teacherIsHost = false, long? annaOwesUnpaid = null)
+        bool annaPaidInCash = false, bool olhaOnMembership = false, bool teacherIsHost = false, long? annaOwesUnpaid = null, bool routeByOwner = false)
     {
         var teacher = PlatformActorId.New();
         var host = PlatformActorId.New();
@@ -141,6 +141,9 @@ public sealed class ClassRosterClientTests
         services.AddSingleton(Substitute.For<FlowOS.Web.Profile.IPersonAvatarClient>());
         services.AddSingleton(clients);
         services.AddSingleton(hosts);
+        var gate = Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
+        gate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingRouteByOwner).Returns(routeByOwner);
+        services.AddSingleton(gate);
         services.AddScoped<GetClassRosterHandler>();
         services.AddScoped<GetSlotStudentNotesHandler>();
         services.AddScoped<IsActorSlotInstructorHandler>();
@@ -286,6 +289,41 @@ public sealed class ClassRosterClientTests
         Assert.False(view.FewerThanMinimum);
         Assert.Equal(3, view.Registered);
         Assert.Empty(view.Rows);
+    }
+
+    // #7680 (DEC-355 item 6): a practitioner's class in the studio's hall, booked through the renter's own route, is the renter's — the hall's owner sees how many are coming and nothing else.
+    [Fact]
+    public async Task ARentedClass_GivesTheOwnerOfTheHallTheCountOnly_NoRowsNoQueueNoMoney()
+    {
+        var f = Setup(routeByOwner: true);
+        BookByActor(f, people: 1);
+
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None);
+
+        Assert.NotNull(view);
+        Assert.True(view.HallCountOnly);
+        Assert.False(view.Concealed);
+        Assert.Equal(2, view.Registered);
+        Assert.Empty(view.Rows);
+        Assert.Empty(view.Queue);
+        Assert.Null(view.PaidKopecks);
+        Assert.Equal(0, view.Paid + view.Awaiting + view.OnMembership);
+    }
+
+    [Fact]
+    public async Task ARentedClass_StillGivesItsLeaderTheRoster_AndRefusesTheHallOwnerTheContactAndTheCancel()
+    {
+        var f = Setup(routeByOwner: true);
+
+        var leader = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
+        var contact = await f.Client.GetContactAsync(Studio.Value, f.Slot.Id.Value, f.AnnaBooking.Id.Value, f.Host, asTeacher: false, CancellationToken.None);
+        var cancelled = await f.Client.CancelBySpaceAsync(Studio.Value, f.Slot.Id.Value, f.AnnaBooking.Id.Value, f.Host, CancellationToken.None);
+
+        Assert.NotNull(leader);
+        Assert.False(leader.HallCountOnly);
+        Assert.Equal(2, leader.Rows.Count);
+        Assert.Null(contact);
+        Assert.False(cancelled);
     }
 
     [Fact]

@@ -94,7 +94,9 @@ public sealed record ClassRosterView(
     // #7673 (R1, R3, D52-X10 Q4) — the SPACE's view of a confidential class: no rows, no queue, no money, and `Registered` is the count of everyone booked (clients and people booked by their own route) only from
     // AggregateDisclosure.MinimumGroupSize; below it `FewerThanMinimum` is true and `Registered` is 0, so a screen can say «менше 3» and never a 1 or a 2.
     bool Concealed = false,
-    bool FewerThanMinimum = false);
+    bool FewerThanMinimum = false,
+    // #7680 (DEC-355 item 6, board EventRentOwner) — the owner of the hall sees a renter's class as a count and nothing else: no rows, no queue, no money. `Registered` is the number of everyone booked, from the first person.
+    bool HallCountOnly = false);
 
 public interface IClassRosterClient
 {
@@ -247,6 +249,13 @@ public sealed class ClassRosterClient : IClassRosterClient
 
         // #7673 — one reading of «is this class confidential» (ClassConfidentiality; the discipline and audience inputs join here when they are wired). The leader keeps the roster; the space
         // gets a count from three. Clients booked before the switch was turned on are still rows in the database and are counted, never shown.
+        if (!role.Leads() && IsRentedClass(slot, sp) && !slot.IsConfidential)
+        {
+            return new ClassRosterView(
+                role, slot.Capacity ?? 0, rows.Count + roster.ActorSeatCount, 0, 0, 0, 0,
+                PaidKopecks: null, Rows: [], Queue: [], HallCountOnly: true);
+        }
+
         if (slot.IsConfidential && !role.Leads())
         {
             var everyone = rows.Count + roster.ActorSeatCount;
@@ -267,6 +276,11 @@ public sealed class ClassRosterClient : IClassRosterClient
             paidKopecks, rows, queue);
     }
 
+    // A practitioner's class held in a studio's hall whose students book through their own route: they are the renter's, not the hall's (DEC-355 item 6, DEC-362 B-5).
+    private static bool IsRentedClass(ScheduleSlot slot, IServiceProvider sp) =>
+        slot.TenantId is not null
+        && ActorSlotBooker.IsActorRouteOfHallClass(slot.Owner.Kind == SlotOwnerKind.Practitioner, slot.IsConfidential, sp.GetRequiredService<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>());
+
     public async Task<ClassRosterContact?> GetContactAsync(
         Guid tenantId, Guid slotId, Guid bookingId, PlatformActorId viewer, bool asTeacher, CancellationToken cancellationToken)
     {
@@ -276,7 +290,7 @@ public sealed class ClassRosterClient : IClassRosterClient
 
         var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
             .FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
-        if (slot is null || slot.TenantId != tenant || slot.IsConfidential)
+        if (slot is null || slot.TenantId != tenant || slot.IsConfidential || IsRentedClass(slot, sp))
             return null;
 
         // The row actions are the space's (board EventTeacher draws none for a leader, D52-X43 / DEC-416), so only its host is answered.
@@ -321,7 +335,7 @@ public sealed class ClassRosterClient : IClassRosterClient
 
         var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
             .FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
-        if (slot is null || slot.TenantId != tenant || slot.IsConfidential || slot.ScheduledRange.StartUtc <= _clock.GetUtcNow())
+        if (slot is null || slot.TenantId != tenant || slot.IsConfidential || IsRentedClass(slot, sp) || slot.ScheduledRange.StartUtc <= _clock.GetUtcNow())
             return false;
         if (!await sp.GetRequiredService<ITenantHostResolver>().IsHostOfTenantAsync(tenant, viewer, cancellationToken).ConfigureAwait(false))
             return false;
