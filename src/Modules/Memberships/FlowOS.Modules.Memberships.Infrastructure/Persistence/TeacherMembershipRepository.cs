@@ -107,5 +107,21 @@ public sealed class TeacherMembershipRepository : ITeacherMembershipRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public Task AddGiftOrderAsync(TeacherGiftOrder order, CancellationToken cancellationToken)
+    {
+        _db.TeacherGiftOrders.Add(order);
+        return Task.CompletedTask;
+    }
+
+    public Task<TeacherGiftOrder?> FindGiftOrderAsync(TeacherGiftOrderId id, PlatformActorId buyer, CancellationToken cancellationToken) =>
+        _db.TeacherGiftOrders.FirstOrDefaultAsync(o => o.Id == id && o.Buyer == buyer, cancellationToken);
+
+    public async Task<IReadOnlyList<TeacherGiftOrder>> GetGiftOrdersInvolvingAsync(PlatformActorId actor, CancellationToken cancellationToken) =>
+        await _db.TeacherGiftOrders
+            .Where(o => o.ActorId == actor || o.Buyer == actor)
+            .OrderBy(o => o.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
 }

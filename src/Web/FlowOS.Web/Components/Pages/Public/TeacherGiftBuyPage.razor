@@ -1,0 +1,262 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #12603 (D52-X88; boards TeacherBuyPlanGift, TeacherGiftAwaiting and their Desk*) — a teacher's plan bought as a gift. The money goes to the teacher directly, so this page takes no
+   payment: it takes the order, then says that the teacher has to confirm the money. No code exists before that. *@
+@page "/p/{Slug}/buy/{PlanId:guid}"
+@layout ReadingLayout
+@attribute [AllowAnonymous]
+@using System.Globalization
+@using System.Text.Json
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Memberships.Application.Queries
+@using FlowOS.Modules.Memberships.Domain.Aggregates
+@using FlowOS.Web.Drafts
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Scheduling
+@using Microsoft.AspNetCore.Components.Forms
+@implements IDisposable
+@inject IPractitionerClient Practitioners
+@inject ITeacherGiftClient Gifts
+@inject IDraftStore Drafts
+@inject NavigationManager Nav
+@inject StudioTime StudioTime
+@inject TimeProvider Clock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<TeacherGiftBuyPage> Logger
+
+<PageTitle>@Localizer["TeacherGift.PageTitle"]</PageTitle>
+
+<div class="tgb-shell">
+    <header class="tgb-top">
+        <a class="tgb-back" href="@ProfilePath">@Localizer["Purchase.BackGeneric"]</a>
+        <a class="tgb-brand" href="/" aria-label="FlowOS"><FlowWordmark Size="FlowWordmarkSize.Nav" /></a>
+    </header>
+
+    @if (!_loaded)
+    {
+        <div class="tgb-skeleton" aria-busy="true"></div>
+    }
+    else if (_order is { } order)
+    {
+        <div class="tgb-head">
+            <div class="tgb-eyebrow">@Localizer["TeacherGift.Ordered", Money(order.PriceKopecks)]</div>
+            <h1 class="tgb-title">@Localizer["TeacherGift.AwaitingTitle"]</h1>
+        </div>
+        <p class="tgb-lead" data-testid="teacher-gift-awaiting">@Localizer["TeacherGift.AwaitingBody", Money(order.PriceKopecks), _teacherName]</p>
+        <div class="tgb-teacher">
+            <span class="tgb-teacher-name">@_teacherName</span>
+            <a class="tgb-link" href="@WritePath">@Localizer["TeacherGift.Write"]</a>
+        </div>
+        <p class="tgb-lead">@Localizer["TeacherGift.AwaitingNote", VisitsText(order.IsUnlimited, order.VisitCount, order.PlanName), order.RecipientName, Day(order.ConfirmBy)]</p>
+        <div class="tgb-foot">
+            <a class="tgb-key" href="@WritePath">@Localizer["TeacherGift.WriteTeacher"]</a>
+        </div>
+    }
+    else if (_plan is { } plan)
+    {
+        <div class="tgb-head">
+            <div class="tgb-eyebrow">@_teacherName · @Localizer["Purchase.Eyebrow"]</div>
+            <h1 class="tgb-title">@Localizer["Purchase.Gift.Title", VisitsText(plan.IsUnlimited, plan.VisitCount, plan.Name)]</h1>
+            <div class="tgb-price">@PriceLine(plan)</div>
+            @if (StudioPlanTerms.ScopeLine(plan.Scope, Localizer) is { Length: > 0 } scope)
+            {
+                <div class="tgb-price">@Localizer["Purchase.Scope", scope]</div>
+            }
+        </div>
+        <GiftFields @key="_form" Context="_form" ValidUntil="@ProspectiveValidUntil(plan)" />
+        <div class="tgb-section">@Localizer["Purchase.HowToPay"]</div>
+        <div class="tgb-way">
+            <span class="tgb-mark" aria-hidden="true"></span>
+            <span class="tgb-way-text">
+                <span class="tgb-way-title">@Localizer["TeacherGift.Way.Title"]</span>
+                <span class="tgb-way-hint">@Localizer["TeacherGift.Way.Hint", _teacherName]</span>
+            </span>
+        </div>
+        @if (_error is not null)
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="teacher-gift-error">@_error</p>
+        }
+        <div class="tgb-foot">
+            <p class="tgb-consent">@Localizer["TeacherGift.Consent.Before"]<a href="/terms">@Localizer["Purchase.Consent.Terms"]</a>@Localizer["Purchase.Consent.Between"]<a href="/refund-policy">@Localizer["TeacherGift.Consent.Refund"]</a>@Localizer["Purchase.Consent.After"]</p>
+            <button type="button" class="tgb-key" disabled="@_busy" @onclick="OrderAsync" data-testid="teacher-gift-order">@Localizer["TeacherGift.Order", Money(plan.PriceKopecks)]</button>
+        </div>
+    }
+    else
+    {
+        <p class="tgb-lead" data-testid="teacher-gift-not-found">@Localizer["Purchase.NotFound"]</p>
+    }
+</div>
+
+@code {
+    private const string DraftScreen = "teacher-gift-buy";
+
+    [Parameter] public string Slug { get; set; } = "";
+    [Parameter] public Guid PlanId { get; set; }
+
+    // The buyer's own order, after it was placed: a reload reads where it stands.
+    [SupplyParameterFromQuery(Name = "order")] public Guid? OrderId { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _loaded;
+    private bool _busy;
+    private bool _restoreDraft;
+    private Guid _draftReadFor;
+    private string? _error;
+    private string _teacherName = string.Empty;
+    private PlatformActorId _teacherId;
+    private TeacherMembershipPlanDto? _plan;
+    private TeacherGiftOrderDto? _order;
+    private GiftPurchaseFields _fields = new();
+    private EditContext _form = default!;
+    private ValidationMessageStore _errors = default!;
+
+    private string ProfilePath => $"/p/{Uri.EscapeDataString(Slug)}";
+    private string WritePath => $"/me/messages/c/new?with={_teacherId.Value}";
+
+    protected override void OnInitialized() => ResetForm();
+
+    private void ResetForm()
+    {
+        _fields = new GiftPurchaseFields();
+        _form = new EditContext(_fields);
+        _errors = new ValidationMessageStore(_form);
+        _form.OnValidationRequested += Judge;
+        _form.OnFieldChanged += ClearFieldError;
+    }
+
+    public void Dispose()
+    {
+        _form.OnValidationRequested -= Judge;
+        _form.OnFieldChanged -= ClearFieldError;
+    }
+
+    private void Judge(object? sender, ValidationRequestedEventArgs e)
+    {
+        _errors.Clear();
+        if (string.IsNullOrWhiteSpace(_fields.RecipientName))
+            _errors.Add(_form.Field(nameof(GiftPurchaseFields.RecipientName)), Localizer["Purchase.Gift.RecipientRequired"].Value);
+        if (_fields.Wish?.Trim() is { Length: > MembershipGift.WishMaxLength } wish)
+            _errors.Add(_form.Field(nameof(GiftPurchaseFields.Wish)), Localizer["Purchase.Gift.WishTooLong", MembershipGift.WishMaxLength, wish.Length].Value);
+        _form.NotifyValidationStateChanged();
+    }
+
+    private void ClearFieldError(object? sender, FieldChangedEventArgs e)
+    {
+        _errors.Clear(e.FieldIdentifier);
+        _form.NotifyValidationStateChanged();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _order = null;
+        _plan = null;
+        _error = null;
+
+        if (await Practitioners.GetPublicProfileBySlugAsync(Slug, CancellationToken.None) is { } profile)
+        {
+            _teacherId = new PlatformActorId(profile.ActorId);
+            _teacherName = profile.DisplayName;
+
+            // What was ordered is read before the offer: a plan taken off sale afterwards takes nothing from the buyer.
+            if (OrderId is { } orderId && await ActorAsync() is { } buyer
+                && await Gifts.GetOrderAsync(orderId, buyer, CancellationToken.None) is { } order
+                && order.TeacherId == profile.ActorId && order.PlanId == PlanId)
+            {
+                _order = order;
+            }
+            else
+            {
+                var plans = await Gifts.GetGiftablePlansAsync(_teacherId, CancellationToken.None);
+                _plan = plans.FirstOrDefault(p => p.Id == PlanId);
+                // Once a plan: the trip to sign-in changes the address, which sets the parameters of this page again, and a second read would take the words just saved.
+                _restoreDraft = _plan is not null && _draftReadFor != PlanId;
+            }
+        }
+
+        _loaded = true;
+    }
+
+    // The words a buyer typed before signing in come back here.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_restoreDraft)
+            return;
+
+        _restoreDraft = false;
+        _draftReadFor = PlanId;
+        if (await Drafts.LoadAsync(Guid.Empty, DraftScreen, PlanId.ToString()) is not { } saved)
+            return;
+
+        await Drafts.ClearAsync(Guid.Empty, DraftScreen, PlanId.ToString());
+        if (JsonSerializer.Deserialize<GiftPurchaseFields>(saved) is { } fields)
+        {
+            _fields.RecipientName = fields.RecipientName;
+            _fields.Wish = fields.Wish;
+            StateHasChanged();
+        }
+    }
+
+    private async Task<PlatformActorId?> ActorAsync() =>
+        AuthState is not null && (await AuthState).User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value is { } raw && Guid.TryParse(raw, out var id)
+            ? new PlatformActorId(id)
+            : null;
+
+    private async Task OrderAsync()
+    {
+        if (_busy || _plan is null || !_form.Validate())
+            return;
+
+        if (await ActorAsync() is not { } buyer)
+        {
+            // The words wait in this tab while the buyer signs in; they never travel in the address.
+            await Drafts.SaveAsync(Guid.Empty, DraftScreen, PlanId.ToString(), JsonSerializer.Serialize(_fields), default);
+            Nav.NavigateTo($"/account/sign-in?returnUrl={Uri.EscapeDataString($"{ProfilePath}/buy/{PlanId}")}");
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var (placed, refused) = await DomainAction.TryAsync(() => Gifts.OrderAsync(_teacherId, PlanId, buyer, _fields.RecipientName, _fields.Wish, CancellationToken.None));
+            if (refused is not null)
+            {
+                Logger.LogWarning("A teacher gift order was refused: {Code}", refused.Code);
+                _error = refused.IsKnown ? refused.Message : Shared["Common.UnexpectedError"].Value;
+                return;
+            }
+
+            Nav.NavigateTo($"{ProfilePath}/buy/{PlanId}?order={placed!.Id}", replace: true);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string Money(long kopecks) => PublicPriceDisplay.Format(kopecks);
+
+    private string Day(DateTimeOffset instant) => StudioTime.ToDisplay(instant).ToString("d MMMM", CultureInfo.CurrentCulture);
+
+    private string VisitsText(bool unlimited, int visits, string name) => unlimited || visits <= 0
+        ? name
+        : ProfileMetaFormatter.Plural(Localizer, "StudioHome.PlanVisits", visits);
+
+    private string PriceLine(TeacherMembershipPlanDto plan)
+    {
+        var parts = new List<string> { Money(plan.PriceKopecks) };
+        if (!plan.IsUnlimited && plan.VisitCount > 0 && plan.PriceKopecks % plan.VisitCount == 0)
+            parts.Add(Localizer["Purchase.PerVisit", Money(plan.PriceKopecks / plan.VisitCount)]);
+        parts.Add(Localizer["Purchase.Gift.Validity", plan.ValidityDays]);
+        return string.Join(" · ", parts);
+    }
+
+    // The day of payment plus the plan's months (D52-X39d); the payment is not in yet, so this is what it would be today.
+    private string ProspectiveValidUntil(TeacherMembershipPlanDto plan) =>
+        MembershipGift.LastDay(DateOnly.FromDateTime(StudioTime.ToDisplay(Clock.GetUtcNow()).Date), plan.GiftValidMonths ?? 0).ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
+}

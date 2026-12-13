@@ -59,6 +59,8 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         ["HallDemandPublicPage.razor"] = "→ /activate (offer a hall or rent one out), /me/feed (an owner's own halls)",
         ["DemandPublicPage.razor"] = "→ /шукаю (leave a request), /activate (start teaching)",
         ["MembershipPurchasePage.razor"] = "→ /s/{slug} (the studio's name, rendered in every state), /s/{slug}/classes (the next move after a settled purchase)",
+        // #12603 — a teacher's plan as a gift (TeacherGiftBuyPageTests).
+        ["TeacherGiftBuyPage.razor"] = "→ /p/{slug} (back, in every state), /me/messages/c/new (write to the teacher once ordered)",
     };
 
     /// Anonymous pages that are correctly terminal — each with the reason it owes no onward edge.

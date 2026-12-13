@@ -26,6 +26,14 @@ internal static class RegistrationReturnCookie
         if (IsSeekForm(returnUrl) || IsPlanStart(returnUrl))
             return true;
 
+        // #12603 — /p/{slug}/buy/{planId}: the gift of a teacher's plan, the buyer's words kept in the tab while they sign in.
+        if (returnUrl.Split('/') is ["", "p", { Length: > 0 } teacher, "buy", var gifted]
+            && teacher.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')
+            && Guid.TryParseExact(gifted, "D", out _))
+        {
+            return true;
+        }
+
         // /s/{slug}/buy/{planId}, with ?gift=1 or nothing after it.
         var query = returnUrl.IndexOf('?', StringComparison.Ordinal);
         if (query >= 0 && returnUrl[query..] != "?gift=1")

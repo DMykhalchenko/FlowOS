@@ -58,6 +58,7 @@ internal static class RobotsTxtEndpoints
         "/account/",
         "/s/*/book/",
         "/s/*/buy/",
+        "/p/*/buy/",
         "/events/*/book/",
         "/b/",
         "/gift/",

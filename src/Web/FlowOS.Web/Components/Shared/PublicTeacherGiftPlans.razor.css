@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #12603, board PublicProfileGiftPlans. */
+.tg { display: flex; flex-direction: column; padding: 0 20px 24px; }
+
+.tg-title { margin: 0; font-family: var(--display); font-weight: 600; font-size: 26px; line-height: 1.1; color: var(--sumi); }
+
+.tg-sub { margin: 2px 0 0; font-family: var(--sans); font-size: 15px; color: var(--sumi-2); }
+
+.tg-note { margin: 10px 0 0; font-family: var(--sans); font-size: 13px; line-height: 1.45; color: var(--sumi-2); }
+
+.tg-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 58px;
+    border-bottom: 1px solid var(--line-1);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.tg-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.tg-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.tg-row-name { font-family: var(--sans); font-size: 15px; font-weight: 600; }
+
+/* The board's row marks, alternating. */
+.tg-row-dot { flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--fire); }
+
+.tg-row:nth-of-type(even) .tg-row-dot { background: var(--take); }
+
+.tg-row-terms { font-family: var(--sans); font-size: 13px; color: var(--sumi-2); }
