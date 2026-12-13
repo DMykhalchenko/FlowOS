@@ -25,7 +25,7 @@ public sealed class LowAttendanceWarningSweeperTests
 
     private readonly List<NotificationRequest> _sent = [];
 
-    private LowAttendanceWarningSweeper Build(ScheduleSlot slot, int booked, bool flagOn = true, bool duplicate = false, PlatformActorId? leader = null)
+    private LowAttendanceWarningSweeper Build(ScheduleSlot slot, int booked, bool flagOn = true, bool duplicate = false, PlatformActorId? leader = null, StudioInstructor? instructor = null)
     {
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.GetAllBookingOpenByDateRangeAsync(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
@@ -42,6 +42,7 @@ public sealed class LowAttendanceWarningSweeperTests
         count.CountAsync(slot.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult(booked));
 
         var instructors = Substitute.For<IStudioInstructorRepository>();
+        instructors.FindAsync(Arg.Any<StudioInstructorId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(instructor));
         var hosts = Substitute.For<ITenantHostResolver>();
         hosts.ResolveHostActorAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<PlatformActorId?>(leader));
 
@@ -64,9 +65,9 @@ public sealed class LowAttendanceWarningSweeperTests
             new StudioTime(new ConfigurationBuilder().Build()), flags, NullLogger<LowAttendanceWarningSweeper>.Instance);
     }
 
-    private static ScheduleSlot AClass(int? minimum)
+    private static ScheduleSlot AClass(int? minimum, StudioInstructor? instructor = null)
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Вечірня віньяса", new TimeRange(Start, Start.AddHours(1)), capacity: 12, discipline: "yoga", HallId.New());
+        var slot = ScheduleSlot.Create(TenantId.New(), "Вечірня віньяса", new TimeRange(Start, Start.AddHours(1)), capacity: 12, discipline: "yoga", HallId.New(), instructor?.Id);
         slot.OpenBooking();
         if (minimum is { } min)
             slot.SetMinBookingsRule(new MinBookingsRule(min, 3));
@@ -90,6 +91,44 @@ public sealed class LowAttendanceWarningSweeperTests
         Assert.Equal(slot.Id.Value.ToString(), row.CorrelationKey);
         Assert.Equal("2", row.Parameters["Booked"]);
         Assert.Equal("12", row.Parameters["Capacity"]);
+    }
+
+    [Fact]
+    public async Task AConfidentialClass_GivesTheSpaceANeutralRow_AndTheLeaderTheNumbers()
+    {
+        var host = PlatformActorId.New();
+        var teacher = PlatformActorId.New();
+        var instructor = StudioInstructor.Create(TenantId.New(), "Марія");
+        instructor.LinkActor(teacher);
+        var slot = AClass(minimum: 4, instructor);
+        slot.SetConfidentialByDefault(true);
+        var sweeper = Build(slot, booked: 1, leader: host, instructor: instructor);
+
+        await sweeper.SweepAsync(Start.AddHours(-5), CancellationToken.None);
+
+        var space = Assert.Single(_sent, row => row.RecipientRef == RecipientRef.ForActor(host.Value).ToString());
+        Assert.DoesNotContain("ClassName", space.Parameters.Keys);
+        Assert.DoesNotContain("Booked", space.Parameters.Keys);
+        var leader = Assert.Single(_sent, row => row.RecipientRef == RecipientRef.ForActor(teacher.Value).ToString());
+        Assert.Equal("1", leader.Parameters["Booked"]);
+        Assert.Equal("Вечірня віньяса", leader.Parameters["ClassName"]);
+    }
+
+    [Fact]
+    public async Task ARentedClass_WarnsOnlyItsOwner_NotTheOwnerOfTheHall()
+    {
+        var hallOwner = PlatformActorId.New();
+        var renter = PlatformActorId.New();
+        var slot = ScheduleSlot.Create(
+            TenantId.New(), "Віньяса в оренді", new TimeRange(Start, Start.AddHours(1)), capacity: 12, discipline: "yoga", HallId.New(), ownedBy: SlotOwner.Practitioner(renter));
+        slot.OpenBooking();
+        slot.SetMinBookingsRule(new MinBookingsRule(4, 3));
+        var sweeper = Build(slot, booked: 1, leader: hallOwner);
+
+        await sweeper.SweepAsync(Start.AddHours(-5), CancellationToken.None);
+
+        var row = Assert.Single(_sent);
+        Assert.Equal(RecipientRef.ForActor(renter.Value).ToString(), row.RecipientRef);
     }
 
     [Fact]

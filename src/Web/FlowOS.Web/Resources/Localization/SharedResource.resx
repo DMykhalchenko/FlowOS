@@ -4988,6 +4988,7 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Notifications.Type.LowAttendance.Templated" xml:space="preserve">
     <value>{ClassName}, {When}: {Booked} of {Capacity} booked · go ahead / move / cancel</value>
+  </data>
   <data name="Notifications.Type.WaitlistClassCancelled" xml:space="preserve">
     <value>Class cancelled</value>
   </data>

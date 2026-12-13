@@ -87,19 +87,27 @@ public sealed class LowAttendanceWarningSweeper
         if (booked >= slot.MinBookingsCount)
             return false;
 
-        var actors = new List<PlatformActorId>();
+        // The leader may have the exact count and the class's name. The space gets them only for a class of its own that is not confidential: a confidential class is a neutral row for
+        // anyone but its leader (no name, no count: the space sees a count only from three, and the row does not say it), and a practitioner's class in the hall (rented) is not the hall's to
+        // move or cancel, so the hall's owner is not warned at all (D52-X85 item 7; the owner kind alone is the test, as the hall's roster is a count whatever the booking route).
+        var leaders = new List<PlatformActorId>();
+        var space = new List<PlatformActorId>();
+        var rentedOut = slot.Owner.Kind == SlotOwnerKind.Practitioner;
         if (slot.TenantId is { } studio)
         {
             if (await _recipients.ResolveAsync(studio, slot.Id, cancellationToken).ConfigureAwait(false) is { } resolved)
-                actors.Add(resolved.ActorId);
+                (resolved.Kind == BookingHostRecipientKind.LinkedInstructor ? leaders : space).Add(resolved.ActorId);
             if (await _hosts.ResolveHostActorAsync(studio, cancellationToken).ConfigureAwait(false) is { } host)
-                actors.Add(host);
+                space.Add(host);
         }
 
-        if (slot.Owner.Kind == SlotOwnerKind.Practitioner)
-            actors.Add(new PlatformActorId(slot.Owner.Id));
+        if (rentedOut)
+        {
+            leaders.Add(new PlatformActorId(slot.Owner.Id));
+            space.Clear();
+        }
 
-        var parameters = new Dictionary<string, string>
+        var leaderParameters = new Dictionary<string, string>
         {
             [NotificationParameterKeys.TargetRoute] = NotificationTarget.ForEvent(slot.Id.Value),
             ["ClassName"] = slot.Title,
@@ -107,9 +115,20 @@ public sealed class LowAttendanceWarningSweeper
             ["Booked"] = booked.ToString(CultureInfo.InvariantCulture),
             ["Capacity"] = (slot.Capacity ?? 0).ToString(CultureInfo.InvariantCulture),
         };
+        var spaceParameters = new Dictionary<string, string>(leaderParameters);
+        if (ConfidentialClassNotice.Applies(slot))
+        {
+            ConfidentialClassNotice.Neutralise(slot, spaceParameters);
+            spaceParameters.Remove("Booked");
+            spaceParameters.Remove("Capacity");
+        }
+
+        var recipients = leaders.Distinct().Select(actor => (actor, leaderParameters))
+            .Concat(space.Distinct().Except(leaders).Select(actor => (actor, spaceParameters)))
+            .ToList();
 
         var first = false;
-        foreach (var actor in actors.Distinct())
+        foreach (var (actor, parameters) in recipients)
         {
             try
             {
