@@ -141,10 +141,9 @@ public sealed class TeacherGiftBuyPageTests : FlowOSTestContext
     public void TheSheet_ListsTheGiftPlans_EachOpeningItsGiftPage()
     {
         var cut = Render<PublicTeacherGiftPlans>(p => p
-            .Add(c => c.TeacherId, new PlatformActorId(Teacher))
+            .Add(c => c.Plans, [Plan])
             .Add(c => c.OwnerName, "Olena")
-            .Add(c => c.BasePath, $"/p/{Slug}")
-            .Add(c => c.Open, true));
+            .Add(c => c.BasePath, $"/p/{Slug}"));
 
         Assert.Equal($"/p/{Slug}/buy/{Plan.Id}", Assert.Single(cut.FindAll(".tg-row")).GetAttribute("href"));
     }
