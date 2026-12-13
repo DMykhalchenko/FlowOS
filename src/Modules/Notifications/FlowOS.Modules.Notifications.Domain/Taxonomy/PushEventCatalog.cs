@@ -25,6 +25,8 @@ public static class PushEventCatalog
         // Someone left a class — the studio side is told the seat is free.
         ["booking.host_cancelled"] = new(PushEventType.Booking, LeaderAndHost),
         ["booking.host_seat_released"] = new(PushEventType.Booking, LeaderAndHost),
+        // D50-E9: the person is asked to move and the answer has a deadline, so it is «Термін» however far the class is.
+        ["booking.transfer_proposed"] = new(PushEventType.Booking, StudentOnly),
 
         ["payment.host_received"] = new(PushEventType.Payment, LeaderAndHost),
         ["payment.host_refund_owed"] = new(PushEventType.Payment, LeaderAndHost),

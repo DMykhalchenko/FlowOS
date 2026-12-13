@@ -40,7 +40,7 @@ public static class PushSettingsCatalog
         new("learn.reminder", PushSettingsGroup.Learn, ["booking.reminder.upcoming"]),
         new("learn.changes", PushSettingsGroup.Learn,
         [
-            "booking.class_new_time", "booking.class_moved_online", "booking.class_moved_pending", "booking.leader_replaced", "booking.terms_changed",
+            "booking.class_new_time", "booking.class_moved_online", "booking.class_moved_pending", "booking.leader_replaced", "booking.terms_changed", "booking.transfer_proposed",
             "attendance.participant_added_after_close", "attendance.participant_removed_after_close",
         ]),
         new("learn.cancellation", PushSettingsGroup.Learn, ["booking.participant_cancelled"]),

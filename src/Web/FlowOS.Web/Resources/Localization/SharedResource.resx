@@ -6537,4 +6537,16 @@ Open FlowOS to book it or to say it does not suit you.</value>
   <data name="Wizard.Who.AudienceDone" xml:space="preserve">
     <value>Done</value>
   </data>
+  <data name="Email.booking.transfer_proposed.Subject" xml:space="preserve">
+    <value>Move your class?</value>
+  </data>
+  <data name="Email.booking.transfer_proposed.Body" xml:space="preserve">
+    <value>You are asked to move your booking to another time. Answer in FlowOS.</value>
+  </data>
+  <data name="Email.booking.transfer_proposed.Body.Templated" xml:space="preserve">
+    <value>{ClassName}: {Proposer} suggests moving: {From} → {To}</value>
+  </data>
+  <data name="Notifications.Type.TransferProposed" xml:space="preserve">
+    <value>A move is suggested</value>
+  </data>
 </root>
