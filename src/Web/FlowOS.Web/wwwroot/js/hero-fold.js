@@ -1,20 +1,24 @@
 // SPDX-License-Identifier: Apache-2.0
 // Owner 19.11, boards SpacePublicLong / SpacePublicShort — the section keys of a public space on a phone are one column. On a short screen
 // the column keeps as many keys as fit and ends with «Ще», which opens the rest above it. The boards: 390×844 draws all six keys,
-// 375×667 draws the first three and «Ще». Both are reproduced by one rule: the top of the column stays at least a fifth of the screen
-// below the top edge (the photo stays visible above it) and never reaches the top bar. The fifth is a reading of the two boards, not a
-// number written on them.
+// a low screen (D52-X75a, SpacePublicShortLow) lets the column rise to the top bar. On a tall screen its top also stays a fifth of the
+// screen below the top edge, so the photo stays visible above it; the fifth is a reading of the boards, not a number written on them.
 //
 // The arithmetic is a pure function so `dotnet test` runs this very file; the DOM half is the thin shape of the other delegated scripts.
 // A column marked `data-fold="more"` is measured; without this script every key is drawn.
 (function (root) {
     var CLEAR_TOP = 0.2;
+    // D52-X75a (board SpacePublicShortLow): on a screen up to this high the column may rise to the top bar, so the keys matter more than the photo above them.
+    var LOW_SCREEN = 700;
+
+    // How high the column may rise: 12 px under the top bar, and on a tall screen no higher than a fifth of it.
+    function ceiling(barBottom, screen) { return Math.max(barBottom + 12, screen > LOW_SCREEN ? screen * CLEAR_TOP : 0); }
 
     // foot: where the column ends (px from the top of the hero); barBottom: where the top bar ends; screen: the hero's height; the keys are
     // keyH tall, gap apart. -> { show, folded }: how many keys stay in the column, and whether the rest hide behind «Ще».
     function fit(foot, barBottom, screen, keyH, gap, total) {
         if (!(keyH > 0) || total < 1) return { show: total, folded: false };
-        var room = foot - Math.max(barBottom + 12, screen * CLEAR_TOP);
+        var room = foot - ceiling(barBottom, screen);
         var all = total * keyH + (total - 1) * gap;
         if (all <= room) return { show: total, folded: false };
         // n keys and «Ще» = n + 1 round buttons and n gaps.
@@ -55,7 +59,7 @@
         nav.setAttribute('data-folded', '');
         more.hidden = false;
         // Opened, the column is still never taller than the room above its foot: past that it scrolls, so it cannot cover the top bar.
-        nav.style.setProperty('--fold-room', Math.max(foot - Math.max(barBottom + 12, height * CLEAR_TOP), 0) + 'px');
+        nav.style.setProperty('--fold-room', Math.max(foot - ceiling(barBottom, height), 0) + 'px');
     }
 
     var api = { fit: fit };

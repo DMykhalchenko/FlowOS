@@ -241,6 +241,32 @@
     outline-offset: 2px;
 }
 
+.pub-hero-meta-more {
+    display: none;
+    margin-left: 4px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--cover-ink);
+    text-decoration: none;
+}
+
+.pub-hero-meta-more:focus-visible {
+    outline: 2px solid var(--cover-ink);
+    outline-offset: 2px;
+}
+
+/* D52-X75a (board SpacePublicShortLow): a low phone screen shows less text, so the section keys stand whole. */
+@media (max-width: 767.98px) and (max-height: 700px) {
+    .pub-hero-meta ~ .pub-hero-about,
+    .pub-hero-meta ~ .pub-hero-about-more {
+        display: none;
+    }
+
+    .pub-hero-meta-more {
+        display: inline;
+    }
+}
+
 .pub-hero-screen--about .pub-hero-scrim--bottom {
     height: min(521px, 68%);
 }
