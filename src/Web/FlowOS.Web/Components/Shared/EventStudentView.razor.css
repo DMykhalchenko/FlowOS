@@ -187,6 +187,19 @@
     color: var(--ouchre-ink);
 }
 
+/* #12800 (board EventStudentBookedOnSite) — the same place as the ochre block, but no debt: the plain ink on a quiet tint. */
+.esv-onsite {
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--sumi) 5%, transparent);
+    border: 1px solid var(--line);
+    font-size: 14px;
+    line-height: 1.3;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
 .esv-unpaid-sub {
     display: block;
     margin-top: 2px;

@@ -188,7 +188,8 @@ public static class ClassRowPolicy
             case BookingPaymentMark.Paid:
                 marks.Add(ClassRowMark.PaidMoney);
                 break;
-            case BookingPaymentMark.AwaitingPayment when !ended:
+            // #12800 (board ActualStudentOnSite): money handed over at the place is nothing pending to chase, so the row draws no dashed ₴ for it — only its quiet note.
+            case BookingPaymentMark.AwaitingPayment when !ended && !item.PayOnSiteOnly:
                 marks.Add(ClassRowMark.PendingMoney);
                 break;
             case BookingPaymentMark.Membership:

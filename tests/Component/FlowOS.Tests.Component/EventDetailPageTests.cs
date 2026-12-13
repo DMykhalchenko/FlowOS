@@ -7213,6 +7213,44 @@ public sealed partial class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=ev-unpaid-banner]"));
     }
 
+    // #12800 (boards EventStudentBookedOnSite, DetailPayOnSite) — a space that takes the money at the place: the booked sheet says where it goes, in the quiet ink, and asks nothing:
+    // no ochre «pay by» block, no «pay» key on the dock.
+    [Fact]
+    public void BookedStudent_OfASpaceThatTakesMoneyAtThePlace_SeesTheQuietLine_AndNoPayKey()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 30000),
+            myBooking: Guid.NewGuid(),
+            paymentState: new BookingPaymentState(BookingPayFlow.StudioOnly, 30000, CanPay: true, HasOutstandingDebt: true, Mark: BookingPaymentMark.AwaitingPayment));
+        UseTransfer([]);
+
+        var cut = RenderAsStudent(id);
+
+        var line = cut.WaitForElement("[data-testid=ev-onsite-banner]");
+        Assert.Contains("pay at the place, 300", line.TextContent);
+        Assert.Contains("esv-onsite", line.ClassName);
+        Assert.Empty(cut.FindAll("[data-testid=ev-unpaid-banner]"));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == PayKeyLabel);
+        Assert.Contains(dock.AllKeys(), k => k.Label == "Cancel booking");
+    }
+
+    // The negative half: once the space has marked the payment nothing is owed, so the line is gone and the sheet is the paid one.
+    [Fact]
+    public void BookedStudent_OfASpaceThatTakesMoneyAtThePlace_HasNoLineOnceTheSpaceMarkedIt()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 30000),
+            myBooking: Guid.NewGuid(),
+            paymentState: new BookingPaymentState(BookingPayFlow.StudioOnly, 30000, CanPay: true, HasOutstandingDebt: false, Mark: BookingPaymentMark.Paid));
+        UseTransfer([]);
+
+        var cut = RenderAsStudent(id);
+
+        cut.WaitForElement(".esv-eyebrow--booked");
+        Assert.Empty(cut.FindAll("[data-testid=ev-onsite-banner]"));
+    }
+
     // D52-E11 (board EventStudentBooked) — a paid booking: «Save as · Reschedule · Cancel booking», the move between the other two.
     [Fact]
     public void BookedStudentWhoPaid_HasSaveAsRescheduleAndCancelOnTheDock_InThatOrder()

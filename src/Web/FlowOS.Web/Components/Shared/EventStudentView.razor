@@ -64,6 +64,11 @@
             }
         </div>
     }
+    @if (IsBooked && !string.IsNullOrWhiteSpace(OnSiteLine))
+    {
+        @* #12800 (boards EventStudentBookedOnSite, EventStudentBookedOnSiteFirst): where the money goes, in the quiet ink — nothing is owed on screen and the student confirms nothing. *@
+        <div class="esv-onsite" role="status" data-testid="ev-onsite-banner">@OnSiteLine</div>
+    }
     @if (IsBooked && !string.IsNullOrWhiteSpace(AlarmLine))
     {
         @* #7362 (board BookedSheetAlarm, D16-A2): the quiet banner while the class is held by an air alarm — no push, no sound (DEC-266). *@
@@ -308,6 +313,9 @@
     [Parameter] public string? UnpaidLine { get; set; }
 
     [Parameter] public string? UnpaidSub { get; set; }
+
+    // «Ви записані · оплата на місці, 300 ₴» of a booking the space takes the money for at the place; null when the money is not handed over there.
+    [Parameter] public string? OnSiteLine { get; set; }
 
     [Parameter] public string? AlarmLine { get; set; }
     [Parameter] public string? AlarmRouteHref { get; set; }

@@ -5916,6 +5916,15 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="ClassRow.AlertPay" xml:space="preserve">
     <value>Pay · {0} ₴</value>
   </data>
+  <data name="ClassRow.NoteOnSite" xml:space="preserve">
+    <value>Pay at the place · {0} ₴</value>
+  </data>
+  <data name="Detail.Booked.PayOnSite" xml:space="preserve">
+    <value>You're booked · pay at the place, {0} ₴</value>
+  </data>
+  <data name="Detail.Booked.PayOnSiteFirst" xml:space="preserve">
+    <value>You're booked · pay at the place, {0} ₴ — first class</value>
+  </data>
   <data name="ClassRow.AlertRefundOne" xml:space="preserve">
     <value>Refund {0} payment · {1} ₴</value>
   </data>

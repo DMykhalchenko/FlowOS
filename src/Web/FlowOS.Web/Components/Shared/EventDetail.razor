@@ -292,7 +292,8 @@
             <PageTitle>@_model.Title</PageTitle>
             <EventStudentView IsBooked="true" Title="@_model.Title"
                               StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
-                              StateEyebrow="@($"{Localizer[UnpaidBannerShown ? "Detail.YouAreBooked" : "Detail.Booked.Booked"].Value} · {BookedWhen}")" StateIsBooked="@(!UnpaidBannerShown)"
+                              StateEyebrow="@($"{Localizer[UnpaidBannerShown || OnSiteBannerShown ? "Detail.YouAreBooked" : "Detail.Booked.Booked"].Value} · {BookedWhen}")" StateIsBooked="@(!UnpaidBannerShown && !OnSiteBannerShown)"
+                              OnSiteLine="@(OnSiteBannerShown ? OnSiteBannerText : null)"
                               UnpaidLine="@(UnpaidBannerShown ? UnpaidBannerText : null)" UnpaidSub="@(UnpaidBannerShown && _paymentState?.PayByUtc is not null ? Localizer["Detail.Booked.PayBySub"].Value : null)"
                               AlarmLine="@(BookedInAlarm ? Localizer["Detail.Booked.AlarmLine"].Value : null)" AlarmRouteHref="@BookedShelterRouteHref" AlarmRouteLabel="@Localizer["Detail.Booked.AlarmRoute"].Value"
                               SeriesLinkLabel="@(SeriesLinkShown ? Localizer["Detail.SeriesAllDates"].Value : null)" OnSeriesDates="OpenSeriesDates"
@@ -5176,6 +5177,20 @@ else if (payOptions.Length == 1 && !StudentPayOnSiteOnly)
         : null;
 
     private bool UnpaidBannerShown => BookedHeadShown && _paymentState is { OwesPayment: true };
+
+    // #12800 (boards EventStudentBookedOnSite, EventStudentBookedOnSiteFirst): the space takes the money at the place, so nothing is owed on screen — the sheet says where the money goes, in the quiet ink, and
+    // the dock has no «Оплатити». Once the space marks the payment the debt is gone and the sheet is the paid one.
+    private bool OnSiteBannerShown => BookedHeadShown && _paymentState is { Flow: BookingPayFlow.StudioOnly, HasOutstandingDebt: true } && PayDueKopecks > 0;
+
+    private string OnSiteBannerText
+    {
+        get
+        {
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            var sum = FlowOS.Web.Feed.ClassMoneyText.Sum(PayDueKopecks, culture);
+            return string.Format(culture, Localizer[_myBookingIsTrial ? "Detail.Booked.PayOnSiteFirst" : "Detail.Booked.PayOnSite"].Value, sum);
+        }
+    }
 
     private string UnpaidBannerText
     {
