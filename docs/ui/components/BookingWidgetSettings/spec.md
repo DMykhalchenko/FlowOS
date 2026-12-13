@@ -100,6 +100,7 @@ time the widget is opened; the snippet does not change.
 - The studio may put its own label between the tags (`<booking-door studio="…">Записатися на йогу</booking-door>`)
   and set `lang="uk|en"` or `theme="light|dark"` on the element; without them the loader follows the page's
   `<html lang>` and the visitor's colour-scheme preference. The settings screen shows the plain snippet only.
+- **«Що показати» and «Вигляд» (#7636, DEC-342 items 1–3, board `WidgetSettings`).** «Що показати» is one choice — «Усі заняття» / «Зал» / «Викладач» / «Напрям» — and, for the last three, one option from the space's own halls, teachers and taught disciplines. «Вигляд» is «Заливка» / «Контур». Neither is stored: they are put into the snippet as the attributes `hall`, `teacher` (the id of the hall / instructor), `discipline` (the discipline as the classes carry it) and `variant="outline"` (nothing for the fill), HTML-escaped, and the preview above is drawn from the same two values, so the code and the preview cannot disagree. A choice with nothing to pick from says so and adds no attribute. The loader passes the values to `/embed/s/{slug}`, which narrows the read; a value that names nothing lists nothing.
 - Neither the colour nor the step order is in the snippet: both are read from the studio's settings
   when the widget loads, so changing them later needs no re-paste.
 - «Скопіювати» writes both lines to the clipboard and relabels to «Скопійовано» for 2 seconds
@@ -144,6 +145,8 @@ time the widget is opened; the snippet does not change.
 | `WidgetSettings.Sites` · `.AddSite` · `.Add` · `.Remove` | Сайти · Додати сайт · Додати · Прибрати | Sites · Add a site · Add · Remove |
 | `WidgetSettings.Colour` · `.Custom` | Колір кнопки · Свій | Button colour · Custom |
 | `WidgetSettings.FirstStep` · `.FirstStep.Discipline` · `.FirstStep.Teacher` | Перший крок · Напрям · Викладач | First step · Discipline · Teacher |
+| `WidgetSettings.Scope` · `.Scope.All` · `.Scope.Hall` · `.Scope.Teacher` · `.Scope.Discipline` · `.Scope.None` | Що показати · Усі заняття · Зал · Викладач · Напрям · Ще немає з чого обрати — спершу додайте. | What to show · All classes · Hall · Teacher · Discipline · Nothing to pick from yet — add one first. |
+| `WidgetSettings.Variant` · `.Variant.Fill` · `.Variant.Outline` | Вигляд · Заливка · Контур | Look · Filled · Outline |
 | `WidgetSettings.Code` · `.Copy` · `.Copied` | Код для сайту · Скопіювати · Скопійовано | Code for your site · Copy · Copied |
 | `WidgetSettings.NeedSite` | Додайте сайт, щоб отримати код | Add a site to get the code |
 | `WidgetSettings.ProLocked` | Віджет запису доступний у тарифі Pro | The booking widget is available on the Pro plan |
